@@ -650,7 +650,7 @@ describe('Capabilities settings screen', () => {
   });
 
   describe('Artifacts and Inline visualizations switches', () => {
-    const ARTIFACTS_LABEL = 'Artifacts. Create apps, documents and diagrams in a side preview.';
+    const ARTIFACTS_LABEL = 'Artifacts. Create apps, documents and diagrams that open full screen.';
     const VISUALS_LABEL = 'Inline visualizations. Show charts and diagrams right in the chat.';
     const GALLERY_LABEL = 'Your artifacts. Open generated previews and files from chat';
     const REPORTED = ['artifacts', 'inlineVisualizations'];

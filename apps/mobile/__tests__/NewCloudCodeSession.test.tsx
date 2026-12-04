@@ -260,8 +260,81 @@ describe('new cloud code session', () => {
     expect(mockRouterPush).not.toHaveBeenCalled();
   });
 
-  it('lists a harness with its summary and credential note without a stray full stop', async () => {
+  it('lists a harness with its summary without a stray full stop', async () => {
     const { getByText } = render(
+      <NewCloudCodeSessionSheet
+        visible
+        onClose={jest.fn()}
+        onCreated={jest.fn()}
+        runtimes={[
+          {
+            id: 'droid',
+            name: 'Droid',
+            kind: 'harness',
+            summary: 'Factory’s software engineering agent.',
+            agentCommand: 'droid',
+            cpuCount: 0,
+            memoryMB: 0,
+            diskSizeMB: 0,
+            isPublic: true,
+            needsUserCredential: false,
+          },
+        ]}
+      />,
+    );
+
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    expect(getByText('Droid, Factory’s software engineering agent')).toBeTruthy();
+  });
+
+  it('offers no harness that needs the person’s own API key, which the phone cannot take', async () => {
+    const { getByText, queryByText } = render(
+      <NewCloudCodeSessionSheet
+        visible
+        onClose={jest.fn()}
+        onCreated={jest.fn()}
+        runtimes={[
+          {
+            id: 'droid',
+            name: 'Droid',
+            kind: 'harness',
+            summary: 'Factory’s software engineering agent.',
+            agentCommand: 'droid',
+            cpuCount: 0,
+            memoryMB: 0,
+            diskSizeMB: 0,
+            isPublic: true,
+            needsUserCredential: true,
+          },
+          {
+            id: 'python-node',
+            name: 'Python and Node',
+            kind: 'image',
+            summary: '',
+            agentCommand: null,
+            cpuCount: 2,
+            memoryMB: 4096,
+            diskSizeMB: 0,
+            isPublic: true,
+          },
+        ]}
+      />,
+    );
+
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    expect(getByText('Python and Node, 2 vCPU, 4 GB RAM')).toBeTruthy();
+    expect(queryByText(/Droid/)).toBeNull();
+    expect(queryByText(/needs your own API key/)).toBeNull();
+  });
+
+  it('drops the harness section when every harness needs the person’s own API key', async () => {
+    const { queryByText } = render(
       <NewCloudCodeSessionSheet
         visible
         onClose={jest.fn()}
@@ -287,8 +360,7 @@ describe('new cloud code session', () => {
       jest.advanceTimersByTime(400);
     });
 
-    expect(
-      getByText('Droid, Factory’s software engineering agent, needs your own API key'),
-    ).toBeTruthy();
+    expect(queryByText('Coding harness')).toBeNull();
+    expect(queryByText(/Droid/)).toBeNull();
   });
 });

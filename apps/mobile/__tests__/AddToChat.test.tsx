@@ -12,6 +12,20 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 
 const mockVideoSlot: { modelId: string | undefined } = { modelId: undefined };
 
+jest.mock('@/src/features/billing/nativePurchaseAvailability', () => {
+  const actual = jest.requireActual('@/src/features/billing/nativePurchaseAvailability');
+  const override: { value: boolean | null } = { value: null };
+  return {
+    override,
+    get NATIVE_PURCHASES_AVAILABLE() {
+      return override.value ?? actual.NATIVE_PURCHASES_AVAILABLE;
+    },
+  };
+});
+const mockNativePurchases = jest.requireMock<{ override: { value: boolean | null } }>(
+  '@/src/features/billing/nativePurchaseAvailability',
+).override;
+
 jest.mock('@agiworkforce/types', () =>
   jest
     .requireActual('../test-utils/videoSlotMock')
@@ -1044,11 +1058,14 @@ describe('AddToChatSheet', () => {
     });
 
     it.each([
-      [false, /counts toward your usage/],
-      [true, /^About .*credits/],
+      [false, false, /counts toward your usage/],
+      [true, false, /counts toward your usage/],
+      [false, true, /counts toward your usage/],
+      [true, true, /^About .*credits/],
     ])(
-      'prices a video in credits only when credits will pay (credits: %s)',
-      (nextRequestInCredits, expected) => {
+      'prices a video in credits only when credits will pay in a build that sells them (credits: %s, store purchases: %s)',
+      (nextRequestInCredits, nativePurchases, expected) => {
+        mockNativePurchases.value = nativePurchases;
         const features = FEATURES as { videoGen: boolean };
         features.videoGen = true;
         useChatAppModeStore.setState({ appMode: 'cloud' });
@@ -1065,10 +1082,35 @@ describe('AddToChatSheet', () => {
           const { getByTestId } = renderSheet();
           const text = getByTestId('video-cost-estimate').props.children as string;
           expect(text).toMatch(expected);
-          if (!nextRequestInCredits) expect(text).not.toMatch(/credit/i);
+          if (!nextRequestInCredits || !nativePurchases) expect(text).not.toMatch(/credit/i);
         } finally {
+          mockNativePurchases.value = null;
           features.videoGen = false;
           useCloudUsageStore.getState().clear();
+        }
+      },
+    );
+
+    it.each([false, true])(
+      'labels image models with a credit price only in a build that sells credits (store purchases: %s)',
+      (nativePurchases) => {
+        mockNativePurchases.value = nativePurchases;
+        useChatAppModeStore.setState({ appMode: 'cloud' });
+        useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] });
+        useChatViewStore.setState({ mediaMode: 'image' });
+
+        try {
+          const { getByText, queryAllByText } = renderSheet();
+          expect(getByText('Image model')).toBeTruthy();
+          const priced = queryAllByText(/credits? per image/);
+          if (nativePurchases) {
+            expect(priced.length).toBeGreaterThan(0);
+          } else {
+            expect(priced).toHaveLength(0);
+            expect(queryAllByText(/credit/i)).toHaveLength(0);
+          }
+        } finally {
+          mockNativePurchases.value = null;
         }
       },
     );

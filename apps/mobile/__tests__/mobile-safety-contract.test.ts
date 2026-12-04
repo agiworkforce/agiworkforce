@@ -139,7 +139,7 @@ describe('deleting an account', () => {
       /A paid plan ends when erasure runs, and its unused time is not refunded/,
     );
     expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(
-      /bought on the web stops renewing now, and cancelling the deletion turns renewal back on/,
+      /stops renewing now, and cancelling the deletion turns renewal back on/,
     );
     expect(DELETE_ACCOUNT_CONFIRMATION.message).not.toMatch(/already cancelled/);
     expect(DELETE_ACCOUNT_CONFIRMATION.message).toMatch(/signed out/);
@@ -149,20 +149,25 @@ describe('deleting an account', () => {
     expect(ACCOUNT_SCREEN).not.toContain('Erasure is scheduled for');
   });
 
-  it('names store billing only in a build that sells through the App Store or Google Play', () => {
+  it('names where a plan is bought only in a build that sells through the App Store or Google Play', () => {
     const withStores = deleteAccountConfirmation(true).message;
     const withoutStores = deleteAccountConfirmation(false).message;
-    const storeSentence =
+    const purchaseSentences =
+      'A plan bought on the web stops renewing now, and cancelling the deletion turns renewal back on. ' +
       'A plan bought through the App Store or Google Play keeps billing until you cancel it there. ';
+    const neutralSentence =
+      'A renewing plan stops renewing now, and cancelling the deletion turns renewal back on. ';
 
-    expect(withStores).toContain(storeSentence);
-    expect(withoutStores).not.toMatch(/App Store|Google Play/);
-    expect(withStores.replace(storeSentence, '')).toBe(withoutStores);
+    expect(withStores).toContain(purchaseSentences);
+    expect(withStores).not.toContain(neutralSentence);
+    expect(withoutStores).toContain(neutralSentence);
+    expect(withoutStores).not.toMatch(/App Store|Google Play|on the web|bought/);
+    expect(withStores.replace(purchaseSentences, neutralSentence)).toBe(withoutStores);
     expect(DELETE_ACCOUNT_CONFIRMATION).toEqual(
       deleteAccountConfirmation(NATIVE_PURCHASES_AVAILABLE),
     );
     if (!NATIVE_PURCHASES_AVAILABLE) {
-      expect(DELETE_ACCOUNT_CONFIRMATION.message).not.toMatch(/App Store|Google Play/);
+      expect(DELETE_ACCOUNT_CONFIRMATION.message).not.toMatch(/App Store|Google Play|on the web/);
     }
   });
 

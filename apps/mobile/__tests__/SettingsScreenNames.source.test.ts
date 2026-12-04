@@ -10,6 +10,7 @@ import {
   SHARED_LINKS_SCREEN_TITLE,
   SUBSCRIPTION_SCREEN_TITLE,
 } from '../src/features/settings/screenTitles';
+import { NATIVE_PURCHASES_AVAILABLE } from '../src/features/billing/nativePurchaseAvailability';
 
 const ROOT = join(__dirname, '..');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
@@ -32,13 +33,17 @@ const PAIRS: Array<{
     ],
   },
   {
-    row: 'Subscription',
+    row: NATIVE_PURCHASES_AVAILABLE ? 'Subscription' : 'Plan',
     constant: 'SUBSCRIPTION_SCREEN_TITLE',
     value: SUBSCRIPTION_SCREEN_TITLE,
     screens: [
       {
         file: 'src/features/settings/cloud-billing/index.tsx',
         usage: 'title={SUBSCRIPTION_SCREEN_TITLE}',
+      },
+      {
+        file: 'app/(app)/profile/index.tsx',
+        usage: 'label={SUBSCRIPTION_SCREEN_TITLE}',
       },
     ],
   },
@@ -128,6 +133,31 @@ describe('a settings row and the screen it opens carry one name', () => {
   );
 
   it('keeps every row and screen title free of purchase words', () => {
-    for (const { value } of PAIRS) expect(value).not.toMatch(/upgrade|buy|purchase|billing|plan/i);
+    for (const { constant, value } of PAIRS) {
+      expect(value).not.toMatch(/upgrade|buy|purchase|billing/i);
+      if (constant !== 'SUBSCRIPTION_SCREEN_TITLE') expect(value).not.toMatch(/plan/i);
+    }
+  });
+
+  it('names the plan screen Plan in a build that sells nothing, and Subscription only where it sells', () => {
+    const titleWith = (nativePurchases: boolean): string => {
+      let title = '';
+      jest.isolateModules(() => {
+        jest.doMock('../src/features/billing/nativePurchaseAvailability', () => ({
+          NATIVE_PURCHASES_AVAILABLE: nativePurchases,
+        }));
+        title = (
+          jest.requireActual('../src/features/settings/screenTitles') as {
+            SUBSCRIPTION_SCREEN_TITLE: string;
+          }
+        ).SUBSCRIPTION_SCREEN_TITLE;
+      });
+      jest.dontMock('../src/features/billing/nativePurchaseAvailability');
+      return title;
+    };
+
+    expect(titleWith(false)).toBe('Plan');
+    expect(titleWith(true)).toBe('Subscription');
+    if (!NATIVE_PURCHASES_AVAILABLE) expect(SUBSCRIPTION_SCREEN_TITLE).toBe('Plan');
   });
 });

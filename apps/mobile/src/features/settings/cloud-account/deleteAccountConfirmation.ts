@@ -17,10 +17,10 @@ export function deleteAccountConfirmation(nativePurchases: boolean): Destructive
       'Erasure is processed after the deadline and may take longer. Once erasure begins, it cannot be undone. ' +
       'Anything the law or an active legal hold requires us to keep is kept. ' +
       'A paid plan ends when erasure runs, and its unused time is not refunded. ' +
-      'A plan bought on the web stops renewing now, and cancelling the deletion turns renewal back on. ' +
       (nativePurchases
-        ? 'A plan bought through the App Store or Google Play keeps billing until you cancel it there. '
-        : '') +
+        ? 'A plan bought on the web stops renewing now, and cancelling the deletion turns renewal back on. ' +
+          'A plan bought through the App Store or Google Play keeps billing until you cancel it there. '
+        : 'A renewing plan stops renewing now, and cancelling the deletion turns renewal back on. ') +
       'You will be signed out after scheduling is confirmed, and Local Mode data stays on this device. ' +
       'Export your Cloud data above first to keep a copy.' +
       (Platform.OS === 'ios'

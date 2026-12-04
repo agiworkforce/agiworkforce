@@ -117,7 +117,9 @@ const LIBRARY_FILTERS: ReadonlySet<string> = new Set<LibraryFilter>([
 ]);
 
 function isLibraryFilter(value: string | undefined): value is LibraryFilter {
-  return value !== undefined && LIBRARY_FILTERS.has(value);
+  return (
+    value !== undefined && LIBRARY_FILTERS.has(value) && (value !== 'videos' || FEATURES.videoGen)
+  );
 }
 
 const ARTIFACT_KIND_FOR_FILTER: Record<ArtifactKindFilter, MobileArtifactKind> = {
@@ -917,11 +919,13 @@ export function LibraryScreen({
             active={filter === 'images'}
             onPress={() => setFilter('images')}
           />
-          <FilterChip
-            label="Videos"
-            active={filter === 'videos'}
-            onPress={() => setFilter('videos')}
-          />
+          {FEATURES.videoGen ? (
+            <FilterChip
+              label="Videos"
+              active={filter === 'videos'}
+              onPress={() => setFilter('videos')}
+            />
+          ) : null}
           <FilterChip
             label="Documents"
             active={filter === 'documents'}

@@ -6,6 +6,7 @@ import { PressableBox } from '@/components/ui/PressableBox';
 import { useRouter } from 'expo-router';
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 import {
+  BadgeCheck,
   BarChart3,
   Brain,
   ChevronRight,
@@ -33,7 +34,10 @@ import {
 } from '@/src/features/chat/utils/conversationMode';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { SettingsScreenShell } from '@/src/features/settings/Common';
-import { SECURITY_LOGIN_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
+import {
+  SECURITY_LOGIN_SCREEN_TITLE,
+  SUBSCRIPTION_SCREEN_TITLE,
+} from '@/src/features/settings/screenTitles';
 import { UserAvatar } from '@/src/shared/components/UserAvatar';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
@@ -218,8 +222,8 @@ export default function ProfileScreen() {
             <SectionTitle title="AGI Cloud" />
             <ProfileGroup>
               <ProfileRow
-                icon={CreditCard}
-                label="Subscription"
+                icon={NATIVE_PURCHASES_AVAILABLE ? CreditCard : BadgeCheck}
+                label={SUBSCRIPTION_SCREEN_TITLE}
                 onPress={handleManageSubscription}
                 value={NATIVE_PURCHASES_AVAILABLE ? 'Manage' : 'Details'}
               />
