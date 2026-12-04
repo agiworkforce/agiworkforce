@@ -6,7 +6,7 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   addCsrfHeaders: async (headers: Record<string, string>) => headers,
 }));
 
-import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '../lib/follow-up-timing';
+import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@agiworkforce/unified-chat/follow-ups';
 import { useGeneratedFollowUps } from './use-generated-follow-ups';
 type LibClientCsrfModule = typeof import('@/lib/client/csrf');
 

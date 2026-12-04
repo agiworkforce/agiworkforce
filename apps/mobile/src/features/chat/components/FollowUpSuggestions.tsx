@@ -3,7 +3,11 @@ import { View } from 'react-native';
 import { CornerDownRight } from 'lucide-react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
-import { deriveFollowUps, followUpAsksForWebSearch } from '@agiworkforce/unified-chat/follow-ups';
+import {
+  deriveFollowUps,
+  followUpAsksForWebSearch,
+  FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS,
+} from '@agiworkforce/unified-chat/follow-ups';
 import { fetchFollowUpSuggestions } from '@/src/features/chat/services/followUps';
 import { followUpChipText } from '@/src/features/chat/utils/followUpChipText';
 import { useCloudSyncStateStore } from '@/stores/chat/cloudSyncStateStore';
@@ -21,6 +25,29 @@ export function cachedFollowUpSuggestions(
     : undefined;
 }
 
+/**
+ * True once the reader has stayed idle on this answer for the shared follow-up
+ * delay. Typing in the composer drops the answer's suggestions for good, as on
+ * the web, so a reader who has moved on is never interrupted by them.
+ */
+function useIdleReveal(messageId: string, typing: boolean): boolean {
+  const [revealedFor, setRevealedFor] = useState<string | null>(null);
+  const [droppedFor, setDroppedFor] = useState<string | null>(null);
+  const dropped = droppedFor === messageId;
+
+  useEffect(() => {
+    if (typing) setDroppedFor(messageId);
+  }, [typing, messageId]);
+
+  useEffect(() => {
+    if (typing || dropped) return;
+    const timer = setTimeout(() => setRevealedFor(messageId), FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [messageId, typing, dropped]);
+
+  return revealedFor === messageId && !typing && !dropped;
+}
+
 export interface FollowUpFallbackTurn {
   assistantContent: string;
   userContent?: string;
@@ -31,7 +58,7 @@ export function FollowUpSuggestions({
   conversationId,
   messageId,
   onSelect,
-  hidden = false,
+  typing = false,
   cached,
   onFetched,
   fallbackTurn,
@@ -40,7 +67,8 @@ export function FollowUpSuggestions({
   conversationId: string;
   messageId: string;
   onSelect: (prompt: string) => void;
-  hidden?: boolean;
+  /** The composer holds text: the reader has moved on from this answer. */
+  typing?: boolean;
   cached?: readonly string[];
   onFetched?: (messageId: string, suggestions: string[]) => void;
   fallbackTurn?: FollowUpFallbackTurn;
@@ -52,6 +80,7 @@ export function FollowUpSuggestions({
   );
   const [fetchSettledFor, setFetchSettledFor] = useState<string | null>(null);
   const [dismissedFor, setDismissedFor] = useState<string | null>(null);
+  const revealed = useIdleReveal(messageId, typing);
   const isCached = cached !== undefined;
   const cachedKey = cached ? JSON.stringify(cached) : undefined;
   const onFetchedRef = useRef(onFetched);
@@ -60,6 +89,7 @@ export function FollowUpSuggestions({
   }, [onFetched]);
 
   useEffect(() => {
+    if (!revealed) return;
     if (isCached) {
       setSuggestions((JSON.parse(cachedKey ?? '[]') as string[]).slice(0, MAX_SHOWN));
       return;
@@ -98,7 +128,7 @@ export function FollowUpSuggestions({
       stopWaiting();
       controller.abort();
     };
-  }, [conversationId, messageId, isCached, cachedKey]);
+  }, [conversationId, messageId, isCached, cachedKey, revealed]);
 
   const settled = isCached || fetchSettledFor === messageId;
   const fallbackContent = fallbackTurn?.assistantContent;
@@ -124,7 +154,7 @@ export function FollowUpSuggestions({
     searchUnavailable,
   ]);
 
-  if (shown.length === 0 || hidden || dismissedFor === messageId) return null;
+  if (!revealed || shown.length === 0 || dismissedFor === messageId) return null;
 
   return (
     <View

@@ -3,7 +3,8 @@ jest.mock('@/src/features/chat/services/followUps', () => ({
 }));
 
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@agiworkforce/unified-chat/follow-ups';
 import { FollowUpSuggestions } from '@/src/features/chat/components/FollowUpSuggestions';
 import { followUpChipText } from '@/src/features/chat/utils/followUpChipText';
 
@@ -50,6 +51,13 @@ describe('followUpChipText', () => {
 });
 
 describe('FollowUpSuggestions chip text', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const readerIdles = () =>
+    act(() => {
+      jest.advanceTimersByTime(FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS);
+    });
+
   it('shows each chip as one plain line and asks the text the chip shows', () => {
     const onSelect = jest.fn();
     render(
@@ -63,6 +71,7 @@ describe('FollowUpSuggestions chip text', () => {
         ]}
       />,
     );
+    readerIdles();
 
     expect(screen.getByText('How is the energy equation E = mc^2 derived?')).toBeTruthy();
     expect(screen.queryByText(/\\\(/)).toBeNull();
@@ -79,6 +88,7 @@ describe('FollowUpSuggestions chip text', () => {
         cached={['Why is **Rust** safe?', 'Why is Rust safe?']}
       />,
     );
+    readerIdles();
 
     expect(screen.getAllByLabelText('Ask: Why is Rust safe?')).toHaveLength(1);
   });

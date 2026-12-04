@@ -70,8 +70,11 @@ vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   resolveEntitledPlanTier: vi.fn(async () => 'free'),
 }));
 
-const { generateFollowUpSuggestions, sanitizeFollowUpSuggestions } =
-  await import('./generate-follow-ups');
+const {
+  generateFollowUpSuggestions,
+  MIN_ANSWER_WORDS_FOR_FOLLOW_UPS,
+  sanitizeFollowUpSuggestions,
+} = await import('./generate-follow-ups');
 
 function input(overrides: Record<string, unknown> = {}) {
   return {
@@ -231,11 +234,40 @@ describe('generateFollowUpSuggestions', () => {
     expect(lease.completed).toHaveBeenCalledTimes(1);
   });
 
-  it('never reaches the provider for an empty answer', async () => {
-    expect(await generateFollowUpSuggestions(input({ answer: '  ' }))).toEqual([]);
+  it.each([
+    ['an empty answer', '  '],
+    ['a greeting', 'Hello! How can I help?'],
+    ['a reply one word short of the floor', 'one two three four five six seven'],
+  ])('never reaches the provider for %s', async (_label, answer) => {
+    expect(await generateFollowUpSuggestions(input({ answer, question: 'Hi' }))).toEqual([]);
 
+    expect(admissionCalls).toHaveLength(0);
     expect(reserveBackgroundUsageMock).not.toHaveBeenCalled();
     expect(drainToLlmResponseMock).not.toHaveBeenCalled();
+  });
+
+  it('asks the model for a reply of eight words or more', async () => {
+    const answer = 'one two three four five six seven eight';
+    expect(answer.split(' ')).toHaveLength(MIN_ANSWER_WORDS_FOR_FOLLOW_UPS);
+
+    await generateFollowUpSuggestions(input({ answer }));
+
+    expect(drainToLlmResponseMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the model decline small talk and offers nothing, while the call is still settled', async () => {
+    drainToLlmResponseMock.mockResolvedValueOnce({
+      content: 'NONE',
+      model: 'test.model',
+      promptTokens: 400,
+      completionTokens: 2,
+      totalTokens: 402,
+    });
+
+    expect(await generateFollowUpSuggestions(input())).toEqual([]);
+    expect(lease.completed).toHaveBeenCalledTimes(1);
+    const system = streamedRequests[0] as { messages?: Array<{ role: string; content: unknown }> };
+    expect(JSON.stringify(system)).toContain('reply with NONE and nothing else');
   });
 });
 
@@ -283,6 +315,10 @@ describe('sanitizeFollowUpSuggestions', () => {
     expect(only).not.toMatch(/[\x00-\x1f\x7f]/);
     expect(only).toMatch(/^What about this a+…$/);
     expect(only!.length).toBeLessThanOrEqual(101);
+  });
+
+  it.each(['NONE', 'None.', ' none \n'])('reads the decline reply %p as no suggestions', (raw) => {
+    expect(sanitizeFollowUpSuggestions(raw)).toEqual([]);
   });
 
   it('drops fragments too short to be a question', () => {
