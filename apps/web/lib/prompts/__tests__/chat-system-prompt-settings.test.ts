@@ -99,16 +99,30 @@ const SECTION_LABELS: Readonly<Record<string, readonly string[]>> = {
   account_help_web: ['Usage', 'Billing', 'Help'],
   settings_help_account: ['Personalization', 'General', 'Connectors', 'Privacy'],
   account_help_account: ['Usage', 'Billing', 'Help'],
-  settings_help_mobile: ['Memory', 'Personalization', 'Connectors', 'Capabilities', 'Privacy'],
-  account_help_mobile: ['Usage', ...mobileTitles('SUBSCRIPTION_SCREEN_TITLE'), 'Help Center'],
+  settings_help_mobile: [
+    'Customize',
+    'Memory',
+    'Personalization',
+    'Connectors',
+    'Capabilities',
+    'Data controls',
+    'Privacy',
+  ],
+  account_help_mobile: [
+    'Account',
+    'Usage',
+    ...mobileTitles('SUBSCRIPTION_SCREEN_TITLE'),
+    'Help Center',
+  ],
 };
 
 /**
  * A label a served version does not name yet, each an open row in
  * audit/registers/known-flaws.md. chat.system@26 is pinned and was published
- * before the phone titled its plan section Plan, and a published version is
- * never rewritten; the gap closes when the pin moves to a version that names
- * both titles, and this entry must go with it.
+ * before the phone titled its plan section Plan and before its Settings were
+ * grouped under Customize, Data controls and Account, and a published version
+ * is never rewritten; each gap closes when the pin moves to a version that
+ * names the label, and its entry must go with it.
  */
 const KNOWN_GAPS: readonly {
   readonly flaw: string;
@@ -121,6 +135,24 @@ const KNOWN_GAPS: readonly {
     version: 26,
     key: 'account_help_mobile',
     label: 'Plan',
+  },
+  {
+    flaw: 'WEB-CHAT-PROMPT-MOBILE-SETTINGS-GROUPS-01',
+    version: 26,
+    key: 'settings_help_mobile',
+    label: 'Customize',
+  },
+  {
+    flaw: 'WEB-CHAT-PROMPT-MOBILE-SETTINGS-GROUPS-01',
+    version: 26,
+    key: 'settings_help_mobile',
+    label: 'Data controls',
+  },
+  {
+    flaw: 'WEB-CHAT-PROMPT-MOBILE-SETTINGS-GROUPS-01',
+    version: 26,
+    key: 'account_help_mobile',
+    label: 'Account',
   },
 ];
 
@@ -169,22 +201,44 @@ function resolvedItems(file: string, pattern: RegExp): MenuItem[] {
   });
 }
 
-/**
- * The phone's Settings is two levels deep: the home list with its header menu,
- * and the pages those rows open (Account, Customize, General, Data controls).
- * `mobileDestinations.ts` records every Settings page and the row that holds it,
- * so a section the prompt names may sit one level down, as it does on ChatGPT.
- */
-function mobileItems(homeFile: string, destinationsFile: string): MenuItem[] {
+/** The rows of the phone's Settings home and of the info menu in its header. */
+function mobileItems(file: string): MenuItem[] {
   return [
-    ...sourceItems(homeFile, /\blabel:\s*'([^']+)'/gu),
-    ...resolvedItems(homeFile, /\blabel:\s*([A-Z][A-Z0-9_]*_(?:SCREEN_TITLE|LABEL))\b/gu),
-    ...sourceItems(destinationsFile, /\btitle:\s*'([^']+)',\s*section:\s*'Settings'/gu),
-    ...resolvedItems(
-      destinationsFile,
-      /\btitle:\s*([A-Z][A-Z0-9_]*_(?:SCREEN_TITLE|LABEL)),\s*section:\s*'Settings'/gu,
-    ),
+    ...sourceItems(file, /\blabel:\s*'([^']+)'/gu),
+    ...resolvedItems(file, /\blabel:\s*([A-Z][A-Z0-9_]*_(?:SCREEN_TITLE|LABEL))\b/gu),
   ];
+}
+
+/**
+ * Each Settings page `mobileDestinations.ts` lists, keyed by title, with the
+ * home row that holds it ('Settings' for a row of the home itself).
+ */
+function mobileHolders(file: string): ReadonlyMap<string, string> {
+  const entry =
+    /\btitle:\s*(?:'([^']+)'|([A-Z][A-Z0-9_]*)),\s*section:\s*'Settings',(?:(?!\broute:)[\s\S])*?\bsettingsSection:\s*'([^']+)'/gu;
+  const holders = new Map<string, string>();
+  for (const match of readFileSync(file, 'utf8').matchAll(entry)) {
+    const titles = match[1] ? [match[1]] : mobileTitles(match[2] ?? '');
+    for (const title of titles) holders.set(title, match[3] ?? '');
+  }
+  return holders;
+}
+
+const MOBILE_HOLDERS = mobileHolders(MOBILE_DESTINATIONS_FILE);
+
+/**
+ * A page one level below the phone's Settings home counts as held only when
+ * the same prompt line also names the home row that holds it, so the user is
+ * told which row to open: "Under Customize: Memory ...".
+ */
+function heldOneLevelDown(label: string, lineLabels: readonly string[]): boolean {
+  const holder = MOBILE_HOLDERS.get(label);
+  return (
+    holder !== undefined &&
+    holder !== 'Settings' &&
+    MENU_LABELS.mobile.includes(holder) &&
+    lineLabels.includes(holder)
+  );
 }
 
 function extensionItems(file: string, messagesFile: string): MenuItem[] {
@@ -201,7 +255,7 @@ function extensionItems(file: string, messagesFile: string): MenuItem[] {
 const MENU_ITEMS: Readonly<Record<SettingsMenu, readonly MenuItem[]>> = {
   web: navItems(WEB_SETTINGS_NAV_GROUPS),
   desktop: navItems(HOSTED_SETTINGS_NAV_GROUPS),
-  mobile: mobileItems(MOBILE_SETTINGS_FILE, MOBILE_DESTINATIONS_FILE),
+  mobile: mobileItems(MOBILE_SETTINGS_FILE),
   chrome: extensionItems(EXTENSION_OPTIONS_FILE, EXTENSION_MESSAGES_FILE),
 };
 
@@ -215,7 +269,7 @@ const MENU_LABELS: Readonly<Record<SettingsMenu, readonly string[]>> = {
 const KNOWN_LABEL: Readonly<Record<SettingsMenu, string>> = {
   web: 'Personalization',
   desktop: 'Personalization',
-  mobile: 'Memory',
+  mobile: 'Customize',
   chrome: 'Permissions',
 };
 
@@ -240,6 +294,13 @@ function menuNamedBy(surface: PreambleSurface): SettingsMenu {
 describe('Settings sections the chat system prompt names', () => {
   it.each(Object.keys(MENU_LABELS) as SettingsMenu[])('reads the %s Settings menu', (menu) => {
     expect(MENU_LABELS[menu]).toContain(KNOWN_LABEL[menu]);
+  });
+
+  it('reads which phone Settings row holds each page', () => {
+    expect(MOBILE_HOLDERS.get('Memory')).toBe('Customize');
+    expect(MOBILE_HOLDERS.get('Privacy')).toBe('Data controls');
+    expect(MOBILE_HOLDERS.get('Usage')).toBe('Account');
+    expect(MOBILE_HOLDERS.get('Personalization')).toBe('Customize');
   });
 
   it('reads every title the phone Settings screens export', () => {
@@ -287,7 +348,9 @@ describe('Settings sections the chat system prompt names', () => {
       const guidance = settingsGuidanceFor(surface);
       const menu = menuNamedBy(surface);
       for (const key of [`settings_help_${guidance}`, `account_help_${guidance}`]) {
-        for (const label of SECTION_LABELS[key] ?? []) {
+        const lineLabels = SECTION_LABELS[key] ?? [];
+        for (const label of lineLabels) {
+          if (menu === 'mobile' && heldOneLevelDown(label, lineLabels)) continue;
           expect(MENU_LABELS[menu], `${surface} is sent to ${label} by ${key}`).toContain(label);
         }
       }

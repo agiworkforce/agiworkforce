@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 64,
+    "policyVersion": 65,
     "records": [
       {
         "version": 1,
@@ -587,6 +587,14 @@
         "channel": "internal",
         "effectiveOn": "2026-12-03",
         "reason": "chat.system@26 with only the phone's account help line changed: AGI Mobile titles the Settings section that shows the plan Plan in a build that sells nothing and Subscription in a build that sells through the store, and the server cannot tell which build is asking, so the line now points to Usage, or to the Settings section that shows their plan, listed as Plan or Subscription depending on the app version, instead of to a Subscription row a build that sells nothing does not show. Every other section renders as chat.system@26, and a turn with web or account Settings guidance, the only guidance the eval harness renders (tools/evals/src/chat-prompt.ts), renders byte-identical to chat.system@26, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 65,
+        "artifact": "prompt",
+        "id": "chat.system@32",
+        "channel": "internal",
+        "effectiveOn": "2026-12-04",
+        "reason": "chat.system@31 with only the phone's two Settings lines changed: from D-2026-12-04-01 AGI Mobile groups Settings into a short list, so Memory, Personalization, Connectors and Capabilities sit under Customize, Privacy under Data controls, Usage and the plan section under Account, and Help Center in the menu behind the info button. An older build still lists them on Settings itself and the server cannot tell which build is asking, so both lines name the parent, say an older version lists them on Settings, and say Settings search finds each by name. A turn with web or account Settings guidance, the only guidance the eval harness renders (tools/evals/src/chat-prompt.ts), renders byte-identical to chat.system@26, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },
