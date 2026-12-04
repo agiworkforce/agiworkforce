@@ -41023,9 +41023,9 @@
               "Open source",
               "/links command"
             ],
-            "summary": "Each source has a link to its URL. Web and Desktop chips open it in a new tab with a favicon of the publisher site and a globe as fallback. Mobile shows a coloured letter badge and opens an in-app browser. Chrome shows a globe and a plain link. CLI lists links as text. VS Code lists them in a collapsible list.",
+            "summary": "Each source has a link to its URL. Web and Desktop chips open it in a new tab, with the publisher's site icon drawn from AGI's own /api/favicon route and a globe as fallback. Mobile shows the same kind of site icon (served by the same route, only in Cloud mode, globe otherwise) in its citation pill and Sources list, and opens an in-app browser. Chrome shows a globe and a plain link. CLI lists links as text. VS Code lists them in a collapsible list.",
             "purpose": {
-              "what_it_does": "Lets the reader open the page behind a claim, and gives a small visual hint about what the source is (packages/ui/unified-chat/src/components/markdown/CitationChip.tsx:40-72, 143-166).",
+              "what_it_does": "Lets the reader open the page behind a claim, and gives a small visual hint about what the source is (packages/ui/unified-chat/src/components/markdown/CitationChip.tsx:45-75, 229-240, 270-280).",
               "why_it_exists": "The brief requires that every cited source exposes its URL and can be opened (S36.04) and shows an icon for its type (S36.07).",
               "who_uses_it": "Readers who want to verify a claim; testers checking link safety.",
               "problems_solved": [
@@ -41042,18 +41042,22 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: chip link and hover card (CitationChip.tsx:143-182); the research panel.",
-                "Mobile: the alert Open page button (apps/mobile/src/features/chat/components/CitationChip.tsx:48-50); source rows in CollapsibleSources.tsx and WebSearchResultCard.tsx.",
+                "Web and Desktop: chip link and hover card (CitationChip.tsx:229-280); the research panel.",
+                "Mobile: the inline citation pill in the answer text (apps/mobile/src/features/chat/components/MarkdownInline.tsx:288-345), the alert Open page button (apps/mobile/src/features/chat/components/CitationChip.tsx:48-50), the Sources pill and sheet rows in CollapsibleSources.tsx (134, 214), and web search result cards in WebSearchResultCard.tsx.",
                 "Chrome: chip link and a sources footer 'details' list with a globe icon (apps/extension/src/features/side-panel/sources.ts:136-151).",
                 "CLI: command /links lists the links of the last reply; /links <number> opens one in the browser (apps/cli/src/claude_parity.rs:1054-1100).",
                 "VS Code: a collapsible 'sources' list under the answer (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4755-4784)."
               ],
               "prerequisites": [
-                "The source needs a URL. On Mobile it needs a valid external http or https URL (apps/mobile/src/features/chat/utils/sourceDisplay.ts:20-22)."
+                "The source needs a URL. On Mobile it needs a valid external http or https URL (apps/mobile/src/features/chat/utils/sourceDisplay.ts:16-18)."
               ],
               "screens_and_controls": [
-                "Web favicon image 14 px from a favicon service for the publisher domain, with globe fallback (CitationChip.tsx:40-72).",
-                "Mobile: coloured square with the first letter of the publisher (WebSearchResultCard.tsx:25-31, 62-76) and a globe by the host (WebSearchResultCard.tsx:93-96).",
+                "Web: 14 px site icon (12 px in the chip) from AGI's own /api/favicon?domain= route for the publisher domain, or the source's own favicon when the result carries one; a globe when none loads (CitationChip.tsx:45-75; packages/ui/unified-chat/src/components/FaviconImage.tsx:11-46; apps/web/app/api/favicon/route.ts:19-50).",
+                "Web: the search-step row of the activity timeline draws its icons from Google's favicon service, not the first-party route (packages/ui/unified-chat/src/components/SourceFaviconStack.tsx:26-33).",
+                "Mobile citation pill: site icon, short publisher name (citationShortName) and +N for further sources (MarkdownInline.tsx:288-345).",
+                "Mobile Sources pill (stacked marks) and sheet rows use the same SourceFavicon (CollapsibleSources.tsx:48-79, 134, 214).",
+                "Mobile SourceFavicon: AGI's /api/favicon route on a light plate, only while the app mode is Cloud. Local mode, a missing domain or a failed load shows a globe, never a letter (apps/mobile/src/features/chat/components/SourceFavicon.tsx:21-72).",
+                "Mobile web search result cards still show a coloured square with the first letter of the publisher, plus a globe by the host (WebSearchResultCard.tsx:15-30, 60-75, 94).",
                 "Mobile project file chip shows a FileText icon; past-chat chip shows a MessagesSquare icon (see F036-04).",
                 "Web project file and past chat chips use their own icons (ProjectFileCitationChip.tsx:21; CitationPastChats.tsx:37)."
               ],
@@ -41067,7 +41071,7 @@
               "feedback_and_outputs": [
                 "New browser tab (Web, Desktop, Chrome).",
                 "In-app browser (Mobile).",
-                "Alert 'Could not open citation' or 'Could not open source' with 'Check your connection and try again.' when opening fails (sourceDisplay.ts:24-33)."
+                "Alert 'Could not open citation' or 'Could not open source' with 'Check your connection and try again.' when opening fails (sourceDisplay.ts:20-28)."
               ],
               "settings": [
                 "none found in the code."
@@ -41075,17 +41079,20 @@
             },
             "current_implementation": {
               "working": [
-                "Web chip is an anchor with target _blank and rel noopener noreferrer to the first source (CitationChip.tsx:147-151).",
-                "Favicon comes from the publisher domain, not the URL host, so a redirect source gets its real site's icon (CitationChip.tsx:40-48).",
-                "Mobile opens a URL after stripping tracking parameters through an in-app browser helper (sourceDisplay.ts:24-33).",
-                "Mobile press is disabled and role is text when the URL cannot be opened (WebSearchResultCard.tsx:35-37; CitationChip.tsx:84-98).",
+                "Web chip is an anchor with target _blank and rel noopener noreferrer to the first source (CitationChip.tsx:270-280).",
+                "Icon comes from the publisher domain, not the URL host, so a redirect source gets its real site's icon (CitationChip.tsx:45-52). The chip uses citation.favicon when the result carries one, else the first-party route.",
+                "The first-party route validates the domain, probes the site for an icon on the server, and returns it with a one-day cache (apps/web/app/api/favicon/route.ts:19-50). The browser or app never contacts the publisher's site for its icon.",
+                "Mobile SourceFavicon builds the same route URL from the publisher domain (SourceFavicon.tsx:21-28) and falls back to a globe on a failed load (SourceFavicon.tsx:51-53, 63).",
+                "Mobile opens a URL after stripping tracking parameters through an in-app browser helper (sourceDisplay.ts:20-28).",
+                "Mobile press is disabled and role is text when the URL cannot be opened (WebSearchResultCard.tsx:36-42; CitationChip.tsx:84-98).",
                 "Web ordinary links also have tracking parameters stripped (MarkdownContent.tsx:367).",
                 "Chrome chip and footer links open with target _blank, noopener noreferrer (sources.ts:12-19, 48-56).",
                 "CLI extracts markdown links and bare http URLs from a reply and lists them (apps/cli/src/markdown.rs:627-660; claude_parity.rs:1054).",
                 "VS Code shows each source as a link when its URL parses, else as text (webviewContent.ts:4765-4780)."
               ],
               "incomplete": [
-                "Mobile has a letter badge, not a per-type icon (WebSearchResultCard.tsx:62-76).",
+                "Mobile web search result cards still show a letter badge, not a site icon (WebSearchResultCard.tsx:60-75); the pill, Sources pill and sheet rows use SourceFavicon.",
+                "The Web search-step icon stack still calls Google's favicon service (SourceFaviconStack.tsx:26-33).",
                 "CLI shows link text only; it does not know which links are sources: it reads any link in the reply (claude_parity.rs:1058).",
                 "Chrome icon is always a globe (sources.ts:26)."
               ],
@@ -41114,21 +41121,22 @@
               ],
               "acceptance_criteria": [
                 "Clicking a Web chip opens a new tab with rel noopener noreferrer.",
-                "A source with a redirect URL shows the favicon of the site named in its title.",
-                "A favicon that fails to load is replaced by a globe.",
+                "A source with a redirect URL shows the icon of the site named in its title.",
+                "An icon that fails to load is replaced by a globe.",
+                "On Mobile in Cloud mode, a citation pill, the Sources pill and sheet rows show the site icon from the /api/favicon route; in Local mode they show a globe, never a letter.",
                 "On Mobile, a source with a non-http URL has a disabled row.",
                 "On Mobile, Open page opens the URL without utm_ parameters.",
                 "/links in the CLI lists links and /links 2 opens the second.",
                 "A VS Code source with an invalid URL shows as text, not a link."
               ],
               "inferred": [
-                "Third-party favicon fetch discloses the publisher domain to the favicon service; Mobile avoids this on purpose (comment in apps/mobile/src/features/chat/components/CollapsibleSources.tsx:37-39) [inferred for Web from CitationChip.tsx:46].",
-                "The Web chip href is the raw source URL; stripping is applied to ordinary links but not to the chip href [inferred from CitationChip.tsx:147 vs MarkdownContent.tsx:367]."
+                "The first-party route keeps the publisher domain on AGI's own server, so the chip, pill and source rows disclose nothing to a favicon service. The route itself fetches the publisher's site from the server [inferred from route.ts:32-36]. A result's own favicon address, when present, is used as given on Web (CitationChip.tsx:46), so what that address names is decided by the provider result.",
+                "The Web chip href is the raw source URL; stripping is applied to ordinary links but not to the chip href [inferred from CitationChip.tsx:274 vs MarkdownContent.tsx:367]."
               ],
               "proposed": [
                 "[proposed] Strip tracking parameters in the Web chip href too.",
                 "[proposed] Add type icons for connector sources.",
-                "[proposed] Decide whether Web should use a first-party favicon route to avoid the third-party call."
+                "[proposed] Move the Web search-step icon stack (SourceFaviconStack.tsx) to the first-party favicon route."
               ]
             },
             "implementation_map": [
@@ -41136,7 +41144,7 @@
                 "kind": "component",
                 "name": "CitationFavicon",
                 "path": "packages/ui/unified-chat/src/components/markdown/CitationChip.tsx",
-                "role": "Favicon with globe fallback (50-72)."
+                "role": "Site icon through FaviconImage, globe fallback (45-75)."
               },
               {
                 "kind": "service",
@@ -41163,10 +41171,34 @@
                 "role": "Web source rows with links (103)."
               },
               {
+                "kind": "component",
+                "name": "FaviconImage",
+                "path": "packages/ui/unified-chat/src/components/FaviconImage.tsx",
+                "role": "Image on a light plate, globe when missing or failed (11-46)."
+              },
+              {
+                "kind": "route",
+                "name": "/api/favicon",
+                "path": "apps/web/app/api/favicon/route.ts",
+                "role": "First-party icon route: validated domain, server-side probe, cached response (19-50)."
+              },
+              {
                 "kind": "service",
                 "name": "sourceDisplay (mobile)",
                 "path": "apps/mobile/src/features/chat/utils/sourceDisplay.ts",
-                "role": "canOpenSource, openSource, sourceInitial."
+                "role": "canOpenSource, openSource, sourcePublisher, sourceSnippet."
+              },
+              {
+                "kind": "component",
+                "name": "SourceFavicon (mobile)",
+                "path": "apps/mobile/src/features/chat/components/SourceFavicon.tsx",
+                "role": "Site icon from the /api/favicon route on a light plate, Cloud mode only, globe otherwise (36-72)."
+              },
+              {
+                "kind": "component",
+                "name": "CitationMarker (mobile)",
+                "path": "apps/mobile/src/features/chat/components/MarkdownInline.tsx",
+                "role": "Citation pill: icon, short publisher name, +N (288-345)."
               },
               {
                 "kind": "component",
@@ -41178,7 +41210,7 @@
                 "kind": "component",
                 "name": "CollapsibleSources",
                 "path": "apps/mobile/src/features/chat/components/CollapsibleSources.tsx",
-                "role": "Stacked letter marks and source list."
+                "role": "Stacked SourceFavicon marks, Sources pill and sheet rows (48-79, 134, 214)."
               },
               {
                 "kind": "component",
@@ -41215,6 +41247,12 @@
                 "name": "CitationPastChats",
                 "path": "apps/web/features/chat/components/messages/CitationPastChats.tsx",
                 "role": "Chat icon chip (type icon for chats)."
+              },
+              {
+                "kind": "component",
+                "name": "SourceFaviconStack",
+                "path": "packages/ui/unified-chat/src/components/SourceFaviconStack.tsx",
+                "role": "Search-step icon stack; still uses Google's favicon service (26-33)."
               }
             ],
             "execution_and_data_flow": {
@@ -41222,27 +41260,37 @@
                 {
                   "what_happens": "The renderer builds the link from the source URL.",
                   "runs_on": "device",
-                  "evidence": "CitationChip.tsx:147"
+                  "evidence": "CitationChip.tsx:274"
                 },
                 {
-                  "what_happens": "The browser requests a favicon image for the publisher domain from a favicon service.",
-                  "runs_on": "outside service",
-                  "evidence": "CitationChip.tsx:46"
+                  "what_happens": "The browser requests the publisher's icon from AGI's own /api/favicon route (same origin as the app). The route fetches the icon from the publisher's site on the server.",
+                  "runs_on": "AGI server",
+                  "evidence": "CitationChip.tsx:45-52; apps/web/app/api/favicon/route.ts:32-36"
                 },
                 {
                   "what_happens": "On click the browser opens the source page, which is an outside site.",
                   "runs_on": "outside service",
-                  "evidence": "CitationChip.tsx:149-150"
+                  "evidence": "CitationChip.tsx:274-276"
+                },
+                {
+                  "what_happens": "On Mobile in Cloud mode the image component requests the same route on the API host; in Local mode no request is made and a globe shows.",
+                  "runs_on": "device, then AGI server",
+                  "evidence": "SourceFavicon.tsx:21-28, 47-53"
                 },
                 {
                   "what_happens": "On Mobile the app checks the URL, removes tracking parameters and opens the in-app browser.",
                   "runs_on": "device",
-                  "evidence": "sourceDisplay.ts:20-33"
+                  "evidence": "sourceDisplay.ts:16-28"
                 },
                 {
                   "what_happens": "CLI parses the reply text and opens a chosen link in the system browser.",
                   "runs_on": "device",
                   "evidence": "claude_parity.rs:1054-1100"
+                },
+                {
+                  "what_happens": "The search-step icon row in the activity timeline requests an icon per host from Google's favicon service.",
+                  "runs_on": "outside service",
+                  "evidence": "SourceFaviconStack.tsx:26-33"
                 }
               ],
               "data": [
@@ -41257,29 +41305,34 @@
             },
             "access_and_usage": {
               "account": "none found in the code for opening a source.",
-              "permissions": "Mobile checks http or https validity (sourceDisplay.ts:20-22). Web uses noopener and noreferrer.",
+              "permissions": "Mobile checks http or https validity (sourceDisplay.ts:16-18). Web uses noopener and noreferrer.",
               "subscription": "none found in the code.",
               "limits_and_metering": "none found in the code.",
               "flags": "none found in the code.",
               "model_compatibility": "Model neutral.",
               "provider_restrictions": "Redirect URLs of two Google hosts expire, leaving dead links in saved chats (citationPublisher.ts header).",
-              "local_mode": "Opening a link works on the device with no plan. The Web favicon is fetched from an outside service, which a strict Local boundary might not allow; whether Desktop egress rules block it: unknown."
+              "local_mode": "Opening a link works on the device with no plan. Mobile loads site icons only in Cloud mode (SourceFavicon.tsx:47-49). The Web chip icon is a same-origin request to the hosted app and FaviconImage has no mode check (FaviconImage.tsx:11-46); whether a Local chat on Web or Desktop should skip it: unknown."
             },
             "states_and_edge_cases": [
               {
-                "state": "Favicon load error",
-                "behaviour": "Globe shows.",
-                "evidence": "CitationChip.tsx:50-72"
+                "state": "Icon load error",
+                "behaviour": "Globe shows (Web and Mobile).",
+                "evidence": "FaviconImage.tsx:30-32; SourceFavicon.tsx:51-53"
+              },
+              {
+                "state": "Mobile Local mode",
+                "behaviour": "Globe shows; no icon request.",
+                "evidence": "SourceFavicon.tsx:47-53"
               },
               {
                 "state": "No openable URL on Mobile",
                 "behaviour": "Disabled row or chip, role text.",
-                "evidence": "WebSearchResultCard.tsx:35-37"
+                "evidence": "WebSearchResultCard.tsx:36-42"
               },
               {
                 "state": "Open fails on Mobile",
                 "behaviour": "Alert with retry advice.",
-                "evidence": "sourceDisplay.ts:24-33"
+                "evidence": "sourceDisplay.ts:20-28"
               },
               {
                 "state": "Expired redirect",
@@ -41332,17 +41385,17 @@
                 {
                   "name": "Favicon fallback",
                   "steps": [
-                    "Block the favicon host in the browser.",
+                    "Block the /api/favicon route in the browser.",
                     "Reload the answer."
                   ],
-                  "expected": "Globe icons show."
+                  "expected": "Globe icons show on chips and rows."
                 },
                 {
                   "name": "Redirect source",
                   "steps": [
                     "Render a redirect-URL source titled 'example.com'."
                   ],
-                  "expected": "Favicon and site are example.com."
+                  "expected": "The icon request and the site are example.com."
                 },
                 {
                   "name": "Mobile no URL",
@@ -41366,20 +41419,28 @@
                     "Expand the sources list."
                   ],
                   "expected": "Titles link to URLs with the host beside them."
+                },
+                {
+                  "name": "Mobile icon",
+                  "steps": [
+                    "Open an answer with citations in Cloud mode.",
+                    "Switch the app to Local mode and reopen it."
+                  ],
+                  "expected": "Cloud: site icon in the pill, Sources pill and sheet rows. Local: globe, no letter. Search result cards show a letter badge in both."
                 }
               ],
               "diagnostics": [
                 "Mobile Alert titles 'Could not open citation' and 'Could not open source'.",
-                "Network tab: requests to the favicon service for Web.",
+                "Network tab: requests to /api/favicon?domain= on the app's own origin for Web and Desktop chips; requests to the Google favicon service only from the search-step icon row.",
                 "CLI messages quoted above."
               ]
             },
             "gaps": [
               {
-                "gap": "No per-type icon on Mobile search rows or Chrome",
+                "gap": "Mobile search result cards and Chrome have no site or per-type icon",
                 "affects": "Mobile, Chrome users",
-                "evidence": "WebSearchResultCard.tsx:62-76; sources.ts:26",
-                "work_needed": "Add icons by source kind."
+                "evidence": "WebSearchResultCard.tsx:60-75; sources.ts:26",
+                "work_needed": "Use SourceFavicon on the search result card; add icons by source kind."
               },
               {
                 "gap": "CLI does not treat sources as sources",
@@ -41402,8 +41463,14 @@
               {
                 "gap": "Web chip href is not stripped of tracking parameters",
                 "affects": "Web users",
-                "evidence": "CitationChip.tsx:147",
+                "evidence": "CitationChip.tsx:274",
                 "work_needed": "Apply stripTrackingParams."
+              },
+              {
+                "gap": "Web search-step icon stack calls Google's favicon service",
+                "affects": "Web, Desktop users",
+                "evidence": "SourceFaviconStack.tsx:26-33",
+                "work_needed": "Draw from sourceFaviconPathFor like the chip."
               }
             ],
             "depends_on": [
@@ -41417,18 +41484,20 @@
               "F036-02",
               "SYS-security-and-privacy",
               "SYS-execution-boundaries",
-              "file:apps/mobile/src/features/chat/utils/sourceDisplay.ts"
+              "file:apps/mobile/src/features/chat/utils/sourceDisplay.ts",
+              "file:apps/mobile/src/features/chat/components/SourceFavicon.tsx",
+              "file:apps/web/app/api/favicon/route.ts"
             ],
             "relationships": [
               {
                 "rel": "implemented_by",
                 "to": "file:packages/ui/unified-chat/src/components/markdown/CitationChip.tsx",
-                "evidence": "CitationChip.tsx:40-72"
+                "evidence": "CitationChip.tsx:45-75"
               },
               {
                 "rel": "implemented_by",
                 "to": "file:apps/mobile/src/features/chat/utils/sourceDisplay.ts",
-                "evidence": "sourceDisplay.ts:20-33"
+                "evidence": "sourceDisplay.ts:16-28"
               },
               {
                 "rel": "implemented_by",
@@ -41439,6 +41508,16 @@
                 "rel": "implemented_by",
                 "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
                 "evidence": "webviewContent.ts:4755"
+              },
+              {
+                "rel": "implemented_by",
+                "to": "file:apps/mobile/src/features/chat/components/SourceFavicon.tsx",
+                "evidence": "SourceFavicon.tsx:36-72"
+              },
+              {
+                "rel": "implemented_by",
+                "to": "file:apps/web/app/api/favicon/route.ts",
+                "evidence": "route.ts:19-50"
               },
               {
                 "rel": "available_on",
@@ -41463,7 +41542,7 @@
               {
                 "rel": "depends_on",
                 "to": "SYS-security-and-privacy",
-                "evidence": "noopener, noreferrer, tracking removal (CitationChip.tsx:149; citationMarkers.ts stripTrackingParams)"
+                "evidence": "noopener, noreferrer, tracking removal (CitationChip.tsx:274-276; citationMarkers.ts stripTrackingParams)"
               },
               {
                 "rel": "tested_by",
@@ -41477,7 +41556,8 @@
               }
             ],
             "unknowns": [
-              "Whether Desktop egress rules allow the favicon service.",
+              "Whether a Local chat on Web or Desktop should skip the same-origin icon request; Mobile does (SourceFavicon.tsx:47-49), Web has no check.",
+              "Where a result's own favicon address (citation.favicon) is set and which host it names.",
               "Where the CLI opens links (system browser call not read).",
               "Whether Tauri desktop shows type icons.",
               "Test contents not opened.",

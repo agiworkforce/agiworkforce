@@ -61,9 +61,7 @@ describe('one application shell', () => {
 
   it('hosts product notices inside each fixed shell root, under the shell panels and dialogs', () => {
     for (const source of [appShell, chatShell]) {
-      expect(source).toMatch(
-        /className="fixed inset-x-0 top-0 bottom-\[var\(--agi-consent-inset,0px\)\][^"]*"\s*>\s*<ProductNoticeHost \/>/,
-      );
+      expect(source).toMatch(/className="fixed inset-0 [^"]*"\s*>\s*<ProductNoticeHost \/>/);
     }
   });
 

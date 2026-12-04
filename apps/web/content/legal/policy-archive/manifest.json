@@ -15,6 +15,7 @@
     "2026-11-21",
     "2026-11-30",
     "2026-12-02",
+    "2026-12-04",
     "2026-12-04"
   ],
   "policies": {
@@ -801,7 +802,7 @@
       "versions": [
         {
           "date": "2026-12-04",
-          "summary": "Adds a section on agent approvals: a chat with an agent runs at the stricter of the agent's approval level and your own, Allow for this task covers one tool until the task ends and is never offered for spending money, unrecoverable deletes or steps on your computer, an approval carries a fingerprint of the exact call and is refused if the waiting call differs, only the run's owner can answer an approval and text in content never counts as one, and the approval card shows the agent, the reason, every recipient, the whole message, any amount and when the request expires.",
+          "summary": "Adds a section on agent approvals: a chat with an agent runs at the stricter of the agent's approval level and your own, Allow for this task covers one tool until the task ends and is never offered for spending money, unrecoverable deletes or steps on your computer, an approval carries a fingerprint of the exact call and is refused if the waiting call differs, only the run's owner can answer an approval and text in content never counts as one, and the approval card shows the agent, the reason, every recipient, the whole message, any amount and when the request expires. Run actions without asking now still asks before sends and posts, changes in your connected apps, tools AGI does not know, spending money and deletes that cannot be recovered; it used to run everything on its own except spending money and permanent deletes. When untrusted content meets a private source and the call could move data out, AGI now asks even for a tool you saved as Always allow, and in a task an email or other outside event started, that event counts as untrusted content for sends, posts, changes in your apps and page fetches. A scheduled or triggered task that needs your answer now pauses and waits for you instead of being refused.",
           "status": "current",
           "published": null
         },
