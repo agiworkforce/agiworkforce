@@ -363,9 +363,11 @@ pub struct Cli {
     #[arg(long)]
     no_tui: bool,
 
-    /// Disable OS-level sandboxing for tool execution.
+    /// Disable OS-level sandboxing for tool execution (also AGIWORKFORCE_NO_SANDBOX=1).
     /// On macOS this suppresses Seatbelt; on Linux it suppresses bwrap.
     /// The TUI footer will show a red "no sandbox" indicator when this flag is set.
+    /// Warning: without the sandbox, the command checks are best-effort and
+    /// cannot stop every destructive spelling of a command.
     #[arg(long)]
     no_sandbox: bool,
 

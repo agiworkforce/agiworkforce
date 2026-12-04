@@ -181,9 +181,14 @@ pub(crate) fn split_segments(command: &str) -> Vec<String> {
     let mut in_single_quote = false;
     let mut in_double_quote = false;
     let mut escaped = false;
+    // True right after an unquoted, unescaped `<` or `>`: only then is a
+    // following `&` part of a redirection (`2>&1`, `<&3`). After `\>` or
+    // `'>'` it is the background operator.
+    let mut after_redirection = false;
 
     let mut chars = command.chars().peekable();
     while let Some(ch) = chars.next() {
+        let follows_redirection = std::mem::take(&mut after_redirection);
         if escaped {
             current.push(ch);
             escaped = false;
@@ -223,6 +228,12 @@ pub(crate) fn split_segments(command: &str) -> Vec<String> {
                     current.clear();
                     continue;
                 }
+                // `2>&1` and `<&3` are redirections, not the background
+                // operator: cutting them leaves a command whose words cannot
+                // be placed (`bash 2>` and `1 -c ...`). `&>` stays a split:
+                // dash and ksh read it as `&` followed by `>`.
+                '<' | '>' => after_redirection = true,
+                '&' if follows_redirection => {}
                 '&' => {
                     // Split on both `&&` (logical AND) AND a lone `&` (background
                     // operator). A backgrounded command (`echo ok & rm -rf x`) is a
@@ -349,9 +360,17 @@ fn classify_named_program(segment: &str, prev_was_safe: bool, depth: usize) -> C
     // A wrapper's arguments are another command line. Classifying only the
     // wrapper reads `sh -c 'rm -rf /'` as the unremarkable program `sh`.
     if depth < MAX_WRAPPER_DEPTH {
-        let payload = match program::wrapped_payload_checked(trimmed) {
+        // A shell or wrapper whose script cannot be read runs a command nobody
+        // can vouch for, so no saved allow rule may waive it: Dangerous. A
+        // segment that cannot be split into words at all is only Unknown,
+        // unless the program itself is dangerous.
+        let payload = match program::read_wrapped_payload(trimmed) {
             Ok(payload) => payload,
-            Err(()) => return CommandSafety::Unknown,
+            Err(program::Unread::Unreadable) => return CommandSafety::Dangerous,
+            Err(program::Unread::Unparsed) if DC.contains(&base_cmd) => {
+                return CommandSafety::Dangerous
+            }
+            Err(program::Unread::Unparsed) => return CommandSafety::Unknown,
         };
         if let Some(payload) = payload {
             let own = if DC.contains(&base_cmd) {
@@ -1741,6 +1760,36 @@ mod tests {
         assert_eq!(segs, vec!["my-server"]);
         let segs2 = split_segments("echo ok & rm -rf /tmp/x");
         assert_eq!(segs2, vec!["echo ok", "rm -rf /tmp/x"]);
+    }
+
+    #[test]
+    fn an_ampersand_after_an_escaped_or_quoted_angle_bracket_backgrounds() {
+        // `\>` and `'>'` are words, not redirections, so the `&` after them is
+        // the background operator and the rest is a command of its own.
+        for (command, first) in [
+            ("echo \\>& rm -rf src", "echo \\>"),
+            ("echo \\<& rm -rf src", "echo \\<"),
+            ("echo \">\"& rm -rf src", "echo \">\""),
+            ("echo '>'& rm -rf src", "echo '>'"),
+        ] {
+            assert_eq!(split_segments(command), vec![first, "rm -rf src"]);
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "`{command}`"
+            );
+        }
+        // A real `>&` or `<&` stays one redirection.
+        assert_eq!(
+            split_segments("cargo test 2>&1 | tee log"),
+            vec!["cargo test 2>&1", "tee log"]
+        );
+        assert_eq!(split_segments("cmd <&3"), vec!["cmd <&3"]);
+        assert_eq!(split_segments("echo \\\\>&2"), vec!["echo \\\\>&2"]);
+        assert_eq!(
+            classify_command("cargo test 2>&1 | tee log"),
+            CommandSafety::Unknown
+        );
     }
 
     #[test]

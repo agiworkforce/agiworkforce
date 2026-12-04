@@ -769,7 +769,7 @@ credentials that are not in the repository.
 **How to verify completion** In a clean VS Code profile, **Code: Install AGI CLI** installs the published CLI and the extension completes a developer-session turn against it.
 **What remains after founder action** The release pipeline (engineering).
 **Impact** FEATURE-BLOCKING (VS Code developer sessions)
-**Checked 2026-12-04** The signed CLI exists: `v-cli-0.0.1` (2026-11-21, six platforms, signed `SHA256SUMS` and Sigstore bundle). The VS Code extension is already public on the Marketplace as a 0.0.1 Preview. Open: the clean-profile install and developer-session check above has no evidence record, and the published CLI carries the Critical `CLI-SHELL-OPTION-SKIPS-NEVER-RUN-01` (blocker 14).
+**Checked 2026-12-04** The signed CLI exists: `v-cli-0.0.1` (2026-11-21, six platforms, signed `SHA256SUMS` and Sigstore bundle). The VS Code extension is already public on the Marketplace as a 0.0.1 Preview. Open: the clean-profile install and developer-session check above has no evidence record, and the published 0.0.1 predates the never-run fix on branch `fix/cli-never-run-floor` (blocker 14).
 **Status** FOUNDER PART DONE; agent verification and the fixed CLI release open
 
 ## [Maps] Routing credential for map-card route lines
