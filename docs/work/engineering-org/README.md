@@ -13,15 +13,15 @@ folder when the operation ends, after moving anything still true to those owners
 
 ## Current state
 
-| Field          | Value                                                                                                                         |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Phase          | 4: foundation remediation (Phases 0-2 done; W1 report `wave-01-discovery.md`)                                                 |
-| Wave           | W2 done: #647 (CI checks, Free copy, records) and #646 (90-role roster) merged 2026-12-04; CLI safety work in its own PR      |
-| Code base      | `origin/main` at `e41c8a720b` (production serves it); work branch `fix/free-launch-wave2`                                     |
-| Worktrees      | `~/.cache/agi-audit/worktrees/eng-org-w1` (W2 edits), `~/.cache/agi-audit/worktrees/w2-qa-web` (clean QA build)               |
-| Launch status  | Web deployed; no surface production-verified for a Free user (W1 readiness table)                                             |
-| Execution mode | Team tools are not loaded in this session; the founder allowed workflows instead (2026-12-04), so waves run as Opus workflows |
-| Next           | Merge the CLI never-run PR; plan W3 from the open launch blockers (below)                                                     |
+| Field          | Value                                                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Phase          | 4: foundation remediation (Phases 0-2 done; W1 report `wave-01-discovery.md`)                                                          |
+| Wave           | W3 finishing: CLI approval gap, Free composer fixes, storage isolation, consent-first PostHog; W2, roster and CLI never-run PRs merged |
+| Code base      | `origin/main` at `e41c8a720b` (production serves it); work branch `fix/free-launch-wave2`                                              |
+| Worktrees      | `~/.cache/agi-audit/worktrees/eng-org-w1` (W2 edits), `~/.cache/agi-audit/worktrees/w2-qa-web` (clean QA build)                        |
+| Launch status  | Web deployed; no surface production-verified for a Free user (W1 readiness table)                                                      |
+| Execution mode | Team tools are not loaded in this session; the founder allowed workflows instead (2026-12-04), so waves run as Opus workflows          |
+| Next           | Land the W3 pull request; then W4 from the open launch blockers                                                                        |
 
 ## Founder instructions that govern the operation
 
@@ -94,22 +94,19 @@ Raw worker reports are in the private archive
 (`~/agiworkforce-archive/2026-12-04-engineering-org/wave-02/`); they may describe unfixed
 security detail, so only reviewed summaries land here.
 
-## Next: W3 as a native Agent Team
+## Wave 3 status (task by task)
 
-First actions of the next lead session: confirm the team tools are loaded, create one team, and
-create the W3 tasks in its shared task list. Standing roles (Opus, model verified from each
-teammate's transcript):
+Ran as Opus workflows (team tools are not loaded in this session; the founder allowed workflows
+on 2026-12-04). Each task had an independent review, Fable for the privacy and security ones, and
+one local runtime check covered the web changes.
 
-| Teammate  | Role                                 | W3 ownership                                                                                                                   |
-| --------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| architect | Principal Software Architect         | Widen the migration dependency guard (after PR #644 merges); architecture pages for database, auth, memory, chat-turn pipeline |
-| pm        | Product Manager                      | Decision records: Free projects (5), Chrome on Free, Cloud on CLI and VS Code for Free, Free vs CAP-079; surface status labels |
-| qa        | QA Engineer                          | Accept or redo W2-T4; Free journey on Chrome, VS Code and CLI; re-verify W2-T1 and W2-T3 in running apps                       |
-| secinfra  | Security and Infrastructure Engineer | Review and land W2-T1 and W2-T2; prove the alert path once the founder's monitoring accounts exist; database launch posture    |
-
-Teammates message each other directly on overlaps (pm and architect on contracts, qa to the owner
-of any defect it finds, secinfra with architect on migrations). The lead reviews every report and
-the evidence behind it before a task is accepted.
+| Task  | Objective                                                                                 | State                                                                                                                                  |
+| ----- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| W3-T1 | Close CLI-COMMENT-APOSTROPHE-HIDES-COMMAND-01 (default-mode approval)                     | Fixed after review found a carriage-return and Unicode-whitespace variant; CLI suite and clippy pass                                   |
+| W3-T2 | Free composer: reset time at the limit, Enter after enabling search, Deep Research reason | Fixed; seen working on a local build (evidence S10.28, S34.07, S78.07); the Continue path finished in a follow-up                      |
+| W3-T3 | Local runs can never write to production storage                                          | Source fixed and tested; production verified to receive its runtime region from Vercel; runtime acceptance open (row kept open)        |
+| W3-T4 | Consent-first PostHog on the web (decision E36)                                           | Built and tested; nothing loads before consent; stays off until the cookie notice is re-dated at a founder-ordered deploy              |
+| W3-T5 | Second route for the Free open-weight model                                               | Reverted: no funded second route exists, and removing the model from Free would contradict D-2026-12-01-04; the routing row is updated |
 
 ## Founder decisions open
 
