@@ -77,7 +77,10 @@ function respondWith(metadata: Record<string, unknown> | null) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.execute.mockResolvedValue(1);
-  mocks.generate.mockResolvedValue(['What changed?', 'Who makes it?', 'Is it repairable?']);
+  mocks.generate.mockResolvedValue({
+    suggestions: ['What changed?', 'Who makes it?', 'Is it repairable?'],
+    declined: false,
+  });
 });
 
 describe('follow-ups route', () => {
@@ -165,11 +168,36 @@ describe('follow-ups route', () => {
 
   it('never saves a refused or empty generation over the turn', async () => {
     respondWith(SEARCHED_METADATA);
-    mocks.generate.mockResolvedValue([]);
+    mocks.generate.mockResolvedValue({ suggestions: [], declined: false });
 
     const response = await POST(request(), context());
 
     expect(await response.json()).toEqual({ suggestions: [], cached: false });
+    expect(mocks.execute).not.toHaveBeenCalled();
+  });
+
+  it('tells the client the answer raised nothing to ask, and keeps the decline apart from the set', async () => {
+    respondWith({});
+    mocks.generate.mockResolvedValue({ suggestions: [], declined: true });
+
+    const response = await POST(request(), context());
+
+    expect(await response.json()).toEqual({ suggestions: [], cached: false, declined: true });
+    expect(mocks.execute).toHaveBeenCalledTimes(1);
+    const [sql, params] = mocks.execute.mock.calls[0] ?? [];
+    expect(String(sql)).not.toContain("metadata -> 'followUpSuggestions'");
+    expect(JSON.parse(String((params as unknown[])[0]))).toEqual({
+      followUpSuggestionsDeclined: true,
+    });
+  });
+
+  it('answers a turn already declined from the turn, without generating again', async () => {
+    respondWith({ followUpSuggestionsDeclined: true });
+
+    const response = await POST(request(), context());
+
+    expect(await response.json()).toEqual({ suggestions: [], cached: true, declined: true });
+    expect(mocks.generate).not.toHaveBeenCalled();
     expect(mocks.execute).not.toHaveBeenCalled();
   });
 
@@ -186,7 +214,7 @@ describe('follow-ups route', () => {
         },
       ];
     });
-    mocks.generate.mockResolvedValue([]);
+    mocks.generate.mockResolvedValue({ suggestions: [], declined: false });
 
     const response = await POST(request(), context());
 

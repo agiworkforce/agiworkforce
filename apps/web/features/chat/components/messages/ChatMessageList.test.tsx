@@ -343,6 +343,51 @@ describe('ChatMessageList rendering', () => {
     );
   });
 
+  it.each([
+    [true, false],
+    [false, true],
+  ])(
+    'when the server says the answer raised nothing to ask (declined: %s), shows a stand-in chip: %s',
+    async (declined, chipShown) => {
+      vi.useFakeTimers();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => ({
+          ok: true,
+          json: async () =>
+            String(url).includes('/follow-ups')
+              ? { suggestions: [], cached: false, ...(declined ? { declined } : {}) }
+              : { token: 'csrf-token', expiresIn: 3_600_000 },
+        })),
+      );
+      render(
+        <ChatMessageList
+          conversationId="c1"
+          messages={[
+            makeMessage({ id: 'u1', role: 'user', content: 'Hello' }),
+            makeMessage({
+              id: 'a1',
+              role: 'assistant',
+              content: 'Happy to help with your plan or roadmap whenever you are ready.',
+            }),
+          ]}
+          onSendMessage={vi.fn()}
+        />,
+      );
+
+      await passFollowUpIdleDelay();
+      await act(async () => {
+        await vi.runOnlyPendingTimersAsync();
+      });
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      await waitFor(() =>
+        expect(screen.getByTestId('follow-up-suggestions-shell')).toBeInTheDocument(),
+      );
+      expect(screen.queryByText('What are the potential risks?') !== null).toBe(chipShown);
+    },
+  );
+
   it('does not suggest another web search after the last turn could not search', async () => {
     vi.useFakeTimers();
     render(

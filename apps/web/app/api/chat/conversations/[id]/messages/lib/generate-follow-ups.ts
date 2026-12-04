@@ -25,6 +25,8 @@ import { logger } from '@/lib/logger';
 import { admitManagedCloudRoute } from '@/lib/server/managed-cloud-routing/admission';
 
 export const FOLLOW_UP_SUGGESTIONS_METADATA_KEY = 'followUpSuggestions';
+/** Set on a turn the generator declined, so asking again neither pays nor guesses. */
+export const FOLLOW_UP_DECLINED_METADATA_KEY = 'followUpSuggestionsDeclined';
 export const FOLLOW_UP_SUGGESTION_COUNT = 3;
 export const FOLLOW_UP_QUOTA_FEATURE = 'follow_up_suggestions';
 
@@ -60,6 +62,11 @@ const FOLLOW_UP_SYSTEM_PROMPT =
   'no bullets, no quotes, no preamble. When the exchange is a greeting, thanks or other small talk, ' +
   `or the answer raises nothing specific to ask about, reply with ${FOLLOW_UP_DECLINE_REPLY} and nothing else.`;
 
+/** The model judged the exchange to raise nothing worth asking next. */
+export function followUpReplyDeclines(raw: string): boolean {
+  return raw.trim().replace(/\.$/, '').toUpperCase() === FOLLOW_UP_DECLINE_REPLY;
+}
+
 /**
  * Model output rendered into app chrome and, on click, sent as the next
  * prompt. Each line loses its list, quote or heading marker and any emphasis
@@ -68,7 +75,7 @@ const FOLLOW_UP_SYSTEM_PROMPT =
  * <div> tag or about x_i keeps them, and each client shows it as plain text.
  */
 export function sanitizeFollowUpSuggestions(raw: string): string[] {
-  if (raw.trim().replace(/\.$/, '').toUpperCase() === FOLLOW_UP_DECLINE_REPLY) return [];
+  if (followUpReplyDeclines(raw)) return [];
   const seen = new Set<string>();
   const out: string[] = [];
   for (const line of raw.split('\n')) {
@@ -134,8 +141,26 @@ function buildSourceContent(input: GenerateFollowUpSuggestionsInput): string {
   );
 }
 
-function countWords(text: string): number {
-  return text.split(/\s+/).filter(Boolean).length;
+// Chinese, Japanese and Thai put no spaces between words, so a whitespace
+// split would count a whole answer in them as one word.
+const WORD_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'word' });
+
+function hasAtLeastWords(text: string, minimum: number): boolean {
+  let count = 0;
+  for (const segment of WORD_SEGMENTER.segment(text)) {
+    if (segment.isWordLike && ++count >= minimum) return true;
+  }
+  return false;
+}
+
+export interface FollowUpSuggestionsResult {
+  suggestions: string[];
+  /**
+   * The answer raises nothing to ask next (small talk, or the model said so),
+   * so a client shows no stand-in question either. False when no suggestion
+   * came for another reason, such as a refused route or an unusable reply.
+   */
+  declined: boolean;
 }
 
 /**
@@ -144,8 +169,10 @@ function countWords(text: string): number {
  */
 export async function generateFollowUpSuggestions(
   input: GenerateFollowUpSuggestionsInput,
-): Promise<string[]> {
-  if (countWords(input.answer) < MIN_ANSWER_WORDS_FOR_FOLLOW_UPS) return [];
+): Promise<FollowUpSuggestionsResult> {
+  if (!hasAtLeastWords(input.answer, MIN_ANSWER_WORDS_FOR_FOLLOW_UPS)) {
+    return { suggestions: [], declined: true };
+  }
 
   const admission = await admitManagedCloudRoute({
     kind: 'utility',
@@ -156,7 +183,7 @@ export async function generateFollowUpSuggestions(
       conversationId: input.conversationId,
     },
   });
-  if (admission.status === 'refused') return [];
+  if (admission.status === 'refused') return { suggestions: [], declined: false };
   const { route, dispatchProvider } = admission;
 
   const chatRequest = openAIWireRequestToChatRequest({
@@ -215,7 +242,7 @@ export async function generateFollowUpSuggestions(
       { error, messageId: input.messageId },
       '[follow-ups] usage reservation refused; no suggestions are generated',
     );
-    return [];
+    return { suggestions: [], declined: false };
   }
 
   const controller = new AbortController();
@@ -265,7 +292,11 @@ export async function generateFollowUpSuggestions(
     record: { ...usage, type: FOLLOW_UP_QUOTA_FEATURE, conversationId: input.conversationId },
   });
 
-  return sanitizeFollowUpSuggestions(
-    completeFollowUpLines(response.content, response.finishReason),
-  );
+  if (followUpReplyDeclines(response.content)) return { suggestions: [], declined: true };
+  return {
+    suggestions: sanitizeFollowUpSuggestions(
+      completeFollowUpLines(response.content, response.finishReason),
+    ),
+    declined: false,
+  };
 }

@@ -56,6 +56,31 @@ describe('useGeneratedFollowUps idle delay', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result.current.suggestions).toEqual(['Why?', 'How?', 'What next?']);
     expect(result.current.pending).toBe(false);
+    expect(result.current.declined).toBe(false);
+  });
+
+  it('reports a declined answer, so no stand-in chip is shown, and only for that answer', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ suggestions: [], cached: false, declined: true }),
+    });
+    const { result, rerender } = setup(base);
+    await advance(FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS);
+    expect(result.current.suggestions).toEqual([]);
+    expect(result.current.declined).toBe(true);
+
+    rerender({ ...base, messageId: 'm2' });
+    expect(result.current.declined).toBe(false);
+  });
+
+  it('an empty reply that is not a decline leaves the stand-in chips to the matcher', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ suggestions: [], cached: false }),
+    });
+    const { result } = setup(base);
+    await advance(FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS);
+    expect(result.current.declined).toBe(false);
   });
 
   it('typing before the delay cancels both for that answer, even after the draft clears', async () => {

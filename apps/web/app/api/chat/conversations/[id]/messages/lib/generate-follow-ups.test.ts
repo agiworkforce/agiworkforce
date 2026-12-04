@@ -107,7 +107,7 @@ beforeEach(() => {
 
 describe('generateFollowUpSuggestions', () => {
   it('reserves the call against the account’s budget before the provider and settles it after', async () => {
-    const suggestions = await generateFollowUpSuggestions(input());
+    const { suggestions, declined } = await generateFollowUpSuggestions(input());
 
     expect(reserveBackgroundUsageMock).toHaveBeenCalledTimes(1);
     expect(reserveBackgroundUsageMock.mock.calls[0]?.[0]).toMatchObject({
@@ -129,6 +129,7 @@ describe('generateFollowUpSuggestions', () => {
       }),
     );
     expect(suggestions).toHaveLength(3);
+    expect(declined).toBe(false);
   });
 
   it('asks for a utility route on behalf of the conversation the answer belongs to', async () => {
@@ -149,7 +150,10 @@ describe('generateFollowUpSuggestions', () => {
   it('returns no suggestions and never reaches the provider when admission refuses', async () => {
     refuseAdmission = true;
 
-    expect(await generateFollowUpSuggestions(input())).toEqual([]);
+    expect(await generateFollowUpSuggestions(input())).toEqual({
+      suggestions: [],
+      declined: false,
+    });
     expect(reserveBackgroundUsageMock).not.toHaveBeenCalled();
     expect(drainToLlmResponseMock).not.toHaveBeenCalled();
   });
@@ -157,7 +161,10 @@ describe('generateFollowUpSuggestions', () => {
   it('never reaches the provider when the budget refuses the call', async () => {
     reserveBackgroundUsageMock.mockRejectedValueOnce(new Error('budget reached'));
 
-    expect(await generateFollowUpSuggestions(input())).toEqual([]);
+    expect(await generateFollowUpSuggestions(input())).toEqual({
+      suggestions: [],
+      declined: false,
+    });
 
     expect(drainToLlmResponseMock).not.toHaveBeenCalled();
   });
@@ -215,9 +222,10 @@ describe('generateFollowUpSuggestions', () => {
       finishReason: 'length',
     });
 
-    expect(await generateFollowUpSuggestions(input())).toEqual([
-      'What changed in the 2026 chassis?',
-    ]);
+    expect(await generateFollowUpSuggestions(input())).toEqual({
+      suggestions: ['What changed in the 2026 chassis?'],
+      declined: false,
+    });
   });
 
   it('offers nothing when the output limit cut the reply before its first line ended', async () => {
@@ -230,7 +238,10 @@ describe('generateFollowUpSuggestions', () => {
       finishReason: 'length',
     });
 
-    expect(await generateFollowUpSuggestions(input())).toEqual([]);
+    expect(await generateFollowUpSuggestions(input())).toEqual({
+      suggestions: [],
+      declined: false,
+    });
     expect(lease.completed).toHaveBeenCalledTimes(1);
   });
 
@@ -238,8 +249,12 @@ describe('generateFollowUpSuggestions', () => {
     ['an empty answer', '  '],
     ['a greeting', 'Hello! How can I help?'],
     ['a reply one word short of the floor', 'one two three four five six seven'],
-  ])('never reaches the provider for %s', async (_label, answer) => {
-    expect(await generateFollowUpSuggestions(input({ answer, question: 'Hi' }))).toEqual([]);
+    ['a greeting in Chinese', '你好！很高兴见到你。'],
+  ])('declines %s without reaching the provider', async (_label, answer) => {
+    expect(await generateFollowUpSuggestions(input({ answer, question: 'Hi' }))).toEqual({
+      suggestions: [],
+      declined: true,
+    });
 
     expect(admissionCalls).toHaveLength(0);
     expect(reserveBackgroundUsageMock).not.toHaveBeenCalled();
@@ -255,6 +270,18 @@ describe('generateFollowUpSuggestions', () => {
     expect(drainToLlmResponseMock).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['Chinese', 'Python 是一种解释型的高级编程语言，广泛用于数据分析和网络开发。'],
+    ['Japanese', '東京は日本の首都で、人口は約千四百万人です。多くの観光地があります。'],
+  ])(
+    'counts the words of a %s answer, which has no spaces between them',
+    async (_label, answer) => {
+      await generateFollowUpSuggestions(input({ answer }));
+
+      expect(drainToLlmResponseMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it('lets the model decline small talk and offers nothing, while the call is still settled', async () => {
     drainToLlmResponseMock.mockResolvedValueOnce({
       content: 'NONE',
@@ -264,7 +291,10 @@ describe('generateFollowUpSuggestions', () => {
       totalTokens: 402,
     });
 
-    expect(await generateFollowUpSuggestions(input())).toEqual([]);
+    expect(await generateFollowUpSuggestions(input())).toEqual({
+      suggestions: [],
+      declined: true,
+    });
     expect(lease.completed).toHaveBeenCalledTimes(1);
     const system = streamedRequests[0] as { messages?: Array<{ role: string; content: unknown }> };
     expect(JSON.stringify(system)).toContain('reply with NONE and nothing else');

@@ -79,6 +79,7 @@ export function FollowUpSuggestions({
     cached ? cached.slice(0, MAX_SHOWN) : [],
   );
   const [fetchSettledFor, setFetchSettledFor] = useState<string | null>(null);
+  const [declinedFor, setDeclinedFor] = useState<string | null>(null);
   const [dismissedFor, setDismissedFor] = useState<string | null>(null);
   const revealed = useIdleReveal(messageId, typing);
   const isCached = cached !== undefined;
@@ -101,11 +102,14 @@ export function FollowUpSuggestions({
       dirty.some((entry) => entry.messageId === messageId);
     const ask = () => {
       fetchFollowUpSuggestions(conversationId, messageId, controller.signal)
-        .then((found) => {
+        .then(({ suggestions: found, declined }) => {
           if (controller.signal.aborted) return;
           setSuggestions(found.slice(0, MAX_SHOWN));
+          setDeclinedFor(declined ? messageId : null);
           setFetchSettledFor(messageId);
-          onFetchedRef.current?.(messageId, found);
+          // A stored empty list stands for "no suggestions, use the matcher",
+          // so a decline is not stored: on return the server is asked again.
+          if (!declined) onFetchedRef.current?.(messageId, found);
         })
         .catch((error: unknown) => {
           if (!controller.signal.aborted) {
@@ -131,6 +135,7 @@ export function FollowUpSuggestions({
   }, [conversationId, messageId, isCached, cachedKey, revealed]);
 
   const settled = isCached || fetchSettledFor === messageId;
+  const declined = declinedFor === messageId;
   const fallbackContent = fallbackTurn?.assistantContent;
   const fallbackUserContent = fallbackTurn?.userContent;
   const fallbackMessageCount = fallbackTurn?.messageCount ?? 0;
@@ -138,7 +143,7 @@ export function FollowUpSuggestions({
     const candidates =
       suggestions.length > 0
         ? suggestions
-        : settled && fallbackContent !== undefined
+        : settled && !declined && fallbackContent !== undefined
           ? deriveFollowUps(fallbackContent, fallbackMessageCount, fallbackUserContent).map(
               (followUp) => followUp.text,
             )
@@ -148,6 +153,7 @@ export function FollowUpSuggestions({
   }, [
     suggestions,
     settled,
+    declined,
     fallbackContent,
     fallbackMessageCount,
     fallbackUserContent,

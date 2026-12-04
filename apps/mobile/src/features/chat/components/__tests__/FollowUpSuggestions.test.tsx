@@ -15,7 +15,10 @@ import {
   cachedFollowUpSuggestions,
   type FollowUpFallbackTurn,
 } from '@/src/features/chat/components/FollowUpSuggestions';
-import { fetchFollowUpSuggestions } from '@/src/features/chat/services/followUps';
+import {
+  fetchFollowUpSuggestions,
+  type FetchedFollowUps,
+} from '@/src/features/chat/services/followUps';
 
 const mockFetchFollowUps = fetchFollowUpSuggestions as jest.Mock;
 
@@ -42,12 +45,10 @@ function readerIdles() {
 
 describe('FollowUpSuggestions', () => {
   it('offers the first three follow-ups for the answer and asks one on tap', async () => {
-    mockFetchFollowUps.mockResolvedValue([
-      'How does it compare to lithium?',
-      'What does it cost?',
-      'Who makes it?',
-      'x',
-    ]);
+    mockFetchFollowUps.mockResolvedValue({
+      suggestions: ['How does it compare to lithium?', 'What does it cost?', 'Who makes it?', 'x'],
+      declined: false,
+    });
     const onSelect = jest.fn();
     render(<FollowUpSuggestions conversationId="c-1" messageId="m-9" onSelect={onSelect} />);
     readerIdles();
@@ -67,7 +68,7 @@ describe('FollowUpSuggestions', () => {
   });
 
   it('waits for the answer to reach the server and then asks once', async () => {
-    mockFetchFollowUps.mockResolvedValue(['What does it cost?']);
+    mockFetchFollowUps.mockResolvedValue({ suggestions: ['What does it cost?'], declined: false });
     useCloudSyncStateStore.getState().markMessageDirty('c-1', 'm-9');
     render(<FollowUpSuggestions conversationId="c-1" messageId="m-9" onSelect={jest.fn()} />);
     readerIdles();
@@ -95,7 +96,7 @@ describe('FollowUpSuggestions', () => {
   });
 
   it('asks at once when only another answer is still waiting to sync', async () => {
-    mockFetchFollowUps.mockResolvedValue([]);
+    mockFetchFollowUps.mockResolvedValue({ suggestions: [], declined: false });
     useCloudSyncStateStore.getState().markMessageDirty('c-1', 'm-2');
     render(<FollowUpSuggestions conversationId="c-1" messageId="m-9" onSelect={jest.fn()} />);
     readerIdles();
@@ -104,7 +105,7 @@ describe('FollowUpSuggestions', () => {
   });
 
   it('never asks once it has gone away before the answer synced', async () => {
-    mockFetchFollowUps.mockResolvedValue([]);
+    mockFetchFollowUps.mockResolvedValue({ suggestions: [], declined: false });
     useCloudSyncStateStore.getState().markMessageDirty('c-1', 'm-9');
     const view = render(
       <FollowUpSuggestions conversationId="c-1" messageId="m-9" onSelect={jest.fn()} />,
@@ -122,7 +123,7 @@ describe('FollowUpSuggestions', () => {
   });
 
   it('hides the chips for this answer when the reader asks', async () => {
-    mockFetchFollowUps.mockResolvedValue(['What does it cost?']);
+    mockFetchFollowUps.mockResolvedValue({ suggestions: ['What does it cost?'], declined: false });
     render(<FollowUpSuggestions conversationId="c-1" messageId="m-9" onSelect={jest.fn()} />);
     readerIdles();
 
@@ -134,7 +135,7 @@ describe('FollowUpSuggestions', () => {
   });
 
   it('shows nothing and asks nothing until the reader has idled for the delay', async () => {
-    mockFetchFollowUps.mockResolvedValue(['What does it cost?']);
+    mockFetchFollowUps.mockResolvedValue({ suggestions: ['What does it cost?'], declined: false });
     render(<FollowUpSuggestions conversationId="c-1" messageId="m-9" onSelect={jest.fn()} />);
 
     idleFor(FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS - 1);
@@ -162,7 +163,7 @@ describe('FollowUpSuggestions', () => {
   });
 
   it('drops the suggestions for good once the reader types before they appear', async () => {
-    mockFetchFollowUps.mockResolvedValue(['What does it cost?']);
+    mockFetchFollowUps.mockResolvedValue({ suggestions: ['What does it cost?'], declined: false });
     const view = render(
       <FollowUpSuggestions conversationId="c-1" messageId="m-9" onSelect={jest.fn()} />,
     );
@@ -182,7 +183,7 @@ describe('FollowUpSuggestions', () => {
   });
 
   it('drops shown suggestions for good once the reader types, and offers the next answer its own', async () => {
-    mockFetchFollowUps.mockResolvedValue(['What does it cost?']);
+    mockFetchFollowUps.mockResolvedValue({ suggestions: ['What does it cost?'], declined: false });
     const view = render(
       <FollowUpSuggestions conversationId="c-1" messageId="m-9" onSelect={jest.fn()} />,
     );
@@ -232,7 +233,10 @@ describe('FollowUpSuggestions', () => {
   });
 
   it('hands the fetched list back so it can be stored with the answer', async () => {
-    mockFetchFollowUps.mockResolvedValue(['What does it cost?', 'Who makes it?']);
+    mockFetchFollowUps.mockResolvedValue({
+      suggestions: ['What does it cost?', 'Who makes it?'],
+      declined: false,
+    });
     const onFetched = jest.fn();
     render(
       <FollowUpSuggestions
@@ -254,7 +258,7 @@ describe('FollowUpSuggestions', () => {
   };
 
   it('offers the follow-ups web derives from the answer when the server has none', async () => {
-    mockFetchFollowUps.mockResolvedValue([]);
+    mockFetchFollowUps.mockResolvedValue({ suggestions: [], declined: false });
     render(
       <FollowUpSuggestions
         conversationId="c-1"
@@ -273,6 +277,26 @@ describe('FollowUpSuggestions', () => {
     for (const text of derived) {
       expect(await screen.findByLabelText(`Ask: ${text}`)).toBeTruthy();
     }
+  });
+
+  it('offers no stand-in when the server declines an answer that raised nothing to ask', async () => {
+    mockFetchFollowUps.mockResolvedValue({ suggestions: [], declined: true });
+    const onFetched = jest.fn();
+    render(
+      <FollowUpSuggestions
+        conversationId="c-1"
+        messageId="m-9"
+        onSelect={jest.fn()}
+        onFetched={onFetched}
+        fallbackTurn={CODE_TURN}
+      />,
+    );
+    readerIdles();
+    await waitFor(() => expect(mockFetchFollowUps).toHaveBeenCalledTimes(1));
+    await act(async () => undefined);
+
+    expect(screen.queryByTestId('follow-up-suggestions')).toBeNull();
+    expect(onFetched).not.toHaveBeenCalled();
   });
 
   it('falls back to the derived follow-ups when the request fails or the stored list is empty', async () => {
@@ -303,9 +327,9 @@ describe('FollowUpSuggestions', () => {
   });
 
   it('shows no derived follow-ups while the server is still answering', async () => {
-    let resolve: (value: string[]) => void = () => undefined;
+    let resolve: (value: FetchedFollowUps) => void = () => undefined;
     mockFetchFollowUps.mockReturnValue(
-      new Promise<string[]>((done) => {
+      new Promise<FetchedFollowUps>((done) => {
         resolve = done;
       }),
     );
@@ -321,7 +345,7 @@ describe('FollowUpSuggestions', () => {
     await act(async () => undefined);
     expect(screen.queryByTestId('follow-up-suggestions')).toBeNull();
 
-    await act(async () => resolve(['What does it cost?']));
+    await act(async () => resolve({ suggestions: ['What does it cost?'], declined: false }));
     expect(screen.getByLabelText('Ask: What does it cost?')).toBeTruthy();
     expect(screen.queryByLabelText('Ask: Can you add unit tests for this?')).toBeNull();
   });
