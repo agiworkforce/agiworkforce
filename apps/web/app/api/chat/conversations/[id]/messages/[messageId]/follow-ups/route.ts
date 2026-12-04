@@ -7,6 +7,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { collectMessageResearchSources } from '@agiworkforce/unified-chat/message-sources';
 import {
+  FOLLOW_UP_DECLINED_METADATA_KEY,
   FOLLOW_UP_SUGGESTIONS_METADATA_KEY,
   generateFollowUpSuggestions,
 } from '../../lib/generate-follow-ups';
@@ -87,6 +88,9 @@ async function handleGenerateFollowUps(request: NextRequest, context: RouteConte
 
   const cached = cachedSuggestions(message.metadata);
   if (cached) return NextResponse.json({ suggestions: cached, cached: true });
+  if (message.metadata?.[FOLLOW_UP_DECLINED_METADATA_KEY] === true) {
+    return NextResponse.json({ suggestions: [], cached: true, declined: true });
+  }
 
   const { searchSources } = collectMessageResearchSources(message.metadata ?? undefined);
   const [asked] = await db.query<{ content: string; role: string }>(
@@ -100,7 +104,7 @@ async function handleGenerateFollowUps(request: NextRequest, context: RouteConte
       limit 1`,
     [conversationId, messageId],
   );
-  const suggestions = await generateFollowUpSuggestions({
+  const { suggestions, declined } = await generateFollowUpSuggestions({
     db,
     userId,
     organizationId,
@@ -122,7 +126,21 @@ async function handleGenerateFollowUps(request: NextRequest, context: RouteConte
     );
     const winner = cachedSuggestions(current?.metadata ?? null);
     if (winner) return NextResponse.json({ suggestions: winner, cached: true });
-    return NextResponse.json({ suggestions, cached: false });
+    if (!declined) return NextResponse.json({ suggestions, cached: false });
+    // Kept apart from the suggestion set, which clients read as "use the
+    // keyword matcher" when empty. Without it a revisit would be refused by the
+    // spent usage key and fall back to canned questions, or pay again.
+    try {
+      await db.execute(
+        `update web_messages
+            set metadata = ${mergeJsonbObjectSql('metadata', '$1::jsonb')}
+          where id = $2 and conversation_id = $3`,
+        [JSON.stringify({ [FOLLOW_UP_DECLINED_METADATA_KEY]: true }), messageId, conversationId],
+      );
+    } catch (error) {
+      logger.warn({ error, messageId }, '[follow-ups] decline could not be kept on the turn');
+    }
+    return NextResponse.json({ suggestions, cached: false, declined: true });
   }
 
   // Cached on the turn that produced them so a reload never pays for a second

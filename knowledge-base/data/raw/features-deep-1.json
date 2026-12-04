@@ -71416,7 +71416,7 @@
               "Show follow-up suggestions in chats",
               "Suggested follow-ups"
             ],
-            "summary": "CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web and Desktop show them after searched or research turns when the setting is on, Mobile shows them in Cloud chats, VS Code offers three fixed prompts in its native chat panel.",
+            "summary": "CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 30 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel.",
             "purpose": {
               "what_it_does": "Lets a terminal user step back through sent prompts and forward again, restoring the unfinished draft at the end, and offers clickable follow-up questions after an answer.",
               "why_it_exists": "Retyping long prompts is slow; the leaders show related questions after answers. Suggestions are a fast way to continue (brief S13.19, S13.20).",
@@ -71454,7 +71454,7 @@
                 "CLI: type a prompt, send; it is appended to history.txt (prompt_history.rs:46).",
                 "Press Up on an empty or first line; the newest prompt appears, the current text is saved as the draft (prompt_history.rs:66-78).",
                 "Press Up again for older ones; Down for newer; Down past the newest restores the saved text (prompt_history.rs:80-90).",
-                "Web: after an answer finishes, the page asks the server for three questions (use-generated-follow-ups.ts) and shows them; click one to send it.",
+                "Web: after an answer finishes and the reader stays idle for 30 seconds, the page asks the server for three questions (use-generated-follow-ups.ts) and shows them; click one to send it.",
                 "Click Hide to dismiss until the next answer."
               ],
               "feedback_and_outputs": [
@@ -71656,7 +71656,7 @@
               "permissions": "none found beyond conversation ownership.",
               "subscription": "Each generation reserves background usage under the feature follow_up_suggestions against the plan; a refused reservation returns no suggestions (generate-follow-ups.ts:158-185).",
               "limits_and_metering": "Rate limited under 'chat-message' (route.ts:27); three suggestions of up to 100 characters; once per turn, cached.",
-              "flags": "Setting followUpSuggestionsEnabled; code constant false (ChatMessageList.tsx:1104).",
+              "flags": "Setting followUpSuggestionsEnabled; no other gate since 2026-12-04.",
               "model_compatibility": "Any chat; no per-model rule found.",
               "provider_restrictions": "Utility route admission may refuse (generate-follow-ups.ts:134).",
               "local_mode": "CLI history is local. For chats answered by an on-device model the web hook does not check for local models before calling the server (use-generated-follow-ups.ts:36); whether that sends local answer text to our server is not established (unknown)."
@@ -71669,7 +71669,7 @@
               },
               {
                 "state": "Error",
-                "behaviour": "A failed request is swallowed and the keyword matcher shows instead.",
+                "behaviour": "A failed request is swallowed and the keyword matcher shows instead; when the server declines (small talk) nothing shows.",
                 "evidence": "use-generated-follow-ups.ts:55-58"
               },
               {
@@ -71679,7 +71679,7 @@
               },
               {
                 "state": "Typing",
-                "behaviour": "Pills fade and ignore pointer while the user types.",
+                "behaviour": "Typing in the composer, before or after the pills appear, drops them for that answer on Web and Mobile (use-generated-follow-ups.ts; mobile FollowUpSuggestions.tsx useIdleReveal).",
                 "evidence": "FollowUpSuggestions.tsx:107"
               },
               {

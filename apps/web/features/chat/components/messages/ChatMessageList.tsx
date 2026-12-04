@@ -1640,6 +1640,7 @@ const ChatMessageListComponent = ({
     suggestions: generatedFollowUps,
     pending: followUpsPending,
     revealed: followUpsRevealed,
+    declined: followUpsDeclined,
   } = useGeneratedFollowUps({
     conversationId,
     messageId: lastMessage?.id,
@@ -2294,6 +2295,7 @@ const ChatMessageListComponent = ({
               isUserTyping={isUserTyping}
               messageCount={messages.length}
               suggestions={generatedFollowUps}
+              keywordFallback={!followUpsDeclined}
               searched={lastTurnSearched}
               searchUnavailable={searchUnavailable}
             />
@@ -2322,6 +2324,7 @@ const ChatMessageListComponent = ({
       generatedFollowUps,
       followUpsPending,
       followUpsRevealed,
+      followUpsDeclined,
       searchUnavailable,
       lastTurnSearched,
     ],
