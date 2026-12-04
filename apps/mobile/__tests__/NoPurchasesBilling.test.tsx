@@ -144,9 +144,24 @@ describe('a build that sells nothing', () => {
     expect(screen.getByText('What your plan includes')).toBeTruthy();
     expect(screen.getByText('Help with your plan')).toBeTruthy();
     expect(screen.queryByText('Billing')).toBeNull();
-    expect(screen.getByRole('header')).toHaveTextContent('Subscription');
+    expect(screen.getByRole('header')).toHaveTextContent('Plan');
     expect(visibleText(screen.toJSON())).not.toMatch(PURCHASE_WORDS);
   });
+
+  it.each([
+    ['free', 'none', 'none'],
+    ['pro', 'active', 'stripe'],
+  ] as const)(
+    'keeps the plan sheet off the plan screen of a %s account',
+    (tier, status, source) => {
+      signInAs({ tier, status, source });
+      const screen = render(<CloudBillingScreen />);
+
+      expect(screen.getByText('Current plan')).toBeTruthy();
+      expect(screen.queryByText('Not included in your plan')).toBeNull();
+      expect(screen.queryByLabelText('Dismiss')).toBeNull();
+    },
+  );
 
   it('tells a web-billed account where its plan is managed without linking there', () => {
     signInAs({ tier: 'pro', status: 'active', source: 'stripe', periodEnd: 1_800_000_000 });

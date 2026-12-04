@@ -202,7 +202,7 @@ export function PasskeysSection({
         accessibilityViewIsModal
       >
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceBase }}>
-          <ScreenHeader title={PAGE_TITLE} onBack={() => onOpenChange(false)} />
+          <ScreenHeader title={PAGE_TITLE} onBack={() => onOpenChange(false)} coversWindow />
           <ScrollView
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{

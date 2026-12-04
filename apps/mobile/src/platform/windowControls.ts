@@ -145,10 +145,14 @@ export function headerWindowInsets(
   };
 }
 
-export function useHeaderWindowInsets(): HeaderWindowInsets {
+/**
+ * `coversWindow` marks a header in a full-screen modal: the modal covers the
+ * pinned sidebar, so the header starts at the window's leading edge.
+ */
+export function useHeaderWindowInsets(coversWindow = false): HeaderWindowInsets {
   const inset = useWindowControlsInset();
   const { usesPersistentDrawer } = useResponsiveLayout();
-  return headerWindowInsets(inset, usesPersistentDrawer);
+  return headerWindowInsets(inset, usesPersistentDrawer && !coversWindow);
 }
 
 /** Test seam: forgets the cached answer between cases. */

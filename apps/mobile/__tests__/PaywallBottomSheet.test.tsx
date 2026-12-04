@@ -250,4 +250,16 @@ describe('PaywallBottomSheet interactions', () => {
     expect(mockSheetProps.current?.style).toEqual({ marginHorizontal: inset });
     mockWindowWidth = 750;
   });
+
+  it('mounts closed by default, for screens that open it by ref', () => {
+    render(<PaywallBottomSheet {...defaultProps} />);
+
+    expect(mockSheetProps.current).toMatchObject({ index: -1 });
+  });
+
+  it('mounts open when asked, since expand() before the first layout does nothing', () => {
+    render(<PaywallBottomSheet {...defaultProps} openOnMount />);
+
+    expect(mockSheetProps.current).toMatchObject({ index: 0 });
+  });
 });
