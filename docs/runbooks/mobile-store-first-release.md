@@ -176,19 +176,32 @@ leaving a decision alone keeps it.
   2026-09-15 decision to turn crash reporting on, waiting on a vendor project.
   Alternative: add a reporter later, with a new build and new privacy answers.
   Needed: not for version 1.
-- **D6. The review account's plan.** True now: you decided on 2026-11-14 that
-  it gets a paid plan, because a Free account reached the usage limit after two
-  messages. With nothing sold before 2027 (D7), that plan is granted by hand,
-  not bought: a Stripe checkout with a 100 percent coupon would itself be a
-  sale, through a checkout that must stay closed. Section 10, item 4 says how
-  to grant it, and production schedules the deletion of a granted plan only
-  after the delete-account change is deployed (4.2). Alternative: Free, whose
-  allowance you raised a hundredfold on 2026-11-16, to 200 credits per five
-  hours, once the web app carrying it is deployed (4.2, item 5). That is more
-  per five hours than a granted Premium plan (50) or Basic plan (10), so the
-  reason for this decision no longer holds after the deploy: Free gives the
-  reviewer more session usage than the paid plan this decision grants. The
-  same deploy carries the second Free model. Needed before section 10.
+- **D6. The review account's plan.** True now: the iOS reviewer notes and
+  listing describe a demo account on Free, the plan every account gets
+  (changed 2026-12-03 on the App Store rejection review's advice); the Android
+  reviewer notes and listing still say its plan was granted for review, and
+  must change with this decision, because both stores use one account. You
+  decided on 2026-11-14 to grant it a paid plan, because a Free account then
+  reached the limit after two messages. The review advises Free instead: in a
+  build that sells nothing, a hand-granted paid plan shows a paid plan name,
+  "Included with your account" and paid-only features (Work, Deep Research and
+  image generation; Basic already includes the last two, `PAID_TIERS` in
+  `packages/contracts/types/src/billing-catalog.ts`) that cannot be bought in
+  the app, which App Review reads as features unlocked without in-app purchase
+  under Guideline 3.1.1. The 2026-11-14 reason no longer holds in the code:
+  Free allows 1,500 credits per 24 hours, 1,800 a week and 2,000 a month
+  (`free` in `packages/contracts/types/src/managed-usage-limits.ts`, changed
+  2026-12-01; 200 credits is one dollar, `MICROUSD_PER_CREDIT` in
+  `packages/contracts/types/src/credits.ts`), against 250 per five hours and
+  500 a week on Premium (`pro`) and 100 and 200 on Basic. The last production
+  deploy this file records is 2026-11-21 (4.2), before that change, so which
+  Free allowance production enforces is unverified. The larger risk of Free is
+  admission: production may refuse a Free account outside the early-access
+  cohort outright, so check it before relying on this (section 10, item 4).
+  Whether the review account exists, and on which plan, is not recorded
+  here. Alternative: keep the granted plan, and Claude
+  puts the granted-plan wording back in the iOS notes. Needed before
+  section 10.
 - **D7. Store payment rules and the sales date.** True now: the app sells
   nothing, and nothing is sold on any platform before 1 January 2027, so every
   plan that exists was granted without a purchase.
@@ -305,12 +318,18 @@ leaving a decision alone keeps it.
   people under 18. The founder-actions item "Minimum-age policy" still reads
   "Keep 13" until its owner updates it. Still RELEASE-BLOCKING for both
   stores: needed before either submission.
-- **D15. Public listing wording.** True now: the Android `full_description` and
-  the iOS `description` both say "Free plan" twice and "India DPDP notice and
-  open items", and both release notes (Android `release_notes_v0_0_1`, iOS
-  `whats_new`) say "on the Free plan"; the iOS keywords are all longer than two
-  characters. Alternative: Claude rewords both descriptions and both release
-  notes. Needed before sections 7.6 and 8.2.
+- **D15. Public listing wording.** True now: the iOS `description` and
+  `whats_new` name no plan ("with a free AGI account"), the iOS description
+  has no "India DPDP notice and open items" line and the iOS keywords no
+  `dpdp` (all changed 2026-12-03); the India gap list stays in the reviewer
+  notes, linked to `https://agiworkforce.com/trust`. The iOS description and
+  `whats_new` give `contact@agiworkforce.com`, the address the app's own
+  support links use (`SUPPORT_EMAIL` in
+  `apps/mobile/src/features/support/contact.ts`); confirm that mailbox
+  receives mail before submitting. The Android `full_description` still says
+  "Free plan" twice, "India DPDP notice and open items" and
+  `support@agiworkforce.com`, and `release_notes_v0_0_1` "on the Free plan".
+  Alternative: keep the old wording. Needed before sections 7.6 and 8.2.
 - **D16. Sign in with Apple on the web.** True now: the web offers no Apple
   sign-in, so a person who signed up in the iPhone app with Apple cannot sign
   in on the web to delete the account; the deletion page sends them to the
@@ -376,19 +395,21 @@ leaving a decision alone keeps it.
   (audit/decisions/founder-actions.md, "[Mobile] Confirm or reverse hiding
   two-step setup in AGI Mobile"). Alternative: reverse either; each needs a new
   build. Needed: only if you reverse one, before the store build.
-- **D22. Two sentences in the build.** True now: the delete-account
-  confirmation says "A plan bought on the web stops renewing now, and
-  cancelling the deletion turns renewal back on."
-  (`apps/mobile/src/features/settings/cloud-account/deleteAccountConfirmation.ts`),
-  although nothing is sold before 2027; and a Cloud run's detail sheet shows
-  its cost as "Metered against your free trial allowance"
-  (`apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx`), while
-  the plan is called Free elsewhere. Alternative: Claude rewords either.
-  Needed before the store builds.
+- **D22. Two sentences in the build.** True now (reworded 2026-12-03): in a
+  build that sells nothing, the delete-account confirmation says "A renewing
+  plan stops renewing now, and cancelling the deletion turns renewal back on.",
+  and the sentences about a plan bought on the web or through a store appear
+  only when `nativePurchases` is true
+  (`apps/mobile/src/features/settings/cloud-account/deleteAccountConfirmation.ts`);
+  a Cloud run's detail sheet shows no Cost row unless
+  `NATIVE_PURCHASES_AVAILABLE` is true, and no longer says "free trial
+  allowance" (`apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx`).
+  Alternative: the earlier wording. Needed before the store builds.
 
 Settled since the first draft of this file: the Android label is "AGI Mobile"
 (was D5); dictation is not offered below Android 13; code is monospaced on both
-platforms; the review account's plan is granted, not bought (D6).
+platforms; the review account's plan is never bought, and a paid plan, if
+you keep one, is granted by hand (D6).
 
 ### 4.2 The server deployment the phone build depends on
 
@@ -1212,8 +1233,8 @@ would have to change (D1). Values are in
 | Field            | Value and source                                                                                                  |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Promotional text | `promotional_text` (117 of 170)                                                                                   |
-| Description      | `description` (838 of 4,000)                                                                                      |
-| Keywords         | `keywords` (55 of 100 bytes). Apple requires each keyword to be "greater than two characters"; every one is       |
+| Description      | `description` (757 of 4,000)                                                                                      |
+| Keywords         | `keywords` (50 of 100 bytes). Apple requires each keyword to be "greater than two characters"; every one is       |
 | Support URL      | `urls.support`, `https://agiworkforce.com/support`. Apple requires it to lead to real contact information         |
 | Marketing URL    | `urls.marketing`                                                                                                  |
 | What's New       | Not shown for a first version                                                                                     |
@@ -1244,15 +1265,17 @@ nothing is sold.
   (+)". `contact_information.email` is the same role address.
 - **Notes:** at most 4,000 bytes: "The Notes field can contain up to 4000
   bytes." Paste the block under "Paste this into App Review notes" at the top
-  of `apps/mobile/store-listing/REVIEWER-NOTES-IOS.md` (2,894 bytes on
-  2026-11-15; `apps/mobile/__tests__/ios-store-submission-config.test.ts` holds
-  it at 3,900 or less), replacing its two bracketed placeholders with the review
-  account's email and password. The rest of that file is the reference you
-  answer App Review from; do not paste it. The block tells App Review that
-  nothing is sold on any platform before 1 January 2027 and that the demo
-  account's plan was granted for review, which holds only after section 4.5.
-  If D6 ends on Free, ask Claude to change that paragraph first. Count the
-  bytes after any edit, with the text copied:
+  of `apps/mobile/store-listing/REVIEWER-NOTES-IOS.md` (3,843 bytes on
+  2026-12-03; `apps/mobile/__tests__/ios-store-submission-config.test.ts` holds
+  it at 3,900 or less), replacing its four bracketed placeholders with the
+  demo account's email and password and the deletion test account's (section
+  10). The rest of that file is the reference you answer App Review from; do
+  not paste it. The block tells App Review that no plan or credit can be bought
+  in the app or anywhere else, which holds only after section 4.5, and that
+  the demo account is on the Free plan, which holds only while its row stays
+  Free (D6, section 10). If you keep a granted plan instead, ask Claude to
+  change that paragraph first. Count the bytes after any edit, with the text
+  copied:
 
 ```bash
 pbpaste | wc -c
@@ -1402,16 +1425,21 @@ splash screen.
 | iPad 13-inch display                        | 2064 x 2752 or 2048 x 2732              | `ipad-pro-13`       | Required if D2 keeps iPad |
 
 How to make them is in `apps/mobile/store-listing/screenshots/RUNBOOK.md`. On
-2026-11-17 four frames for the iPhone medium display slot (`01-local-demo-chat`,
-`02-onboarding-local`, which shows the signed-out Local start,
-`03-first-message` and `04-cloud-sign-in`, which now shows a signed-in Cloud
-chat) were captured by hand at 1206 x 2622 from a release build on the iPhone 17
-Pro simulator, composited, converted to JPEG and checked one by one against
-guidelines 2.3.1 and 2.3.3. They are in the captures folder that git ignores,
-under the iPhone 17 Pro class (the screenshot runbook's Step 4 gives the
-layout); upload the `.jpg` files only. Frame `06-voice-recording` was not
-captured, and no large display, iPad or Android frame exists. Convert each
-composited PNG to JPEG before uploading, which removes the alpha channel:
+2026-12-03 three frames exist for each of the `iphone-17-pro`,
+`iphone-17-pro-max` and `ipad-pro-13` classes, captured by hand from a release
+build and composited, in the captures folder that git ignores:
+`01-local-demo-chat` (a Local chat), `02-onboarding-local` (the signed-out
+welcome screen) and `03-first-message` (a finished AGI Lite answer). All three
+show Local Mode, while the description also lists AGI Cloud features. Two more
+frames are being captured: a finished AGI Cloud answer, signed in (frame `04`;
+its spec still stops at the sign-in form, so capture it by hand), and the model
+picker. Upload in the order that runbook gives, so the store opens on a
+working chat, with 02 last or left out: Guideline 2.3.3 says screenshots show
+the app in use and "not merely the title art, login page, or splash screen",
+and 02 is a welcome screen. Frame
+`06-voice-recording` and every Android frame are not captured. Upload the
+`.jpg` files only: convert each composited PNG to JPEG first, which removes the
+alpha channel:
 
 ```bash
 sips -s format jpeg 01-local-demo-chat.png --out 01-local-demo-chat.jpg
@@ -1714,69 +1742,81 @@ that needs only an email and a password.
    age step first). Make sure the account has a password set: the reviewer
    signs in with email and password only.
 
-4. **Grant it a plan by hand** (D6). On 2026-11-14 the Free plan allowed 2
-   credits per five hours, and in the iPhone simulator a Free account's photo
-   message was refused at the limit after one earlier short message. The Free
-   allowance is now 200 credits per five hours (`fiveHourCredits` for `free`
-   in `packages/contracts/types/src/managed-usage-limits.ts`), and a credit is
-   5,000 micro-dollars (`MICROUSD_PER_CREDIT` in
-   `packages/contracts/types/src/credits.ts`), so 200 credits is one dollar;
-   production applies it, and serves the second Free model, only once the web
-   app is deployed (4.2, item 5).
-
-   The plan is granted, not bought: nothing is sold before 1 January 2027, and
-   the reviewer notes say the plan was granted for review. Do not use the web
+4. **Keep it on Free** (D6). Every account starts on Free; leave its row in
+   the production `subscriptions` table at `plan_tier` `free`, with no
+   Stripe subscription, Apple transaction or Google purchase token. If a paid
+   plan was already granted to it, set the row back to Free before entering
+   the credentials in either store. Do not grant Basic as a middle way: Basic
+   already includes image generation and Deep Research (`PAID_TIERS` in
+   `packages/contracts/types/src/billing-catalog.ts`). Never use the web
    checkout, with or without a 100 percent coupon; checkout stays closed
-   (section 4.5). The code has no screen or route that grants a plan: access
-   codes from the operator dashboard grant upgrade access only, never a plan
-   (`createUpgradeAccessCode` in
-   `apps/web/features/admin/services/operator-upgrade-access.ts`), and no route
-   under `apps/web/app/api/admin` sets an account's plan. So the grant is a
-   change to the account's row in the production `subscriptions` table:
+   (section 4.5). Settings, Plan then shows "You are on the Free plan." with no
+   Billing row, which is what the iOS reviewer notes say.
 
-   - `plan_tier`: the plan you choose (below), a personal plan;
-   - `status`: `active`;
-   - no Stripe subscription, Apple transaction or Google purchase token on the
-     row, and no Stripe customer on the account.
+   Free's allowance in the code is 1,500 credits per 24 hours, 1,800 a week
+   and 2,000 a month (`free` in
+   `packages/contracts/types/src/managed-usage-limits.ts`, since 2026-12-01; a
+   credit is 5,000 micro-dollars, `MICROUSD_PER_CREDIT` in
+   `packages/contracts/types/src/credits.ts`, so 200 credits is one dollar),
+   with ten live voice minutes a month (`voiceMinutesPerMonth` for `free` in
+   `packages/contracts/types/src/model-catalog.ts`). The last production
+   deploy this file records is 2026-11-21 (4.2), before that allowance, and
+   Free requests also pass the
+   Free admission controls (`apps/web/lib/early-access/free-usage-program.ts`,
+   migrations 0439 and 0440). Migration 0462, which opens Free to every account
+   instead of an early-access cohort, is marked "NOT YET APPLIED" in the
+   repository, and its own note says that without it an account outside the
+   cohort was refused as on the waitlist. Which of these production runs is
+   unverified, so step 5 is the check: if the review account's chat is
+   refused, deploy and
+   apply the Free change, or enrol the account in the cohort
+   (`early_access_cohort_members`) with an `expires_at` after review, before
+   submitting. Enrolment is a stopgap: a member is also refused once the
+   whole cohort ends at `free_usage_controls.cohort_ends_at` (1 January 2027
+   as migration 0439 set it), when the cohort is paused, or when the cohort's
+   shared budget is spent, so a review that may run past that date needs the
+   Free change. Ask Claude to prepare any statement against the production
+   database; running it is yours.
 
-   Production then reads its billing source as manual
-   (`resolveSubscriptionBillingSource` in
-   `apps/web/lib/server/subscription-billing-owner.ts`), the phone's Plan screen
-   shows "Billing: Included with your account", and, once the change in 4.2
-   item 2 is deployed, Delete Account schedules the deletion instead of
-   refusing it. Apple says the demo account "must not expire": give the row no
-   end date. A November 22 Android version 13 test reached Cloud chat and got
-   `billing_period_not_renewed`; that test did not identify the account as the
-   Play review account. The active manual-grant rollover is covered by
-   `apps/web/lib/services/subscription-service.usage-period.test.ts`. Verify the
-   deployed behavior with the actual review account in step 5. Ask Claude to
-   prepare the statement against the production database; running it is yours.
+   Then make a second, disposable account for testing deletion: repeat steps
+   1 to 3 and keep it on Free, with another address you control, for example
+   `appreview-delete@agiworkforce.com`. The iOS notes give it to App Review as
+   the deletion test account and ask them to keep the demo account, because
+   Apple says the demo account "must not expire" and erasure after the
+   24-hour window deletes the sign-in identity. If App Review deletes it,
+   create a new one before the next submission.
 
-   What the reviewer sees depends on the plan (`BILLING_PLAN_CAPABILITY_TIERS`
-   in `packages/contracts/types/src/billing-catalog.ts`):
-   - `basic`: Free plus Connectors. No Work, Deep Research or image generation.
-   - `pro`, `max` or `max_15x`: also Work, Deep Research, image generation and
-     the developer surfaces; video only on `max_15x`, which is off in version 1.
-
-   Settings, Subscription then shows the plan name and a plain-text Billing
-   line.
-
-5. On a phone, go through the whole path once: the age step at first launch,
-   Cloud, sign-in (no second age question for this account), Terms,
-   "Share with AI providers?" (answer Not now first: the app must stay in Local
-   Mode, signed in, and tapping Cloud must ask again; then Allow), one chat with
-   web search and a photo, Settings, Subscription. Then delete the account from
-   Settings and cancel the deletion by signing back in, in AGI Cloud. Then do
-   it again in Local Mode without the permission: turn off Settings, Privacy,
-   Share with AI providers (the app returns to Local Mode); in Settings, Data
-   Controls, Delete account, tap Check deletion status, then Delete Account.
-   Sign back in from Data Controls, Delete account; the sign-in asks "Share
-   with AI providers?": answer Not now. Then tap Check deletion status and
-   Cancel Account Deletion. Check deletion status, Delete Account and Cancel
-   Account Deletion must not ask about AI providers, and each deletion must be
-   scheduled, not refused.
-6. Enter the credentials in App Store Connect (8.3), in Play App access (7.4)
-   and in the Play pre-launch report settings (7.9). Never commit them.
+5. On a phone, go through the whole path once with the demo account: the age
+   step at first launch, Cloud, sign-in (no second age question for this
+   account), Terms, "Share with AI providers?" (answer Not now first: the app
+   must stay in Local Mode, signed in, and tapping Cloud must ask again; then
+   Allow), one chat with web search and a photo, live voice for a few seconds,
+   and Settings, Plan, which must show Free. Then, signed in with the deletion
+   test account, delete the account from Settings and cancel the deletion by
+   signing back in, in AGI Cloud. Then do it again in Local Mode without the
+   permission: turn off Settings, Privacy, Share with AI providers (the app
+   returns to Local Mode); in Settings, Data Controls, Delete account, tap
+   Check deletion status, then Delete Account. Sign back in from Data Controls,
+   Delete account; the sign-in asks "Share with AI providers?": answer Not now.
+   Then tap Check deletion status and Cancel Account Deletion. Check deletion
+   status, Delete Account and Cancel Account Deletion must not ask about AI
+   providers, and each deletion must be scheduled, not refused.
+6. Enter the demo account's credentials in App Store Connect Sign-In
+   Information (8.3), in Play App access (7.4) and in the Play pre-launch
+   report settings (7.9), and both accounts' credentials in the iOS Notes
+   (8.3). Never commit them. Before the Play entries, the Android reviewer
+   notes and Play listing must stop saying the plan was granted for review
+   and must name the screen Plan, as the build does (D6).
+7. **Before every submission and resubmission,** sign in with both accounts
+   and confirm for each: it signs in with email and password only, no deletion
+   is scheduled (the Danger Zone under Settings, Email shows Delete Account,
+   not Cancel Account Deletion), Settings, Plan shows Free,
+   `https://agiworkforce.com/api/eligibility`, opened while signed in on the
+   web, answers `"state":"confirmed"`, and one chat in AGI Cloud gets an
+   answer, not a waitlist or allowance refusal: `/api/eligibility` reports
+   only the 18 and over decision, not that admission (item 4). If an account was enrolled in the cohort instead
+   of production running the Free change, its `expires_at` and the cohort's
+   `cohort_ends_at` must both fall after the expected end of review.
 
 ## 11. Checks on the emulator and on real phones before submitting
 

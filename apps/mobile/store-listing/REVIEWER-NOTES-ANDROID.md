@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Mobile lead
-Last updated: 2026-11-20
+Last updated: 2026-12-03
 Applies to: `com.agiworkforce.app`, version 0.0.1 (`app.config.js` → `version`,
 `android.package`)
 
@@ -26,7 +26,7 @@ AGI is for people 18 and over. Local Mode works without an account. AGI Cloud ne
 2. Finish onboarding, then tap Cloud in the Local/Cloud switch (side menu or Settings).
 3. Sign in with the email and password above, and accept the Terms if asked. The review account already holds an 18 and over decision; if the app asks "Your age" again, enter 18 or more.
 4. Before AGI Cloud opens, the app asks "Share with AI providers?": tap Allow. Not now keeps Local Mode, and tapping Cloud asks again. To withdraw: Settings > Privacy > Share with AI providers, off.
-Nothing is sold on any platform before 1 January 2027: the app has no purchase, upgrade or price, and no plan or credit can be bought on the web either. The review account's plan was granted for this review without a purchase.
+Nothing is sold on any platform before 1 January 2027: the app has no purchase, upgrade or price, and no plan or credit can be bought on the web either. The review account is on the Free plan, which every account gets: Settings > Plan shows Free.
 Report: three-dot menu under any answer. Delete Account: Settings > Email > Danger Zone; in Local Mode, Settings > Data Controls > Delete account, then Check deletion status.
 ```
 
@@ -422,7 +422,7 @@ false:
   `apps/web/lib/server/mobile-iap-catalog.ts`) stay off unless the deployment
   sets `MOBILE_IAP_ENABLED`. This version never calls them either way.
 
-What you will see under **Settings → Subscription**: a screen titled **Subscription**
+What you will see under **Settings → Plan**: a screen titled **Plan**
 (`src/features/settings/cloud-billing/index.tsx`, the
 `if (!NATIVE_PURCHASES_AVAILABLE)` branch) with:
 
@@ -457,10 +457,10 @@ An account that holds one gets that plan's access after signing in here. The app
 neither sells nor advertises plans, names no price, and has no link to a
 purchase.
 
-The review account's plan was granted to it for this review without a purchase,
-so its Plan screen shows **Billing: Included with your account**. It needs no
-purchase setup: there are no test purchases to make, no products to load and
-nothing to restore.
+The review account is on the Free plan, which every account gets, so
+**Settings → Plan** shows **Current plan** Free and no **Billing** row. It
+needs no purchase setup: there are no test purchases to make, no products to
+load and nothing to restore.
 
 Before submitting (operator step, not for the reviewer): do not activate Play
 products for this release. Selling in the app needs `nativePurchases` set to
@@ -568,8 +568,8 @@ renders while `NATIVE_PURCHASES_AVAILABLE` is `false`:
   alert), **Help with a purchase** (`agiworkforce.com/help`), the Terms and
   Privacy links under the purchase list, and the Stripe billing-portal link,
   which is also dead behind `FEATURES.billing === false`. All of them are on the
-  purchase screen, which this version never draws: Settings → Subscription
-  returns the Plan screen described above first.
+  purchase screen, which this version never draws: Settings → Plan
+  returns the no-purchase screen described above first.
 - `src/features/chat/components/PaywallBottomSheet.tsx`: **Contact Sales**
   (`agiworkforce.com/contact-sales`). The sheet draws no upgrade, plan or sales
   button while `NATIVE_PURCHASES_AVAILABLE` is `false`.

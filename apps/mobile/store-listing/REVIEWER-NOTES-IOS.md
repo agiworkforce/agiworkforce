@@ -2,16 +2,18 @@
 
 Status: Current
 Owner: Mobile lead
-Last updated: 2026-11-20
+Last updated: 2026-12-03
 Applies to: `com.agiworkforce.app`, version 0.0.1
 
 `store-listing/LISTING-METADATA-IOS.json` points
 `app_review_information.notes_file` here. App Store Connect's **App Review
 Information → Notes** field takes at most 4,000 bytes, so only the text in the
-next section goes there. Replace the two bracketed placeholders with the review
-account's email and password as you paste, and enter the same pair in the
-Sign-In Information fields; never commit them. The rest of this file is the
-reference behind that text: answer App Review from it if they ask.
+next section goes there. Replace the four bracketed placeholders as you paste:
+the demo account's email and password, and the deletion test account's
+(`docs/runbooks/mobile-store-first-release.md`, section 10). Enter the demo
+account's pair in the Sign-In Information fields too; never commit either. The
+rest of this file is the reference behind that text: answer App Review from it
+if they ask.
 
 Every statement below is checked against shipped code in `apps/mobile`. When a
 behaviour changes, update this file in the same change, App Review reads it as
@@ -23,45 +25,47 @@ a factual claim about the binary.
 or less, so the filled-in credentials still fit under Apple's limit.
 
 ```text
-AGI Mobile is an AI assistant with two modes, for people 18 and over.
-- Local Mode: chats run on a model on this device. No account is needed, and no chat content leaves the device unless the person chooses to send a report.
-- AGI Cloud: optional, needs sign-in. Chats run on AGI's servers and the AI provider that serves the chosen model.
+AGI Mobile is an AI assistant for people 18 and over, with two modes.
+- Local Mode: chats run on this device. No account is needed, and no chat content leaves the device unless the person sends a report.
+- AGI Cloud: optional sign-in. Chats run on AGI's servers and the AI provider of the chosen model.
 
-Demo account (also in the Sign-In Information fields; no one-time code is needed):
+Demo account (also in Sign-In Information; no one-time code). Please keep it; test deletion with the second account.
 Email: [REVIEW ACCOUNT EMAIL]
 Password: [REVIEW ACCOUNT PASSWORD]
+Deletion test account:
+Email: [DELETION TEST ACCOUNT EMAIL]
+Password: [DELETION TEST ACCOUNT PASSWORD]
 
-To review AGI Cloud:
-1. Launch the app. The age step comes first, before Local Mode too: on iOS 26 and later iOS may ask to share an age range; otherwise enter an age of 18 or more under "Your age" and tap Continue. It is asked once.
-2. Finish onboarding. On a device without a built-in model the app offers a local model download over Wi-Fi; tap "Sign in to use Cloud" on that screen to skip it.
-3. In the side menu or Settings, tap Cloud in the Local/Cloud switch.
-4. Enter the email, tap Continue, then the password. If "Review the Terms for AGI Cloud" appears, accept it. The demo account already holds an 18 and over decision; if "Your age" appears again, enter 18 or more. Sign in with Apple is offered wherever Google or GitHub sign-in is.
-5. Before AGI Cloud opens, the app asks "Share with AI providers?" and names them. Tap Allow to enter AGI Cloud; Not now keeps Local Mode, and tapping Cloud asks again. Then chat, search the web or attach a photo.
-To withdraw: Settings > Privacy > Share with AI providers, off. The app returns to Local Mode and pauses the account's scheduled and running tasks.
+Local Mode, no account:
+1. The age step comes first: iOS 26 and later may ask to share an age range; otherwise enter 18 or more under "Your age" and tap Continue. An age under 18 locks AGI on that device ("Age requirement"), so please do not test it on the device you review with; "Erase this device’s data" there resets it.
+2. Tap Start chatting, then "I understand, continue", then Skip for now (or enter a name and tap Continue).
+3. With Apple Intelligence on (iOS 26 and later), the built-in model needs no download: tap Continue. Other devices offer "Download AGI Standard" (2.5 GB, Wi-Fi recommended); "Pick a different model" lists AGI Lite (1.1 GB).
 
-Purchases: version 1 is free and sells nothing. It has no in-app purchases, shows no prices and has no purchase or upgrade control. Nothing is sold on any platform before 1 January 2027: no plan or credit can be bought in this app, on the web or anywhere else. The demo account's plan was granted to it for this review without a purchase. Settings > Subscription shows the plan and a plain-text Billing line, "Included with your account", with no link.
+AGI Cloud:
+4. Tap "Sign in to use Cloud" on that screen, or later tap Cloud in the Local/Cloud switch in the side menu or Settings.
+5. Enter the demo email, tap Continue, then the password. If "Review the Terms for AGI Cloud" appears, accept it. Sign in with Apple is offered wherever Google or GitHub sign-in is.
+6. The app asks "Share with AI providers?" and names them. Allow opens AGI Cloud; Not now keeps Local Mode. To withdraw: Settings > Privacy > Share with AI providers, off.
+7. Web search is on by default (+ > Web search); + also attaches photos and files.
+8. Voice: the waveform button beside the message field (Start voice mode). In AGI Cloud it starts live voice; in Local Mode speech is transcribed on the device.
 
-Account deletion: Settings > Email (under Account) > Danger Zone > Delete Account, or Settings > Data Controls > Delete account. In Local Mode, use Data Controls and tap Check deletion status first; it stays in Local Mode and does not ask about AI providers. Deletion is scheduled with a 24-hour window; signing back in before it ends offers Cancel Account Deletion.
+Also in the build: share sheet > AGI Mobile (Save for AGI Review, then Add to chat in the app); an AGI Mobile widget and an Open AGI Mobile control; Siri and Shortcuts actions such as Ask AGI, Summarize and Scan. Ask AGI answers without opening the app and needs Settings > Security and login > Ask from Siri on, in AGI Cloud.
 
-Reporting AI content: tap the three-dot button under any answer (or long-press the answer) and choose Report. Generated images and videos, research reports and artifacts have their own Report control. Items shared by other people have Report and "Hide <name>".
+Purchases: none. Version 1 sells nothing: no in-app purchases, no prices, no purchase or upgrade control, and no plan or credit can be bought in this app, on the web or anywhere else. The demo account is on the Free plan, which every account gets: Settings > Plan shows Free. A feature outside that plan says "isn’t included in your plan" or "Not on your plan", with no upgrade or purchase option.
 
-Not reachable in review, and why:
-- Remote Control and Send to Desktop are not in this version; the app shows no control for them.
-- The built-in Apple Intelligence model is used only on devices that support it; other devices use the downloaded model.
-- The age-range prompt appears only on iOS 26 and later where iOS offers age features. An age under 18 shows "Age requirement" on every path and opens nothing; the app has no minor-safe mode and no parental controls.
-- Connectors and Connect GitHub sign in to the reviewer's own account with that service.
-- Calendar answers need calendar access and events on the test device.
+Safety: AGI Cloud screens each message before any model runs and refuses requests that break the usage policy. Settings > Safety & Security > Reduce sensitive content adds a stricter filter in both modes. Report: tap the three-dot button under an answer (or long-press it), then Report. Generated images, research reports, artifacts and items shared by other people have their own Report; shared items also have "Hide <name>".
 
-Permissions are asked only when a feature is first used: camera, microphone, speech recognition, photos, calendar, reminders and Face ID. Declining one leaves the rest working.
+Account deletion (please use the deletion test account): Settings > Email (under Account) > Danger Zone > Delete Account, or Settings > Data Controls > Delete account. It asks for the password, then schedules deletion with a 24-hour window; signing back in before it ends offers Cancel Account Deletion. In Local Mode, tap Check deletion status first.
+
+Not in this version: Remote Control and Send to Desktop; the app shows no control for them. Calendar answers need calendar access and events on the device. Permissions are asked only on first use: camera, microphone, speech recognition, photos, calendar, reminders and Face ID. Declining one leaves the rest working.
 
 Contact: review@agiworkforce.com
 ```
 
 Depends on things outside the binary: the purchases paragraph holds only
-while checkout stays closed in production and the review account's plan is
-granted by hand, and the deletion paragraph holds for that account only once
-the delete-account change that schedules a granted plan is deployed
-(`docs/runbooks/mobile-store-first-release.md`, sections 4.2 and 10).
+while checkout stays closed in production and the demo account stays on the
+Free plan, and the AGI Cloud steps hold only while production admits a Free
+account to chat, web search and live voice
+(`docs/runbooks/mobile-store-first-release.md`, sections 4.5 and 10).
 
 ---
 
@@ -107,13 +111,28 @@ The app declares no background modes: while `dispatch` is `false`,
 `BGTaskSchedulerPermittedIdentifiers`. The share extension and the widgets
 carry the app's name, AGI Mobile, in the share sheet and the widget gallery.
 
+Other entry points in this build: the share extension
+(`native/ios/AGIShareExtension`), whose **Save for AGI Review** keeps the item
+until the app opens it under **Shared Content** with **Add to chat** or **Send
+to Chat** (`src/features/share-preview/index.tsx`); the AGI Mobile widget with
+**New chat**, **Camera** and **Voice**, and from iOS 18 an **Open AGI Mobile**
+control (`native/ios/AGIWidgets/AGIWidgets.swift`); and the Siri and Shortcuts
+actions Start Chat, Ask AGI, Summarize, Analyze Image, Transcribe, Translate,
+Scan and Set Reminder (`native/ios/AGIAppIntents/AppShortcuts.swift`). Every
+action but Ask AGI opens the app. Ask AGI answers through AGI Cloud without
+opening the app, and only after **Ask from Siri** is turned on under Settings →
+**Security and login** in AGI Cloud (`src/features/siri/AskFromSiriSetting.tsx`).
+
 ## How to review it
 
 Before submission, provide Apple an active AGI Cloud review account through
 App Store Connect's secure demo-account fields (email and password; sign-in
 needs no one-time code). Do not put its credentials in this repository. The account must remain accessible throughout review and
-must be able to exercise Cloud chat and web search. It must have a password
-set and must already hold an 18 and over decision on the server (confirmed once
+must be able to exercise Cloud chat and web search. It is on the Free plan,
+which every account gets, and a second, disposable account in the Notes is
+the one to delete, so the demo account survives for a later review round.
+Each must have a password set and must already hold an 18 and over decision
+on the server (confirmed once
 on the web at `/login/complete`, or in this build); if it does not, the
 reviewer is asked **Your age** after sign-in and enters 18 or more.
 
@@ -144,15 +163,20 @@ and every account change and reports the device's evidence to
 `POST /api/eligibility`; AGI Cloud opens only when the server answers
 confirmed. The server keeps only the decision
 (`apps/web/db/neon/0425_adult_eligibility.sql`) and, without a current 18
-and over decision, refuses Cloud chat, images, video, speech, live voice,
+and over decision, refuses Cloud chat, images, speech, live voice,
 transcription, embeddings and device sign-in tokens
 (`apps/web/lib/server/adult-eligibility-gate.ts`).
 
 1. **Local Mode requires no account at all.** After the age step, tap through
-   onboarding, and chat. This exercises the core product. On supported devices, onboarding uses the built-in system model without a
-   download. Otherwise it downloads a local model over Wi-Fi; please allow
-   that to finish, or tap **Sign in to use Cloud** on the screen before the
-   download to skip it.
+   onboarding, and chat. This exercises the core product. Where iOS reports
+   Apple Intelligence available (iOS 26 and later, turned on, model ready;
+   `native/ios/AGIFoundationModels.swift`), onboarding uses the built-in
+   system model without a download and offers **Continue**. Otherwise it
+   offers **Download AGI Standard**, shown as a 2.5 GB download with Wi-Fi
+   recommended (the catalog's default model,
+   `packages/platform/local-llm/src/catalog.ts`); **Pick a different model**
+   lists AGI Lite, 1.1 GB. Please allow the download to finish, or tap
+   **Sign in to use Cloud** on that screen to skip it.
 2. **AGI Cloud.** In the side menu or Settings, tap **Cloud** in the
    Local/Cloud switch. Sign-in is the app's own form,
    not a browser (`app/(auth)/login.tsx`,
@@ -162,11 +186,8 @@ transcription, embeddings and device sign-in tokens
    options** (on the password step, **Forgot password or try another way**),
    or when a sign-in needs a step this form does not handle. An account that has not accepted the current Terms sees
    **Review the Terms for AGI Cloud** first. Then the app asks about AI
-   providers (step 3); after **Allow** the chat opens. On a plan
-   with Work, a one-time Work introduction labelled **Beta** comes first
-   (**Start a task**, **Not now**); without Work, that screen (Settings →
-   Capabilities → **Cross-device continuity**) says "Work isn’t included in
-   your plan." and offers **Close**.
+   providers (step 3); after **Allow** the chat opens. The demo account is
+   on the Free plan, so no introduction to a paid feature opens on its own.
 3. **Consent before AGI Cloud opens.** After sign-in and the Terms, and
    whenever a signed-in person taps **Cloud** in Local Mode, the app asks
    **Share with AI providers?**, names each provider, and offers **Details**,
@@ -179,7 +200,7 @@ transcription, embeddings and device sign-in tokens
    account controls (Terms, account deletion and its status and cancellation,
    the identity check for deletion, data export), the controls a withdrawal
    needs, and a content report the person chooses to send
-   (`lib/egressGuard.ts`). Messages, attachments, picture and video requests,
+   (`lib/egressGuard.ts`). Messages, attachments, picture requests,
    the image editor and live voice check the permission again before they send
    (`services/llmGate.ts`,
    `src/features/chat/actions/mediaGenerationConsent.ts`,
@@ -252,7 +273,7 @@ false:
   `apps/web/lib/server/mobile-iap-catalog.ts`) stay off unless the deployment
   sets `MOBILE_IAP_ENABLED`. This version never calls them either way.
 
-What you will see under **Settings → Subscription**: a screen titled **Subscription**
+What you will see under **Settings → Plan**: a screen titled **Plan**
 (`src/features/settings/cloud-billing/index.tsx`, the
 `if (!NATIVE_PURCHASES_AVAILABLE)` branch) with:
 
@@ -270,7 +291,7 @@ What you will see under **Settings → Subscription**: a screen titled **Subscri
 
 How a locked feature is presented: the chat sheet says the item "isn’t
 included in your plan" (or that the plan's allowance is used up for now) and
-offers **Close**, plus **Choose a standard model** when the locked item is a
+offers **Close**, plus **Choose an open model** when the locked item is a
 model, with no upgrade button, plan comparison or link
 (`src/features/chat/components/PaywallBottomSheet.tsx`). A screen whose feature
 the plan leaves out, such as Connectors on the Free plan, reads **Not on your
@@ -280,21 +301,22 @@ pricing, access codes, the waitlist or credits (`services/failureCopy.ts`), and
 server notices about billing are not shown. A model the plan does not include
 is not listed in the model picker.
 
-Paid plans exist for the AGI Cloud web product, but nothing is sold on any
-platform before 1 January 2027: no plan or credit can be bought in this app, on
-the web or anywhere else. The plans that exist were granted without a purchase.
-An account that holds one gets that plan's access after signing in here. The app
+Paid plans exist for the AGI Cloud web product, but none is on sale: no plan
+or credit can be bought in this app, on the web or anywhere else. The app
 neither sells nor advertises plans, names no price, and has no link to a
 purchase.
 
-The review account's plan was granted to it for this review without a purchase,
-so its Plan screen shows **Billing: Included with your account**. It needs no
-purchase setup: there are no sandbox purchases to make, no products to load and
-nothing to restore.
+The demo account is on the Free plan, which every account gets, so
+**Settings → Plan** shows **Current plan** Free and no **Billing** row.
+It needs no purchase setup: there are no sandbox purchases to make, no products
+to load and nothing to restore.
 
 Before submitting (operator step, not for the reviewer): do not attach in-app
 purchase products to this version in App Store Connect. Selling in the app needs
-`nativePurchases` set to `true`, a new build and a new review.
+`nativePurchases` set to `true`, a new build and a new review. The paid plans
+that exist were given without a purchase, and an account that holds one gets
+that plan's access after signing in here; keep the demo account on Free
+(runbook D6).
 
 ## External links
 
@@ -320,9 +342,10 @@ address.
 No link in the app opens a page about pricing, billing, invoices, sales or
 upgrades. The `agiworkforce.com` pages it opens carry `from=mobile`, which makes
 the site leave out its pricing and contact-sales links; that website change
-(`apps/web/lib/embedded-page.ts`) must be deployed before review (operator
-check, not for the reviewer: on 2026-11-15 production pages opened that way
-still linked to `/pricing` and `/contact-sales`).
+(`apps/web/lib/embedded-page.ts`) is live since 2026-11-21 (operator check, not
+for the reviewer: that day production's `/terms` opened that way linked to
+neither `/pricing` nor `/contact-sales`; the other embedded pages were not read,
+so read them again before review).
 
 **B. Non-billing destinations.** In the in-app Safari sheet, through
 `openWebContentPage`: the sign-in and account-creation flows open Terms,
@@ -379,7 +402,9 @@ asks before linking it (`app/(app)/github/installed.tsx`). The legal screen
 shows an **Open link** button for it
 (`src/features/tasks/components/CloudRunInputForm.tsx`). The remaining
 `Linking.openURL` targets are not web pages: `mailto:` to
-`support@agiworkforce.com` (`app/(app)/about.tsx`, `services/contentReport.ts`)
+`contact@agiworkforce.com`, the app's `SUPPORT_EMAIL`
+(`src/features/support/contact.ts`; `app/(app)/about.tsx`,
+`services/contentReport.ts`, `src/features/feedback/index.tsx`)
 and to the account's own address for the desktop link
 (`src/features/companion/components/DesktopSetupChecklistView.tsx`, also on
 the Remote Control screen), an
@@ -397,8 +422,8 @@ renders while `NATIVE_PURCHASES_AVAILABLE` is `false`:
   alert), **Help with a purchase** (`agiworkforce.com/help`), the Terms and
   Privacy links under the purchase list, and the Stripe billing-portal link,
   which is also dead behind `FEATURES.billing === false`. All of them are on the
-  purchase screen, which this version never draws: Settings → Subscription
-  returns the Plan screen described above first.
+  purchase screen, which this version never draws: Settings → Plan
+  returns the no-purchase screen described above first.
 - `src/features/chat/components/PaywallBottomSheet.tsx`: **Contact Sales**
   (`agiworkforce.com/contact-sales`). The sheet draws no upgrade, plan or sales
   button while `NATIVE_PURCHASES_AVAILABLE` is `false`.
@@ -414,7 +439,10 @@ one and we will remove or gate it.
 ## Account deletion
 
 Required by Guideline 5.1.1(v). Deletion is requested in the app and needs no
-support ticket.
+support ticket. The Notes give a second, disposable account for testing it;
+the demo account has to survive for any later review round. The identity check
+asks a password account for its password again
+(`src/features/auth/components/StepUpModal.tsx`).
 
 In Cloud mode: Settings → **Email** (under Account) → **Danger Zone** →
 **Delete Account** → confirmation alert → identity check →
@@ -554,15 +582,25 @@ https://agiworkforce.com/trust.
 
 ## Reporting AI-generated content
 
+Filtering comes before reporting. AGI Cloud screens each message before any
+model runs and refuses one that breaks the usage policy (`moderateManagedPrompt`
+in `apps/web/lib/moderation/index.ts`, called from
+`apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`); image
+requests and generated images have their own checks
+(`apps/web/lib/moderation/image-request-classifier.ts`,
+`apps/web/lib/moderation/output-moderation.ts`). Settings → **Safety &
+Security** → **Reduce sensitive content** adds a stricter filter, "Filters
+clearly explicit and harmful requests in Local and Cloud chats."
+(`src/features/settings/safety-security/index.tsx`).
+
 Anything the AI produced can be reported from the app; in Local Mode no
 account is needed:
 
 - **A finished answer**: **Report…** in the menu that the three-dot button
   under the answer opens (VoiceOver: **More message actions**), and in the same
   menu on a long press (`src/features/chat/components/MessageBubble.tsx`).
-- **A generated image or video**: a Report control in its full-screen viewer
-  (`src/features/chat/components/ImageFullScreen.tsx`,
-  `src/features/chat/components/VideoPlayerModal.tsx`).
+- **A generated image**: a Report control in its full-screen viewer
+  (`src/features/chat/components/ImageFullScreen.tsx`).
 - **A research report or an artifact preview**: a Report control in its header
   (`src/features/research/ReportsScreen.tsx`, `src/features/artifacts/index.tsx`).
 - **An item shared with the person**: its own **Report**
@@ -598,4 +636,4 @@ availability list.
 ## Contact
 
 - App Review contact: `review@agiworkforce.com`
-- User support: `support@agiworkforce.com` / https://agiworkforce.com/support
+- User support: `contact@agiworkforce.com` / https://agiworkforce.com/support
