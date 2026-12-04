@@ -3,6 +3,9 @@
 //! This module provides centralized command validation that applies to ALL execution paths,
 //! including interactive terminal sessions, preventing security bypass vulnerabilities.
 
+use agiworkforce_sandbox_policy::shell_command_line::{
+    shell_arguments, ShellArguments, Unreadable,
+};
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
@@ -629,8 +632,15 @@ fn is_destructive_git_at_depth(command: &str, depth: usize) -> bool {
             .unwrap_or_else(|| segment.split_whitespace().map(str::to_string).collect());
         let argv = strip_command_wrappers(&argv);
         is_destructive_git_argv(argv)
-            || shell_command_string(argv)
-                .is_some_and(|line| is_destructive_git_at_depth(line, depth + 1))
+            || match shell_invocation(argv) {
+                Some(Ok(read)) => read
+                    .script
+                    .is_some_and(|line| is_destructive_git_at_depth(&line, depth + 1)),
+                // Options the shells read differently hide which word is the
+                // script, so the line is treated as one that may push.
+                Some(Err(_)) => true,
+                None => false,
+            }
     })
 }
 
@@ -670,37 +680,42 @@ fn command_substitutions(command: &str) -> Vec<String> {
     bodies
 }
 
-/// The command line a `bash|sh|zsh|dash|ksh -c '<line>'` invocation runs.
-fn shell_command_string(argv: &[String]) -> Option<&str> {
-    let program = argv.first()?.rsplit(['/', '\\']).next()?;
-    if !matches!(program, "bash" | "sh" | "zsh" | "dash" | "ksh") {
-        return None;
+/// The lowercase name `word` runs as a program: its last path part, without
+/// `.exe`.
+pub(crate) fn program_name(word: &str) -> String {
+    let base = word
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(word)
+        .to_lowercase();
+    match base.strip_suffix(".exe") {
+        Some(stem) => stem.to_string(),
+        None => base,
     }
-    let mut args = argv[1..].iter();
-    while let Some(arg) = args.next() {
-        if arg == "--" {
-            return None;
-        }
-        let is_c_flag = arg.starts_with('-') && !arg.starts_with("--") && arg.contains('c');
-        if is_c_flag {
-            return args.next().map(String::as_str);
-        }
-        if !arg.starts_with('-') {
-            return None;
-        }
-    }
-    None
+}
+
+/// What the shell named by `argv[0]` runs, read with the shell grammar the
+/// CLI and the sandbox launcher share, so `bash -o pipefail -c '<line>'` is
+/// read as running `<line>`. `None` when `argv[0]` is not a shell.
+pub(crate) fn shell_invocation(argv: &[String]) -> Option<Result<ShellArguments, Unreadable>> {
+    let (program, args) = argv.split_first()?;
+    shell_arguments(&program_name(program), args)
 }
 
 /// Splits a command line at the shell's command separators (`&&`, `||`, `;`,
 /// `|`, `&` and newlines), leaving quoted and escaped separators in place, and
 /// drops the parentheses and braces of a subshell or group around a segment.
-fn shell_segments(command: &str) -> Vec<String> {
+pub(crate) fn shell_segments(command: &str) -> Vec<String> {
     let mut segments = Vec::new();
     let mut current = String::new();
     let mut quote: Option<char> = None;
+    // True right after an unquoted, unescaped `<` or `>`: only then is a
+    // following `&` part of a redirection. After `\>` or `'>'` it ends the
+    // command.
+    let mut after_redirection = false;
     let mut chars = command.chars().peekable();
     while let Some(ch) = chars.next() {
+        let follows_redirection = std::mem::take(&mut after_redirection);
         match quote {
             Some(open) => {
                 current.push(ch);
@@ -722,6 +737,15 @@ fn shell_segments(command: &str) -> Vec<String> {
                     if let Some(next) = chars.next() {
                         current.push(next);
                     }
+                }
+                // `2>&1` and `<&3` redirect; they do not end a command. `&>`
+                // still splits: dash and ksh start a new command at its `&`.
+                '<' | '>' => {
+                    after_redirection = true;
+                    current.push(ch);
+                }
+                '&' if follows_redirection => {
+                    current.push(ch);
                 }
                 ';' | '|' | '&' | '\n' | '\r' => {
                     if matches!(ch, '|' | '&') && chars.peek() == Some(&ch) {
@@ -751,7 +775,7 @@ fn shell_segments(command: &str) -> Vec<String> {
 /// Drops leading `NAME=value` assignments and the `env`, `command`, `sudo`,
 /// `nohup`, `time`, `exec`, `xargs`, `timeout` and `nice` wrappers with their
 /// options, leaving the program they run.
-fn strip_command_wrappers(argv: &[String]) -> &[String] {
+pub(crate) fn strip_command_wrappers(argv: &[String]) -> &[String] {
     let is_assignment = |arg: &str| {
         arg.split_once('=').is_some_and(|(name, _)| {
             !name.is_empty()
@@ -1096,6 +1120,26 @@ mod tests {
     }
 
     #[test]
+    fn destructive_git_behind_shell_options_before_the_script_confirms() {
+        for command in [
+            "bash -o pipefail -c 'git push --force'",
+            "bash -e -o pipefail -c 'git reset --hard'",
+            "bash --norc -c 'git clean -fdx'",
+            "/opt/homebrew/bin/bash -ec 'git push'",
+            "dash -c 'git push'",
+            "ksh -o errexit -c 'git branch -D x'",
+            "fish --command='git push'",
+            "tcsh -fc 'git push'",
+            // Unreadable options hide the script, so the line confirms.
+            "bash -rcfile rc -c 'git push'",
+        ] {
+            assert!(is_destructive_git(command), "{command} must confirm");
+        }
+        assert!(!is_destructive_git("bash -o pipefail -c 'git status'"));
+        assert!(!is_destructive_git("bash -e deploy.sh"));
+    }
+
+    #[test]
     fn git_checkout_confirms_for_paths_and_not_for_branches() {
         for command in [
             "git checkout src/main.rs",
@@ -1153,6 +1197,33 @@ mod tests {
         );
         assert!(!is_destructive_git("git commit -m \"a && git push\""));
         assert!(!is_destructive_git("env X=1 git status && cd repo"));
+    }
+
+    #[test]
+    fn an_ampersand_after_an_escaped_or_quoted_angle_bracket_backgrounds() {
+        for (command, first) in [
+            ("echo \\>& git push --force", "echo \\>"),
+            ("echo \\<& git push --force", "echo \\<"),
+            ("echo \">\"& git push --force", "echo \">\""),
+            ("echo '>'& git push --force", "echo '>'"),
+        ] {
+            assert_eq!(
+                shell_segments(command),
+                vec![first.to_string(), "git push --force".to_string()]
+            );
+            assert!(is_destructive_git(command), "{command} must confirm");
+            assert!(requires_confirmation(command), "{command} must confirm");
+        }
+        // A real `>&` or `<&` stays one redirection.
+        assert_eq!(
+            shell_segments("cargo test 2>&1 | tee log"),
+            vec!["cargo test 2>&1".to_string(), "tee log".to_string()]
+        );
+        assert_eq!(shell_segments("cmd <&3"), vec!["cmd <&3".to_string()]);
+        assert_eq!(
+            shell_segments("echo \\\\>&2"),
+            vec!["echo \\\\>&2".to_string()]
+        );
     }
 
     #[test]

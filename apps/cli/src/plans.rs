@@ -186,7 +186,7 @@ fn plan_label(plan: &str) -> String {
 
 /// What a row says beside the plan's name. A plan's allowance is never stated
 /// in credits (owner decision 2026-12-02); the plan list names only what is
-/// not a number: no 5-hour limit, free models only, per seat, or a contract.
+/// not a number: no 5-hour limit, everyday models, per seat, or a contract.
 fn plan_note(plan: &str) -> Option<String> {
     if CONTRACT_PRICED_PLANS.contains(&plan) {
         return Some("usage set by your contract".to_string());
@@ -199,7 +199,7 @@ fn plan_note(plan: &str) -> Option<String> {
         notes.push("no 5-hour limit");
     }
     if plan == "free" {
-        notes.push("free models only");
+        notes.push("everyday models");
     }
     if PER_SEAT_PLANS.contains(&plan) {
         notes.push("per seat");
@@ -343,7 +343,7 @@ mod tests {
         assert_eq!(
             rows[0],
             (
-                "  Free: free models only",
+                "  Free: everyday models",
                 format!("    Includes: {}", labels(&plan_capabilities("free"))).as_str(),
             )
         );

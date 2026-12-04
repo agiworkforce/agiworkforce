@@ -8930,6 +8930,9 @@
       "apps/cli/src/platform/runtime/git.rs",
       "apps/cli/src/safety/mod.rs"
     ],
+    "argvs": [
+      "apps/cli/src/safety/command_shape.rs"
+    ],
     "arm_byok_handoff": [
       "apps/cli/src/agent/mod.rs"
     ],
@@ -13571,6 +13574,9 @@
     "beginRemotePairing": [
       "apps/web/features/desktop-host/lib/remote-pairing.ts"
     ],
+    "begins_with_expansion": [
+      "apps/cli/src/safety/program.rs"
+    ],
     "beginScheduledTaskRunJournal": [
       "apps/extension/src/features/background/scheduled-task-runs.ts"
     ],
@@ -17786,6 +17792,9 @@
     ],
     "CANONICAL_POLICY_ROUTES": [
       "apps/web/lib/legal-constants.ts"
+    ],
+    "canonical_program": [
+      "apps/cli/src/safety/command_shape.rs"
     ],
     "canonical_rules": [
       "scripts/run-semgrep.py"
@@ -35162,6 +35171,9 @@
     ],
     "converter": [
       ".agents/skills/pdf-creation/tests/test_pdftools.py"
+    ],
+    "conviction_candidates": [
+      "apps/cli/src/safety/program.rs"
     ],
     "Cookie": [
       "apps/desktop/src-tauri/src/automation/browser/advanced.rs"
@@ -53171,6 +53183,9 @@
     ],
     "expandPromptShortcut": [
       "apps/extension/src/features/side-panel/pageCommands.ts"
+    ],
+    "expands_at": [
+      "apps/cli/src/safety/command_shape.rs"
     ],
     "expandSlashCommand": [
       "apps/extension/src/features/side-panel/pageCommands.ts"
@@ -72161,6 +72176,9 @@
     "is_boundary": [
       "apps/cli/src/cloud/client.rs"
     ],
+    "is_bourne": [
+      "crates/agiworkforce-sandbox-policy/src/shell_command_line.rs"
+    ],
     "is_broken_pipe_error": [
       "apps/cli/src/broken_pipe.rs"
     ],
@@ -72235,6 +72253,9 @@
     "is_credential_reference": [
       "apps/desktop/src-tauri/src/core/mcp/config.rs"
     ],
+    "is_critical_target": [
+      "crates/agiworkforce-execpolicy/src/lib.rs"
+    ],
     "is_cron": [
       "apps/desktop/src-tauri/src/core/scheduler/nlp_parser.rs"
     ],
@@ -72268,6 +72289,9 @@
     ],
     "is_driven": [
       "apps/cli/src/repo/layout.rs"
+    ],
+    "is_dynamic": [
+      "apps/cli/src/safety/program.rs"
     ],
     "is_empty": [
       "apps/cli/src/cloud/chat.rs",
@@ -72448,6 +72472,9 @@
     ],
     "is_nested": [
       "apps/cli/src/repo/layout.rs"
+    ],
+    "is_never_run": [
+      "crates/agiworkforce-execpolicy/src/lib.rs"
     ],
     "is_newer_than": [
       "apps/desktop/gpui/src/updates.rs"
@@ -78643,6 +78670,9 @@
     "lifecycleTransitionEmitsEvent": [
       "packages/contracts/types/src/lifecycle-status.ts"
     ],
+    "LIFTED_SUBSTITUTION": [
+      "apps/cli/src/safety/program.rs"
+    ],
     "liftMandatoryRestriction": [
       "apps/web/lib/feature-flags/mandatory-restrictions.ts"
     ],
@@ -83304,6 +83334,9 @@
     ],
     "looks_numeric": [
       ".agents/skills/pdf-creation/scripts/localefmt.py"
+    ],
+    "looks_through": [
+      "apps/cli/src/safety/command_shape.rs"
     ],
     "looksAwayFromForm": [
       "packages/ui/ui/src/auth-scene/scenePose.ts"
@@ -115983,6 +116016,9 @@
     "read_new": [
       "apps/cli/src/terminals.rs"
     ],
+    "read_one_word": [
+      "apps/cli/src/safety/program.rs"
+    ],
     "read_only": [
       "crates/agiworkforce-protocol/src/code_domain.rs",
       "crates/agiworkforce-protocol/src/models.rs"
@@ -116046,6 +116082,9 @@
     "read_signature_document": [
       "apps/cli/src/features/plugins/signature.rs"
     ],
+    "read_simple_command": [
+      "apps/cli/src/safety/program.rs"
+    ],
     "read_startup_settings": [
       "apps/desktop/src-tauri/src/sys/commands/settings.rs"
     ],
@@ -116081,6 +116120,9 @@
     ],
     "read_worktree_apply_result": [
       "apps/desktop/gpui/src/ui/worktree_apply.rs"
+    ],
+    "read_wrapped_payload": [
+      "apps/cli/src/safety/program.rs"
     ],
     "readable_path": [
       "apps/desktop/src-tauri/src/core/agi/executors/mod.rs"
@@ -140795,8 +140837,14 @@
     "SHELL_APP_ROUTE_PREFIXES": [
       "packages/contracts/types/src/product-routes.ts"
     ],
+    "shell_arguments": [
+      "crates/agiworkforce-sandbox-policy/src/shell_command_line.rs"
+    ],
     "shell_command": [
       "apps/cli/src/process_tree.rs"
+    ],
+    "shell_command_line": [
+      "crates/agiworkforce-sandbox-policy/src/lib.rs"
     ],
     "SHELL_COMMANDS": [
       "packages/contracts/local-runtime/src/index.ts",
@@ -140854,6 +140902,9 @@
     ],
     "ShellApprovalRequest": [
       "apps/desktop/electron/runtime/shellService.ts"
+    ],
+    "ShellArguments": [
+      "crates/agiworkforce-sandbox-policy/src/shell_command_line.rs"
     ],
     "shellBaseCss": [
       "apps/desktop/electron/shellPage.ts"
@@ -140996,6 +141047,9 @@
     ],
     "ShellWindowState": [
       "apps/desktop/electron/windowState.ts"
+    ],
+    "ShellWord": [
+      "apps/cli/src/safety/program.rs"
     ],
     "Shield": [
       "apps/extension/src/assets/icons.ts"
@@ -142082,6 +142136,9 @@
     "SIMPLE_CHAT_MAX_CHARS": [
       "packages/ai/routing/src/index.ts",
       "packages/ai/routing/src/task-family.ts"
+    ],
+    "SimpleCommand": [
+      "apps/cli/src/safety/program.rs"
     ],
     "SimplePermissionProfile": [
       "crates/agiworkforce-protocol/src/models.rs"
@@ -144709,6 +144766,9 @@
     ],
     "SpawnLocalRuntime": [
       "apps/extension-vscode/src/integrations/localRuntimeClient.ts"
+    ],
+    "spawns_a_shell": [
+      "apps/cli/src/safety/command_shape.rs"
     ],
     "spawnTrackedDeveloperRuntime": [
       "apps/desktop/electron/runtime/backgroundActivity.ts"
@@ -150591,6 +150651,9 @@
     ],
     "takeRefusedCloudCodeSend": [
       "apps/mobile/src/features/cloud-code/cloudCodeRequests.ts"
+    ],
+    "takes_operands_at_run_time": [
+      "apps/cli/src/safety/command_shape.rs"
     ],
     "takeScheduleDraft": [
       "apps/extension/src/features/side-panel/schedulesSection.ts"
@@ -158591,6 +158654,9 @@
     "UNREACHABLE_SECTION_LABEL": [
       "apps/extension-vscode/src/features/model-picker/reachability.ts"
     ],
+    "Unread": [
+      "apps/cli/src/safety/program.rs"
+    ],
     "UNREAD": [
       "scripts/check-kill-switch-readers.mjs"
     ],
@@ -158599,6 +158665,9 @@
     ],
     "UNREAD_STORAGE_KEY": [
       "apps/web/shared/stores/unread-conversations-store.ts"
+    ],
+    "Unreadable": [
+      "crates/agiworkforce-sandbox-policy/src/shell_command_line.rs"
     ],
     "UNREADABLE_FILE_NOTICE": [
       "apps/cli/src/project_text.rs"
@@ -166136,6 +166205,9 @@
       "scripts/check-plugin-install-gate.mjs",
       "scripts/lib/managed-safety-floor.mjs",
       "scripts/lib/workspace-policy-enforcement.mjs"
+    ],
+    "walk_command_units": [
+      "apps/cli/src/safety/command_shape.rs"
     ],
     "walkAnswerUiBlocks": [
       "packages/contracts/types/src/answer-ui.ts"

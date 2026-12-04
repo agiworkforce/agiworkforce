@@ -50,13 +50,20 @@ const SHELLS: &[&str] = &[
     "dash",
     "elvish",
     "fish",
+    "hush",
     "ksh",
     "ksh93",
+    "lksh",
     "mksh",
     "nu",
     "oksh",
+    "pdksh",
+    "posh",
     "powershell",
     "pwsh",
+    "rbash",
+    "rksh",
+    "rzsh",
     "sh",
     "tcsh",
     "yash",
@@ -144,6 +151,8 @@ pub(crate) struct CommandUnit {
     display: String,
     resolvable: bool,
     speculative: bool,
+    argvs: Vec<Vec<String>>,
+    operands_at_run_time: bool,
 }
 
 impl CommandUnit {
@@ -154,11 +163,14 @@ impl CommandUnit {
             display: value.to_string(),
             resolvable: true,
             speculative: false,
+            argvs: Vec::new(),
+            operands_at_run_time: false,
         }
     }
 
     /// Stands in for whatever the depth/count limits stopped us from walking, so
-    /// padding a command past the cap hides nothing from a filter.
+    /// a filter still sees the text padded past the cap and the line is treated
+    /// as unreadable.
     fn opaque(command: &str) -> Self {
         let command = command.trim().to_string();
         Self {
@@ -167,6 +179,8 @@ impl CommandUnit {
             display: command,
             resolvable: false,
             speculative: false,
+            argvs: Vec::new(),
+            operands_at_run_time: false,
         }
     }
 
@@ -192,6 +206,21 @@ impl CommandUnit {
     pub(crate) fn display(&self) -> &str {
         &self.display
     }
+
+    /// The argv the program receives, quotes removed and redirections
+    /// dropped, under the program's base name as written and, when it
+    /// differs, its canonical name (`/bin/RM` runs `rm`). Empty when the
+    /// program is decided at run time.
+    pub(crate) fn argvs(&self) -> &[Vec<String>] {
+        &self.argvs
+    }
+
+    /// True for a command `xargs` or `find -exec` runs, which receives
+    /// operands only known at run time: appended from stdin, or put in place
+    /// of `{}`.
+    pub(crate) fn takes_operands_at_run_time(&self) -> bool {
+        self.operands_at_run_time
+    }
 }
 
 /// Every command invocation reachable from `command`, including the payloads of
@@ -199,13 +228,21 @@ impl CommandUnit {
 /// A walk cut short by the depth or count limit contributes an unresolvable unit
 /// so callers still fail closed.
 pub(crate) fn command_units(command: &str) -> Vec<CommandUnit> {
-    let mut walk = Walk::default();
-    let complete = walk.collect(command, 0, false);
-    walk.drain_speculative();
+    let (mut units, complete) = walk_command_units(command);
     if !complete {
-        walk.units.push(CommandUnit::opaque(command));
+        units.push(CommandUnit::opaque(command));
     }
-    walk.units
+    units
+}
+
+/// [`command_units`] without the stand-in unit, saying instead whether the
+/// depth or count limit cut the walk short.
+pub(crate) fn walk_command_units(command: &str) -> (Vec<CommandUnit>, bool) {
+    let mut walk = Walk::default();
+    let complete = walk.collect(command, 0, false, false);
+    walk.drain_speculative();
+    let complete = complete && !walk.dropped_speculative;
+    (walk.units, complete)
 }
 
 #[derive(Default)]
@@ -213,6 +250,8 @@ struct Walk {
     units: Vec<CommandUnit>,
     seen: HashSet<String>,
     pending: Vec<(String, usize)>,
+    /// A guess the unit budget left unwalked, so the walk is not complete.
+    dropped_speculative: bool,
 }
 
 impl Walk {
@@ -221,11 +260,21 @@ impl Walk {
     /// commands it really runs unexamined.
     fn drain_speculative(&mut self) {
         while let Some((command, depth)) = self.pending.pop() {
-            self.collect(&command, depth, true);
+            if !self.collect(&command, depth, true, false) {
+                self.dropped_speculative = true;
+            }
         }
     }
 
-    fn collect(&mut self, command: &str, depth: usize, speculative: bool) -> bool {
+    /// `run_time_operands` marks the units `command` runs directly as ones
+    /// `xargs` or `find -exec` hands operands at run time.
+    fn collect(
+        &mut self,
+        command: &str,
+        depth: usize,
+        speculative: bool,
+        run_time_operands: bool,
+    ) -> bool {
         if depth > MAX_DEPTH || self.units.len() >= MAX_UNITS {
             return false;
         }
@@ -236,15 +285,21 @@ impl Walk {
         let lexed = lex(command);
         let mut complete = true;
         for slice in lexed.tokens.split(|token| *token == Token::Separator) {
-            complete &= self.emit_unit(slice, depth, speculative);
+            complete &= self.emit_unit(slice, depth, speculative, run_time_operands);
         }
         for inner in lexed.substitutions {
-            complete &= self.collect(&inner, depth + 1, speculative);
+            complete &= self.collect(&inner, depth + 1, speculative, false);
         }
         complete
     }
 
-    fn emit_unit(&mut self, slice: &[Token], depth: usize, speculative: bool) -> bool {
+    fn emit_unit(
+        &mut self,
+        slice: &[Token],
+        depth: usize,
+        speculative: bool,
+        run_time_operands: bool,
+    ) -> bool {
         if self.units.len() >= MAX_UNITS {
             return false;
         }
@@ -258,12 +313,22 @@ impl Walk {
         let raw = words.join(" ");
         let program = resolve_program(program_word);
         let mut spellings = vec![raw.clone()];
+        let mut argvs = Vec::new();
 
         if let Some(program) = &program {
             let dequoted: Vec<String> = rest.iter().map(|word| dequote(word).text).collect();
             for name in [program.clone(), program.to_lowercase()] {
                 spellings.push(join_program(&name, rest));
                 spellings.push(join_program(&name, &dequoted));
+            }
+            let arguments = without_redirections(rest);
+            for name in [program.clone(), canonical_program(program)] {
+                let argv: Vec<String> = std::iter::once(name)
+                    .chain(arguments.iter().map(|word| dequote(word).text))
+                    .collect();
+                if !argvs.contains(&argv) {
+                    argvs.push(argv);
+                }
             }
         }
 
@@ -282,23 +347,52 @@ impl Walk {
             display: raw.clone(),
             resolvable: program.is_some() && !plan.hidden,
             speculative,
+            argvs,
+            operands_at_run_time: run_time_operands,
         });
 
+        // A program decided at run time (`$0`, `"$SHELL"`, `/bin/ba?h`) may
+        // be a shell or a wrapper, so any of its words may be what runs.
+        let unknown_program = program.is_none().then(|| nested_candidates(rest));
         for candidate in plan
             .speculative
             .into_iter()
+            .chain(unknown_program.into_iter().flatten())
             .chain(command_valued_env_payloads(slice))
         {
             if self.units.len() + self.pending.len() < MAX_UNITS {
                 self.pending.push((candidate, depth + 1));
+            } else {
+                self.dropped_speculative = true;
             }
         }
 
         match plan.payload {
-            Some(payload) => self.collect(&payload, depth + 1, speculative),
+            Some(payload) => self.collect(
+                &payload,
+                depth + 1,
+                speculative,
+                plan.payload_takes_run_time_operands,
+            ),
             None => true,
         }
     }
+}
+
+/// The words a program receives: the lexer leaves `>` for every redirection
+/// operator, followed by its target, and the shell removes both.
+fn without_redirections(words: &[String]) -> Vec<&String> {
+    let mut kept = Vec::with_capacity(words.len());
+    let mut index = 0;
+    while index < words.len() {
+        if words[index] == ">" {
+            index += 2;
+            continue;
+        }
+        kept.push(&words[index]);
+        index += 1;
+    }
+    kept
 }
 
 #[derive(Default)]
@@ -306,6 +400,8 @@ struct ExecutionPlan {
     payload: Option<String>,
     speculative: Vec<String>,
     hidden: bool,
+    /// `xargs` and `find -exec` add operands to their payload at run time.
+    payload_takes_run_time_operands: bool,
 }
 
 impl ExecutionPlan {
@@ -327,10 +423,13 @@ fn execution_plan(program: &str, args: &[String], rendered: &str) -> ExecutionPl
         return ExecutionPlan::hidden();
     }
     if SHELLS.contains(&program) {
-        return shell_plan(args);
+        return shell_plan(program, args);
     }
     if program == "eval" {
-        let payload = args
+        // eval joins its arguments with spaces and runs the result; `--`
+        // before them ends its (absent) options in the shells that read one.
+        let arguments = args.strip_prefix(&["--".to_string()]).unwrap_or(args);
+        let payload = arguments
             .iter()
             .map(|word| dequote(word).text)
             .collect::<Vec<_>>()
@@ -348,11 +447,13 @@ fn execution_plan(program: &str, args: &[String], rendered: &str) -> ExecutionPl
             payload: super::xargs_payload(rendered),
             speculative: nested_candidates(args),
             hidden: false,
+            payload_takes_run_time_operands: true,
         };
     }
     if program == "find" {
         return ExecutionPlan {
             payload: find_exec_payload(args),
+            payload_takes_run_time_operands: find_may_start_at_root(args),
             ..ExecutionPlan::default()
         };
     }
@@ -371,13 +472,26 @@ fn execution_plan(program: &str, args: &[String], rendered: &str) -> ExecutionPl
         hidden: payload.is_none() && SHELL_SPAWNING_WRAPPERS.contains(&program),
         payload,
         speculative: nested_candidates(args),
+        ..ExecutionPlan::default()
     }
+}
+
+/// True for every program this walk reads as running another command line:
+/// a shell or a wrapper. The execution policy checks the same set.
+pub(super) fn looks_through(program: &str) -> bool {
+    SHELLS.contains(&program) || wrapper_spec(program).is_some()
+}
+
+/// True for a wrapper that starts a shell (`su`, `runuser`, `pkexec`) when no
+/// command is found, so a command it cannot place may be anything.
+pub(super) fn spawns_a_shell(program: &str) -> bool {
+    SHELL_SPAWNING_WRAPPERS.contains(&program)
 }
 
 /// The name to look up in the tables below: case folded because the filesystems
 /// this CLI runs on are, without the Windows executable suffix, and under the
 /// GNU tool it aliases. Each of those spellings execs the very same program.
-fn canonical_program(program: &str) -> String {
+pub(super) fn canonical_program(program: &str) -> String {
     let lowercased = program.to_ascii_lowercase();
     let name = lowercased.strip_suffix(".exe").unwrap_or(&lowercased);
     if let Some(base) = name.strip_prefix('g') {
@@ -391,8 +505,115 @@ fn canonical_program(program: &str) -> String {
 /// The script a shell runs. Anything other than a `-c` operand, a script file,
 /// stdin, a heredoc, or an option table gap that makes the operand ambiguous
 /// yields no payload and marks the invocation hidden, because the shell will run
-/// a program this walk never sees.
-fn shell_plan(args: &[String]) -> ExecutionPlan {
+/// a program this walk never sees. Shells whose option grammar `program` knows
+/// are read with it; a word the shell expands among the ones that decide where
+/// the script is hides it as well.
+fn shell_plan(program: &str, args: &[String]) -> ExecutionPlan {
+    // The shell running the line removes a redirection wherever it stands, so
+    // `bash -c >/dev/null 'x'` hands bash `-c 'x'`. The lexer leaves `>` for
+    // every operator, followed by its target.
+    let mut kept = Vec::with_capacity(args.len());
+    let mut index = 0;
+    while index < args.len() {
+        if args[index] == ">" {
+            index += 2;
+            continue;
+        }
+        kept.push(args[index].clone());
+        index += 1;
+    }
+    read_shell_plan(program, &kept)
+}
+
+fn read_shell_plan(program: &str, args: &[String]) -> ExecutionPlan {
+    let words: Vec<Dequoted> = args.iter().map(|arg| dequote(arg)).collect();
+    let texts: Vec<String> = words.iter().map(|word| word.text.clone()).collect();
+    let Some(arguments) =
+        agiworkforce_sandbox_policy::shell_command_line::shell_arguments(program, &texts)
+    else {
+        return unread_shell_plan(args);
+    };
+    let arguments = arguments.ok().filter(|arguments| {
+        !words[..arguments.read]
+            .iter()
+            .enumerate()
+            .any(
+                |(index, word)| match script_offset_in(arguments, index, &texts[index]) {
+                    Some(offset) => script_is_unreadable(&args[index], offset),
+                    None => word.dynamic,
+                },
+            )
+    });
+    match arguments {
+        Some(arguments) => match arguments.script {
+            // fish runs `-C` first and then still reads its file or stdin.
+            Some(script) => ExecutionPlan {
+                payload: Some(script),
+                hidden: arguments.reads_input_after,
+                ..ExecutionPlan::default()
+            },
+            None if arguments.info_only && arguments.read == args.len() => ExecutionPlan::default(),
+            None => ExecutionPlan::hidden(),
+        },
+        None => ExecutionPlan {
+            hidden: true,
+            speculative: command_flag_candidates(args),
+            ..ExecutionPlan::default()
+        },
+    }
+}
+
+/// Where the script starts in the argument at `index`, when it holds it.
+fn script_offset_in(
+    arguments: &agiworkforce_sandbox_policy::shell_command_line::ShellArguments,
+    index: usize,
+    text: &str,
+) -> Option<usize> {
+    if arguments.script_word == Some(index) {
+        return Some(0);
+    }
+    if arguments.script_word.is_none() && arguments.script_option == Some(index) {
+        return text
+            .chars()
+            .count()
+            .checked_sub(arguments.script.as_deref()?.chars().count());
+    }
+    None
+}
+
+/// A script word the outer shell splits, globs or decodes differently per
+/// shell, or whose program it decides at run time. `bash -c "cd $DIR && make"`
+/// stays readable: the expansion is quoted and comes after the program.
+fn script_is_unreadable(raw: &str, offset: usize) -> bool {
+    super::program::read_one_word(raw)
+        .is_none_or(|word| word.unquoted_expansion || word.begins_with_expansion(offset))
+}
+
+/// What a shell whose arguments could not be read might run: the text glued
+/// to a `-c` cluster and the word after it. Speculative only, to convict.
+fn command_flag_candidates(args: &[String]) -> Vec<String> {
+    let mut candidates = Vec::new();
+    for (index, arg) in args.iter().enumerate() {
+        let Some(attached) = command_flag_attachment(arg) else {
+            continue;
+        };
+        let attached = dequote(attached).text;
+        if !attached.is_empty() {
+            candidates.push(attached);
+        }
+        if let Some(next) = args.get(index + 1) {
+            candidates.push(dequote(next).text);
+        }
+        if candidates.len() >= MAX_NESTED_CANDIDATES {
+            break;
+        }
+    }
+    candidates
+}
+
+/// Shells outside the grammars `program` reads (`pwsh`, `nu`, `elvish`,
+/// `cmd`): only a `-c` operand is taken as the script.
+fn unread_shell_plan(args: &[String]) -> ExecutionPlan {
     let mut index = 0;
     while index < args.len() {
         let arg = args[index].as_str();
@@ -409,6 +630,7 @@ fn shell_plan(args: &[String]) -> ExecutionPlan {
                     .then_some(attached)
                     .into_iter()
                     .collect(),
+                ..ExecutionPlan::default()
             };
         }
         if SHELL_OPTIONS_WITH_VALUE.contains(&arg) {
@@ -494,18 +716,61 @@ fn trap_payload(args: &[String]) -> Option<String> {
     (!text.is_empty() && text != "-").then_some(text)
 }
 
-/// The command a `find -exec`/`-execdir`/`-ok`/`-okdir` action runs, up to its
-/// `;` or `+` terminator.
+/// True when a `find` start point may be a path the floor protects, which
+/// `find` hands to its `-exec` command first: one written as the root (`/`,
+/// `//`, `/.`) or as another critical target (`~`, `/usr`, `$HOME`,
+/// `/Users/alice`), or one the shell decides (`"$DIR"`, `/*`). Every other
+/// start point keeps the `{}` it hands on below itself.
+fn find_may_start_at_root(args: &[String]) -> bool {
+    let mut start_points = Vec::new();
+    let mut index = 0;
+    // GNU and BSD options come first; BSD `-f` names a start point.
+    while let Some(arg) = args.get(index) {
+        match dequote(arg).text.as_str() {
+            "-H" | "-L" | "-P" | "-E" | "-X" | "-d" | "-s" | "-x" => index += 1,
+            "-D" => index += 2,
+            "-f" => {
+                start_points.extend(args.get(index + 1));
+                index += 2;
+            }
+            option if option.starts_with("-O") => index += 1,
+            _ => break,
+        }
+    }
+    start_points.extend(args.iter().skip(index).take_while(|arg| {
+        let text = dequote(arg).text;
+        !(text.starts_with('-') || text == "(" || text == "!")
+    }));
+    start_points.iter().any(|arg| {
+        let start = dequote(arg);
+        start.dynamic
+            || (start.text.starts_with('/') && start.text.chars().all(|c| matches!(c, '/' | '.')))
+            || agiworkforce_execpolicy::is_critical_target(&start.text)
+    })
+}
+
+/// The commands every `find -exec`/`-execdir`/`-ok`/`-okdir` action runs, each
+/// up to its `;` or `+` terminator, one per line.
 fn find_exec_payload(args: &[String]) -> Option<String> {
-    let start = args
-        .iter()
-        .position(|arg| matches!(arg.as_str(), "-exec" | "-execdir" | "-ok" | "-okdir"))?
-        + 1;
-    let end = args[start..]
-        .iter()
-        .position(|arg| matches!(dequote(arg).text.as_str(), ";" | "+"))
-        .map_or(args.len(), |offset| start + offset);
-    (start < end).then(|| args[start..end].join(" "))
+    let mut commands = Vec::new();
+    let mut index = 0;
+    while index < args.len() {
+        let action = dequote(&args[index]).text;
+        index += 1;
+        if !matches!(action.as_str(), "-exec" | "-execdir" | "-ok" | "-okdir") {
+            continue;
+        }
+        let start = index;
+        let end = args[start..]
+            .iter()
+            .position(|arg| matches!(dequote(arg).text.as_str(), ";" | "+"))
+            .map_or(args.len(), |offset| start + offset);
+        if start < end {
+            commands.push(args[start..end].join(" "));
+        }
+        index = end + 1;
+    }
+    (!commands.is_empty()).then(|| commands.join("\n"))
 }
 
 struct WrapperSpec {
@@ -880,6 +1145,12 @@ fn command_words(slice: &[Token]) -> Option<Vec<String>> {
                 if WORD_LIST_HEADERS.contains(&word.as_str()) {
                     return None;
                 }
+                // `function NAME { body; }`: the name is defined, not run, and
+                // the body that follows is what a later call runs.
+                if word == "function" {
+                    index = (index + 2).min(slice.len());
+                    continue;
+                }
                 if SHELL_KEYWORDS.contains(&word.as_str()) || is_env_assignment(word) {
                     index += 1;
                     continue;
@@ -1008,7 +1279,7 @@ fn dequote(word: &str) -> Dequoted {
 /// standing for a program name only the shell knows. A lone `[` (the test
 /// builtin), a lone `{` (grouping) and `{}` (a `find` placeholder) expand to
 /// themselves and stay literal.
-fn expands_at(chars: &[char], index: usize) -> bool {
+pub(super) fn expands_at(chars: &[char], index: usize) -> bool {
     let rest = &chars[index + 1..];
     match chars[index] {
         '[' => rest.iter().skip(1).any(|c| *c == ']'),
@@ -1128,6 +1399,11 @@ fn lex(command: &str) -> Lexed {
                 index += 1;
             }
             '<' | '>' => {
+                // `2>&1`: digits glued to the operator name a descriptor and
+                // are not a word the program receives.
+                if !word.is_empty() && word.chars().all(|c| c.is_ascii_digit()) {
+                    word.clear();
+                }
                 flush_word(&mut word, &mut tokens);
                 tokens.push(Token::Redirect);
                 index += 1;
@@ -1330,6 +1606,97 @@ mod tests {
         // A cluster whose attachment is another flag letter still takes the
         // script from the next word.
         assert!(reaches("sh -cx 'rm -rf x'", "rm"));
+    }
+
+    #[test]
+    fn a_shell_is_read_with_its_own_option_grammar() {
+        // CLI-SHELL-OPTION-SKIPS-NEVER-RUN-01: the script is the first word
+        // after every option, not the word after `-c`.
+        for command in [
+            "bash -c -e 'rm -rf x'",
+            "bash -c -o pipefail 'rm -rf x'",
+            "bash -c -- 'rm -rf x'",
+            "bash +o pipefail -c 'rm -rf x'",
+            "zsh --emulate sh -c 'rm -rf x'",
+            "csh -c 'rm -rf x' -x",
+            "fish --command='rm -rf x'",
+        ] {
+            assert!(
+                programs(command).contains(&"rm".to_string()),
+                "{command}: {:?}",
+                programs(command)
+            );
+            assert!(!unresolvable(command), "{command}");
+        }
+        assert!(!programs("bash -c -e 'rm -rf x'").contains(&"-e".to_string()));
+
+        // Forms whose script cannot be read with certainty hide it.
+        for command in [
+            "bash -oe pipefail -c 'rm -rf x'",
+            "zsh -O -c 'rm -rf x' ls",
+            "ksh -o -c 'rm -rf x'",
+            "csh -c ls -c 'rm -rf x'",
+            "fish -c ls -c 'rm -rf x'",
+            "bash -o $OPTS 'rm -rf x'",
+        ] {
+            assert!(unresolvable(command), "{command}");
+        }
+    }
+
+    #[test]
+    fn the_script_slot_is_read_as_the_shell_running_the_line_sees_it() {
+        // CLI-SHELL-OPTION-SKIPS-NEVER-RUN-01: a redirection is removed
+        // wherever it stands, so the script is the word after it.
+        for command in [
+            "bash -c >/dev/null 'rm -rf x'",
+            "bash -c > /dev/null 'rm -rf x'",
+            "bash -c 2>&1 'rm -rf x'",
+            "bash >/dev/null -c 'rm -rf x'",
+            "bash -c \"cd $DIR && rm -rf x\"",
+            "fish -c\"echo $HOME; rm -rf x\"",
+            "rbash -c 'rm -rf x'",
+        ] {
+            assert!(
+                programs(command).contains(&"rm".to_string()),
+                "{command}: {:?}",
+                programs(command)
+            );
+            assert!(!unresolvable(command), "{command}");
+        }
+
+        // A script the outer shell splits, drops, decodes per shell or
+        // decides at run time hides what runs; so does bash's `-rcfile`.
+        for command in [
+            "bash -c $NOTSET 'rm -rf x'",
+            "bash -c $'rm -rf x'",
+            "bash -c \"$(echo rm -rf x)\"",
+            "bash -c \"$CMD\"",
+            "bash -rcfile ls -c 'rm -rf x'",
+            "sh -rcfile /dev/null -c 'rm -rf x'",
+            // dash and ksh read `&>` as `&` then `>`: `bash -c` has no script.
+            "bash -c &>/dev/null 'rm -rf x'",
+        ] {
+            assert!(unresolvable(command), "{command}");
+        }
+        // ...and in them what follows `&>` is a command of its own.
+        assert!(programs("echo ok &>/dev/null rm -rf x").contains(&"rm".to_string()));
+    }
+
+    #[test]
+    fn a_shell_that_still_reads_input_after_its_script_is_unresolvable() {
+        // fish runs `-C` and then reads its file or stdin.
+        for command in [
+            "fish -C true evil.fish",
+            "fish --init-command true evil.fish",
+            "echo 'rm -rf x' | fish -C true",
+            "fish -C ls <<< 'rm -rf x'",
+            // `--version` taken as the rc file is no info option.
+            "echo 'rm -rf x' | bash --rcfile --version",
+        ] {
+            assert!(unresolvable(command), "{command}");
+        }
+        assert!(!unresolvable("bash --version"));
+        assert!(!unresolvable("fish -c 'ls'"));
     }
 
     #[test]
