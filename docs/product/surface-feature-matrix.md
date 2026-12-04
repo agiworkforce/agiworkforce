@@ -257,7 +257,7 @@ this document.
 
 ### Show model name under responses
 
-- **web**: present. `apps/web/features/settings/sections/GeneralSection.tsx`, reached by `apps/web/features/settings/components/WebSettingsModal.tsx` (import). Ledger: 1 mapped (1 done). Verified: no record.
+- **web**: present. `apps/web/features/settings/sections/GeneralSection.tsx`, reached by `apps/web/features/settings/sections/GeneralPane.tsx` (import). Ledger: 1 mapped (1 done). Verified: no record.
 - **desktop**: absent. The desktop reply footer (packages/ui/unified-chat ProvenanceFooter, used by apps/desktop/src) takes a showModelName flag but nothing passes it the account preference yet (backlog E2E-45). The Electron window loads the hosted web app, whose replies do read it. Ledger: 1 mapped (1 missing). Verified: no record.
 - **mobile**: absent. The mobile reply footer reads no show-model-name preference, so the account choice does not reach it. Backlog E2E-45. Ledger: 1 mapped (1 missing). Verified: no record.
 - **cli**: absent. The CLI reads no show-model-name preference, so the account choice does not reach it. Ledger: 1 mapped (1 missing). Verified: no record.
