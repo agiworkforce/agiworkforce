@@ -18,6 +18,20 @@ jest.mock('../store', () => ({
     selector({ answerInput: jest.fn() }),
 }));
 
+jest.mock('@/src/features/billing/nativePurchaseAvailability', () => {
+  const actual = jest.requireActual('@/src/features/billing/nativePurchaseAvailability');
+  const override: { value: boolean | null } = { value: null };
+  return {
+    override,
+    get NATIVE_PURCHASES_AVAILABLE() {
+      return override.value ?? actual.NATIVE_PURCHASES_AVAILABLE;
+    },
+  };
+});
+const mockNativePurchases = jest.requireMock<{ override: { value: boolean | null } }>(
+  '@/src/features/billing/nativePurchaseAvailability',
+).override;
+
 jest.mock('../components/CloudRunSteerSection', () => ({ CloudRunSteerSection: () => null }));
 jest.mock('../components/CloudRunInputForm', () => ({ CloudRunInputForm: () => null }));
 jest.mock('../components/CloudRunFilesSection', () => ({ CloudRunFilesSection: () => null }));
@@ -79,7 +93,14 @@ const BASE = {
   settledAt: '2026-11-14T11:00:00.000Z',
 };
 
-describe('what a cloud task cost', () => {
+describe('what a cloud task cost in a build that sells through the App Store or Google Play', () => {
+  beforeEach(() => {
+    mockNativePurchases.value = true;
+  });
+  afterEach(() => {
+    mockNativePurchases.value = null;
+  });
+
   it('states credits only for a task that bought or given credits paid for', () => {
     const screen = renderSheet(runWith({ ...BASE, costCents: 12, funding: 'credits' }));
     expect(screen.getByText(/credits/)).toBeTruthy();
@@ -91,8 +112,30 @@ describe('what a cloud task cost', () => {
     expect(screen.queryByText(/credits/)).toBeNull();
   });
 
-  it('keeps the free trial note for a task metered against it', () => {
+  it('says a task the free allowance paid for counted toward usage, never a trial', () => {
     const screen = renderSheet(runWith({ ...BASE, costCents: null }));
-    expect(screen.getByText('Metered against your free trial allowance')).toBeTruthy();
+    expect(screen.getByText('Counted toward your usage')).toBeTruthy();
+    expect(screen.queryByText(/trial/i)).toBeNull();
+  });
+});
+
+describe('what a cloud task cost in a build that sells nothing', () => {
+  beforeEach(() => {
+    mockNativePurchases.value = false;
+  });
+  afterEach(() => {
+    mockNativePurchases.value = null;
+  });
+
+  it.each([
+    ['credits', { ...BASE, costCents: 12, funding: 'credits' as const }],
+    ['the plan', { ...BASE, costCents: null, funding: 'plan' as const }],
+    ['the free allowance', { ...BASE, costCents: null }],
+  ])('shows no cost for a task %s paid for, and still shows its usage', (_payer, usage) => {
+    const screen = renderSheet(runWith(usage));
+    expect(screen.queryByText('Cost')).toBeNull();
+    expect(screen.queryByText(/credit|trial/i)).toBeNull();
+    expect(screen.getByText('Usage')).toBeTruthy();
+    expect(screen.getByText('2 calls · 150 tokens')).toBeTruthy();
   });
 });

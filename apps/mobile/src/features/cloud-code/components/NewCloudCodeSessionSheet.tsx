@@ -475,8 +475,10 @@ export function NewCloudCodeSessionSheet({
         )
       : [];
   const typedIsListed = branchMatches.some((candidate) => candidate.name === branchNeedle);
-  const harnesses = runtimes.filter((runtime) => runtime.kind === 'harness');
-  const images = runtimes.filter((runtime) => runtime.kind === 'image');
+  // The phone has no field for a harness's own API key, so a runtime that needs one could never start.
+  const startable = runtimes.filter((runtime) => !runtime.needsUserCredential);
+  const harnesses = startable.filter((runtime) => runtime.kind === 'harness');
+  const images = startable.filter((runtime) => runtime.kind === 'image');
 
   return (
     <Modal
@@ -843,7 +845,7 @@ export function NewCloudCodeSessionSheet({
                     )}
                   </Section>
 
-                  {runtimes.length > 0 ? (
+                  {startable.length > 0 ? (
                     <Section title={COPY.runtimeHeading}>
                       <View accessibilityRole="radiogroup">
                         <Choice

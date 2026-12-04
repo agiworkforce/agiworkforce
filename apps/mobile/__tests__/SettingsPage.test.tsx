@@ -102,6 +102,7 @@ import { useWaitlistStore } from '../src/features/waitlist/store';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useTierStore } from '../src/features/billing/store';
 import { useAuthStore } from '../src/features/auth/store';
+import { SUBSCRIPTION_SCREEN_TITLE as PLAN_ROW } from '../src/features/settings/screenTitles';
 import {
   CLOUD_CHAT_POST_AUTH_INTENT,
   POST_AUTH_INTENT_PARAM,
@@ -321,13 +322,7 @@ describe('Settings page', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     const { getByLabelText } = render(<SettingsTabScreen />);
 
-    for (const label of [
-      'Email',
-      'Security and login',
-      'Subscription',
-      'Shared Links',
-      'Workspace',
-    ]) {
+    for (const label of ['Email', 'Security and login', PLAN_ROW, 'Shared Links', 'Workspace']) {
       expect(getByLabelText(`${label}. Sign in`)).toBeTruthy();
     }
   });
@@ -337,21 +332,21 @@ describe('Settings page', () => {
     const { getByText, getAllByText, queryByText } = render(<SettingsTabScreen />);
 
     expect(getAllByText('Cloud').length).toBeGreaterThan(0);
-    expect(getByText('Subscription')).toBeTruthy();
+    expect(getByText(PLAN_ROW)).toBeTruthy();
     expect(getByText('Connectors')).toBeTruthy();
     expect(getAllByText('Sign in').length).toBeGreaterThan(0);
     expect(queryByText('Log Out')).toBeNull();
     expect(queryByText('Billing')).toBeNull();
   });
 
-  it('shows cloud rows as cloud-gated after invite redemption', () => {
+  it('shows cloud rows without a tag once signed in, under the Cloud section title', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useAuthStore.setState({ isClerkSignedIn: true });
     useWaitlistStore.setState({ cloudUnlocked: true });
-    const { getByLabelText, getAllByText, queryByText } = render(<SettingsTabScreen />);
+    const { getByLabelText, queryByLabelText, queryByText } = render(<SettingsTabScreen />);
 
-    expect(getByLabelText('Connectors. Cloud')).toBeTruthy();
-    expect(getAllByText('Cloud').length).toBeGreaterThan(0);
+    expect(getByLabelText('Connectors')).toBeTruthy();
+    expect(queryByLabelText('Connectors. Cloud')).toBeNull();
     expect(queryByText('Sign in')).toBeNull();
   });
 
@@ -362,7 +357,7 @@ describe('Settings page', () => {
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const { getByLabelText } = render(<SettingsTabScreen />);
 
-    fireEvent.press(getByLabelText('Connectors. Cloud'));
+    fireEvent.press(getByLabelText('Connectors'));
 
     expect(mockPush).not.toHaveBeenCalledWith('/(auth)/login');
     expect(alertSpy).not.toHaveBeenCalled();
@@ -430,7 +425,7 @@ describe('Settings page', () => {
 
     expect(queryAllByLabelText(/^Billing/)).toHaveLength(0);
 
-    fireEvent.press(getByLabelText('Subscription. Sign in'));
+    fireEvent.press(getByLabelText(`${PLAN_ROW}. Sign in`));
     fireEvent.press(getByLabelText('Usage. Sign in'));
     fireEvent.press(getByLabelText('Connectors. Sign in'));
 
@@ -541,14 +536,14 @@ describe('Settings page', () => {
     expect(getByLabelText('Log Out').props.accessibilityHint).toBe('Signs you out on this device');
   });
 
-  it('shows a spinner in place of the Subscription value until the first plan refresh lands', () => {
+  it('shows a spinner in place of the plan row value until the first plan refresh lands', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useAuthStore.setState({ isClerkSignedIn: true });
     useTierStore.setState({ isRefreshing: true, lastRefreshedAt: null } as never);
     const loading = render(<SettingsTabScreen />);
 
     expect(loading.getByTestId('settings-row-loading-account-subscription')).toBeTruthy();
-    expect(loading.getByLabelText('Subscription').props.accessibilityState).toMatchObject({
+    expect(loading.getByLabelText(PLAN_ROW).props.accessibilityState).toMatchObject({
       busy: true,
     });
     loading.unmount();
@@ -560,7 +555,7 @@ describe('Settings page', () => {
     const loaded = render(<SettingsTabScreen />);
 
     expect(loaded.queryByTestId('settings-row-loading-account-subscription')).toBeNull();
-    expect(loaded.getByLabelText(/^Subscription\. /)).toBeTruthy();
+    expect(loaded.getByLabelText(new RegExp(`^${PLAN_ROW}\\. `))).toBeTruthy();
   });
 
   it('never names a plan the account was not confirmed to hold', () => {
@@ -569,14 +564,14 @@ describe('Settings page', () => {
     useTierStore.setState({ isRefreshing: false, lastRefreshedAt: null } as never);
     const unconfirmed = render(<SettingsTabScreen />);
 
-    expect(unconfirmed.getByLabelText('Subscription. Not confirmed')).toBeTruthy();
-    expect(unconfirmed.queryByLabelText('Subscription. Free')).toBeNull();
+    expect(unconfirmed.getByLabelText(`${PLAN_ROW}. Not confirmed`)).toBeTruthy();
+    expect(unconfirmed.queryByLabelText(`${PLAN_ROW}. Free`)).toBeNull();
     unconfirmed.unmount();
 
     useTierStore.setState({ lastRefreshedAt: '2026-11-11T00:00:00.000Z' } as never);
     const confirmed = render(<SettingsTabScreen />);
 
-    expect(confirmed.getByLabelText('Subscription. Free')).toBeTruthy();
+    expect(confirmed.getByLabelText(`${PLAN_ROW}. Free`)).toBeTruthy();
   });
 
   it('renders version in About row', () => {
@@ -591,7 +586,7 @@ describe('Settings page', () => {
     expect(local.getByText('Assistant')).toBeTruthy();
     expect(local.getByText('Support')).toBeTruthy();
     expect(local.queryByText('Account')).toBeNull();
-    expect(local.queryByText('Subscription')).toBeNull();
+    expect(local.queryByText(PLAN_ROW)).toBeNull();
     expect(local.queryByText('Connectors')).toBeNull();
     expect(local.queryByText('Customize')).toBeNull();
     local.unmount();
@@ -602,7 +597,7 @@ describe('Settings page', () => {
     expect(cloud.getByText('Device')).toBeTruthy();
     expect(cloud.getByText('Assistant')).toBeTruthy();
     expect(cloud.getByText('Account')).toBeTruthy();
-    expect(cloud.getByText('Subscription')).toBeTruthy();
+    expect(cloud.getByText(PLAN_ROW)).toBeTruthy();
     expect(cloud.getByText('Connectors')).toBeTruthy();
   });
 
@@ -650,7 +645,7 @@ describe('Settings page', () => {
     useWaitlistStore.setState({ cloudUnlocked: true });
     const { getByLabelText } = render(<SettingsTabScreen />);
 
-    fireEvent.press(getByLabelText('Customize. Cloud'));
+    fireEvent.press(getByLabelText('Customize'));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/customize');
   });

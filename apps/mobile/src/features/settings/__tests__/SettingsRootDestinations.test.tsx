@@ -115,6 +115,7 @@ jest.mock('@/src/features/chat/hooks/useAppModeSwitch', () => ({
 }));
 
 import SettingsTabScreen from '@/src/features/settings';
+import { SUBSCRIPTION_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
 
 const ROUTES_REACHED_TWICE_ON_PURPOSE: Record<string, number> = {
   '/(app)/about': 2,
@@ -143,7 +144,7 @@ describe('settings root destinations', () => {
   it('keeps one billing row that reports the plan instead of a sign-in tag', () => {
     const { getAllByLabelText, queryAllByLabelText } = render(<SettingsTabScreen />);
     expect(queryAllByLabelText(/^Billing/)).toHaveLength(0);
-    expect(getAllByLabelText(/^Subscription\./)).toHaveLength(1);
+    expect(getAllByLabelText(new RegExp(`^${SUBSCRIPTION_SCREEN_TITLE}\\.`))).toHaveLength(1);
   });
 
   it('names the feedback row with the title of the screen it opens', () => {

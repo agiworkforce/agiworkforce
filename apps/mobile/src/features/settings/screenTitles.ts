@@ -1,5 +1,7 @@
+import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
+
 export const EMAIL_SCREEN_TITLE = 'Email';
-export const SUBSCRIPTION_SCREEN_TITLE = 'Subscription';
+export const SUBSCRIPTION_SCREEN_TITLE = NATIVE_PURCHASES_AVAILABLE ? 'Subscription' : 'Plan';
 export const SHARED_LINKS_SCREEN_TITLE = 'Shared Links';
 export const NOTIFICATIONS_SCREEN_TITLE = 'Notifications';
 export const SECURITY_LOGIN_SCREEN_TITLE = 'Security and login';

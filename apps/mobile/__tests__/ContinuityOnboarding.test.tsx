@@ -166,10 +166,10 @@ describe('Mobile cross-device continuity onboarding', () => {
 
   it('shows the verifiable benefits and starts in the Managed Cloud composer', () => {
     useChatAppModeStore.setState({ appMode: 'local' });
-    const { getByText, getByLabelText } = render(<ContinuityOnboardingScreen />);
+    const { getByText, getByLabelText, queryByText } = render(<ContinuityOnboardingScreen />);
 
     expect(getByText(PRODUCT_NAMES.work)).toBeTruthy();
-    expect(getByText('Beta')).toBeTruthy();
+    expect(queryByText(/beta/i)).toBeNull();
     expect(getByText("Keep Cloud work going when you're on the go")).toBeTruthy();
     expect(getByText('Start and steer tasks from your device')).toBeTruthy();
     expect(getByText('Check in from any signed-in surface')).toBeTruthy();

@@ -18,6 +18,7 @@ import {
 } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
 import { Button } from '@/components/ui/Button';
+import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 import { getManagedDisplayName } from '@/src/features/model-picker/service';
 import { useThemeColors, type ColorScheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
@@ -373,7 +374,7 @@ export function CloudRunDetailSheet({
                   {cloudRunTimeLabel(run) ? (
                     <MetadataRow label="Activity" value={cloudRunTimeLabel(run)} />
                   ) : null}
-                  {run.usage ? (
+                  {run.usage && NATIVE_PURCHASES_AVAILABLE ? (
                     <MetadataRow
                       label="Cost"
                       value={
@@ -383,7 +384,7 @@ export function CloudRunDetailSheet({
                             })
                           : run.usage.funding === 'plan'
                             ? 'Counted toward your plan usage'
-                            : 'Metered against your free trial allowance'
+                            : 'Counted toward your usage'
                       }
                     />
                   ) : null}

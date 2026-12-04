@@ -9,6 +9,7 @@ import { useUser } from '@clerk/expo';
 import { emailDisplayName, normalizeDisplayName } from '@agiworkforce/utils/display-name';
 import {
   Archive,
+  BadgeCheck,
   Bell,
   BookOpen,
   Brain,
@@ -57,6 +58,7 @@ import {
   SettingsScreenShell,
 } from './Common';
 import { useTierStore } from '@/src/features/billing/store';
+import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 import { planCheckOf } from '@/src/features/billing/planCheck';
 import { getBillingPlanPricing } from '@agiworkforce/types';
 import { UserAvatar } from '@/src/shared/components/UserAvatar';
@@ -611,7 +613,7 @@ export default function SettingsTabScreen() {
       );
   }, []);
 
-  const cloudAccessTag = !isClerkLoaded ? 'Checking' : isClerkSignedIn ? 'Cloud' : 'Sign in';
+  const cloudAccessTag = !isClerkLoaded ? 'Checking' : isClerkSignedIn ? undefined : 'Sign in';
   const accountValue = !isClerkLoaded ? 'Checking…' : isClerkSignedIn ? undefined : 'Sign in';
 
   const sections = useMemo<SettingsSection[]>(
@@ -639,7 +641,7 @@ export default function SettingsTabScreen() {
           {
             key: 'account-subscription',
             label: SUBSCRIPTION_SCREEN_TITLE,
-            icon: CreditCard,
+            icon: NATIVE_PURCHASES_AVAILABLE ? CreditCard : BadgeCheck,
             value: accountValue ?? planValue,
             loading: accountValue === undefined && billingLoading,
             ...cloudTo('/(app)/settings/cloud-billing'),

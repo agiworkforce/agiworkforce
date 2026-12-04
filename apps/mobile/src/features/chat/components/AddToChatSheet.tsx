@@ -83,6 +83,7 @@ import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { useTierStore } from '@/src/features/billing/store';
+import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 import { useCloudUsageStore } from '@/src/features/settings/cloud-usage/store';
 import { useTheme, useThemeColors, sheetRadius } from '@/src/ui/theme';
 import { radii, typeScale } from '@/src/ui/theme/tokens';
@@ -1150,7 +1151,7 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
                     marginTop: 8,
                   }}
                 >
-                  {nextRequestInCredits
+                  {nextRequestInCredits && NATIVE_PURCHASES_AVAILABLE
                     ? `About ${formatCredits(videoEstimate.credits, {
                         maximumFractionDigits: videoEstimate.credits < 10 ? 1 : 0,
                       })} for a ${videoEstimate.durationSecs}-second clip; a failed video costs nothing.`
@@ -1579,7 +1580,9 @@ function MediaModelRow({
 }) {
   const meta = getModelMetadataById(modelId);
   const price = meta
-    ? (mediaCreditPrice(meta) ?? providerLabels[meta.provider] ?? meta.provider)
+    ? ((NATIVE_PURCHASES_AVAILABLE ? mediaCreditPrice(meta) : null) ??
+      providerLabels[meta.provider] ??
+      meta.provider)
     : '';
 
   return (
