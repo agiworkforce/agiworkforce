@@ -269,12 +269,24 @@ export interface SettingsNavField {
   keywords?: string[];
 }
 
+/**
+ * A section that is a part of a row's page rather than a row of its own. It
+ * shows in settings search as its own result, with its parent as the subtitle,
+ * and opens the parent with that part in view.
+ */
+export interface SettingsNavPart {
+  key: SettingsNavKey;
+  label: string;
+  keywords?: string[];
+}
+
 export interface SettingsNavItem {
   key: SettingsNavKey;
   label: string;
   icon: LucideIcon;
   keywords?: string[];
   fields?: SettingsNavField[];
+  parts?: SettingsNavPart[];
   maturityLabel?: string;
 }
 
@@ -420,25 +432,29 @@ export const SETTINGS_NAV_GROUPS_WEB_RAIL: SettingsNavGroupResolved[] = [
         key: 'account',
         label: 'Account',
         icon: UserRound,
-        keywords: [
-          'security',
-          'sign-in',
-          'sign in',
-          'password',
-          'two-step',
-          'two-factor',
-          '2fa',
-          'sessions',
-          'devices',
-          'passkeys',
-          'workspace',
-          'team',
-          'members',
-          'referrals',
-          'invite',
-          'refer a friend',
-          'referral link',
-          'bonus credits',
+        keywords: [],
+        parts: [
+          {
+            key: 'security',
+            label: 'Security',
+            keywords: [
+              'sign-in',
+              'sign in',
+              'password',
+              'two-step',
+              'two-factor',
+              '2fa',
+              'sessions',
+              'devices',
+              'passkeys',
+            ],
+          },
+          { key: 'team', label: 'Workspace', keywords: ['team', 'members'] },
+          {
+            key: 'referrals',
+            label: 'Referrals',
+            keywords: ['invite', 'refer a friend', 'referral link', 'bonus credits'],
+          },
         ],
       },
       { key: 'billing', label: 'Billing', icon: CreditCard },
@@ -458,6 +474,24 @@ export const SETTINGS_NAV_GROUPS_WEB_RAIL: SettingsNavGroupResolved[] = [
         label: 'General',
         icon: Settings2,
         keywords: ['profile', 'name', 'photo', 'theme', 'appearance', 'contrast'],
+        parts: [
+          {
+            key: 'voice',
+            label: 'Voice',
+            keywords: ['speech', 'tts', 'microphone', 'audio', 'dictation', 'dictation language'],
+          },
+          {
+            key: 'keyboard',
+            label: 'Keyboard',
+            keywords: [
+              'shortcuts',
+              'keyboard shortcuts',
+              'keybindings',
+              'hotkeys',
+              'key combination',
+            ],
+          },
+        ],
       },
       { key: 'capabilities', label: 'Capabilities', icon: Zap },
       { key: 'notifications', label: 'Notifications', icon: Bell },
@@ -467,7 +501,15 @@ export const SETTINGS_NAV_GROUPS_WEB_RAIL: SettingsNavGroupResolved[] = [
         key: 'wellbeing',
         label: 'Wellbeing',
         icon: HeartPulse,
-        keywords: ['reflect', 'time and focus', 'focus', 'break', 'screen time'],
+        keywords: [],
+        parts: [
+          {
+            key: 'time-focus',
+            label: 'Time and focus',
+            keywords: ['focus', 'break', 'screen time'],
+          },
+          { key: 'reflect', label: 'Reflect' },
+        ],
       },
     ],
   },
@@ -479,7 +521,14 @@ export const SETTINGS_NAV_GROUPS_WEB_RAIL: SettingsNavGroupResolved[] = [
         key: 'connectors',
         label: 'Connectors',
         icon: Plug,
-        keywords: ['slack app', 'slack', 'bot', 'direct message', 'mention', 'channel'],
+        keywords: ['mcp', 'integration'],
+        parts: [
+          {
+            key: 'slack',
+            label: 'Slack app',
+            keywords: ['slack', 'bot', 'direct message', 'mention', 'channel'],
+          },
+        ],
       },
       { key: 'plugins', label: 'Plugins', icon: Puzzle },
     ],

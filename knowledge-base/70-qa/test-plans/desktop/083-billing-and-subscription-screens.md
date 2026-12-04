@@ -314,22 +314,22 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A team owner can buy seats (choose a seat count at purchase and add seats later).
 - **Code:** partial. Evidence moved: apps/web/lib/server/billing-waitlist-access.ts:22 (quoted code not found in the file now)
 - **Known to be unfinished:** owner-held (lead ruling 2026-09-28): the billing waitlist stays on by owner decision; paid checkout, portal and store purchases need a redeemed access code. aaae88832e added AGI_BILLING_WAITLIST_OPEN, which stays unset at deploy until the owner opens paid upgrades
-- **Where to find it:** Settings > Billing > Compare plans (opens /pricing) > Team card > Seats box > Get Team. A team owner whose plan already bills per seat sees Update seats instead. Adding seats later: Settings > Workspace > Seats & billing > Change seats (opens /pricing with the seat count). (labels found in the code)
+- **Where to find it:** Settings > Billing > Compare plans (opens /pricing) > Team card > Seats box > Get Team. A team owner whose plan already bills per seat sees Update seats instead. Adding seats later: Settings > Account > Workspace > Seats & billing > Change seats (opens /pricing with the seat count). (labels found in the code)
 - **Needs:** a Free account (or a team owner account to test adding seats); a second account is not needed. Paid checkout is held behind the billing waitlist by the owner's decision, so a Free tester may see the waitlist or access-code message instead of checkout.
 - **Steps:**
   1. Sign in as the account that would own the Team workspace. Open Settings, then Billing, then click Compare plans.
   2. On the Team card, change the number in the Seats box (minimum 2) and read the total line that shows Seats: N and the monthly total.
   3. Click Get Team. If upgrades are on the waitlist, the button reads Join the Team waitlist, or Enter access code if you already joined.
-  4. Compare with Expected: the seat count is chosen before purchase, and checkout or the waitlist/access-code message appears. For adding seats later, use Settings > Workspace > Seats & billing > Change seats and check the Seats box is pre-filled with the current licensed count.
+  4. Compare with Expected: the seat count is chosen before purchase, and checkout or the waitlist/access-code message appears. For adding seats later, use Settings > Account > Workspace > Seats & billing > Change seats and check the Seats box is pre-filled with the current licensed count.
 
 ## S83.29 Seat assignment.
 
 - **Expected:** Admins can assign seats to members and see seats used vs licensed.
 - **Code:** done. Evidence present: apps/web/features/workspace-console/components/WorkspaceBillingSummary.tsx:126; apps/web/app/api/settings/team/invitations/route.ts:83
-- **Where to find it:** Settings > Workspace > Seats & billing (figures Licensed, In use, Available, and Premium seats if the workspace bills seats). On each member row, the Seat type dropdown. Workspace console: Workspace > Billing shows Seats used as X of Y. (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Seats & billing (figures Licensed, In use, Available, and Premium seats if the workspace bills seats). On each member row, the Seat type dropdown. Workspace console: Workspace > Billing shows Seats used as X of Y. (labels found in the code)
 - **Needs:** a workspace owner or admin account; a workspace with seat billing (Premium seats) for the dropdown to appear; a second member in the same workspace to change a seat on. Without seat billing the row shows static text instead of the dropdown.
 - **Steps:**
-  1. Sign in as the workspace owner or an admin. Open Settings, then Workspace.
+  1. Sign in as the workspace owner or an admin. Open Settings, then Account > Workspace.
   2. Find the card titled Seats & billing and read the Licensed, In use and Available figures.
   3. On a member row, open the seat dropdown (it reads Standard seat or Premium seat) and pick the other seat type.
   4. Confirm the dialog that appears, then compare the In use count and the Premium seats assigned count with Expected: admins can assign seats and see seats used against licensed.
@@ -338,10 +338,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Enterprise admins can see (and have on record) billing and procurement contacts for their contract.
 - **Code:** done. Evidence present: apps/web/features/workspace-console/components/WorkspaceEnterpriseContract.tsx:301; apps/web/app/api/settings/organization/billing-contract/route.ts:124
-- **Where to find it:** Settings > Workspace > Seats & billing > Review contract (opens Workspace > Billing) > Enterprise contract > Contacts. Rows: Billing contact and Procurement contact. (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Seats & billing > Review contract (opens Workspace > Billing) > Enterprise contract > Contacts. Rows: Billing contact and Procurement contact. (labels found in the code)
 - **Needs:** an owner or admin account on a workspace with a contract on record (the contract is entered by billing staff, not in the app). Without a contract, a contract-priced workspace shows No contract is on record for this workspace.; other plans see no contract card at all.
 - **Steps:**
-  1. Sign in as an owner or admin of a workspace that has an enterprise contract on record. Open Settings, then Workspace.
+  1. Sign in as an owner or admin of a workspace that has an enterprise contract on record. Open Settings, then Account > Workspace.
   2. In the Seats & billing card, click Review contract.
   3. On the billing page, scroll to the Enterprise contract card and find the Contacts section.
   4. Read the Billing contact and Procurement contact rows and compare with Expected: each shows a name and email, or Not on record. The card is read only.
@@ -350,10 +350,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Enterprise customers can buy through purchase orders and invoices (PO numbers on invoices, invoice terms, offline payment reporting).
 - **Code:** done. Evidence present: apps/web/features/workspace-console/components/WorkspaceEnterpriseContract.tsx:280; apps/web/lib/services/enterprise-contracts/invoicing.ts:269
-- **Where to find it:** Settings > Workspace > Seats & billing > Review contract > Enterprise contract card (rows Payment terms and Purchase order) and the Invoices table in the same page. (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Seats & billing > Review contract > Enterprise contract card (rows Payment terms and Purchase order) and the Invoices table in the same page. (labels found in the code)
 - **Needs:** an owner or admin account on a contract-priced workspace with a contract on record and at least one invoice (created by billing staff, not in the app).
 - **Steps:**
-  1. Sign in as an owner or admin of a contract-priced workspace. Open Settings, then Workspace, then click Review contract.
+  1. Sign in as an owner or admin of a contract-priced workspace. Open Settings, then Account > Workspace, then click Review contract.
   2. In the Enterprise contract card, read the Payment terms row (Net N, Due on receipt, or As stated on each invoice).
   3. Read the Purchase order row (a PO number or Not on record).
   4. Scroll to the Invoices section and read the Invoice, Period, Due, Status and Amount columns, then check the Links column; compare with Expected: PO numbers and invoice terms are shown. Buying by purchase order or reporting a bank transfer has no control on any screen.

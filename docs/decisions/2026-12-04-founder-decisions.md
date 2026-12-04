@@ -44,6 +44,11 @@ Last updated: 2026-12-04
   Personalization, Privacy, Safety, Wellbeing; Skills, Connectors, Plugins; Help. Security,
   Workspace and Referrals are parts of Account; Voice and Keyboard are parts of General; Time and
   focus and Reflect are parts of Wellbeing; and the Slack app is part of Connectors. Each old link
-  and search term opens its part. Skills, Connectors and Plugins stay separate because each is a
-  directory of its own. Help stays in the rail because support tickets open only there. The
-  Desktop app's own rail is unchanged.
+  opens its part, and settings search lists each part under its parent and opens it there. Skills,
+  Connectors and Plugins stay separate because each is a directory of its own. Help stays in the
+  rail because support tickets open only there. Inside the Desktop app the same rows show, labelled
+  Settings and Customize around the unchanged Desktop app group.
+- Chat prompt: chat.system@32 tells phone users which row holds each page (Customize, Data
+  controls, Account, the info menu) and that an older app version lists them on Settings itself.
+  It is on internal; the pinned chat.system@26 names the old rows until the pin moves
+  (WEB-CHAT-PROMPT-MOBILE-SETTINGS-GROUPS-01 in `audit/registers/known-flaws.md`).

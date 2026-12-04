@@ -5,7 +5,6 @@ import { SettingsModal } from '@agiworkforce/ui';
 
 import { AppearanceSection } from '../../sections/AppearanceSection';
 import { GeneralSection } from '../../sections/GeneralSection';
-import { VoiceSection } from '../../sections/VoiceSection';
 import { HOSTED_SETTINGS_NAV_GROUPS, WEB_SETTINGS_NAV_GROUPS } from '../web-settings-navigation';
 
 type SettingsStoreModule = typeof import('@shared/stores/web-settings-store');
@@ -214,11 +213,10 @@ describe('web settings search reaches the chat font controls', () => {
     },
   );
 
-  it('indexes only controls the General page really renders', () => {
+  it('indexes only controls the General section really renders', () => {
     render(
       <>
         <GeneralSection />
-        <VoiceSection />
       </>,
     );
 
@@ -291,7 +289,7 @@ describe('web settings search reaches the chat font controls', () => {
     expect(resultLabels(searchSettings('remo'))).toEqual([]);
     expect(matchedFields(searchSettings('language'))).toEqual({
       Personalization: 'Response language',
-      General: 'Dictation language',
+      Voice: 'General',
     });
   });
 
@@ -330,10 +328,10 @@ describe('web settings search reaches the chat font controls', () => {
     expect(resultLabels(searchSettings('custom instructions'))).toEqual(['Personalization']);
     expect(resultLabels(searchSettings('profile'))).toEqual(['General']);
     expect(resultLabels(searchSettings('invoice'))).toEqual(['Billing']);
-    expect(resultLabels(searchSettings('dictation'))).toEqual(['General']);
+    expect(resultLabels(searchSettings('dictation'))).toEqual(['Voice']);
     expect(resultLabels(searchSettings('remember'))).toEqual(['Personalization']);
     expect(resultLabels(searchSettings('memory'))).toEqual(['Personalization']);
-    expect(resultLabels(searchSettings('referral link'))).toEqual(['Account']);
+    expect(resultLabels(searchSettings('referral link'))).toEqual(['Referrals']);
 
     const nav = searchSettings('no such setting');
     expect(resultLabels(nav)).toEqual([]);

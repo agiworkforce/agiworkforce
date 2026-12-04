@@ -59,13 +59,13 @@
   "note": "The code does not show how the Settings window is opened from the app; the path above starts at the Settings screen.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click \"Voice\".",
+   "Open Settings and click General > \"Voice\".",
    "Make sure the \"Dictation\" switch is on.",
    "Open the \"Dictation language\" dropdown and choose a different language.",
    "Close Settings, click \"Start voice input\", and speak in the chosen language.",
    "Check that the transcript comes back in that language, as in Expected."
   ],
-  "where": "Settings > Voice > \"Dictation language\" (dropdown under the Dictation switch)"
+  "where": "Settings > General > Voice > \"Dictation language\" (dropdown under the Dictation switch)"
  },
  "S49.05": {
   "labels": [
@@ -187,7 +187,7 @@
  "S49.25": {
   "labels": [],
   "needs": "a conversation with dictated or voice text",
-  "note": "No transcript-only export found. The nearest is \"Export\u2026\" in the conversation title menu (apps/web/features/chat/components/ConversationTitleMenu.tsx), which exports the whole conversation, not a recording transcript.",
+  "note": "No transcript-only export found. The nearest is \"Export…\" in the conversation title menu (apps/web/features/chat/components/ConversationTitleMenu.tsx), which exports the whole conversation, not a recording transcript.",
   "reachable": "unsure",
   "steps": [],
   "where": ""

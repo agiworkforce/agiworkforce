@@ -19,12 +19,12 @@
   "reachable": "yes",
   "steps": [
    "Click your account menu and choose Settings.",
-   "Click Workspace, then click Workspace administration.",
+   "Click Account > Workspace, then click Workspace administration.",
    "In the left column under Workspace, click Overview.",
    "Read the workspace name at the top and the groups Identity, Provisioning, Access, AI controls, Data, Residency and keys, Audit.",
    "Compare with Expected: name and security posture are shown here; check whether plan and seat counts are shown on this page (they are on Members, under Workspace details)."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Overview"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Overview"
  },
  "S87.02": {
   "labels": [
@@ -46,12 +46,12 @@
   "reachable": "yes",
   "steps": [
    "Click your account menu and choose Settings.",
-   "Click Workspace, then click Workspace administration.",
+   "Click Account > Workspace, then click Workspace administration.",
    "In the left column click Members.",
    "Find the Members card and read each row.",
    "Compare with Expected: each row shows a name, an email and a role line such as Member role or Admin role."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Members"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Members"
  },
  "S87.03": {
   "labels": [
@@ -83,7 +83,7 @@
    "Back in Members, check Pending invitations: New link renews an invitation and Revoke removes it.",
    "Compare with Expected: the invitee can join, and the pending list shows the invitation with its expiry."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Members > Invite teammate"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Members > Invite teammate"
  },
  "S87.04": {
   "labels": [
@@ -114,7 +114,7 @@
    "Open a group, tick roles in its role list and click Save group.",
    "Compare with Expected: groups show members, can be created, and roles can be granted to a group."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Roles > Groups"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Roles > Groups"
  },
  "S87.05": {
   "labels": [
@@ -141,7 +141,7 @@
    "Open the Role for <member name> drop-down on a member row and choose another role.",
    "Confirm in the dialog and check the row shows the new role line."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Roles, then Members > Role for <member name>"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Roles, then Members > Role for <member name>"
  },
  "S87.06": {
   "labels": [
@@ -173,7 +173,7 @@
    "To give it to a group, open the group under Groups, tick the role and click Save group.",
    "Compare with Expected: the role's permissions apply to the member or group. Edit and Delete are on each role row."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Roles > New role"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Roles > New role"
  },
  "S87.07": {
   "labels": [
@@ -204,7 +204,7 @@
    "Click Change seats to add seats (it opens the pricing page) or Manage billing.",
    "Compare with Expected: the three seat figures change when a seat is taken or released, and seats can be added through Change seats."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Members > Seats & billing"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Members > Seats & billing"
  },
  "S87.08": {
   "labels": [
@@ -236,7 +236,7 @@
    "Read the result line Ownership was transferred. Your role is now ..., then check your role on the Members list.",
    "Compare with Expected: the new owner holds the owner role and you hold the role you chose."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Members > Workspace ownership"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Members > Workspace ownership"
  },
  "S87.09": {
   "labels": [
@@ -271,7 +271,7 @@
    "Publish that TXT record in your DNS host (this step is outside the app), then click Verify domain.",
    "Compare with Expected: the status changes to Domain verified, and sign-in for that domain is not routed until verification succeeds."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Identity > Single sign-on (SAML / OIDC) > Add connection"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Identity > Single sign-on (SAML / OIDC) > Add connection"
  },
  "S87.10": {
   "labels": [
@@ -299,7 +299,7 @@
    "Compare with Expected: the status reads Active with the text Users with an email address on this domain sign in through your identity provider.",
    "Optionally sign in with a test identity-provider user on that domain to check."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Identity > Single sign-on (SAML / OIDC)"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Identity > Single sign-on (SAML / OIDC)"
  },
  "S87.11": {
   "labels": [
@@ -330,7 +330,7 @@
    "Copy the token shown with the note Copy this now, it will not be shown again, and enter it with the SCIM base URL in your identity provider.",
    "Compare with Expected: users created, changed or removed in the identity provider appear, updated or removed here, and Recent IdP activity lists the sync events."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Identity > Directory sync (SCIM 2.0)"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Identity > Directory sync (SCIM 2.0)"
  },
  "S87.12": {
   "labels": [
@@ -366,7 +366,7 @@
    "Click Disable on that principal, then Enable to restore it; use Revoke on the key row under Audit to revoke the key.",
    "Compare with Expected: the key keeps working after its creator leaves, and disabling or revoking stops it."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Audit > Workspace API keys > Create key; then Identity > Service principals"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Audit > Workspace API keys > Create key; then Identity > Service principals"
  },
  "S87.13": {
   "labels": [
@@ -397,7 +397,7 @@
    "Click Save model policy and read the Blocked badge beside the model.",
    "Compare with Expected: then try that blocked model in chat and check that the request is refused."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Models"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Models"
  },
  "S87.14": {
   "labels": [
@@ -428,7 +428,7 @@
    "Sign in as a member who is affected and try that feature.",
    "Compare with Expected: the switched-off feature is refused for everyone without an exception, and the exception member is treated as set."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Policy > Features and defaults"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Policy > Features and defaults"
  },
  "S87.15": {
   "labels": [
@@ -463,7 +463,7 @@
    "Click Save policy.",
    "Compare with Expected: the connector's read-only and write tools follow the chosen level; try a write tool in chat to check the approval step."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Connectors > Catalog connectors"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Connectors > Catalog connectors"
  },
  "S87.16": {
   "labels": [
@@ -494,7 +494,7 @@
    "Click Save policy.",
    "Compare with Expected: a blocked connector shows as Blocked and is not offered in chat, schedules or agent runs."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Connectors"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Connectors"
  },
  "S87.17": {
   "labels": [
@@ -525,7 +525,7 @@
    "Read the lists Approved plugins and Blocked plugins.",
    "Compare with Expected: the switched-off feature is refused, and a blocked plugin cannot be installed."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Policy > Features and defaults (Skills and Plugins switches); and Connectors > Plugins"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Policy > Features and defaults (Skills and Plugins switches); and Connectors > Plugins"
  },
  "S87.18": {
   "labels": [
@@ -556,7 +556,7 @@
    "Set the install option for a plugin (Required, Installed by default, Available to install or Not available), then check it.",
    "Compare with Expected: members find the published plugin under Plugins; it is kept apart from the public directory."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Plugins"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Plugins"
  },
  "S87.19": {
   "labels": [
@@ -587,7 +587,7 @@
    "Click Stop sharing on a project and confirm in the dialog.",
    "Compare with Expected: every shared project is listed, per-member access changes, and a stopped project no longer appears to members."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Sharing"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Sharing"
  },
  "S87.20": {
   "labels": [
@@ -614,7 +614,7 @@
    "Sign in as a member and try to create a new public or outside share link.",
    "Compare with Expected: new share links are refused while the switch is off; existing links stay up until revoked."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Policy > Public sharing"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Policy > Public sharing"
  },
  "S87.21": {
   "labels": [
@@ -637,7 +637,7 @@
    "Compare with Expected: publishing is refused while the switch is off.",
    "Switch it on again and check that publishing works."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Policy > Public sharing"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Policy > Public sharing"
  },
  "S87.22": {
   "labels": [
@@ -664,7 +664,7 @@
    "Sign in as a member whose personal setting has memory on, and check that memory is not used.",
    "Compare with Expected: the card says Off for every member, whatever their personal setting."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Policy > Memory"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Policy > Memory"
  },
  "S87.23": {
   "labels": [
@@ -691,7 +691,7 @@
    "Read the line that says chats idle for N days are permanently deleted, except under legal hold.",
    "Compare with Expected: the window is saved; after enforcement a nightly sweep deletes older chats, but chats under legal hold stay."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Policy > Retention window"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Policy > Retention window"
  },
  "S87.24": {
   "labels": [
@@ -705,7 +705,7 @@
    },
    {
     "file": "apps/web/features/workspace-console/components/WorkspaceDataRegion.tsx",
-    "text": "Choose a region\u2026"
+    "text": "Choose a region…"
    },
    {
     "file": "apps/web/features/workspace-console/components/WorkspaceDataRegion.tsx",
@@ -718,11 +718,11 @@
   "steps": [
    "Click Data in the Workspace administration left column.",
    "Find the Data region card and read Stored in <region>.",
-   "Open the drop-down with Choose a region\u2026 and pick another region, then click Request move and confirm.",
+   "Open the drop-down with Choose a region… and pick another region, then click Request move and confirm.",
    "Read the note that says data stays in the current region until the copy is verified.",
    "Compare with Expected: the region is requested and data is kept in the chosen region once the move completes."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Data > Data region"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Data > Data region"
  },
  "S87.25": {
   "labels": [
@@ -753,7 +753,7 @@
    "Click Rotate and confirm Rotate key, or click Revoke, enter a reason and confirm Revoke key.",
    "Compare with Expected: the key is connected, rotates or revokes from this card, and data follows the key status."
   ],
-  "where": "Account menu > Settings > Workspace > Workspace administration > Data > Encryption key"
+  "where": "Account menu > Settings > Account > Workspace > Workspace administration > Data > Encryption key"
  },
  "S87.26": {
   "labels": [
@@ -774,13 +774,13 @@
   "note": "The refusal is applied on the server (apps/web/lib/ip-allow-list-gate.ts); the screen only saves the list, so the refusal itself is seen by signing in from outside the list. The opening menu for Settings was not confirmed in code.",
   "reachable": "yes",
   "steps": [
-   "Sign in as a workspace owner or admin, open Settings, choose Workspace, then click Workspace administration.",
+   "Sign in as a workspace owner or admin, open Settings, choose Account > Workspace, then click Workspace administration.",
    "Click Policy in the left list and scroll down to the IP allow list row.",
    "Type your own address, or a block such as 203.0.113.0/24, in the box and press Enter. Add your own address first so you do not lock yourself out.",
    "Click Save policy.",
    "From a network outside the listed addresses, try to sign in to the workspace and check that the sign-in is refused, as Expected says."
   ],
-  "where": "Settings > Workspace > Workspace administration > Policy > IP allow list"
+  "where": "Settings > Account > Workspace > Workspace administration > Policy > IP allow list"
  },
  "S87.28": {
   "labels": [
@@ -801,12 +801,12 @@
   "note": "The filters found in code are action, outcome and severity only; no time-range filter was found, although Expected lists time range.",
   "reachable": "yes",
   "steps": [
-   "Sign in as an owner or admin, open Settings, choose Workspace, then click Workspace administration.",
+   "Sign in as an owner or admin, open Settings, choose Account > Workspace, then click Workspace administration.",
    "Click Audit in the left list.",
    "In the Audit trail card, open the Filter by action dropdown (it starts at All actions), then the Filter by outcome and Filter by severity dropdowns, and pick a value in each.",
    "Look at the table with the headings When, Actor, Action, Resource, Surface and Outcome; the rows should match the filters. If nothing matches you see No events match these filters."
   ],
-  "where": "Settings > Workspace > Workspace administration > Audit > Audit trail"
+  "where": "Settings > Account > Workspace > Workspace administration > Audit > Audit trail"
  },
  "S87.29": {
   "labels": [
@@ -827,12 +827,12 @@
   "note": "No date-range picker was found for the export; it uses the filters only. SIEM streaming sits on the same Audit page (Audit destination endpoint, Start streaming). The Audit export switch on the Policy page turns export off. The recording of the export was not confirmed in the UI code.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, choose Workspace, click Workspace administration, then click Audit.",
+   "Open Settings, choose Account > Workspace, click Workspace administration, then click Audit.",
    "Optionally set the filters in the Audit trail card first, because the export follows them.",
    "Click Export JSONL and wait for the file to download; open it and compare its lines with the rows on screen.",
    "Go back to the Audit trail table and check that a new event for the export now appears, as Expected says it is recorded."
   ],
-  "where": "Settings > Workspace > Workspace administration > Audit > Audit trail > Export JSONL"
+  "where": "Settings > Account > Workspace > Workspace administration > Audit > Audit trail > Export JSONL"
  },
  "S87.30": {
   "labels": [
@@ -853,13 +853,13 @@
   "note": "The figures are managed Cloud credits and settled requests only, as the page states.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, choose Workspace, click Workspace administration, then click Usage.",
+   "Open Settings, choose Account > Workspace, click Workspace administration, then click Usage.",
    "Click 7 days, 30 days or 90 days (30 days is selected first).",
    "Read the Managed cloud usage totals, then the tables By member, By product area, By model and By provider.",
    "Click Export daily CSV to download the file.",
    "Compare the totals, the tables and the CSV, as Expected says."
   ],
-  "where": "Settings > Workspace > Workspace administration > Usage"
+  "where": "Settings > Account > Workspace > Workspace administration > Usage"
  },
  "S87.33": {
   "labels": [
@@ -880,13 +880,13 @@
   "note": "A second place exists: the Policy page has a Monthly spend cap row (aria label Monthly spend cap in credits) saved with Save policy. The alert percentage is the Alert at field.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, choose Workspace, click Workspace administration, then click Usage.",
+   "Open Settings, choose Account > Workspace, click Workspace administration, then click Usage.",
    "Scroll to Monthly spend limit. Type a number in Cap (credits) and a percentage in Alert at.",
    "Choose Off, Notify or Block in the enforcement dropdown, then click Set limit.",
    "Read the bar and the line that says the credits used this month, which shows past the alert once the threshold is crossed.",
    "With Block set, use Cloud turns until the cap is reached and check that new turns are refused, as Expected says."
   ],
-  "where": "Settings > Workspace > Workspace administration > Usage > Monthly spend limit"
+  "where": "Settings > Account > Workspace > Workspace administration > Usage > Monthly spend limit"
  },
  "S87.34": {
   "labels": [
@@ -907,12 +907,12 @@
   "note": "The console shows plan and seats as read-only text; no add-seat or plan-change control was found in this file, and the page says payment and invoices are in billing settings. The contract section appears only for contract-priced plans.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, choose Workspace, then click Workspace administration and Billing.",
+   "Open Settings, choose Account > Workspace, then click Workspace administration and Billing.",
    "Read the Plan and seats card: Plan, Seats used and Members.",
    "If the workspace has an enterprise contract, scroll to Enterprise contract and its Invoices section.",
    "Click Billing settings to reach payment, invoices and plan changes, and compare what you find with Expected."
   ],
-  "where": "Settings > Workspace > Workspace administration > Billing"
+  "where": "Settings > Account > Workspace > Workspace administration > Billing"
  },
  "S87.36": {
   "labels": [
@@ -933,12 +933,12 @@
   "note": "The only export found is per legal hold. The e-discovery service lists conversation and message types; files and artifacts were not confirmed, and no entry in the trail for the export was confirmed.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, choose Workspace, click Workspace administration, then click Data.",
+   "Open Settings, choose Account > Workspace, click Workspace administration, then click Data.",
    "If no legal hold exists, place one as in S87.37 first.",
    "On the hold row, click Export records and wait for the download.",
    "Open the file and check that it holds the workspace conversations and messages, and compare with Expected."
   ],
-  "where": "Settings > Workspace > Workspace administration > Data > Legal holds > Export records"
+  "where": "Settings > Account > Workspace > Workspace administration > Data > Legal holds > Export records"
  },
  "S87.37": {
   "labels": [
@@ -959,13 +959,13 @@
   "note": "Place a hold is a sub-heading above the form, not a button; the button is Place hold.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, choose Workspace, click Workspace administration, then click Data.",
+   "Open Settings, choose Account > Workspace, click Workspace administration, then click Data.",
    "Under Legal holds, fill in the Legal hold name and Legal hold scope (Whole workspace or One member), pick the person in Held member if needed, type a Legal hold reason, then click Place hold.",
    "Check that the hold appears under active holds with a Placed date.",
    "Click Release hold on that hold, then click Release hold in the confirmation box.",
    "Check that the hold now shows Released and that the deletion figures under the backlog (Held from deletion) reflect it."
   ],
-  "where": "Settings > Workspace > Workspace administration > Data > Legal holds > Place hold"
+  "where": "Settings > Account > Workspace > Workspace administration > Data > Legal holds > Place hold"
  },
  "S87.39": {
   "labels": [
@@ -986,13 +986,13 @@
   "note": "The heading is written in the file as Explain a member&rsquo;s policy, which shows as a curly apostrophe.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, choose Workspace, click Workspace administration, then click Policy.",
-   "Scroll to the section that asks Explain a member\u2019s policy (shown to admins only).",
+   "Open Settings, choose Account > Workspace, click Workspace administration, then click Policy.",
+   "Scroll to the section that asks Explain a member’s policy (shown to admins only).",
    "Choose a person in Member, optionally a feature in Feature to check (optional), choose a surface in From, and optionally a Country code (optional).",
    "Click Explain.",
    "Read the result: what this person may not use, which rule turned it off, and whether the request passes; compare with Expected."
   ],
-  "where": "Settings > Workspace > Workspace administration > Policy > Explain a member\u2019s policy"
+  "where": "Settings > Account > Workspace > Workspace administration > Policy > Explain a member’s policy"
  },
  "S87.40": {
   "labels": [
@@ -1013,12 +1013,12 @@
   "note": "The API keys card sits on the Audit page (apps/web/app/workspace/audit/page.tsx). The API reference link and the endpoints the keys call were not tested or confirmed.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, choose Workspace, click Workspace administration, then click Audit, and scroll to Workspace API keys.",
+   "Open Settings, choose Account > Workspace, click Workspace administration, then click Audit, and scroll to Workspace API keys.",
    "Type a name in Workspace API key name, tick one or more scopes, and choose an expiry in Workspace API key expiry (30 days, 90 days, 1 year or No expiry).",
    "Click Create key and check the new row shows its scopes and an Expires date.",
    "Click Revoke on that row, then click Revoke key in the confirmation box.",
    "Check that the row now shows Revoked with a date, as Expected says."
   ],
-  "where": "Settings > Workspace > Workspace administration > Audit > Workspace API keys > Create key"
+  "where": "Settings > Account > Workspace > Workspace administration > Audit > Workspace API keys > Create key"
  }
 }

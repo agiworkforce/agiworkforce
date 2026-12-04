@@ -36,7 +36,13 @@ import type {
 } from './types';
 import { CUSTOM_MCP_UNVERIFIED_NOTICE, isUnverifiedCustomConnector } from './types';
 import { SETTINGS_NAV_KEYWORDS } from '../settings-nav';
-import type { SettingsNavField, SettingsNavGroupResolved, SettingsNavKey } from '../settings-nav';
+import type {
+  SettingsNavField,
+  SettingsNavGroupResolved,
+  SettingsNavItem,
+  SettingsNavKey,
+  SettingsNavPart,
+} from '../settings-nav';
 import { ConnectorLogo } from './ConnectorLogo';
 import { DirectoryPanel } from '../directory';
 import type { DirectoryAdapter } from '../directory';
@@ -132,6 +138,11 @@ interface NavEntry {
 export const NAV_GROUP_LABEL_TESTID = 'settings-nav-group-label';
 export const NAV_MATCHED_FIELD_TESTID = 'settings-nav-matched-field';
 export const NAV_MATURITY_LABEL_TESTID = 'settings-nav-maturity-label';
+
+/** A search result: a row, or a part of a row's page with the row it belongs to. */
+type NavRow =
+  | { kind: 'item'; item: SettingsNavItem }
+  | { kind: 'part'; part: SettingsNavPart; parent: SettingsNavItem };
 
 interface SearchableNavEntry {
   key: string;
@@ -2154,9 +2165,16 @@ export function SettingsModal({
     return navGroups
       .map((g) => ({
         label: g.label,
-        items: navFilter ? g.items.filter((i) => matchesNavFilter(i, navFilter)) : g.items,
+        rows: g.items.flatMap((item): NavRow[] => {
+          if (!navFilter) return [{ kind: 'item', item }];
+          const own: NavRow[] = matchesNavFilter(item, navFilter) ? [{ kind: 'item', item }] : [];
+          const parts = (item.parts ?? [])
+            .filter((part) => matchesNavSection(part, navFilter))
+            .map((part): NavRow => ({ kind: 'part', part, parent: item }));
+          return [...own, ...parts];
+        }),
       }))
-      .filter((g) => g.items.length > 0);
+      .filter((g) => g.rows.length > 0);
   }, [navGroups, navFilter]);
 
   // Legacy flat nav (backward compat when navGroups is not provided).
@@ -2396,19 +2414,31 @@ export function SettingsModal({
                         {group.label}
                       </div>
                     )}
-                    {group.items.map((item) => (
-                      <NavButton
-                        key={item.key}
-                        itemKey={item.key}
-                        label={t(`nav.${item.key}`, item.label)}
-                        Icon={item.icon}
-                        isActive={activeSection === item.key}
-                        onClick={selectSection}
-                        badge={navBadges?.[item.key]}
-                        matchedField={navFieldToReveal(item, navFilter)?.label}
-                        maturityLabel={item.maturityLabel}
-                      />
-                    ))}
+                    {group.rows.map((row) =>
+                      row.kind === 'part' ? (
+                        <NavButton
+                          key={`${row.parent.key}/${row.part.key}`}
+                          itemKey={row.part.key}
+                          label={t(`nav.${row.part.key}`, row.part.label)}
+                          Icon={row.parent.icon}
+                          isActive={false}
+                          onClick={selectSection}
+                          matchedField={t(`nav.${row.parent.key}`, row.parent.label)}
+                        />
+                      ) : (
+                        <NavButton
+                          key={row.item.key}
+                          itemKey={row.item.key}
+                          label={t(`nav.${row.item.key}`, row.item.label)}
+                          Icon={row.item.icon}
+                          isActive={activeSection === row.item.key}
+                          onClick={selectSection}
+                          badge={navBadges?.[row.item.key]}
+                          matchedField={navFieldToReveal(row.item, navFilter)?.label}
+                          maturityLabel={row.item.maturityLabel}
+                        />
+                      ),
+                    )}
                   </div>
                 ))}
                 {visibleGroups.length === 0 && (

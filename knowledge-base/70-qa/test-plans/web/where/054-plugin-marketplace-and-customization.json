@@ -19,11 +19,11 @@
   "reachable": "yes",
   "steps": [
    "Open Settings from the app.",
-   "Find the group headed Customize in the left list.",
+   "Find the group with Skills, Connectors and Plugins in the left list.",
    "Click Skills, then Connectors, then Plugins in turn.",
-   "Check that all three sit under the one Customize heading, as Expected says."
+   "Check that all three sit together in the one group, as Expected says."
   ],
-  "where": "Settings > Customize (group heading) > Skills, Connectors, Plugins"
+  "where": "Settings > Skills, Connectors, Plugins (together as one group of the left list)"
  },
  "S54.02": {
   "labels": [
@@ -44,11 +44,11 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Plugins under Customize.",
+   "Open Settings and click Plugins.",
    "Look for the Browse and Add buttons above the list.",
    "Check the installed list and the available plugins shown after Browse."
   ],
-  "where": "Settings > Customize > Plugins"
+  "where": "Settings > Plugins"
  },
  "S54.03": {
   "labels": [
@@ -69,12 +69,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Skills under Customize.",
+   "Open Settings and click Skills.",
    "Click Browse.",
    "Type research-and-citations in the Search skills box.",
    "Check that one skill shows with its name, publisher and description."
   ],
-  "where": "Settings > Customize > Skills"
+  "where": "Settings > Skills"
  },
  "S54.04": {
   "labels": [
@@ -95,11 +95,11 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Connectors under Customize.",
+   "Open Settings and click Connectors.",
    "Look at the list of connectors and the Connect buttons.",
    "Check that each connector shows its status."
   ],
-  "where": "Settings > Customize > Connectors"
+  "where": "Settings > Connectors"
  },
  "S54.05": {
   "labels": [
@@ -120,12 +120,12 @@
   "note": "Owner decision is open on this item.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Plugins under Customize, then click Browse.",
+   "Open Settings, click Plugins, then click Browse.",
    "Type a plugin name in Search plugins.",
    "Click a plugin, then click Install.",
    "Read the install confirmation, then compare with Expected."
   ],
-  "where": "Settings > Customize > Plugins > Browse"
+  "where": "Settings > Plugins > Browse"
  },
  "S54.06": {
   "labels": [
@@ -149,7 +149,7 @@
    "Sign in as an organization admin and open the workspace console.",
    "Under Controls, click Plugins.",
    "Read the publish options Required, Installed by default and Available to install.",
-   "Compare with Expected, then check that a member sees the plugin in Settings > Customize > Plugins."
+   "Compare with Expected, then check that a member sees the plugin in Settings > Plugins."
   ],
   "where": "Workspace console > Controls > Plugins"
  },
@@ -181,7 +181,7 @@
    "Type a git repository address in Repository url and click Sync marketplace.",
    "Check that plugins from that repository appear in the list."
   ],
-  "where": "Settings > Customize > Plugins > Add > Add marketplace > Add from a repository"
+  "where": "Settings > Plugins > Add > Add marketplace > Add from a repository"
  },
  "S54.08": {
   "labels": [
@@ -194,12 +194,12 @@
   "note": "The filter menu label was not found in the constants read.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Plugins under Customize.",
+   "Open Settings, click Plugins.",
    "Type Research in Search plugins.",
    "Check that the results narrow to matching plugins.",
    "Use the filter control beside the search box and check the results change."
   ],
-  "where": "Settings > Customize > Plugins, then the Search plugins box"
+  "where": "Settings > Plugins, then the Search plugins box"
  },
  "S54.09": {
   "labels": [],
@@ -229,7 +229,7 @@
    "Click the link that reads More from and the publisher name.",
    "Check that the list now shows that publisher's plugins."
   ],
-  "where": "Settings > Customize > Plugins > Browse > open a plugin > Publisher"
+  "where": "Settings > Plugins > Browse > open a plugin > Publisher"
  },
  "S54.13": {
   "labels": [
@@ -251,7 +251,7 @@
    "Click the Research pack card.",
    "Check the detail page shows the name, publisher, version and Includes section."
   ],
-  "where": "Settings > Customize > Plugins > Browse > click a plugin"
+  "where": "Settings > Plugins > Browse > click a plugin"
  },
  "S54.14": {
   "labels": [
@@ -277,7 +277,7 @@
    "Read the skill names and descriptions.",
    "Install the plugin, then check that each skill has a Use switch."
   ],
-  "where": "Settings > Customize > Plugins > Browse > open a plugin > Includes > Skills"
+  "where": "Settings > Plugins > Browse > open a plugin > Includes > Skills"
  },
  "S54.15": {
   "labels": [
@@ -303,7 +303,7 @@
    "Read each connector's status: Connected, Not connected or Not added.",
    "Click Connect on one connector and check the status changes."
   ],
-  "where": "Settings > Customize > Plugins > Browse > open a plugin > Includes > Connectors"
+  "where": "Settings > Plugins > Browse > open a plugin > Includes > Connectors"
  },
  "S54.16": {
   "labels": [
@@ -321,7 +321,7 @@
    "Read the note: Agents run in the agi CLI, not in chat.",
    "Compare with Expected."
   ],
-  "where": "Settings > Customize > Plugins > Browse > open a plugin > Includes > Agents"
+  "where": "Settings > Plugins > Browse > open a plugin > Includes > Agents"
  },
  "S54.17": {
   "labels": [
@@ -338,7 +338,7 @@
    "Find the Commands row under Includes.",
    "Read the list of commands shown."
   ],
-  "where": "Settings > Customize > Plugins > Browse > open a plugin > Includes > Commands"
+  "where": "Settings > Plugins > Browse > open a plugin > Includes > Commands"
  },
  "S54.19": {
   "labels": [
@@ -360,7 +360,7 @@
    "Click Install and read the confirmation.",
    "Cancel, then compare with Expected."
   ],
-  "where": "Settings > Customize > Plugins > Browse > open a plugin > Permissions"
+  "where": "Settings > Plugins > Browse > open a plugin > Permissions"
  },
  "S54.20": {
   "labels": [
@@ -385,7 +385,7 @@
    "Find the Works with row and read its chips.",
    "Find the Desktop and CLI text if the plugin is not for this surface."
   ],
-  "where": "Settings > Customize > Plugins > Browse > open a plugin > Works with"
+  "where": "Settings > Plugins > Browse > open a plugin > Works with"
  },
  "S54.21": {
   "labels": [
@@ -407,7 +407,7 @@
    "Read the confirmation title that starts with Install.",
    "Confirm and check that the button changes to Uninstall."
   ],
-  "where": "Settings > Customize > Plugins > Browse > open a plugin > Install"
+  "where": "Settings > Plugins > Browse > open a plugin > Install"
  },
  "S54.22": {
   "labels": [
@@ -429,7 +429,7 @@
    "Change one Use switch.",
    "Check the change stays after reopening the plugin."
   ],
-  "where": "Settings > Customize > Plugins > open an installed plugin"
+  "where": "Settings > Plugins > open an installed plugin"
  },
  "S54.23": {
   "labels": [
@@ -455,7 +455,7 @@
    "Click Connect on a bundled connector.",
    "Complete the sign-in and check the status shows Connected."
   ],
-  "where": "Settings > Customize > Plugins > open an installed plugin > Includes > Connectors > Connect"
+  "where": "Settings > Plugins > open an installed plugin > Includes > Connectors > Connect"
  },
  "S54.24": {
   "labels": [
@@ -473,7 +473,7 @@
    "Check the plugin is still listed as installed and Uninstall is still there.",
    "Turn Enabled back on."
   ],
-  "where": "Settings > Customize > Plugins > open an installed plugin > Enabled"
+  "where": "Settings > Plugins > open an installed plugin > Enabled"
  },
  "S54.25": {
   "labels": [
@@ -495,7 +495,7 @@
    "Click Choose a version, pick the newer version, then click Switch version.",
    "Read the confirmation, then check the Installed version changed."
   ],
-  "where": "Settings > Customize > Plugins > open an installed plugin > Installed version"
+  "where": "Settings > Plugins > open an installed plugin > Installed version"
  },
  "S54.26": {
   "labels": [
@@ -521,7 +521,7 @@
    "Click Choose a version and pick a different version.",
    "Click Switch version, read the confirmation, and check the Installed version row."
   ],
-  "where": "Settings > Customize > Plugins > open an installed plugin > Installed version > Choose a version"
+  "where": "Settings > Plugins > open an installed plugin > Installed version > Choose a version"
  },
  "S54.27": {
   "labels": [
@@ -543,7 +543,7 @@
    "Confirm and open the copy that is made.",
    "Edit one of its skills and check the change is kept."
   ],
-  "where": "Settings > Customize > Plugins > open a plugin > Customize"
+  "where": "Settings > Plugins > open a plugin > Customize"
  },
  "S54.28": {
   "labels": [
@@ -561,7 +561,7 @@
    "Check that a copy of the plugin appears with its own skills.",
    "Check the original plugin is unchanged."
   ],
-  "where": "Settings > Customize > Plugins > open a plugin > Customize"
+  "where": "Settings > Plugins > open a plugin > Customize"
  },
  "S54.29": {
   "labels": [
@@ -582,12 +582,12 @@
   "note": "No confirmation dialog is shown for plugin uninstall; the code runs it directly (packages/ui/ui/src/directory/DirectoryPanel.tsx:549). On failure the text is 'Could not uninstall this plugin. Try again.' (apps/web/features/directory/constants.ts:250).",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then Customize, then Plugins.",
+   "Open Settings, then Plugins.",
    "Open a plugin whose header shows Installed.",
    "Click Uninstall in the plugin header.",
    "Look: the plugin should leave the installed list, as Expected says a user can uninstall it."
   ],
-  "where": "Settings > Customize > Plugins > open an installed plugin > Uninstall"
+  "where": "Settings > Plugins > open an installed plugin > Uninstall"
  },
  "S54.30": {
   "labels": [
@@ -608,11 +608,11 @@
   "note": "I found no per-member picker; assignment is by install setting and by group only. The member check in step 5 is my own step, not a labelled screen. Groups must exist first (hint: 'Create a group under Roles', WorkspacePlugins.tsx:232).",
   "reachable": "yes",
   "steps": [
-   "Sign in as a workspace admin, open the Workspace section and click Plugins.",
+   "Sign in as a workspace admin, open the Account > Workspace section and click Plugins.",
    "Find a plugin the workspace publishes and open its install setting.",
    "Choose Required, Installed by default or Available to install.",
    "For a group setting, pick a group under Choose a group and check the row reads Setting for that group.",
-   "Sign in as a member of the same workspace, open Settings > Customize > Plugins, and compare the plugin's state with the setting you chose."
+   "Sign in as a member of the same workspace, open Settings > Plugins, and compare the plugin's state with the setting you chose."
   ],
   "where": "Workspace > Plugins"
  },
@@ -635,12 +635,12 @@
   "note": "The Security scan section is drawn only when the plugin carries scan data (packages/ui/ui/src/directory/PluginDetailView.tsx:1068).",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then Customize, then Plugins.",
+   "Open Settings, then Plugins.",
    "Open a plugin's detail page.",
    "Scroll below the Permissions section to the Security scan heading.",
    "Compare the verdict text with Expected: Passed, Needs your review, or Blocked, with a Scanned date. If it reads Not scanned, the plugin has no scan yet."
   ],
-  "where": "Settings > Customize > Plugins > open a plugin > Security scan"
+  "where": "Settings > Plugins > open a plugin > Security scan"
  },
  "S54.33": {
   "labels": [
@@ -657,12 +657,12 @@
   "note": "The visible warnings I found are about the surface only. I found no version-specific warning text in the cited lines, so the version part of Expected is unconfirmed.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then Customize, then Plugins.",
+   "Open Settings, then Plugins.",
    "Open a plugin that is not installed. If it reads Desktop and CLI, it is set up from the desktop app or CLI on this surface.",
    "Open an installed plugin the server no longer runs. Look for the warning Not available on this surface.",
    "Read its hint: Still installed, but the server no longer runs it here. Compare with Expected."
   ],
-  "where": "Settings > Customize > Plugins > open a plugin"
+  "where": "Settings > Plugins > open a plugin"
  },
  "S54.34": {
   "labels": [
@@ -683,12 +683,12 @@
   "note": "The repair list covers missing skills and missing connectors only. No repair for a missing plugin dependency was found; the dependency wording is only the install message (apps/web/features/directory/constants.ts:348).",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then Customize, then Plugins, and open an installed plugin.",
+   "Open Settings, then Plugins, and open an installed plugin.",
    "Look for a repair row: These skills did not load: with a Reload skills button, or Its skills need the connector with a Connect button.",
    "Click Reload skills or Connect.",
    "Look: the row should clear, or the connector flow should open. Compare with Expected."
   ],
-  "where": "Settings > Customize > Plugins > open an installed plugin"
+  "where": "Settings > Plugins > open an installed plugin"
  },
  "S54.35": {
   "labels": [],
@@ -717,13 +717,13 @@
   "note": "The submit button shows when detail.submittable is set (packages/ui/ui/src/directory/DirectoryPanel.tsx:687). I did not check whether an approved submission is then listed.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then Customize, then Plugins, and open a plugin you created or uploaded. The button appears only when the plugin is submittable.",
+   "Open Settings, then Plugins, and open a plugin you created or uploaded. The button appears only when the plugin is submittable.",
    "Click Submit to the directory, then Submit for review in the dialog.",
    "Look for the status Submitted for review and a Withdraw button in the plugin detail.",
    "Sign in as a platform admin, open Plugin moderation (/admin/plugins), and filter by Waiting for review to find the submission.",
    "Compare with Expected: the publisher can see the review status."
   ],
-  "where": "Settings > Customize > Plugins > open a plugin you created or uploaded > Submit to the directory"
+  "where": "Settings > Plugins > open a plugin you created or uploaded > Submit to the directory"
  },
  "S54.37": {
   "labels": [

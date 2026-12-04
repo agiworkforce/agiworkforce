@@ -337,11 +337,11 @@
   "note": "The link from Settings to /workspace/sharing was not confirmed; the sharing section is mounted by apps/web/app/workspace/sharing/page.tsx.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Workspace.",
+   "Open Settings and choose Account > Workspace.",
    "Find the sharing section and click Share project with organization on one of your projects, with an access level if asked.",
    "Sign in as a second member of the same workspace and find the shared item under Shared with your organization.",
    "Open it and check that it opens with the access level you chose."
   ],
-  "where": "Settings > Workspace > Share project with organization (sharing page at /workspace/sharing)"
+  "where": "Settings > Account > Workspace > Share project with organization (sharing page at /workspace/sharing)"
  }
 }

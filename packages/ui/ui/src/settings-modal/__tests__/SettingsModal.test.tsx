@@ -1619,6 +1619,17 @@ describe('SettingsModal section header on a directory', () => {
   });
 });
 
+const PART_KEYS: Record<string, string> = {
+  Security: 'security',
+  Workspace: 'team',
+  Referrals: 'referrals',
+  Reflect: 'reflect',
+  'Time and focus': 'time-focus',
+  'Slack app': 'slack',
+  Voice: 'voice',
+  Keyboard: 'keyboard',
+};
+
 describe('SettingsModal with the web rail', () => {
   it('separates unlabelled groups by space and shows no group label', () => {
     renderModal({ activeSection: 'account', navGroups: SETTINGS_NAV_GROUPS_WEB_RAIL });
@@ -1656,15 +1667,23 @@ describe('SettingsModal with the web rail', () => {
     ['Reflect', 'Wellbeing'],
     ['Time and focus', 'Wellbeing'],
     ['Slack app', 'Connectors'],
-  ])('finds %s, folded into %s, by its old label', (oldLabel, parent) => {
-    renderModal({ activeSection: 'account', navGroups: SETTINGS_NAV_GROUPS_WEB_RAIL });
+    ['Voice', 'General'],
+    ['Keyboard', 'General'],
+  ])('finds %s as a result of %s, and opens it by its own key', (partLabel, parent) => {
+    const { onSectionChange } = renderModal({
+      activeSection: 'general',
+      navGroups: SETTINGS_NAV_GROUPS_WEB_RAIL,
+    });
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search settings' }), {
-      target: { value: oldLabel },
+      target: { value: partLabel },
     });
 
     const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
-    expect(within(nav).getByRole('button', { name: parent })).toBeTruthy();
+    const row = within(nav).getByRole('button', { name: partLabel });
+    expect(row.textContent).toBe(`${partLabel}${parent}`);
+    fireEvent.click(row);
+    expect(onSectionChange).toHaveBeenCalledWith(PART_KEYS[partLabel]);
   });
 });
 

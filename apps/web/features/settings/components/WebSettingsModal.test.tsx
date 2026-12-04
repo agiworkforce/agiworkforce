@@ -1333,4 +1333,33 @@ describe('WebSettingsModal parts of a page', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it.each([
+    ['Security', 'Account', 'settings-part-security'],
+    ['Workspace', 'Account', 'settings-part-team'],
+    ['Referrals', 'Account', 'settings-part-referrals'],
+    ['Time and focus', 'Wellbeing', 'settings-part-time-focus'],
+    ['Reflect', 'Wellbeing', 'settings-part-reflect'],
+    ['Slack app', 'Connectors', 'settings-part-slack'],
+    ['Voice', 'General', 'settings-part-voice'],
+    ['Keyboard', 'General', 'settings-part-keyboard'],
+  ])(
+    'lands on the %s part of %s when its search result is chosen',
+    async (label, parent, blockId) => {
+      render(<WebSettingsModal open onClose={vi.fn()} initialSection="billing" />);
+      const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search settings' }), {
+        target: { value: label },
+      });
+      fireEvent.click(within(nav).getByRole('button', { name: label }));
+
+      await waitFor(() => expect(paneScroll()).toBe(PART_TOP));
+      expect(document.getElementById(blockId)).not.toBeNull();
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search settings' }), {
+        target: { value: '' },
+      });
+      expect(currentRow()).toHaveTextContent(parent);
+    },
+  );
 });

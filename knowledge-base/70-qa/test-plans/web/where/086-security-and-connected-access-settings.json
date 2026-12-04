@@ -18,12 +18,12 @@
   "note": "The sign-in methods list is rendered from SecuritySection, but the panel has no visible heading of its own in the code; the 'Passkeys and security keys' list is inside Advanced Account Security.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then click Security in the left list.",
+   "Open Settings, then click Account > Security in the left list.",
    "Find the sign-in methods list: Email address, Password, Passkeys, and any Single sign-on or Linked account rows.",
    "Click Change or Add on the Password row, and use Connect or Disconnect on a linked account row.",
    "Look at whether every sign-in method is listed and whether you can add or remove one, and compare with Expected."
   ],
-  "where": "Settings > Security, then the sign-in methods list (Email address, Password, Passkeys, Single sign-on, linked accounts)"
+  "where": "Settings > Account > Security, then the sign-in methods list (Email address, Password, Passkeys, Single sign-on, linked accounts)"
  },
  "S86.02": {
   "labels": [
@@ -44,12 +44,12 @@
   "note": "The Forgot password? link is on the sign-in page, not in Settings; the code does not show whether the password change asks for a recent re-authentication, only the current password.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Security, and find the Change Password section.",
+   "Open Settings, click Account > Security, and find the Change Password section.",
    "Type the Current Password, then a new password in New Password and Confirm Password.",
    "Click Change Password and read the result line.",
    "To test reset, sign out, go to the sign-in page, type your email, and click Forgot password?. Compare with Expected."
   ],
-  "where": "Settings > Security > Change Password (current password, new password, confirm); reset a forgotten one from the sign-in page with Forgot password?"
+  "where": "Settings > Account > Security > Change Password (current password, new password, confirm); reset a forgotten one from the sign-in page with Forgot password?"
  },
  "S86.03": {
   "labels": [
@@ -69,12 +69,12 @@
   "needs": "a browser with passkey support and a device that can create one",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Security, and find the passkeys list.",
+   "Open Settings, click Account > Security, and find the passkeys list.",
    "Click Add a passkey and follow the browser prompt.",
    "Click Rename on the new passkey, type a new name, and press Enter.",
    "Click Remove passkey on a passkey you added, read the confirmation, and compare the list with Expected."
   ],
-  "where": "Settings > Security > Passkeys section: Add a passkey, then Rename and Remove passkey on each row"
+  "where": "Settings > Account > Security > Passkeys section: Add a passkey, then Rename and Remove passkey on each row"
  },
  "S86.04": {
   "labels": [
@@ -94,12 +94,12 @@
   "needs": "an authenticator app on a phone",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Security, and find the two-factor section.",
+   "Open Settings, click Account > Security, and find the two-factor section.",
    "Click Enable two-factor and scan Scan this in your authenticator app with an authenticator app.",
    "Type the current 6-digit code and confirm; read Two-factor authentication is now enabled on your account.",
    "Sign out and sign in again: a code should be asked. Then click Turn off two-factor, confirm, and compare with Expected."
   ],
-  "where": "Settings > Security > Enable two-factor; turn it off with Turn off two-factor"
+  "where": "Settings > Account > Security > Enable two-factor; turn it off with Turn off two-factor"
  },
  "S86.05": {
   "labels": [
@@ -120,12 +120,12 @@
   "note": "The code shows a Print action only when a printer is available; the Print unavailable state also exists.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Security, and turn on two-factor first if it is off.",
+   "Open Settings, click Account > Security, and turn on two-factor first if it is off.",
    "Look at the Backup codes list under Save your backup codes.",
    "Click Download codes and check the file, or use Print if it is shown.",
    "Click Replace backup codes, confirm, and check that the old codes are described as no longer working. Compare with Expected."
   ],
-  "where": "Settings > Security > Save your backup codes (view), Download codes (download), Replace backup codes (regenerate)"
+  "where": "Settings > Account > Security > Save your backup codes (view), Download codes (download), Replace backup codes (regenerate)"
  },
  "S86.06": {
   "labels": [
@@ -170,9 +170,9 @@
    "Open Settings, click Account, and find the Linked devices section.",
    "Read each linked device row: its kind, status and Personal sign-in or Workspace sign-in label.",
    "Click Unlink device on a test device, read the confirmation, and confirm.",
-   "Open Security and look at the Device sign-in toggle. Compare the list and toggle with Expected."
+   "Open Account > Security and look at the Device sign-in toggle. Compare the list and toggle with Expected."
   ],
-  "where": "Settings > Account > Linked devices (remove link with Unlink device); Settings > Security > Device sign-in (toggle)"
+  "where": "Settings > Account > Linked devices (remove link with Unlink device); Settings > Account > Security > Device sign-in (toggle)"
  },
  "S86.08": {
   "labels": [
@@ -239,12 +239,12 @@
   "needs": "a second browser signed in to the same account",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Security.",
+   "Open Settings and click Account > Security.",
    "Scroll to the Log out of all devices row and click Log out.",
    "Read the dialog Log out of all devices? and click Log out everywhere.",
    "Check that you are returned to the sign-in page, then sign in from a second browser to see its session gone. Compare with Expected."
   ],
-  "where": "Settings > Security > Log out of all devices > Log out"
+  "where": "Settings > Account > Security > Log out of all devices > Log out"
  },
  "S86.11": {
   "labels": [
@@ -407,11 +407,11 @@
   "note": "The hardened mode is the Advanced Account Security card, and the support article and recovery files are not UI.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Security, and find the Advanced Account Security card.",
+   "Open Settings, click Account > Security, and find the Advanced Account Security card.",
    "Read its description: for accounts at higher risk, sign-in needs a passkey or security key.",
    "Click Turn on Advanced Account Security after entering the code from the email, and read the result.",
    "Check that password and email-code sign-in stop working, then click Turn off Advanced Account Security to undo it if the test allows. Compare with Expected."
   ],
-  "where": "Settings > Security > Advanced Account Security > Turn on Advanced Account Security"
+  "where": "Settings > Account > Security > Advanced Account Security > Turn on Advanced Account Security"
  }
 }

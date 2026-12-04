@@ -20,7 +20,7 @@ function Harness() {
   );
 }
 
-function searchResults(query: string): string[] {
+function searchResultRows(query: string): { name: string; parent: string }[] {
   fireEvent.change(screen.getByRole('searchbox', { name: 'Search settings' }), {
     target: { value: query },
   });
@@ -28,10 +28,13 @@ function searchResults(query: string): string[] {
   return within(nav)
     .queryAllByRole('button')
     .filter((button) => button.getAttribute('aria-controls') === 'settings-pane')
-    .map((button) => button.textContent ?? '');
+    .map((button) => ({
+      name: button.textContent?.replace(/Beta$/, '') ?? '',
+      parent: button.querySelector('[data-testid="settings-nav-matched-field"]')?.textContent ?? '',
+    }));
 }
 
-describe('settings search finds a folded section by the label it used to have', () => {
+describe('settings search gives a folded section its own result, showing its parent', () => {
   it.each([
     ['Security', 'Account'],
     ['Workspace', 'Account'],
@@ -41,19 +44,44 @@ describe('settings search finds a folded section by the label it used to have', 
     ['Slack app', 'Connectors'],
     ['Voice', 'General'],
     ['Keyboard', 'General'],
-  ])('finds %s on %s', (oldLabel, parent) => {
+  ])('lists %s as a result of %s', (partLabel, parent) => {
     render(<Harness />);
 
-    const results = searchResults(oldLabel);
+    const rows = searchResultRows(partLabel);
 
-    expect(results.some((label) => label.startsWith(parent))).toBe(true);
-    expect(results).not.toContain(oldLabel);
+    expect(rows).toContainEqual({ name: `${partLabel}${parent}`, parent });
+  });
+
+  it('opens the part, by its own key, when its result is chosen', () => {
+    const onSectionChange = vi.fn();
+    render(
+      <SettingsModal
+        open
+        onClose={vi.fn()}
+        activeSection="general"
+        onSectionChange={onSectionChange}
+        navGroups={WEB_SETTINGS_NAV_GROUPS}
+        sectionContent={{ general: <p>General content</p> }}
+      />,
+    );
+    searchResultRows('Time and focus');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Time and focus' }));
+
+    expect(onSectionChange).toHaveBeenCalledWith('time-focus');
+  });
+
+  it('keeps a parent row matching its own label, without the parts it holds', () => {
+    render(<Harness />);
+
+    expect(searchResultRows('Account').map((row) => row.name)).toEqual(['Account']);
+    expect(searchResultRows('Wellbeing').map((row) => row.name)).toEqual(['Wellbeing']);
   });
 
   it('finds Help by its own row', () => {
     render(<Harness />);
 
-    expect(searchResults('Help')).toEqual(['Help']);
+    expect(searchResultRows('Help').map((row) => row.name)).toEqual(['Help']);
   });
 
   it('covers every folded section', () => {

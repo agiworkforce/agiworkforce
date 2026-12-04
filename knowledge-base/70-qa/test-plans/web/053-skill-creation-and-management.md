@@ -18,10 +18,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A user can browse a catalogue of available skills, including ones not yet installed, and open any of them.
 - **Code:** done. Evidence present: packages/ui/ui/src/settings-nav.ts:376; packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250; apps/web/features/directory/hooks/useDirectoryAdapter.ts:475; apps/web/features/directory/services/skills-directory.ts:269; apps/web/app/api/skills/route.ts:141
 - **Earlier check in the running app:** PASS: E019 [PASS; interaction]: Browse opens the built-in Installed catalog; searching research-and-citations narrows it to one skill with name, publisher and description.
-- **Where to find it:** Settings > Customize > Skills > Browse (then Add from the catalog) (labels found in the code)
+- **Where to find it:** Settings > Skills > Browse (then Add from the catalog) (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open Settings and choose Skills under the Customize group.
+  1. Open Settings and choose Skills.
   2. Click Browse at the top right of the Skills page.
   3. Look for the catalogue list of skills, including ones not yet installed.
   4. Click one skill name to open its detail page and check it opens.
@@ -31,10 +31,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A user can see the list of skills installed/active for them.
 - **Code:** done. Evidence present: packages/ui/ui/src/settings-nav.ts:376; packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250; apps/web/features/directory/services/skills-directory.ts:216; apps/web/features/directory/hooks/useDirectoryAdapter.ts:475; apps/web/app/api/skills/route.ts:141
 - **Earlier check in the running app:** PASS: E018 [UI_ONLY; visible UI]: Personal skill manager loads with no user skills and Browse/Add controls; no installation or imported executable content used. | E019 [PASS; interaction]: Browse opens the built-in Installed catalog; searching research-and-citations narrows it to one skill with name, publisher and description.
-- **Where to find it:** Settings > Customize > Skills (labels found in the code)
+- **Where to find it:** Settings > Skills (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open Settings and choose Skills under the Customize group.
+  1. Open Settings and choose Skills.
   2. Look at the list of skills shown for this account.
   3. Check the Status column of each row (for example 'Available' or an installed state).
   4. Compare the rows with the skills you know are active for this account.
@@ -44,7 +44,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A user can own personal skills that only they have and that they created or added.
 - **Code:** done. Evidence present: apps/web/lib/services/user-skill-authoring.ts:11
 - **Earlier check in the running app:** UI_ONLY: E018 [UI_ONLY; visible UI]: Personal skill manager loads with no user skills and Browse/Add controls; no installation or imported executable content used.
-- **Where to find it:** Settings > Customize > Skills > Add > Create a skill (labels found in the code)
+- **Where to find it:** Settings > Skills > Add > Create a skill (labels found in the code)
 - **Needs:** an account that can create skills
 - **Steps:**
   1. Open Settings, then Skills.
@@ -57,7 +57,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A user can open a skill detail view showing its description, instructions and files.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/SkillDetailView.tsx:210; packages/ui/ui/src/directory/SkillDetailView.tsx:256; apps/web/features/directory/services/skills-directory.ts:369
 - **Earlier check in the running app:** PASS: E020 [PASS; interaction]: Skill detail shows its built-in publisher, installed state, SKILL.md content, raw/rendered toggle, enable switch and Try in chat. No skill executed or disabled.
-- **Where to find it:** Settings > Customize > Skills > [skill name] (labels found in the code)
+- **Where to find it:** Settings > Skills > [skill name] (labels found in the code)
 - **Steps:**
   1. Open Settings, then Skills.
   2. Click any skill name in the list.
@@ -69,7 +69,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Each skill shows its name and a description of what it does.
 - **Code:** done. Evidence present: packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250; apps/web/features/directory/services/skills-directory.ts:141; apps/web/app/api/skills/route.ts:141
 - **Earlier check in the running app:** PASS: E019 [PASS; interaction]: Browse opens the built-in Installed catalog; searching research-and-citations narrows it to one skill with name, publisher and description. | E020 [PASS; interaction]: Skill detail shows its built-in publisher, installed state, SKILL.md content, raw/rendered toggle, enable switch and Try in chat. No skill executed or disabled.
-- **Where to find it:** Settings > Customize > Skills > Browse (labels found in the code)
+- **Where to find it:** Settings > Skills > Browse (labels found in the code)
 - **Steps:**
   1. Open Settings, then Skills.
   2. Click Browse and look at the catalogue cards.
@@ -80,7 +80,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The product tells users how and when a skill is invoked (slash name, button, or automatic matching).
 - **Code:** done. Evidence moved: apps/web/features/directory/services/skills-directory.ts:141; packages/ui/ui/src/directory/SkillDetailView.tsx:248; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1333 (quoted code not found in the file now); apps/web/features/chat/components/Composer/SlashCommandMenu.tsx:225
-- **Where to find it:** Chat message box > type / (slash), or Settings > Customize > Skills > [skill name] > Try in chat (labels found in the code)
+- **Where to find it:** Chat message box > type / (slash), or Settings > Skills > [skill name] > Try in chat (labels found in the code)
 - **Needs:** a signed-in account with at least one skill
 - **Steps:**
   1. In a chat, click the message box and type /.
@@ -92,7 +92,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can write and edit a skill's instructions in an editor in the product.
 - **Code:** done. Evidence present: apps/web/lib/services/user-skill-authoring.ts:11
-- **Where to find it:** Settings > Customize > Skills > Add > Create a skill (editor dialog titled New skill) (labels found in the code)
+- **Where to find it:** Settings > Skills > Add > Create a skill (editor dialog titled New skill) (labels found in the code)
 - **Needs:** an account that can create skills
 - **Steps:**
   1. Open Settings, then Skills.
@@ -104,7 +104,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A skill can bundle reference files that the model reads when the skill runs.
 - **Code:** done. Evidence moved: apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:1982 (quoted code not found in the file now); apps/web/features/plugins/server/directory/installed-skills.ts:322; apps/web/features/plugins/server/directory/skill-companions.ts:99; apps/web/features/plugins/server/directory/skill-companions.ts:200; apps/web/lib/services/user-skill-service.ts:368; apps/web/app/api/skills/[name]/files/route.ts:34
-- **Where to find it:** Settings > Customize > Skills > [skill name] > Skill files (labels found in the code)
+- **Where to find it:** Settings > Skills > [skill name] > Skill files (labels found in the code)
 - **Needs:** a skill with reference files
 - **Steps:**
   1. Open Settings, then Skills.
@@ -127,7 +127,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A skill declares the tools it needs and the product shows or enforces that requirement.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/SlashCommandMenu.tsx:225; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3016; apps/web/app/api/skills/route.ts:190
-- **Where to find it:** Settings > Customize > Skills > [skill name] > Needs tools (labels found in the code)
+- **Where to find it:** Settings > Skills > [skill name] > Needs tools (labels found in the code)
 - **Needs:** a skill that declares required tools
 - **Steps:**
   1. Open Settings, then Skills.
@@ -139,7 +139,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A skill declares the connectors/MCP servers it needs and the product shows or enforces it.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/SkillDetailView.tsx:101; apps/web/features/directory/services/skills-directory.ts:385; apps/web/app/api/skills/route.ts:193; packages/tools/skills/src/tool.ts:188
-- **Where to find it:** Settings > Customize > Skills > [skill name] > Needs connectors (labels found in the code)
+- **Where to find it:** Settings > Skills > [skill name] > Needs connectors (labels found in the code)
 - **Needs:** a skill that declares connectors, and a connector account
 - **Steps:**
   1. Open Settings, then Skills.
@@ -176,7 +176,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A user can turn an installed skill off and back on without deleting it.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/SkillDetailView.tsx:235; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1407; apps/web/lib/services/skill-install-service.ts:89
 - **Earlier check in the running app:** UI_ONLY: E020 [UI_ONLY; visible UI]: Skill detail shows its built-in publisher, installed state, SKILL.md content, raw/rendered toggle, enable switch and Try in chat. No skill executed or disabled.
-- **Where to find it:** Settings > Customize > Skills > [skill name] > Enable skill (labels found in the code)
+- **Where to find it:** Settings > Skills > [skill name] > Enable skill (labels found in the code)
 - **Needs:** an installed skill that is not your own (own skills have no switch on the detail page)
 - **Steps:**
   1. Open Settings, then Skills, and click an installed skill.
@@ -189,7 +189,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A user can upload or import a skill file/package and use it.
 - **Code:** done. Evidence present: apps/web/lib/services/user-skill-authoring.ts:11
 - **Earlier check in the running app:** UI_ONLY: E018 [UI_ONLY; visible UI]: Personal skill manager loads with no user skills and Browse/Add controls; no installation or imported executable content used.
-- **Where to find it:** Settings > Customize > Skills > Add > Upload a skill (labels found in the code)
+- **Where to find it:** Settings > Skills > Add > Upload a skill (labels found in the code)
 - **Needs:** a file to upload (.zip, .skill or SKILL.md)
 - **Steps:**
   1. Open Settings, then Skills.
@@ -201,7 +201,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can export/download a skill.
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/SkillFileViewer.tsx:186; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1131 (quoted code not found in the file now); apps/web/app/api/skills/[name]/files/[...path]/route.ts:61 (quoted code not found in the file now)
-- **Where to find it:** Settings > Customize > Skills > [skill name] > Skill files > [file] > Download file (labels found in the code)
+- **Where to find it:** Settings > Skills > [skill name] > Skill files > [file] > Download file (labels found in the code)
 - **Steps:**
   1. Open Settings, then Skills, and click a skill.
   2. Click a file in the Skill files list.
@@ -212,7 +212,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A skill shows a summary of the permissions it uses and where it came from.
 - **Code:** done. Evidence present: packages/ui/ui/src/directory/SkillDetailView.tsx:64; apps/web/features/directory/services/skills-directory.ts:385
-- **Where to find it:** Settings > Customize > Skills > [skill name] > Source and access (labels found in the code)
+- **Where to find it:** Settings > Skills > [skill name] > Source and access (labels found in the code)
 - **Steps:**
   1. Open Settings, then Skills, and click a skill.
   2. Scroll to the Source and access section.

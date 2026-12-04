@@ -131,11 +131,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A signed-in user can register a passkey for their account and see it listed (with rename/removal).
 - **Code:** done. Evidence moved: apps/web/features/settings/components/Settings/PasskeysPanel.tsx:35 (quoted code not found in the file now); apps/web/lib/identity/client.ts:149 (quoted code not found in the file now); apps/web/features/settings/sections/SecuritySection.tsx:246
 - **Earlier check in the running app:** UI_ONLY: E013 [UI_ONLY; visible UI]: Passkey, TOTP, password, session-timeout and security-activity UI is present. No credentials, authentication factors or sessions were changed. Trusted-device lists are explicitly unavailable.
-- **Where to find it:** Settings > Security > "Passkeys" > "Add a passkey" (labels found in the code)
+- **Where to find it:** Settings > Account > Security > "Passkeys" > "Add a passkey" (labels found in the code)
 - **Needs:** a signed-in account and a browser or device that supports passkeys
 - **Steps:**
   1. Sign in, then open Settings.
-  2. Click "Security" in the Settings list.
+  2. Click Account > "Security" in the Settings list.
   3. Find the "Passkeys" heading and click "Add a passkey".
   4. Complete the device or browser passkey prompt.
   5. Look for the new passkey listed; click "Rename" or "Remove" on it to check those controls.
@@ -157,10 +157,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A user can enroll an authenticator (QR + setup key, confirm code, backup codes) and from then on sign-in asks for that second factor.
 - **Code:** done. Evidence moved: apps/web/app/api/settings/2fa/verify/route.ts:26 (quoted code not found in the file now); apps/web/lib/mfa-policy-gate.ts:79
 - **Earlier check in the running app:** UI_ONLY: E013 [UI_ONLY; visible UI]: Passkey, TOTP, password, session-timeout and security-activity UI is present. No credentials, authentication factors or sessions were changed. Trusted-device lists are explicitly unavailable.
-- **Where to find it:** Settings > Security > "Authenticator app" > "Set up authenticator app" (labels found in the code)
+- **Where to find it:** Settings > Account > Security > "Authenticator app" > "Set up authenticator app" (labels found in the code)
 - **Needs:** an authenticator app on a phone
 - **Steps:**
-  1. Open Settings, click "Security", find "Authenticator app".
+  1. Open Settings, click Account > "Security", find "Authenticator app".
   2. Click "Set up authenticator app" (or "Enable two-factor" in the confirm step).
   3. Scan the QR code with an authenticator app, or use "Copy key".
   4. Type the 6-digit code in "Enter the 6-digit code from the app" and click "Verify and enable".
@@ -183,10 +183,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When MFA is enabled (or codes are regenerated) the user is shown one-time recovery codes once and can copy, print or download them.
 - **Code:** done. Evidence moved: apps/web/features/settings/components/Settings/TwoFactorEnrollment.tsx:448; apps/web/features/settings/components/Settings/TwoFactorEnrollment.tsx:530; apps/web/app/api/settings/2fa/backup-codes/route.ts:45 (quoted code not found in the file now)
-- **Where to find it:** Settings > Security > "Authenticator app" > "Generate new backup codes" (also shown during "Set up authenticator app") (labels found in the code)
+- **Where to find it:** Settings > Account > Security > "Authenticator app" > "Generate new backup codes" (also shown during "Set up authenticator app") (labels found in the code)
 - **Needs:** a signed-in account with two-factor on, or the setup flow
 - **Steps:**
-  1. Open Settings, click "Security", find "Authenticator app".
+  1. Open Settings, click Account > "Security", find "Authenticator app".
   2. Click "Generate new backup codes" and confirm in "Replace your backup codes?".
   3. Look for the "Save your backup codes" section with the codes.
   4. Click "Copy codes", "Download codes" and "Print codes" one at a time and check each result.
@@ -209,10 +209,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A signed-in user can link another sign-in method (e.g. Google, GitHub) to the same account and see or unlink linked methods.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/SecuritySection.tsx:126 (quoted code not found in the file now); apps/web/features/settings/components/Settings/SignInMethodsPanel.tsx:216 (quoted code not found in the file now)
-- **Where to find it:** Settings > Security > "Sign-in methods" > "Connect" next to Google or GitHub (labels found in the code)
+- **Where to find it:** Settings > Account > Security > "Sign-in methods" > "Connect" next to Google or GitHub (labels found in the code)
 - **Needs:** a signed-in account and a Google or GitHub account not yet linked
 - **Steps:**
-  1. Sign in, open Settings, click "Security".
+  1. Sign in, open Settings, click Account > "Security".
   2. Find the "Sign-in methods" heading.
   3. Click "Connect" next to Google (or GitHub) and finish the provider sign-in.
   4. Look for the row to say "Connected as" with your provider email.

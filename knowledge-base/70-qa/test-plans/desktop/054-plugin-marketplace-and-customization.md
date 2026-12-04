@@ -306,10 +306,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An admin can assign plugins to an organization, its groups or members.
 - **Code:** done. Evidence present: apps/web/db/neon/0327_organization_plugin_group_settings.sql:63; apps/web/lib/services/organization-plugin-service.ts:306; apps/web/features/workspace-console/components/WorkspacePlugins.tsx:210; apps/web/lib/services/organization-plugin-service.ts:384; apps/web/app/api/plugins/organization/[pluginId]/route.ts:56
-- **Where to find it:** Settings > Workspace > Workspace administration > Plugins (workspace console at /workspace/plugins) (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Plugins (workspace console at /workspace/plugins) (labels found in the code)
 - **Needs:** an admin account in a workspace, plus a member account in the same workspace
 - **Steps:**
-  1. Sign in as an admin of a workspace and open Settings, then Workspace, then Workspace administration.
+  1. Sign in as an admin of a workspace and open Settings, then Account > Workspace, then Workspace administration.
   2. Click Plugins in the console's left list.
   3. On a plugin row, open the install setting and choose one of Required, Installed by default, Available to install or Not available.
   4. Under the group settings, pick a group in "Choose a group", choose a setting for it and save.

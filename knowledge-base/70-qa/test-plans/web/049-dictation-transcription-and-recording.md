@@ -44,10 +44,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can choose the dictation language, and recognition uses it.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/VoiceSection.tsx:189; apps/web/features/chat/stores/voice-input-store.ts:229
 - **Earlier check in the running app:** UI_ONLY: E027 [UI_ONLY; scoped settings observation]: Dictation switch and language selector visible; no microphone recording.
-- **Where to find it:** Settings > Voice > "Dictation language" (dropdown under the Dictation switch) (labels found in the code)
+- **Where to find it:** Settings > General > Voice > "Dictation language" (dropdown under the Dictation switch) (labels found in the code)
 - **Needs:** a microphone
 - **Steps:**
-  1. Open Settings and click "Voice".
+  1. Open Settings and click General > "Voice".
   2. Make sure the "Dictation" switch is on.
   3. Open the "Dictation language" dropdown and choose a different language.
   4. Close Settings, click "Start voice input", and speak in the chosen language.

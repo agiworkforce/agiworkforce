@@ -604,13 +604,13 @@
   "note": "The exact save button label and the member-side result were not confirmed in the code I read.",
   "reachable": "yes",
   "steps": [
-   "Sign in as an admin of a workspace and open Settings, then Workspace, then Workspace administration.",
+   "Sign in as an admin of a workspace and open Settings, then Account > Workspace, then Workspace administration.",
    "Click Plugins in the console's left list.",
    "On a plugin row, open the install setting and choose one of Required, Installed by default, Available to install or Not available.",
    "Under the group settings, pick a group in \"Choose a group\", choose a setting for it and save.",
    "Sign in as a member of that workspace and compare with Expected: a Required plugin is on and cannot be turned off, a Not available plugin is hidden."
   ],
-  "where": "Settings > Workspace > Workspace administration > Plugins (workspace console at /workspace/plugins)"
+  "where": "Settings > Account > Workspace > Workspace administration > Plugins (workspace console at /workspace/plugins)"
  },
  "S54.32": {
   "labels": [

@@ -194,13 +194,23 @@ describe('web settings rail order', () => {
     expect(settingsSectionFromPath('/settings/connectors')).toBe('connectors');
   });
 
-  it('keeps shortcuts and dictation findable through General', () => {
-    const general = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
-      (entry) => entry.key === 'general',
+  it('lists every folded section as a part of its parent row, for settings search', () => {
+    const parts = Object.fromEntries(
+      WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).flatMap((item) =>
+        (item.parts ?? []).map((part) => [part.key, [item.key, part.label]]),
+      ),
     );
-    expect(general?.keywords).toEqual(
-      expect.arrayContaining(['voice', 'dictation', 'keyboard', 'shortcuts', 'keybindings']),
-    );
+    expect(parts).toEqual({
+      security: ['account', 'Security'],
+      team: ['account', 'Workspace'],
+      referrals: ['account', 'Referrals'],
+      voice: ['general', 'Voice'],
+      keyboard: ['general', 'Keyboard'],
+      'time-focus': ['wellbeing', 'Time and focus'],
+      reflect: ['wellbeing', 'Reflect'],
+      slack: ['connectors', 'Slack app'],
+    });
+    expect(Object.keys(parts).sort()).toEqual(Object.keys(WEB_SETTINGS_PARTS).sort());
   });
 
   it('places every web-only item exactly once, right after its anchor', () => {

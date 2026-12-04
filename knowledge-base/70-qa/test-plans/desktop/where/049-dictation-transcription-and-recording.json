@@ -56,13 +56,13 @@
   "note": "The Settings navigation label for the Voice section was not confirmed; the dropdown options come from SUPPORTED_LANGUAGES as native names.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and go to the Voice section.",
+   "Open Settings and go to the General > Voice section.",
    "Turn on the Dictation switch, which enables the language dropdown.",
    "Open the Dictation language dropdown and choose a different language.",
    "Go back to the chat, click Start voice input, speak in that language, then stop.",
    "Look: the transcript is written in the chosen language, as Expected."
   ],
-  "where": "Settings > Voice > Dictation language (dropdown; the Settings path to the Voice section was not traced)"
+  "where": "Settings > General > Voice > Dictation language (dropdown; the Settings path to the Voice section was not traced)"
  },
  "S49.05": {
   "labels": [
@@ -166,7 +166,7 @@
   "labels": [
    {
     "file": "apps/web/features/chat/components/ConversationTitleMenu.tsx",
-    "text": "Export\u2026"
+    "text": "Export…"
    },
    {
     "file": "apps/web/features/chat/components/dialogs/EnhancedExportDialog.tsx",
@@ -178,12 +178,12 @@
   "reachable": "yes",
   "steps": [
    "Open a conversation that contains dictated text.",
-   "Open the conversation's title menu (the menu that holds Export\u2026).",
-   "Click Export\u2026.",
+   "Open the conversation's title menu (the menu that holds Export…).",
+   "Click Export….",
    "Choose a format in the Export Chat History dialog and click its export button.",
    "Look: a file downloads and contains the dictated text."
   ],
-  "where": "Open a conversation > conversation title menu > Export\u2026"
+  "where": "Open a conversation > conversation title menu > Export…"
  },
  "S49.27": {
   "labels": [

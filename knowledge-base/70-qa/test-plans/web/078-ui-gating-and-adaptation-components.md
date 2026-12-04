@@ -98,10 +98,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Workspace administrators' policies (feature switches, model policy, retention) restrict what members can use on every surface.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/WorkspacePolicySection.tsx:668; apps/web/app/api/llm/v1/chat/completions/route.ts:433; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3718
-- **Where to find it:** Settings > Workspace > Workspace administration > Policy (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Policy (labels found in the code)
 - **Needs:** a member of a workspace (an owner or admin account to edit)
 - **Steps:**
-  1. Open Settings and click Workspace.
+  1. Open Settings and click Account > Workspace.
   2. Click Workspace administration.
   3. Click Policy in the console menu.
   4. Read the Workspace policy card. An owner or admin sees editable controls; a member reads Only an owner or admin can change these. You are a (role).
@@ -111,12 +111,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Controls restricted to workspace roles (owner/admin) are withheld from other members and refused server-side.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TeamSection.tsx:428; apps/web/app/api/settings/team/route.ts:162
-- **Where to find it:** Settings > Workspace (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace (labels found in the code)
 - **Needs:** two accounts in the same workspace: an owner or admin, and a plain member
 - **Steps:**
-  1. Sign in as an owner or admin of a workspace and open Settings > Workspace; note the Invite teammate card and the Change role and Remove member actions.
+  1. Sign in as an owner or admin of a workspace and open Settings > Account > Workspace; note the Invite teammate card and the Change role and Remove member actions.
   2. Sign out and sign in as a plain member of the same workspace.
-  3. Open Settings > Workspace again.
+  3. Open Settings > Account > Workspace again.
   4. Compare with Expected: those admin controls are missing for the member, and the server refuses such requests.
 
 ## S78.11 Regional restrictions.

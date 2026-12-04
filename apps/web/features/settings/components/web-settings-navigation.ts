@@ -50,8 +50,6 @@ export const WEB_SETTINGS_NAV_FIELDS: Partial<Record<SettingsNavKey, SettingsNav
     { label: 'Send with Enter', keywords: ['enter key', 'new line'] },
     { label: 'Show follow-up suggestions in chats', keywords: ['suggested replies'] },
     { label: 'Follow-up behavior' },
-    { label: 'Dictation' },
-    { label: 'Dictation language' },
   ],
   appearance: [
     { label: 'Theme', keywords: ['dark mode', 'light mode'] },
@@ -160,23 +158,7 @@ export const WEB_SETTINGS_NAV_PLACEMENTS: readonly WebSettingsNavPlacement[] = [
 ];
 
 export const WEB_SETTINGS_NAV_KEYWORDS: Partial<Record<SettingsNavKey, string[]>> = {
-  general: [
-    'profile',
-    'name',
-    'photo',
-    'voice',
-    'speech',
-    'tts',
-    'microphone',
-    'audio',
-    'dictation',
-    'keyboard',
-    'shortcuts',
-    'keyboard shortcuts',
-    'keybindings',
-    'hotkeys',
-    'key combination',
-  ],
+  general: ['profile', 'name', 'photo'],
 };
 
 function withWebKeywords(items: SettingsNavItem[]): SettingsNavItem[] {

@@ -175,13 +175,13 @@
   "note": "Enforcement on chat and other surfaces is server-side (apps/web/app/api/llm/v1/chat/completions/route.ts) and not visible as a control.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Workspace.",
+   "Open Settings and click Account > Workspace.",
    "Click Workspace administration.",
    "Click Policy in the console menu.",
    "Read the Workspace policy card. An owner or admin sees editable controls; a member reads Only an owner or admin can change these. You are a (role).",
    "Compare with Expected: the rules (for example Zero data retention only) apply to member chats."
   ],
-  "where": "Settings > Workspace > Workspace administration > Policy"
+  "where": "Settings > Account > Workspace > Workspace administration > Policy"
  },
  "S78.10": {
   "labels": [
@@ -202,12 +202,12 @@
   "note": "The SSO panel is also admin-only (TeamSection.tsx); the server refusal is in apps/web/app/api/settings/team/route.ts.",
   "reachable": "yes",
   "steps": [
-   "Sign in as an owner or admin of a workspace and open Settings > Workspace; note the Invite teammate card and the Change role and Remove member actions.",
+   "Sign in as an owner or admin of a workspace and open Settings > Account > Workspace; note the Invite teammate card and the Change role and Remove member actions.",
    "Sign out and sign in as a plain member of the same workspace.",
-   "Open Settings > Workspace again.",
+   "Open Settings > Account > Workspace again.",
    "Compare with Expected: those admin controls are missing for the member, and the server refuses such requests."
   ],
-  "where": "Settings > Workspace"
+  "where": "Settings > Account > Workspace"
  },
  "S78.11": {
   "labels": [

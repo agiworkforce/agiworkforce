@@ -42,10 +42,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A workspace admin can create non-human service identities with scoped keys, list them and disable or revoke them.
 - **Code:** done. Evidence present: apps/web/app/workspace/identity/page.tsx:17; apps/web/features/workspace-console/components/WorkspaceServicePrincipals.tsx:82; apps/web/app/api/settings/organization/admin-api-keys/route.ts:298
-- **Where to find it:** Settings > Workspace > Workspace administration > Audit (Workspace API keys) and Identity (Service principals) (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Audit (Workspace API keys) and Identity (Service principals) (labels found in the code)
 - **Needs:** a workspace owner or admin on a Team or Enterprise plan (the create form shows only for accounts that can manage keys)
 - **Steps:**
-  1. Open Settings, click Workspace, then Workspace administration.
+  1. Open Settings, click Account > Workspace, then Workspace administration.
   2. Click Audit, scroll to Workspace API keys, type a name, pick an expiry, tick at least one scope and click Create key. Copy the key shown.
   3. Click Identity and scroll to Service principals. Find the principal the key created.
   4. Click Disable on a principal and check it now says Disabled and its button reads Enable.
@@ -104,10 +104,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An owner can set a spend cap that the API enforces.
 - **Code:** done. Evidence moved: apps/web/features/workspace-console/components/WorkspaceUsageAnalytics.tsx:377; apps/web/features/workspace-console/components/WorkspaceSpendLimit.tsx:60 (quoted code not found in the file now); apps/web/app/api/settings/organization/spend-limit/route.ts:183
-- **Where to find it:** Settings > Workspace > Workspace administration > Usage (Monthly spend limit); personal cap at Settings > Usage > Monthly spend limit (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Usage (Monthly spend limit); personal cap at Settings > Usage > Monthly spend limit (labels found in the code)
 - **Needs:** a workspace owner or admin account for the workspace cap; a paid plan for the personal cap
 - **Steps:**
-  1. Open Settings, click Workspace, then Workspace administration, then Usage.
+  1. Open Settings, click Account > Workspace, then Workspace administration, then Usage.
   2. Scroll to Monthly spend limit. Type an amount, set Spend limit enforcement to Block, and click Set limit.
   3. Check the card shows the cap you set and the enforcement choice.
   4. For a personal cap, open Settings > Usage and find Monthly spend limit; set and check it the same way.

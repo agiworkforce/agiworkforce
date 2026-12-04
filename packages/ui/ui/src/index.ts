@@ -256,6 +256,7 @@ export {
   type SettingsNavGroup,
   type SettingsNavGroupResolved,
   type SettingsNavItem,
+  type SettingsNavPart,
   type SettingsNavKey,
 } from './settings-nav';
 export {

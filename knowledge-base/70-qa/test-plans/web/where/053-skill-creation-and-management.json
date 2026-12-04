@@ -18,12 +18,12 @@
   "note": "The Browse button comes from the shared directory panel; the catalogue and detail views are the same screens used for the Installed list.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Skills under the Customize group.",
+   "Open Settings and choose Skills.",
    "Click Browse at the top right of the Skills page.",
    "Look for the catalogue list of skills, including ones not yet installed.",
    "Click one skill name to open its detail page and check it opens."
   ],
-  "where": "Settings > Customize > Skills > Browse (then Add from the catalog)"
+  "where": "Settings > Skills > Browse (then Add from the catalog)"
  },
  "S53.02": {
   "labels": [
@@ -40,12 +40,12 @@
   "note": "The list header 'Installed' is the catalogue label for skills; the Status column text comes from the skill data, not a fixed label.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Skills under the Customize group.",
+   "Open Settings and choose Skills.",
    "Look at the list of skills shown for this account.",
    "Check the Status column of each row (for example 'Available' or an installed state).",
    "Compare the rows with the skills you know are active for this account."
   ],
-  "where": "Settings > Customize > Skills"
+  "where": "Settings > Skills"
  },
  "S53.03": {
   "labels": [
@@ -71,7 +71,7 @@
    "Fill in Name, Description and Instructions, then click Create skill.",
    "Check the new skill appears in your own list, and that the empty-state text 'No skills of your own yet.' is gone."
   ],
-  "where": "Settings > Customize > Skills > Add > Create a skill"
+  "where": "Settings > Skills > Add > Create a skill"
  },
  "S53.06": {
   "labels": [
@@ -97,7 +97,7 @@
    "Check the detail page shows the description, the Source and access section, and the skill's instructions (Rendered and Raw buttons).",
    "Check the Enable skill switch and the Try in chat button are visible."
   ],
-  "where": "Settings > Customize > Skills > [skill name]"
+  "where": "Settings > Skills > [skill name]"
  },
  "S53.07": {
   "labels": [
@@ -119,7 +119,7 @@
    "Check each skill shows its name and a description line.",
    "Click a skill and check the Description label appears on the detail page."
   ],
-  "where": "Settings > Customize > Skills > Browse"
+  "where": "Settings > Skills > Browse"
  },
  "S53.08": {
   "labels": [
@@ -141,7 +141,7 @@
    "Open Settings > Skills, click a skill and find the Try in chat button.",
    "Check that the text tells you how to use the skill (slash name, button, or automatic matching)."
   ],
-  "where": "Chat message box > type / (slash), or Settings > Customize > Skills > [skill name] > Try in chat"
+  "where": "Chat message box > type / (slash), or Settings > Skills > [skill name] > Try in chat"
  },
  "S53.09": {
   "labels": [
@@ -167,7 +167,7 @@
    "In the dialog, find the Instructions field and type or edit text.",
    "Click Create skill (or Save changes when editing) and check the text is kept."
   ],
-  "where": "Settings > Customize > Skills > Add > Create a skill (editor dialog titled New skill)"
+  "where": "Settings > Skills > Add > Create a skill (editor dialog titled New skill)"
  },
  "S53.10": {
   "labels": [
@@ -189,7 +189,7 @@
    "Look at the Skill files list and click a reference file.",
    "Check the file content appears, with Copy file contents and Download file available."
   ],
-  "where": "Settings > Customize > Skills > [skill name] > Skill files"
+  "where": "Settings > Skills > [skill name] > Skill files"
  },
  "S53.11": {
   "labels": [
@@ -206,7 +206,7 @@
    "Start a chat, select that skill with Try in chat, and send a request that needs the script.",
    "Look in the chat for a code run or tool result that the skill's script produced."
   ],
-  "where": "Effect appears in chat, when a skill that bundles scripts runs code; the script files are listed under Settings > Customize > Skills > [skill name] > Skill files"
+  "where": "Effect appears in chat, when a skill that bundles scripts runs code; the script files are listed under Settings > Skills > [skill name] > Skill files"
  },
  "S53.14": {
   "labels": [
@@ -228,7 +228,7 @@
    "Find the Needs tools row on the detail page and read the tool names.",
    "Open the chat slash menu (type /) and check the same skill shows a Needs line with those tools."
   ],
-  "where": "Settings > Customize > Skills > [skill name] > Needs tools"
+  "where": "Settings > Skills > [skill name] > Needs tools"
  },
  "S53.15": {
   "labels": [
@@ -246,7 +246,7 @@
    "Find the Needs connectors row and read the connector names.",
    "Check each connector shows a connected state, or an option to open it when it is not connected."
   ],
-  "where": "Settings > Customize > Skills > [skill name] > Needs connectors"
+  "where": "Settings > Skills > [skill name] > Needs connectors"
  },
  "S53.17": {
   "labels": [
@@ -311,7 +311,7 @@
    "Check the skill is still listed and its status changes.",
    "Switch Enable skill back on and check the skill is offered again in the chat slash menu."
   ],
-  "where": "Settings > Customize > Skills > [skill name] > Enable skill"
+  "where": "Settings > Skills > [skill name] > Enable skill"
  },
  "S53.21": {
   "labels": [
@@ -337,7 +337,7 @@
    "Pick a .zip, .skill or SKILL.md file from your computer.",
    "Check the skill appears in the list and can be opened and used."
   ],
-  "where": "Settings > Customize > Skills > Add > Upload a skill"
+  "where": "Settings > Skills > Add > Upload a skill"
  },
  "S53.22": {
   "labels": [
@@ -359,7 +359,7 @@
    "Click Download file.",
    "Check the file saves to your computer with the same content as shown."
   ],
-  "where": "Settings > Customize > Skills > [skill name] > Skill files > [file] > Download file"
+  "where": "Settings > Skills > [skill name] > Skill files > [file] > Download file"
  },
  "S53.36": {
   "labels": [
@@ -385,6 +385,6 @@
    "Read the Source row and the Needs tools and Needs connectors rows, plus Added and Version if shown.",
    "Compare the Source text with where you got the skill (built in, uploaded or your own)."
   ],
-  "where": "Settings > Customize > Skills > [skill name] > Source and access"
+  "where": "Settings > Skills > [skill name] > Source and access"
  }
 }
