@@ -14,7 +14,7 @@ import {
 } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@agiworkforce/utils';
-import { CONNECTORS_COMING_SOON_LABEL, connectorReleased } from '@agiworkforce/types';
+import { connectorReleased, connectorsReleased } from '@agiworkforce/types';
 import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
@@ -73,6 +73,7 @@ const ALL_FILTER = 'All';
 const CONNECTED_FILTER = 'Connected';
 const CUSTOM_FILTER = 'Custom';
 const CUSTOM_CONNECTOR_DESCRIPTION = 'Your encrypted remote MCP endpoint';
+const SKIPPED_PAGES_MAX = 4;
 
 function requestedCategoryFilter(
   value: string | string[] | undefined,
@@ -159,15 +160,14 @@ function ConnectorCard({ row, onPress }: { row: ConnectorRow; onPress: () => voi
       : status === 'not-responding'
         ? colors.agentWarning
         : colors.textMuted;
-  const comingSoon = !row.connection && !connectorReleased(row.routeId);
-  const detail = statusLabel ?? (comingSoon ? CONNECTORS_COMING_SOON_LABEL : row.description);
+  const detail = statusLabel ?? row.description;
 
   return (
     <PressableBox
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${row.name}${row.publisher ? `, ${row.publisher}` : ''}. ${
-        statusLabel ?? (comingSoon ? CONNECTORS_COMING_SOON_LABEL : 'Not connected')
+        statusLabel ?? 'Not connected'
       }`}
     >
       {({ pressed }) => (
@@ -452,9 +452,6 @@ export default function CloudConnectorsScreen({
     () => new Map(),
   );
   const [listingCategories, setListingCategories] = useState<ConnectorListingCategory[]>([]);
-  const [categoriesWithListings, setCategoriesWithListings] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [listingsLoading, setListingsLoading] = useState(false);
   const [listingsError, setListingsError] = useState<string | null>(null);
@@ -495,7 +492,6 @@ export default function CloudConnectorsScreen({
     setListings([]);
     setKnownListings(new Map());
     setListingCategories([]);
-    setCategoriesWithListings(new Set());
     setNextCursor(null);
     setListingsLoading(false);
     setListingsError(null);
@@ -584,31 +580,39 @@ export default function CloudConnectorsScreen({
       setListingsLoading(true);
       setListingsError(null);
       try {
-        const page = await browseConnectorListings({
-          search: listingSearch,
-          category: listingCategory,
-          cursor,
-        });
+        const browse = (pageCursor: string | null) =>
+          browseConnectorListings({
+            search: listingSearch,
+            category: listingCategory,
+            cursor: pageCursor,
+          });
+        const first = await browse(cursor);
+        let page = first;
+        const entries = [...first.entries];
+        // Unreleased listings are never drawn, so a page holding only those would leave
+        // "Show more" under an empty list.
+        for (
+          let skipped = 0;
+          skipped < SKIPPED_PAGES_MAX &&
+          page.nextCursor !== null &&
+          !entries.some((entry) => connectorReleased(entry.id));
+          skipped += 1
+        ) {
+          if (!isCurrent()) return;
+          page = await browse(page.nextCursor);
+          entries.push(...page.entries);
+        }
         if (!isCurrent()) return;
-        setListings((current) => (cursor ? [...current, ...page.entries] : page.entries));
+        const { categories, nextCursor: pageNextCursor } = page;
+        setListings((current) => (cursor ? [...current, ...entries] : entries));
         setKnownListings(
-          (current) =>
-            new Map([...current, ...page.entries.map((entry) => [entry.id, entry] as const)]),
+          (current) => new Map([...current, ...entries.map((entry) => [entry.id, entry] as const)]),
         );
         setListingCategories((current) =>
-          keepRequestedCategory(page.categories, listingCategory, current),
+          keepRequestedCategory(categories, listingCategory, current),
         );
-        if (listingCategory === null && !cursor && !listingSearch) {
-          setCategoriesWithListings(
-            new Set(
-              page.nextCursor === null
-                ? page.entries.flatMap((entry) => entry.categories)
-                : page.categories,
-            ),
-          );
-        }
-        setNextCursor(page.nextCursor);
-        if (!cursor) setDirectoryIndexing(page.stats?.bootstrapComplete === false);
+        setNextCursor(pageNextCursor);
+        if (!cursor) setDirectoryIndexing(first.stats?.bootstrapComplete === false);
       } catch {
         if (!isCurrent()) return;
         setListingsError('Could not load the connector directory. Retry.');
@@ -687,6 +691,21 @@ export default function CloudConnectorsScreen({
     (listingId: string) =>
       connections?.find((c) => c.connectorId === listingId || c.directoryId === listingId) ?? null,
     [connections],
+  );
+
+  const listingShown = useCallback(
+    (listing: ConnectorListing) =>
+      (FEATURES.bankLinking || listing.id !== BANK_ACCOUNTS_CONNECTOR_ID) &&
+      (connectorReleased(listing.id) || connectionFor(listing.id) !== null),
+    [connectionFor],
+  );
+
+  const categoriesWithListings = useMemo(
+    () =>
+      new Set(
+        [...knownListings.values()].filter(listingShown).flatMap((listing) => listing.categories),
+      ),
+    [knownListings, listingShown],
   );
 
   const isConnectorActionCurrent = useCallback((account: CloudAccountEpoch | null) => {
@@ -785,12 +804,12 @@ export default function CloudConnectorsScreen({
       return connectedRows.filter((row) => row.connection?.source === 'custom');
     }
     const listedRows = listings
-      .filter((listing) => FEATURES.bankLinking || listing.id !== BANK_ACCOUNTS_CONNECTOR_ID)
+      .filter(listingShown)
       .map((listing) => listingRow(listing, connectionFor(listing.id)));
     return activeFilter === ALL_FILTER
       ? [...connectedRows, ...listedRows.filter((row) => row.connection === null)]
       : listedRows;
-  }, [activeFilter, connectionFor, connections, knownListings, listings, search]);
+  }, [activeFilter, connectionFor, connections, knownListings, listingShown, listings, search]);
 
   const listingsPending =
     connections === null || (browsesListings && (listingsLoading || listingsError !== null));
@@ -975,30 +994,32 @@ export default function CloudConnectorsScreen({
               />
             ))}
 
-            <PressableBox
-              onPress={() => setAddCustomVisible(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Add custom MCP connector"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderStyle: 'dashed',
-                paddingVertical: 12,
-                marginBottom: 14,
-              }}
-            >
-              <Link size={16} color={colors.teal} />
-              <Text
-                style={{ color: colors.textPrimary, fontWeight: '600', fontSize: typeScale.body }}
+            {connectorsReleased() ? (
+              <PressableBox
+                onPress={() => setAddCustomVisible(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Add custom MCP connector"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  borderStyle: 'dashed',
+                  paddingVertical: 12,
+                  marginBottom: 14,
+                }}
               >
-                Add custom MCP
-              </Text>
-            </PressableBox>
+                <Link size={16} color={colors.teal} />
+                <Text
+                  style={{ color: colors.textPrimary, fontWeight: '600', fontSize: typeScale.body }}
+                >
+                  Add custom MCP
+                </Text>
+              </PressableBox>
+            ) : null}
 
             {bankLinkOffered ? (
               <PressableBox

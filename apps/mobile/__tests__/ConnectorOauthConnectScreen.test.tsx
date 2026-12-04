@@ -239,7 +239,7 @@ describe('Connector detail, connect flow for an unconnected listing', () => {
     expect(screen.queryByLabelText('Connect Linear')).toBeNull();
   });
 
-  it('shows Coming soon and no Connect for a connector that is not released yet', async () => {
+  it('says a connector that is not released cannot be connected, with no Connect', async () => {
     mockFetchListing.mockResolvedValue(
       linearListing({ id: 'gmail', name: 'Gmail', publisher: 'Google' }),
     );
@@ -247,10 +247,9 @@ describe('Connector detail, connect flow for an unconnected listing', () => {
 
     const screen = render(<ConnectorDetailScreen connectorId="gmail" />);
 
-    await waitFor(() => expect(screen.getByText('Coming soon')).toBeTruthy());
-    expect(
-      screen.getByText('Connecting Gmail, Google Drive, Calendar and other apps is coming soon.'),
-    ).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Not available')).toBeTruthy());
+    expect(screen.getByText('Gmail isn’t available to connect.')).toBeTruthy();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
     expect(screen.queryByLabelText('Connect Gmail')).toBeNull();
     expect(mockConnect).not.toHaveBeenCalled();
   });

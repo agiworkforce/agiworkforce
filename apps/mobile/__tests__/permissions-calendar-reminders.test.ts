@@ -70,7 +70,7 @@ describe('Calendar and reminders permission registry', () => {
     expect(mockGetCalendarPermissions).not.toHaveBeenCalled();
   });
 
-  it('lists no Photos row on Android, where the system photo picker needs no permission', () => {
+  it('lists no Photos row on either platform, since the system photo picker needs no permission', () => {
     jest.isolateModules(() => {
       const { Platform } = jest.requireActual<ImportedModule0>('react-native');
       const original = Platform.OS;
@@ -85,7 +85,7 @@ describe('Calendar and reminders permission registry', () => {
         Object.defineProperty(Platform, 'OS', { configurable: true, value: original });
       }
     });
-    expect(PERMISSION_KINDS).toContain('photos');
+    expect(PERMISSION_KINDS).not.toContain('photos');
   });
 });
 

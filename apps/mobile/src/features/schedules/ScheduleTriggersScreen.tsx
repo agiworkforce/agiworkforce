@@ -23,7 +23,6 @@ import {
   type ManagedCloudTriggerSource,
   type TriggerConditionDraft,
 } from '@agiworkforce/cloud-contracts';
-import { CONNECTORS_COMING_SOON_LABEL } from '@agiworkforce/types';
 
 import { Button } from '@/components/ui/Button';
 import { PressableBox } from '@/components/ui/PressableBox';
@@ -365,26 +364,19 @@ export function ScheduleTriggersScreen() {
         {adding ? (
           <SectionCard title="New trigger">
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {MANAGED_CLOUD_TRIGGER_SOURCE_OPTIONS.map((entry) => {
-                const available = managedCloudTriggerSourceAvailable(entry.value);
-                return (
-                  <Chip
-                    key={entry.value}
-                    label={
-                      available ? entry.label : `${entry.label} · ${CONNECTORS_COMING_SOON_LABEL}`
-                    }
-                    selected={source === entry.value}
-                    onPress={
-                      available
-                        ? () => {
-                            setSource(entry.value);
-                            setDrafts([]);
-                          }
-                        : undefined
-                    }
-                  />
-                );
-              })}
+              {MANAGED_CLOUD_TRIGGER_SOURCE_OPTIONS.filter((entry) =>
+                managedCloudTriggerSourceAvailable(entry.value),
+              ).map((entry) => (
+                <Chip
+                  key={entry.value}
+                  label={entry.label}
+                  selected={source === entry.value}
+                  onPress={() => {
+                    setSource(entry.value);
+                    setDrafts([]);
+                  }}
+                />
+              ))}
             </View>
             <MetaText>{option.note}</MetaText>
             <TextField

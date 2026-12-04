@@ -101,7 +101,9 @@ describe('mobile connector registry ownership', () => {
     expect(listScreen).toMatch(
       /import \{[^}]*\bbrowseConnectorListings\b[^}]*\} from '@\/services\/connectors'/,
     );
-    expect(listScreen).toMatch(/await browseConnectorListings\(\{/);
+    expect(listScreen).toMatch(
+      /\bbrowseConnectorListings\(\{\s*search: listingSearch,\s*category: listingCategory,/,
+    );
     expect(detailScreen).toMatch(/fetchConnectorListing\(validConnectorId\)/);
   });
 

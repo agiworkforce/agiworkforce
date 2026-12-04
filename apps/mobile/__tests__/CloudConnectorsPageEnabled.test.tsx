@@ -168,7 +168,6 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     const { getByLabelText, queryByText } = render(<CloudConnectorsScreen />);
 
     await waitFor(() => expect(getByLabelText('Notion, Notion Labs. Not connected')).toBeTruthy());
-    expect(getByLabelText('Slack, Slack Technologies. Coming soon')).toBeTruthy();
     expect(queryByText('Connectors, AGI Cloud')).toBeNull();
     expect(mockFetchDirectory).toHaveBeenCalledTimes(1);
     expect(mockBrowseListings).toHaveBeenCalledWith({ search: '', category: null, cursor: null });
@@ -272,7 +271,7 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     screen.rerender(<CloudConnectorsScreen />);
     await waitFor(() => expect(mockFetchDirectory).toHaveBeenCalledTimes(2));
     await waitFor(() =>
-      expect(screen.getByLabelText('Slack, Slack Technologies. Coming soon')).toBeTruthy(),
+      expect(screen.getByLabelText('Notion, Notion Labs. Not connected')).toBeTruthy(),
     );
 
     await act(async () => {
@@ -293,8 +292,8 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByLabelText('Slack, Slack Technologies. Coming soon')).toBeTruthy();
-    expect(screen.queryByLabelText(/^Slack, Slack Technologies\. Connected/)).toBeNull();
+    expect(screen.getByLabelText('Notion, Notion Labs. Not connected')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Slack, Slack Technologies/)).toBeNull();
     expect(screen.queryByText('Account A Slack')).toBeNull();
   });
 
@@ -357,16 +356,50 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
     expect(getAllByLabelText(/^Notion, Notion Labs\./)).toHaveLength(1);
   });
 
-  it('marks an unreleased connector Coming soon and keeps the released one connectable', async () => {
-    const { getByLabelText, getByText, queryByText } = render(<CloudConnectorsScreen />);
+  it('leaves out an unreleased connector and keeps the released one connectable', async () => {
+    const { getByLabelText, getByText, queryByLabelText, queryByText } = render(
+      <CloudConnectorsScreen />,
+    );
+
+    await waitFor(() => expect(getByLabelText('Notion, Notion Labs. Not connected')).toBeTruthy());
+    expect(getByText('Notion for your team.')).toBeTruthy();
+    expect(queryByLabelText(/^Slack, Slack Technologies/)).toBeNull();
+    expect(queryByText('Slack for your team.')).toBeNull();
+    expect(queryByText(/coming soon/i)).toBeNull();
+  });
+
+  it('keeps an unreleased connector the account already connected', async () => {
+    mockFetchDirectory.mockResolvedValue({
+      connectors: [
+        {
+          id: 'oauth-slack',
+          connectorId: 'slack',
+          authType: 'oauth',
+          connectedAt: '2026-07-26T10:00:00.000Z',
+          updatedAt: '2026-07-26T10:00:00.000Z',
+          source: 'oauth',
+        },
+      ],
+      available: [],
+    });
+    const { getByLabelText, queryByText } = render(<CloudConnectorsScreen />);
 
     await waitFor(() =>
-      expect(getByLabelText('Slack, Slack Technologies. Coming soon')).toBeTruthy(),
+      expect(getByLabelText('Slack, Slack Technologies. Connected Jul 26')).toBeTruthy(),
     );
-    expect(getByText('Coming soon')).toBeTruthy();
-    expect(queryByText('Slack for your team.')).toBeNull();
-    expect(getByText('Notion for your team.')).toBeTruthy();
-    expect(getByLabelText('Notion, Notion Labs. Not connected')).toBeTruthy();
+    expect(queryByText(/coming soon/i)).toBeNull();
+  });
+
+  it('reads past a directory page that lists only unreleased connectors', async () => {
+    mockBrowseListings.mockImplementation(async (filter: { cursor: string | null }) =>
+      filter.cursor === '1' ? page([LINEAR]) : page([SLACK], '1'),
+    );
+    const { getByLabelText, queryByLabelText } = render(<CloudConnectorsScreen />);
+
+    await waitFor(() => expect(getByLabelText('Linear, Linear Orbit. Not connected')).toBeTruthy());
+    expect(mockBrowseListings).toHaveBeenCalledWith({ search: '', category: null, cursor: '1' });
+    expect(queryByLabelText(/^Slack, Slack Technologies/)).toBeNull();
+    expect(queryByLabelText('Show more connectors')).toBeNull();
   });
 
   it('announces an expired connection once, and Reconnect starts its authorization', async () => {

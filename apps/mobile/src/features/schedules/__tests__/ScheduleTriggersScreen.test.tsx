@@ -101,6 +101,17 @@ describe('schedule triggers on mobile', () => {
     );
   });
 
+  it('offers only the trigger sources it can run while connectors are not released', async () => {
+    const { findByLabelText, getByText, queryByText } = render(<ScheduleTriggersScreen />);
+    fireEvent.press(await findByLabelText('Add trigger'));
+
+    expect(getByText('GitHub')).toBeTruthy();
+    expect(getByText('Anything else (signed webhook)')).toBeTruthy();
+    expect(queryByText(/Gmail/)).toBeNull();
+    expect(queryByText(/Google Calendar/)).toBeNull();
+    expect(queryByText(/Coming soon/)).toBeNull();
+  });
+
   it('adds a signed webhook trigger with a filter and shows its secret once', async () => {
     mockPost.mockResolvedValue({
       trigger: { ...TRIGGER, id: 'trig-2', source: 'connector', name: 'Webhook trigger' },

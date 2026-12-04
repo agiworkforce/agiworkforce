@@ -75,11 +75,7 @@ import { cardRadius, useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { codeFontFamily } from '@/src/ui/theme/codeFont';
 import { ConnectorApiKeySheet } from './ConnectorApiKeySheet';
-import {
-  CONNECTORS_COMING_SOON_DETAIL,
-  CONNECTORS_COMING_SOON_LABEL,
-  connectorReleased,
-} from '@agiworkforce/types';
+import { connectorReleased } from '@agiworkforce/types';
 import { connectorFailureMessage } from './connectorFailureMessage';
 import { connectorAuthorizationNotice } from './connectorAuthorizationOutcome';
 import { ConnectorAccountRows } from './ConnectorAccountSummary';
@@ -135,7 +131,7 @@ function unavailableNotice(
   if (mode === 'needs-setup') {
     return { title: 'Needs setup', body: `${name} is not set up on this server yet.` };
   }
-  return { title: 'Not available yet', body: `${name} cannot be connected yet.` };
+  return { title: 'Not available', body: `${name} isn’t available to connect.` };
 }
 
 function listingLinks(
@@ -1246,11 +1242,7 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
           ) : null}
 
           {!connectorReleased(listing.id) ? (
-            <SettingsInfo
-              title={CONNECTORS_COMING_SOON_LABEL}
-              body={CONNECTORS_COMING_SOON_DETAIL}
-              icon={Plug}
-            />
+            <SettingsInfo {...unavailableNotice('unavailable', listing.name)} icon={Plug} />
           ) : CONNECTABLE_NOW.has(listing.connectable) ? (
             <Pressable
               disabled={connecting}
