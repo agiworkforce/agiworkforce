@@ -6,7 +6,7 @@ import Security
 struct AskAGIIntent: AppIntent {
     static var title: LocalizedStringResource = "Ask AGI Mobile"
     static var description = IntentDescription(
-        "Ask AGI Mobile a question and hear the answer without opening the app. Turn on Ask from Siri in the app first."
+        "Ask AGI Mobile a question and hear the answer without opening the app. Turn it on first in AGI Mobile, under Settings, Security and login."
     )
     static var openAppWhenRun: Bool = false
 
