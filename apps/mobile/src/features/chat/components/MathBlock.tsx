@@ -1,5 +1,13 @@
-import { useState, useCallback, useEffect, useMemo, type ReactNode } from 'react';
-import { View, StyleSheet, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { useState, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import {
+  View,
+  PixelRatio,
+  Platform,
+  StyleSheet,
+  unstable_TextAncestorContext as TextAncestorContext,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { WebView } from 'react-native-webview';
 import type { WebViewMessageEvent } from 'react-native-webview';
@@ -9,6 +17,12 @@ import { codeFontFamily } from '@/src/ui/theme/codeFont';
 import { chatTypography, spacing, typeScale } from '@/src/ui/theme/tokens';
 import { colors as darkTokens } from '@/src/ui/theme/tokens';
 import { speakMathMarkup } from '@/src/features/chat/utils/mathSpeech';
+import {
+  inlineFrameHeight,
+  inlineViewDrop,
+  type InlineTextMetrics,
+} from '@/src/features/chat/utils/inlineViewPlacement';
+import { InlineTextMetricsContext } from './inlineTextMetrics';
 import { SideScroller } from './SideScroller';
 import { katexStylesFor } from './mathKatexStyles';
 
@@ -26,10 +40,12 @@ interface MathDocumentOptions {
 const MATH_DOCUMENT_POLICY =
   "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:";
 const DISPLAY_PADDING = 20;
-// React Native already seats an inline view about one paragraph descender below the
-// baseline (RCTTextLayoutManager adds font.descender), so the formula moves down only by
-// the part of its descent beyond that.
-const PARAGRAPH_DESCENDER = 3;
+// TextKit takes a paragraph's line height from its first character, and a placeholder has none,
+// so a formula that opened a paragraph would collapse that paragraph's line height. A zero-width
+// non-joiner is a combining mark for line breaking, so it adds no break point and removes none:
+// a zero-width space would let "(" end a line without its formula, and a joiner or word joiner
+// would carry the word before it.
+const INLINE_MATH_LEAD = '\u200C';
 const INLINE_GUTTER = spacing['2xl'] * 2;
 const MEASURED_SIZE_CACHE_SIZE = 256;
 const MAX_RECLAIM_RECOVERIES = 3;
@@ -37,7 +53,44 @@ const MAX_RECLAIM_RECOVERIES = 3;
 interface MathSize {
   height: number;
   width: number | null;
-  baselineOffset: number;
+  baseline: number | null;
+}
+
+export interface InlineMathPlacement {
+  height: number;
+  baseline: number;
+  fontScale: number;
+  pixelRatio: number;
+  platform: string;
+  text?: InlineTextMetrics;
+}
+
+// The height of the slot an inline formula takes in its line. On iOS a view taller than the line
+// is placed lower than inlineViewDrop says (seen on the iPad simulator: E = mc^2, 33 pt in a 26 pt
+// line, landed 5.5 pt low), so a taller formula gets a slot one line high and hangs from its
+// bottom, which keeps every slot inside the measured rule.
+export function inlineMathSlotHeight(
+  height: number,
+  fontScale: number,
+  platform: string,
+  text: InlineTextMetrics = chatTypography.body,
+): number {
+  return platform === 'ios' ? Math.min(height, text.lineHeight * fontScale) : height;
+}
+
+// How far to move a measured inline formula so its baseline lands on the baseline of the text
+// around it.
+export function inlineMathShift({
+  height,
+  baseline,
+  fontScale,
+  pixelRatio,
+  platform,
+  text,
+}: InlineMathPlacement): number {
+  const slot = inlineMathSlotHeight(height, fontScale, platform, text);
+  const formulaDescent = inlineFrameHeight(slot, pixelRatio) - slot + height - baseline;
+  return formulaDescent - inlineViewDrop(platform, fontScale, text);
 }
 
 const measuredSizes = new Map<string, MathSize>();
@@ -56,7 +109,7 @@ function rememberSize(key: string, size: MathSize) {
 }
 
 function initialSize(display: boolean, key: string): MathSize {
-  return measuredSizes.get(key) ?? { height: display ? 60 : 32, width: null, baselineOffset: 0 };
+  return measuredSizes.get(key) ?? { height: display ? 60 : 32, width: null, baseline: null };
 }
 
 export function readMathSize(data: string, display: boolean): MathSize | null {
@@ -68,16 +121,16 @@ export function readMathSize(data: string, display: boolean): MathSize | null {
     return null;
   }
   if (!message || typeof message !== 'object') return null;
-  const { type, height, width, descent } = message as Record<string, unknown>;
+  const { type, height, width, baseline } = message as Record<string, unknown>;
   if (type !== 'size' || typeof height !== 'number' || !(height > 0)) return null;
   const measuredWidth = typeof width === 'number' && width > 0 ? width : null;
   if (display) {
-    return { height: height + DISPLAY_PADDING, width: measuredWidth, baselineOffset: 0 };
+    return { height: height + DISPLAY_PADDING, width: measuredWidth, baseline: null };
   }
   return {
     height,
     width: measuredWidth,
-    baselineOffset: typeof descent === 'number' ? Math.max(0, descent - PARAGRAPH_DESCENDER) : 0,
+    baseline: typeof baseline === 'number' && baseline >= 0 ? baseline : null,
   };
 }
 
@@ -126,12 +179,11 @@ export function buildMathDocument(
       var el = document.getElementById('math-root');
       var box = el.getBoundingClientRect();
       var marker = document.getElementById('math-baseline');
-      var descent = marker ? box.bottom - marker.getBoundingClientRect().bottom : 0;
       window.ReactNativeWebView.postMessage(JSON.stringify({
         type: 'size',
         height: ${display ? 'el.scrollHeight' : 'Math.ceil(box.height)'},
         width: Math.ceil(box.width),
-        descent: Math.max(0, Math.ceil(descent))
+        baseline: marker ? marker.getBoundingClientRect().bottom - box.top : null
       }));
     } catch (e) {
       console.warn('[MathBlock] Failed to post rendered size:', e);
@@ -154,6 +206,8 @@ export function buildMathDocument(
 export function MathBlock({ latex, display, color }: MathBlockProps) {
   const { colors } = useTheme();
   const { fontScale, width: windowWidth } = useWindowDimensions();
+  const inTextLine = useContext(TextAncestorContext) && !display;
+  const text = useContext(InlineTextMetricsContext);
   const fontSize = chatTypography.body.fontSize * fontScale;
   const cacheKey = sizeKey(latex, display, fontSize);
   const [size, setSize] = useState<MathSize>(() => initialSize(display, cacheKey));
@@ -188,7 +242,7 @@ export function MathBlock({ latex, display, color }: MathBlockProps) {
       setSize((current) =>
         current.height === measured.height &&
         current.width === measured.width &&
-        current.baselineOffset === measured.baselineOffset
+        current.baseline === measured.baseline
           ? current
           : measured,
       );
@@ -218,6 +272,19 @@ export function MathBlock({ latex, display, color }: MathBlockProps) {
   const limit = display ? frameWidth : inlineLimit;
   const overflows = size.width !== null && limit !== null && size.width > limit;
   const speech = spoken || latex;
+  const shift =
+    inTextLine && size.baseline !== null
+      ? PixelRatio.roundToNearestPixel(
+          inlineMathShift({
+            height: size.height,
+            baseline: size.baseline,
+            fontScale,
+            pixelRatio: PixelRatio.get(),
+            platform: Platform.OS,
+            text,
+          }),
+        )
+      : 0;
 
   const webView = (
     <WebView
@@ -257,22 +324,38 @@ export function MathBlock({ latex, display, color }: MathBlockProps) {
     webView
   );
 
-  return (
+  const slotHeight = inTextLine
+    ? inlineMathSlotHeight(size.height, fontScale, Platform.OS, text ?? undefined)
+    : size.height;
+  const hangs = slotHeight < size.height;
+  const block = (
     <View
       onLayout={display ? onFrameLayout : undefined}
       style={[
         display ? styles.blockContainer : styles.inlineContainer,
-        { height: size.height },
+        { height: slotHeight },
+        hangs ? styles.hangingSlot : null,
         !display && size.width !== null ? { width: overflows ? inlineLimit : size.width } : null,
-        !display && size.baselineOffset > 0
-          ? { transform: [{ translateY: size.baselineOffset }] }
-          : null,
+        shift !== 0 ? { transform: [{ translateY: shift }] } : null,
       ]}
       accessibilityLabel={display ? `Math equation: ${speech}` : `Inline math: ${speech}`}
       accessibilityRole="image"
     >
-      {frame}
+      {hangs ? (
+        <View testID="inline-math-hanging" style={[styles.hangingFormula, { height: size.height }]}>
+          {frame}
+        </View>
+      ) : (
+        frame
+      )}
     </View>
+  );
+  if (!inTextLine || Platform.OS !== 'ios') return block;
+  return (
+    <>
+      <Text variant="inline">{INLINE_MATH_LEAD}</Text>
+      {block}
+    </>
   );
 }
 
@@ -306,6 +389,15 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignSelf: 'flex-start',
     minWidth: 40,
+  },
+  hangingSlot: {
+    overflow: 'visible',
+  },
+  hangingFormula: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   webView: {
     flex: 1,
