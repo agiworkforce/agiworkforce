@@ -7,7 +7,10 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { ObjectStorageEnvironmentMismatchError } from '@agiworkforce/object-storage';
+import { logger } from '@/lib/logger';
 import {
+  assertObjectStorageEnvironment,
   getPresignedPrivateUploadUrl,
   getPresignedUploadUrl,
   isObjectStorageConfigured,
@@ -77,6 +80,9 @@ async function handlePresign(request: NextRequest): Promise<NextResponse> {
     return knowledgeUploadProtocolUpgradeRequired();
   }
 
+  // Before the configured check, which reads a refused store as absent: a
+  // server holding another environment's keys answers 503, not "not configured".
+  refuseStorageOfAnotherEnvironment();
   const storageConfigured =
     kind === 'chat-attachment'
       ? isPrivateObjectStorageConfigured()
@@ -213,6 +219,26 @@ async function handlePresign(request: NextRequest): Promise<NextResponse> {
     ...('publicUrl' in upload ? { publicUrl: upload.publicUrl } : {}),
     expiresAt: new Date(Date.now() + 300 * 1000).toISOString(),
   });
+}
+
+/**
+ * A relayed upload never touches storage here, so without this check a server
+ * holding another environment's storage keys would hand out an upload address
+ * and fail only at the write.
+ */
+function refuseStorageOfAnotherEnvironment(): void {
+  try {
+    assertObjectStorageEnvironment();
+  } catch (error) {
+    if (!(error instanceof ObjectStorageEnvironmentMismatchError)) throw error;
+    logger.error(
+      { deployment: error.deployment, storageEnvironment: error.storageEnvironment ?? null },
+      error.message,
+    );
+    throw createError
+      .serviceUnavailable('File uploads are not available on this server.')
+      .asUserSafe();
+  }
 }
 
 /**

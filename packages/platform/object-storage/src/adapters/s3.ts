@@ -18,6 +18,10 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { bindPresignedDownload, bindPresignedUpload, bindPresignedUploadPart } from '../presign';
 import { type ObjectStorageConfig } from '../config';
+import {
+  assertObjectStorageEnvironmentIsolation,
+  type StorageDeployment,
+} from '../environment-isolation';
 import { encryptionUploadHeaders } from '../upload-headers';
 import {
   ObjectStorageConfigError,
@@ -77,7 +81,19 @@ export interface S3ObjectStoreOptions {
   region?: string;
 }
 
-export function createS3Client(config: ObjectStorageConfig, timeouts: S3ClientTimeouts): S3Client {
+/**
+ * Every S3 client is built here, so the environment isolation check sits here:
+ * a caller that builds its own client cannot reach a store its runtime was not
+ * declared for. `deployment` defaults to the one the process environment names.
+ *
+ * @throws ObjectStorageEnvironmentMismatchError when it may not.
+ */
+export function createS3Client(
+  config: ObjectStorageConfig,
+  timeouts: S3ClientTimeouts,
+  deployment?: StorageDeployment,
+): S3Client {
+  assertObjectStorageEnvironmentIsolation({ ...config, provider: 's3' }, deployment);
   const { endpoint, accessKeyId, secretAccessKey } = config;
   if (!endpoint || !accessKeyId || !secretAccessKey) {
     throw new ObjectStorageConfigError(
