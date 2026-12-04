@@ -480,7 +480,6 @@ describe('public settings window appearance', () => {
   });
 
   it('shows the shortcut list in the Keyboard part of General on the public settings window', async () => {
-    const user = userEvent.setup();
     render(<SettingsIndexPage />);
 
     await waitFor(() => {
