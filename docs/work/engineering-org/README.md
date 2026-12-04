@@ -13,15 +13,15 @@ folder when the operation ends, after moving anything still true to those owners
 
 ## Current state
 
-| Field          | Value                                                                                                           |
-| -------------- | --------------------------------------------------------------------------------------------------------------- |
-| Phase          | 4: foundation remediation (Phases 0-2 done; W1 report `wave-01-discovery.md`)                                   |
-| Wave           | W2 remediation: code written, lead review in progress, nothing committed except these records                   |
-| Code base      | `origin/main` at `e41c8a720b` (production serves it); work branch `fix/free-launch-wave2`                       |
-| Worktrees      | `~/.cache/agi-audit/worktrees/eng-org-w1` (W2 edits), `~/.cache/agi-audit/worktrees/w2-qa-web` (clean QA build) |
-| Launch status  | Web deployed; no surface production-verified for a Free user (W1 readiness table)                               |
-| Execution mode | Founder requires a native Agent Team; the team tools load only in a session started after the setting           |
-| Next           | Restart the lead session, create the team, run W3 (below)                                                       |
+| Field          | Value                                                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Phase          | 4: foundation remediation (Phases 0-2 done; W1 report `wave-01-discovery.md`)                                                 |
+| Wave           | W2 remediation: CI checks, Free copy and records accepted and committed; CLI safety fix returned (round 2)                    |
+| Code base      | `origin/main` at `e41c8a720b` (production serves it); work branch `fix/free-launch-wave2`                                     |
+| Worktrees      | `~/.cache/agi-audit/worktrees/eng-org-w1` (W2 edits), `~/.cache/agi-audit/worktrees/w2-qa-web` (clean QA build)               |
+| Launch status  | Web deployed; no surface production-verified for a Free user (W1 readiness table)                                             |
+| Execution mode | Team tools are not loaded in this session; the founder allowed workflows instead (2026-12-04), so waves run as Opus workflows |
+| Next           | Finish W2-T1 round 2; land the 80-role roster (`chore/agent-roster`); open the W2 pull request; plan W3                       |
 
 ## Founder instructions that govern the operation
 
@@ -34,8 +34,15 @@ folder when the operation ends, after moving anything still true to those owners
 - W1 and W2 ran as Opus sub-agents because this session started with teams off. The founder
   objected ("it was told to you to use agent team"). The setting is now on
   (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.local.json`); W3 onward runs as
-  a team. One review workflow (W2-T5a) was started while the founder had allowed workflows; it is
-  verification of finished W2 work, not an assignment.
+  a team when a session starts with the team tools loaded. Later on 2026-12-04 the founder said
+  "instead of agent team you can start workflows if needed", so the remaining W2 reviews and fixes
+  ran as Opus workflows (Fable for one independent lens each).
+- 2026-12-04 roster: the founder sent three role lists (product and company roles, an 8-group
+  engineering organization, and an 81-title job list). They are being merged into one roster of
+  distinct agents in `.claude/agents/` (branch `chore/agent-roster`), with every requested title
+  mapped to the agent that holds it in `.agents/skills/agent-workforce/references/roster.md`.
+  Management titles (CTO, VP, directors, managers) map to the Team Lead and each department's
+  lead agent, because a team has one lead and teammates cannot manage teammates.
 
 ## Phase 0 findings (2026-12-04)
 
@@ -46,8 +53,9 @@ folder when the operation ends, after moving anything still true to those owners
 - **Models, from runtime transcripts.** Every W1 and W2 worker's turns carry the Opus 5.5 model
   ID. The `advisor` tool is backed by Fable 5.2 (runtime attachment); `Agent` with `model: fable`
   is the route for an independent Fable review.
-- **The main checkout is stale.** `~/Desktop/agiworkforce` is at `76ea3df1b9` (2026-11-30),
-  1,288 commits behind `origin/main`; the operation works in its own worktrees.
+- **The main checkout was stale.** `~/Desktop/agiworkforce` was at `76ea3df1b9` (2026-11-30),
+  1,288 commits behind `origin/main`; it was fast-forwarded to `e41c8a720b` on 2026-12-04 (clean,
+  fast-forward only). The operation works in its own worktrees.
 - **In-flight work owned elsewhere.** `fix/release-1204-followups` (iOS submission, PR #644) is
   driven by another live session; `codex/android-play-v14` holds one Android commit. The operation
   does not touch either. PR #644 also edits `docs/decisions/README.md`,
@@ -59,14 +67,28 @@ folder when the operation ends, after moving anything still true to those owners
 
 ## Wave 2 status (task by task)
 
-| Task   | Owner  | Objective                                                                          | Files (uncommitted in `eng-org-w1`)                                                                                                                                                                                                                | State                                                                                                                            |
-| ------ | ------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| W2-T1  | W2-SEC | Close `CLI-SHELL-OPTION-SKIPS-NEVER-RUN-01` fail-closed                            | `apps/cli/src/safety/{program,command_shape,mod}.rs`, `crates/agiworkforce-sandbox-policy/src/{lib,launch_files}.rs`, new `crates/agiworkforce-sandbox-policy/src/shell_command_line.rs`                                                           | Code and tests written; final clippy running; needs independent review (Fable bypass hunt) before commit                         |
-| W2-T2  | W2-SRE | Rollback drill, live eval and env-drift never report success unmeasured            | `.github/workflows/{db-restore-drill,env-drift,evals}.yml`, `scripts/require-ci-secrets{,.test}.mjs` (new), `scripts/run-live-evals{,.test}.mjs`, `docs/development/ci-and-deploys.md`; lead: `.github/rulesets/environments.json`, `package.json` | Done by worker (15 guards, 164 tests pass); under W2-T5a review                                                                  |
-| W2-T3  | W2-PM  | Free copy and product docs follow the 2026-12-01/02 decisions                      | mobile `plans/index.tsx`, `plans/usageResetLine.ts` (new), `cloud-usage/index.tsx` and two tests; web `plan-card-copy.ts` and its claim test; 12 `pricing.json`; `docs/product/{definition,commercial}.md`; `docs/work/app-store-listing.md`       | Done by worker (web 413 and mobile 146 tests pass, both type checks clean); under W2-T5a review; translations not native-checked |
-| W2-T4  | W2-QA  | First Free-plan evidence for the web journey on a local build of `e41c8a720b`      | evidence ledger lines in `w2-qa-web`; artifacts in the private archive                                                                                                                                                                             | Running (fourth journey pass)                                                                                                    |
-| W2-T5a | Lead   | Adversarial review of W2-T2, W2-T3 and the lead's record edits                     | none (read-only)                                                                                                                                                                                                                                   | Running                                                                                                                          |
-| W2-T5  | Lead   | Accept or return each task, register defects, commit per task, write the W2 report | `audit/registers/known-flaws.md` (two rows updated, two added), blockers 14 and 35, `audit/decisions/founder-actions.md`                                                                                                                           | In progress                                                                                                                      |
+| Task   | Owner  | Objective                                                                          | Files (uncommitted in `eng-org-w1`)                                                                                                                                                                                                                | State                                                                                                                                                   |
+| ------ | ------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W2-T1  | W2-SEC | Close `CLI-SHELL-OPTION-SKIPS-NEVER-RUN-01` fail-closed                            | `apps/cli/src/safety/{program,command_shape,mod}.rs`, `crates/agiworkforce-sandbox-policy/src/{lib,launch_files}.rs`, new `crates/agiworkforce-sandbox-policy/src/shell_command_line.rs`                                                           | Returned: independent review (14 confirmed, 2 critical bypasses in the new code, plus a pre-existing floor weakness); round 2 fix and re-review running |
+| W2-T2  | W2-SRE | Rollback drill, live eval and env-drift never report success unmeasured            | `.github/workflows/{db-restore-drill,env-drift,evals}.yml`, `scripts/require-ci-secrets{,.test}.mjs` (new), `scripts/run-live-evals{,.test}.mjs`, `docs/development/ci-and-deploys.md`; lead: `.github/rulesets/environments.json`, `package.json` | Accepted after two fix rounds and independent checks; red until the founder creates `production-web-readonly` and adds a funded Anthropic key           |
+| W2-T3  | W2-PM  | Free copy and product docs follow the 2026-12-01/02 decisions                      | mobile `plans/index.tsx`, `plans/usageResetLine.ts` (new), `cloud-usage/index.tsx` and two tests; web `plan-card-copy.ts` and its claim test; 12 `pricing.json`; `docs/product/{definition,commercial}.md`; `docs/work/app-store-listing.md`       | Accepted after two fix rounds and independent checks; translations not native-checked                                                                   |
+| W2-T4  | W2-QA  | First Free-plan evidence for the web journey on a local build of `e41c8a720b`      | evidence ledger lines in `w2-qa-web`; artifacts in the private archive                                                                                                                                                                             | Done: 6 of 9 Free steps pass, 2 partial, 1 fail (three web defects registered); ledger lines need home paths removed                                    |
+| W2-T5a | Lead   | Adversarial review of W2-T2, W2-T3 and the lead's record edits                     | none (read-only)                                                                                                                                                                                                                                   | Done: 21 findings confirmed, all fixed or recorded                                                                                                      |
+| W2-T5  | Lead   | Accept or return each task, register defects, commit per task, write the W2 report | `audit/registers/known-flaws.md` (three rows updated, seven added, one removed), blockers 14 and 35, `audit/decisions/founder-actions.md`, AC-05 in `docs/compliance/soc2-controls.json`                                                           | In progress                                                                                                                                             |
+
+## Incidents (2026-12-04)
+
+- **Environment printed into a transcript (W2-T1).** A worker probing `env` options ran it with no
+  command, which printed the lead shell's tokens into that worker's session transcript. Nothing was
+  sent to another service. Rotation of the exposed tokens is a founder action (open). Every brief
+  touching shells now forbids commands that print the environment.
+- **Local test wrote to production storage (W2-T4).** The local web environment holds production
+  object-storage credentials, so one local upload put a 725-byte synthetic file in the production
+  private media bucket. Registered as DEV-LOCAL-ENV-PRODUCTION-STORAGE-01; the test files were deleted
+  on 2026-12-04, and the cause (production credentials in the local file) stays open in that row.
+- **Two OpenAI calls (W2-T4).** Free title generation called an OpenAI model twice before the worker
+  blanked the OpenAI and gateway keys. It also showed that Free's default Auto route is an OpenAI
+  model. The founder confirmed on 2026-12-04 that production's OpenAI account is funded.
 
 Raw worker reports are in the private archive
 (`~/agiworkforce-archive/2026-12-04-engineering-org/wave-02/`); they may describe unfixed
@@ -91,15 +113,25 @@ the evidence behind it before a task is accepted.
 
 ## Founder decisions open
 
-1. Production database plan: Neon Free suspends on quota (it did 2026-11-24 to 12-01); Launch
-   plan about $31 a month at recorded usage. Recommended: upgrade.
-2. Monitoring: Sentry Developer and Better Stack free tiers ($0). Recommended: both; the founder
-   creates the accounts.
-3. GitHub settings: secret scanning, push protection, and a `main` rule requiring a pull request
-   with `CI complete` (admin bypass kept). Recommended: all three.
-4. CI credentials from W2-T2: a `production-web-readonly` environment with a read-only Vercel
-   token, and a funded `ANTHROPIC_API_KEY` repository secret (steps in
-   `docs/development/ci-and-deploys.md`, "Scheduled checks that need credentials").
+1. Rotate the tokens printed in the W2-T1 incident: GitHub, Cloudflare, the Apple app password
+   and the desktop update signing key. The session's encryption keys and cron secret do not match
+   production (hash comparison, 2026-12-04), so production encryption is not exposed.
+2. Create the free Sentry, Better Stack and PostHog accounts (approved 2026-12-04) and hand back
+   the Sentry DSN and the PostHog project key; the lead wires them in, and they take effect on the
+   next deploy the founder orders.
+3. CI credentials from W2-T2: the `production-web-readonly` environment with a read-only Vercel
+   token (`audit/decisions/founder-actions.md`, "[CI] Reviewer-free read-only production
+   environment for the drift check and rollback drill"), and a funded `ANTHROPIC_API_KEY`
+   repository secret (the funded-key entry in the same file).
+4. The production database stays on Neon Free (founder, 2026-12-04). It suspended 2026-11-24 to
+   12-01; W3 gives the reliability owner the job of keeping production inside the Free allowance
+   and alerting before it runs out. Launch readiness keeps this as an accepted risk.
+
+Settled on 2026-12-04: secret scanning and push protection are on, and ruleset `main-protection`
+requires a pull request with a green, up-to-date `CI complete` (founder action F13 done); the stray
+production storage objects were deleted; production's OpenAI account is funded. The lead decided
+under the follow-the-leaders rule that Free keeps 5 projects and Chrome cloud chat stays on Free;
+the decision record lands in `docs/decisions/` after PR #644 merges.
 
 ## Decision log (operation)
 
