@@ -123,7 +123,7 @@ Add `--dry-run` to resolve the target and print it without acting. Add
 
 ## The drill
 
-`Rollback Drill` (`.github/workflows/release-rollback-drill.yml`) runs weekly
+`Rollback Drill` (`.github/workflows/rollback-drill.yml`) runs weekly
 (cron `43 5 * * 1`, Mondays 05:43 UTC) and on `workflow_dispatch`. Its job
 self-tests the resolver, then runs `rollback.mjs --drill`, which resolves the
 deployment production would revert to and records a `rollback_drill` row. It

@@ -308,7 +308,7 @@ identity; drop the old one when no release signed before the move is still offer
 
 **Why founder assistance is required**
 `Environment Drift` (`.github/workflows/env-drift.yml`, four times a day) and `Rollback Drill`
-(`.github/workflows/release-rollback-drill.yml`, weekly, cron `43 5 * * 1`) read production through the
+(`.github/workflows/rollback-drill.yml`, weekly, cron `43 5 * * 1`) read production through the
 environment `production-web-readonly` and fail with a NOT RUN line until it exists with its secrets
 (`CI-ENV-DRIFT-UNREVIEWED-CREDENTIAL-MISSING-01`, `CI-ROLLBACK-DRILL-CONFIG-MISSING-01` in
 `audit/registers/known-flaws.md`). The environment returned 404 on 2026-12-04. Creating an environment and holding
