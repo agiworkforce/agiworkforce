@@ -88175,6 +88175,7 @@
       "packages/contracts/local-runtime/src/index.ts"
     ],
     "MAX_GRID_CONTENT_WIDTH": [
+      "apps/mobile/src/shared/hooks/responsiveLayoutConstants.ts",
       "apps/mobile/src/shared/hooks/useResponsiveLayout.ts"
     ],
     "MAX_HARNESS_TEXT_LENGTH": [
@@ -101603,6 +101604,7 @@
       ".agents/skills/presentation-creation/scripts/deck_check.py"
     ],
     "OVERLAY_DRAWER_MAX_WIDTH": [
+      "apps/mobile/src/shared/hooks/responsiveLayoutConstants.ts",
       "apps/mobile/src/shared/hooks/useResponsiveLayout.ts"
     ],
     "OverlayLayout": [
@@ -105702,6 +105704,7 @@
       "apps/desktop/src-tauri/src/sys/commands/chat/mod.rs"
     ],
     "PERSISTENT_DRAWER_WIDTH": [
+      "apps/mobile/src/shared/hooks/responsiveLayoutConstants.ts",
       "apps/mobile/src/shared/hooks/useResponsiveLayout.ts"
     ],
     "PersistentWindowState": [
