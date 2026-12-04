@@ -10,6 +10,7 @@ import { CapabilityProvider } from '@agiworkforce/unified-chat/capabilities';
 import { ThemeProvider } from '@shared/components/ThemeProvider';
 import { QueryProvider } from '@shared/stores/query-client';
 import { SettingsModalProvider } from '@/features/settings/components/SettingsModalProvider';
+import { settingsPartId } from '@/features/settings/lib/web-settings-sections';
 import { invalidatePreferencesSnapshot } from '@/app/settings/_lib/preferences-client';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
@@ -478,7 +479,7 @@ describe('public settings window appearance', () => {
     expect(screen.getByText('No email address on this account.')).toBeVisible();
   });
 
-  it('shows the shortcut list when Keyboard is opened from the public settings window', async () => {
+  it('shows the shortcut list in the Keyboard part of General on the public settings window', async () => {
     const user = userEvent.setup();
     render(<SettingsIndexPage />);
 
@@ -496,14 +497,14 @@ describe('public settings window appearance', () => {
       </PublicChatWindow>,
     );
 
-    await user.click(await screen.findByRole('button', { name: 'Keyboard' }));
+    const keyboard = await screen.findByTestId(settingsPartId('keyboard'));
 
-    expect(await screen.findByRole('heading', { name: 'Keyboard' })).toBeVisible();
-    expect(screen.getByText('Copy last message')).toBeVisible();
-    expect(screen.getByText('Send message')).toBeVisible();
+    expect(within(keyboard).getByRole('heading', { name: 'Keyboard' })).toBeVisible();
+    expect(within(keyboard).getByText('Copy last message')).toBeVisible();
+    expect(within(keyboard).getByText('Send message')).toBeVisible();
   });
 
-  it('turns Dictation off from the Voice page of the public settings window', async () => {
+  it('turns Dictation off from the Voice part of General on the public settings window', async () => {
     const user = userEvent.setup();
     useSettingsStore.setState({ dictationEnabled: true });
     render(<SettingsIndexPage />);
@@ -522,14 +523,14 @@ describe('public settings window appearance', () => {
       </PublicChatWindow>,
     );
 
-    await user.click(await screen.findByRole('button', { name: 'Voice' }));
-    const dictation = await screen.findByRole('switch', { name: 'Dictation' });
+    const voice = await screen.findByTestId(settingsPartId('voice'));
+    const dictation = within(voice).getByRole('switch', { name: 'Dictation' });
     expect(dictation).toHaveAttribute('aria-checked', 'true');
 
     await user.click(dictation);
 
     expect(useSettingsStore.getState().dictationEnabled).toBe(false);
-    expect(screen.getByRole('switch', { name: 'Dictation' })).toHaveAttribute(
+    expect(within(voice).getByRole('switch', { name: 'Dictation' })).toHaveAttribute(
       'aria-checked',
       'false',
     );
