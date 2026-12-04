@@ -50,9 +50,10 @@ explicit globs and the coordinator checks the diff against them.
   [references/roster.md](references/roster.md), Write-scope precedence. In short, the more specific
   specialist wins and an unassigned path goes to `orch-principal` with explicit globs.
 - Shared paths (the lanes `sharedFilePolicy`): the owning specialist writes the one its brief
-  grants, such as a migration (database-engineer) or a contracts file (the consuming engineer).
+  grants, such as a migration (database-engineer) or a contracts file (api-integration-engineer,
+  or the domain engineer roster rule 5 names).
   `--lane` passes a shared path only inside the integration lanes' own globs, so the coordinator
-  checks the rest by glob. ci-release-engineer integrates root manifests, lockfiles, `.github/**`
+  checks the rest by glob. devops-engineer integrates root manifests, lockfiles, `.github/**`
   and `docs/agent-context/**`.
 - Specialists do not stage or commit. The coordinator stages each report's files, runs the staged
   checks and commits; a known-flaws row the fix closes is deleted in that same commit (AGENTS.md
@@ -100,8 +101,10 @@ exact command and its consequence (AGENTS.md section 6).
 
 ## 9. Registers and evidence records
 
-`audit/registers/known-flaws.md` and `audit/ledger/verification-records.jsonl` have one writer per
-wave, named in the brief. Only that agent runs `pnpm evidence:record` or edits known-flaws rows;
+`audit/registers/known-flaws.md`, `audit/ledger/verification-records.jsonl` and the capability
+ledger `audit/ledger/ecosystem-capability-ledger.jsonl` have one writer per wave, named in the brief.
+Only that agent runs `pnpm evidence:record`, edits known-flaws rows or sets ledger cells (then runs
+`pnpm audit:worklist`);
 everyone else returns the record arguments (id, surface, method, outcome, evidence path) and
 proposed rows (ID, section, severity, symptom, evidence). Rows follow AGENTS.md section 12. The
 specialist that changes behaviour also updates its page in `knowledge-base/30-surfaces/` or
@@ -119,8 +122,8 @@ The handoff table is in [references/roster.md](references/roster.md).
 
 - When specialists disagree, report both positions with evidence; the main session decides.
 - Product-intent conflicts go to `audit/decisions/open-questions.md`.
-- Legal and policy text always goes to legal-policy-writer.
-- Public-page design options go to product-designer, which the coordinator runs on Fable.
+- Legal and policy text always goes to legal-compliance-reviewer.
+- Public-page design options go to product-design-engineer, which the coordinator runs on Fable.
 
 ## 12. Reporting
 

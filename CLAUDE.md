@@ -25,7 +25,7 @@ it. This file adds only what is specific to Claude Code and never restates or we
   verification and documentation, and returns a finding unfixed only with the reason.
 - Owner overrides: legal and policy text is written by Opus only, from the published policies
   of ChatGPT, Claude, Gemini and similar products in our own words (no counsel is retained);
-  public-page design options run on Fable (`product-designer` with `model: fable`). Unconfigured
+  public-page design options run on Fable (`product-design-engineer` with `model: fable`). Unconfigured
   sub-agents default to Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json`); agent
   teams are off unless a session turns them on.
 - One question per agent. Never give two agents overlapping investigations, repeat one another
