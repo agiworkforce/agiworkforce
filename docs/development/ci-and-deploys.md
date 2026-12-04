@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-12-02
+Last updated: 2026-12-04
 
 ## Current state
 
@@ -420,6 +420,120 @@ Sensitive value back.
 environments should carry, and `.github/rulesets/README.md` holds the command
 that applies it. Until that runs, an environment's secrets are reachable from
 any branch through a `workflow_dispatch`.
+
+## Scheduled checks that need credentials
+
+Three scheduled checks measure something only a credential can reach. When the credential is
+missing, the job fails: an unmeasured check never concludes `success`. The first error line is
+`NOT RUN: <check>. Missing secret(s): <names>. Owner action: <what to do> (<known-flaws ID>)`, and
+the step summary repeats it. `scripts/require-ci-secrets.mjs` prints both. A warning on a green run,
+which `scripts/lib/ci-prerequisites.mjs` still prints for other checks, reads as a pass everywhere a
+conclusion is shown. Scheduled-run notifications go to the person who last changed the schedule.
+
+| Check                                                       | Needs                                                                                                                  | Flaw                                            |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `Rollback Drill` (`release-rollback-drill.yml`)             | `production-web-readonly`: `VERCEL_READ_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `AGI_RELEASE_AUDIT_DATABASE_URL` | `CI-ROLLBACK-DRILL-CONFIG-MISSING-01`           |
+| `Environment Drift`, production reconcile (`env-drift.yml`) | `production-web-readonly`: `VERCEL_READ_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; optional `PAGER_WEBHOOK_URL`     | `CI-ENV-DRIFT-UNREVIEWED-CREDENTIAL-MISSING-01` |
+| `AI output quality evals`, live model quality (`evals.yml`) | repository secret `ANTHROPIC_API_KEY`, funded                                                                          | `CI-LIVE-EVAL-CREDENTIAL-MISSING-01`            |
+
+The rollback drill has its own workflow, schedule and run conclusion, so its red cannot hide the
+logical restore drill in `Recovery Drills` (`db-restore-drill.yml`), which needs no credential.
+Each job sets its secrets on the steps that read them, never on the job, so the dependency install
+and the self-tests run without them.
+
+Neither job uses `production-web`. Its deploy token waits for a reviewer, and a scheduled job
+waiting there is cancelled by the next scheduled run: `Environment Drift` last reconciled production
+on 2026-10-13. `production-web-readonly` is the environment for unattended production checks. The
+reconcile only reads Vercel. The drill reads Vercel and appends one `rollback_drill` event to the
+production release audit trail through `public.append_release_event`; it changes nothing else.
+
+### Setting up `production-web-readonly`
+
+Do these steps in order. A job that names an environment which does not exist makes GitHub create
+it with no protection and no secrets, so step 1 runs before the workflows that name it merge.
+
+1. **Protection, before any secret.** Create the environment with no reviewer, add the single
+   deployment branch policy `main`, and verify it, using the `gh api` commands in
+   `audit/decisions/founder-actions.md`, "[CI] Reviewer-free read-only production environment for
+   the drift check and rollback drill", step 1. That entry is the one place the setup commands
+   live. Do not run the "Apply environment protection" walk in `.github/rulesets/README.md` for
+   this: it rewrites protection on every environment `environments.json` lists, the release
+   environments included. Add no secret until the check there prints exactly one policy, `main`, of
+   type `branch`.
+
+2. **`VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`** are the same identifiers `production-web` holds.
+
+3. **`VERCEL_READ_TOKEN` cannot deploy or change anything.** Vercel tokens carry no read-only scope
+   (a project-scoped token reads and writes its project), so read-only comes from the account: a
+   token of a Vercel account whose only team role is Pro Viewer, scoped to the production project,
+   with an expiry. The founder's own token, a copy of `production-web`'s `VERCEL_TOKEN`, or a token
+   of an Owner, Member or Developer is never stored here, because it would put a production write
+   behind no reviewer.
+
+   A role that can see a project's variables can read every Config value; only Secret values are
+   write-only after saving (Vercel, "Environment variables"). So the precondition is that every
+   production credential is a Secret in Vercel. A Config value such as a `NEXT_PUBLIC_*` the build
+   inlines is public anyway and may stay readable. Changing a variable's type applies only to new
+   deployments, so redeploy after one changes.
+
+   Before storing the token, run this acceptance test. It reads the candidate token without echoing
+   it, asks both Vercel paths that can return a value (`GET /v10/projects/<id>/env?decrypt=true`
+   and `GET /v1/projects/<id>/env/<envId>`), keeps every value in memory, and prints only each
+   production variable's name, its type and whether a value came back (`true`, `false`, or
+   `unknown` when the second path answered with anything but 200, 403 or 404). It never prints a
+   value.
+
+   ```bash
+   read -rs AGI_CANDIDATE_VERCEL_TOKEN && export AGI_CANDIDATE_VERCEL_TOKEN
+   VERCEL_ORG_ID='<team id>' VERCEL_PROJECT_ID='<project id>' node --input-type=module -e '
+   const { AGI_CANDIDATE_VERCEL_TOKEN: token, VERCEL_ORG_ID: team, VERCEL_PROJECT_ID: project } = process.env;
+   const get = (path) =>
+     fetch(`https://api.vercel.com${path}${path.includes("?") ? "&" : "?"}teamId=${team}`, {
+       headers: { Authorization: `Bearer ${token}` },
+     });
+   const list = await get(`/v10/projects/${project}/env?decrypt=true`);
+   console.log(`list: HTTP ${list.status}`);
+   if (!list.ok) process.exit(1);
+   const body = await list.json();
+   if (body.pagination?.next) console.log("list: more than one page, so this result is incomplete");
+   const readable = (entry, type) =>
+     typeof entry.value === "string" && entry.value !== "" && (entry.decrypted !== false || type === "plain");
+   for (const env of (body.envs ?? [body]).filter((e) => [e.target].flat().includes("production"))) {
+     const one = await get(`/v1/projects/${project}/env/${env.id}`);
+     const answered = one.status === 200 || one.status === 403 || one.status === 404;
+     const detail = one.status === 200 ? await one.json() : {};
+     const result = readable(env, env.type) || readable(detail, env.type);
+     console.log(`${env.key} ${env.type} readable=${result ? true : answered ? false : "unknown"}`);
+   }
+   '
+   unset AGI_CANDIDATE_VERCEL_TOKEN
+   ```
+
+   Store the token only when the list line reads `HTTP 200`, no line reads `readable=unknown`, and
+   every `readable=true` line names a value meant to be public. If a credential reads `readable=true`, make it a Secret in Vercel,
+   redeploy, and run the test again before storing anything. As of 2026-12-04 this test has not been
+   run against a real token.
+
+4. **`AGI_RELEASE_AUDIT_DATABASE_URL`: do not create a role or store any URL yet.**
+   `public.append_release_event` (`apps/web/db/neon/0263_release_audit_trail.sql`) runs with the
+   caller's rights, so any role that can call it can also insert arbitrary rows into
+   `public.release_events` directly. A role made in the Neon console, CLI or API is also a member of
+   `neon_superuser`. The credential becomes safe only after a migration makes the function
+   `SECURITY DEFINER` with a pinned `search_path`, revokes `EXECUTE` from `PUBLIC`, and grants only
+   `EXECUTE` to a group role with no table privileges. Once that migration is applied, the login role
+   is created with SQL as a member of that group, never through the Neon console, CLI or API. Until
+   then the rollback drill fails at its credential step every week with the NOT RUN line; that red
+   is intended and tracked as `CI-ROLLBACK-DRILL-CONFIG-MISSING-01`. The production owner URL that
+   `production-web` holds as `AGI_DATABASE_URL` is never stored here.
+
+5. **`PAGER_WEBHOOK_URL` is an optional secret of `production-web-readonly`**, read only by the
+   drift reconcile (the production deploy job reads the same name from `production-web`). With it, a drift also pages;
+   without it, a drift fails the reconcile run, which notifies the person who last changed the
+   schedule. No pager vendor exists yet (`audit/blockers/32-incident-response-open-gaps.md`), so it
+   stays unset until one does. The preflight does not require it.
+
+Until steps 1 to 3 are done, both jobs fail at their credential step, before measuring anything,
+with the NOT RUN line; the rollback drill stays red after them until step 4 is possible.
 
 ## Local fast gate
 
