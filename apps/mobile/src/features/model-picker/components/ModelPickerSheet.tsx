@@ -12,7 +12,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -78,6 +77,7 @@ import { useThemeColors, sheetRadius } from '@/src/ui/theme';
 import { radii, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumnInset } from '@/src/shared/layout/contentColumn';
 import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
+import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
 import {
   FORM_SHEET_ORIENTATIONS,
   useFormSheet,
@@ -1037,7 +1037,7 @@ export function ModelPickerSheet({
           {/* The search field raises the keyboard, so the card gives up height
               to it instead of hiding its list behind it. */}
           <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior={keyboardAvoidingBehavior('modal')}
             pointerEvents="box-none"
             style={[styles.formOverlay, { padding: presentation.margin }]}
           >
