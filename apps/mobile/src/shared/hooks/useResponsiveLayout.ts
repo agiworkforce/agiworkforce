@@ -1,9 +1,13 @@
 import { useWindowDimensions } from 'react-native';
 import { useSettingsStore } from '@/stores/settingsStore';
 
-export const PERSISTENT_DRAWER_WIDTH = 280;
-export const OVERLAY_DRAWER_MAX_WIDTH = 300;
-export const MAX_GRID_CONTENT_WIDTH = 920;
+import {
+  MAX_GRID_CONTENT_WIDTH,
+  OVERLAY_DRAWER_MAX_WIDTH,
+  PERSISTENT_DRAWER_WIDTH,
+} from './responsiveLayoutConstants';
+
+export { MAX_GRID_CONTENT_WIDTH, OVERLAY_DRAWER_MAX_WIDTH, PERSISTENT_DRAWER_WIDTH };
 
 const PERSISTENT_DRAWER_MIN_CONTENT_WIDTH = 720;
 const THREE_COLUMN_MIN_CONTENT_WIDTH = 700;
