@@ -14,7 +14,7 @@ import {
   toggleAgentSelection,
   type AgentConfig,
 } from '@agiworkforce/cloud-contracts';
-import { CONNECTORS_COMING_SOON_MESSAGE, connectorsReleased } from '@agiworkforce/types';
+import { connectorsReleased } from '@agiworkforce/types';
 
 import { Button } from '@/components/ui/Button';
 import { PressableBox } from '@/components/ui/PressableBox';
@@ -72,6 +72,7 @@ function useChoiceList(loader: () => Promise<AgentChoice[]>, failure: string): A
 }
 
 const loadConnectorChoices = async (): Promise<AgentChoice[]> => {
+  if (!connectorsReleased()) return [];
   const directory = await fetchConnectorDirectory();
   return directory.connectors
     .map((connection) => ({
@@ -102,7 +103,7 @@ function SelectionField({
   disabled,
   onChange,
 }: {
-  legend: string;
+  legend?: string;
   help: string;
   allLabel: string;
   emptyCopy: string;
@@ -115,9 +116,11 @@ function SelectionField({
   const optionIds = list.options.map((option) => option.id);
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ color: colors.textPrimary, fontSize: typeScale.body, fontWeight: '600' }}>
-        {legend}
-      </Text>
+      {legend ? (
+        <Text style={{ color: colors.textPrimary, fontSize: typeScale.body, fontWeight: '600' }}>
+          {legend}
+        </Text>
+      ) : null}
       <MetaText>{help}</MetaText>
       <ToggleRow
         label={allLabel}
@@ -224,6 +227,7 @@ export function AgentConfigSections({
   onChooseModel: () => void;
 }) {
   const colors = useThemeColors();
+  const showConnectors = connectorsReleased();
   return (
     <View style={{ gap: 12 }}>
       <SectionCard title="Identity">
@@ -370,8 +374,8 @@ export function AgentConfigSections({
         />
       </SectionCard>
 
-      <SectionCard title="Connectors and skills">
-        {connectorsReleased() ? (
+      <SectionCard title={showConnectors ? 'Connectors and skills' : 'Skills'}>
+        {showConnectors ? (
           <SelectionField
             legend="Connectors"
             help="Only connectors on here that the person chatting has connected."
@@ -382,11 +386,9 @@ export function AgentConfigSections({
             disabled={disabled}
             onChange={(connectorIds) => onChange({ connectorIds })}
           />
-        ) : (
-          <MetaText>{CONNECTORS_COMING_SOON_MESSAGE}</MetaText>
-        )}
+        ) : null}
         <SelectionField
-          legend="Skills"
+          legend={showConnectors ? 'Skills' : undefined}
           help="The agent can load only the skills turned on here."
           allLabel="Every skill turned on for the person chatting"
           emptyCopy="No skills are turned on."

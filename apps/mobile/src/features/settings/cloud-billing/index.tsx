@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -13,7 +13,6 @@ import {
   ListChecks,
 } from 'lucide-react-native';
 import { AgiMark } from '@/components/ui/AgiMark';
-import type BottomSheet from '@gorhom/bottom-sheet';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
@@ -48,7 +47,6 @@ import { fetchPortalSessionUrl } from '@/src/features/billing/service';
 import { openExternalUrl } from '@/lib/safeOpenURL';
 import { openWebContentPage } from '@/src/platform/webContentPage';
 import { FEATURES } from '@/lib/v1FeatureFlags';
-import { PaywallBottomSheet } from '@/src/features/chat/components/PaywallBottomSheet';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useAuthStore } from '@/src/features/auth/store';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
@@ -146,7 +144,6 @@ export default function CloudBillingScreen() {
   }, [isClerkSignedIn, isCloudModeActive, checkPlan]);
 
   const [portalLoading, setPortalLoading] = useState(false);
-  const paywallSheetRef = useRef<BottomSheet>(null);
 
   const planUnconfirmed = planCheck !== 'confirmed';
   const planChecking =
@@ -204,10 +201,6 @@ export default function CloudBillingScreen() {
     !webBillingLinksAllowed &&
     !isFreeTier &&
     (billingSource === 'stripe' || billingSource === 'manual');
-  // The row needs somewhere real to go. Recovery from the paywall may instead
-  // name the platform that owns the subscription, which is an answer even when
-  // this app cannot act on it.
-  const canRecoverBilling = managementTarget !== null || subscriptionGuard.blocked;
   const isActiveStripePlan = billingSource === 'stripe' && !isFreeTier && isEntitled;
   const renewsThroughStore =
     (billingSource === 'apple' || billingSource === 'google') &&
@@ -254,15 +247,6 @@ export default function CloudBillingScreen() {
     (scheduledDefinition?.kind === 'subscription' ? scheduledDefinition.planTier : null);
   const scheduledTierLabel = scheduledTier ? getBillingPlanPricing(scheduledTier).label : null;
   const isAwaitingApproval = nativeIap.awaitingApproval.size > 0;
-  const paywallRecoveryAction = isFreeTier
-    ? 'subscribe'
-    : isEntitled
-      ? 'upgrade'
-      : 'manage_billing';
-  const paywallUnavailableMessage =
-    paywallRecoveryAction === 'manage_billing'
-      ? "Billing management isn't available in this app right now. Try again later."
-      : "Plan changes aren't available in this app right now.";
   // A plan change is either possible or says so before the tap, never as a sheet
   // whose only content is an apology.
   const canChangePlanInApp = canBuyNativeSubscription || subscriptionGuard.blocked;
@@ -310,11 +294,7 @@ export default function CloudBillingScreen() {
       Alert.alert('Choose a plan below', 'The store shows the exact price before you pay.');
       return;
     }
-    if (subscriptionGuard.blocked) {
-      showSubscriptionOwnerGuard();
-      return;
-    }
-    paywallSheetRef.current?.expand();
+    if (subscriptionGuard.blocked) showSubscriptionOwnerGuard();
   }, [canBuyNativeSubscription, showSubscriptionOwnerGuard, subscriptionGuard.blocked]);
 
   const handleManageBilling = useCallback(async () => {
@@ -870,22 +850,6 @@ export default function CloudBillingScreen() {
         body="Restore purchases re-checks it with the store and never charges you again."
         icon={ShoppingBag}
       />
-
-      {nextUpgradeTier ? (
-        <PaywallBottomSheet
-          ref={paywallSheetRef}
-          feature="general_upgrade"
-          requiredTier={nextUpgradeTier}
-          recoveryAction={paywallRecoveryAction}
-          onPrimaryAction={
-            paywallRecoveryAction === 'manage_billing' && canRecoverBilling
-              ? handleManageBilling
-              : undefined
-          }
-          primaryActionUnavailableMessage={paywallUnavailableMessage}
-          onDismiss={() => paywallSheetRef.current?.close()}
-        />
-      ) : null}
     </SettingsScreenShell>
   );
 }

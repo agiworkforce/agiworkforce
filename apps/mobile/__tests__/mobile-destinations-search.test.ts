@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { MOBILE_DESTINATIONS, searchMobileDestinations } from '@/src/features/search';
 import { searchSettingsPages } from '@/src/features/search/mobileDestinations';
+import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 import {
   destinationScope,
   isClassifiedDestination,
@@ -157,11 +158,12 @@ describe('mobile destinations search', () => {
     }
   });
 
-  it('keeps the plan search on the Subscription page with no price word in its keywords', () => {
+  it('keeps the plan search on the plan page with no price word in its keywords', () => {
     const billing = MOBILE_DESTINATIONS.find(
       (destination) => destination.route === '/(app)/settings/cloud-billing',
     );
-    expect(billing?.title).toBe('Subscription');
+    expect(billing?.title).toBe(NATIVE_PURCHASES_AVAILABLE ? 'Subscription' : 'Plan');
+    expect(billing?.keywords).toContain('subscription');
     expect(billing?.keywords.join(' ')).not.toMatch(/price|pricing|upgrade|buy|purchase/i);
   });
 });

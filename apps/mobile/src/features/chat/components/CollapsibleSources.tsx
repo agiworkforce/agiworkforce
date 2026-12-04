@@ -4,12 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ExternalLink, Search, X } from 'lucide-react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
-import { useThemeColors, radii } from '@/src/ui/theme';
+import { useTheme, useThemeColors, radii } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import {
   canOpenSource,
   openSource,
-  sourceInitial,
   sourcePublisher,
   sourceSnippet,
 } from '@/src/features/chat/utils/sourceDisplay';
@@ -17,6 +16,7 @@ import { formatSourcePublishedDate } from '@/src/features/chat/utils/sourcePubli
 import type { MessageSource } from '@/src/features/chat/utils/messageSources';
 import { hasMessageStreamError } from '@/src/features/chat/utils/messageStreamError';
 import { translatePlural } from '@/src/i18n/plural';
+import { SourceFavicon } from './SourceFavicon';
 
 interface CollapsibleSourcesProps {
   sources: readonly MessageSource[];
@@ -37,19 +37,30 @@ function endedBeforeCompletion(metadata: Record<string, unknown> | undefined): b
 const STACKED_MARKS = 3;
 const MARK_SIZE = 22;
 const MARK_OVERLAP = 8;
+const MARK_RING = 1.5;
 const PILL_PADDING_VERTICAL = 5;
 const PILL_HIT_SLOP = { top: 6, bottom: 6 };
 const CLOSE_TARGET = 44;
 
-// A site's own icon would be fetched from a third party the moment an answer
-// appears, which the app does not do for remote images without the person
-// asking, so a source is marked by the first letter of its site instead.
-function SourceMark({ source, overlap }: { source: MessageSource; overlap: boolean }) {
-  const colors = useThemeColors();
+// A stacked mark sits on a disc and ring of the chat page's own colour, as the
+// web stack does, so an overlapping icon or globe cuts cleanly over the one
+// before it. A sheet row's mark overlaps nothing and needs neither.
+function SourceMark({
+  source,
+  stacked,
+  overlap,
+}: {
+  source: MessageSource;
+  stacked: boolean;
+  overlap: boolean;
+}) {
+  const { colors, isDark } = useTheme();
   const { fontScale } = useWindowDimensions();
   const size = Math.round(MARK_SIZE * fontScale);
+  const backdrop = !stacked ? colors.transparent : isDark ? colors.background : colors.surfaceBase;
   return (
     <View
+      testID="source-mark"
       style={{
         width: size,
         height: size,
@@ -57,16 +68,24 @@ function SourceMark({ source, overlap }: { source: MessageSource; overlap: boole
         marginLeft: overlap ? -Math.round(MARK_OVERLAP * fontScale) : 0,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: colors.accentSurface,
-        borderWidth: 1.5,
-        borderColor: colors.inputSurface,
+        borderWidth: MARK_RING,
+        borderColor: backdrop,
+        backgroundColor: backdrop,
       }}
     >
-      <Text style={{ fontSize: typeScale.caption, fontWeight: '700', color: colors.teal }}>
-        {sourceInitial(source)}
-      </Text>
+      <SourceFavicon source={source} size={size - MARK_RING * 2} />
     </View>
   );
+}
+
+function distinctSites(sources: readonly MessageSource[]): MessageSource[] {
+  const sites = new Map<string, MessageSource>();
+  for (const source of sources) {
+    const site = sourcePublisher(source);
+    if (!sites.has(site)) sites.set(site, source);
+    if (sites.size === STACKED_MARKS) break;
+  }
+  return [...sites.values()];
 }
 
 function SectionHeading({ label }: { label: string }) {
@@ -112,7 +131,7 @@ function SourceRow({ source, number }: { source: MessageSource; number: number }
         backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
       })}
     >
-      <SourceMark source={source} overlap={false} />
+      <SourceMark source={source} stacked={false} overlap={false} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text numberOfLines={1} style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
           {published ? `${publisher} · ${published}` : publisher}
@@ -191,8 +210,13 @@ export function CollapsibleSources({
         })}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          {sources.slice(0, STACKED_MARKS).map((source, index) => (
-            <SourceMark key={`${index}-${source.url}`} source={source} overlap={index > 0} />
+          {distinctSites(sources).map((source, index) => (
+            <SourceMark
+              key={`${index}-${source.url}`}
+              source={source}
+              stacked
+              overlap={index > 0}
+            />
           ))}
         </View>
         <Text
@@ -205,7 +229,9 @@ export function CollapsibleSources({
       <Modal
         visible={open}
         animationType="slide"
-        presentationStyle="pageSheet"
+        // A form sheet is a centred card in a regular-width window and the same page
+        // sheet as before on a phone.
+        presentationStyle="formSheet"
         allowSwipeDismissal
         onRequestClose={close}
         accessibilityViewIsModal

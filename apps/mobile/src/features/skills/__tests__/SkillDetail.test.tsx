@@ -62,7 +62,10 @@ jest.mock('@/services/authSession', () => ({
   getAuthHeaders: jest.fn(async () => ({ Authorization: 'Bearer token' })),
 }));
 jest.mock('@/services/connectors', () => ({
-  fetchConnectorDirectory: jest.fn(async () => ({ connectors: [] })),
+  fetchConnectorDirectory: jest.fn(async () => ({
+    connectors: [],
+    available: ['google-drive', 'huggingface', 'notion'],
+  })),
 }));
 jest.mock('../service', () => ({
   ...jest.requireActual('../service'),
@@ -247,14 +250,105 @@ describe('mobile skill selective connector availability', () => {
     const screen = render(<SkillDetailScreen />);
 
     await screen.findByLabelText('Connect Notion');
-    expect(screen.queryByLabelText('Connect Google Drive')).toBeNull();
-    expect(screen.queryByLabelText('Connect Huggingface')).toBeNull();
-    expect(screen.getAllByText('Coming soon')).toHaveLength(2);
+    expect(screen.getByText('Not connected')).toBeTruthy();
+    expect(screen.queryByText(/Google Drive/)).toBeNull();
+    expect(screen.queryByText(/Huggingface/)).toBeNull();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
     fireEvent.press(screen.getByLabelText('Connect Notion'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/(app)/connectors/[id]',
       params: { id: 'notion' },
     });
+  });
+
+  it('keeps an unreleased connector the account already connected, without a Connect button', async () => {
+    activateCloudAccount('user-1');
+    useAuthStore.setState({ isClerkLoaded: true, isClerkSignedIn: true, clerkUserId: 'user-1' });
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    mockParams.name = BUNDLED.name;
+    mockConnectorsReleased.mockReturnValue(false);
+    const connectors = jest.requireMock('@/services/connectors') as {
+      fetchConnectorDirectory: jest.Mock;
+    };
+    connectors.fetchConnectorDirectory.mockImplementationOnce(async () => ({
+      connectors: [{ connectorId: 'google-drive', name: 'Google Drive' }],
+      available: [],
+    }));
+    mockCatalog.mockResolvedValue([
+      { ...BUNDLED, requiredConnectors: ['google-drive', 'huggingface'] },
+    ]);
+    mockInstalled.mockResolvedValue(new Set());
+    mockBody.mockResolvedValue('# Steps');
+    mockFiles.mockResolvedValue([]);
+    const screen = render(<SkillDetailScreen />);
+
+    expect(await screen.findByText('Google Drive')).toBeTruthy();
+    expect(screen.getByText('Connected')).toBeTruthy();
+    expect(screen.queryByLabelText('Connect Google Drive')).toBeNull();
+    expect(screen.queryByText(/Huggingface/)).toBeNull();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
+  });
+
+  it('leaves out the Needs card when every connector it names is unreleased', async () => {
+    activateCloudAccount('user-1');
+    useAuthStore.setState({ isClerkLoaded: true, isClerkSignedIn: true, clerkUserId: 'user-1' });
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    mockParams.name = BUNDLED.name;
+    mockConnectorsReleased.mockReturnValue(false);
+    mockCatalog.mockResolvedValue([{ ...BUNDLED, requiredConnectors: ['google-drive'] }]);
+    mockInstalled.mockResolvedValue(new Set());
+    mockBody.mockResolvedValue('# Steps');
+    mockFiles.mockResolvedValue([]);
+    const screen = render(<SkillDetailScreen />);
+
+    expect(await screen.findByText('Make your own')).toBeTruthy();
+    expect(screen.queryByText('Needs')).toBeNull();
+    expect(screen.queryByText(/Google Drive/)).toBeNull();
+  });
+
+  it('offers to connect only a connector this server can connect', async () => {
+    activateCloudAccount('user-1');
+    useAuthStore.setState({ isClerkLoaded: true, isClerkSignedIn: true, clerkUserId: 'user-1' });
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    mockParams.name = BUNDLED.name;
+    const connectors = jest.requireMock('@/services/connectors') as {
+      fetchConnectorDirectory: jest.Mock;
+    };
+    connectors.fetchConnectorDirectory.mockImplementationOnce(async () => ({
+      connectors: [],
+      available: ['notion'],
+    }));
+    mockCatalog.mockResolvedValue([{ ...BUNDLED, requiredConnectors: ['notion', 'linear'] }]);
+    mockInstalled.mockResolvedValue(new Set());
+    mockBody.mockResolvedValue('# Steps');
+    mockFiles.mockResolvedValue([]);
+    const screen = render(<SkillDetailScreen />);
+
+    expect(await screen.findByLabelText('Connect Notion')).toBeTruthy();
+    expect(screen.queryByText(/Linear/)).toBeNull();
+    expect(screen.queryByLabelText('Connect Linear')).toBeNull();
+  });
+
+  it('offers nothing to connect when the connector list cannot load', async () => {
+    activateCloudAccount('user-1');
+    useAuthStore.setState({ isClerkLoaded: true, isClerkSignedIn: true, clerkUserId: 'user-1' });
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    mockParams.name = BUNDLED.name;
+    const connectors = jest.requireMock('@/services/connectors') as {
+      fetchConnectorDirectory: jest.Mock;
+    };
+    connectors.fetchConnectorDirectory.mockImplementationOnce(async () => {
+      throw new Error('offline');
+    });
+    mockCatalog.mockResolvedValue([{ ...BUNDLED, requiredConnectors: ['notion'] }]);
+    mockInstalled.mockResolvedValue(new Set());
+    mockBody.mockResolvedValue('# Steps');
+    mockFiles.mockResolvedValue([]);
+    const screen = render(<SkillDetailScreen />);
+
+    expect(await screen.findByText('Make your own')).toBeTruthy();
+    expect(screen.queryByText('Needs')).toBeNull();
+    expect(screen.queryByLabelText('Connect Notion')).toBeNull();
   });
 });
 
@@ -277,6 +371,7 @@ describe('mobile skill connector names', () => {
     };
     connectors.fetchConnectorDirectory.mockImplementationOnce(async () => ({
       connectors: [{ connectorId: 'acme-crm', toolConnectorId: 'acme-crm', name: 'Acme Sales' }],
+      available: ['my_unlisted-tool'],
     }));
     mockCatalog.mockResolvedValue([
       { ...BUNDLED, requiredConnectors: ['acme-crm', 'my_unlisted-tool'] },

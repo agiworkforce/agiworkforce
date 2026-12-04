@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { HEADER_TEXT_SCALE_LIMIT, typeScale } from '@/src/ui/theme/tokens';
+import { useHeaderWindowInsets } from '@/src/platform/windowControls';
 
 const HEADER_SLOT_MIN_WIDTH = 44;
 const HEADER_TITLE_SHRINK_MAX_LENGTH = 32;
@@ -20,14 +21,18 @@ export function ScreenHeader({
   onTitlePress,
   trailing,
   stackTitle = false,
+  coversWindow = false,
 }: {
   title: string;
   onBack: () => void;
   onTitlePress?: () => void;
   trailing?: ReactNode;
   stackTitle?: boolean;
+  /** Set in a full-screen modal, which covers the pinned sidebar. */
+  coversWindow?: boolean;
 }) {
   const colors = useThemeColors();
+  const windowInsets = useHeaderWindowInsets(coversWindow);
   const [slotWidth, setSlotWidth] = useState(HEADER_SLOT_MIN_WIDTH);
   const growSlots = useCallback((event: LayoutChangeEvent) => {
     const measured = Math.ceil(event.nativeEvent.layout.width);
@@ -88,7 +93,14 @@ export function ScreenHeader({
   );
   if (stackTitle) {
     return (
-      <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+      <View
+        style={{
+          paddingHorizontal: 16,
+          ...(windowInsets.leading > 0 ? { paddingStart: 16 + windowInsets.leading } : null),
+          ...(windowInsets.trailing > 0 ? { paddingEnd: 16 + windowInsets.trailing } : null),
+          paddingBottom: 8,
+        }}
+      >
         <View
           style={{
             minHeight: 52,
@@ -109,6 +121,8 @@ export function ScreenHeader({
       style={{
         minHeight: 52,
         paddingHorizontal: 8,
+        ...(windowInsets.leading > 0 ? { paddingStart: 8 + windowInsets.leading } : null),
+        ...(windowInsets.trailing > 0 ? { paddingEnd: 8 + windowInsets.trailing } : null),
         flexDirection: 'row',
         alignItems: 'center',
       }}

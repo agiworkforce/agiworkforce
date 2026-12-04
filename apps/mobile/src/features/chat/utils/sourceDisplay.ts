@@ -13,10 +13,6 @@ export function sourceSnippet(source: { snippet?: string }): string {
   return displaySourceSnippet(source.snippet);
 }
 
-export function sourceInitial(source: { url: string; title?: string }): string {
-  return sourcePublisher(source).charAt(0).toUpperCase() || '?';
-}
-
 export function canOpenSource(url: string | undefined): url is string {
   return Boolean(url && isValidExternalHttpUrl(url));
 }

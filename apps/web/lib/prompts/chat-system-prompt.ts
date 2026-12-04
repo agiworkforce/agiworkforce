@@ -1958,6 +1958,23 @@ const V30_SECTIONS: ChatSystemPromptSections = {
     'not confirm part of the answer, say so in one sentence instead of filling it from memory.',
 };
 
+/**
+ * v31 is v26 with the phone's plan section named both ways. AGI Mobile titles
+ * that Settings section Plan in a build that sells nothing and Subscription in
+ * one that sells through the store, and the server cannot tell which build is
+ * asking, so the account help line names both instead of sending a phone user
+ * to a Subscription row their build does not show. Every other section, and
+ * every turn that is not on the phone, renders as v26.
+ */
+const V31_SECTIONS: ChatSystemPromptSections = {
+  ...V26_SECTIONS,
+  account_help_mobile: (V26_SECTIONS['account_help_mobile'] ?? '').replace(
+    'point them to Usage or Subscription in Settings;',
+    'point them to Usage in Settings, or to the Settings section that shows their plan, listed ' +
+      'as Plan or Subscription depending on the app version;',
+  ),
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -1989,6 +2006,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 28, sections: V28_SECTIONS },
   { version: 29, sections: V29_SECTIONS },
   { version: 30, sections: V30_SECTIONS },
+  { version: 31, sections: V31_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */

@@ -5,7 +5,7 @@ import {
   toggleAgentSelection,
   type ManagedCloudAgent,
 } from '@agiworkforce/cloud-contracts';
-import { CONNECTORS_COMING_SOON_MESSAGE, connectorsReleased } from '@agiworkforce/types';
+import { connectorsReleased } from '@agiworkforce/types';
 
 import { Text } from '@/components/ui/Text';
 import { fetchConnectorDirectory } from '@/services/connectors';
@@ -105,43 +105,39 @@ export function ScheduleAccessSection({
           ))}
         </View>
       </View>
-      <View style={{ gap: 6 }}>
-        <Text
-          style={{ color: colors.textSecondary, fontSize: typeScale.footnote, fontWeight: '600' }}
-        >
-          Connectors
-        </Text>
-        {!showConnectors ? (
-          <MetaText>{CONNECTORS_COMING_SOON_MESSAGE}</MetaText>
-        ) : (
-          <>
-            <MetaText>Runs can use tools only from the connectors turned on here.</MetaText>
-            <ToggleRow
-              label="Every connected connector"
-              value={connectors === null}
-              onValueChange={(all) => onConnectorsChange(all ? null : [])}
-            />
-            {connected === null ? (
-              <MetaText>Loading…</MetaText>
-            ) : connected.length === 0 ? (
-              <MetaText>No connectors are connected.</MetaText>
-            ) : (
-              connected.map((choice) => (
-                <ToggleRow
-                  key={choice.id}
-                  label={choice.name}
-                  value={agentSelectionIncludes(connectors, choice.id)}
-                  onValueChange={(included) =>
-                    onConnectorsChange(
-                      toggleAgentSelection(connectors, optionIds, choice.id, included),
-                    )
-                  }
-                />
-              ))
-            )}
-          </>
-        )}
-      </View>
+      {showConnectors ? (
+        <View style={{ gap: 6 }}>
+          <Text
+            style={{ color: colors.textSecondary, fontSize: typeScale.footnote, fontWeight: '600' }}
+          >
+            Connectors
+          </Text>
+          <MetaText>Runs can use tools only from the connectors turned on here.</MetaText>
+          <ToggleRow
+            label="Every connected connector"
+            value={connectors === null}
+            onValueChange={(all) => onConnectorsChange(all ? null : [])}
+          />
+          {connected === null ? (
+            <MetaText>Loading…</MetaText>
+          ) : connected.length === 0 ? (
+            <MetaText>No connectors are connected.</MetaText>
+          ) : (
+            connected.map((choice) => (
+              <ToggleRow
+                key={choice.id}
+                label={choice.name}
+                value={agentSelectionIncludes(connectors, choice.id)}
+                onValueChange={(included) =>
+                  onConnectorsChange(
+                    toggleAgentSelection(connectors, optionIds, choice.id, included),
+                  )
+                }
+              />
+            ))
+          )}
+        </View>
+      ) : null}
     </View>
   );
 }

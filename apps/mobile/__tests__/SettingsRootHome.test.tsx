@@ -110,6 +110,7 @@ import { LARGEST_IOS_TEXT_SCALE, setTextScale } from '../test-utils/textScale';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useAuthStore } from '../src/features/auth/store';
 import { useWaitlistStore } from '../src/features/waitlist/store';
+import { SUBSCRIPTION_SCREEN_TITLE } from '../src/features/settings/screenTitles';
 
 function signInToCloud() {
   useChatAppModeStore.setState({ appMode: 'cloud' });
@@ -516,13 +517,13 @@ describe('Settings home search', () => {
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/account-security');
   });
 
-  it('leads a search for plan to the Subscription page and names no price', () => {
+  it('leads a search for plan to the plan page and names no price', () => {
     signInToCloud();
     const screen = render(<SettingsTabScreen />);
 
     search(screen, 'plan');
 
-    expect(screen.getByLabelText('Subscription. Account')).toBeTruthy();
+    expect(screen.getByLabelText(`${SUBSCRIPTION_SCREEN_TITLE}. Account`)).toBeTruthy();
     expect(screen.queryByText(/\$|price|upgrade|buy|purchase/i)).toBeNull();
   });
 });

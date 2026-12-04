@@ -50,10 +50,14 @@ jest.mock('@/lib/v1FeatureFlags', () => {
   };
 });
 jest.mock('@clerk/expo', () => ({ getClerkInstance: () => null }));
-jest.mock('@agiworkforce/types', () => ({
-  ...jest.requireActual('@agiworkforce/types'),
-  connectorsReleased: () => mockConnectorsReleased(),
-}));
+jest.mock('@agiworkforce/types', () => {
+  const actual = jest.requireActual<typeof import('@agiworkforce/types')>('@agiworkforce/types');
+  return {
+    ...actual,
+    connectorsReleased: () => mockConnectorsReleased(),
+    connectorReleased: (id: unknown) => mockConnectorsReleased() || actual.connectorReleased(id),
+  };
+});
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
   useSafeAreaInsets: () => mockInsets,
@@ -82,6 +86,7 @@ jest.mock('@/services/preferences', () => ({
 jest.mock('@/services/connectors', () => ({
   fetchConnectorDirectory: jest.fn(async () => ({
     connectors: [{ connectorId: 'gmail', toolConnectorId: 'gmail' }],
+    available: ['gmail', 'notion', 'slack'],
   })),
 }));
 jest.mock('@/src/features/skills/service', () => ({
@@ -679,6 +684,7 @@ describe('mobile plugins', () => {
     };
     connectors.fetchConnectorDirectory.mockImplementationOnce(async () => ({
       connectors: [{ connectorId: 'acme-crm', toolConnectorId: 'acme-crm', name: 'Acme Sales' }],
+      available: ['gmail', 'my_unlisted-tool'],
     }));
     mockParams.id = 'mail';
     mockPlugin.mockResolvedValue(
@@ -707,15 +713,85 @@ describe('mobile plugins', () => {
     expect(queryByText(/data-analysis/)).toBeNull();
   });
 
-  it('does not offer to connect while connectors are not released', async () => {
-    mockConnectorsReleased.mockReturnValue(false);
+  describe('while only some connectors are released', () => {
+    beforeEach(() => mockConnectorsReleased.mockReturnValue(false));
+    afterEach(() => mockConnectorsReleased.mockReturnValue(true));
+
+    it('lists only released connectors and keeps a connected one', async () => {
+      mockParams.id = 'mail';
+      mockPlugin.mockResolvedValue(
+        entry({
+          id: 'mail',
+          name: 'Mail helper',
+          requiredConnectors: ['gmail', 'notion', 'slack'],
+        }),
+      );
+      const { findByText, getByText, queryByText, queryByLabelText, getByLabelText } = render(
+        <PluginDetailScreen />,
+      );
+      expect(await findByText('Security scan')).toBeTruthy();
+      expect(getByText('Notion')).toBeTruthy();
+      expect(getByLabelText('Connect Notion')).toBeTruthy();
+      expect(getByText('Gmail')).toBeTruthy();
+      expect(getByText('Connected')).toBeTruthy();
+      expect(queryByLabelText('Connect Gmail')).toBeNull();
+      expect(queryByText(/Slack/)).toBeNull();
+      expect(queryByText(/coming soon/i)).toBeNull();
+
+      fireEvent.press(getByLabelText('Connect Notion'));
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/(app)/connectors/[id]',
+        params: { id: 'notion' },
+      });
+    });
+
+    it('leaves out the Connectors card when none it needs can be shown', async () => {
+      mockParams.id = 'mail';
+      mockPlugin.mockResolvedValue(
+        entry({ id: 'mail', name: 'Mail helper', requiredConnectors: ['slack'] }),
+      );
+      const { findByText, queryByText } = render(<PluginDetailScreen />);
+      expect(await findByText('Security scan')).toBeTruthy();
+      expect(queryByText('Connectors')).toBeNull();
+      expect(queryByText(/Slack/)).toBeNull();
+      expect(queryByText(/coming soon/i)).toBeNull();
+    });
+  });
+
+  it('offers to connect only a connector this server can connect', async () => {
+    const connectors = jest.requireMock('@/services/connectors') as {
+      fetchConnectorDirectory: jest.Mock;
+    };
+    connectors.fetchConnectorDirectory.mockImplementationOnce(async () => ({
+      connectors: [],
+      available: ['notion'],
+    }));
+    mockParams.id = 'mail';
+    mockPlugin.mockResolvedValue(
+      entry({ id: 'mail', name: 'Mail helper', requiredConnectors: ['notion', 'linear'] }),
+    );
+    const { findByText, getByLabelText, queryByText, queryByLabelText } = render(
+      <PluginDetailScreen />,
+    );
+    expect(await findByText('Security scan')).toBeTruthy();
+    expect(getByLabelText('Connect Notion')).toBeTruthy();
+    expect(queryByText(/Linear/)).toBeNull();
+    expect(queryByLabelText('Connect Linear')).toBeNull();
+  });
+
+  it('offers nothing to connect when the connector list cannot load', async () => {
+    const connectors = jest.requireMock('@/services/connectors') as {
+      fetchConnectorDirectory: jest.Mock;
+    };
+    connectors.fetchConnectorDirectory.mockImplementationOnce(async () => {
+      throw new Error('offline');
+    });
     mockParams.id = 'mail';
     mockPlugin.mockResolvedValue(MAIL);
-    const { findByText, queryByLabelText, getAllByText } = render(<PluginDetailScreen />);
+    const { findByText, queryByText, queryByLabelText } = render(<PluginDetailScreen />);
     expect(await findByText('Security scan')).toBeTruthy();
+    expect(queryByText('Connectors')).toBeNull();
     expect(queryByLabelText('Connect Slack')).toBeNull();
-    expect(getAllByText('Coming soon').length).toBe(2);
-    mockConnectorsReleased.mockReturnValue(true);
   });
 
   it('asks before removing and offers to remove dependents together', async () => {

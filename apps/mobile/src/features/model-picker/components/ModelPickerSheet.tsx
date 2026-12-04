@@ -8,7 +8,16 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PressableBox } from '@/components/ui/PressableBox';
 import BottomSheet, {
   BottomSheetBackdrop,
@@ -68,6 +77,12 @@ import { useThemeColors, sheetRadius } from '@/src/ui/theme';
 import { radii, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumnInset } from '@/src/shared/layout/contentColumn';
 import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
+import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import {
+  FORM_SHEET_ORIENTATIONS,
+  useFormSheet,
+  useSheetPresentation,
+} from '@/src/shared/layout/sheetPresentation';
 
 function establishedCloudModel(
   conversationId: string,
@@ -440,15 +455,60 @@ export function ModelPickerSheet({
     [activeFilters, filteredModels, filtering],
   );
 
+  const resetView = useCallback(() => {
+    setSearch('');
+    setOpenLineId(null);
+    setActiveFilters([]);
+  }, []);
+
+  const [isOpen, sheetPresence] = useBottomSheetPresence();
+  useEffect(() => {
+    onVisibilityChange?.(isOpen);
+  }, [isOpen, onVisibilityChange]);
+  useHardwareBackDismiss(isOpen, () => sheetRef.current?.close());
+
+  const handleSheetAnimate = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      sheetPresence.onAnimate(fromIndex, toIndex);
+      if (fromIndex === -1 || toIndex === -1) resetView();
+      if (fromIndex === -1 && toIndex >= 0) void hydrateInstalledModels();
+    },
+    [hydrateInstalledModels, resetView, sheetPresence],
+  );
+
+  const handleSheetClose = useCallback(() => {
+    sheetPresence.onClose();
+    resetView();
+  }, [resetView, sheetPresence]);
+
+  const presentation = useSheetPresentation();
+  const isFormSheet = presentation.kind === 'form';
+  const formSheet = useFormSheet({
+    enabled: isFormSheet,
+    ref: sheetRef,
+    onOpen: () => {
+      handleSheetAnimate(-1, 0);
+      sheetPresence.onChange(0);
+    },
+    onClose: handleSheetClose,
+  });
+
+  const closeFormSheetThen = formSheet.closeThen;
   const selectAndClose = useCallback(
     (id: string) => {
       claimModelSelection();
       setExpandedModelId(null);
+      if (onSelect && isFormSheet) {
+        // A caller may present its own Modal on selection (the chat's mode
+        // switch dialog), which iOS refuses while this card is still fading.
+        closeFormSheetThen(() => onSelect(id));
+        return;
+      }
       if (onSelect) onSelect(id);
       else setModel(id);
       sheetRef.current?.close();
     },
-    [onSelect, setModel, sheetRef],
+    [closeFormSheetThen, isFormSheet, onSelect, setModel, sheetRef],
   );
 
   const openInvite = useCallback(() => {
@@ -562,46 +622,9 @@ export function ModelPickerSheet({
     ],
   );
 
-  const handleSelectAutoMode = useCallback(
-    (id: string) => {
-      claimModelSelection();
-      setExpandedModelId(null);
-      if (onSelect) onSelect(id);
-      else setModel(id);
-      sheetRef.current?.close();
-    },
-    [onSelect, setModel, sheetRef],
-  );
-
   const clearSearch = useCallback(() => {
     setSearch('');
   }, []);
-
-  const resetView = useCallback(() => {
-    setSearch('');
-    setOpenLineId(null);
-    setActiveFilters([]);
-  }, []);
-
-  const [isOpen, sheetPresence] = useBottomSheetPresence();
-  useEffect(() => {
-    onVisibilityChange?.(isOpen);
-  }, [isOpen, onVisibilityChange]);
-  useHardwareBackDismiss(isOpen, () => sheetRef.current?.close());
-
-  const handleSheetAnimate = useCallback(
-    (fromIndex: number, toIndex: number) => {
-      sheetPresence.onAnimate(fromIndex, toIndex);
-      if (fromIndex === -1 || toIndex === -1) resetView();
-      if (fromIndex === -1 && toIndex >= 0) void hydrateInstalledModels();
-    },
-    [hydrateInstalledModels, resetView, sheetPresence],
-  );
-
-  const handleSheetClose = useCallback(() => {
-    sheetPresence.onClose();
-    resetView();
-  }, [resetView, sheetPresence]);
 
   useEffect(() => {
     if (openSignal) resetView();
@@ -681,6 +704,364 @@ export function ModelPickerSheet({
     ],
   );
 
+  const SearchInput = isFormSheet ? TextInput : BottomSheetTextInput;
+  const ListScrollView = isFormSheet ? ScrollView : BottomSheetScrollView;
+  const content = (
+    <>
+      <View style={{ paddingHorizontal: 16, paddingBottom: 12, paddingTop: 2 }}>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <View style={{ width: 32 }} />
+          <Text
+            style={{
+              color: colors.textPrimary,
+              fontSize: typeScale.headline,
+              fontWeight: '600',
+              flex: 1,
+              textAlign: 'center',
+            }}
+          >
+            Models
+          </Text>
+          <PressableBox
+            onPress={() => sheetRef.current?.close()}
+            testID="model-picker-close"
+            accessible
+            accessibilityLabel="Close model picker"
+            accessibilityRole="button"
+            hitSlop={8}
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 16,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.surfaceElevated,
+            }}
+          >
+            <XIcon size={16} color={colors.textSecondary} />
+          </PressableBox>
+        </View>
+        {showsFreeCatalogue && freeQuotaLoading ? (
+          <Text style={{ color: colors.textMuted, fontSize: typeScale.caption, marginTop: 6 }}>
+            Checking Free models…
+          </Text>
+        ) : null}
+        {showsFreeCatalogue && freeQuotaError ? (
+          <View style={{ marginTop: 6 }}>
+            <Text style={{ color: colors.textSecondary, fontSize: typeScale.caption }}>
+              {freeQuotaError}
+            </Text>
+            <PressableBox
+              hitSlop={{ top: 2, bottom: 2 }}
+              onPress={() => void refreshFreeQuotaCatalogue()}
+              accessibilityRole="button"
+              accessibilityLabel="Retry loading Free models"
+              style={{ minHeight: 40, justifyContent: 'center' }}
+            >
+              <Text style={{ color: colors.teal, fontSize: typeScale.caption }}>
+                Retry Free models
+              </Text>
+            </PressableBox>
+          </View>
+        ) : null}
+      </View>
+
+      <View
+        style={{
+          marginHorizontal: 16,
+          marginBottom: 12,
+          minHeight: 48,
+          borderRadius: 24,
+          paddingHorizontal: 13,
+          paddingVertical: 6,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          backgroundColor: colors.surfaceElevated,
+          borderWidth: 1,
+          borderColor: colors.border,
+        }}
+      >
+        <Search size={16} color={colors.textMuted} />
+        <SearchInput
+          testID="model-picker-search-input"
+          accessible
+          accessibilityRole="search"
+          style={{
+            flex: 1,
+            minHeight: 32,
+            color: colors.textPrimary,
+            fontSize: typeScale.callout,
+            lineHeight: 21,
+            letterSpacing: 0,
+            paddingTop: 0,
+            paddingBottom: 0,
+          }}
+          placeholder="Search models…"
+          placeholderTextColor={colors.textMuted}
+          value={search}
+          onChangeText={setSearch}
+          selectionColor={colors.teal}
+          autoCorrect={false}
+          autoCapitalize="none"
+          returnKeyType="search"
+          accessibilityLabel="Search models"
+          accessibilityHint="Filters the model list"
+          accessibilityValue={{ text: search }}
+        />
+        {search.length > 0 ? (
+          <PressableBox onPress={clearSearch} accessibilityLabel="Clear search" hitSlop={15}>
+            <XIcon size={14} color={colors.textMuted} />
+          </PressableBox>
+        ) : null}
+      </View>
+
+      {offersFilters ? <ModelFilterChips active={activeFilters} onToggle={toggleFilter} /> : null}
+
+      {showEffortControl ? (
+        <View
+          testID="model-picker-effort-selector"
+          style={{
+            marginHorizontal: 16,
+            marginBottom: 12,
+            borderRadius: 18,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surfaceElevated,
+            paddingHorizontal: 10,
+            paddingTop: 8,
+            paddingBottom: 10,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              paddingHorizontal: 4,
+              paddingBottom: 8,
+            }}
+          >
+            <Text
+              style={{ color: colors.textMuted, fontSize: typeScale.caption, fontWeight: '700' }}
+            >
+              Effort
+            </Text>
+            {selectedRequiresReasoning ? (
+              <Text style={{ color: colors.textMuted, fontSize: typeScale.caption }}>
+                Always on
+              </Text>
+            ) : null}
+          </View>
+          <EffortSlider
+            testID="model-picker-effort"
+            steps={effortOptions}
+            value={effortOptions.includes(selectedEffort) ? selectedEffort : undefined}
+            onChange={handleSelectEffort}
+            showDescription={false}
+          />
+        </View>
+      ) : null}
+
+      {modelScope === 'cloud' && showSpeed ? <SpeedControl modelId={selectedModel} /> : null}
+
+      {readingInstalled ? (
+        <View
+          testID="model-picker-loading"
+          style={{ paddingVertical: 28, alignItems: 'center', gap: 10 }}
+          accessibilityRole="progressbar"
+          accessibilityLabel="Loading models"
+        >
+          <LoadingIndicator size="small" />
+          <Text style={{ color: colors.textMuted, fontSize: typeScale.footnote }}>
+            Loading models…
+          </Text>
+        </View>
+      ) : null}
+
+      <ListScrollView
+        testID="model-picker-sheet"
+        style={isFormSheet ? { flex: 1 } : undefined}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {!query && !filtering ? (
+          <ModelGroup>
+            {selectableAutoModes.map((mode) => (
+              <AutoModeRow
+                key={mode.id}
+                mode={mode}
+                description={
+                  (modelScope === 'cloud' && mode.id === DEFAULT_AUTO_MODE_ID
+                    ? AUTO_ROUTING_PROFILE_OPTION?.description
+                    : undefined) ?? mode.description
+                }
+                selected={rowSelectedModel === mode.id}
+                onPress={() => selectAndClose(mode.id)}
+              />
+            ))}
+          </ModelGroup>
+        ) : null}
+
+        {filtering ? (
+          <ModelGroup>
+            {matchingModels.map((model) =>
+              renderModelRow(model, 'filter', {
+                effort: activeFilters.includes('instant')
+                  ? effortStepsForModel(model.id)[0]
+                  : undefined,
+              }),
+            )}
+          </ModelGroup>
+        ) : (
+          <>
+            <ModelGroup title="Recent">
+              {recentModelDefs.map((model) => renderModelRow(model, 'recent'))}
+            </ModelGroup>
+
+            <ModelGroup title="Favorites">
+              {favoriteModels.map((model) => renderModelRow(model, 'fav'))}
+            </ModelGroup>
+
+            {query ? (
+              <ModelGroup>
+                {nonFavoriteModels.map((model) => renderModelRow(model, 'search'))}
+              </ModelGroup>
+            ) : (
+              <>
+                <ModelGroup title="On device">
+                  {onDeviceModels.map((model) => renderModelRow(model, 'local'))}
+                </ModelGroup>
+                <ModelGroup>
+                  {modelLines.map((line) => {
+                    const expanded = openLineId === line.id;
+                    const lead = leadModelOf(line, rowSelectedModel, recentModels, everydayTier);
+                    const others = line.models.filter((model) => model.id !== lead.id);
+                    return (
+                      <View key={line.id}>
+                        {renderModelRow(lead, `line-${line.id}`, {
+                          trailing:
+                            others.length > 0 ? (
+                              <LineDisclosure
+                                testID={`model-line-${line.id}`}
+                                accessibilityLabel={`More ${line.label} models`}
+                                expanded={expanded}
+                                onPress={() => setOpenLineId(expanded ? null : line.id)}
+                              />
+                            ) : undefined,
+                        })}
+                        {expanded
+                          ? others.map((model) =>
+                              renderModelRow(model, `line-${line.id}`, { nested: true }),
+                            )
+                          : null}
+                      </View>
+                    );
+                  })}
+                </ModelGroup>
+              </>
+            )}
+          </>
+        )}
+
+        {filtering && matchingModels.length === 0 ? (
+          <View
+            testID="model-filters-empty"
+            style={{
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingVertical: 44,
+              paddingHorizontal: 28,
+            }}
+          >
+            <Text
+              style={{
+                color: colors.textMuted,
+                fontSize: typeScale.subhead,
+                textAlign: 'center',
+              }}
+            >
+              No models match these filters.
+            </Text>
+          </View>
+        ) : null}
+
+        {!filtering && (filteredModels.length === 0 || noModelToChoose) ? (
+          <View
+            style={{
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingVertical: 44,
+              paddingHorizontal: 28,
+            }}
+          >
+            <Text
+              style={{
+                color: colors.textMuted,
+                fontSize: typeScale.subhead,
+                textAlign: 'center',
+              }}
+            >
+              {query && filteredModels.length === 0
+                ? `No models matching “${search}”`
+                : 'No models are available right now.'}
+            </Text>
+          </View>
+        ) : null}
+      </ListScrollView>
+    </>
+  );
+
+  if (presentation.kind === 'form') {
+    return (
+      <Modal
+        visible={formSheet.visible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        supportedOrientations={FORM_SHEET_ORIENTATIONS}
+        onRequestClose={formSheet.close}
+        onDismiss={formSheet.onDismiss}
+      >
+        <GestureHandlerRootView style={styles.formRoot}>
+          <PressableBox
+            testID="model-picker-scrim"
+            style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
+            onPress={formSheet.close}
+            accessibilityLabel="Close model picker"
+            accessibilityRole="button"
+            accessible={false}
+          />
+          {/* The search field raises the keyboard, so the card gives up height
+              to it instead of hiding its list behind it. */}
+          <KeyboardAvoidingView
+            behavior={keyboardAvoidingBehavior('modal')}
+            pointerEvents="box-none"
+            style={[styles.formOverlay, { padding: presentation.margin }]}
+          >
+            <View
+              testID="model-picker-form-sheet"
+              accessibilityViewIsModal
+              style={{
+                width: presentation.width,
+                height: presentation.maxHeight,
+                maxHeight: '100%',
+                borderRadius: presentation.borderRadius,
+                overflow: 'hidden',
+                paddingTop: 16,
+                backgroundColor: colors.background,
+              }}
+            >
+              {content}
+            </View>
+          </KeyboardAvoidingView>
+        </GestureHandlerRootView>
+      </Modal>
+    );
+  }
+
   return (
     <View
       style={StyleSheet.absoluteFill}
@@ -712,309 +1093,13 @@ export function ModelPickerSheet({
         }}
         handleIndicatorStyle={{ backgroundColor: colors.textMuted, width: 36 }}
       >
-        <View style={{ paddingHorizontal: 16, paddingBottom: 12, paddingTop: 2 }}>
-          <View
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-          >
-            <View style={{ width: 32 }} />
-            <Text
-              style={{
-                color: colors.textPrimary,
-                fontSize: typeScale.headline,
-                fontWeight: '600',
-                flex: 1,
-                textAlign: 'center',
-              }}
-            >
-              Models
-            </Text>
-            <PressableBox
-              onPress={() => sheetRef.current?.close()}
-              testID="model-picker-close"
-              accessible
-              accessibilityLabel="Close model picker"
-              accessibilityRole="button"
-              hitSlop={8}
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 16,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.surfaceElevated,
-              }}
-            >
-              <XIcon size={16} color={colors.textSecondary} />
-            </PressableBox>
-          </View>
-          {showsFreeCatalogue && freeQuotaLoading ? (
-            <Text style={{ color: colors.textMuted, fontSize: typeScale.caption, marginTop: 6 }}>
-              Checking Free models…
-            </Text>
-          ) : null}
-          {showsFreeCatalogue && freeQuotaError ? (
-            <View style={{ marginTop: 6 }}>
-              <Text style={{ color: colors.textSecondary, fontSize: typeScale.caption }}>
-                {freeQuotaError}
-              </Text>
-              <PressableBox
-                hitSlop={{ top: 2, bottom: 2 }}
-                onPress={() => void refreshFreeQuotaCatalogue()}
-                accessibilityRole="button"
-                accessibilityLabel="Retry loading Free models"
-                style={{ minHeight: 40, justifyContent: 'center' }}
-              >
-                <Text style={{ color: colors.teal, fontSize: typeScale.caption }}>
-                  Retry Free models
-                </Text>
-              </PressableBox>
-            </View>
-          ) : null}
-        </View>
-
-        <View
-          style={{
-            marginHorizontal: 16,
-            marginBottom: 12,
-            minHeight: 48,
-            borderRadius: 24,
-            paddingHorizontal: 13,
-            paddingVertical: 6,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            backgroundColor: colors.surfaceElevated,
-            borderWidth: 1,
-            borderColor: colors.border,
-          }}
-        >
-          <Search size={16} color={colors.textMuted} />
-          <BottomSheetTextInput
-            testID="model-picker-search-input"
-            accessible
-            accessibilityRole="search"
-            style={{
-              flex: 1,
-              minHeight: 32,
-              color: colors.textPrimary,
-              fontSize: typeScale.callout,
-              lineHeight: 21,
-              letterSpacing: 0,
-              paddingTop: 0,
-              paddingBottom: 0,
-            }}
-            placeholder="Search models…"
-            placeholderTextColor={colors.textMuted}
-            value={search}
-            onChangeText={setSearch}
-            selectionColor={colors.teal}
-            autoCorrect={false}
-            autoCapitalize="none"
-            returnKeyType="search"
-            accessibilityLabel="Search models"
-            accessibilityHint="Filters the model list"
-            accessibilityValue={{ text: search }}
-          />
-          {search.length > 0 ? (
-            <PressableBox onPress={clearSearch} accessibilityLabel="Clear search" hitSlop={15}>
-              <XIcon size={14} color={colors.textMuted} />
-            </PressableBox>
-          ) : null}
-        </View>
-
-        {offersFilters ? <ModelFilterChips active={activeFilters} onToggle={toggleFilter} /> : null}
-
-        {showEffortControl ? (
-          <View
-            testID="model-picker-effort-selector"
-            style={{
-              marginHorizontal: 16,
-              marginBottom: 12,
-              borderRadius: 18,
-              borderWidth: 1,
-              borderColor: colors.border,
-              backgroundColor: colors.surfaceElevated,
-              paddingHorizontal: 10,
-              paddingTop: 8,
-              paddingBottom: 10,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-                paddingHorizontal: 4,
-                paddingBottom: 8,
-              }}
-            >
-              <Text
-                style={{ color: colors.textMuted, fontSize: typeScale.caption, fontWeight: '700' }}
-              >
-                Effort
-              </Text>
-              {selectedRequiresReasoning ? (
-                <Text style={{ color: colors.textMuted, fontSize: typeScale.caption }}>
-                  Always on
-                </Text>
-              ) : null}
-            </View>
-            <EffortSlider
-              testID="model-picker-effort"
-              steps={effortOptions}
-              value={effortOptions.includes(selectedEffort) ? selectedEffort : undefined}
-              onChange={handleSelectEffort}
-              showDescription={false}
-            />
-          </View>
-        ) : null}
-
-        {modelScope === 'cloud' && showSpeed ? <SpeedControl modelId={selectedModel} /> : null}
-
-        {readingInstalled ? (
-          <View
-            testID="model-picker-loading"
-            style={{ paddingVertical: 28, alignItems: 'center', gap: 10 }}
-            accessibilityRole="progressbar"
-            accessibilityLabel="Loading models"
-          >
-            <LoadingIndicator size="small" />
-            <Text style={{ color: colors.textMuted, fontSize: typeScale.footnote }}>
-              Loading models…
-            </Text>
-          </View>
-        ) : null}
-
-        <BottomSheetScrollView
-          testID="model-picker-sheet"
-          contentContainerStyle={{ paddingBottom: 40 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {!query && !filtering ? (
-            <ModelGroup>
-              {selectableAutoModes.map((mode) => (
-                <AutoModeRow
-                  key={mode.id}
-                  mode={mode}
-                  description={
-                    (modelScope === 'cloud' && mode.id === DEFAULT_AUTO_MODE_ID
-                      ? AUTO_ROUTING_PROFILE_OPTION?.description
-                      : undefined) ?? mode.description
-                  }
-                  selected={rowSelectedModel === mode.id}
-                  onPress={() => handleSelectAutoMode(mode.id)}
-                />
-              ))}
-            </ModelGroup>
-          ) : null}
-
-          {filtering ? (
-            <ModelGroup>
-              {matchingModels.map((model) =>
-                renderModelRow(model, 'filter', {
-                  effort: activeFilters.includes('instant')
-                    ? effortStepsForModel(model.id)[0]
-                    : undefined,
-                }),
-              )}
-            </ModelGroup>
-          ) : (
-            <>
-              <ModelGroup title="Recent">
-                {recentModelDefs.map((model) => renderModelRow(model, 'recent'))}
-              </ModelGroup>
-
-              <ModelGroup title="Favorites">
-                {favoriteModels.map((model) => renderModelRow(model, 'fav'))}
-              </ModelGroup>
-
-              {query ? (
-                <ModelGroup>
-                  {nonFavoriteModels.map((model) => renderModelRow(model, 'search'))}
-                </ModelGroup>
-              ) : (
-                <>
-                  <ModelGroup title="On device">
-                    {onDeviceModels.map((model) => renderModelRow(model, 'local'))}
-                  </ModelGroup>
-                  <ModelGroup>
-                    {modelLines.map((line) => {
-                      const expanded = openLineId === line.id;
-                      const lead = leadModelOf(line, rowSelectedModel, recentModels, everydayTier);
-                      const others = line.models.filter((model) => model.id !== lead.id);
-                      return (
-                        <View key={line.id}>
-                          {renderModelRow(lead, `line-${line.id}`, {
-                            trailing:
-                              others.length > 0 ? (
-                                <LineDisclosure
-                                  testID={`model-line-${line.id}`}
-                                  accessibilityLabel={`More ${line.label} models`}
-                                  expanded={expanded}
-                                  onPress={() => setOpenLineId(expanded ? null : line.id)}
-                                />
-                              ) : undefined,
-                          })}
-                          {expanded
-                            ? others.map((model) =>
-                                renderModelRow(model, `line-${line.id}`, { nested: true }),
-                              )
-                            : null}
-                        </View>
-                      );
-                    })}
-                  </ModelGroup>
-                </>
-              )}
-            </>
-          )}
-
-          {filtering && matchingModels.length === 0 ? (
-            <View
-              testID="model-filters-empty"
-              style={{
-                alignItems: 'center',
-                justifyContent: 'center',
-                paddingVertical: 44,
-                paddingHorizontal: 28,
-              }}
-            >
-              <Text
-                style={{
-                  color: colors.textMuted,
-                  fontSize: typeScale.subhead,
-                  textAlign: 'center',
-                }}
-              >
-                No models match these filters.
-              </Text>
-            </View>
-          ) : null}
-
-          {!filtering && (filteredModels.length === 0 || noModelToChoose) ? (
-            <View
-              style={{
-                alignItems: 'center',
-                justifyContent: 'center',
-                paddingVertical: 44,
-                paddingHorizontal: 28,
-              }}
-            >
-              <Text
-                style={{
-                  color: colors.textMuted,
-                  fontSize: typeScale.subhead,
-                  textAlign: 'center',
-                }}
-              >
-                {query && filteredModels.length === 0
-                  ? `No models matching “${search}”`
-                  : 'No models are available right now.'}
-              </Text>
-            </View>
-          ) : null}
-        </BottomSheetScrollView>
+        {content}
       </BottomSheet>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  formRoot: { flex: 1 },
+  formOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+});

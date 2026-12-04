@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, View, type ScrollView, type LayoutChangeEvent } from 'react-native';
+import { Alert, Platform, View, type ScrollView, type LayoutChangeEvent } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useUser } from '@clerk/expo';
 import { formatSessionTimeout } from '@agiworkforce/cloud-contracts/account-security';
@@ -83,6 +83,12 @@ const PROVIDER_LABELS: Readonly<Record<string, string>> = {
   microsoft: 'Microsoft',
   email: 'Email and password',
 };
+
+// App Store Guideline 4.8: signed out, these pages show the web sign-in, which offers Google
+// and GitHub without Sign in with Apple, so iOS never opens them inside the app.
+function webAccountPagesInApp(): boolean {
+  return Platform.OS !== 'ios';
+}
 
 function providerLabel(provider: string): string {
   return PROVIDER_LABELS[provider] ?? provider.charAt(0).toUpperCase() + provider.slice(1);
@@ -377,10 +383,10 @@ export default function AccountSecurityScreen() {
   }, [clerkUserId, signOut, withStepUp]);
 
   const openOwnedWebPage = useCallback(
-    (url: string) => {
+    (url: string, browser: 'in-app' | 'system' = 'in-app') => {
       const account = captureCloudAccountEpoch();
       if (!account || account.ownerId !== clerkUserId) return;
-      void openWebAccountPage(url);
+      void openWebAccountPage(url, browser);
     },
     [clerkUserId],
   );
@@ -527,6 +533,13 @@ export default function AccountSecurityScreen() {
             ? 'On'
             : 'Off';
 
+  const webPagesInApp = webAccountPagesInApp();
+  const signInMethodRows =
+    appMode !== 'cloud' || signInMethodsError || !signInMethods
+      ? 1
+      : signInMethods.identities.length;
+  const showSignInMethods = webPagesInApp || signInMethodRows > 0;
+
   if (!isClerkLoaded || !isClerkSignedIn) {
     return (
       <SettingsScreenShell
@@ -585,51 +598,79 @@ export default function AccountSecurityScreen() {
         withStepUp={withStepUp}
         onChanged={reloadSecurity}
       />
-      <SettingsGroup>
-        <SettingsRow
-          label="Advanced Account Security"
-          icon={ShieldCheck}
-          onPress={() => openOwnedWebPage(WEB_SECURITY_URL)}
-          isLast
-        />
-      </SettingsGroup>
+      {webPagesInApp ? (
+        <SettingsGroup>
+          <SettingsRow
+            label="Advanced Account Security"
+            icon={ShieldCheck}
+            onPress={() => openOwnedWebPage(WEB_SECURITY_URL)}
+            isLast
+          />
+        </SettingsGroup>
+      ) : null}
 
-      <SettingsInfo
-        title="Sign-in methods"
-        body="Add or remove sign-in methods on the web."
-        icon={Fingerprint}
-      />
-      <SettingsGroup>
-        {appMode !== 'cloud' ? (
-          <SettingsRow label="Sign-in methods" icon={Fingerprint} value="Cloud mode required" />
-        ) : signInMethodsError ? (
-          <SettingsRow label="Sign-in methods" icon={Fingerprint} value="Unavailable" />
-        ) : !signInMethods ? (
-          <SettingsRow label="Sign-in methods" icon={Fingerprint} value="Checking…" />
-        ) : (
-          <>
-            {signInMethods.identities.map((identity) => (
-              <SettingsRow
-                key={identity.id}
-                label={providerLabel(identity.provider)}
-                icon={KeyRound}
-                value={
-                  identity.lastAuthenticatedAt
-                    ? `Last used ${new Date(identity.lastAuthenticatedAt).toLocaleDateString()}`
-                    : 'Linked'
-                }
-              />
-            ))}
-          </>
-        )}
-        <SettingsRow
-          label="Add or remove a sign-in method"
-          icon={ExternalLink}
-          value="Web"
-          onPress={() => openOwnedWebPage(WEB_SECURITY_URL)}
-          isLast
+      {showSignInMethods ? (
+        <SettingsInfo
+          title="Sign-in methods"
+          body={
+            webPagesInApp
+              ? 'Add or remove sign-in methods on the web.'
+              : 'The ways you can sign in to your account.'
+          }
+          icon={Fingerprint}
         />
-      </SettingsGroup>
+      ) : null}
+      {showSignInMethods ? (
+        <SettingsGroup>
+          {appMode !== 'cloud' ? (
+            <SettingsRow
+              label="Sign-in methods"
+              icon={Fingerprint}
+              value="Cloud mode required"
+              isLast={!webPagesInApp}
+            />
+          ) : signInMethodsError ? (
+            <SettingsRow
+              label="Sign-in methods"
+              icon={Fingerprint}
+              value="Unavailable"
+              isLast={!webPagesInApp}
+            />
+          ) : !signInMethods ? (
+            <SettingsRow
+              label="Sign-in methods"
+              icon={Fingerprint}
+              value="Checking…"
+              isLast={!webPagesInApp}
+            />
+          ) : (
+            <>
+              {signInMethods.identities.map((identity, index) => (
+                <SettingsRow
+                  key={identity.id}
+                  label={providerLabel(identity.provider)}
+                  icon={KeyRound}
+                  value={
+                    identity.lastAuthenticatedAt
+                      ? `Last used ${new Date(identity.lastAuthenticatedAt).toLocaleDateString()}`
+                      : 'Linked'
+                  }
+                  isLast={!webPagesInApp && index === signInMethodRows - 1}
+                />
+              ))}
+            </>
+          )}
+          {webPagesInApp ? (
+            <SettingsRow
+              label="Add or remove a sign-in method"
+              icon={ExternalLink}
+              value="Web"
+              onPress={() => openOwnedWebPage(WEB_SECURITY_URL)}
+              isLast
+            />
+          ) : null}
+        </SettingsGroup>
+      ) : null}
       {appMode === 'cloud' ? (
         <PasskeysSection
           keys={signInMethodsError ? { state: 'failed' } : (signInMethods?.keys ?? null)}
@@ -641,7 +682,7 @@ export default function AccountSecurityScreen() {
           stepUpModal={passkeysPageOpen ? stepUpModal : null}
           onRetry={retrySignInKeys}
           onChanged={() => void refreshSignInKeys()}
-          onOpenWeb={() => openOwnedWebPage(WEB_SECURITY_URL)}
+          onOpenWeb={() => openOwnedWebPage(WEB_SECURITY_URL, webPagesInApp ? 'in-app' : 'system')}
         />
       ) : null}
 
@@ -706,7 +747,12 @@ export default function AccountSecurityScreen() {
             />
           ) : null}
           {appMode !== 'cloud' ? (
-            <SettingsRow label="Devices" icon={Laptop} value="Cloud mode required" />
+            <SettingsRow
+              label="Devices"
+              icon={Laptop}
+              value="Cloud mode required"
+              isLast={!webPagesInApp}
+            />
           ) : sessionsError ? (
             <SettingsRow
               label="Devices"
@@ -752,15 +798,18 @@ export default function AccountSecurityScreen() {
               value={revokingAll ? 'Signing out…' : undefined}
               onPress={revokingAll ? undefined : confirmRevokeAllSessions}
               destructive
+              isLast={!webPagesInApp}
             />
           ) : null}
-          <SettingsRow
-            label="Open Web account"
-            icon={ExternalLink}
-            value="Web"
-            onPress={() => openOwnedWebPage(WEB_ACCOUNT_URL)}
-            isLast
-          />
+          {webPagesInApp ? (
+            <SettingsRow
+              label="Open Web account"
+              icon={ExternalLink}
+              value="Web"
+              onPress={() => openOwnedWebPage(WEB_ACCOUNT_URL)}
+              isLast
+            />
+          ) : null}
         </SettingsGroup>
       </View>
 

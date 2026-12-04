@@ -9,6 +9,7 @@ import { useUser } from '@clerk/expo';
 import { emailDisplayName, normalizeDisplayName } from '@agiworkforce/utils/display-name';
 import {
   Archive,
+  BadgeCheck,
   Bell,
   BookOpen,
   Brain,
@@ -57,6 +58,7 @@ import {
   SettingsScreenShell,
 } from './Common';
 import { useTierStore } from '@/src/features/billing/store';
+import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 import { planCheckOf } from '@/src/features/billing/planCheck';
 import { getBillingPlanPricing } from '@agiworkforce/types';
 import { UserAvatar } from '@/src/shared/components/UserAvatar';
@@ -92,6 +94,7 @@ import { useTheme, useThemeColors, cardRadius } from '@/src/ui/theme';
 import { ROW_LABEL_TEXT_SCALE_LIMIT, typeScale } from '@/src/ui/theme/tokens';
 import { useLargeTextRows } from '@/src/shared/hooks/useLargeTextRows';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { useHeaderWindowInsets } from '@/src/platform/windowControls';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useAppModeSwitch } from '@/src/features/chat/hooks/useAppModeSwitch';
@@ -502,6 +505,7 @@ export default function SettingsTabScreen() {
   const { colors, isDark } = useTheme();
   const pageBackground = isDark ? colors.background : colors.surfaceBase;
   const insets = useSafeAreaInsets();
+  const headerWindowInsets = useHeaderWindowInsets();
   const { appMode, cloudUnlocked, switchToLocal, switchToCloud } = useAppModeSwitch();
   const isCloud = appMode === 'cloud';
   const selectMode = useCallback(
@@ -609,7 +613,7 @@ export default function SettingsTabScreen() {
       );
   }, []);
 
-  const cloudAccessTag = !isClerkLoaded ? 'Checking' : isClerkSignedIn ? 'Cloud' : 'Sign in';
+  const cloudAccessTag = !isClerkLoaded ? 'Checking' : isClerkSignedIn ? undefined : 'Sign in';
   const accountValue = !isClerkLoaded ? 'Checking…' : isClerkSignedIn ? undefined : 'Sign in';
 
   const sections = useMemo<SettingsSection[]>(
@@ -637,7 +641,7 @@ export default function SettingsTabScreen() {
           {
             key: 'account-subscription',
             label: SUBSCRIPTION_SCREEN_TITLE,
-            icon: CreditCard,
+            icon: NATIVE_PURCHASES_AVAILABLE ? CreditCard : BadgeCheck,
             value: accountValue ?? planValue,
             loading: accountValue === undefined && billingLoading,
             ...cloudTo('/(app)/settings/cloud-billing'),
@@ -1005,6 +1009,12 @@ export default function SettingsTabScreen() {
       <View
         style={{
           paddingHorizontal: 16,
+          ...(headerWindowInsets.leading > 0
+            ? { paddingStart: 16 + headerWindowInsets.leading }
+            : null),
+          ...(headerWindowInsets.trailing > 0
+            ? { paddingEnd: 16 + headerWindowInsets.trailing }
+            : null),
           paddingTop: Math.max(24, insets.top / 2),
           paddingBottom: 16,
         }}

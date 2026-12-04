@@ -18,15 +18,31 @@ function connection(connectorId: string, name: string, directoryId?: string): Co
 }
 
 describe('connectorSearchRows', () => {
-  it('labels a connector that is not released yet instead of hiding it', () => {
+  it('leaves out a connector that is not released yet', () => {
+    const rows = connectorSearchRows({
+      listings: [listing('google-calendar', 'Google Calendar'), listing('notion', 'Notion')],
+      connections: [],
+      term: 'a',
+      bankLinking: false,
+    });
+    expect(rows).toEqual([
+      expect.objectContaining({ routeId: 'notion', description: 'About Notion' }),
+    ]);
+  });
+
+  it('keeps an unreleased connector the account already connected', () => {
     const rows = connectorSearchRows({
       listings: [listing('google-calendar', 'Google Calendar')],
-      connections: [],
+      connections: [connection('google-calendar', 'Google Calendar')],
       term: 'calendar',
       bankLinking: false,
     });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.description).toBe('Coming soon');
+    expect(rows).toEqual([
+      expect.objectContaining({
+        routeId: 'google-calendar',
+        description: 'About Google Calendar',
+      }),
+    ]);
   });
 
   it('opens a connected connector through its connection id', () => {

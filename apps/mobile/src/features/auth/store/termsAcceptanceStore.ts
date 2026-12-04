@@ -53,7 +53,7 @@ export const useTermsAcceptanceStore = create<TermsAcceptanceState>()((set, get)
             error instanceof CloudCredentialUnavailableError
               ? 'AGI Cloud could not verify this device session. Retry, or continue in Local Mode.'
               : error instanceof ApiHttpError && error.code === 'PASSKEY_REQUIRED'
-                ? 'Advanced Account Security is on, so verify with one of your passkeys.'
+                ? 'Your account asks for a passkey. Retry, then continue in your browser with one of your passkeys or a security key.'
                 : error instanceof ApiHttpError && error.status === 405
                   ? 'AGI Cloud needs a service update, so continue in Local Mode for now.'
                   : 'Could not check your Terms status. Retry to use AGI Cloud.',

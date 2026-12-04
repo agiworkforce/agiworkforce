@@ -183,6 +183,42 @@ describe('on-device catalog: getLiteModeModel', () => {
   });
 });
 
+// The GenerationConfig fields react-native-executorch's legacy LLMController applies; `topp` is
+// its deprecated spelling. A value outside these ranges makes configure() throw and the load fail.
+const GENERATION_CONFIG_RANGES: Readonly<Record<string, readonly [number, number]>> = {
+  temperature: [0, Number.POSITIVE_INFINITY],
+  topP: [0, 1],
+  minP: [0, 1],
+  repetitionPenalty: [0, Number.POSITIVE_INFINITY],
+  outputTokenBatchSize: [1, Number.POSITIVE_INFINITY],
+  batchTimeInterval: [1, Number.POSITIVE_INFINITY],
+};
+
+describe('on-device catalog: ExecuTorch generation config', () => {
+  it('uses only settings the runtime applies, each within its accepted range', () => {
+    for (const model of getLocalModelCatalog()) {
+      const config = model.executorchPreset?.generationConfig;
+      if (!config) continue;
+      for (const [key, value] of Object.entries(config)) {
+        const range = GENERATION_CONFIG_RANGES[key];
+        expect(range, `${model.id} sets unsupported ${key}`).toBeDefined();
+        expect(Number.isFinite(value)).toBe(true);
+        expect(value).toBeGreaterThanOrEqual(range![0]);
+        expect(value).toBeLessThanOrEqual(range![1]);
+      }
+    }
+  });
+
+  it('gives the lite text model a temperature and top-p and no repetition penalty', () => {
+    // The legacy sampler penalizes every occurrence across the whole chat, so a penalty on a
+    // multi-turn text model grows with chat length and suppresses the end-of-turn token.
+    const config = getLiteModeModel()!.executorchPreset!.generationConfig;
+    expect(config).toEqual({ temperature: expect.any(Number), topP: expect.any(Number) });
+    expect(config!.temperature).toBeGreaterThan(0);
+    expect(config!.topP).toBeLessThan(1);
+  });
+});
+
 describe('on-device catalog: getModelsForRole', () => {
   it('returns only system-multimodal entries for that role', () => {
     const models = getModelsForRole('system-multimodal');

@@ -209,6 +209,8 @@
     }
   },
   "drawer": {
+    "hideSidebar": "サイドバーを隠す",
+    "showSidebar": "サイドバーを表示",
     "publishedSites": "公開済みサイト",
     "schedules": "スケジュール",
     "reports": "レポート",

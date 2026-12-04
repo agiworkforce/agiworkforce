@@ -1,9 +1,19 @@
-import { Alert, Linking, Platform, Share, View, type TextStyle } from 'react-native';
+import {
+  Alert,
+  Linking,
+  PixelRatio,
+  Platform,
+  Share,
+  View,
+  useWindowDimensions,
+  type TextStyle,
+} from 'react-native';
 import { router } from 'expo-router';
 import {
   findCitationIndexForUrl,
   isCitationOnlyLinkText,
 } from '@agiworkforce/unified-chat/citation-markers';
+import { citationShortName } from '@agiworkforce/unified-chat/citation-publisher';
 import {
   citationForMarker,
   highestCitationMarker,
@@ -12,9 +22,10 @@ import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { MathBlock } from './MathBlock';
 import { colors as defaultColors, type ColorScheme } from '@/src/ui/theme';
-import { radii, spacing, typeScale } from '@/src/ui/theme/tokens';
+import { chatTypography, radii, spacing, typeScale } from '@/src/ui/theme/tokens';
 import { codeFontFamily } from '@/src/ui/theme/codeFont';
 import { resolveAnswerLink } from '@/src/features/chat/utils/answerLinks';
+import { inlineFrameHeight, inlineViewDrop } from '@/src/features/chat/utils/inlineViewPlacement';
 import {
   getSystemIntentPrompt,
   linkDisplayText,
@@ -38,6 +49,7 @@ import { showActionMenu } from '@/src/shared/components/ActionMenuHost';
 import { COPIED_LABEL, useCopyAction } from '@/src/shared/hooks/useCopyAction';
 import type { ConversationMenuAction } from '@/src/features/conversation-actions/useConversationActions';
 import { canPreviewCitation, previewCitation, type CitationSource } from './CitationChip';
+import { SourceFavicon } from './SourceFavicon';
 import { InlineMarkdownImage, type InlineImageConsent } from './MarkdownImage';
 import { splitInlineImages, type ParagraphPiece } from './markdownBlockSyntax';
 
@@ -64,6 +76,20 @@ const PAREN_CLOSE_HEAD = /^\s*\)/;
 const LINK_OPEN_FAILED_TITLE = 'Could not open link';
 const SUPERSCRIPT_RAISE = Math.round(typeScale.caption / 2);
 const SUBSCRIPT_DROP = Math.round(typeScale.caption / 4);
+const CITATION_PILL_HEIGHT = chatTypography.body.lineHeight - spacing.sm;
+const CITATION_FAVICON_SIZE = typeScale.caption;
+// The web pill's limit of 8.5 rem, in body-text ems.
+const CITATION_PILL_MAX_WIDTH = chatTypography.body.fontSize * 8.5;
+const SYSTEM_CAP_HEIGHT_EM = 0.7;
+
+// The pill is centred on the capitals of body text. React Native seats an inline
+// view's frame a platform-specific distance below the baseline, so the pill is
+// moved from there with a transform, which leaves the line's height untouched.
+function citationPillShift(platform: string, fontScale: number, pixelRatio: number): number {
+  const frame = inlineFrameHeight(CITATION_PILL_HEIGHT * fontScale, pixelRatio);
+  const capHeight = chatTypography.body.fontSize * fontScale * SYSTEM_CAP_HEIGHT_EM;
+  return (frame - capHeight) / 2 - inlineViewDrop(platform, fontScale);
+}
 
 function chooseInlineAction(
   title: string,
@@ -265,18 +291,56 @@ function CitationMarker({
   cited: readonly CitedSource[];
   colors: ColorScheme;
 }) {
-  if (cited.length === 0) return null;
+  const { fontScale } = useWindowDimensions();
+  const first = cited[0];
+  if (!first) return null;
   const numbers = cited.map((entry) => entry.number).join(', ');
+  const extraCount = cited.length - 1;
+  const height = CITATION_PILL_HEIGHT * fontScale;
+  const faviconSize = Math.round(CITATION_FAVICON_SIZE * fontScale);
+  const source = {
+    url: first.source.url ?? '',
+    ...(first.source.title ? { title: first.source.title } : {}),
+  };
+  const labelStyle = {
+    fontSize: typeScale.caption,
+    lineHeight: CITATION_PILL_HEIGHT,
+    fontWeight: '500' as const,
+  };
   return (
     <Pressable
+      testID="citation-pill"
       onPress={() => previewCitedSources(cited)}
       hitSlop={CITATION_HIT_SLOP}
       accessibilityRole="link"
       accessibilityLabel={`Citation ${numbers}: ${cited.map(citationName).join('; ')}`}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.xs * fontScale,
+        height,
+        maxWidth: CITATION_PILL_MAX_WIDTH * fontScale,
+        marginHorizontal: spacing.xs / 2,
+        paddingLeft: (height - faviconSize) / 2,
+        paddingRight: spacing.sm * fontScale,
+        borderRadius: radii.full,
+        backgroundColor: pressed ? renderColors.accentBorder : renderColors.surfaceHover,
+        transform: [{ translateY: citationPillShift(Platform.OS, fontScale, PixelRatio.get()) }],
+      })}
     >
-      <Text variant="inline" style={{ color: renderColors.teal, fontSize: typeScale.caption }}>
-        {`[${numbers}]`}
+      <SourceFavicon source={source} size={faviconSize} colors={renderColors} />
+      <Text
+        variant="inline"
+        numberOfLines={1}
+        style={{ ...labelStyle, flexShrink: 1, color: renderColors.textSecondary }}
+      >
+        {citationShortName(source)}
       </Text>
+      {extraCount > 0 ? (
+        <Text variant="inline" style={{ ...labelStyle, color: renderColors.textMuted }}>
+          {`+${extraCount}`}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }

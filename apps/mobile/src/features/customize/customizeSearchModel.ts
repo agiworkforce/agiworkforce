@@ -1,4 +1,4 @@
-import { CONNECTORS_COMING_SOON_LABEL, connectorReleased } from '@agiworkforce/types';
+import { connectorReleased } from '@agiworkforce/types';
 import type { LucideIcon } from 'lucide-react-native';
 import {
   BANK_ACCOUNTS_CONNECTOR_ID,
@@ -118,8 +118,7 @@ export function connectorSearchRows(input: {
   const claimed = new Set<string>();
   for (const listing of listings) {
     const connection = connectionFor(listing);
-    if (!visible(listing.id)) continue;
-    const comingSoon = !connection && !connectorReleased(listing.id);
+    if (!visible(listing.id) || (!connection && !connectorReleased(listing.id))) continue;
     const routeId = connection?.connectorId ?? listing.id;
     claimed.add(routeId);
     rows.push({
@@ -127,7 +126,7 @@ export function connectorSearchRows(input: {
       group: 'connectors',
       routeId,
       title: listing.name,
-      description: comingSoon ? CONNECTORS_COMING_SOON_LABEL : listing.description,
+      description: listing.description,
     });
   }
   for (const connection of connections) {

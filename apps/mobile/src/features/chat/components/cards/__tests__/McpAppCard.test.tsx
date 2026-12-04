@@ -1,4 +1,5 @@
 import { render, waitFor } from '@testing-library/react-native';
+import { TriangleAlert } from 'lucide-react-native';
 import type { InteractiveCard, McpAppCardBody } from '@agiworkforce/types';
 import {
   MCP_APP_SANDBOX_UNAVAILABLE_MESSAGE,
@@ -87,7 +88,8 @@ describe('MCP App card on mobile', () => {
 
   it('loads the stored payload and shows the tool result as plain text, never as a page', async () => {
     mockApiGet.mockResolvedValue(payload());
-    const { findByTestId, getByText, queryByText } = renderCard();
+    const { findByTestId, getByTestId, getByText, queryByText, UNSAFE_queryAllByType } =
+      renderCard();
 
     const result = await findByTestId('mcp-app-result');
     expect(result).toHaveTextContent('Sunny, 24 C\n\n<script>alert(1)</script>');
@@ -98,8 +100,18 @@ describe('MCP App card on mobile', () => {
       getByText("This app can't be displayed here, so the tool's result is shown instead."),
     ).toBeTruthy();
     expect(getByText(MCP_APP_SANDBOX_UNAVAILABLE_MESSAGE)).toBeTruthy();
+    expect(getByTestId('mcp-app-text-note')).toHaveTextContent(MCP_APP_SANDBOX_UNAVAILABLE_MESSAGE);
+    expect(UNSAFE_queryAllByType(TriangleAlert)).toHaveLength(0);
     expect(result).toHaveTextContent(mcpAppPlainResultText(payload().toolResult));
     expect(queryByText('Interactive connector result')).toBeNull();
+  });
+
+  it('says it is loading the result in plain words, without naming the protocol', () => {
+    mockApiGet.mockReturnValue(new Promise(() => undefined));
+    const { getByText, queryByText } = renderCard();
+
+    expect(getByText('Loading result…')).toBeTruthy();
+    expect(queryByText(/MCP/)).toBeNull();
   });
 
   it('reads the plain result and the notice from the shared MCP App rules, not a copy', () => {
@@ -120,15 +132,16 @@ describe('MCP App card on mobile', () => {
     mockApiGet.mockResolvedValue(payload({ connectorId: 'someone-else' }));
     const { findByText, queryByTestId } = renderCard();
 
-    expect(await findByText('This MCP App result expired or is unavailable.')).toBeTruthy();
+    expect(await findByText('This result expired or is unavailable.')).toBeTruthy();
     expect(queryByTestId('mcp-app-result')).toBeNull();
   });
 
   it('says the result is unavailable when the payload request fails', async () => {
     mockApiGet.mockRejectedValue(new Error('404'));
-    const { findByText } = renderCard();
+    const { findByText, UNSAFE_queryAllByType } = renderCard();
 
-    expect(await findByText('This MCP App result expired or is unavailable.')).toBeTruthy();
+    expect(await findByText('This result expired or is unavailable.')).toBeTruthy();
+    expect(UNSAFE_queryAllByType(TriangleAlert)).toHaveLength(1);
   });
 
   it('asks nothing of the server outside Managed Cloud and shows the card text', async () => {

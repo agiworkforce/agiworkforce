@@ -32,6 +32,7 @@ jest.mock('lucide-react-native', () => {
   const icon = jest.fn().mockReturnValue(null);
   return {
     ArrowLeft: icon,
+    BadgeCheck: icon,
     BarChart3: icon,
     Brain: icon,
     ChevronRight: icon,
@@ -80,6 +81,7 @@ import { useChatStore } from '../stores/chatStore';
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
 import { useCloudSettingsStore } from '../stores/settings/cloudSettingsStore';
 import { useLocalSettingsStore } from '../stores/settings/localSettingsStore';
+import { SUBSCRIPTION_SCREEN_TITLE } from '../src/features/settings/screenTitles';
 
 function resetStores() {
   jest.mocked(useUser).mockReturnValue({
@@ -238,7 +240,7 @@ describe('Profile mode boundary', () => {
     useAuthStore.setState({ isClerkSignedIn: true });
 
     const { getByText } = render(<ProfileScreen />);
-    fireEvent.press(getByText('Subscription'));
+    fireEvent.press(getByText(SUBSCRIPTION_SCREEN_TITLE));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/cloud-billing');
   });

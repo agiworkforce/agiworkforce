@@ -209,6 +209,8 @@
     }
   },
   "drawer": {
+    "hideSidebar": "Hide sidebar",
+    "showSidebar": "Show sidebar",
     "publishedSites": "Published sites",
     "schedules": "Schedules",
     "reports": "Reports",

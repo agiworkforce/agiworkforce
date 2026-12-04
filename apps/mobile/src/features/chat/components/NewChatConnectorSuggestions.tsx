@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react-native';
+import { connectorReleased } from '@agiworkforce/types';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { storage } from '@/lib/mmkv';
@@ -28,7 +29,8 @@ async function loadSuggestions(): Promise<ConnectorListing[]> {
   if (connected.size >= CONNECTED_ENOUGH) return [];
   const available = new Set(directory.available);
   const candidates = page.entries.filter(
-    (listing) => !connected.has(listing.id) && (available.size === 0 || available.has(listing.id)),
+    (listing) =>
+      !connected.has(listing.id) && available.has(listing.id) && connectorReleased(listing.id),
   );
   return [
     ...candidates.filter((listing) => listing.featured),

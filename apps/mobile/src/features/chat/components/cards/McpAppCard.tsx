@@ -10,7 +10,7 @@ import { useThemeColors } from '@/src/ui/theme';
 import { codeFontFamily } from '@/src/ui/theme/codeFont';
 import { typeScale } from '@/src/ui/theme/tokens';
 
-export const MCP_APP_UNAVAILABLE_MESSAGE = 'This MCP App result expired or is unavailable.';
+export const MCP_APP_UNAVAILABLE_MESSAGE = 'This result expired or is unavailable.';
 export const MCP_APP_EMPTY_RESULT = 'The tool returned no text to show.';
 
 type McpAppState = { status: 'loading' } | { status: 'error' } | { status: 'result'; text: string };
@@ -45,13 +45,11 @@ export function McpAppCard({
     };
   }, [canLoad, payloadId, connectorId, resourceUri, toolName]);
 
-  const notice = !canLoad
+  const warning = !canLoad
     ? fallbackText
     : state.status === 'error'
       ? MCP_APP_UNAVAILABLE_MESSAGE
-      : state.status === 'result'
-        ? MCP_APP_SANDBOX_UNAVAILABLE_MESSAGE
-        : null;
+      : null;
 
   return (
     <View
@@ -76,11 +74,11 @@ export function McpAppCard({
             variant="inline"
             style={{ fontSize: typeScale.subhead, color: colors.textSecondary }}
           >
-            Loading MCP App…
+            Loading result…
           </Text>
         </View>
       ) : null}
-      {notice ? (
+      {warning ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ paddingTop: 2 }}>
             <TriangleAlert size={16} color={colors.textSecondary} />
@@ -90,9 +88,18 @@ export function McpAppCard({
             selectable
             style={{ flex: 1, fontSize: typeScale.subhead, color: colors.textSecondary }}
           >
-            {notice}
+            {warning}
           </Text>
         </View>
+      ) : null}
+      {state.status === 'result' && canLoad ? (
+        <Text
+          variant="inline"
+          testID="mcp-app-text-note"
+          style={{ fontSize: typeScale.footnote, color: colors.textMuted }}
+        >
+          {MCP_APP_SANDBOX_UNAVAILABLE_MESSAGE}
+        </Text>
       ) : null}
       {state.status === 'result' && canLoad ? (
         <ScrollView nestedScrollEnabled style={{ maxHeight: 384 }}>

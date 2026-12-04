@@ -6,6 +6,10 @@ import { Switch } from '@/components/ui/Switch';
 import { useThemeColors, elevation } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import {
+  FORM_SHEET_ORIENTATIONS,
+  useSheetPresentation,
+} from '@/src/shared/layout/sheetPresentation';
 import { openWebContentPage } from '@/src/platform/webContentPage';
 import { API_URL } from '@/lib/constants';
 import type { ChineseHqProviderId, ShortDisclosureCopy } from '@agiworkforce/compliance';
@@ -38,6 +42,8 @@ interface Props {
 
 export function FirstRunDisclosureModal({ visible, copy, onAccept, onDecline }: Props) {
   const colors = useThemeColors();
+  const presentation = useSheetPresentation();
+  const formSheet = presentation.kind === 'form' ? presentation : null;
   const [legalExpanded, setLegalExpanded] = useState(false);
   const [providerOptIns, setProviderOptIns] = useState<
     Partial<Record<ChineseHqProviderId, boolean>>
@@ -58,24 +64,44 @@ export function FirstRunDisclosureModal({ visible, copy, onAccept, onDecline }: 
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={formSheet ? 'fade' : 'slide'}
+      supportedOrientations={formSheet ? FORM_SHEET_ORIENTATIONS : undefined}
       statusBarTranslucent
       accessibilityViewIsModal
       onRequestClose={onDecline}
     >
-      <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
+      <View
+        style={[
+          formSheet ? [styles.formScrim, { padding: formSheet.margin }] : styles.scrim,
+          { backgroundColor: colors.scrim },
+        ]}
+      >
         <View
           testID="disclosure-sheet"
           style={[
-            styles.sheet,
-            {
-              backgroundColor: colors.surfaceBase,
-              ...elevation.e4,
-              shadowOffset: { width: 0, height: -elevation.e4.shadowOffset.height },
-            },
+            formSheet
+              ? {
+                  width: formSheet.width,
+                  maxHeight: formSheet.maxHeight,
+                  borderRadius: formSheet.borderRadius,
+                  overflow: 'hidden',
+                  backgroundColor: colors.surfaceBase,
+                  ...elevation.e4,
+                }
+              : [
+                  styles.sheet,
+                  {
+                    backgroundColor: colors.surfaceBase,
+                    ...elevation.e4,
+                    shadowOffset: { width: 0, height: -elevation.e4.shadowOffset.height },
+                  },
+                ],
           ]}
         >
-          <View style={[styles.handle, { backgroundColor: colors.neutralBorder }]} />
+          {/* A form sheet cannot be dragged, so it shows no grabber. */}
+          {formSheet ? null : (
+            <View style={[styles.handle, { backgroundColor: colors.neutralBorder }]} />
+          )}
 
           <ScrollView
             style={styles.scroll}
@@ -196,7 +222,13 @@ export function FirstRunDisclosureModal({ visible, copy, onAccept, onDecline }: 
             )}
           </ScrollView>
 
-          <View style={[styles.actions, { borderTopColor: colors.border }]}>
+          <View
+            style={[
+              styles.actions,
+              formSheet ? styles.formActions : null,
+              { borderTopColor: colors.border },
+            ]}
+          >
             <Text
               testID="disclosure-check-answers-note"
               style={[styles.checkAnswersNote, { color: colors.textSecondary }]}
@@ -236,6 +268,11 @@ const styles = StyleSheet.create({
   scrim: {
     flex: 1,
     justifyContent: 'flex-end',
+  },
+  formScrim: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sheet: {
     ...contentColumn('reading'),
@@ -343,6 +380,9 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     borderTopWidth: 1,
     gap: 8,
+  },
+  formActions: {
+    paddingBottom: 20,
   },
   acceptBtn: {
     borderRadius: 16,

@@ -148,28 +148,6 @@ export default function ContinuityOnboardingScreen() {
         </View>
 
         <View style={{ alignItems: 'center', gap: 14, paddingHorizontal: 6 }}>
-          <View
-            style={{
-              borderRadius: 999,
-              paddingHorizontal: 11,
-              paddingVertical: 5,
-              backgroundColor: colors.purpleSurface,
-              borderWidth: 1,
-              borderColor: colors.purple,
-            }}
-          >
-            <Text
-              style={{
-                color: colors.purple,
-                fontSize: typeScale.caption,
-                fontWeight: '800',
-                letterSpacing: 0.6,
-                textTransform: 'uppercase',
-              }}
-            >
-              Beta
-            </Text>
-          </View>
           <Text
             accessibilityRole="header"
             style={{

@@ -2,7 +2,7 @@
   "key": "agentPermissions",
   "route": "/agent-permissions",
   "date": "2026-11-13",
-  "replacedOn": "2026-11-30",
+  "replacedOn": "2026-12-04",
   "commit": "dbd4b74bcfa4ec4673e64ecd9e46ea3722737b0e",
   "committedAt": "2026-11-30T06:13:33-06:00",
   "title": "What the agent may do, and what it must ask.",

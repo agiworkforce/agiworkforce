@@ -134,7 +134,9 @@ const associatedDomains = shouldUseProductionEntitlements
   : [];
 
 const conditionalPlugins = [
-  ...(appEnv === 'production' || appEnv === 'preview' ? [withAndroidReleaseBuildMemory] : []),
+  ...(appEnv === 'production' || appEnv === 'preview'
+    ? [withAndroidReleaseBuildMemory, './native/ios/withoutDevLauncherLocalNetwork.cjs']
+    : []),
   ...(shouldUseProductionEntitlements
     ? [
         'expo-apple-authentication',
@@ -308,7 +310,7 @@ const config = {
       'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
       'android.permission.ACCESS_MEDIA_LOCATION',
       'android.permission.SYSTEM_ALERT_WINDOW',
-      // expo-sensors declares it for the pedometer, which the app never uses.
+      // No feature counts steps; kept out in case a dependency declares it again.
       'android.permission.ACTIVITY_RECOGNITION',
       // The Play Billing library declares this permission whenever it is
       // linked, and Play labels a listing "In-app purchases" from it. A build
@@ -396,6 +398,8 @@ const config = {
           // adopts the scene lifecycle. SDK 58's template does this natively;
           // remove this flag on that upgrade.
           enableSceneSupport: true,
+          // The prebuilt SDWebImage.xcframework has no privacy manifest (ITMS-91061); its pod does.
+          usePrecompiledModules: false,
         },
       },
     ],
@@ -463,9 +467,6 @@ const config = {
     'expo-document-picker',
     'expo-sharing',
     ['expo-screen-orientation', { initialOrientation: 'PORTRAIT_UP' }],
-    // The accelerometer needs no permission; without this the plugin adds a
-    // motion purpose string for a prompt the app never shows.
-    ['expo-sensors', { motionPermission: false }],
     'llama.rn',
     './native/android/withAGITranslate.cjs',
     './native/android/withAGIVisionOCR.cjs',

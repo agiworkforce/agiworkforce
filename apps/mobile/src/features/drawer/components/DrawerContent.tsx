@@ -19,6 +19,7 @@ import {
   FolderOpen,
   ImageIcon,
   MoreHorizontal,
+  PanelLeft,
   Pin,
   Plus,
   Search,
@@ -64,6 +65,7 @@ import type { ConversationSummary } from '@/types/chat';
 import { isDrawerOpen, useDrawerDismiss, useDrawerScrollMemory } from '@/src/features/shell';
 import { isShownInMode } from '@/src/features/shell/destinationScope';
 import { useTabletLayout } from '@/src/shared/hooks/useTabletLayout';
+import { useWindowControlsInset } from '@/src/platform/windowControls';
 
 type RoutePath =
   | '/(app)/chats'
@@ -348,6 +350,10 @@ export function DrawerContent(props: DrawerContentComponentProps) {
     'available';
 
   const { usesPersistentDrawer } = useTabletLayout();
+  const setSidebarCollapsed = useSettingsStore((s) => s.setSidebarCollapsed);
+  // The sidebar always starts at the window's leading edge, where a resizable
+  // iPad window draws its close, minimise and resize controls.
+  const windowControls = useWindowControlsInset();
   const drawerOpen = isDrawerOpen(props.state);
   const { t } = useTranslation();
   const listArrangement = useSettingsStore((s) => s.listArrangement);
@@ -617,15 +623,41 @@ export function DrawerContent(props: DrawerContentComponentProps) {
     >
       <View testID="drawer.body" style={{ flex: 1, paddingHorizontal: 14, overflow: 'hidden' }}>
         <View
+          testID="drawer.header"
           style={{
             minHeight: 56,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 10,
+            ...(windowControls.leading > 0 ? { paddingStart: windowControls.leading } : null),
           }}
         >
-          <View style={{ flex: 1, alignItems: 'flex-start', paddingLeft: 10 }}>
+          {usesPersistentDrawer ? (
+            <PressableBox
+              testID="drawer.hide-sidebar"
+              onPress={() => setSidebarCollapsed(true)}
+              accessibilityLabel={t('drawer.hideSidebar')}
+              accessibilityRole="button"
+              style={({ pressed }) => ({
+                width: CIRCLE_BUTTON_SIZE,
+                height: CIRCLE_BUTTON_SIZE,
+                borderRadius: CIRCLE_BUTTON_SIZE / 2,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
+              })}
+            >
+              <PanelLeft size={20} color={colors.textSecondary} />
+            </PressableBox>
+          ) : null}
+          <View
+            style={{
+              flex: 1,
+              alignItems: 'flex-start',
+              paddingLeft: usesPersistentDrawer ? 0 : 10,
+            }}
+          >
             <AgiMark size={BRAND_SYMBOL_SIZE} testID="drawer.brand-symbol" />
           </View>
           <HeaderIconButton label={t('search')} icon={Search} onPress={handleOpenSearch} />

@@ -157,6 +157,12 @@ const CATALOG: OnDeviceModel[] = [
       modelSource: `${ET_URL_PREFIX}-llama-3.2/${ET_VERSION_TAG}/1b/xnnpack/llama_3_2_1b_xnnpack_spinquant.pte`,
       tokenizerSource: `${ET_URL_PREFIX}-llama-3.2/${ET_VERSION_TAG}/tokenizer.json`,
       tokenizerConfigSource: `${ET_URL_PREFIX}-llama-3.2/${ET_VERSION_TAG}/tokenizer_config.json`,
+      // Temperature and top-p are the generation_config.json values published on the
+      // unsloth/Llama-3.2-1B-Instruct mirror (Meta's own repository is gated). No repetition
+      // penalty: the ExecuTorch sampler divides a token's logit once per occurrence across the
+      // whole prompt and answer, so any value above 1 grows with chat length and holds back the
+      // end-of-turn token. Runaway output is stopped by `RunawayOutputGuard` instead.
+      generationConfig: { temperature: 0.6, topP: 0.9 },
     },
   },
   {

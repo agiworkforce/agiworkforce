@@ -132,6 +132,7 @@ import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { API_URL } from '@/lib/constants';
 import { DrawerButton } from '@/src/shared/components/DrawerButton';
+import { useHeaderWindowInsets } from '@/src/platform/windowControls';
 import { openNearestDrawer } from '@/src/navigation/openNearestDrawer';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
@@ -186,6 +187,7 @@ export default function ChatTabScreen() {
   const navigation = useNavigation();
   const { colors: c, isDark } = useTheme();
   const pageBackground = isDark ? c.background : c.surfaceBase;
+  const headerWindowInsets = useHeaderWindowInsets();
   const modelPickerRef = useRef<BottomSheet>(null);
   const addToChatRef = useRef<BottomSheet>(null);
   const chatInputAttachRef = useRef<
@@ -1235,6 +1237,14 @@ export default function ChatTabScreen() {
         accessibilityElementsHidden={modelPickerVisible}
         importantForAccessibility={modelPickerVisible ? 'no-hide-descendants' : 'auto'}
         className="flex-row items-center justify-between px-4 min-h-12"
+        style={{
+          ...(headerWindowInsets.leading > 0
+            ? { paddingStart: 16 + headerWindowInsets.leading }
+            : null),
+          ...(headerWindowInsets.trailing > 0
+            ? { paddingEnd: 16 + headerWindowInsets.trailing }
+            : null),
+        }}
       >
         {backToProject ? (
           <ProjectChatBackButton
@@ -1243,7 +1253,7 @@ export default function ChatTabScreen() {
             onPress={handleBackToProject}
           />
         ) : (
-          <DrawerButton onPress={handleOpenDrawer} />
+          <DrawerButton onPress={handleOpenDrawer} clearsWindowControls={false} />
         )}
         {workSwitchVisible ? (
           <WorkModeSwitch

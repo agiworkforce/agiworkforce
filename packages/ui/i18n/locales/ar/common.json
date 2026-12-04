@@ -313,6 +313,8 @@
     }
   },
   "drawer": {
+    "hideSidebar": "إخفاء الشريط الجانبي",
+    "showSidebar": "إظهار الشريط الجانبي",
     "publishedSites": "المواقع المنشورة",
     "schedules": "الجداول",
     "reports": "التقارير",

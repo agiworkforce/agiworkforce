@@ -1,8 +1,11 @@
+import { Dimensions, StyleSheet } from 'react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
 import { render, screen } from '@testing-library/react-native';
 
 jest.mock('../MathBlock', () => ({ MathBlock: () => null }));
 
 import { colors } from '@/src/ui/theme';
+import { chatTypography } from '@/src/ui/theme/tokens';
 import { renderMarkdownContent } from '../MessageContentRenderer';
 import type { CitationSource } from '../CitationChip';
 
@@ -14,10 +17,19 @@ const SOURCES: CitationSource[] = [
 const CITED_ANSWER =
   'Webb saw ancient ice. ([pubmed.ncbi.nlm.nih.gov](https://pubmed.ncbi.nlm.nih.gov/43019434/))[1]\n\nMore follows.';
 
+const PILL_NUMBERS = /^Citation ([\d, ]+):/;
+
+// A citation pill reads as the `[n]` its label names, so these cases check where
+// markers fall while the answer streams; the pill's own face is checked elsewhere.
 function visibleText(node: unknown, out: string[] = []): string[] {
   if (typeof node === 'string') out.push(node);
   else if (Array.isArray(node)) node.forEach((child) => visibleText(child, out));
   else if (node && typeof node === 'object') {
+    const props = (node as { props?: { testID?: string; accessibilityLabel?: string } }).props;
+    if (props?.testID === 'citation-pill') {
+      out.push(`[${PILL_NUMBERS.exec(props.accessibilityLabel ?? '')?.[1] ?? '?'}]`);
+      return out;
+    }
     visibleText((node as { children?: unknown }).children, out);
   }
   return out;
@@ -104,6 +116,31 @@ describe('inline citations in an answer', () => {
       const text = drawn(answer.slice(0, end), true);
       expect({ end, text }).toEqual({ end, text: expect.not.stringMatching(/[[\]]|https/) });
     }
+  });
+
+  it.each([
+    ['a table cell', '| Finding | Source |\n| --- | --- |\n| Ice | Webb saw it [1] |'],
+    ['a footnote', 'Webb saw ice.[^n]\n\n[^n]: Per the paper [1].'],
+  ])('keeps the pill shorter than the lines of %s, which are shorter than body text', (_, md) => {
+    render(<>{renderMarkdownContent(md, colors, { citations: SOURCES })}</>);
+
+    const pill = screen.getByTestId('citation-pill');
+    let line: ReactTestInstance | null = pill.parent;
+    while (
+      line &&
+      !(typeof line.type === 'string' && StyleSheet.flatten(line.props.style)?.lineHeight)
+    ) {
+      line = line.parent;
+    }
+    const lineHeight = StyleSheet.flatten(line?.props.style)?.lineHeight ?? 0;
+    const pillHeight = (StyleSheet.flatten(pill.props.style) as { height: number }).height;
+
+    // React Native scales a Text's line height by the text size itself; the pill scales its own.
+    const { fontScale } = Dimensions.get('window');
+
+    expect(lineHeight).toBeGreaterThan(0);
+    expect(lineHeight).toBeLessThan(chatTypography.body.lineHeight);
+    expect(pillHeight).toBeLessThan(lineHeight * fontScale);
   });
 
   it('keeps what is drawn before the marker steady in the stored shape', () => {
