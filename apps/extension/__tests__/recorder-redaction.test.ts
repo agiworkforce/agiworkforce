@@ -161,7 +161,11 @@ describe('C-05 recorder value sanitization (content-script recorder)', () => {
       const action = await recordInput({ name, value });
       expect(action).toBeDefined();
       expect(action).not.toHaveProperty('value');
-      expect(JSON.stringify(action)).not.toContain(value);
+      // The recorder's own timestamp can contain a short value's digits ("737" in 1796359573798).
+      const recorded = JSON.stringify(action, (key, field: unknown) =>
+        key === 'timestamp' ? undefined : field,
+      );
+      expect(recorded).not.toContain(value);
     });
   });
 
