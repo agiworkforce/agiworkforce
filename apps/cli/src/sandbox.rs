@@ -68,7 +68,8 @@ impl SandboxMode {
             }
             Self::Unrestricted => {
                 "Commands the agent runs have your full user rights: any file you can change, \
-                 and the network."
+                 and the network. Without the sandbox, the command checks are best-effort and \
+                 cannot stop every destructive spelling of a command."
             }
         }
     }

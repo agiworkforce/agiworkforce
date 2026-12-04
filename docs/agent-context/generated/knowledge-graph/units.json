@@ -2719,13 +2719,13 @@
       "lanes": [
         "rust-runtime-protocol"
       ],
-      "files": 855,
+      "files": 856,
       "roles": {
         "config": 13,
         "doc": 5,
         "generated": 4,
         "other": 1,
-        "source": 792,
+        "source": 793,
         "test": 40
       }
     },
@@ -2743,11 +2743,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 285,
+      "files": 286,
       "roles": {
         "asset": 1,
         "config": 21,
-        "doc": 214,
+        "doc": 215,
         "generated": 48,
         "other": 1
       }

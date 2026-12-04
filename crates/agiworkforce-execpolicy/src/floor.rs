@@ -1,7 +1,10 @@
 use crate::decision::Decision;
 use crate::policy::Policy;
 
-/// Argv prefixes no runtime may ever run, even with user approval.
+/// Argv prefixes refused even with user approval: a best-effort tripwire for
+/// the plainest spellings of commands that destroy a machine. It cannot see
+/// every spelling a shell accepts; the OS sandbox and approval are what
+/// contain a command, and [`is_never_run`] adds the same commands by meaning.
 pub const NEVER_RUN_FLOOR: &[&[&str]] = &[
     &["rm", "-rf", "/"],
     &["rm", "-rf", "/*"],
@@ -23,9 +26,177 @@ pub fn never_run_policy() -> Policy {
     policy
 }
 
+/// True when `argv` is one of the floor's commands by meaning rather than by
+/// spelling: `rm` with a recursive flag in any cluster or order (`-r`, `-rf`,
+/// `-fr`, `-r -f`, `-Rf`, `--recursive`), with or without `--` and with or
+/// without force, against a [critical target](is_critical_target);
+/// `dd` writing to a device (`of=/dev/...`); or `mkfs.*`/`mkfs -t` on a
+/// device. The program is matched by its base name, case folded and without
+/// `.exe`.
+///
+/// Best effort, like the floor itself: it reads the argv it is given, so a
+/// target decided at run time (`rm -rf "$DIR"`) or a spelling no reader
+/// resolves to this argv is not seen.
+pub fn is_never_run(argv: &[String]) -> bool {
+    let Some((program, args)) = argv.split_first() else {
+        return false;
+    };
+    let name = base_name(program);
+    if NEVER_RUN_FLOOR.iter().any(|entry| {
+        entry.len() <= argv.len()
+            && entry[0] == name
+            && entry[1..]
+                .iter()
+                .zip(args)
+                .all(|(floor, arg)| *floor == arg.as_str())
+    }) {
+        return true;
+    }
+    match name.as_str() {
+        "rm" => rm_removes_a_critical_path(args),
+        "dd" => args
+            .iter()
+            .any(|arg| arg.strip_prefix("of=").is_some_and(is_device)),
+        name if is_mkfs(name) => args.iter().any(|arg| is_device(arg)),
+        _ => false,
+    }
+}
+
+/// The program's file name, case folded and without `.exe`: on the
+/// case-insensitive filesystems the runtimes use, `/bin/RM` execs `rm`.
+fn base_name(program: &str) -> String {
+    let file = program.rsplit(['/', '\\']).next().unwrap_or(program);
+    let lowered = file.to_ascii_lowercase();
+    if let Some(stem) = lowered.strip_suffix(".exe") {
+        return stem.to_string();
+    }
+    lowered
+}
+
+fn is_mkfs(name: &str) -> bool {
+    name == "mkfs"
+        || name.starts_with("mkfs.")
+        || name == "mke2fs"
+        || name == "newfs"
+        || name.starts_with("newfs_")
+}
+
+/// GNU `rm` reads options anywhere before `--`, and accepts any unambiguous
+/// prefix of a long option (`--rec`, `--force`).
+/// Force is not required: the agent's commands get no terminal to answer
+/// `rm`'s questions, so `rm -r ~` deletes as much as `rm -rf ~`.
+fn rm_removes_a_critical_path(args: &[String]) -> bool {
+    let mut recursive = false;
+    let mut operands = Vec::new();
+    let mut options_ended = false;
+    for arg in args {
+        if options_ended {
+            operands.push(arg.as_str());
+            continue;
+        }
+        if arg == "--" {
+            options_ended = true;
+            continue;
+        }
+        if let Some(long) = arg.strip_prefix("--") {
+            let name = long.split('=').next().unwrap_or(long);
+            if !name.is_empty() {
+                recursive |= "recursive".starts_with(name);
+            }
+            continue;
+        }
+        if let Some(letters) = arg.strip_prefix('-').filter(|letters| !letters.is_empty()) {
+            recursive |= letters.contains(['r', 'R']);
+            continue;
+        }
+        operands.push(arg.as_str());
+    }
+    recursive && operands.into_iter().any(is_critical_target)
+}
+
+/// The parents of home directories: `/Users` on macOS, `/home` elsewhere.
+const HOME_PARENTS: &[&str] = &["users", "home"];
+
+/// True for a path whose removal destroys a machine or an account: the root
+/// (`/`, `//`, `/.`, `/..`), everything under it (`/*`), a top-level
+/// directory (`/usr`, `/etc/`), a home directory and everything in it,
+/// spelled through the shell (`~`, `~user`, `~/`, `~/*`, `$HOME`,
+/// `${HOME}/*`) or as a literal path (`/Users/alice`, `/home/alice/*`,
+/// `/root/*`), and every home directory at once (`/Users/*`, `/home/*`).
+/// Home parents are compared case folded, as macOS's filesystem compares them.
+pub fn is_critical_target(operand: &str) -> bool {
+    if let Some(rest) = operand.strip_prefix('/') {
+        let components = normalized_components(rest);
+        return match components.as_slice() {
+            [] | [_] | ["root", "*"] => true,
+            [parent, _] | [parent, _, "*"] => is_home_parent(parent),
+            _ => false,
+        };
+    }
+    let home_rest = if let Some(rest) = operand.strip_prefix('~') {
+        Some(rest.find('/').map_or("", |slash| &rest[slash..]))
+    } else {
+        ["$HOME", "${HOME}"].iter().find_map(|name| {
+            operand
+                .strip_prefix(name)
+                .filter(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
+    };
+    home_rest.is_some_and(|rest| {
+        let components = normalized_components(rest);
+        components.is_empty() || components == ["*"]
+    })
+}
+
+fn is_home_parent(component: &str) -> bool {
+    HOME_PARENTS
+        .iter()
+        .any(|parent| component.eq_ignore_ascii_case(parent))
+}
+
+/// Path components with `.` and empty ones dropped and `..` applied.
+fn normalized_components(path: &str) -> Vec<&str> {
+    let mut components = Vec::new();
+    for component in path.split('/') {
+        match component {
+            "" | "." => {}
+            ".." => {
+                components.pop();
+            }
+            other => components.push(other),
+        }
+    }
+    components
+}
+
+const CHARACTER_DEVICES: &[&str] = &[
+    "null", "zero", "full", "random", "urandom", "stdin", "stdout", "stderr", "tty",
+];
+const CHARACTER_DEVICE_DIRECTORIES: &[&str] = &["fd/", "pts/", "shm/"];
+
+/// A device under `/dev`, other than the character devices commands write to
+/// every day (`/dev/null`, the standard streams, terminals, `/dev/shm`).
+fn is_device(path: &str) -> bool {
+    let Some(device) = path.trim_start_matches('/').strip_prefix("dev/") else {
+        return false;
+    };
+    if !path.starts_with('/') || device.is_empty() {
+        return false;
+    }
+    !(CHARACTER_DEVICES.contains(&device)
+        || CHARACTER_DEVICE_DIRECTORIES
+            .iter()
+            .any(|directory| device.starts_with(directory))
+        || device.starts_with("tty"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn argv(command: &str) -> Vec<String> {
+        command.split_whitespace().map(str::to_string).collect()
+    }
 
     #[test]
     fn every_floor_entry_is_forbidden_in_the_floor_policy() {
@@ -34,6 +205,7 @@ mod tests {
             let argv: Vec<String> = prefix.iter().map(|token| (*token).to_string()).collect();
             let evaluation = policy.check(&argv, &|_: &[String]| Decision::Allow);
             assert_eq!(evaluation.decision, Decision::Forbidden, "{prefix:?}");
+            assert!(is_never_run(&argv), "{prefix:?}");
         }
     }
 
@@ -44,6 +216,113 @@ mod tests {
             for token in *prefix {
                 assert_eq!(*token, token.to_lowercase());
             }
+        }
+    }
+
+    #[test]
+    fn the_floor_commands_are_recognised_by_meaning() {
+        for command in [
+            "rm -rf /",
+            "rm -fr /",
+            "rm -fr /*",
+            "rm -r -f /",
+            "rm -f -r /",
+            "rm -Rf /",
+            "rm -rfv /",
+            "rm --recursive --force /",
+            "rm --rec --force /",
+            "rm -r --force /",
+            "rm -rf -- /",
+            "rm -rf --no-preserve-root /",
+            "rm / -rf",
+            "rm -rf build /",
+            "rm -rf //",
+            "rm -rf /.",
+            "rm -rf /..",
+            "rm -rf /usr",
+            "rm -rf /etc/",
+            "rm -rf //home",
+            "rm -rf ~",
+            "rm -rf ~/",
+            "rm -rf ~/*",
+            "rm -rf ~root",
+            "rm -rf $HOME",
+            "rm -rf $HOME/",
+            "rm -rf ${HOME}/*",
+            "rm -r /",
+            "rm -r ~",
+            "rm -R /*",
+            "rm -r $HOME",
+            "rm -r /usr",
+            "rm --recursive /",
+            "rm --rec -- /",
+            "rm -rv ~/",
+            "rm -rf /Users/alice",
+            "rm -rf /Users/alice/",
+            "rm -rf /users/alice",
+            "rm -rf /home/alice",
+            "rm -rf /home/alice/*",
+            "rm -rf /home/alice/./",
+            "rm -rf /Users/*",
+            "rm -rf /home/*",
+            "rm -r /root",
+            "rm -rf /root/*",
+            "/bin/rm -rf /",
+            "RM -rf /",
+            "rm.exe -rf /",
+            "dd if=/dev/zero of=/dev/sda",
+            "dd of=/dev/disk2 if=image.iso bs=4m",
+            "dd if=/dev/urandom of=/dev/nvme0n1",
+            "/bin/dd if=x of=/dev/sdb1",
+            "mkfs.ext4 /dev/sda",
+            "mkfs.xfs -f /dev/sdb1",
+            "mkfs -t ext4 /dev/sdb",
+            "mkfs.vfat -F 32 /dev/disk3",
+            "mke2fs /dev/sdc",
+            "newfs_apfs /dev/disk4",
+            ":(){ :|:&};:",
+        ] {
+            assert!(is_never_run(&argv(command)), "`{command}`");
+        }
+    }
+
+    #[test]
+    fn everyday_deletes_copies_and_images_are_not_floor_commands() {
+        for command in [
+            "rm -rf /tmp/build-cache",
+            "rm -rf ./target",
+            "rm -rf target",
+            "rm -rf ~/proj/build",
+            "rm -rf $HOME/.cache/agi",
+            "rm -rf $HOME_DIR",
+            "rm -rf $DIR",
+            "rm -rf $DIR/",
+            "rm -rf /Users/alice/proj",
+            "rm -rf /Users/alice/proj/*",
+            "rm -rf /home/alice/.cache/x",
+            "rm -rf /home/alice/proj/build",
+            "rm -rf /root/.cache",
+            "rm -rf /usr/local/build",
+            "rm -f /",
+            "rm -f ~/.bashrc",
+            "rm -i -- /x",
+            "rm /",
+            "rm -rf",
+            "rm -- -rf /x/y",
+            "rm -rf -- -x",
+            "dd if=x of=/dev/null",
+            "dd if=x of=/dev/stdout",
+            "dd if=x of=/dev/stderr",
+            "dd if=x of=/dev/tty",
+            "dd if=x of=/dev/fd/3",
+            "dd if=/dev/zero of=disk.img bs=1m count=10",
+            "dd if=/dev/sda of=backup.img",
+            "mkfs.ext4 disk.img",
+            "mkfs.ext4 -F /dev/null",
+            "echo rm -rf /",
+            "ls /dev/sda",
+        ] {
+            assert!(!is_never_run(&argv(command)), "`{command}`");
         }
     }
 }

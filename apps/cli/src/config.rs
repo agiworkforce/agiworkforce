@@ -217,7 +217,9 @@ pub struct DefaultConfig {
 
     /// Sandbox for the commands the agent runs: `read-only`, `contained` (the
     /// default) or `unrestricted`. A repository's config can tighten it, never
-    /// loosen it, and `/sandbox` changes it for the running session.
+    /// loosen it, and `/sandbox` changes it for the running session. Under
+    /// `unrestricted`, the command checks are best-effort and cannot stop every
+    /// destructive spelling of a command.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sandbox_mode: Option<String>,
 
