@@ -50,10 +50,18 @@ function expectMessageColumn(wrapper: HTMLElement): void {
 describe('transcript notices share the message column', () => {
   it('aligns Continue generating to the message column', () => {
     renderTranscript(
-      turn({ finishReason: 'length' }, 'Shorter wavelengths scatter more, so the sky'),
+      turn({ finishReason: 'pause_turn' }, 'Shorter wavelengths scatter more, so the sky'),
     );
 
     expectMessageColumn(wrapperOf(/Continue generating/i));
+  });
+
+  it('aligns the length-limit notice to the message column', () => {
+    renderTranscript(
+      turn({ finishReason: 'length' }, 'Shorter wavelengths scatter more, so the sky'),
+    );
+
+    expectMessageColumn(wrapperOf(/Length limit reached\./i));
   });
 
   it('aligns the stopped-response notice to the message column', () => {

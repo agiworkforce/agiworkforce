@@ -14,7 +14,8 @@ import {
 } from './markdownImageSources';
 import { MARKDOWN_SANITIZE_SCHEMA, SANITIZED_ID_PREFIX } from './markdownSanitizeSchema';
 import { preprocessMath } from './preprocessMath';
-import { completeInlineTokens, dropOpenLinkDestination } from './completeInlineTokens';
+import { completeFinalBlock, dropOpenLinkDestination } from './completeInlineTokens';
+import { isLengthFinishReason } from '../../lib/continue-generation';
 import { reactNodeText } from './reactNodeText';
 import {
   rehypeStreamReveal,
@@ -1029,10 +1030,16 @@ export interface MarkdownContentProps {
   revealChunks?: readonly StreamRevealChunk[];
 }
 
-export type FinishedAnswer = 'complete' | 'stopped';
+/** How an answer ended: in full, stopped by the person, or at its output-length limit. */
+export type FinishedAnswer = 'complete' | 'stopped' | 'length';
+
+export function finishedAnswerFor(finishReason: unknown): FinishedAnswer {
+  if (finishReason === 'stopped') return 'stopped';
+  return isLengthFinishReason(finishReason) ? 'length' : 'complete';
+}
 
 export function settleFinishedAnswer(content: string, finished: FinishedAnswer): string {
-  return finished === 'stopped' ? completeInlineTokens(content) : dropOpenLinkDestination(content);
+  return finished === 'complete' ? dropOpenLinkDestination(content) : completeFinalBlock(content);
 }
 
 /**

@@ -119,7 +119,9 @@ export interface SidebarProps extends SessionItemHandlers {
 }
 
 const DEFAULT_EXPANDED: SidebarTemporalGroup[] = ['today', 'yesterday', 'thisWeek'];
-const COLLAPSED_RAIL_WIDTH = 52;
+/** The persistent sidebar's widths, expanded and collapsed to its icon rail. */
+export const SIDEBAR_EXPANDED_WIDTH = 260;
+export const SIDEBAR_RAIL_WIDTH = 52;
 const ROW_FOCUSABLE_SELECTOR = 'a, button';
 
 // Long enough not to flash on a sweep across the rail, short enough to read.
@@ -168,7 +170,7 @@ export function Sidebar(props: SidebarProps) {
     onLoadMoreSessions,
     className,
     collapsed = false,
-    width = 260,
+    width = SIDEBAR_EXPANDED_WIDTH,
     isSimpleMode = false,
     budgetPercent = 0,
     showUsageWidget = false,
@@ -540,7 +542,7 @@ export function Sidebar(props: SidebarProps) {
         <nav
           aria-label={t('sidebar.navLabel', 'Chat history')}
           className="flex flex-col border-e border-[var(--chat-border-subtle)] bg-[var(--chat-sidebar-bg)] transition-[width] duration-moved ease-standard"
-          style={{ width: COLLAPSED_RAIL_WIDTH }}
+          style={{ width: SIDEBAR_RAIL_WIDTH }}
         >
           <div data-sidebar-region="rail" className="flex flex-col items-center gap-0 py-2">
             {onToggleCollapse && (
