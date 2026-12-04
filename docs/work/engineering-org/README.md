@@ -16,12 +16,12 @@ folder when the operation ends, after moving anything still true to those owners
 | Field          | Value                                                                                                                         |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Phase          | 4: foundation remediation (Phases 0-2 done; W1 report `wave-01-discovery.md`)                                                 |
-| Wave           | W4 done (deployment resolver, Chrome and CLI Free evidence, architecture pages, Free stop brief); W5 next: the Free stop fix  |
-| Code base      | `origin/main` at `e41c8a720b` (production serves it); work branch `fix/free-launch-wave2`                                     |
-| Worktrees      | `~/.cache/agi-audit/worktrees/eng-org-w1` (W2 edits), `~/.cache/agi-audit/worktrees/w2-qa-web` (clean QA build)               |
+| Wave           | W5 done (Free stop hardening: hold cap, every-channel alert, share rule); migration 0463 waits for a founder-ordered deploy   |
+| Code base      | `origin/main` at `963dc8cfdd`; production serves `e41c8a720b`; W3 in PR #649; W4 and W5 on `fix/free-stop-hardening`          |
+| Worktrees      | `~/.cache/agi-audit/worktrees/eng-org-w3` (PR #649), `~/.cache/agi-audit/worktrees/eng-org-w5` (W4 and W5)                    |
 | Launch status  | Web deployed; no surface production-verified for a Free user (W1 readiness table)                                             |
 | Execution mode | Team tools are not loaded in this session; the founder allowed workflows instead (2026-12-04), so waves run as Opus workflows |
-| Next           | Land the W3 pull request; then W4 from the open launch blockers                                                               |
+| Next           | Land PR #649, then the W4 and W5 pull request; W6 from the open launch blockers                                               |
 
 ## Founder instructions that govern the operation
 
@@ -117,6 +117,17 @@ one local runtime check covered the web changes.
 | W4-T3 | Architecture pages: database, auth and authorization, memory and context, chat-turn pipeline | Written from the code, reviewed and corrected; `ARCHITECTURE.md` and the repo map fixed                                                                                  |
 | W4-T4 | Free shared-stop abuse brief (private, with economics)                                       | Done after Fable review: two Free accounts can empty the stop today while it sits at its floor; six billing rows registered; engineering fix is W5                       |
 
+## Wave 5 status (task by task)
+
+| Task  | Objective                                                           | State                                                                                                                                                                                                                                                           |
+| ----- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W5-T1 | Harden the shared Free stop from the W4 brief (option H and alerts) | Done after Fable review and a fix round: migration 0463 caps one hold at a share of the stop, a trip alerts on every incident channel, and an account over a set share of the stop is named; 30 live database cases and 1,527 caller tests pass; 0463 unapplied |
+
+One release precondition follows: 0463 must be applied before the build that carries this code
+serves (`audit/decisions/founder-actions.md`). The production deploy workflow already refuses a
+pending migration. BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01 stays open: the cap raises the cost of
+holding the stop shut, but two accounts spending their own windows still close a floor-sized day.
+
 ## Founder decisions open
 
 1. Rotate the tokens printed in the W2-T1 incident: GitHub, Cloudflare, the Apple app password
@@ -160,6 +171,6 @@ the decision record lands in `docs/decisions/` after PR #644 merges.
 
 ## Continuity
 
-A new Team Lead resumes from this file: read Current state, the Wave 2 status table, the W1 report
-and the private W2 reports, check `git -C ~/.cache/agi-audit/worktrees/eng-org-w1 status`, then
-create the team and the W3 tasks. Session mailboxes and team config are not kept.
+A new Team Lead resumes from this file: read Current state and the latest wave table, the W1
+report and the private wave reports in `~/agiworkforce-archive/2026-12-04-engineering-org/`, then
+check `git status` in the worktrees named above. Session mailboxes and team config are not kept.
