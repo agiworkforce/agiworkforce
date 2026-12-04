@@ -83663,6 +83663,7 @@
       "scripts/check-test-integrity.mjs",
       "scripts/neon-migrate.mjs",
       "scripts/ops/wipe-test-billing.mjs",
+      "scripts/require-ci-secrets.mjs",
       "scripts/run-semgrep.py",
       "tools/evals/app-tier/grade_app.py",
       "tools/evals/app-tier/run_app.py",
@@ -102934,7 +102935,8 @@
       "scripts/reseal-connector-secrets.mjs"
     ],
     "parseArguments": [
-      "scripts/release/rollback.mjs"
+      "scripts/release/rollback.mjs",
+      "scripts/require-ci-secrets.mjs"
     ],
     "parseArtifactPreviewError": [
       "apps/mobile/src/features/chat/components/sandboxedArtifactHtml.ts"
@@ -124489,6 +124491,9 @@
     ],
     "requireCatalogModelOutside": [
       "apps/extension-vscode/src/__tests__/catalogModelFixtures.ts"
+    ],
+    "requireCiSecrets": [
+      "scripts/require-ci-secrets.mjs"
     ],
     "requireConversationPageId": [
       "apps/web/lib/server/conversation-route-id.ts"
@@ -160488,6 +160493,9 @@
     ],
     "UsageReportWindow": [
       "apps/web/lib/services/workspace-usage-report-service.ts"
+    ],
+    "usageResetLine": [
+      "apps/mobile/src/features/settings/plans/usageResetLine.ts"
     ],
     "usageResetReminderEnabled": [
       "apps/web/lib/workflows/usage-reset-reminder-preference.ts"

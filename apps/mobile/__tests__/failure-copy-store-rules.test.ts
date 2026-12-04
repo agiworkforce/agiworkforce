@@ -63,12 +63,12 @@ describe('what this app is allowed to say about paying us', () => {
 
   it('names no access code and no waitlist, whatever the gateway sent', () => {
     const rewritten = withoutExternalPurchaseSteering(
-      'The Free plan includes the free models only. Select one in the model picker, or use your own provider key. Paid upgrades are opening in stages, so they need an access code or a place on the upgrade waitlist.',
+      'The Free plan includes the everyday models. Select one in the model picker, or use your own provider key. Paid upgrades are opening in stages, so they need an access code or a place on the upgrade waitlist.',
     );
     expect(rewritten).not.toMatch(/access code/i);
     expect(rewritten).not.toMatch(/waitlist/i);
     expect(rewritten).toBe(
-      'The Free plan includes the free models only. Select one in the model picker.',
+      'The Free plan includes the everyday models. Select one in the model picker.',
     );
   });
 
@@ -125,8 +125,8 @@ describe('what this app is allowed to say about paying us', () => {
       'Auto could not find a model for this request on your plan. Choose a model from the picker.',
     ],
     [
-      `The Free plan includes the free models only. Select one in the model picker, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
-      'The Free plan includes the free models only. Select one in the model picker.',
+      `The Free plan includes the everyday models. Select one in the model picker, or use your own provider key. ${PAID_UPGRADE_ACCESS_NOTE}`,
+      'The Free plan includes the everyday models. Select one in the model picker.',
     ],
     [
       `Model fixture-model is on the Premium plan, not yours. Choose a model your plan includes. ${PAID_UPGRADE_ACCESS_NOTE}`,
@@ -261,8 +261,8 @@ describe('what this app is allowed to say about paying us', () => {
       'You have reached the current free usage limit.',
     ],
     [
-      'That model requires a paid plan. Choose a free model or upgrade.',
-      'That model isn’t included in your plan. Choose a free model.',
+      'That model requires a paid plan. Choose an everyday model or upgrade.',
+      'That model isn’t included in your plan. Choose an everyday model.',
     ],
     [
       'You have used your rolling 5-hour capacity. It refills as earlier usage leaves the window, or upgrade for a higher limit.',

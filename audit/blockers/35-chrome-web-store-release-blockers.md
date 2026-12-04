@@ -40,6 +40,36 @@ Record the Chrome version, OS, account/plan state, tagged commit, ZIP SHA-256,
 Store item ID, and pass/fail evidence. A failure must be fixed and the entire
 affected row repeated on the newly packaged artifact.
 
+## State on 2026-12-04
+
+The store item exists and is public at 0.0.5 (store listing read 2026-12-04; updated 2026-11-25).
+The repository variables `CWS_EXTENSION_ID` and `CHROME_EXTENSION_PUBLIC_KEY` are set and the
+`chrome-web-store` environment exists with the owner as required reviewer, administrator bypass off
+and a `v-ext-*` tag policy (GitHub API, 2026-12-04). The live 0.0.5 was uploaded by hand, so no live
+version has passed the gates above. Source is at 0.0.6. None of the release-evidence rows above has a
+record for the live ZIP; sign-in with the store identity has never been seen
+(EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01).
+
+Two independent blockers stand in front of the tagged pipeline, and clearing the first does not clear
+the second:
+
+- **Google sign-in.** The workload-identity provider admits only the repository's old owner (read
+  2026-12-03 with `gcloud`, not re-read since), so the next `v-ext-*` run fails at Google sign-in. The
+  reading and the exact update command are recorded in `audit/decisions/founder-actions.md`, "[Release] Re-bind what trusts the old
+  repository path", step 1 (founder action).
+- **Store warning refused.** The only tagged run that reached the store, `v-ext-0.0.3` (run
+  44929130411, 2026-11-21; `v-ext-0.0.2` failed source validation before submitting), passed Google sign-in and failed on the store's `:publish` call: HTTP 400 FAILED_PRECONDITION,
+  reason MANUAL_CONFIRMATION_REQUIRED, warning BROAD_HOST_USAGE, because
+  `apps/extension/scripts/publish-chrome-web-store.mjs` sends `blockOnWarnings: true`. The flag and
+  the manifest's all-sites host declarations are unchanged since that tag
+  (EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01, EXT-CONTENT-SCRIPT-ALL-SITES-01). It needs a decision:
+  narrow the host declarations, or accept store warnings deliberately through a reviewed change to
+  the pinned flag. Whether the store raises the warning again after the hand-uploaded 0.0.5 is
+  unknown.
+
+The items below were read on 2026-11-11 and are not re-checked; the store-item item is superseded by
+this section.
+
 ## Open before the first submission
 
 Read on 2026-11-11 against the working tree. The owner steps, in order, are
