@@ -1,6 +1,6 @@
 # Chat UX gaps against ChatGPT, Claude and Gemini
 
-Status: Wave 1 fixed and seen working on a local build; wave 2 in progress; the items under Open remain
+Status: Waves 1 and 2 fixed and seen working on a local build (UX-02 held back); the items under Open remain
 Owner: Web chat + shared rendering maintainers
 Last verified: 2026-12-03
 Purpose: The open items from the 2026-12-03 responsive UX study of the chat product at 320 to 1920 px.
@@ -69,7 +69,7 @@ Defects with a known-flaws row are listed there and only named here.
 
 | ID    | Priority | Gap                                                                                                                                             | Where                                                                                                    | Change                                                                                                                                                                                                      |
 | ----- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UX-02 | P0       | Citation chips can open a different source than the one cited; markers past the stored list show as plain "[n]". `WEB-CITATION-CHIP-SOURCE-01`. | `assistant-turn-sources.ts`, `message-sources.ts`                                                        | Number native search results turn-globally in arrival order, store every numbered result, resolve chips by number; trace what keeps 5 results per search first.                                             |
+| UX-02 | P0       | Citation chips can open a different source than the one cited; markers past the stored list show as plain "[n]". `WEB-CITATION-CHIP-SOURCE-01`. | `openai-wire-compat.ts`, `assistant-turn-sources.ts`, `message-sources.ts`                               | Resolve each marker from the provider's cited spans, numbering only as fallback; see "UX-02 trial" below. Unfinished work: local branch `wip/ux02-citation-numbering`.                                      |
 | UX-07 | P1       | A failed upload is reported only after Send. `WEB-UPLOAD-FAILURE-AFTER-SEND-01`.                                                                | `ChatComposerNew.tsx`, `AttachmentPreview.tsx`                                                           | Upload on attach, show the failure on the chip with Retry, keep Send disabled while a chip failed, restore the whole draft on a failed send.                                                                |
 | UX-09 | P2       | Short windows keep 269 to 331 px of transcript with the usage banner showing; Claude keeps 431 to 471.                                          | `UsageWarningBanner.tsx`, `ComposerNoticeBar.tsx`, `ChatComposerNew.tsx`                                 | Under 640 px of height: banner joins the composer top as one line, the mistakes notice moves to the footer row, an empty composer shares one row with its controls.                                         |
 | UX-10 | P2       | Wide tables and Mermaid scroll at 1440 although the main area has room.                                                                         | `MarkdownTable.tsx`, `chat.css`                                                                          | From a 900 px transcript, let tables and diagrams extend into the inline-end gutter with the first column on the prose edge. Conflicts with the design skill's single column; ChatGPT and Gemini break out. |
@@ -92,6 +92,33 @@ Defects with a known-flaws row are listed there and only named here.
 | UX-30 | P2       | Continue after a cut inside a table row writes the rest as prose into the cut cell (seen on the design brief's rollout table).                  | `continuation-seam.ts`, `CONTINUE_GENERATION_INSTRUCTION`                                                | Detect a cut inside a table row and either restart that row or ask the model to resume inside the row; replay the design brief.                                                                             |
 | UX-31 | P3       | The work, agent and project-sources panels do not use the 400 px room rule, so they can still squeeze the chat column.                          | `WebChatPage.tsx`, `web-chat-layout.ts`                                                                  | Route every right-slot panel through `useRoomToDock` and the sidebar latch.                                                                                                                                 |
 | UX-32 | P3       | In the Tauri build, opening an artifact saves the sidebar as collapsed and never restores it.                                                   | `packages/ui/unified-chat/src/stores/uiStore.ts`, `apps/desktop/src/features/chat/openArtifactInChat.ts` | Collapse for the panel's lifetime without writing the saved choice, as web now does.                                                                                                                        |
+
+## UX-02 trial
+
+Tried on 2026-12-03 and held back from wave 2. What the trial established:
+
+- The model writes every `[n]` itself; nothing on the provider-native search route shows it a number.
+  Most answers count results turn-globally in arrival order over each search's full list (about 10
+  per search), while the app keeps 5 per search (`WEB_SEARCH_RESULT_RENDER_CAP`), so later numbers
+  open the wrong page or none. Numbering results before that cap made every chip right in three
+  live replays.
+- In a fourth replay the model numbered by first use and wrote its own "Sources: [1] Display Ninja;
+  [2] Dell.com; ..." line; position numbering then opened the wrong page for 9 of 26 chips. The
+  model's numbering scheme is not reliable enough to resolve markers by number alone.
+- Any change to stored numbers must keep installed clients right: a mobile build or Chrome extension
+  in the field reads `position` and places client-inserted markers by citation order, so new
+  numbers need their own field, and rows written by new clients must still read correctly there.
+- Four adversarial review rounds kept finding wrong-page cases where writers and readers disagree:
+  stopped turns whose server copy is merged over a client's text, continued or resumed legs that
+  restart numbering, failover attempts, mobile and extension caps, and the durable settle path.
+
+Recommended next design: keep each provider citation's cited span (Anthropic
+`web_search_result_location`, OpenAI `url_citation` offsets, Google grounding spans) with its URL
+through the wire and storage, resolve a marker to the page cited in the span it closes, use turn
+numbering only when no span covers the marker, honour a source list the model writes itself, and
+give a number two pages could mean no chip. Specify the stored shape and installed-client behaviour
+before building, then replay at least ten search prompts on Claude, including one that asks for a
+source list.
 
 ## Owner decisions
 
