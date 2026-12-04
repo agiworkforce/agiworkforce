@@ -1,6 +1,7 @@
 import type { GenerateOptions, GenerateResult } from './types';
 import { getModelById } from './catalog';
 import { buildMultimodalMessages, type LlamaMessage } from './multimodal';
+import { RunawayOutputGuard } from './runaway';
 
 interface LlamaContext {
   completion: (
@@ -194,12 +195,17 @@ export async function tier3Generate(
 
   const context = _llamaContext;
   let aborted = false;
-  const abortHandler = () => {
-    aborted = true;
+  const stopNative = () => {
     void context.stopCompletion?.().catch((error) => {
       console.warn('[local-llm] Failed to stop llama.rn completion:', error);
     });
   };
+  const abortHandler = () => {
+    aborted = true;
+    stopNative();
+  };
+  const guard = new RunawayOutputGuard();
+  let stoppedRunaway = false;
   if (opts.signal?.aborted) {
     opts.onDone?.({ aborted: true, reason: 'cancel' });
     return { text: '', runtime: 'llama_rn', aborted: true };
@@ -214,7 +220,13 @@ export async function tier3Generate(
         stop: STOP_WORDS,
       },
       ({ token }) => {
-        if (!aborted) opts.onToken?.(token);
+        if (aborted) return;
+        if (guard.accept(token)) {
+          opts.onToken?.(token);
+        } else if (!stoppedRunaway) {
+          stoppedRunaway = true;
+          stopNative();
+        }
       },
     );
   } finally {
@@ -223,7 +235,7 @@ export async function tier3Generate(
   aborted = aborted || !!opts.signal?.aborted;
   opts.onDone?.({ aborted });
   return {
-    text: aborted ? '' : (result.text ?? result.content ?? ''),
+    text: aborted ? '' : guard.finalText(result.text ?? result.content ?? ''),
     runtime: 'llama_rn',
     aborted,
   };
