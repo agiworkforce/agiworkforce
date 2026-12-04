@@ -118,49 +118,63 @@ exports[`Mobile project-detail screen snapshots (round-17) requires an explicit 
       Snapshot project
     </Text>
     <View
-      accessibilityLabel="Open menu"
-      accessibilityRole="button"
-      accessibilityState={
-        {
-          "busy": undefined,
-          "checked": undefined,
-          "disabled": undefined,
-          "expanded": undefined,
-          "selected": undefined,
-        }
-      }
-      accessibilityValue={
-        {
-          "max": undefined,
-          "min": undefined,
-          "now": undefined,
-          "text": undefined,
-        }
-      }
-      accessible={true}
-      collapsable={false}
-      focusable={true}
-      onBlur={[Function]}
-      onClick={[Function]}
-      onFocus={[Function]}
-      onResponderGrant={[Function]}
-      onResponderMove={[Function]}
-      onResponderRelease={[Function]}
-      onResponderTerminate={[Function]}
-      onResponderTerminationRequest={[Function]}
-      onStartShouldSetResponder={[Function]}
       style={
         {
-          "borderRadius": 8,
-          "padding": 8,
+          "height": 44,
+          "width": 44,
         }
       }
     >
       <View
-        color="rgba(244, 244, 244, 0.74)"
-        size={22}
-        testID="icon-menu"
-      />
+        accessibilityLabel="Open navigation drawer"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessibilityValue={
+          {
+            "max": undefined,
+            "min": undefined,
+            "now": undefined,
+            "text": undefined,
+          }
+        }
+        accessible={true}
+        collapsable={false}
+        focusable={true}
+        onBlur={[Function]}
+        onClick={[Function]}
+        onFocus={[Function]}
+        onResponderGrant={[Function]}
+        onResponderMove={[Function]}
+        onResponderRelease={[Function]}
+        onResponderTerminate={[Function]}
+        onResponderTerminationRequest={[Function]}
+        onStartShouldSetResponder={[Function]}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "transparent",
+            "borderRadius": 22,
+            "height": 44,
+            "justifyContent": "center",
+            "width": 44,
+          }
+        }
+        testID="project-detail-drawer"
+      >
+        <View
+          color="rgba(244, 244, 244, 0.74)"
+          size={20}
+          testID="icon-menu"
+        />
+      </View>
     </View>
   </View>
   <View
@@ -450,49 +464,63 @@ exports[`Mobile project-detail screen snapshots (round-17) shows local project c
       />
     </View>
     <View
-      accessibilityLabel="Open menu"
-      accessibilityRole="button"
-      accessibilityState={
-        {
-          "busy": undefined,
-          "checked": undefined,
-          "disabled": undefined,
-          "expanded": undefined,
-          "selected": undefined,
-        }
-      }
-      accessibilityValue={
-        {
-          "max": undefined,
-          "min": undefined,
-          "now": undefined,
-          "text": undefined,
-        }
-      }
-      accessible={true}
-      collapsable={false}
-      focusable={true}
-      onBlur={[Function]}
-      onClick={[Function]}
-      onFocus={[Function]}
-      onResponderGrant={[Function]}
-      onResponderMove={[Function]}
-      onResponderRelease={[Function]}
-      onResponderTerminate={[Function]}
-      onResponderTerminationRequest={[Function]}
-      onStartShouldSetResponder={[Function]}
       style={
         {
-          "borderRadius": 8,
-          "padding": 8,
+          "height": 44,
+          "width": 44,
         }
       }
     >
       <View
-        color="rgba(244, 244, 244, 0.74)"
-        size={22}
-        testID="icon-menu"
-      />
+        accessibilityLabel="Open navigation drawer"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessibilityValue={
+          {
+            "max": undefined,
+            "min": undefined,
+            "now": undefined,
+            "text": undefined,
+          }
+        }
+        accessible={true}
+        collapsable={false}
+        focusable={true}
+        onBlur={[Function]}
+        onClick={[Function]}
+        onFocus={[Function]}
+        onResponderGrant={[Function]}
+        onResponderMove={[Function]}
+        onResponderRelease={[Function]}
+        onResponderTerminate={[Function]}
+        onResponderTerminationRequest={[Function]}
+        onStartShouldSetResponder={[Function]}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "transparent",
+            "borderRadius": 22,
+            "height": 44,
+            "justifyContent": "center",
+            "width": 44,
+          }
+        }
+        testID="project-detail-drawer"
+      >
+        <View
+          color="rgba(244, 244, 244, 0.74)"
+          size={20}
+          testID="icon-menu"
+        />
+      </View>
     </View>
   </View>
   <View

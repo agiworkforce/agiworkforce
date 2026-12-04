@@ -1187,3 +1187,40 @@ describe('DrawerContent', () => {
     });
   });
 });
+
+describe('DrawerContent sidebar toggle', () => {
+  const startingWindow = Dimensions.get('window');
+  const startingScreen = Dimensions.get('screen');
+
+  function setWindowWidth(width: number) {
+    const metrics = { ...startingWindow, width, height: 1024 };
+    act(() => {
+      Dimensions.set({ window: metrics, screen: metrics });
+    });
+  }
+
+  afterEach(() => {
+    act(() => {
+      Dimensions.set({ window: startingWindow, screen: startingScreen });
+      useSettingsStore.setState({ sidebarCollapsed: false });
+    });
+  });
+
+  it('hides the pinned sidebar from its own header', () => {
+    setWindowWidth(1366);
+    const { getByLabelText } = renderDrawer();
+
+    const hide = getByLabelText('Hide sidebar');
+    expect(hide).toHaveStyle({ width: 44, height: 44 });
+    fireEvent.press(hide);
+
+    expect(useSettingsStore.getState().sidebarCollapsed).toBe(true);
+  });
+
+  it('offers no Hide sidebar while the drawer slides over the page', () => {
+    setWindowWidth(820);
+    const { queryByLabelText } = renderDrawer();
+
+    expect(queryByLabelText('Hide sidebar')).toBeNull();
+  });
+});

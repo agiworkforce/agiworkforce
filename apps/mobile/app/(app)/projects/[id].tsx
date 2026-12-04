@@ -4,7 +4,7 @@ import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useNavigation } from 'expo-router';
-import { ArrowLeft, FileText, Menu, MoreHorizontal, Settings2 } from 'lucide-react-native';
+import { ArrowLeft, FileText, MoreHorizontal, Settings2 } from 'lucide-react-native';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { ProjectChatsTab } from '@/src/features/projects/components/ProjectChatsTab';
@@ -27,6 +27,8 @@ import { useProjectSourceTarget, useProjectStore } from '@/src/features/projects
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { openNearestDrawer } from '@/src/navigation/openNearestDrawer';
+import { DrawerButton } from '@/src/shared/components/DrawerButton';
+import { useHeaderWindowInsets } from '@/src/platform/windowControls';
 import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
 import { useAuthStore } from '@/src/features/auth/store';
 import {
@@ -337,6 +339,7 @@ export default function ProjectDetailScreen() {
   const handleOpenDrawer = useCallback(() => {
     openNearestDrawer(navigation);
   }, [navigation]);
+  const headerWindowInsets = useHeaderWindowInsets();
   const { usesPersistentDrawer } = useResponsiveLayout();
 
   const { openActions } = projectActions;
@@ -395,6 +398,12 @@ export default function ProjectDetailScreen() {
           alignItems: 'center',
           justifyContent: 'space-between',
           paddingHorizontal: 12,
+          ...(headerWindowInsets.leading > 0
+            ? { paddingStart: 12 + headerWindowInsets.leading }
+            : null),
+          ...(headerWindowInsets.trailing > 0
+            ? { paddingEnd: 12 + headerWindowInsets.trailing }
+            : null),
           minHeight: 48,
           borderBottomWidth: 1,
           borderBottomColor: colors.border,
@@ -472,14 +481,11 @@ export default function ProjectDetailScreen() {
           </PressableBox>
         ) : null}
         {usesPersistentDrawer ? null : (
-          <PressableBox
+          <DrawerButton
+            testID="project-detail-drawer"
             onPress={handleOpenDrawer}
-            style={{ padding: 8, borderRadius: 8 }}
-            accessibilityLabel="Open menu"
-            accessibilityRole="button"
-          >
-            <Menu size={22} color={colors.textSecondary} />
-          </PressableBox>
+            clearsWindowControls={false}
+          />
         )}
       </View>
 

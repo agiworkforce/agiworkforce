@@ -27,6 +27,7 @@ import { useTheme, useThemeColors } from '@/src/ui/theme';
 import { HEADER_TEXT_SCALE_LIMIT, spacing, typeScale, zIndex } from '@/src/ui/theme/tokens';
 import { BottomSearchBar } from '@/src/shared/components/BottomSearchBar';
 import { DrawerButton } from '@/src/shared/components/DrawerButton';
+import { useHeaderWindowInsets } from '@/src/platform/windowControls';
 import { openNearestDrawer } from '@/src/navigation/openNearestDrawer';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import {
@@ -172,6 +173,7 @@ export function LibraryScreen({
 }) {
   const { colors: c, isDark } = useTheme();
   const pageBackground = isDark ? c.background : c.surfaceBase;
+  const headerWindowInsets = useHeaderWindowInsets();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { contentWidth, gridColumns: layoutColumns } = useResponsiveLayout();
@@ -819,9 +821,24 @@ export function LibraryScreen({
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: pageBackground }} edges={['top']}>
-      <View testID="library-header" className="min-h-12 flex-row items-center px-3 gap-2">
+      <View
+        testID="library-header"
+        className="min-h-12 flex-row items-center px-3 gap-2"
+        style={{
+          ...(headerWindowInsets.leading > 0
+            ? { paddingStart: 12 + headerWindowInsets.leading }
+            : null),
+          ...(headerWindowInsets.trailing > 0
+            ? { paddingEnd: 12 + headerWindowInsets.trailing }
+            : null),
+        }}
+      >
         <View style={{ width: LIBRARY_HEADER_SLOT_WIDTH, alignItems: 'flex-start' }}>
-          <DrawerButton testID="library-open-drawer" onPress={openDrawer} />
+          <DrawerButton
+            testID="library-open-drawer"
+            onPress={openDrawer}
+            clearsWindowControls={false}
+          />
         </View>
         <Text
           accessibilityRole="header"

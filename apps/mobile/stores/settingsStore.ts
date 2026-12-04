@@ -61,6 +61,7 @@ export interface SettingsState {
   listArrangement: ListArrangement;
   sidePanelMoreOpen: boolean;
   sidePanelProjectsFolded: boolean;
+  sidebarCollapsed: boolean;
 
   setToolApprovalPolicy: (policy: ToolApprovalPolicy) => void;
   setHapticsEnabled: (enabled: boolean) => void;
@@ -82,6 +83,7 @@ export interface SettingsState {
   setListArrangement: (arrangement: ListArrangement) => void;
   setSidePanelMoreOpen: (open: boolean) => void;
   setSidePanelProjectsFolded: (folded: boolean) => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
 }
 
 /**
@@ -139,6 +141,7 @@ export const useSettingsStore = create<SettingsState>()(
       listArrangement: 'by-project',
       sidePanelMoreOpen: false,
       sidePanelProjectsFolded: false,
+      sidebarCollapsed: false,
 
       setToolApprovalPolicy: (policy) => set({ toolApprovalPolicy: policy }),
       setHapticsEnabled: (enabled) => set({ hapticsEnabled: enabled }),
@@ -161,6 +164,7 @@ export const useSettingsStore = create<SettingsState>()(
       setListArrangement: (arrangement) => set({ listArrangement: arrangement }),
       setSidePanelMoreOpen: (open) => set({ sidePanelMoreOpen: open }),
       setSidePanelProjectsFolded: (folded) => set({ sidePanelProjectsFolded: folded }),
+      setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
     }),
     {
       name: 'settings-store',
@@ -184,6 +188,7 @@ export const useSettingsStore = create<SettingsState>()(
           if (!isListArrangement(state.listArrangement)) state.listArrangement = 'by-project';
           state.sidePanelMoreOpen = state.sidePanelMoreOpen === true;
           state.sidePanelProjectsFolded = state.sidePanelProjectsFolded === true;
+          state.sidebarCollapsed = state.sidebarCollapsed === true;
         }
       },
     },

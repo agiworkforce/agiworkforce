@@ -92,6 +92,7 @@ import { useTheme, useThemeColors, cardRadius } from '@/src/ui/theme';
 import { ROW_LABEL_TEXT_SCALE_LIMIT, typeScale } from '@/src/ui/theme/tokens';
 import { useLargeTextRows } from '@/src/shared/hooks/useLargeTextRows';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { useHeaderWindowInsets } from '@/src/platform/windowControls';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useAppModeSwitch } from '@/src/features/chat/hooks/useAppModeSwitch';
@@ -502,6 +503,7 @@ export default function SettingsTabScreen() {
   const { colors, isDark } = useTheme();
   const pageBackground = isDark ? colors.background : colors.surfaceBase;
   const insets = useSafeAreaInsets();
+  const headerWindowInsets = useHeaderWindowInsets();
   const { appMode, cloudUnlocked, switchToLocal, switchToCloud } = useAppModeSwitch();
   const isCloud = appMode === 'cloud';
   const selectMode = useCallback(
@@ -1005,6 +1007,12 @@ export default function SettingsTabScreen() {
       <View
         style={{
           paddingHorizontal: 16,
+          ...(headerWindowInsets.leading > 0
+            ? { paddingStart: 16 + headerWindowInsets.leading }
+            : null),
+          ...(headerWindowInsets.trailing > 0
+            ? { paddingEnd: 16 + headerWindowInsets.trailing }
+            : null),
           paddingTop: Math.max(24, insets.top / 2),
           paddingBottom: 16,
         }}

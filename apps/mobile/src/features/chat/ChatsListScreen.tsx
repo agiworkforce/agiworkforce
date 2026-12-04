@@ -68,7 +68,9 @@ import {
   useArtifactStore,
 } from '@/src/features/artifacts/store';
 import { collectGeneratedImages } from '@/src/features/library/collectGeneratedImages';
-import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { contentColumn, contentColumnInset } from '@/src/shared/layout/contentColumn';
+import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
+import { useHeaderWindowInsets } from '@/src/platform/windowControls';
 import {
   RECENT_SEARCH_LIMIT,
   buildMobileGlobalSearchGroups,
@@ -180,6 +182,14 @@ function SearchKindIcon({ kind, color }: { kind: SearchKind; color: string }) {
 export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }) {
   const { colors, isDark } = useTheme();
   const pageBackground = isDark ? colors.background : colors.surfaceBase;
+  const headerWindowInsets = useHeaderWindowInsets();
+  const { contentWidth } = useResponsiveLayout();
+  // The header row is centred in the reading column, whose own margin already
+  // keeps it clear of the window controls on a wide window.
+  const headerLeadingClearance = Math.max(
+    0,
+    headerWindowInsets.leading - contentColumnInset('reading', contentWidth),
+  );
   const router = useRouter();
   const navigation = useNavigation();
   const params = useLocalSearchParams<{ focusSearch?: string | string[] }>();
@@ -650,6 +660,7 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
           minHeight: 52,
           paddingVertical: 4,
           paddingHorizontal: 12,
+          ...(headerLeadingClearance > 0 ? { paddingStart: 12 + headerLeadingClearance } : null),
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
@@ -666,7 +677,10 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
             <X size={21} color={colors.textSecondary} />
           </Pressable>
         ) : (
-          <DrawerButton onPress={() => openNearestDrawer(navigation)} />
+          <DrawerButton
+            onPress={() => openNearestDrawer(navigation)}
+            clearsWindowControls={false}
+          />
         )}
         <View style={{ flex: 1 }}>
           <Text
