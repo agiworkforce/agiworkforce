@@ -2577,16 +2577,16 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 2544,
+      "files": 2519,
       "roles": {
         "asset": 4,
         "config": 14,
         "doc": 4,
         "generated": 1,
-        "other": 51,
-        "source": 1254,
+        "other": 50,
+        "source": 1246,
         "style": 1,
-        "test": 1215
+        "test": 1199
       }
     },
     {
@@ -2641,7 +2641,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9419,
+      "files": 9421,
       "roles": {
         "asset": 51,
         "config": 116,
@@ -2651,7 +2651,7 @@
         "other": 36,
         "source": 3873,
         "style": 40,
-        "test": 4405
+        "test": 4407
       }
     },
     {
@@ -2668,11 +2668,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 370,
+      "files": 368,
       "roles": {
         "asset": 20,
         "config": 40,
-        "doc": 294,
+        "doc": 292,
         "other": 7,
         "source": 6,
         "test": 3
@@ -4617,11 +4617,11 @@
         "apps/mobile"
       ],
       "lanes": [],
-      "files": 26,
+      "files": 24,
       "roles": {
         "config": 3,
-        "source": 12,
-        "test": 11
+        "source": 11,
+        "test": 10
       }
     },
     {

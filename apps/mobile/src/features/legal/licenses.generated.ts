@@ -9,7 +9,7 @@
  */
 import type { OssLicenseAttribution } from './types';
 
-export const OSS_LICENSES_GENERATED_AT = '2026-12-04T02:19:49.565Z';
+export const OSS_LICENSES_GENERATED_AT = '2026-12-04T06:11:37.869Z';
 
 export const OSS_LICENSE_BODIES: Record<string, string> = {
   '02d36686d93b':
@@ -4036,7 +4036,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'dompurify',
-    version: '3.4.17',
+    version: '3.5.0',
     license: '(MPL-2.0 OR Apache-2.0)',
     copyright: null,
     bodyId: 'fa2f6434a35e',

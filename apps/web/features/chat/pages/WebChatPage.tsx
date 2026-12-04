@@ -390,11 +390,14 @@ import { ResearchPanel, ResearchToggleButton } from '../components/research/Rese
 import { useResearchPanelStore } from '../stores/research-panel-store';
 import {
   CLOSED_SECONDARY_PANELS,
+  isDockingSidePanel,
   resolveChatSidebarMode,
   resolveSecondaryPanel,
+  usePanelSidebarLatch,
   type SecondaryPanel,
   type SecondaryPanelFlags,
 } from './web-chat-layout';
+import { useSidePanelWidth } from '../components/SidePanelResizeHandle';
 import { ChatConversationBoundary } from '../components/ChatConversationBoundary';
 import type {
   ResearchPlanDecision,
@@ -1322,6 +1325,15 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const chatSidebarMode = resolveChatSidebarMode(shellLayout, activeSecondaryPanel !== null);
   const isNarrowViewport = chatSidebarMode === 'drawer';
   const sidebarUsesOverlay = chatSidebarMode !== 'persistent';
+  const sidePanelWidth = useSidePanelWidth();
+  const { shownCollapsed: sidebarShownCollapsed, toggleSidebar: handleToggleSidebar } =
+    usePanelSidebarLatch({
+      panelOpen:
+        !compact && chatSidebarMode === 'persistent' && isDockingSidePanel(activeSecondaryPanel),
+      sidebarCollapsed,
+      setSidebarCollapsed,
+      panelWidth: sidePanelWidth,
+    });
 
   useEffect(() => {
     if (!sidebarUsesOverlay) setMobileNavOpen(false);
@@ -5015,11 +5027,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     surfaceRootHref,
   ]);
 
-  const handleToggleSidebar = useCallback(
-    () => setSidebarCollapsed(!sidebarCollapsed),
-    [setSidebarCollapsed, sidebarCollapsed],
-  );
-
   const handleOpenSearch = useCallback(() => {
     setSearchDialogOpen(true);
   }, []);
@@ -7653,7 +7660,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       {!compact && chatSidebarMode !== 'drawer' && (
         <Sidebar
           {...sharedSidebarProps}
-          collapsed={chatSidebarMode === 'rail' ? true : sidebarCollapsed}
+          collapsed={chatSidebarMode === 'rail' ? true : sidebarShownCollapsed}
           onToggleCollapse={
             chatSidebarMode === 'rail' ? () => setMobileNavOpen(true) : handleToggleSidebar
           }

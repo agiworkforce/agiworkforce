@@ -272,6 +272,7 @@
   "list": {
     "continueGenerating": "Continuar generando",
     "continueGeneratingAria": "Continuar generando la respuesta anterior",
+    "lengthLimit": "Se alcanzó el límite de longitud.",
     "incomplete": "Esta respuesta puede estar incompleta, se interrumpió la conexión con el modelo.",
     "incompleteWithReason": "La respuesta puede estar incompleta: {{reason}}",
     "regenerateAria": "Regenerar esta respuesta",

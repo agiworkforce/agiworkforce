@@ -1,5 +1,6 @@
 import { preprocessMath } from '@agiworkforce/unified-chat/preprocess-math';
 import {
+  completeFinalBlock,
   completeInlineTokens,
   dropOpenLinkDestination,
 } from '@agiworkforce/unified-chat/complete-inline-tokens';
@@ -536,7 +537,7 @@ export function prepareMarkdownSource(
   const settled = streaming
     ? completeInlineTokens(dropOpenImageTail(holdIncompleteGfmTable(normalized), false))
     : stopped
-      ? completeInlineTokens(dropOpenImageTail(normalized, true))
+      ? completeFinalBlock(dropOpenImageTail(normalized, true))
       : dropOpenLinkDestination(normalized);
   return preprocessOutsideFences(settled);
 }

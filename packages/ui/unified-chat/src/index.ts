@@ -56,6 +56,9 @@ export type {
 } from './lib/connectorPermissionStore';
 export {
   isContinuableFinishReason,
+  isLengthFinishReason,
+  isLengthLimitedMessage,
+  LENGTH_LIMIT_NOTICE,
   isMessageContinuable,
   hasStreamError,
   getStreamErrorMessage,
@@ -194,6 +197,7 @@ export { ChatBadge } from './components/ui/ChatBadge';
 
 export {
   MarkdownContent,
+  finishedAnswerFor,
   type FinishedAnswer,
   type MarkdownContentProps,
 } from './components/markdown/MarkdownContent';
