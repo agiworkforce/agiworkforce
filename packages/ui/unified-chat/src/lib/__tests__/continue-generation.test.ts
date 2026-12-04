@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   isContinuableFinishReason,
+  isLengthFinishReason,
+  isLengthLimitedMessage,
   isMessageContinuable,
   hasStreamError,
   getStreamErrorMessage,
@@ -250,5 +252,46 @@ describe('looksTruncated', () => {
 
   it('still reads a long unfinished clause after a finished sentence as cut off', () => {
     expect(looksTruncated('The capital of France is Paris. And then the model was cut')).toBe(true);
+  });
+});
+
+describe('isLengthFinishReason', () => {
+  it('names both provider spellings of the output limit', () => {
+    expect(isLengthFinishReason('length')).toBe(true);
+    expect(isLengthFinishReason('max_tokens')).toBe(true);
+  });
+
+  it('is false for every other ending', () => {
+    for (const reason of ['stop', 'stopped', 'pause_turn', TIME_LIMIT_FINISH_REASON, '', null]) {
+      expect(isLengthFinishReason(reason)).toBe(false);
+    }
+  });
+});
+
+describe('isLengthLimitedMessage', () => {
+  const cut = {
+    role: 'assistant',
+    content: 'The brief continues with **Notification',
+    metadata: { finishReason: 'length' },
+  };
+
+  it('is true for a finished answer cut at the output limit', () => {
+    expect(isLengthLimitedMessage(cut)).toBe(true);
+  });
+
+  it('is false while the answer is still streaming or after it failed', () => {
+    expect(isLengthLimitedMessage({ ...cut, isStreaming: true })).toBe(false);
+    expect(isLengthLimitedMessage({ ...cut, error: 'failed' })).toBe(false);
+  });
+
+  it('is false for a cut answer that is continuable for another reason', () => {
+    expect(isLengthLimitedMessage({ ...cut, metadata: { finishReason: 'pause_turn' } })).toBe(
+      false,
+    );
+    expect(isLengthLimitedMessage({ ...cut, metadata: {} })).toBe(false);
+  });
+
+  it('is false once Continue has finished the answer', () => {
+    expect(isLengthLimitedMessage({ ...cut, metadata: { finishReason: 'stop' } })).toBe(false);
   });
 });

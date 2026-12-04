@@ -7,9 +7,13 @@ export const TIME_LIMIT_FINISH_REASON = 'time_limit';
  */
 export const USAGE_LIMIT_FINISH_REASON = 'usage_limit';
 
+const LENGTH_FINISH_REASONS: ReadonlySet<string> = new Set(['length', 'max_tokens']);
+
+/** The one line a reader sees above Continue when an answer reached its output limit. */
+export const LENGTH_LIMIT_NOTICE = 'Length limit reached.';
+
 const CONTINUABLE_FINISH_REASONS = new Set([
-  'length',
-  'max_tokens',
+  ...LENGTH_FINISH_REASONS,
   'stopped',
   'pause_turn',
   TIME_LIMIT_FINISH_REASON,
@@ -18,6 +22,11 @@ const CONTINUABLE_FINISH_REASONS = new Set([
 
 export function isContinuableFinishReason(reason: unknown): boolean {
   return typeof reason === 'string' && CONTINUABLE_FINISH_REASONS.has(reason);
+}
+
+/** The answer reached its output-token ceiling while the model still had more to write. */
+export function isLengthFinishReason(reason: unknown): boolean {
+  return typeof reason === 'string' && LENGTH_FINISH_REASONS.has(reason);
 }
 
 export interface ContinuableMessageLike {
@@ -50,6 +59,15 @@ export function isMessageContinuable(message: ContinuableMessageLike | undefined
     return isContinuableFinishReason(finishReason);
   }
   return looksTruncated(message.content);
+}
+
+export function isLengthLimitedMessage(
+  message: ContinuableMessageLike | undefined | null,
+): boolean {
+  if (!isMessageContinuable(message)) return false;
+  return isLengthFinishReason(
+    (message?.metadata as { finishReason?: unknown } | undefined)?.finishReason,
+  );
 }
 
 export interface StreamErrorInfo {

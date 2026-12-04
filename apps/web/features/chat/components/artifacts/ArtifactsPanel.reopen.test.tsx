@@ -7,7 +7,7 @@ import { useStreamingArtifactStore } from '../../stores/streaming-artifact-store
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { rememberArtifactPanel, wasArtifactPanelOpen } from '../../lib/artifact-panel-memory';
 import { MIN_SIDE_PANEL_WIDTH } from '@agiworkforce/unified-chat';
-import { MIN_CHAT_COLUMN_WIDTH } from '../useRoomToDock';
+import { dockedPanelStyle, minChatAreaWidth } from '../useRoomToDock';
 
 vi.mock('./ArtifactPreview', () => ({
   ArtifactPreview: ({ artifact }: { artifact: { title?: string } }) => (
@@ -120,18 +120,31 @@ describe('ArtifactsPanel beside the chat column', () => {
     const { getByTestId } = render(<ArtifactsPanel />);
 
     const panel = getByTestId('artifacts-panel');
-    expect(panel.style.maxWidth).toBe(`calc(100% - ${MIN_CHAT_COLUMN_WIDTH}px)`);
+    expect(panel.style.maxWidth).toBe(dockedPanelStyle(400).maxWidth);
     expect(panel.getAttribute('role')).toBeNull();
   });
 
   it('becomes an overlay sheet when the row cannot hold the chat column and a docked panel', () => {
-    stubRowWidth(MIN_CHAT_COLUMN_WIDTH + MIN_SIDE_PANEL_WIDTH - 1);
+    // jsdom resolves no design tokens, so the gutter reads as zero here.
+    stubRowWidth(minChatAreaWidth(0) + MIN_SIDE_PANEL_WIDTH - 1);
     seedArtifact(CONVERSATION_ID);
     useArtifactsStore.getState().setPanelOpen(true);
     const { getByRole, queryByRole } = render(<ArtifactsPanel />);
 
     expect(getByRole('dialog', { name: 'Artifacts' })).toBeInTheDocument();
     expect(queryByRole('separator', { name: /resize artifacts panel/i })).toBeNull();
+  });
+
+  it('shows the scrim behind the overlay above the phone breakpoint', () => {
+    stubRowWidth(minChatAreaWidth(0) + MIN_SIDE_PANEL_WIDTH - 1);
+    seedArtifact(CONVERSATION_ID);
+    useArtifactsStore.getState().setPanelOpen(true);
+    const { container, getByRole } = render(<ArtifactsPanel />);
+
+    const scrim = container.querySelector('[aria-hidden="true"].fixed.inset-0');
+    expect(scrim).not.toBeNull();
+    expect(scrim?.className).not.toContain('sm:hidden');
+    expect(getByRole('dialog', { name: 'Artifacts' }).className).not.toContain('sm:relative');
   });
 });
 
