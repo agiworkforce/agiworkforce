@@ -160,3 +160,36 @@ export function completeInlineTokens(tail: string): string {
   if (strongOpen && !strongDangles) repaired += STRONG_MARKER;
   return repaired;
 }
+
+function finalBlockStart(body: string): number {
+  let open: OpenFence | null = null;
+  let offset = 0;
+  let start = 0;
+  for (const line of body.split(LINE_FEED)) {
+    if (open) {
+      if (closesFence(line, open)) open = null;
+    } else {
+      const fence = readFence(line);
+      if (fence) {
+        open = fence;
+        start = offset;
+      } else if (line.trim().length === 0) {
+        start = offset + line.length + LINE_FEED.length;
+      }
+    }
+    offset += line.length + LINE_FEED.length;
+  }
+  return Math.min(start, body.length);
+}
+
+/**
+ * Closes the markup left open where a finished answer was cut. Inline markup
+ * cannot span blocks, so only the last block is repaired: a stray "**" earlier
+ * in the answer is not paired with the end, and a cut inside a code fence is
+ * left for the renderer to close rather than given a marker inside the code.
+ */
+export function completeFinalBlock(source: string): string {
+  const body = source.trimEnd();
+  const start = finalBlockStart(body);
+  return body.slice(0, start) + completeInlineTokens(body.slice(start)) + source.slice(body.length);
+}

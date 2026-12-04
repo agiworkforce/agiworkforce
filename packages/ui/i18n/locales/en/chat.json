@@ -272,6 +272,7 @@
   "list": {
     "continueGenerating": "Continue generating",
     "continueGeneratingAria": "Continue generating the previous response",
+    "lengthLimit": "Length limit reached.",
     "incomplete": "This response may be incomplete, the connection to the model was interrupted.",
     "incompleteWithReason": "Response may be incomplete: {{reason}}",
     "regenerateAria": "Regenerate this response",

@@ -154,6 +154,10 @@ import {
   toolCallsEndedByDecline,
 } from '@/src/features/chat/utils/declinedToolSteps';
 import { imageVersionsFromMetadata } from '@/src/features/image/imageVersions';
+import {
+  isLengthFinishReason,
+  LENGTH_LIMIT_NOTICE,
+} from '@agiworkforce/unified-chat/continue-generation';
 import { collectMessageResearchSources } from '@agiworkforce/unified-chat/message-sources';
 import type { MessageResearchSourceMetadata } from '@agiworkforce/unified-chat/message-sources';
 import { getManagedModelPresentationLabel } from '@agiworkforce/unified-chat/model-info';
@@ -1963,6 +1967,7 @@ export const MessageBubble = memo(function MessageBubble({
       (researchStatusLabel !== undefined && canonicalActivity.status !== 'running'));
   const finishReason = isAssistant ? message.metadata?.finishReason : undefined;
   const stoppedByUser = !isStreamingRow && isStoppedFinishReason(finishReason);
+  const cutAtLength = !isStreamingRow && isLengthFinishReason(finishReason);
   const stoppedWithText = stoppedByUser && message.content.trim().length > 0;
   const showsAnswerRow = showsAnswerActions && (stoppedWithText || !stoppedByUser);
   const offersStreamFailureModelSwitch = Boolean(
@@ -2129,7 +2134,7 @@ export const MessageBubble = memo(function MessageBubble({
       streaming: isStreamingRow,
       selectable: false,
       capCodeBlocks: true,
-      ...(stoppedByUser ? { stopped: true } : {}),
+      ...(stoppedByUser || cutAtLength ? { stopped: true } : {}),
       ...(answerCitations ? { citations: answerCitations } : {}),
       ...(trustedImageUrls ? { trustedImageUrls } : {}),
       ...(webImageRows.length > 0 ? { webImageRows } : {}),
@@ -2146,6 +2151,7 @@ export const MessageBubble = memo(function MessageBubble({
     artifactCardSources,
     streamingArtifactCardShown,
     stoppedByUser,
+    cutAtLength,
     answerCitations,
     trustedImageUrls,
     webImageRows,
@@ -2974,6 +2980,20 @@ export const MessageBubble = memo(function MessageBubble({
                   })
                 }
               />
+            ) : null}
+
+            {onContinueMessage && !isStreamingRow && !stoppedByUser && cutAtLength ? (
+              <Text
+                testID="length-limit-notice"
+                numberOfLines={1}
+                style={{
+                  marginTop: 6,
+                  fontSize: typeScale.footnote,
+                  color: themeColors.textSecondary,
+                }}
+              >
+                {LENGTH_LIMIT_NOTICE}
+              </Text>
             ) : null}
 
             {onContinueMessage && !isStreamingRow && !stoppedByUser ? (

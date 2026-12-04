@@ -81,15 +81,24 @@ import { ComposerFeedbackDialog } from '../Composer/ComposerFeedbackDialog';
 import { useSoftKeyboardInset } from '../Composer/soft-keyboard-inset';
 import { TranscriptNotice } from './TranscriptNotice';
 import { useVoiceModeActive } from '@/features/chat/stores/voice-session-store';
-import { ArrowRight, ChevronDown, RefreshCw, ShieldAlert, Square } from '@agiworkforce/icons';
+import {
+  ArrowRight,
+  ChevronDown,
+  CircleAlert,
+  RefreshCw,
+  ShieldAlert,
+  Square,
+} from '@agiworkforce/icons';
 import { cn } from '@shared/lib/utils';
 import { useTTS } from '@/lib/hooks/useTTS';
 import { currentReadAloudMessage, messageReadAloudUnavailable } from '@/lib/read-aloud-policy';
 import {
+  isLengthLimitedMessage,
   isMessageContinuable,
   hasStreamError,
   hasVisibleContent,
   getStreamErrorMessage,
+  LENGTH_LIMIT_NOTICE,
 } from '../../lib/continue-generation';
 import {
   INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE,
@@ -185,6 +194,7 @@ const TURN_NOTICE_LINK_CLASS =
 const SWITCH_MODEL_ACTION_LABEL = 'Switch model';
 const RETRY_ACTION_LABEL = 'Retry';
 const RETRY_ACTION_ARIA = 'Retry this response';
+const CONTINUE_ACTION_ARIA = 'Continue generating this response';
 
 const MODEL_SWITCH_WORTHY_STREAM_ERROR_CODES = new Set([
   'provider_quota_exhausted',
@@ -1491,6 +1501,7 @@ const ChatMessageListComponent = ({
   const showContinue = Boolean(
     onContinue && !isGenerating && !isStoppedTurn(lastMessage) && isMessageContinuable(lastMessage),
   );
+  const showLengthNotice = showContinue && isLengthLimitedMessage(lastMessage);
 
   /**
    * User-initiated Stop (see isStoppedTurn): a distinct terminal state from a
@@ -2180,13 +2191,29 @@ const ChatMessageListComponent = ({
   const transcriptFooter = useMemo(
     () => (
       <>
-        {showContinue && lastMessage && (
+        {showLengthNotice && lastMessage && (
+          <div className="mx-auto w-full max-w-3xl px-gutter-compact pt-1">
+            <TranscriptNotice
+              tone="neutral"
+              icon={CircleAlert}
+              message={LENGTH_LIMIT_NOTICE}
+              action={{
+                label: 'Continue',
+                ariaLabel: CONTINUE_ACTION_ARIA,
+                icon: ArrowRight,
+                onClick: () => onContinue?.(lastMessage.id),
+              }}
+            />
+          </div>
+        )}
+
+        {showContinue && !showLengthNotice && lastMessage && (
           <div className="mx-auto w-full max-w-3xl px-gutter-compact pt-1">
             <button
               type="button"
               onClick={() => onContinue?.(lastMessage.id)}
               className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-              aria-label="Continue generating this response"
+              aria-label={CONTINUE_ACTION_ARIA}
             >
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               Continue generating
@@ -2282,6 +2309,7 @@ const ChatMessageListComponent = ({
     ),
     [
       showContinue,
+      showLengthNotice,
       lastMessage,
       onContinue,
       showStoppedNotice,
