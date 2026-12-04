@@ -1314,6 +1314,50 @@ describe('what MessageBubble passes for a turn in progress and its media', () =>
     });
   });
 
+  it('shows no activity row once the answer’s own progress is all the run has, as the web does', () => {
+    const placeholderOnly = startAgentActivityLocally({
+      sessionId: 'session-1',
+      turnId: 'turn-1',
+      startedAtMs: 1_000,
+      summary: 'Preparing',
+    });
+    const writing = {
+      ...placeholderOnly,
+      entries: [
+        {
+          kind: 'progress',
+          id: 'generation:1',
+          progressId: 'generation',
+          summary: 'Writing response',
+          status: 'running',
+          startedAtMs: 1_200,
+        },
+      ],
+    };
+    const view = render(
+      <MessageBubble
+        message={answer({
+          content: 'Hello! How',
+          isStreaming: true,
+          metadata: { agentActivity: writing },
+        })}
+      />,
+    );
+    expect(mockActivity).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Preparing|Writing response/)).toBeNull();
+
+    view.rerender(
+      <MessageBubble
+        message={answer({
+          content: 'Hello! How',
+          isStreaming: true,
+          metadata: { agentActivity: placeholderOnly },
+        })}
+      />,
+    );
+    expect(mockActivity).toHaveBeenCalled();
+  });
+
   it('keeps the research phase alive beside a finished activity row', () => {
     const agentActivity = {
       schemaVersion: 1,
