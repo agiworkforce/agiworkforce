@@ -225,6 +225,7 @@ import type {
 import { useConversationArtifacts } from '@/src/features/chat/hooks/useConversationArtifacts';
 import { readAgentActivityState } from '@/src/features/chat/utils/agentActivityState';
 import {
+  isAnswerOnlyActivity,
   isPlaceholderOnlyActivity,
   isStoppedFinishReason,
   settledTurnActivity,
@@ -1963,12 +1964,14 @@ export const MessageBubble = memo(function MessageBubble({
     (!isStreamingRow && liveRun === 'unknown' ? RUN_STATUS_UNAVAILABLE : undefined);
   // As on the web, a run that has only its start placeholder is still waiting
   // for its first word: the progress line speaks for it, not a timeline row.
-  const waitingOnPlaceholder =
+  // Once the answer's own progress is all the run has, the text speaks for it.
+  const placeholderOnlyRun =
     isStreamingRow &&
     !research &&
     canonicalActivity?.status === 'running' &&
-    isPlaceholderOnlyActivity(canonicalActivity) &&
-    !/\S/.test(displayContent);
+    isPlaceholderOnlyActivity(canonicalActivity);
+  const waitingOnPlaceholder = placeholderOnlyRun && !/\S/.test(displayContent);
+  const answerIsTheProgress = placeholderOnlyRun && isAnswerOnlyActivity(canonicalActivity);
   const showStatusLine =
     isStreamingRow &&
     (!canonicalActivity ||
@@ -2198,6 +2201,7 @@ export const MessageBubble = memo(function MessageBubble({
   const shownActivity =
     canonicalActivity &&
     !waitingOnPlaceholder &&
+    !answerIsTheProgress &&
     !(stoppedByUser && isPlaceholderOnlyActivity(canonicalActivity))
       ? canonicalActivity
       : undefined;
