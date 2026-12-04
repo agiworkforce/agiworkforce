@@ -308,8 +308,13 @@ describe('a build that sells nothing', () => {
 
     expect(screen.getByText('What your plan includes')).toBeTruthy();
     expect(screen.getByText('Free')).toBeTruthy();
-    expect(screen.getByText('A usage allowance, free models only')).toBeTruthy();
-    expect(screen.queryByText(/small allowance/i)).toBeNull();
+    expect(screen.getByText('A usage allowance on everyday models')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Usage resets every 24 hours, week and month, and varies by model and task.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/small allowance|free models|5 hours/i)).toBeNull();
     expect(screen.queryByText('Basic')).toBeNull();
     expect(screen.queryByText('Enterprise')).toBeNull();
     expect(screen.queryByText('What each plan includes')).toBeNull();
@@ -319,6 +324,10 @@ describe('a build that sells nothing', () => {
     signInAs({ tier: 'max', status: 'active', source: 'stripe' });
     const screen = render(<PlansScreen />);
     const text = visibleText(screen.toJSON());
+
+    expect(
+      screen.getByText('Usage resets every 5 hours, week and month, and varies by model and task.'),
+    ).toBeTruthy();
 
     expect(billingPlanCapabilities('max')).toEqual(
       expect.arrayContaining(['remote_control', 'managed_api', 'projects']),

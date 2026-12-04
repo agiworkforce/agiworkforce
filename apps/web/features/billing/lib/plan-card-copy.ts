@@ -12,6 +12,7 @@ import {
   isPlanSelectableOnSurface,
   managedUsageMultiplier,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
+  shortWindowHoursFor,
   TEAM_SEAT_TYPES,
   teamSeatPlanTier,
   type BillingInterval,
@@ -48,7 +49,7 @@ export type PlanCard = IndividualPlanCard | BusinessPlanCard;
 type PlanCopyDetail = 'detailed' | 'summary';
 
 const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
-  free: ['cardLimitedChat', 'cardLimitedProjects', 'cardLimitedUploads', 'freeFeature2'],
+  free: ['cardFreeChat', 'cardFreeProjects', 'cardFreeUploads', 'freeFeature2'],
   basic: [
     'basicFeature2',
     'cardResearchAndImages',
@@ -361,11 +362,12 @@ export function planCtaLabel(plan: SelfServePaidPlanTier, t: PricingT): string {
 }
 
 export function pricingUsageExplainer(t: PricingT): string {
-  return `${t('usageWindowsExplainer', { sessionExemptPlan: BILLING_PLAN_PRICING.max_15x.label })} ${t(
-    'flagshipShare',
-    {
-      baseline: BILLING_PLAN_PRICING.basic.label,
-      percent: Math.round(FLAGSHIP_OF_WEEKLY_BUDGET_RATIO * 100),
-    },
-  )}`;
+  return `${t('usageWindowsExplainer', {
+    sessionExemptPlan: BILLING_PLAN_PRICING.max_15x.label,
+    freePlan: BILLING_PLAN_PRICING.free.label,
+    freeHours: shortWindowHoursFor(MANAGED_USAGE_LIMITS.free),
+  })} ${t('flagshipShare', {
+    baseline: BILLING_PLAN_PRICING.basic.label,
+    percent: Math.round(FLAGSHIP_OF_WEEKLY_BUDGET_RATIO * 100),
+  })}`;
 }

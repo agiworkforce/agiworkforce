@@ -105,7 +105,7 @@ const PRODUCT_FACTS: { label: string; value: string }[] = [
   },
   {
     label: 'Model access by plan',
-    value: `Tiered and enforced in shared code, not uniform: free models on ${BILLING_PLAN_PRICING.free.label}, an economy roster from ${BILLING_PLAN_PRICING.basic.label}, further models added on ${BILLING_PLAN_PRICING.pro.label}, and frontier models on ${BILLING_PLAN_PRICING.max.label} and above. A plan cannot reach a model above its tier, so lower plans do not get frontier access.`,
+    value: `Tiered and enforced in shared code, not uniform: everyday models on ${BILLING_PLAN_PRICING.free.label}, an economy roster from ${BILLING_PLAN_PRICING.basic.label}, further models added on ${BILLING_PLAN_PRICING.pro.label}, and frontier models on ${BILLING_PLAN_PRICING.max.label} and above. A plan cannot reach a model above its tier, so lower plans do not get frontier access.`,
   },
   {
     label: 'Pricing posture',

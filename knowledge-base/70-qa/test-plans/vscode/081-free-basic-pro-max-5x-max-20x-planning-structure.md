@@ -23,7 +23,7 @@ The line **Code** says what the code audit found and whether the code it pointed
   1. Press Cmd+Shift+P, type "Compare Plans" and choose "Code: Compare Plans".
   2. Read the list. Each row shows the plan name, a usage line, and an Includes or Adds over line.
   3. Find the usage line on the paid plans. Look for "Same usage as <plan>" or "<n>x more usage than <plan>" and check that the baseline plan is named.
-  4. Compare with Expected: a plan that is the baseline for 5x/15x should be named with its concrete allowance. The Free row says "A usage allowance, free models only".
+  4. Compare with Expected: a plan that is the baseline for 5x/15x should be named with its concrete allowance. The Free row says "A usage allowance on everyday models".
 
 ## S81.08 Explicit identification of the allowance being multiplied.
 

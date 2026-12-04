@@ -68,3 +68,29 @@ Legal and compliance review, each pending counsel review:
 12. **Notice to customers when a subprocessor changes.**
 13. **Retention of a cloud computer agent's paused machine after a
     downgrade** (`docs/specs/cloud-computer-agent/README.md`).
+
+## From the Free launch branch of 2026-12-04
+
+Two Free plan cells in `docs/product/definition.md` are lead decisions of
+2026-12-04 whose decision record lands after PR #644: Free has 5 projects, and
+Free includes Chrome Cloud chat. They are not open; the questions below are.
+
+Founder business decisions:
+
+14. **Free usage screen on a build that sells nothing.** R-05 says a Free
+    usage screen shows only Upgrade. Mobile v1 sells nothing in the app
+    (`nativePurchases: false`), so its Free usage screen shows the plan and
+    when its usage resets, with no Upgrade. How does R-05 apply to such a
+    build (`docs/product/commercial.md`, Free Plan)?
+15. **Video offer on Free.** Free has no images (D-2026-12-01-05), so the
+    provider-funded image offer must not reach Free accounts. Should the
+    provider-funded video offer reach Free accounts
+    (`docs/product/definition.md`, plan table notes)?
+16. **Paid plan project limits.** `docs/product/definition.md` keeps the
+    2026-07-18 lock of 5 projects on Basic and 25 on Premium and Team, while
+    the billing catalog sets no project limit on any paid plan. Which is
+    intended (also asked in `knowledge-base/10-requirements/open-product-choices.md`,
+    Projects)?
+17. **Chrome on Basic.** The plan table keeps Basic without managed developer
+    surfaces, while the billing catalog counts Chrome as Cloud chat on every
+    plan, so Basic gets Chrome Cloud chat. Which is intended?

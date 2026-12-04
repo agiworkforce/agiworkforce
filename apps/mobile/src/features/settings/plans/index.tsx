@@ -20,6 +20,7 @@ import { planCheckOf } from '@/src/features/billing/planCheck';
 import { SettingsInfo, SettingsScreenShell } from '@/src/features/settings/Common';
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 import { FEATURES } from '@/lib/v1FeatureFlags';
+import { usageResetLine } from './usageResetLine';
 
 const COMPARED_PLANS: readonly BillingPlanTier[] = [
   'free',
@@ -61,7 +62,7 @@ function shownCapabilities(capabilities: BillingPlanCapability[]): BillingPlanCa
 
 function usageLine(plan: BillingPlanTier): string | null {
   if (isContractPricedPlan(plan)) return 'Usage set by your contract';
-  if (isFreeBillingPlanTier(plan)) return 'A usage allowance, free models only';
+  if (isFreeBillingPlanTier(plan)) return 'A usage allowance on everyday models';
   if (!NATIVE_PURCHASES_AVAILABLE) return null;
   const lines = managedUsageComparisonLines(plan);
   return lines.length > 0 ? lines.join(', ') : 'Included';
@@ -108,7 +109,7 @@ export default function PlansScreen() {
         title={NATIVE_PURCHASES_AVAILABLE ? 'What each plan includes' : 'What your plan includes'}
         body={
           NATIVE_PURCHASES_AVAILABLE || planConfirmed
-            ? 'Usage resets every 5 hours, week and month, and varies by model and task.'
+            ? usageResetLine(shownPlans.length === 1 ? (shownPlans[0] ?? null) : null)
             : 'We couldn’t read your plan just now. Your subscription has not changed. Go back to Plan to try again.'
         }
       />
