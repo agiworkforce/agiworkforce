@@ -4,6 +4,7 @@ import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { SideScroller } from './SideScroller';
 import { MathBlock } from './MathBlock';
+import { InlineTextMetricsContext } from './inlineTextMetrics';
 import { ReportChart } from './ReportChart';
 import { MermaidDiagramBlock } from './MermaidDiagramBlock';
 import { parseMermaidChart } from '@/src/features/chat/utils/mermaidChart';
@@ -280,6 +281,7 @@ export function markdownTableLayout(input: {
   };
 }
 const FOOTNOTE_LINE_HEIGHT = 20;
+const FOOTNOTE_TEXT = { fontSize: typeScale.footnote, lineHeight: FOOTNOTE_LINE_HEIGHT };
 const ORDERED_MARKER_MIN_WIDTH = 18;
 const BULLET_MARKER_WIDTH = 12;
 const TASK_MARKER_SIZE = 16;
@@ -309,6 +311,7 @@ const TABLE_HEADER_TOUCH_HEIGHT = 44;
 const TABLE_ACTION_ICON_SIZE = 16;
 const TABLE_ACTION_HIT_SLOP = 12;
 const TABLE_ROW_LINE_HEIGHT = 19;
+const TABLE_CELL_TEXT = { fontSize: typeScale.footnote, lineHeight: TABLE_ROW_LINE_HEIGHT };
 
 const SORT_DIRECTION_WORD = { asc: 'ascending', desc: 'descending' } as const;
 
@@ -477,25 +480,26 @@ function MarkdownTable({
             const active = sort?.column === colIdx ? SORT_DIRECTION_WORD[sort.direction] : null;
             const upcoming = nextTabularSort(sort, colIdx);
             const content = (
-              <Text
-                style={{
-                  fontSize: typeScale.footnote,
-                  color: renderColors.textPrimary,
-                  fontWeight: '600',
-                  lineHeight: TABLE_ROW_LINE_HEIGHT,
-                  textAlign: alignments[colIdx] ?? 'left',
-                }}
-              >
-                {renderInlineMarkdown(
-                  label,
-                  `${rowKey}-th-${colIdx}`,
-                  renderColors,
-                  citations,
-                  footnotes,
-                  inlineOptions,
-                )}
-                {active ? (active === 'ascending' ? ' ↑' : ' ↓') : ''}
-              </Text>
+              <InlineTextMetricsContext.Provider value={TABLE_CELL_TEXT}>
+                <Text
+                  style={{
+                    ...TABLE_CELL_TEXT,
+                    color: renderColors.textPrimary,
+                    fontWeight: '600',
+                    textAlign: alignments[colIdx] ?? 'left',
+                  }}
+                >
+                  {renderInlineMarkdown(
+                    label,
+                    `${rowKey}-th-${colIdx}`,
+                    renderColors,
+                    citations,
+                    footnotes,
+                    inlineOptions,
+                  )}
+                  {active ? (active === 'ascending' ? ' ↑' : ' ↓') : ''}
+                </Text>
+              </InlineTextMetricsContext.Provider>
             );
             return sortable && !tableCellHasLink(label, inlineParse) ? (
               <Pressable
@@ -533,25 +537,26 @@ function MarkdownTable({
           >
             {Array.from({ length: numCols }).map((_, colIdx) => (
               <View key={`${rowKey}-td-${rowIdx}-${colIdx}`} style={cellStyle(colIdx)}>
-                <Text
-                  style={{
-                    fontSize: typeScale.footnote,
-                    color: renderColors.textSecondary,
-                    fontWeight: '400',
-                    lineHeight: TABLE_ROW_LINE_HEIGHT,
-                    textAlign: alignments[colIdx] ?? 'left',
-                  }}
-                  selectable={selectable}
-                >
-                  {renderInlineMarkdown(
-                    row[colIdx] || '',
-                    `${rowKey}-tdil-${rowIdx}-${colIdx}`,
-                    renderColors,
-                    citations,
-                    footnotes,
-                    inlineOptions,
-                  )}
-                </Text>
+                <InlineTextMetricsContext.Provider value={TABLE_CELL_TEXT}>
+                  <Text
+                    style={{
+                      ...TABLE_CELL_TEXT,
+                      color: renderColors.textSecondary,
+                      fontWeight: '400',
+                      textAlign: alignments[colIdx] ?? 'left',
+                    }}
+                    selectable={selectable}
+                  >
+                    {renderInlineMarkdown(
+                      row[colIdx] || '',
+                      `${rowKey}-tdil-${rowIdx}-${colIdx}`,
+                      renderColors,
+                      citations,
+                      footnotes,
+                      inlineOptions,
+                    )}
+                  </Text>
+                </InlineTextMetricsContext.Provider>
               </View>
             ))}
           </View>
@@ -903,29 +908,29 @@ function renderFootnoteSection(
         <View key={`${key}-${i}`} style={{ flexDirection: 'row', gap: 6 }}>
           <Text
             style={{
-              fontSize: typeScale.footnote,
-              lineHeight: FOOTNOTE_LINE_HEIGHT,
+              ...FOOTNOTE_TEXT,
               color: renderColors.textSecondary,
             }}
           >{`${footnoteNumber(note.label, order)}.`}</Text>
-          <Text
-            selectable={context.selectable !== false}
-            style={{
-              fontSize: typeScale.footnote,
-              lineHeight: FOOTNOTE_LINE_HEIGHT,
-              flex: 1,
-              color: renderColors.textSecondary,
-            }}
-          >
-            {renderInlineMarkdown(
-              note.text,
-              `${key}-il-${i}`,
-              renderColors,
-              context.citations,
-              context.footnotes,
-              context.inlineOptions,
-            )}
-          </Text>
+          <InlineTextMetricsContext.Provider value={FOOTNOTE_TEXT}>
+            <Text
+              selectable={context.selectable !== false}
+              style={{
+                ...FOOTNOTE_TEXT,
+                flex: 1,
+                color: renderColors.textSecondary,
+              }}
+            >
+              {renderInlineMarkdown(
+                note.text,
+                `${key}-il-${i}`,
+                renderColors,
+                context.citations,
+                context.footnotes,
+                context.inlineOptions,
+              )}
+            </Text>
+          </InlineTextMetricsContext.Provider>
         </View>
       ))}
     </View>
@@ -1099,33 +1104,37 @@ function renderTextSegment(
             ? chatTypography.heading2
             : chatTypography.heading3;
       nodes.push(
-        <Text
+        <InlineTextMetricsContext.Provider
           key={`${keyBase}-h${level}-${idx}`}
-          accessibilityRole="header"
-          style={{
-            ...headingTypography,
-            color: renderColors.textPrimary,
-            marginTop: 8,
-            marginBottom: 4,
-            ...directionStyle(headerText),
-          }}
-          selectable={context.selectable !== false}
-          {...(sectionId && onHeadingLayout
-            ? {
-                onLayout: (event: LayoutChangeEvent) =>
-                  onHeadingLayout(sectionId, event.nativeEvent.layout.y),
-              }
-            : {})}
+          value={headingTypography}
         >
-          {renderInlineMarkdown(
-            headerText,
-            `${keyBase}-h${level}il-${idx}`,
-            renderColors,
-            citations,
-            footnotes,
-            inlineOptions,
-          )}
-        </Text>,
+          <Text
+            accessibilityRole="header"
+            style={{
+              ...headingTypography,
+              color: renderColors.textPrimary,
+              marginTop: 8,
+              marginBottom: 4,
+              ...directionStyle(headerText),
+            }}
+            selectable={context.selectable !== false}
+            {...(sectionId && onHeadingLayout
+              ? {
+                  onLayout: (event: LayoutChangeEvent) =>
+                    onHeadingLayout(sectionId, event.nativeEvent.layout.y),
+                }
+              : {})}
+          >
+            {renderInlineMarkdown(
+              headerText,
+              `${keyBase}-h${level}il-${idx}`,
+              renderColors,
+              citations,
+              footnotes,
+              inlineOptions,
+            )}
+          </Text>
+        </InlineTextMetricsContext.Provider>,
       );
       idx += headerMatch ? 1 : 2;
       continue;

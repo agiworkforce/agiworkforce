@@ -24,7 +24,13 @@ jest.mock('@/src/ui/theme', () => {
 });
 
 import { act, render } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import {
+  Dimensions,
+  PixelRatio,
+  Platform,
+  StyleSheet,
+  unstable_TextAncestorContext as TextAncestorContext,
+} from 'react-native';
 import { getColors } from '../src/ui/theme/tokens';
 import {
   MathBlock,
@@ -75,7 +81,9 @@ describe('MathBlock without a network', () => {
 
   it('sizes inline math to the measured equation and sets its baseline on the text baseline', () => {
     const screen = render(
-      <MathBlock latex="\sum_{i=1}^{n} i = \frac{n(n+1)}{2}" display={false} />,
+      <TextAncestorContext.Provider value>
+        <MathBlock latex="\sum_{i=1}^{n} i = \frac{n(n+1)}{2}" display={false} />
+      </TextAncestorContext.Provider>,
     );
     const onMessage = mockWebViewProps[mockWebViewProps.length - 1]?.onMessage as (event: {
       nativeEvent: { data: string };
@@ -83,17 +91,24 @@ describe('MathBlock without a network', () => {
 
     act(() => {
       onMessage({
-        nativeEvent: { data: JSON.stringify({ type: 'size', height: 30, width: 152, descent: 7 }) },
+        nativeEvent: {
+          data: JSON.stringify({ type: 'size', height: 30, width: 152, baseline: 22 }),
+        },
       });
     });
 
     const frame = screen.getByLabelText(
       'Inline math: the sum from i equals 1 to n of i equals n open paren n plus 1 close paren over 2',
     );
+    // React Native's jest screen is iOS at 2x with a text size of 2: the 30 pt frame becomes 30.5,
+    // the chat body's line drops it 12.24 pt, and the shift lands on the nearest half point.
+    expect(Platform.OS).toBe('ios');
+    expect(PixelRatio.get()).toBe(2);
+    expect(Dimensions.get('window').fontScale).toBe(2);
     expect(StyleSheet.flatten(frame.props.style)).toMatchObject({
       height: 30,
       width: 152,
-      transform: [{ translateY: 4 }],
+      transform: [{ translateY: -3.5 }],
     });
   });
 });
@@ -101,8 +116,14 @@ describe('MathBlock without a network', () => {
 describe('readMathSize', () => {
   it('reports the natural width of display math and reads only well-formed size messages', () => {
     expect(
-      readMathSize(JSON.stringify({ type: 'size', height: 40, width: 300, descent: 9 }), true),
-    ).toEqual({ height: 60, width: 300, baselineOffset: 0 });
+      readMathSize(JSON.stringify({ type: 'size', height: 40, width: 300, baseline: null }), true),
+    ).toEqual({ height: 60, width: 300, baseline: null });
+    expect(
+      readMathSize(JSON.stringify({ type: 'size', height: 33, width: 85, baseline: 23.7 }), false),
+    ).toEqual({ height: 33, width: 85, baseline: 23.7 });
+    expect(
+      readMathSize(JSON.stringify({ type: 'size', height: 33, width: 85, baseline: null }), false),
+    ).toEqual({ height: 33, width: 85, baseline: null });
     expect(readMathSize(JSON.stringify({ type: 'size', height: 0, width: 10 }), false)).toBeNull();
     expect(readMathSize('not json', false)).toBeNull();
   });
