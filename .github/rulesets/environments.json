@@ -20,10 +20,7 @@
     },
     {
       "name": "production-web-readonly",
-      "used_by": [
-        ".github/workflows/env-drift.yml",
-        ".github/workflows/release-rollback-drill.yml"
-      ],
+      "used_by": [".github/workflows/env-drift.yml", ".github/workflows/rollback-drill.yml"],
       "protection": {
         "wait_timer": 0,
         "prevent_self_review": false,

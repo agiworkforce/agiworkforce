@@ -432,7 +432,7 @@ conclusion is shown. Scheduled-run notifications go to the person who last chang
 
 | Check                                                       | Needs                                                                                                                  | Flaw                                            |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `Rollback Drill` (`release-rollback-drill.yml`)             | `production-web-readonly`: `VERCEL_READ_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `AGI_RELEASE_AUDIT_DATABASE_URL` | `CI-ROLLBACK-DRILL-CONFIG-MISSING-01`           |
+| `Rollback Drill` (`rollback-drill.yml`)                     | `production-web-readonly`: `VERCEL_READ_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `AGI_RELEASE_AUDIT_DATABASE_URL` | `CI-ROLLBACK-DRILL-CONFIG-MISSING-01`           |
 | `Environment Drift`, production reconcile (`env-drift.yml`) | `production-web-readonly`: `VERCEL_READ_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; optional `PAGER_WEBHOOK_URL`     | `CI-ENV-DRIFT-UNREVIEWED-CREDENTIAL-MISSING-01` |
 | `AI output quality evals`, live model quality (`evals.yml`) | repository secret `ANTHROPIC_API_KEY`, funded                                                                          | `CI-LIVE-EVAL-CREDENTIAL-MISSING-01`            |
 

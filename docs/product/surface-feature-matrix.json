@@ -267,11 +267,11 @@
             "unverified": 3
           },
           "verification": {
-            "records": 1,
+            "records": 2,
             "latest": {
               "outcome": "pass",
-              "testedOn": "2026-11-30",
-              "buildTested": "b3d286b10bdf3314568ef82eeddbeefbfedeccfb"
+              "testedOn": "2026-12-04",
+              "buildTested": "e41c8a720b1df9885f5e799c607dc21d65a992ed"
             }
           }
         },
@@ -1235,7 +1235,14 @@
             "n/a": 6,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "partial",
+              "testedOn": "2026-12-04",
+              "buildTested": "e41c8a720b1df9885f5e799c607dc21d65a992ed"
+            }
+          }
         },
         "desktop": {
           "state": "unverified",
@@ -1961,7 +1968,14 @@
             "n/a": 0,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-04",
+              "buildTested": "e41c8a720b1df9885f5e799c607dc21d65a992ed"
+            }
+          }
         },
         "desktop": {
           "state": "unverified",
