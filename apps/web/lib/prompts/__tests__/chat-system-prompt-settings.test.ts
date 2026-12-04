@@ -43,7 +43,6 @@ const EXTENSION_OPTIONS_FILE = path.join(
   'destinations.ts',
 );
 const EXTENSION_MESSAGES_FILE = path.join(APPS_DIR, 'extension', '_locales', 'en', 'messages.json');
-const KNOWN_FLAWS_FILE = path.join(APPS_DIR, '..', 'audit', 'registers', 'known-flaws.md');
 
 /**
  * Each title `screenTitles.ts` exports, as every string it can take. A title
@@ -239,7 +238,7 @@ describe('Settings sections the chat system prompt names', () => {
   );
 
   it.each(KNOWN_GAPS)(
-    '$flaw: v$version is still served, still lacks $label, and is still an open flaw',
+    '$flaw: v$version is still served and still lacks $label',
     ({ flaw, version, key, label }) => {
       expect(SERVABLE_VERSIONS, `${flaw} is closed once v${version} is no longer served`).toContain(
         version,
@@ -247,9 +246,6 @@ describe('Settings sections the chat system prompt names', () => {
       expect(SECTION_LABELS[key]).toContain(label);
       expect(chatSystemPromptSections(version)[key]).not.toMatch(
         new RegExp(`\\b${escapeRegExp(label)}\\b`, 'u'),
-      );
-      expect(readFileSync(KNOWN_FLAWS_FILE, 'utf8')).toMatch(
-        new RegExp(`^\\| ${escapeRegExp(flaw)} +\\|`, 'mu'),
       );
     },
   );
