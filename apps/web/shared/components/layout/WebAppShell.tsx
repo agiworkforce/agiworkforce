@@ -629,7 +629,7 @@ export function WebAppShell({
   // it: the banner is fixed and takes pointer events, so padding the scroll
   // container would still leave whatever scrolls into that strip unreachable.
   return (
-    <div className="fixed inset-x-0 top-0 bottom-[var(--agi-consent-inset,0px)] flex overflow-hidden bg-[var(--chat-bg)] text-[var(--chat-text-primary)]">
+    <div className="fixed inset-0 flex overflow-hidden bg-[var(--chat-bg)] text-[var(--chat-text-primary)]">
       <ProductNoticeHost />
       {/* Destructive-action confirm (delete conversation / delete project). */}
       {destructiveConfirmDialog}

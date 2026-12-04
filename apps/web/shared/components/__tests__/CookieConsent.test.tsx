@@ -358,9 +358,9 @@ describe('CookieConsent banner drives the gate', () => {
     }
   });
 
-  // The banner is fixed at z-[var(--z-dropdown)] over the composer. Both shells end at
-  // `--agi-consent-inset`, so publishing it while up and releasing it once
-  // answered is what keeps the composer out from under the card.
+  // Scrolling pages (sign-in, public pages) reserve room under their last
+  // controls from `--agi-consent-inset` while the banner is up. The app shells
+  // ignore it: on the owner's 2026-12-04 decision the card floats over them.
   it('publishes its height while up and releases it once answered', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
