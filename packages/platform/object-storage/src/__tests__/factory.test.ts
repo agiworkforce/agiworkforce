@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveObjectStorageConfig } from '../config';
 import { resolveObjectStorageRuntime } from '../factory';
-import { ObjectStorageConfigError, type ObjectStore } from '../types';
+import type { ObjectStore } from '../types';
 import { createFakeS3Endpoint } from './fake-s3-endpoint';
 
 const TIMEOUTS = { connectionTimeoutMs: 1_000, requestTimeoutMs: 5_000 };
@@ -16,6 +16,7 @@ const R2_ENVIRONMENT = {
   CLOUDFLARE_R2_ACCESS_KEY_ID: 'r2-access',
   CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'r2-secret',
   CLOUDFLARE_R2_BUCKET_NAME: BUCKET,
+  AGI_STORAGE_ENVIRONMENT: 'test',
 };
 
 const MINIO_ENVIRONMENT = {
@@ -25,6 +26,7 @@ const MINIO_ENVIRONMENT = {
   AGI_STORAGE_SECRET_ACCESS_KEY: 'minio-secret',
   AGI_STORAGE_BUCKET: BUCKET,
   AGI_STORAGE_FORCE_PATH_STYLE: '1',
+  AGI_STORAGE_ENVIRONMENT: 'test',
 };
 
 async function exerciseStore(store: ObjectStore): Promise<void> {
@@ -39,6 +41,7 @@ function runtimeFor(env: Record<string, string>): { store: ObjectStore; sent: st
     env,
     timeouts: TIMEOUTS,
     client: endpoint.client,
+    deployment: 'test',
   });
   if (!runtime.store) throw new Error('The runtime resolved no store.');
   return { store: runtime.store, sent: endpoint.sent };
@@ -92,8 +95,8 @@ describe('resolveObjectStorageRuntime', () => {
   });
 
   it('refuses the s3 provider without deadlines', () => {
-    expect(() => resolveObjectStorageRuntime({ env: R2_ENVIRONMENT })).toThrow(
-      ObjectStorageConfigError,
+    expect(() => resolveObjectStorageRuntime({ env: R2_ENVIRONMENT, deployment: 'test' })).toThrow(
+      /needs connection and request deadlines/,
     );
   });
 });

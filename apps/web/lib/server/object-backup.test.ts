@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   execute: vi.fn(),
@@ -64,6 +64,10 @@ beforeEach(() => {
   mocks.query.mockResolvedValue([]);
 });
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe('objectBackupReadiness', () => {
   it('names every unset variable rather than reporting a single boolean', () => {
     const readiness = objectBackupReadiness({});
@@ -78,6 +82,8 @@ describe('objectBackupReadiness', () => {
   });
 
   it('calls a backup written under the primary storage key dependent on that key', () => {
+    // Readiness resolves the backup target, which only a production deployment may reach.
+    vi.stubEnv('AGI_DEPLOY_ENV', 'production');
     const shared = {
       [BACKUP_ENDPOINT_ENV]: 'https://backup',
       [BACKUP_BUCKET_ENV]: 'agi-backup',

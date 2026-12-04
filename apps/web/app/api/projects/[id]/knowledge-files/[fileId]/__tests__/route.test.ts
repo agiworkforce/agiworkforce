@@ -62,6 +62,7 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
   recordAuditEvent: recordAudit,
 }));
 vi.mock('@/lib/server/object-storage', () => ({
+  assertObjectStorageEnvironment: vi.fn(),
   createPrivateObjectWriter: vi.fn(),
   createObjectCleanupPlan: vi.fn(),
   ObjectStorageTimeoutError: class ObjectStorageTimeoutError extends Error {},

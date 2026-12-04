@@ -23,6 +23,7 @@ const CONFIG: ObjectStorageConfig = {
   privateBucket: 'contract-bucket-private',
   publicBaseUrl: 'https://assets.example.test',
   encryption: undefined,
+  environment: 'test',
 };
 
 const PRESIGN_INPUT = {

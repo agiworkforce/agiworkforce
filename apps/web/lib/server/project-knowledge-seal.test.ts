@@ -9,6 +9,7 @@ vi.mock('./object-storage-runtime', () => ({
   getObjectStore: () => store,
   objectStorageConfig: () => ({
     provider: 's3' as const,
+    environment: 'test',
     endpoint: 'https://storage.example.test',
     region: 'auto',
     forcePathStyle: false,
