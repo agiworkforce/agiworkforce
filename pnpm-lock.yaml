@@ -32,7 +32,7 @@ overrides:
   uuid: '>=14.0.0'
   immer: ^11.1.4
   prismjs: '>=1.30.0'
-  dompurify: '>=3.4.17'
+  dompurify: '>=3.5.0'
   node-forge: '>=1.4.4'
   path-to-regexp: '>=8.4.2'
   '@xmldom/xmldom': ^0.8.15
@@ -391,8 +391,8 @@ importers:
         specifier: ^4.4.0
         version: 4.4.0
       dompurify:
-        specifier: '>=3.4.17'
-        version: 3.4.17
+        specifier: '>=3.5.0'
+        version: 3.5.0
       framer-motion:
         specifier: ^13.5.1
         version: 13.5.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -650,8 +650,8 @@ importers:
         specifier: ^3.1.104
         version: 3.1.104(@types/react@19.3.0)(bufferutil@4.1.0)(immer@11.1.21)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(typescript@5.9.3)(use-sync-external-store@1.7.0(react@19.2.6))(utf-8-validate@6.0.6)(zod@4.6.7)
       dompurify:
-        specifier: '>=3.4.17'
-        version: 3.4.17
+        specifier: '>=3.5.0'
+        version: 3.5.0
       katex:
         specifier: ^0.18.11
         version: 0.18.11
@@ -738,8 +738,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/platform/utils
       dompurify:
-        specifier: '>=3.4.17'
-        version: 3.4.17
+        specifier: '>=3.5.0'
+        version: 3.5.0
       markdown-it:
         specifier: '>=15.0.3'
         version: 15.0.3
@@ -1502,8 +1502,8 @@ importers:
         specifier: ^9.12.0
         version: 9.12.0
       dompurify:
-        specifier: '>=3.4.17'
-        version: 3.4.17
+        specifier: '>=3.5.0'
+        version: 3.5.0
       embla-carousel-react:
         specifier: ^8.6.0
         version: 8.6.0(react@19.2.6)
@@ -11671,8 +11671,8 @@ packages:
     resolution: {integrity: sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w==}
     engines: {node: '>= 4'}
 
-  dompurify@3.4.17:
-    resolution: {integrity: sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==}
+  dompurify@3.5.0:
+    resolution: {integrity: sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==}
 
   domutils@3.2.2:
     resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
@@ -26084,7 +26084,7 @@ snapshots:
       obug: 2.2.1
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.15.0(@types/node@26.6.5)(typescript@5.9.3))(vite@8.3.5(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))
+      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(jsdom@25.0.1(bufferutil@4.1.0)(utf-8-validate@6.0.6))(msw@2.15.0(@types/node@24.19.2)(typescript@5.9.3))(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))
 
   '@vitest/coverage-v8@5.1.0(vitest@5.1.0)':
     dependencies:
@@ -29032,7 +29032,7 @@ snapshots:
     dependencies:
       domelementtype: 2.3.0
 
-  dompurify@3.4.17:
+  dompurify@3.5.0:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -32372,7 +32372,7 @@ snapshots:
     optionalDependencies:
       canvg: 3.0.11
       core-js: 3.50.0
-      dompurify: 3.4.17
+      dompurify: 3.5.0
       html2canvas: 1.4.1
 
   jsrsasign@11.1.5: {}
@@ -33029,7 +33029,7 @@ snapshots:
       d3-sankey: 0.12.3
       dagre-d3-es: 7.0.14
       dayjs: 1.11.23
-      dompurify: 3.4.17
+      dompurify: 3.5.0
       es-toolkit: 1.52.0
       fastdom: 1.0.12
       katex: 0.18.11
@@ -33713,7 +33713,7 @@ snapshots:
 
   monaco-editor@0.57.0:
     dependencies:
-      dompurify: 3.4.17
+      dompurify: 3.5.0
       marked: 14.0.0
 
   motion-dom@12.43.0:
