@@ -8,23 +8,29 @@ import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { WEB_SEARCH_ALLOWANCE_PATH } from '@agiworkforce/cloud-contracts';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
 
+type MockedModule1 = typeof import('next/navigation');
+type MockedModule2 = typeof import('@features/settings/components/SettingsModalProvider');
+type MockedModule3 = typeof import('@features/chat/hooks/use-skills-list');
+type MockedModule4 = typeof import('@features/chat/hooks/use-media-model-availability');
+type MockedModule5 = typeof import('@features/connectors/hooks/use-connectors');
+
 vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
+  ...(await importOriginal<MockedModule1>()),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
 }));
 
 vi.mock('@features/settings/components/SettingsModalProvider', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@features/settings/components/SettingsModalProvider')>()),
+  ...(await importOriginal<MockedModule2>()),
   useSettingsModal: () => ({ isOpen: false, openSettings: vi.fn(), closeSettings: vi.fn() }),
 }));
 
 vi.mock('@features/chat/hooks/use-skills-list', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@features/chat/hooks/use-skills-list')>()),
+  ...(await importOriginal<MockedModule3>()),
   useSkillsList: () => ({ skills: [], loading: false, error: null }),
 }));
 
 vi.mock('@features/chat/hooks/use-media-model-availability', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@features/chat/hooks/use-media-model-availability')>()),
+  ...(await importOriginal<MockedModule4>()),
   useMediaModelAvailability: () => ({
     status: 'ready',
     error: null,
@@ -34,7 +40,7 @@ vi.mock('@features/chat/hooks/use-media-model-availability', async (importOrigin
 }));
 
 vi.mock('@features/connectors/hooks/use-connectors', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@features/connectors/hooks/use-connectors')>()),
+  ...(await importOriginal<MockedModule5>()),
   useConnectors: () => ({
     connectedIds: new Set<string>(),
     sources: {} as Record<string, string>,

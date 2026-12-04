@@ -3,10 +3,7 @@ import { NextRequest } from 'next/server';
 
 import { POSTHOG_US_INGEST_ORIGIN } from '@shared/lib/posthog-host';
 
-type ClerkServerModule = typeof import('@clerk/nextjs/server');
-
-vi.mock('@clerk/nextjs/server', async (importOriginal) => ({
-  ...(await importOriginal<ClerkServerModule>()),
+vi.mock('@clerk/nextjs/server', () => ({
   createRouteMatcher: () => () => false,
   clerkMiddleware:
     (handler: (auth: unknown, request: NextRequest, event: unknown) => Response) =>
