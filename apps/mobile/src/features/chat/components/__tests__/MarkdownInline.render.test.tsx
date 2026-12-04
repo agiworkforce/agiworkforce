@@ -13,14 +13,16 @@ jest.mock('@/lib/safeOpenURL', () => ({
 }));
 jest.mock('@/src/shared/components/Toast', () => ({ showToast: jest.fn() }));
 
-import { Alert, Platform, Share, StyleSheet, Text } from 'react-native';
+import { Alert, Dimensions, PixelRatio, Platform, Share, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { API_URL } from '@/lib/constants';
 import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
+import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { colors } from '@/src/ui/theme';
-import { radii, spacing, typeScale } from '@/src/ui/theme/tokens';
+import { chatTypography, radii, spacing, typeScale } from '@/src/ui/theme/tokens';
 import { showToast } from '@/src/shared/components/Toast';
 import { renderInlineMarkdown } from '../MarkdownInline';
 import { ActionMenuHost } from '@/src/shared/components/ActionMenuHost';
@@ -53,10 +55,19 @@ function renderCited(source: string, citations: CitationSource[] = SOURCES) {
   return render(<>{renderInlineMarkdown(source, 'test', colors, citations)}</>);
 }
 
+const PILL_NUMBERS = /^Citation ([\d, ]+):/;
+
+// A citation pill reads as the `[n]` its label names, so these cases check where
+// markers fall and how they group; the pill's own face is checked on its own.
 function visibleText(node: unknown, out: string[] = []): string[] {
   if (typeof node === 'string') out.push(node);
   else if (Array.isArray(node)) node.forEach((child) => visibleText(child, out));
   else if (node && typeof node === 'object') {
+    const props = (node as { props?: { testID?: string; accessibilityLabel?: string } }).props;
+    if (props?.testID === 'citation-pill') {
+      out.push(`[${PILL_NUMBERS.exec(props.accessibilityLabel ?? '')?.[1] ?? '?'}]`);
+      return out;
+    }
     visibleText((node as { children?: unknown }).children, out);
   }
   return out;
@@ -252,28 +263,147 @@ describe('inline markdown rendering', () => {
         expect(allText()).toBe('Rose [1] per [1].');
         const markers = screen.getAllByRole('link', { name: /^Citation \d/ });
         expect(markers).toHaveLength(2);
-        markers.forEach((marker) => expect(marker).toHaveTextContent('[1]'));
+        markers.forEach((marker) => {
+          expect(marker).toHaveAccessibleName('Citation 1: News');
+          expect(marker).toHaveTextContent('news.example');
+        });
       });
     });
 
-    it('shows a small number for a marker and previews that source on tap', () => {
+    it('shows a pill with the site and previews that source on tap', () => {
       renderCited('Rates rose [1].');
 
       expect(allText()).toBe('Rates rose [1].');
-      expect(screen.getByText('[1]')).toHaveStyle({
-        color: colors.teal,
+      const pill = screen.getByRole('link', { name: 'Citation 1: Rates explained' });
+      expect(pill).toHaveTextContent('reuters', { exact: true });
+      expect(pill).toHaveStyle({
+        backgroundColor: colors.surfaceHover,
+        borderRadius: radii.full,
+      });
+      expect(within(pill).getByText('reuters')).toHaveStyle({
+        color: colors.textSecondary,
         fontSize: typeScale.caption,
       });
-      expect(StyleSheet.flatten(screen.getByText('[1]').props.style)).not.toHaveProperty(
-        'fontWeight',
-      );
-      fireEvent.press(screen.getByRole('link', { name: /Citation 1: Rates explained/ }));
+      fireEvent.press(pill);
 
       expect(alertSpy.mock.calls[0]?.[0]).toBe('Rates explained');
       expect(String(alertSpy.mock.calls[0]?.[1])).toContain('reuters.com');
       const open = alertButtons(alertSpy).find((button) => button.text === 'Open page');
       open?.onPress?.();
       expect(openUntrustedUrlInAppBrowser).toHaveBeenCalledWith('https://www.reuters.com/a');
+    });
+
+    it('names the first source of a grouped marker and counts the rest', () => {
+      renderCited('Both agree [1][2].');
+
+      const pill = screen.getByRole('link', { name: 'Citation 1, 2: Rates explained; Outlook' });
+      expect(pill).toHaveTextContent('reuters+1', { exact: true });
+      expect(within(pill).getByText('+1')).toHaveStyle({ color: colors.textMuted });
+    });
+
+    describe('where the pill sits in a line of body text', () => {
+      const LARGER_TEXT = 1.235;
+      // Where TextKit put the chat body's baseline and an inline view's bottom, measured from the
+      // top of the line, laying out SF Pro from the iOS 26.5 runtime with React Native's
+      // attributes (the observations MathBlockBaseline.test.tsx records).
+      const OBSERVED_IOS_LINES = {
+        1: { textBaseline: 18.5, viewBottom: 23.24 },
+        [LARGER_TEXT]: { textBaseline: 23.055, viewBottom: 29.35 },
+      } as const;
+      const OBSERVATION_TOLERANCE = 0.25;
+      // Fabric adds 0.01 to the pill's height and rounds its frame up to a whole pixel of a 3x
+      // screen: 18 pt becomes 55 px, and 22.23 pt becomes 67 px.
+      const FRAME_HEIGHT = { 1: 55 / 3, [LARGER_TEXT]: 67 / 3 } as const;
+      const CAP_HEIGHT_EM = 0.7;
+
+      let platform: jest.ReplaceProperty<typeof Platform.OS> | null = null;
+
+      function pillAt(os: 'ios' | 'android', fontScale: 1 | typeof LARGER_TEXT) {
+        platform = jest.replaceProperty(Platform, 'OS', os);
+        jest.spyOn(PixelRatio, 'get').mockReturnValue(3);
+        jest
+          .spyOn(Dimensions, 'get')
+          .mockReturnValue({ width: 402, height: 874, scale: 3, fontScale });
+        renderCited('Rates rose [1].');
+        const style = StyleSheet.flatten(
+          screen.getByRole('link', { name: /Citation 1/ }).props.style,
+        ) as { height: number; transform: { translateY: number }[] };
+        const shift = style.transform[0]!.translateY;
+        const frame = FRAME_HEIGHT[fontScale];
+        const capCentre = (chatTypography.body.fontSize * fontScale * CAP_HEIGHT_EM) / 2;
+        return { style, shift, frame, capCentre };
+      }
+
+      afterEach(() => {
+        platform?.restore();
+        platform = null;
+        jest.restoreAllMocks();
+      });
+
+      it.each([1, LARGER_TEXT] as const)(
+        'is shorter than the line at text size %p',
+        (fontScale) => {
+          const { style } = pillAt('ios', fontScale);
+
+          expect(style.height).toBeLessThan(chatTypography.body.lineHeight * fontScale);
+          expect(style.height).toBeGreaterThanOrEqual(typeScale.caption * fontScale);
+        },
+      );
+
+      it.each([
+        [1, -1.173],
+        [LARGER_TEXT, -2.044],
+      ] as const)(
+        'is centred on the capitals on iOS at text size %p, where the view starts below the baseline',
+        (fontScale, expectedShift) => {
+          const { shift, frame, capCentre } = pillAt('ios', fontScale);
+          const line = OBSERVED_IOS_LINES[fontScale];
+          const centre = line.viewBottom + shift - frame / 2;
+
+          expect(shift).toBeCloseTo(expectedShift, 2);
+          expect(Math.abs(centre - (line.textBaseline - capCentre))).toBeLessThan(
+            OBSERVATION_TOLERANCE,
+          );
+          expect(centre - frame / 2).toBeGreaterThan(0);
+          expect(centre + frame / 2).toBeLessThan(chatTypography.body.lineHeight * fontScale);
+        },
+      );
+
+      it.each([
+        [1, 3.57],
+        [LARGER_TEXT, 4.25],
+      ] as const)(
+        'is centred on the capitals on Android at text size %p, where the view stands on the baseline',
+        (fontScale, expectedShift) => {
+          const { shift, frame, capCentre } = pillAt('android', fontScale);
+
+          expect(shift).toBeCloseTo(expectedShift, 2);
+          expect(shift - frame / 2).toBeCloseTo(-capCentre, 6);
+        },
+      );
+    });
+
+    it('draws the site icon from our own server in Cloud and a globe in Local', () => {
+      renderCited('Rates rose [1].');
+      const localPill = within(screen.getByRole('link', { name: /Citation 1/ }));
+      expect(localPill.queryAllByTestId('source-favicon')).toHaveLength(0);
+      expect(localPill.queryAllByTestId('source-favicon-globe').length).toBeGreaterThan(0);
+      screen.unmount();
+
+      act(() => useChatAppModeStore.setState({ appMode: 'cloud' }));
+      try {
+        renderCited('Rates rose [1].');
+        const icon = within(screen.getByRole('link', { name: /Citation 1/ })).getByTestId(
+          'source-favicon',
+        );
+        expect(JSON.stringify(icon.props.source)).toContain(
+          `${API_URL}/api/favicon?domain=reuters.com`,
+        );
+        const size = Math.round(typeScale.caption * Dimensions.get('window').fontScale);
+        expect(icon).toHaveStyle({ width: size, height: size });
+      } finally {
+        act(() => useChatAppModeStore.setState({ appMode: 'local' }));
+      }
     });
 
     it('groups a run of markers into one control that lists every source', () => {
@@ -297,6 +427,13 @@ describe('inline markdown rendering', () => {
 
       expect(screen.queryAllByRole('link')).toHaveLength(0);
       expect(allText()).toBe('Gone [7] and local [3].');
+    });
+
+    it('never draws a nameless pill for a source that has no address', () => {
+      renderCited('Said so [1].', [{ title: 'Unlinked note' }]);
+
+      expect(screen.queryAllByTestId('citation-pill')).toHaveLength(0);
+      expect(allText()).toBe('Said so [1].');
     });
 
     it('does not turn reference definitions or reference links into markers', () => {
