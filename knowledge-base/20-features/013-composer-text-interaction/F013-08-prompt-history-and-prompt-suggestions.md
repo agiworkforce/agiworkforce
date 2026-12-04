@@ -187,6 +187,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | CLI prompt history | history.txt in the CLI config directory | No | Appended; no pruning rule read (unknown) |
 | Three suggestion strings | web_messages.metadata followUpSuggestions | Yes with the chat | Kept with the message |
+| A declined turn (small talk, nothing to ask) | web_messages.metadata followUpSuggestionsDeclined | Yes with the chat | Kept with the message |
 
 **Models and providers.** The question writer is a utility route picked server-side, not the user's selected model (generate-follow-ups.ts:124). Output capped by a small token limit constant and three suggestions (generate-follow-ups.ts:24,28).
 

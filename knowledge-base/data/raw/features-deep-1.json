@@ -71647,6 +71647,12 @@
                   "where_stored": "web_messages.metadata followUpSuggestions",
                   "synced": "Yes with the chat",
                   "retained_or_deleted": "Kept with the message"
+                },
+                {
+                  "what": "A declined turn (small talk, nothing to ask)",
+                  "where_stored": "web_messages.metadata followUpSuggestionsDeclined",
+                  "synced": "Yes with the chat",
+                  "retained_or_deleted": "Kept with the message"
                 }
               ],
               "models_and_providers": "The question writer is a utility route picked server-side, not the user's selected model (generate-follow-ups.ts:124). Output capped by a small token limit constant and three suggestions (generate-follow-ups.ts:24,28)."
