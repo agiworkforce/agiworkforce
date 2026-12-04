@@ -116,7 +116,8 @@ export default function AiChatFeaturePage() {
                     answer should not come from model memory alone. The composer states whether
                     search is on for the model you picked. The footer names the model in use. Which
                     models you can pick depends on your plan: the {BILLING_PLAN_PRICING.free.label}{' '}
-                    plan runs on the free models only, and the pricing page lists the rest.
+                    plan includes the everyday models, and the pricing page lists what each plan
+                    adds.
                   </p>
                 </div>
                 <ComposerWindow />

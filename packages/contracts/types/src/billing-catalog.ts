@@ -1201,7 +1201,7 @@ const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentatio
       showResetTime: false,
       suggestStandardModel: true,
       clearedByCredits: false,
-      reason: 'That model requires a paid plan. Choose a free model or upgrade.',
+      reason: 'That model requires a paid plan. Choose an everyday model or upgrade.',
     },
     free_trial_feature_unavailable: {
       kind: 'free_trial',
