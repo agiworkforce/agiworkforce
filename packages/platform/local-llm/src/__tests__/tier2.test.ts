@@ -238,6 +238,78 @@ describe('tier2: cancellation', () => {
   });
 });
 
+describe('tier2: text presets get their sampling settings', () => {
+  it('configures the lite text preset with its generation config and no capabilities', async () => {
+    expect(ALTERNATE_PRESET.generationConfig).toBeDefined();
+    await tier2LoadModel(ALTERNATE_PRESET);
+
+    const namedSources = mockFromModelName.mock.calls[0]![0] as Record<string, unknown>;
+    expect('capabilities' in namedSources).toBe(false);
+    expect(mockInstance.configure).toHaveBeenCalledOnce();
+    expect(mockInstance.configure).toHaveBeenCalledWith({
+      generationConfig: ALTERNATE_PRESET.generationConfig,
+    });
+  });
+
+  it('deletes the instance and fails the load when the runtime rejects the config', async () => {
+    mockInstance.configure.mockImplementationOnce(() => {
+      throw new Error('Top P has to be in range [0, 1]');
+    });
+    await expect(tier2LoadModel(ALTERNATE_PRESET)).rejects.toThrow('Top P');
+    expect(mockInstance.delete).toHaveBeenCalledOnce();
+    expect(tier2LoadedPresetName()).toBeNull();
+  });
+});
+
+describe('tier2: runaway output', () => {
+  const SOUND = 'Start with one task at a time. ';
+
+  it('stops the runtime once, hides the loop, and returns the sound answer', async () => {
+    const onToken = vi.fn();
+    const onDone = vi.fn();
+    mockInstance.generate.mockImplementation(async () => {
+      const { tokenCallback } = mockInstance.setTokenCallback.mock.calls[0][0];
+      tokenCallback(SOUND);
+      for (let i = 0; i < 30; i += 1) tokenCallback('1111111111');
+      return `${SOUND}${'1'.repeat(300)}`;
+    });
+
+    const result = await tier2Generate(ALTERNATE_PRESET, { prompt: 'Tips?', onToken, onDone });
+
+    expect(mockInstance.interrupt).toHaveBeenCalledOnce();
+    expect(result).toEqual({
+      text: 'Start with one task at a time.',
+      runtime: 'executorch',
+      aborted: false,
+    });
+    expect(onDone).toHaveBeenCalledWith({ aborted: false });
+    const shown = onToken.mock.calls.map(([token]) => token as string).join('');
+    expect(shown.startsWith(SOUND)).toBe(true);
+    expect(shown.length).toBeLessThan(SOUND.length + 200);
+  });
+
+  it('trims a loop that reaches only the final text', async () => {
+    mockInstance.generate.mockResolvedValueOnce(`${SOUND}${'0'.repeat(500)}`);
+    const result = await tier2Generate(ALTERNATE_PRESET, { prompt: 'Tips?' });
+    expect(result.text).toBe('Start with one task at a time.');
+    expect(mockInstance.interrupt).not.toHaveBeenCalled();
+  });
+
+  it('starts each generation with a fresh guard', async () => {
+    mockInstance.generate.mockResolvedValueOnce(`${SOUND}${'0'.repeat(500)}`);
+    await tier2Generate(ALTERNATE_PRESET, { prompt: 'first' });
+    const onToken = vi.fn();
+    mockInstance.generate.mockImplementationOnce(async () => {
+      const { tokenCallback } = mockInstance.setTokenCallback.mock.calls[1][0];
+      tokenCallback('A sound reply.');
+      return 'A sound reply.';
+    });
+    const result = await tier2Generate(ALTERNATE_PRESET, { prompt: 'second', onToken });
+    expect(onToken).toHaveBeenCalledWith('A sound reply.');
+    expect(result.text).toBe('A sound reply.');
+  });
+});
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason: Error) => void;
