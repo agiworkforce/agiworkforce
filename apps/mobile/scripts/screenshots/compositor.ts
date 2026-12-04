@@ -10,7 +10,9 @@ import { SCREENSHOTS, deviceForClassName } from './catalog';
 
 const BG_TOP = '#0f0f0f';
 const BG_BOTTOM = '#171717';
-const ACCENT = '#10a37f';
+// The mean colour of the AGI symbol (assets/agi-symbol.png), so the rule under
+// the heading carries the logo's blue.
+const ACCENT = '#006ff0';
 const HEADING_COLOR = '#f5f5f5';
 const SUBHEAD_COLOR = '#a3a3a3';
 
