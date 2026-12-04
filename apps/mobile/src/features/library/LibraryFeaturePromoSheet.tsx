@@ -11,6 +11,10 @@ import { openHelpArticle } from '@/src/features/support/HelpArticleLink';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import {
+  FORM_SHEET_ORIENTATIONS,
+  useSheetPresentation,
+} from '@/src/shared/layout/sheetPresentation';
 
 const PROMO_STORE_NAME = 'library-feature-promo';
 
@@ -48,8 +52,16 @@ rehydrateWhenMmkvReady(useLibraryPromoStore, PROMO_STORE_NAME);
 
 export function LibraryFeaturePromoSheet() {
   const colors = useThemeColors();
+  const presentation = useSheetPresentation();
+  const formSheet = presentation.kind === 'form' ? presentation : null;
   const visible = useLibraryPromoStore((state) => state.hydrated && !state.seen);
   const markSeen = useLibraryPromoStore((state) => state.markSeen);
+
+  const learnMoreStyle = {
+    marginTop: 12,
+    borderRadius: 999,
+    backgroundColor: colors.textPrimary,
+  };
 
   const handleLearnMore = useCallback(() => {
     markSeen();
@@ -58,13 +70,20 @@ export function LibraryFeaturePromoSheet() {
 
   return (
     <Modal
-      animationType="slide"
+      animationType={formSheet ? 'fade' : 'slide'}
+      supportedOrientations={formSheet ? FORM_SHEET_ORIENTATIONS : undefined}
       transparent
       statusBarTranslucent
       visible={visible}
       onRequestClose={markSeen}
     >
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <View
+        style={
+          formSheet
+            ? { flex: 1, alignItems: 'center', justifyContent: 'center', padding: formSheet.margin }
+            : { flex: 1, justifyContent: 'flex-end' }
+        }
+      >
         <Pressable
           testID="library-promo-scrim"
           accessibilityRole="button"
@@ -82,16 +101,29 @@ export function LibraryFeaturePromoSheet() {
         <View
           testID="library-promo-sheet"
           accessibilityViewIsModal
-          style={{
-            ...contentColumn('reading'),
-            backgroundColor: colors.surfaceElevated,
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
-            paddingHorizontal: 24,
-            paddingTop: 20,
-            paddingBottom: 32,
-            gap: 12,
-          }}
+          style={
+            formSheet
+              ? {
+                  width: formSheet.width,
+                  maxHeight: formSheet.maxHeight,
+                  backgroundColor: colors.surfaceElevated,
+                  borderRadius: formSheet.borderRadius,
+                  paddingHorizontal: 24,
+                  paddingTop: 20,
+                  paddingBottom: 28,
+                  gap: 12,
+                }
+              : {
+                  ...contentColumn('reading'),
+                  backgroundColor: colors.surfaceElevated,
+                  borderTopLeftRadius: 28,
+                  borderTopRightRadius: 28,
+                  paddingHorizontal: 24,
+                  paddingTop: 20,
+                  paddingBottom: 32,
+                  gap: 12,
+                }
+          }
         >
           <View style={{ alignItems: 'flex-end' }}>
             <Pressable
@@ -138,7 +170,7 @@ export function LibraryFeaturePromoSheet() {
             title="Learn more"
             size="lg"
             onPress={handleLearnMore}
-            style={{ marginTop: 12, borderRadius: 999, backgroundColor: colors.textPrimary }}
+            style={formSheet ? [learnMoreStyle, contentColumn('form')] : learnMoreStyle}
           />
         </View>
       </View>

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
-import { BackHandler, FlatList, Platform, StyleSheet, View } from 'react-native';
+import { BackHandler, Dimensions, FlatList, Modal, Platform, StyleSheet, View } from 'react-native';
 import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 
 let mockWindowWidth = 750;
@@ -58,6 +58,11 @@ import {
 } from '@/src/features/voice/components/VoicePickerSheet';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { VOICE_PRESETS } from '@/src/features/voice/voicePresets';
+import {
+  FORM_SHEET_MAX_HEIGHT_FRACTION,
+  FORM_SHEET_MAX_WIDTH,
+} from '@/src/shared/layout/sheetPresentation';
+import { sheetRadius } from '@/src/ui/theme/tokens';
 
 const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -374,15 +379,34 @@ describe('VoicePickerSheet', () => {
     });
   });
 
-  describe('on a window wider than the pane beside the permanent sidebar', () => {
-    const PANE = 752;
+  describe('on an iPad window beside the permanent sidebar', () => {
+    const PANE = 520;
     const WINDOW = 1032;
+    const originalOS = Platform.OS;
+    const realDimensionsGet = Dimensions.get.bind(Dimensions);
+    let screenSpy: jest.SpyInstance | null = null;
+
+    function setScreen(width: number, height: number) {
+      screenSpy?.mockRestore();
+      screenSpy = jest
+        .spyOn(Dimensions, 'get')
+        .mockImplementation((dim) =>
+          dim === 'screen' ? { width, height, scale: 2, fontScale: 1 } : realDimensionsGet(dim),
+        );
+    }
 
     beforeEach(() => {
+      setScreen(1376, 1032);
       mockWindowWidth = WINDOW;
     });
 
-    it('draws the pages on the first frame at the width the sheet is inset to, then follows the measured list', () => {
+    afterEach(() => {
+      screenSpy?.mockRestore();
+      screenSpy = null;
+      Object.defineProperty(Platform, 'OS', { get: () => originalOS, configurable: true });
+    });
+
+    it('draws the pages on the first frame at the form sheet width, then follows the measured list', () => {
       const view = render(
         <SafeAreaProvider initialMetrics={METRICS}>
           <VoicePickerSheet visible onStart={jest.fn()} onDismiss={jest.fn()} />
@@ -392,7 +416,7 @@ describe('VoicePickerSheet', () => {
         data: unknown,
         index: number,
       ) => { length: number };
-      expect(seeded(null, 1).length).toBe(720);
+      expect(seeded(null, 1).length).toBe(FORM_SHEET_MAX_WIDTH);
 
       layoutPager(view, PANE);
       const measured = view.UNSAFE_getByType(FlatList).props.getItemLayout as (
@@ -403,6 +427,7 @@ describe('VoicePickerSheet', () => {
     });
 
     it('draws the pages at the window width on a phone before the list is measured', () => {
+      setScreen(402, 874);
       mockWindowWidth = 402;
       const view = render(
         <SafeAreaProvider initialMetrics={METRICS}>
@@ -449,15 +474,136 @@ describe('VoicePickerSheet', () => {
       });
     });
 
-    it('insets the sheet to the reading column of the pane', () => {
-      renderSheet();
+    it('opens as a centred form sheet over the whole window instead of a bottom sheet', () => {
+      const view = renderSheet();
 
-      expect(mockSheetProps.current).toMatchObject({
-        style: { marginHorizontal: (PANE - 720) / 2 },
+      expect(mockSheetProps.current).toBeNull();
+      expect(view.UNSAFE_getByType(Modal).props.visible).toBe(true);
+      expect(view.getByTestId('voice-picker-scrim', { includeHiddenElements: true })).toBeTruthy();
+      const card = view.getByTestId('voice-picker-sheet');
+      expect(StyleSheet.flatten(card.props.style)).toMatchObject({
+        width: FORM_SHEET_MAX_WIDTH,
+        maxHeight: Math.round(1334 * FORM_SHEET_MAX_HEIGHT_FRACTION),
+        borderRadius: sheetRadius,
       });
+      expect(card.props.accessibilityViewIsModal).toBe(true);
     });
 
-    it('leaves the sheet edge to edge on a phone window', () => {
+    it('tells the caller it closed from the close button and from the dimmed window', () => {
+      const onDismiss = jest.fn();
+      const view = renderSheet({ onDismiss });
+
+      fireEvent.press(view.getByLabelText('Close voice picker'));
+      expect(view.UNSAFE_getByType(Modal).props.visible).toBe(false);
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+
+      view.rerender(
+        <SafeAreaProvider initialMetrics={METRICS}>
+          <VoicePickerSheet visible={false} onStart={jest.fn()} onDismiss={onDismiss} />
+        </SafeAreaProvider>,
+      );
+      view.rerender(
+        <SafeAreaProvider initialMetrics={METRICS}>
+          <VoicePickerSheet visible onStart={jest.fn()} onDismiss={onDismiss} />
+        </SafeAreaProvider>,
+      );
+      expect(view.UNSAFE_getByType(Modal).props.visible).toBe(true);
+
+      fireEvent.press(view.getByTestId('voice-picker-scrim', { includeHiddenElements: true }));
+      expect(onDismiss).toHaveBeenCalledTimes(2);
+    });
+
+    it('on iOS starts the voice only once the form sheet has been dismissed', () => {
+      Object.defineProperty(Platform, 'OS', { get: () => 'ios', configurable: true });
+      const onStart = jest.fn();
+      const view = renderSheet({ onStart });
+
+      fireEvent.press(view.getByLabelText(`Start voice with ${VOICE_PRESETS[0]!.name}`));
+
+      expect(view.UNSAFE_getByType(Modal).props.visible).toBe(false);
+      expect(onStart).not.toHaveBeenCalled();
+
+      act(() => view.UNSAFE_getByType(Modal).props.onDismiss());
+      expect(onStart).toHaveBeenCalledTimes(1);
+    });
+
+    it('still starts the voice when the caller hides the picker as it is dismissed', () => {
+      Object.defineProperty(Platform, 'OS', { get: () => 'ios', configurable: true });
+      const onStart = jest.fn();
+      function Caller() {
+        const [visible, setVisible] = React.useState(true);
+        return (
+          <SafeAreaProvider initialMetrics={METRICS}>
+            <VoicePickerSheet
+              visible={visible}
+              onStart={() => {
+                setVisible(false);
+                onStart();
+              }}
+              onDismiss={() => setVisible(false)}
+            />
+          </SafeAreaProvider>
+        );
+      }
+      const view = render(<Caller />);
+      layoutPager(view, PANE);
+
+      fireEvent.press(view.getByLabelText(`Start voice with ${VOICE_PRESETS[0]!.name}`));
+      expect(onStart).not.toHaveBeenCalled();
+
+      act(() => view.UNSAFE_getByType(Modal).props.onDismiss());
+      expect(onStart).toHaveBeenCalledTimes(1);
+    });
+
+    function rerenderSheet(
+      view: ReturnType<typeof render>,
+      props: React.ComponentProps<typeof VoicePickerSheet>,
+    ) {
+      view.rerender(
+        <SafeAreaProvider initialMetrics={METRICS}>
+          <VoicePickerSheet {...props} />
+        </SafeAreaProvider>,
+      );
+    }
+
+    it('tells the caller it closed when the window widens to a card under an open bottom sheet', () => {
+      mockWindowWidth = 744;
+      const onDismiss = jest.fn();
+      const view = renderSheet({ onDismiss });
+      expect(view.queryByTestId('bottom-sheet')).toBeTruthy();
+
+      mockWindowWidth = WINDOW;
+      rerenderSheet(view, { visible: true, onStart: jest.fn(), onDismiss });
+
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+      expect(view.UNSAFE_getByType(Modal).props.visible).toBe(false);
+    });
+
+    it('on Android opens the card after a voice started from the bottom sheet and the window widened', () => {
+      Object.defineProperty(Platform, 'OS', { get: () => 'android', configurable: true });
+      jest.useFakeTimers();
+      try {
+        mockWindowWidth = 744;
+        const onStart = jest.fn();
+        const onDismiss = jest.fn();
+        const view = renderSheet({ onStart, onDismiss });
+        fireEvent.press(view.getByLabelText(`Start voice with ${VOICE_PRESETS[0]!.name}`));
+        act(() => jest.runOnlyPendingTimers());
+        expect(onStart).toHaveBeenCalledTimes(1);
+        rerenderSheet(view, { visible: false, onStart, onDismiss });
+
+        mockWindowWidth = WINDOW;
+        rerenderSheet(view, { visible: false, onStart, onDismiss });
+        rerenderSheet(view, { visible: true, onStart, onDismiss });
+
+        expect(view.UNSAFE_getByType(Modal).props.visible).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('keeps the bottom sheet edge to edge on a phone window', () => {
+      setScreen(402, 874);
       mockWindowWidth = 402;
       renderSheet();
 

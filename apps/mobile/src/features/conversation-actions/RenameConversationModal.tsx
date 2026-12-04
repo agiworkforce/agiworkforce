@@ -16,6 +16,11 @@ import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import {
+  FORM_SHEET_ORIENTATIONS,
+  useSheetPresentation,
+  type SheetPresentation,
+} from '@/src/shared/layout/sheetPresentation';
 import type {
   ConversationMenuAction,
   ConversationMenuState,
@@ -35,6 +40,7 @@ export function ActionMenuSheet({
   dismissLabel?: string;
 }) {
   const colors = useThemeColors();
+  const presentation = useSheetPresentation();
   const pendingRef = useRef<(() => void) | null>(null);
 
   const runPending = useCallback(() => {
@@ -59,19 +65,30 @@ export function ActionMenuSheet({
     <Modal
       visible={menu.visible}
       transparent
-      animationType="slide"
+      animationType={presentation.kind === 'form' ? 'fade' : 'slide'}
+      supportedOrientations={presentation.kind === 'form' ? FORM_SHEET_ORIENTATIONS : undefined}
       onRequestClose={menu.close}
       onDismiss={runPending}
       accessibilityViewIsModal
     >
       <PressableBox
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim }}
+        style={
+          presentation.kind === 'form'
+            ? {
+                flex: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: presentation.margin,
+                backgroundColor: colors.scrim,
+              }
+            : { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim }
+        }
         onPress={menu.close}
         accessibilityLabel={dismissLabel}
         accessibilityRole="button"
         accessible={false}
       >
-        <ActionMenuSheetBody menu={menu} select={select} />
+        <ActionMenuSheetBody menu={menu} select={select} presentation={presentation} />
       </PressableBox>
     </Modal>
   );
@@ -80,9 +97,11 @@ export function ActionMenuSheet({
 function ActionMenuSheetBody({
   menu,
   select,
+  presentation,
 }: {
   menu: ConversationMenuState;
   select: (action: ConversationMenuAction) => void;
+  presentation: SheetPresentation;
 }) {
   const colors = useThemeColors();
   const { height } = useWindowDimensions();
@@ -91,14 +110,24 @@ function ActionMenuSheetBody({
   return (
     <PressableBox
       testID="chat-actions-sheet"
-      style={{
-        ...contentColumn('reading'),
-        backgroundColor: colors.surfaceElevated,
-        borderTopLeftRadius: 20,
-        borderTopRightRadius: 20,
-        paddingTop: 8,
-        paddingBottom: 8 + insets.bottom,
-      }}
+      style={
+        presentation.kind === 'form'
+          ? {
+              width: presentation.menuWidth,
+              backgroundColor: colors.surfaceElevated,
+              borderRadius: 20,
+              overflow: 'hidden',
+              paddingTop: 12,
+            }
+          : {
+              ...contentColumn('reading'),
+              backgroundColor: colors.surfaceElevated,
+              borderTopLeftRadius: 20,
+              borderTopRightRadius: 20,
+              paddingTop: 8,
+              paddingBottom: 8 + insets.bottom,
+            }
+      }
       onPress={() => undefined}
       accessible={false}
     >
