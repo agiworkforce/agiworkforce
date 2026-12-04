@@ -43,6 +43,30 @@ const EXTENSION_OPTIONS_FILE = path.join(
   'destinations.ts',
 );
 const EXTENSION_MESSAGES_FILE = path.join(APPS_DIR, 'extension', '_locales', 'en', 'messages.json');
+const KNOWN_FLAWS_FILE = path.join(APPS_DIR, '..', 'audit', 'registers', 'known-flaws.md');
+
+/**
+ * Each title `screenTitles.ts` exports, as every string it can take. A title
+ * chosen by a build flag, such as `FLAG ? 'Subscription' : 'Plan'`, takes both,
+ * because the server that sends the prompt cannot see which build is asking.
+ */
+function mobileScreenTitles(file: string): ReadonlyMap<string, readonly string[]> {
+  return new Map(
+    [...readFileSync(file, 'utf8').matchAll(/export const (\w+)\s*=\s*([^;]+);/gu)].map((match) => {
+      const value = (match[2] ?? '').replace(/\s+/gu, ' ').trim();
+      const fixed = /^'([^']+)'$/u.exec(value);
+      const byFlag = /^[A-Z][A-Z0-9_]* \? '([^']+)' : '([^']+)'$/u.exec(value);
+      const titles = fixed ? [fixed[1] ?? ''] : byFlag ? [byFlag[1] ?? '', byFlag[2] ?? ''] : [];
+      return [match[1] ?? '', titles] as const;
+    }),
+  );
+}
+
+const MOBILE_SCREEN_TITLES = mobileScreenTitles(MOBILE_SCREEN_TITLES_FILE);
+
+function mobileTitles(name: string): readonly string[] {
+  return MOBILE_SCREEN_TITLES.get(name) ?? [];
+}
 
 type SettingsMenu = 'web' | 'desktop' | 'mobile' | 'chrome';
 
@@ -60,8 +84,35 @@ const SECTION_LABELS: Readonly<Record<string, readonly string[]>> = {
   settings_help_account: ['Personalization', 'General', 'Connectors', 'Privacy'],
   account_help_account: ['Usage', 'Billing', 'Help'],
   settings_help_mobile: ['Memory', 'Personalization', 'Connectors', 'Capabilities', 'Privacy'],
-  account_help_mobile: ['Usage', 'Subscription', 'Help Center'],
+  account_help_mobile: ['Usage', ...mobileTitles('SUBSCRIPTION_SCREEN_TITLE'), 'Help Center'],
 };
+
+/**
+ * A label a served version does not name yet, each an open row in
+ * audit/registers/known-flaws.md. chat.system@26 is pinned and was published
+ * before the phone titled its plan section Plan, and a published version is
+ * never rewritten; the gap closes when the pin moves to a version that names
+ * both titles, and this entry must go with it.
+ */
+const KNOWN_GAPS: readonly {
+  readonly flaw: string;
+  readonly version: number;
+  readonly key: string;
+  readonly label: string;
+}[] = [
+  {
+    flaw: 'WEB-CHAT-PROMPT-MOBILE-PLAN-TITLE-01',
+    version: 26,
+    key: 'account_help_mobile',
+    label: 'Plan',
+  },
+];
+
+function knownGap(version: number, key: string, label: string): boolean {
+  return KNOWN_GAPS.some(
+    (gap) => gap.version === version && gap.key === key && gap.label === label,
+  );
+}
 
 const OWN_SETTINGS_MENU: Readonly<Record<PreambleSurface, SettingsMenu | null>> = {
   web: 'web',
@@ -93,18 +144,16 @@ function sourceItems(file: string, pattern: RegExp): MenuItem[] {
   }));
 }
 
-function mobileItems(file: string, titlesFile: string): MenuItem[] {
-  const titles = new Map(
-    [...readFileSync(titlesFile, 'utf8').matchAll(/export const (\w+) = '([^']+)'/gu)].map(
-      (match) => [match[1] ?? '', match[2] ?? ''] as const,
-    ),
-  );
+function mobileItems(file: string): MenuItem[] {
   return [
     ...sourceItems(file, /\blabel:\s*'([^']+)'/gu),
-    ...sourceItems(file, /\blabel:\s*([A-Z][A-Z0-9_]*_SCREEN_TITLE)\b/gu).map((item) => ({
-      group: undefined,
-      label: titles.get(item.label) ?? item.label,
-    })),
+    ...sourceItems(file, /\blabel:\s*([A-Z][A-Z0-9_]*_SCREEN_TITLE)\b/gu).flatMap((item) => {
+      const titles = mobileTitles(item.label);
+      return (titles.length > 0 ? titles : [item.label]).map((label) => ({
+        group: undefined,
+        label,
+      }));
+    }),
   ];
 }
 
@@ -122,7 +171,7 @@ function extensionItems(file: string, messagesFile: string): MenuItem[] {
 const MENU_ITEMS: Readonly<Record<SettingsMenu, readonly MenuItem[]>> = {
   web: navItems(WEB_SETTINGS_NAV_GROUPS),
   desktop: navItems(HOSTED_SETTINGS_NAV_GROUPS),
-  mobile: mobileItems(MOBILE_SETTINGS_FILE, MOBILE_SCREEN_TITLES_FILE),
+  mobile: mobileItems(MOBILE_SETTINGS_FILE),
   chrome: extensionItems(EXTENSION_OPTIONS_FILE, EXTENSION_MESSAGES_FILE),
 };
 
@@ -163,6 +212,15 @@ describe('Settings sections the chat system prompt names', () => {
     expect(MENU_LABELS[menu]).toContain(KNOWN_LABEL[menu]);
   });
 
+  it('reads every title the phone Settings screens export', () => {
+    const unread = [...MOBILE_SCREEN_TITLES]
+      .filter(([, titles]) => titles.length === 0)
+      .map(([name]) => name);
+
+    expect(MOBILE_SCREEN_TITLES.size).toBeGreaterThan(0);
+    expect(unread, 'a title this test cannot read is a Settings name it never checks').toEqual([]);
+  });
+
   it.each(SERVABLE_VERSIONS)(
     'v%i, pinned or next to pin, names each section it lists',
     (version) => {
@@ -171,11 +229,28 @@ describe('Settings sections the chat system prompt names', () => {
         const text = sections[key];
         if (text === undefined) continue;
         for (const label of labels) {
+          if (knownGap(version, key, label)) continue;
           expect(text, `${key} names ${label}`).toMatch(
             new RegExp(`\\b${escapeRegExp(label)}\\b`, 'u'),
           );
         }
       }
+    },
+  );
+
+  it.each(KNOWN_GAPS)(
+    '$flaw: v$version is still served, still lacks $label, and is still an open flaw',
+    ({ flaw, version, key, label }) => {
+      expect(SERVABLE_VERSIONS, `${flaw} is closed once v${version} is no longer served`).toContain(
+        version,
+      );
+      expect(SECTION_LABELS[key]).toContain(label);
+      expect(chatSystemPromptSections(version)[key]).not.toMatch(
+        new RegExp(`\\b${escapeRegExp(label)}\\b`, 'u'),
+      );
+      expect(readFileSync(KNOWN_FLAWS_FILE, 'utf8')).toMatch(
+        new RegExp(`^\\| ${escapeRegExp(flaw)} +\\|`, 'mu'),
+      );
     },
   );
 

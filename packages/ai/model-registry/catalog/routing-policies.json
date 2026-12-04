@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 63,
+    "policyVersion": 64,
     "records": [
       {
         "version": 1,
@@ -579,6 +579,14 @@
         "channel": "internal",
         "effectiveOn": "2026-11-30",
         "reason": "chat.system@26 with only the search section rewritten as concrete lists a small model can follow, from the 2026-11-30 side-by-side with claude.ai on Sonnet 5.5 and Haiku 5.5: search before answering for news, scores and results, office holders and executives, prices and rates, versions and releases, schedules, laws and rules, anything asked as latest, current, now or today, and anything the user asks to look up or source; no search for definitions, how things work, history, math, code and error messages, writing, plans and ideas; a weather, stock, currency or time card instead of a search when one is listed; one reliable source for a single fact, the official or primary one, with the date checked; and one sentence for what the sources did not confirm instead of filling it from memory. Every other section renders as chat.system@26. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal on the Haiku, Sonnet and economy slots"
+      },
+      {
+        "version": 64,
+        "artifact": "prompt",
+        "id": "chat.system@31",
+        "channel": "internal",
+        "effectiveOn": "2026-12-03",
+        "reason": "chat.system@26 with only the phone's account help line changed: AGI Mobile titles the Settings section that shows the plan Plan in a build that sells nothing and Subscription in a build that sells through the store, and the server cannot tell which build is asking, so the line now points to Usage, or to the Settings section that shows their plan, listed as Plan or Subscription depending on the app version, instead of to a Subscription row a build that sells nothing does not show. Every other section renders as chat.system@26, and a turn with web or account Settings guidance, the only guidance the eval harness renders (tools/evals/src/chat-prompt.ts), renders byte-identical to chat.system@26, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },
