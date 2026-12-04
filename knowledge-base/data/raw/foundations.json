@@ -19156,7 +19156,7 @@
               ]
             },
             {
-              "fact": "A weekly Recovery Drills workflow runs a logical restore drill (Mondays 05:13 UTC) and a rollback drill that only resolves the target; the drill flags stale after 35 days in /admin/releases.",
+              "fact": "A weekly Recovery Drills workflow runs a logical restore drill (Mondays 05:13 UTC); the rollback drill, which only resolves the target, runs in its own Rollback Drill workflow (Mondays 05:43 UTC); the drill flags stale after 35 days in /admin/releases.",
               "basis": "requirement",
               "evidence": [
                 "docs/runbooks/release-rollback.md:123-133",

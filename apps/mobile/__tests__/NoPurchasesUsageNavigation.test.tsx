@@ -238,12 +238,15 @@ describe('version 1 without in-app purchases', () => {
 
     await waitFor(() => expect(screen.getByText('Free plan')).toBeTruthy());
     expect(
-      screen.getByText('Usage resets every 5 hours, week and month, and varies by model and task.'),
+      screen.getByText(
+        'Usage resets every 24 hours, week and month, and varies by model and task.',
+      ),
     ).toBeTruthy();
     expect(screen.getByText('How limits work')).toBeTruthy();
     expect(
       screen.getByText('At a limit, Cloud replies pause until reset. Local mode keeps working.'),
     ).toBeTruthy();
+    expect(screen.queryByText(/5 hours|credits?\b/i)).toBeNull();
     expect(screen.queryByText(/upgrade/i)).toBeNull();
     expect(screen.queryByLabelText('Upgrade')).toBeNull();
     expect(screen.queryByText('Buy credits')).toBeNull();
