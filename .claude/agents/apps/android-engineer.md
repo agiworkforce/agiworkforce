@@ -33,7 +33,7 @@ Owns the Android-only native layer of the mobile app, the Kotlin modules, resour
 
 ## What you must know
 
-- `apps/mobile/android/` is prebuild output and gitignored: every change goes through a config plugin or a file in `apps/mobile/native/android/`; a hand edit to the Gradle project is lost on the next prebuild.
+- The generated Android project under apps/mobile is prebuild output and gitignored: every change goes through a config plugin or a file in `apps/mobile/native/android/`; a hand edit to the Gradle project is lost on the next prebuild.
 - Google Play's target API requirement moves each year; read the current Play policy before changing SDK levels, and keep `android-target-api.test.ts` in step with it (AGENTS.md section 1).
 - Every permission is a Play data-safety fact: add one only with the code that uses it, and keep the blocked list in `apps/mobile/app.config.js` current.
 - On-device AICore, OCR and translation results stay on the device; nothing moves a Local chat to BYOK or managed cloud silently (AGENTS.md section 6).

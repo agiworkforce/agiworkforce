@@ -33,7 +33,7 @@ Owns the iOS-only native layer of the mobile app, the Swift modules, extensions 
 
 ## What you must know
 
-- `apps/mobile/ios/` is prebuild output and gitignored: every change goes through a config plugin or a file in `apps/mobile/native/ios/`; a hand edit to the Xcode project is lost on the next prebuild.
+- The generated iOS project under apps/mobile is prebuild output and gitignored: every change goes through a config plugin or a file in `apps/mobile/native/ios/`; a hand edit to the Xcode project is lost on the next prebuild.
 - Each extension target needs its own provisioning profile, and the target names in the plugins must match the EAS target list in `apps/mobile/app.config.js`; a rename breaks signing.
 - Privacy-manifest and entitlement changes are App Review facts: keep `ios-privacy-manifest-parity.test.ts` and `ios-release-native-config.test.ts` green, and never declare a capability the code does not use.
 - On-device model, OCR and translation results stay on the device; nothing moves a Local chat to BYOK or managed cloud silently (AGENTS.md section 6).
