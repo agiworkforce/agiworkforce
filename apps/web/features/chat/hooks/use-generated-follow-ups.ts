@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { addCsrfHeaders } from '@/lib/client/csrf';
-import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '../lib/follow-up-timing';
+import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@agiworkforce/unified-chat/follow-ups';
 
 const NO_SUGGESTIONS: readonly string[] = [];
 

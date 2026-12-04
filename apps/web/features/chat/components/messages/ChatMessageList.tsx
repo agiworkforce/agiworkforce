@@ -266,7 +266,6 @@ export interface ChatMessageListProps {
     recoveryAction: PaywallRecoveryAction,
   ) => void;
   onPaywallDismiss?: (messageId: string) => void;
-  enableFollowUpSuggestions?: boolean;
   /**
    * Sends a prompt as the user's next turn. onSendMessage fills the composer for
    * follow-up suggestions; Save as skill sends at once, as Claude's does.
@@ -1200,8 +1199,6 @@ const VirtualizedTranscriptRow = memo(function VirtualizedTranscriptRow({
 }, transcriptRowPropsEqual);
 VirtualizedTranscriptRow.displayName = 'VirtualizedTranscriptRow';
 
-const FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT = false;
-
 const MEDIA_GENERATION_TOOL_TYPES: ReadonlySet<unknown> = new Set([
   'image-generation',
   'video-generation',
@@ -1287,7 +1284,6 @@ const ChatMessageListComponent = ({
   className,
   onPaywallUpgrade,
   onPaywallDismiss,
-  enableFollowUpSuggestions = FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT,
   temporaryChat = false,
   onScheduleTurn,
   onRegenerateWithModel,
@@ -1626,7 +1622,6 @@ const ChatMessageListComponent = ({
   const followUpSuggestionsEnabled = useSettingsStore((state) => state.followUpSuggestionsEnabled);
   const showFollowUps = Boolean(
     followUpSuggestionsEnabled &&
-    (enableFollowUpSuggestions || lastTurnSearched) &&
     onSendMessage &&
     !isGenerating &&
     lastMessage?.role === 'assistant' &&
@@ -2299,7 +2294,6 @@ const ChatMessageListComponent = ({
               isUserTyping={isUserTyping}
               messageCount={messages.length}
               suggestions={generatedFollowUps}
-              keywordFallback={enableFollowUpSuggestions}
               searched={lastTurnSearched}
               searchUnavailable={searchUnavailable}
             />
@@ -2329,7 +2323,6 @@ const ChatMessageListComponent = ({
       followUpsPending,
       followUpsRevealed,
       searchUnavailable,
-      enableFollowUpSuggestions,
       lastTurnSearched,
     ],
   );
@@ -2477,7 +2470,6 @@ export const ChatMessageList = memo(ChatMessageListComponent, (prev, next) => {
     prev.activeLeafId === next.activeLeafId &&
     prev.variantAnchorMessageId === next.variantAnchorMessageId &&
     prev.isConversationStreaming === next.isConversationStreaming &&
-    prev.enableFollowUpSuggestions === next.enableFollowUpSuggestions &&
     prev.turnErrorActive === next.turnErrorActive &&
     prev.onRegenerateWithModel === next.onRegenerateWithModel &&
     prev.regenerateModelOptions === next.regenerateModelOptions &&

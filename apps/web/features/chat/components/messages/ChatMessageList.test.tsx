@@ -6,7 +6,7 @@ import type { ChatMessage } from '@agiworkforce/unified-chat';
 import { getSelectableModels } from '@agiworkforce/types';
 import { LOCAL_MODEL_SERVERS, localModelId } from '@agiworkforce/local-runtime-contract';
 import { pickStandardModel } from '@/features/chat/lib/eligible-model';
-import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@/features/chat/lib/follow-up-timing';
+import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@agiworkforce/unified-chat/follow-ups';
 
 const ttsMock = vi.hoisted(() => {
   const state = { isSpeaking: false };
@@ -326,13 +326,7 @@ describe('ChatMessageList rendering', () => {
       }),
     ];
 
-    render(
-      <ChatMessageList
-        messages={messagesWithSuggestions}
-        onSendMessage={vi.fn()}
-        enableFollowUpSuggestions
-      />,
-    );
+    render(<ChatMessageList messages={messagesWithSuggestions} onSendMessage={vi.fn()} />);
 
     expect(screen.queryByTestId('follow-up-suggestions-shell')).toBeNull();
     await act(async () => {
@@ -389,7 +383,6 @@ describe('ChatMessageList rendering', () => {
           }),
         ]}
         onSendMessage={vi.fn()}
-        enableFollowUpSuggestions
       />,
     );
 
