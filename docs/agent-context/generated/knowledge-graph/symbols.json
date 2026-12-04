@@ -17747,6 +17747,9 @@
     "canDismissAtScale": [
       "apps/mobile/src/features/chat/components/imageViewerDismiss.ts"
     ],
+    "canDockBeside": [
+      "apps/web/features/chat/components/useRoomToDock.ts"
+    ],
     "canEnterMediaMode": [
       "apps/mobile/src/features/chat/actions/mediaMode.ts"
     ],
@@ -47328,6 +47331,9 @@
     "DocIndexGroup": [
       "apps/web/app/docs/doc-index.ts"
     ],
+    "dockedPanelStyle": [
+      "apps/web/features/chat/components/useRoomToDock.ts"
+    ],
     "DockMenuActions": [
       "apps/desktop/electron/appMenu.ts"
     ],
@@ -56917,6 +56923,10 @@
       "apps/desktop/gpui/src/code_composer_drafts.rs"
     ],
     "FinishedAnswer": [
+      "packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "finishedAnswerFor": [
       "packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
@@ -73709,6 +73719,9 @@
     "isDisposableEmail": [
       "apps/web/lib/services/referral-signals.ts"
     ],
+    "isDockingSidePanel": [
+      "apps/web/features/chat/pages/web-chat-layout.ts"
+    ],
     "isDocumentationOnly": [
       "scripts/production-deploy-scope.mjs"
     ],
@@ -74307,6 +74320,16 @@
     "isLegalHoldResourceType": [
       "apps/web/lib/services/legal-hold-gate.ts",
       "apps/web/lib/services/retention-service.ts"
+    ],
+    "isLengthFinishReason": [
+      "apps/web/features/chat/lib/continue-generation.ts",
+      "packages/ui/unified-chat/src/index.ts",
+      "packages/ui/unified-chat/src/lib/continue-generation.ts"
+    ],
+    "isLengthLimitedMessage": [
+      "apps/web/features/chat/lib/continue-generation.ts",
+      "packages/ui/unified-chat/src/index.ts",
+      "packages/ui/unified-chat/src/lib/continue-generation.ts"
     ],
     "isLeverUrl": [
       "apps/extension/src/features/content/autofill/detector.ts"
@@ -78126,6 +78149,11 @@
       "apps/desktop/src-tauri/src/data/cache/tool_results.rs",
       "apps/desktop/src-tauri/src/features/speech/dictation/capture.rs",
       "apps/desktop/src-tauri/src/sys/security/dispatch_hmac.rs"
+    ],
+    "LENGTH_LIMIT_NOTICE": [
+      "apps/web/features/chat/lib/continue-generation.ts",
+      "packages/ui/unified-chat/src/index.ts",
+      "packages/ui/unified-chat/src/lib/continue-generation.ts"
     ],
     "lets_commands_write": [
       "apps/desktop/src-tauri/src/sys/commands/tool_confirmation.rs"
@@ -88824,6 +88852,9 @@
     "maxCursor": [
       "packages/client/sync/src/cursor.ts"
     ],
+    "maxDockedPanelWidth": [
+      "apps/web/features/chat/components/useRoomToDock.ts"
+    ],
     "maxDuration": [
       "apps/web/__tests__/api/health.test.ts",
       "apps/web/app/api/artifacts/runtime/[token]/complete/route.ts",
@@ -92849,6 +92880,9 @@
     "MIN_ZOOM_LEVEL": [
       "apps/desktop/electron/garnishCore.ts"
     ],
+    "minChatAreaWidth": [
+      "apps/web/features/chat/components/useRoomToDock.ts"
+    ],
     "MINIMAX_DEFAULT_BASE_URL": [
       "packages/ai/providers/minimax/src/base-url.ts",
       "packages/ai/providers/minimax/src/index.ts"
@@ -96224,6 +96258,9 @@
     ],
     "nextKeyVersion": [
       "apps/web/app/api/settings/organization/keys/keys-access.ts"
+    ],
+    "nextPanelSidebarLatch": [
+      "apps/web/features/chat/pages/web-chat-layout.ts"
     ],
     "nextRecurrenceOccurrence": [
       "packages/platform/utils/src/scheduling/recurrence-rule.ts"
@@ -102330,6 +102367,12 @@
     "PanelAggregation": [
       "apps/web/lib/observability/dashboards.ts"
     ],
+    "PanelCrowdingInput": [
+      "apps/web/features/chat/pages/web-chat-layout.ts"
+    ],
+    "panelCrowdsChat": [
+      "apps/web/features/chat/pages/web-chat-layout.ts"
+    ],
     "PanelHeader": [
       "apps/mobile/src/features/chat/components/AnswerSurfaceKit.tsx"
     ],
@@ -102344,6 +102387,12 @@
     ],
     "PanelSection": [
       "apps/mobile/src/features/chat/components/AnswerSurfaceKit.tsx"
+    ],
+    "PanelSidebarLatch": [
+      "apps/web/features/chat/pages/web-chat-layout.ts"
+    ],
+    "PanelSidebarLatchInput": [
+      "apps/web/features/chat/pages/web-chat-layout.ts"
     ],
     "PanelsTopLeft": [
       "packages/ui/icons/src/glyphs/Account.tsx"
@@ -116444,6 +116493,9 @@
     ],
     "readCommunityPluginFile": [
       "apps/web/lib/services/plugin-submission-service.ts"
+    ],
+    "readCompactGutter": [
+      "apps/web/features/chat/components/useRoomToDock.ts"
     ],
     "readCompleteCallerToolCalls": [
       "packages/contracts/cloud-contracts/src/caller-tool-handoff.ts"
@@ -130768,6 +130820,9 @@
     "rowToPublishedArtifact": [
       "apps/web/lib/services/published-artifact-service.ts"
     ],
+    "rowWidthAtRail": [
+      "apps/web/features/chat/components/useRoomToDock.ts"
+    ],
     "rpc_error": [
       "crates/agiworkforce-mcp/src/error.rs"
     ],
@@ -141433,6 +141488,16 @@
     "Sidebar": [
       "apps/desktop/src/features/v3/index.ts",
       "apps/desktop/src/features/v3/Sidebar.tsx",
+      "packages/ui/ui/src/index.ts",
+      "packages/ui/ui/src/sidebar/index.ts",
+      "packages/ui/ui/src/sidebar/Sidebar.tsx"
+    ],
+    "SIDEBAR_EXPANDED_WIDTH": [
+      "packages/ui/ui/src/index.ts",
+      "packages/ui/ui/src/sidebar/index.ts",
+      "packages/ui/ui/src/sidebar/Sidebar.tsx"
+    ],
+    "SIDEBAR_RAIL_WIDTH": [
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/sidebar/index.ts",
       "packages/ui/ui/src/sidebar/Sidebar.tsx"
@@ -161862,6 +161927,9 @@
     "usePairedDesktop": [
       "apps/web/features/desktop-host/hooks/use-paired-desktop.ts",
       "apps/web/features/desktop-host/index.ts"
+    ],
+    "usePanelSidebarLatch": [
+      "apps/web/features/chat/pages/web-chat-layout.ts"
     ],
     "usePanelWindow": [
       "apps/web/features/desktop-host/lib/panel-windows.ts"
