@@ -39,18 +39,18 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When a connector has more than one linked account, the user can pick which account a task or chat uses.
 - **Code:** done. Evidence none: the ledger gives no code location
-- **Where to find it:** not found in the code. Searched apps/mobile for account selection in connector code. Settings > Connectors > a connector shows an "Account" row that lists linked accounts (ConnectorAccountSummary.tsx), but I found no control to choose which account a task or chat uses.
+- **Where to find it:** not found in the code. Searched apps/mobile for account selection in connector code. Settings > Customize > Connectors > a connector shows an "Account" row that lists linked accounts (ConnectorAccountSummary.tsx), but I found no control to choose which account a task or chat uses.
 - **Needs:** a connector with two or more linked accounts
 
 ## S9.05 Workspace picker.
 
 - **Expected:** The user can see their personal and team workspaces in a list and switch the active one.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/workspace.tsx:451; apps/mobile/app/(app)/settings/workspace.tsx:108 (quoted code not found in the file now); apps/mobile/src/features/team/service.ts:123; apps/mobile/src/features/settings/index.tsx:451 (quoted code not found in the file now)
-- **Where to find it:** Settings > Workspace (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace (labels found in the code)
 - **Needs:** a cloud account in a team workspace
 - **Steps:**
   1. Sign in with a cloud account that belongs to a team workspace.
-  2. Tap Settings, then the "Workspace" row.
+  2. Tap Settings, then Account, then the "Workspace" row.
   3. Read the list: "Personal" and each team workspace name are shown, with a check mark on the active one.
   4. Tap a row that is not checked; the screen switches workspace and the check mark moves to it.
 
@@ -70,10 +70,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When granting access (an API key, tool approvals or site automation), the user chooses how far the permission reaches: which capabilities, or once versus always.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/auto-approve.tsx:74; apps/mobile/src/features/settings/tool-approvals/useToolApprovalPolicySync.ts:74 (quoted code not found in the file now); apps/mobile/src/features/settings/capabilities/index.tsx:202
-- **Where to find it:** Settings > Capabilities > Action approvals (scope of tool approvals); the approval card in chat shows "Allow once", "Allow for this chat" and "Always allow" (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities > Action approvals (scope of tool approvals); the approval card in chat shows "Allow once", "Allow for this chat" and "Always allow" (labels found in the code)
 - **Needs:** a Cloud account; an action that asks for approval
 - **Steps:**
-  1. Open Settings and tap "Capabilities", then the "Action approvals" row.
+  1. Open Settings, tap Customize, tap "Capabilities", then the "Action approvals" row.
   2. Read the three choices: "Ask before every action", "Run read-only actions without asking", "Run actions without asking".
   3. In a Cloud chat, ask the assistant to do an action that needs approval.
   4. In the approval card, compare the choices "Allow once", "Allow for this chat", "Always allow" and "Deny" with Expected (once versus always).
@@ -165,10 +165,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A multi-step flow shows which step the user is on out of how many (e.g. dots or "Step 2 of 4") and advances or goes back with it.
 - **Code:** done. Evidence present: apps/mobile/src/features/companion/components/CompanionDemoWalkthrough.tsx:105; apps/mobile/src/features/companion/components/CompanionDemoWalkthrough.tsx:232; apps/mobile/src/features/companion/components/CompanionDemoWalkthrough.tsx:145; apps/mobile/app/(app)/companion/index.tsx:306
-- **Where to find it:** Settings > Connections > remote control screen > Show companion walkthrough (labels found in the code)
+- **Where to find it:** Settings > AGI Code > Remote control screen > Show companion walkthrough (labels found in the code)
 - **Needs:** none (Remote Control may be hidden in some builds)
 - **Steps:**
-  1. Open Settings and tap "Connections".
+  1. Open Settings, tap "AGI Code", then tap "Remote control".
   2. Open the companion screen from the remote control screen.
   3. Tap "Show companion walkthrough".
   4. Tap "Next step" to move forward and check the dots and the current step against Expected; "Finish walkthrough" appears on the last step.
@@ -220,7 +220,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A meter shows how much of the plan allowance is used (per window) with the reset time, readable by assistive tech.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:1120; apps/mobile/services/usage.ts:89
-- **Where to find it:** Settings > Usage > Plan usage (labels found in the code)
+- **Where to find it:** Settings > Account > Usage > Plan usage (labels found in the code)
 - **Needs:** a Cloud account
 - **Steps:**
   1. Sign in with a Cloud account and open Settings.
@@ -232,10 +232,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** One view states in plain language what the assistant or a connected app is allowed to do (scopes, autonomy, allowed sites or tools).
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/capabilities/index.tsx:339; apps/mobile/src/features/settings/capabilities/index.tsx:199; apps/mobile/src/features/settings/capabilities/index.tsx:374
-- **Where to find it:** Settings > Capabilities (labels found in the code)
+- **Where to find it:** Settings > Customize > Capabilities (labels found in the code)
 - **Needs:** none (some rows need a Cloud account)
 - **Steps:**
-  1. Open Settings and tap "Capabilities".
+  1. Open Settings, tap Customize, then tap "Capabilities".
   2. Read the header "What AGI can use" and the rows (for example "Action approvals", "Web search", "Image generation").
   3. Each row shows its state as a value on the right.
   4. Tap "Action approvals" to see the approval choices, then compare with Expected.
@@ -247,7 +247,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** Chat (Cloud) > an action that needs approval > approval card with "Allow once", "Allow for this chat", "Always allow", "Deny" (labels found in the code)
 - **Needs:** a Cloud account; a tool action that needs approval
 - **Steps:**
-  1. Set Settings > Capabilities > Action approvals to "Ask before every action".
+  1. Set Settings > Customize > Capabilities > Action approvals to "Ask before every action".
   2. In a Cloud chat, ask the assistant to do an action that needs approval (for example a write or send action).
   3. Read the approval card: it names the action and shows the choices.
   4. Tap "Allow once" or "Deny" and check the run continues or stops, as Expected says.
@@ -256,7 +256,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each integration shows a card with its connection state (connected, expired, not connected) and the action to connect or disconnect.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-connectors/index.tsx:430 (quoted code not found in the file now); apps/mobile/src/features/settings/cloud-connectors/index.tsx:699 (quoted code not found in the file now)
-- **Where to find it:** Settings > Connectors (labels found in the code)
+- **Where to find it:** Settings > Customize > Connectors (labels found in the code)
 - **Needs:** a Cloud account; at least one connector
 - **Steps:**
   1. Sign in with a Cloud account and open Settings.

@@ -659,11 +659,11 @@
   "note": "No skill or plugin toggle appears inside AGI Code sessions in apps/mobile, so the check that the agent uses project skills during a session could not be confirmed from the phone.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and find the Cloud section.",
+   "Open Settings and tap Customize.",
    "Tap Customize, then tap Skills (or Plugins).",
    "Find a skill and tap Install or Uninstall to change whether it is added.",
    "Look at the added or not-added state shown on the skill row and detail screen, and compare with Expected: the user can see and toggle skills."
   ],
-  "where": "Settings > Cloud > Customize > Skills (or Plugins)"
+  "where": "Settings > Customize > Skills (or Plugins)"
  }
 }

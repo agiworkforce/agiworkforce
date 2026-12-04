@@ -59,7 +59,7 @@
    }
   ],
   "needs": "a Cloud account; a team workspace in the same account to see a second row",
-  "note": "Expected says the switcher is in the shell, but the drawer has no workspace control; the switch is on the Settings Workspace screen. The file useWorkspaceSwitcher.ts named in Code no longer exists; the switch calls switchWorkspace in apps/mobile/src/features/team/switchWorkspace.ts.",
+  "note": "Expected says the switcher is in the shell, but the drawer has no workspace control; the switch is on the Settings > Account > Workspace screen. The file useWorkspaceSwitcher.ts named in Code no longer exists; the switch calls switchWorkspace in apps/mobile/src/features/team/switchWorkspace.ts.",
   "reachable": "yes",
   "steps": [
    "Open the drawer with 'Open navigation drawer' and tap 'Settings'.",
@@ -67,7 +67,7 @@
    "Look at the list: 'Personal' plus any team workspaces, and which one is active.",
    "Tap another workspace row and check for the 'Workspace changed' alert, then compare with Expected."
   ],
-  "where": "Settings > 'Workspace' > 'Personal' row and any team rows (not in the drawer)"
+  "where": "Settings > Account > Workspace > 'Personal' row and any team rows (not in the drawer)"
  },
  "S5.05": {
   "labels": [
@@ -368,7 +368,7 @@
    }
   ],
   "needs": "a signed-in account with chats; Archive and Share show only for Cloud chats",
-  "note": "Drawer rows have no visible overflow button; the \u22ef button exists only on the chats list. Share is shown only for non-temporary Cloud chats.",
+  "note": "Drawer rows have no visible overflow button; the ⋯ button exists only on the chats list. Share is shown only for non-temporary Cloud chats.",
   "reachable": "yes",
   "steps": [
    "Long press a chat row in the drawer.",
@@ -411,7 +411,7 @@
   "note": "No forward navigation control was found in the code read; back is the only in-app history control.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then open a sub-page such as Workspace.",
+   "Open Settings, then open a sub-page such as Account > Workspace.",
    "Tap the back control at the top left (labelled 'Go back' on screens that set it) or swipe from the left edge on iPhone.",
    "Look at the screen: it should return to the previous screen.",
    "Look for a forward control: none was found in the code read."
@@ -456,15 +456,15 @@
    }
   ],
   "needs": "a signed-in account",
-  "note": "The drawer footer has no profile control; the entry is the Settings profile header.",
+  "note": "The drawer footer has no profile control; the entry is the Account row in Settings (Profile in Local mode).",
   "reachable": "yes",
   "steps": [
    "Tap the button labelled 'Open navigation drawer', then tap 'Settings'.",
-   "Tap your profile header at the top of Settings.",
+   "Tap Account at the top of Settings (Profile in Local mode), then in Cloud tap the name card.",
    "Look at the 'Profile' screen: 'Chats' and 'Messages' counts and the AGI Cloud section with 'Subscription' and 'Log Out'.",
    "Tap 'Log Out' and check the confirmation text, then dismiss it without confirming. Compare with Expected."
   ],
-  "where": "Open navigation drawer > 'Settings' > the profile header at the top > 'Profile' screen"
+  "where": "Open navigation drawer > 'Settings' > Account (Profile in Local mode) > the name card > 'Profile' screen"
  },
  "S5.30": {
   "labels": [
@@ -485,12 +485,12 @@
   "note": "No keyboard-shortcuts item and no separate support-contact item was found on the About screen; the 'Support' heading is the only group.",
   "reachable": "yes",
   "steps": [
-   "Open the drawer, tap 'Settings', then 'About'.",
+   "Open the drawer, tap 'Settings', tap the info button (top right), then 'About'.",
    "Look at the 'Support' section.",
    "Tap 'Report App Issue' to check that the feedback form opens, then go back.",
    "Compare with Expected: help centre, support contact, feedback and shortcuts are in one place."
   ],
-  "where": "Settings > 'About' > 'Support' section ('Help Center', 'Service Status', 'Report App Issue')"
+  "where": "Settings > info button > About > Support section ('Help Center', 'Service Status', 'Report App Issue')"
  },
  "S5.31": {
   "labels": [

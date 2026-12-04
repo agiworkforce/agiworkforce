@@ -19,11 +19,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in, open the sidebar and tap Settings.",
-   "In the Account section, tap Subscription.",
+   "Tap Account, then tap Plan.",
    "Tap What your plan includes.",
    "Look at the card and its Includes list, and compare with Expected: only the signed-in plan is shown, not a side-by-side comparison of all plans."
   ],
-  "where": "Settings > Account > Subscription > What your plan includes"
+  "where": "Settings > Account > Plan > What your plan includes"
  },
  "S83.03": {
   "labels": [],
@@ -69,11 +69,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in with an account on a free trial.",
-   "Open Settings, then Account, then Subscription.",
+   "Open Settings, then Account, then Plan.",
    "Read the row Trial ends and note its date.",
    "Compare with Expected: only the end date is shown; the trial length and the charge after the trial are not shown on this screen in this build."
   ],
-  "where": "Settings > Account > Subscription"
+  "where": "Settings > Account > Plan"
  },
  "S83.13": {
   "labels": [],
@@ -103,11 +103,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in with an account whose payment has failed (past due or similar).",
-   "Open Settings, then Account, then Subscription.",
+   "Open Settings, then Account, then Plan.",
    "Read the summary under Your plan and the row Current plan.",
    "Tap Help with your plan and compare with Expected: no payment-failure message or fix link is shown on this screen in this build, and Help with your plan opens Support."
   ],
-  "where": "Settings > Account > Subscription"
+  "where": "Settings > Account > Plan"
  },
  "S83.23": {
   "labels": [
@@ -129,11 +129,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in with an account whose paid plan is set to end at the period end.",
-   "Open Settings, then Account, then Subscription.",
+   "Open Settings, then Account, then Plan.",
    "Find the row Access ends and read its date.",
    "Compare with Expected: the date is shown; the cancellation itself is made on the web or in the store, not on this screen."
   ],
-  "where": "Settings > Account > Subscription"
+  "where": "Settings > Account > Plan"
  },
  "S83.24": {
   "labels": [
@@ -155,11 +155,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in with an account that has cancelled to end of term.",
-   "Open Settings, then Account, then Subscription.",
+   "Open Settings, then Account, then Plan.",
    "Read the summary under Your plan and the row Access ends.",
    "Compare with Expected: the end date is shown, but the screen does not say what you keep or what happens after."
   ],
-  "where": "Settings > Account > Subscription"
+  "where": "Settings > Account > Plan"
  },
  "S83.25": {
   "labels": [],
@@ -189,11 +189,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in with an account billed by Apple or Google.",
-   "Open Settings, then Account, then Subscription.",
+   "Open Settings, then Account, then Plan.",
    "Find the row Billing and read its value Managed where you subscribed.",
    "Compare with Expected: the value names no store and there is no link; the store manage link is drawn only when purchases are switched on."
   ],
-  "where": "Settings > Account > Subscription"
+  "where": "Settings > Account > Plan"
  },
  "S83.27": {
   "labels": [],

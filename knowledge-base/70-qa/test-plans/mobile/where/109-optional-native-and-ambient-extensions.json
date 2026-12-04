@@ -28,7 +28,7 @@
  "S109.04": {
   "labels": [],
   "needs": "a paired desktop (not available in v1)",
-  "note": "Feature is off in this build: apps/mobile/lib/v1FeatureFlags.ts sets companion: false and dispatch: false. The companion screen (apps/mobile/app/(app)/companion/index.tsx) returns early when these flags are off, and the Settings Remote control section with Connections is shown only when FEATURES.companion is on. The drawer 'Code' entry only matches the companion path. Nothing reachable found.",
+  "note": "Feature is off in this build: apps/mobile/lib/v1FeatureFlags.ts sets companion: false and dispatch: false. The companion screen (apps/mobile/app/(app)/companion/index.tsx) returns early when these flags are off, and the Remote control row in the AGI Code settings is shown only when FEATURES.companion is on. The drawer 'Code' entry only matches the companion path. Nothing reachable found.",
   "reachable": "unsure",
   "steps": [],
   "where": ""
@@ -148,12 +148,12 @@
   "note": "The trash button has no visible text; it is named Delete <model> for assistive technology. The Settings entry label was not confirmed in code.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then Storage (or General, then Storage).",
+   "Open Settings, then Storage.",
    "Read the Downloaded models (estimated) row and the Estimated size under each model in Downloaded Models.",
    "Tap the trash button on a model row and read the Delete dialog that names the model.",
    "Tap Delete and check that the model is removed and the Downloaded models (estimated) total goes down."
   ],
-  "where": "Settings > Storage (or Settings > General > Storage), then find Downloaded Models and tap the trash button on a model row."
+  "where": "Settings > Storage, then find Downloaded Models and tap the trash button on a model row."
  },
  "S109.20": {
   "labels": [
@@ -215,7 +215,7 @@
    },
    {
     "file": "apps/mobile/app/(app)/settings/performance.tsx",
-    "text": "Working\u2026"
+    "text": "Working…"
    }
   ],
   "needs": "a downloaded local model; a failure needs a model that cannot load (for example one that is not on the device)",
@@ -224,10 +224,10 @@
   "steps": [
    "Open Settings, then General, then tap Performance.",
    "Read the status line under the selected local model.",
-   "Tap Load; while it works the status shows Working\u2026.",
+   "Tap Load; while it works the status shows Working….",
    "Check the result: Loaded in memory when healthy, or a Failed to ... message with the error text when the runtime fails."
   ],
-  "where": "Settings > General > Performance, then read the status line under the local model (Loaded in memory, Working\u2026, or Failed to load/unload with the message)."
+  "where": "Settings > General > Performance, then read the status line under the local model (Loaded in memory, Working…, or Failed to load/unload with the message)."
  },
  "S109.25": {
   "labels": [

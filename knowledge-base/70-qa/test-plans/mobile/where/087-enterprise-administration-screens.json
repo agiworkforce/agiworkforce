@@ -19,7 +19,7 @@
   "reachable": "yes",
   "steps": [
    "Sign in with a cloud account that is an owner or admin of a Team or Enterprise workspace.",
-   "Open Settings and tap the row \"Workspace\" in the \"Account\" section.",
+   "Open Settings, tap Account, then tap the row \"Workspace\".",
    "On the \"Workspace\" screen, look at the top card: the workspace name, its plan label, the line \"N of M seats used\" and the line \"You are <role>\".",
    "Scroll down to the \"Workspace administration\" block and look at the \"Seats and invitations\" section and the security groups below it.",
    "Compare with Expected: name, plan, members/seats and security posture should all be on screen and match the live workspace."
@@ -42,7 +42,7 @@
   "reachable": "yes",
   "steps": [
    "Sign in with an owner or admin account in a workspace that has more than one member.",
-   "Open Settings, tap \"Workspace\" in the \"Account\" section.",
+   "Open Settings, tap Account, then tap \"Workspace\".",
    "Scroll to the \"Members\" heading.",
    "Check each member row shows the name (your own row ends with \" (you)\"), the email under it, and the role title such as \"Owner\".",
    "Compare with Expected: every member should appear with name, email and role."
@@ -72,10 +72,10 @@
   "note": "The invitee's accept step was not found in apps/mobile; it likely happens on the web via the emailed link (invitationLink in apps/mobile/src/features/team/administration.ts). Not verified. The invitation block is shown only when canManage is true and the workspace exists.",
   "reachable": "yes",
   "steps": [
-   "Sign in with an owner or admin account and open Settings > \"Workspace\".",
+   "Sign in with an owner or admin account and open Settings > Account > Workspace.",
    "Scroll to \"Workspace administration\" and tap the row \"Invite by email\".",
    "In the \"Invite by email\" sheet, type an email address, pick a role, then tap \"Send invitation\".",
-   "Look at the \"Seats and invitations\" list: the new invitation appears as a row with the email, and its value shows the role and expiry (for example \"Member \u00b7 <date>\").",
+   "Look at the \"Seats and invitations\" list: the new invitation appears as a row with the email, and its value shows the role and expiry (for example \"Member · <date>\").",
    "Tap a pending invitation row: choose \"Resend invitation\" or \"Revoke invitation\". Revoke asks \"Revoke this invitation?\" with \"Cancel\" and \"Revoke\". Compare with Expected: invite, see pending, renew, revoke.",
    "Accepting is done by the invitee: open the invitation email on a second account and follow the link. The acceptance step was not traced in this scope."
   ],
@@ -101,7 +101,7 @@
   "reachable": "yes",
   "steps": [
    "Sign in with an owner or admin account in a workspace with another member.",
-   "Open Settings > \"Workspace\" and find a member row that is not yourself.",
+   "Open Settings > Account > Workspace and find a member row that is not yourself.",
    "Tap \"Change role\" under that member, then look at the sheet titled \"Role for <name>\" and read the radio options and the permissions list shown under the chosen role.",
    "Pick a different role and tap \"Save role\". Look at the member row: the role title should now show the new role.",
    "Compare with Expected: the roles and their permissions are shown, and the change sticks after reloading the screen. Owner is only offered to the current owner."
@@ -124,7 +124,7 @@
   "reachable": "yes",
   "steps": [
    "Sign in as the current owner of a workspace that has another member.",
-   "Open Settings > \"Workspace\", tap \"Change role\" under another member.",
+   "Open Settings > Account > Workspace, tap \"Change role\" under another member.",
    "In \"Role for <name>\", tap the Owner option. Read the warning text that appears: it says the member takes over billing and every admin control, and that only they can give ownership back.",
    "Tap \"Transfer ownership\" and complete the verification step if one appears.",
    "Compare with Expected: after confirmation, the member row shows the role \"Owner\", and your own row no longer shows the owner role."

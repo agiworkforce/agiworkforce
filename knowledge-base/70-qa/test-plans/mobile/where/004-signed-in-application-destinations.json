@@ -63,11 +63,11 @@
   "reachable": "yes",
   "steps": [
    "Open Settings.",
-   "Find the Cloud group and tap Archived Chats.",
+   "Open Data controls and tap Archived chats (Cloud mode).",
    "Look for a list of archived conversations.",
    "Try opening, restoring and deleting one, and compare with Expected."
   ],
-  "where": "Settings > Cloud > Archived Chats"
+  "where": "Settings > Data controls > Archived chats"
  },
  "S4.05": {
   "labels": [
@@ -542,7 +542,7 @@
    "Look for the heading \"Connect your tools to AGI Cloud\", the \"Connected\" filter and one card per connector showing its status.",
    "Tap a connector, then check for the \"Connect\" or \"Disconnect\" button and the \"Reconnect\" button when a connection needs it."
   ],
-  "where": "Settings > Cloud > Connectors"
+  "where": "Settings > Customize > Connectors"
  },
  "S4.38": {
   "labels": [
@@ -589,12 +589,12 @@
   "note": "The session and weekly bucket names come from managedUsageBucketLabel, which I did not open. The Usage screen also shows \"Buy credits\" and \"Use reset\" buttons that change balances, so do not press them in a test.",
   "reachable": "yes",
   "steps": [
-   "Tap \"Open menu\", then \"Settings\", then scroll to the \"Cloud\" section and tap \"Usage\".",
+   "Tap \"Open menu\", then \"Settings\", then \"Account\", then \"Usage\".",
    "Look for the \"Plan usage\" section with its limit buckets and reset times.",
    "Check the \"Credit balances\" card for the included, bonus and purchased credit amounts.",
    "Scroll to \"Where your usage went\" and try the day, week and month options, then compare with Expected."
   ],
-  "where": "Settings > Cloud > Usage"
+  "where": "Settings > Account > Usage"
  },
  "S4.40": {
   "labels": [
@@ -615,12 +615,12 @@
   "note": "Partial by design: FEATURES.billing is false in apps/mobile/lib/v1FeatureFlags.ts, which disables the billing portal link (portalEnabled in cloud-billing/index.tsx). Invoices, payment method and card text were searched for and not found, so expect those to be missing. Plan changes go through the App Store or Google Play; web-billed plans show \"Managed on the web\".",
   "reachable": "yes",
   "steps": [
-   "Tap \"Open menu\", then \"Settings\", then the \"Account\" section, and tap \"Subscription\".",
+   "Tap \"Open menu\", then \"Settings\", then \"Account\", and tap \"Plan\".",
    "Check the \"Your plan\" card for the \"Current plan\" value, the \"Renews\" or \"Access ends\" line, and the \"Billing\" row.",
    "For a paid plan, look for the \"Manage billing\" row. Its presence depends on the portal flag.",
    "Check the plan buttons (\"Upgrade plan\", \"Adjust plan\" or \"Choose plan\") and compare with Expected. Invoices and card details were not found in the code."
   ],
-  "where": "Settings > Account > Subscription"
+  "where": "Settings > Account > Plan"
  },
  "S4.41": {
   "labels": [
@@ -638,15 +638,15 @@
    }
   ],
   "needs": "a signed-in account to see cloud rows such as Personalization",
-  "note": "The \"Profile\" screen is at apps/mobile/app/(app)/profile/index.tsx, and the profile card in apps/mobile/src/features/settings/index.tsx opens it. Settings is the drawer item labelled \"Settings\" (translation key in packages/ui/i18n/locales/en/common.json). Whether each change saves was not checked, since that is behaviour.",
+  "note": "The \"Profile\" screen is at apps/mobile/app/(app)/profile/index.tsx, and the name card on the Account page (apps/mobile/src/features/settings/account/index.tsx) opens it; in Local mode the Profile row in apps/mobile/src/features/settings/index.tsx does. Settings is the drawer item labelled \"Settings\" (translation key in packages/ui/i18n/locales/en/common.json). Whether each change saves was not checked, since that is behaviour.",
   "reachable": "yes",
   "steps": [
    "Tap \"Open menu\", then \"Settings\".",
    "Tap the profile card at the top of the page to open the \"Profile\" screen, then look at the name and details shown there.",
-   "Back in \"Settings\", tap \"Appearance\" under \"Device\", change a theme option, and go back to check that the choice stays.",
+   "Back in \"Settings\", tap \"General\", then \"Appearance\", change a theme option, and go back to check that the choice stays.",
    "Tap \"Notifications\" under \"Device\" or \"Personalization\" under \"Assistant\", change one setting, then reopen it and compare with Expected."
   ],
-  "where": "Settings > Profile card, or Settings > Device > Appearance / Notifications, or Settings > Assistant > Personalization"
+  "where": "Settings > Profile card, or Settings > General > Appearance / Notifications, or Settings > Customize > Personalization"
  },
  "S4.44": {
   "labels": [
@@ -667,11 +667,11 @@
   "note": "The form submits to the app's feedback endpoint or opens the email app, depending on configuration. Do not press Submit unless the tester is allowed to send a real report. The section label \"Support\" is in apps/mobile/src/features/settings/index.tsx.",
   "reachable": "yes",
   "steps": [
-   "Tap \"Open menu\", then \"Settings\", then scroll to the \"Support\" section.",
+   "Tap \"Open menu\", then \"Settings\", then tap the info button (top right).",
    "Tap \"Report App Issue\", then choose a type among \"Bug Report\", \"Feature Request\" or \"General Feedback\".",
    "Type a message into the text box and check that the button reads \"Submit Feedback\" or \"Email Feedback\" as Expected describes.",
    "Go back, tap \"Help Center\" and check that it opens the help page in the browser."
   ],
-  "where": "Settings > Support > Report App Issue, and Settings > Support > Help Center"
+  "where": "Settings > info button > Report App Issue, and Settings > info button > Help Center"
  }
 }

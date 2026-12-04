@@ -15,7 +15,7 @@
   "reachable": "yes",
   "steps": [
    "Sign in and open a chat that can use tools (AGI Cloud).",
-   "Set Settings > Capabilities > Action approvals to Ask before every action.",
+   "Set Settings > Customize > Capabilities > Action approvals to Ask before every action.",
    "Ask the agent for an action that needs approval, for example a write.",
    "Tap Allow once on that one card.",
    "Look: only that call runs, and the reply continues with its result."
@@ -83,13 +83,13 @@
   "note": "Code shows allow/ask/block per tool only; no single app-wide setting was found. Unset tools follow Action approvals.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and go to the Cloud group, then tap Connectors.",
+   "Open Settings, tap Customize, then tap Connectors.",
    "Open a connected app.",
    "Under Tool permissions, find a tool and read its Policy row.",
    "Tap Allow, Ask or Block on that tool.",
    "Look: the row shows the new choice, and the tool follows it on its next run."
   ],
-  "where": "Settings > Cloud > Connectors > open a connector > Tool permissions"
+  "where": "Settings > Customize > Connectors > open a connector > Tool permissions"
  },
  "S59.07": {
   "labels": [
@@ -106,13 +106,13 @@
   "note": "The sync code is in apps/mobile/src/features/settings/tool-approvals/useToolApprovalPolicySync; I did not read its storage details, so cross-device persistence is unverified.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, tap Capabilities, then tap Action approvals.",
+   "Open Settings, tap Customize, tap Capabilities, then tap Action approvals.",
    "Choose Run read-only actions without asking.",
    "Close the screen, force-quit the app and open it again.",
    "Open Action approvals again.",
    "Look: the same choice is still selected. Repeat on a second signed-in device if you have one."
   ],
-  "where": "Settings > Capabilities > Action approvals"
+  "where": "Settings > Customize > Capabilities > Action approvals"
  },
  "S59.08": {
   "labels": [
@@ -133,12 +133,12 @@
   "note": "Run actions without asking is disabled when the workspace blocks it. The short composer labels (Ask, Auto, Skip) are defined in the same file, but I did not find the composer control.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, tap Capabilities, then tap Action approvals.",
+   "Open Settings, tap Customize, tap Capabilities, then tap Action approvals.",
    "Read the three choices: Ask before every action, Run read-only actions without asking, Run actions without asking.",
    "Tap each choice in turn; a Recommended tag sits on Ask before every action.",
    "Look: the selected choice moves, and the Safety default card below updates to match."
   ],
-  "where": "Settings > Capabilities > Action approvals"
+  "where": "Settings > Customize > Capabilities > Action approvals"
  },
  "S59.10": {
   "labels": [
@@ -155,12 +155,12 @@
   "note": "No separate mode with this name exists; the behaviour is the middle option of the same selector.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, tap Capabilities, then tap Action approvals.",
+   "Open Settings, tap Customize, tap Capabilities, then tap Action approvals.",
    "Tap Run read-only actions without asking.",
    "In a chat, ask the agent to search or read something, then to write or send something.",
    "Look: the read runs with no card; the write stops at an approval card."
   ],
-  "where": "Settings > Capabilities > Action approvals > Run read-only actions without asking"
+  "where": "Settings > Customize > Capabilities > Action approvals > Run read-only actions without asking"
  },
  "S59.11": {
   "labels": [
@@ -173,12 +173,12 @@
   "note": "Same control as S59.10; the risk split comes from the server review.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, tap Capabilities, then tap Action approvals.",
+   "Open Settings, tap Customize, tap Capabilities, then tap Action approvals.",
    "Tap Run read-only actions without asking.",
    "In a chat, ask for a search or page read, then for a riskier action such as a delete or a purchase.",
    "Look: the search runs by itself; the riskier action shows a card and waits."
   ],
-  "where": "Settings > Capabilities > Action approvals > Run read-only actions without asking"
+  "where": "Settings > Customize > Capabilities > Action approvals > Run read-only actions without asking"
  },
  "S59.12": {
   "labels": [
@@ -415,12 +415,12 @@
   "note": "The section is hidden in local-only mode, and it shows a retry message when it fails to load.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, tap Capabilities, then tap Action approvals.",
+   "Open Settings, tap Customize, tap Capabilities, then tap Action approvals.",
    "Scroll to Approval history.",
    "Tap an earlier entry if the list offers it.",
    "Look: past requests appear with their decisions."
   ],
-  "where": "Settings > Capabilities > Action approvals > Approval history"
+  "where": "Settings > Customize > Capabilities > Action approvals > Approval history"
  },
  "S59.25": {
   "labels": [
@@ -437,13 +437,13 @@
   "note": "The reset control's visible text was not found; only its accessibility label Reset <tool> to default was. Folder or site grants were not found in mobile code.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, go to Cloud, then tap Connectors.",
+   "Open Settings, tap Customize, then tap Connectors.",
    "Open a connector that has a tool set to Allow.",
    "Under Tool permissions, find the tool and tap its reset control (labelled Reset to default).",
    "Ask the agent to use that tool in a chat.",
    "Look: the approval card asks again."
   ],
-  "where": "Settings > Cloud > Connectors > open a connector > Tool permissions > reset a tool"
+  "where": "Settings > Customize > Connectors > open a connector > Tool permissions > reset a tool"
  },
  "S59.26": {
   "labels": [

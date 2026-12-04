@@ -15,7 +15,7 @@
    }
   ],
   "needs": "none",
-  "note": "No setting makes new chats temporary by default; temporary is one on/off value, switched from the header control or Settings > Privacy > Chat privacy > Temporary Chat.",
+  "note": "No setting makes new chats temporary by default; temporary is one on/off value, switched from the header control or Settings > Data controls > Privacy > Chat privacy > Temporary Chat.",
   "reachable": "yes",
   "steps": [
    "Open the chat screen with no conversation selected.",
@@ -110,12 +110,12 @@
   "note": "",
   "reachable": "not_from_ui",
   "steps": [
-   "Open Settings > Memory and note the count shown under the list.",
+   "Open Settings > Customize > Memory and note the count shown under the list.",
    "Turn on temporary chat, send a message that states a personal fact, and wait for the reply.",
-   "Go back to Settings > Memory and compare the count with the one you noted.",
+   "Go back to Settings > Customize > Memory and compare the count with the one you noted.",
    "Open \"Memory summary\" and check that the new fact is not listed."
   ],
-  "where": "Effect seen in Settings > Memory > \"Memory summary\" (memory count does not grow after a temporary chat)"
+  "where": "Effect seen in Settings > Customize > Memory > \"Memory summary\" (memory count does not grow after a temporary chat)"
  },
  "S41.06": {
   "labels": [
@@ -159,11 +159,11 @@
   "reachable": "yes",
   "steps": [
    "Turn on temporary chat, open a chat thread and read the banner text.",
-   "Go to Settings > Privacy > Chat privacy.",
+   "Go to Settings > Data controls > Privacy > Chat privacy.",
    "Read the footnote under the group with \"Shared links\" and \"Archived chats\" (Cloud mode) and \"Delete all chats\".",
    "Attach a file in a temporary chat and compare what the app says about how long it is kept with Expected."
   ],
-  "where": "Settings > Privacy > Chat privacy (footnote under the retention group); temporary-chat banner in a chat thread"
+  "where": "Settings > Data controls > Privacy > Chat privacy (footnote under the retention group); temporary-chat banner in a chat thread"
  },
  "S41.14": {
   "labels": [
@@ -183,7 +183,7 @@
    "Open the side menu from the top left of the chat screen, or open Settings.",
    "Tap the \"Local\" segment of the Local / Cloud control.",
    "Start a new chat, send a message, and check that it is kept on this device.",
-   "Open Settings > Privacy and read \"Local chats stay on this device unless you sync them.\" and compare with Expected."
+   "Open Settings > Data controls > Privacy and read \"Local chats stay on this device unless you sync them.\" and compare with Expected."
   ],
   "where": "Side menu (drawer) or Settings > top segmented control \"Local\" / \"Cloud\" > choose Local"
  },
@@ -207,11 +207,11 @@
   "reachable": "yes",
   "steps": [
    "Switch to Local mode with the Local / Cloud control.",
-   "Open Settings > Memory.",
+   "Open Settings > Customize > Memory.",
    "Read the scope line under the list; expect \"Stored on this device only.\"",
    "Open \"Memory summary\" and read the info card: \"On-device memory\"."
   ],
-  "where": "Settings > Memory > Local segment (Local / Cloud) > Memory summary, which says \"Stored on this device only.\""
+  "where": "Settings > Customize > Memory > Local segment (Local / Cloud) > Memory summary, which says \"Stored on this device only.\""
  },
  "S41.17": {
   "labels": [
@@ -258,12 +258,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Privacy and read the three cards under \"Our approach to privacy\".",
-   "Open Settings > Privacy > Chat privacy and see \"Temporary Chat\" as its own switch.",
-   "Back on Settings > Privacy, scroll to \"AGI Cloud privacy controls\" in Cloud mode.",
+   "Open Settings > Data controls > Privacy and read the three cards under \"Our approach to privacy\".",
+   "Open Settings > Data controls > Privacy > Chat privacy and see \"Temporary Chat\" as its own switch.",
+   "Back on Settings > Data controls > Privacy, scroll to \"AGI Cloud privacy controls\" in Cloud mode.",
    "Check that training choices (\"Use my chats\", \"Use my voice\") are listed apart from history and retention, and compare with Expected."
   ],
-  "where": "Settings > Privacy: \"Model training\", \"Telemetry off by default\", \"Data retention\" card; \"Chat privacy\" > \"Temporary Chat\" and \"Delete all chats\""
+  "where": "Settings > Data controls > Privacy: \"Model training\", \"Telemetry off by default\", \"Data retention\" card; \"Chat privacy\" > \"Temporary Chat\" and \"Delete all chats\""
  },
  "S41.19": {
   "labels": [
@@ -284,12 +284,12 @@
   "note": "Explanations are fixed text per row; the explainer for a switch shows as a hint, not as a visible line, in the banner.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Privacy and read the body text under \"Model training\", \"Telemetry off by default\" and \"Data retention\".",
-   "Open Settings > Privacy > Chat privacy and read the footnote under \"Temporary Chat\".",
+   "Open Settings > Data controls > Privacy and read the body text under \"Model training\", \"Telemetry off by default\" and \"Data retention\".",
+   "Open Settings > Data controls > Privacy > Chat privacy and read the footnote under \"Temporary Chat\".",
    "Turn on temporary chat, open a chat thread and read the \"Personalized\" hint.",
    "Compare each explanation with what the switch or setting does, against Expected."
   ],
-  "where": "Settings > Privacy: each card under \"Our approach to privacy\" has its own explanation line; \"Chat privacy\" > \"Temporary Chat\" footnote"
+  "where": "Settings > Data controls > Privacy: each card under \"Our approach to privacy\" has its own explanation line; \"Chat privacy\" > \"Temporary Chat\" footnote"
  },
  "S41.20": {
   "labels": [
@@ -310,11 +310,11 @@
   "note": "Rows marked iOS-only appear only on iPhone, so a Mac-simulated test may show fewer rows.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Privacy and tap \"Data use & access\".",
+   "Open Settings > Data controls > Privacy and tap \"Data use & access\".",
    "Scroll to \"Where each feature processes your data\".",
    "Read each feature row, starting with \"Chat in Local Mode\" and \"Chat in AGI Cloud\".",
    "Compare the listed place (on this device, AGI Cloud, or the named provider) with Expected."
   ],
-  "where": "Settings > Privacy > \"Data use & access\" > scroll to \"Where each feature processes your data\""
+  "where": "Settings > Data controls > Privacy > \"Data use & access\" > scroll to \"Where each feature processes your data\""
  }
 }

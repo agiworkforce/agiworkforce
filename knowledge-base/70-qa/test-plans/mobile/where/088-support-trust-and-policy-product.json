@@ -19,13 +19,13 @@
   "reachable": "yes",
   "steps": [
    "Sign in with a Cloud account and make sure the app is in Cloud mode.",
-   "Open the side menu, tap Settings, then tap About.",
+   "Open the side menu, tap Settings, tap the info button (top right), then tap About.",
    "Tap Contact Support (it only appears for a signed-in Cloud user; Email Support is always there).",
    "Tap New ticket, type a Subject and What happened, then tap Raise ticket.",
    "Open the new ticket from the list, type in Write a reply, tap Send reply.",
    "Compare: the ticket shows in the list with its status, and replies from support appear in the ticket thread."
   ],
-  "where": "Open the side menu > Settings > About > Contact Support > New ticket"
+  "where": "Open the side menu > Settings > info button > About > Contact Support > New ticket"
  },
  "S88.04": {
   "labels": [
@@ -47,12 +47,12 @@
   "reachable": "yes",
   "steps": [
    "Open the side menu, tap Settings.",
-   "In the Support group, tap Report App Issue.",
+   "Tap the info button (top right) of Settings, then tap Report App Issue.",
    "Tap the Bug Report chip and type in the box (placeholder: What happened? What did you expect to happen?).",
    "Tap Submit Feedback (Cloud mode) and read the Thank You! alert.",
    "Compare: in Cloud mode the app sends the app version and platform with the report; in Local mode the button reads Email Feedback and opens the mail app."
   ],
-  "where": "Open the side menu > Settings > Support > Report App Issue > Bug Report"
+  "where": "Open the side menu > Settings > info button > Report App Issue > Bug Report"
  },
  "S88.05": {
   "labels": [
@@ -73,13 +73,13 @@
   "note": "The app shows only the confirmation; the team-side storage cannot be checked from the app.",
   "reachable": "yes",
   "steps": [
-   "Open the side menu, tap Settings, then in the Support group tap Report App Issue.",
+   "Open the side menu, tap Settings, tap the info button (top right), then tap Report App Issue.",
    "General Feedback is selected by default; tap it to confirm.",
    "Type a message in the box (placeholder: Tell us what you think...).",
    "Tap Submit Feedback.",
    "Compare: the Thank You! alert appears with Your feedback has been submitted."
   ],
-  "where": "Open the side menu > Settings > Support > Report App Issue > General Feedback"
+  "where": "Open the side menu > Settings > info button > Report App Issue > General Feedback"
  },
  "S88.06": {
   "labels": [
@@ -100,13 +100,13 @@
   "note": "Storage for the team is not visible from the app.",
   "reachable": "yes",
   "steps": [
-   "Open the side menu, tap Settings, then in the Support group tap Report App Issue.",
+   "Open the side menu, tap Settings, tap the info button (top right), then tap Report App Issue.",
    "Tap the Feature Request chip.",
    "Type in the box (placeholder: Describe the feature you would like...).",
    "Tap Submit Feedback.",
    "Compare: the Thank You! alert appears with Your feedback has been submitted."
   ],
-  "where": "Open the side menu > Settings > Support > Report App Issue > Feature Request"
+  "where": "Open the side menu > Settings > info button > Report App Issue > Feature Request"
  },
  "S88.07": {
   "labels": [
@@ -127,13 +127,13 @@
   "note": "The app has no in-app list of bundle contents; the user sees them only in the .json file in the share sheet. The share sheet sends to any app the user picks, not a built-in support button.",
   "reachable": "yes",
   "steps": [
-   "Open the side menu, tap Settings, then in the Support group tap Export Diagnostics.",
+   "Open the side menu, tap Settings, tap the info button (top right), then tap Export diagnostics.",
    "Read the Share diagnostics? alert: it sends app, device and error details, never messages, files or passwords.",
    "Tap Continue; the system share sheet titled Share your AGI diagnostics opens with a .json file.",
    "If the share sheet lets you preview the file, open it to see the fields (app version, platform, locale, time zone, screen size, recent errors); otherwise cancel.",
    "Compare: the Diagnostics exported alert shows a summary, and the user picks the share target in the share sheet."
   ],
-  "where": "Open the side menu > Settings > Support > Export Diagnostics"
+  "where": "Open the side menu > Settings > info button > Export diagnostics"
  },
  "S88.08": {
   "labels": [
@@ -172,22 +172,22 @@
     "text": "Data rights requests"
    }
   ],
-  "needs": "a Cloud account (the Privacy row sits in the Cloud section of Settings)",
+  "needs": "a Cloud account (Privacy is under Settings > Data controls)",
   "note": "The app only opens a web page; the request form and status tracking live on that web page, which was not checked from the mobile code.",
   "reachable": "yes",
   "steps": [
-   "Open the side menu, tap Settings, then tap Privacy.",
+   "Open the side menu, tap Settings, then tap Data controls, then tap Privacy.",
    "Scroll to the Helpful resources group.",
    "Tap Data rights requests; a web page (/privacy/requests) opens in the browser.",
    "Compare: the web page should let the user submit access, correction or erasure requests and show their status."
   ],
-  "where": "Open the side menu > Settings > Privacy > Helpful resources > Data rights requests"
+  "where": "Open the side menu > Settings > Data controls > Privacy > Helpful resources > Data rights requests"
  },
  "S88.18": {
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/MessageBubble.tsx",
-    "text": "Report\u2026"
+    "text": "Report…"
    },
    {
     "file": "apps/mobile/src/features/chat/components/ReportFlagButton.tsx",
@@ -199,17 +199,17 @@
    }
   ],
   "needs": "a Cloud account for server delivery; in Local mode the report is saved on the device or sent by email",
-  "note": "The MessageBubble.tsx file holds the ellipsis as the escape \u2026, which renders as Report\u2026 ; the moderation intake was not traced past services/contentReport.ts.",
+  "note": "The MessageBubble.tsx file holds the ellipsis as the escape …, which renders as Report… ; the moderation intake was not traced past services/contentReport.ts.",
   "reachable": "yes",
   "steps": [
    "Send a message in Chat and wait for the AI reply to finish.",
    "Long-press the AI reply.",
-   "Tap Report\u2026 ; the sheet titled Report this response opens.",
+   "Tap Report… ; the sheet titled Report this response opens.",
    "Pick a category such as Harmful or dangerous, then type in the box (placeholder: Describe the issue...).",
    "Tap Save report.",
    "Compare: the sheet shows Report submitted for review (or Send this report to AGI? if it was saved on the device)."
   ],
-  "where": "Chat > long-press an AI reply > Report\u2026"
+  "where": "Chat > long-press an AI reply > Report…"
  },
  "S88.20": {
   "labels": [

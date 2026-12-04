@@ -110,12 +110,12 @@
   "note": "The connector names (Drive, Slack, Notion) were not checked against the code; the connector list is in the Connectors screen.",
   "reachable": "yes",
   "steps": [
-   "Tap \"Open navigation drawer\", then \"Settings\", then \"Connectors\".",
+   "Tap \"Open navigation drawer\", then \"Settings\", then \"Customize\", then \"Connectors\".",
    "Pick a connector, sign in, and wait until it shows \"Connected\".",
    "Open a chat, tap \"Add to chat\", then tap \"Connectors\" and turn on the connected source.",
    "Ask a question whose answer is in that source. Check that the answer uses it and lists it among the sources. Compare with Expected."
   ],
-  "where": "Settings > Connectors (connect a source), then Add to chat > Connectors (turn it on in a chat)"
+  "where": "Settings > Customize > Connectors (connect a source), then Add to chat > Connectors (turn it on in a chat)"
  },
  "S34.07": {
   "labels": [
@@ -141,7 +141,7 @@
    "Ask a question about recent news or a current fact.",
    "Look for \"Searching for\" under the question, then an answer with citations. Compare with Expected."
   ],
-  "where": "Add to chat > Web search (turn on), then ask a question in the chat; or Settings > Capabilities > AGI Cloud > Web search"
+  "where": "Add to chat > Web search (turn on), then ask a question in the chat; or Settings > Customize > Capabilities > AGI Cloud > Web search"
  },
  "S34.19": {
   "labels": [
@@ -155,7 +155,7 @@
    },
    {
     "file": "apps/mobile/src/features/projects/components/ProjectSourcesButton.tsx",
-    "text": "The files this project\u2019s chats can read."
+    "text": "The files this project’s chats can read."
    }
   ],
   "needs": "a Cloud account, a project, and one file to upload",

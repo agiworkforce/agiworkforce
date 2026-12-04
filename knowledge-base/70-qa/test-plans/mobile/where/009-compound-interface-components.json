@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx",
-    "text": "Search models\u2026"
+    "text": "Search models…"
    },
    {
     "file": "apps/mobile/src/features/chat/components/ModelSelectorButton.tsx",
@@ -16,10 +16,10 @@
   "steps": [
    "Sign in and open a new chat.",
    "Tap the model button at the bottom of the message box (its accessibility label starts with \"Model:\").",
-   "In the sheet, tap the search field that says \"Search models\u2026\" and type part of a model name.",
+   "In the sheet, tap the search field that says \"Search models…\" and type part of a model name.",
    "Check that the list narrows to matching models only. Note: this picker lists models; files, projects and skills are not in it (files are searched in Library > \"Search library\")."
   ],
-  "where": "Chat > Model button at the bottom of the message box > Search models\u2026"
+  "where": "Chat > Model button at the bottom of the message box > Search models…"
  },
  "S9.02": {
   "labels": [
@@ -29,7 +29,7 @@
    },
    {
     "file": "apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx",
-    "text": "Search models\u2026"
+    "text": "Search models…"
    }
   ],
   "needs": "none",
@@ -51,7 +51,7 @@
    }
   ],
   "needs": "a connector with two or more linked accounts",
-  "note": "Searched apps/mobile for account selection in connector code. Settings > Connectors > a connector shows an \"Account\" row that lists linked accounts (ConnectorAccountSummary.tsx), but I found no control to choose which account a task or chat uses.",
+  "note": "Searched apps/mobile for account selection in connector code. Settings > Customize > Connectors > a connector shows an \"Account\" row that lists linked accounts (ConnectorAccountSummary.tsx), but I found no control to choose which account a task or chat uses.",
   "reachable": "unsure",
   "steps": [],
   "where": ""
@@ -72,11 +72,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in with a cloud account that belongs to a team workspace.",
-   "Tap Settings, then the \"Workspace\" row.",
+   "Tap Settings, then Account, then the \"Workspace\" row.",
    "Read the list: \"Personal\" and each team workspace name are shown, with a check mark on the active one.",
    "Tap a row that is not checked; the screen switches workspace and the check mark moves to it."
   ],
-  "where": "Settings > Workspace"
+  "where": "Settings > Account > Workspace"
  },
  "S9.06": {
   "labels": [
@@ -119,12 +119,12 @@
   "note": "No picker for API keys or site automation scope was found in the files read; this covers tool approvals only.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and tap \"Capabilities\", then the \"Action approvals\" row.",
+   "Open Settings, tap Customize, tap \"Capabilities\", then the \"Action approvals\" row.",
    "Read the three choices: \"Ask before every action\", \"Run read-only actions without asking\", \"Run actions without asking\".",
    "In a Cloud chat, ask the assistant to do an action that needs approval.",
    "In the approval card, compare the choices \"Allow once\", \"Allow for this chat\", \"Always allow\" and \"Deny\" with Expected (once versus always)."
   ],
-  "where": "Settings > Capabilities > Action approvals (scope of tool approvals); the approval card in chat shows \"Allow once\", \"Allow for this chat\" and \"Always allow\""
+  "where": "Settings > Customize > Capabilities > Action approvals (scope of tool approvals); the approval card in chat shows \"Allow once\", \"Allow for this chat\" and \"Always allow\""
  },
  "S9.12": {
   "labels": [
@@ -281,12 +281,12 @@
   "note": "The walkthrough shows dots (StepDots); a text counter such as \"Step 2 of 4\" was not found.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and tap \"Connections\".",
+   "Open Settings, tap \"AGI Code\", then tap \"Remote control\".",
    "Open the companion screen from the remote control screen.",
    "Tap \"Show companion walkthrough\".",
    "Tap \"Next step\" to move forward and check the dots and the current step against Expected; \"Finish walkthrough\" appears on the last step."
   ],
-  "where": "Settings > Connections > remote control screen > Show companion walkthrough"
+  "where": "Settings > AGI Code > Remote control screen > Show companion walkthrough"
  },
  "S9.23": {
   "labels": [
@@ -387,7 +387,7 @@
    "Read the \"Plan usage\" section: each meter shows its label and a reset line below the bar.",
    "Tap the info control labelled \"About usage limits\" and compare the reset time with Expected."
   ],
-  "where": "Settings > Usage > Plan usage"
+  "where": "Settings > Account > Usage > Plan usage"
  },
  "S9.31": {
   "labels": [
@@ -408,12 +408,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings and tap \"Capabilities\".",
+   "Open Settings, tap Customize, then tap \"Capabilities\".",
    "Read the header \"What AGI can use\" and the rows (for example \"Action approvals\", \"Web search\", \"Image generation\").",
    "Each row shows its state as a value on the right.",
    "Tap \"Action approvals\" to see the approval choices, then compare with Expected."
   ],
-  "where": "Settings > Capabilities"
+  "where": "Settings > Customize > Capabilities"
  },
  "S9.32": {
   "labels": [
@@ -434,7 +434,7 @@
   "note": "Which actions ask depends on the policy and the tool, so the card may not appear for every action.",
   "reachable": "yes",
   "steps": [
-   "Set Settings > Capabilities > Action approvals to \"Ask before every action\".",
+   "Set Settings > Customize > Capabilities > Action approvals to \"Ask before every action\".",
    "In a Cloud chat, ask the assistant to do an action that needs approval (for example a write or send action).",
    "Read the approval card: it names the action and shows the choices.",
    "Tap \"Allow once\" or \"Deny\" and check the run continues or stops, as Expected says."
@@ -465,7 +465,7 @@
    "Read each connector card: the \"Connected\" filter and the connected state shown on the card.",
    "Open a connector and tap \"Disconnect\" (a confirmation asks first), then compare with Expected."
   ],
-  "where": "Settings > Connectors"
+  "where": "Settings > Customize > Connectors"
  },
  "S9.34": {
   "labels": [],

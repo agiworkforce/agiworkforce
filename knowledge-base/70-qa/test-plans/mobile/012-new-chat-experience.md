@@ -27,7 +27,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The new-chat screen greets the signed-in user by their (preferred) name when one is known.
 - **Code:** done. Evidence present: apps/mobile/src/features/chat/components/ChatEmptyState.tsx:59
-- **Where to find it:** Drawer > Settings > Personalization > Nickname (type your name), then Drawer > New chat (labels found in the code)
+- **Where to find it:** Drawer > Settings > Customize > Personalization > Nickname (type your name), then Drawer > New chat (labels found in the code)
 - **Needs:** a signed-in account, or a local chat (no account needed), and a name to type
 - **Steps:**
   1. Open the drawer and tap Settings, then tap Personalization.
@@ -39,7 +39,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When personalization is off (or no name is known), the new-chat greeting is neutral and shows no personal details.
 - **Code:** done. Evidence moved: apps/mobile/src/features/chat/components/ChatEmptyState.tsx:35 (quoted code not found in the file now); apps/mobile/services/cloudSettingsMapping.ts:226
-- **Where to find it:** Drawer > Settings > Personalization > Nickname (clear the field), then Drawer > New chat (labels found in the code)
+- **Where to find it:** Drawer > Settings > Customize > Personalization > Nickname (clear the field), then Drawer > New chat (labels found in the code)
 - **Needs:** none (a local chat works without an account)
 - **Steps:**
   1. Open the drawer, tap Settings, then tap Personalization.

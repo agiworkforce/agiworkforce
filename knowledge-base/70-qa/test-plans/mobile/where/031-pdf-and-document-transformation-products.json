@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/MessageBubble.tsx",
-    "text": "Export Message\u2026"
+    "text": "Export Message…"
    },
    {
     "file": "apps/mobile/src/features/chat/components/FileExportButton.tsx",
@@ -16,11 +16,11 @@
   "steps": [
    "Open a chat that has an assistant answer with text.",
    "Long-press the answer (or use the More message actions control under it).",
-   "Tap Export Message\u2026.",
+   "Tap Export Message….",
    "Tap Export as PDF and wait for the share sheet.",
    "Compare: a PDF of the answer text opens or shares, with the formatting kept. Compare with Expected."
   ],
-  "where": "Chat > long-press an answer > Export Message\u2026 > Export as PDF"
+  "where": "Chat > long-press an answer > Export Message… > Export as PDF"
  },
  "S31.02": {
   "labels": [],
@@ -125,7 +125,7 @@
    },
    {
     "file": "apps/mobile/src/features/projects/components/ProjectSourcesTab.tsx",
-    "text": "Couldn\u2019t read"
+    "text": "Couldn’t read"
    }
   ],
   "needs": "a scanned (image-only) PDF; a project you can edit",
@@ -136,7 +136,7 @@
    "Tap Add sources and choose an image-only (scanned) PDF.",
    "Wait until the source row leaves the Indexing state.",
    "Ask a question whose answer is only in the scanned pages, in a chat inside that project.",
-   "Compare: the answer uses text from the scan, and a failed source shows Couldn\u2019t read. Compare with Expected."
+   "Compare: the answer uses text from the scan, and a failed source shows Couldn’t read. Compare with Expected."
   ],
   "where": "Projects > open a project > Add sources (choose a scanned PDF), then ask about text that appears only in the scan"
  },

@@ -29,7 +29,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A desktop companion pairs with the user's phone so desktop work can be started, watched or approved from the phone.
 - **Code:** done. Evidence moved: apps/mobile/src/features/drawer/components/DrawerContent.tsx:130 (quoted code not found in the file now); apps/mobile/app/(app)/companion/index.tsx:170
-- **Where to find it:** not found in the code. Feature is off in this build: apps/mobile/lib/v1FeatureFlags.ts sets companion: false and dispatch: false. The companion screen (apps/mobile/app/(app)/companion/index.tsx) returns early when these flags are off, and the Settings Remote control section with Connections is shown only when FEATURES.companion is on. The drawer 'Code' entry only matches the companion path. Nothing reachable found.
+- **Where to find it:** not found in the code. Feature is off in this build: apps/mobile/lib/v1FeatureFlags.ts sets companion: false and dispatch: false. The companion screen (apps/mobile/app/(app)/companion/index.tsx) returns early when these flags are off, and the Remote control row in the AGI Code settings is shown only when FEATURES.companion is on. The drawer 'Code' entry only matches the companion path. Nothing reachable found.
 - **Needs:** a paired desktop (not available in v1)
 
 ## S109.07 Global dictation.
@@ -84,10 +84,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see how much space each local model uses and delete models to free storage.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/storage.tsx:446; apps/mobile/app/(app)/settings/storage.tsx:112 (quoted code not found in the file now)
-- **Where to find it:** Settings > Storage (or Settings > General > Storage), then find Downloaded Models and tap the trash button on a model row. (labels found in the code)
+- **Where to find it:** Settings > Storage, then find Downloaded Models and tap the trash button on a model row. (labels found in the code)
 - **Needs:** at least one downloaded local model
 - **Steps:**
-  1. Open Settings, then Storage (or General, then Storage).
+  1. Open Settings, then Storage.
   2. Read the Downloaded models (estimated) row and the Estimated size under each model in Downloaded Models.
   3. Tap the trash button on a model row and read the Delete dialog that names the model.
   4. Tap Delete and check that the model is removed and the Downloaded models (estimated) total goes down.

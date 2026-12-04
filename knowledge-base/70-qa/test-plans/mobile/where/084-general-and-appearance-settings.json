@@ -24,7 +24,7 @@
    "Tap Light, then System. Each tap should move the selected tick and change the colours to match.",
    "Close the app completely, reopen it, and open Appearance again. The last choice should still be selected."
   ],
-  "where": "Settings > Device > Appearance (open Settings from the side menu, then tap Appearance)"
+  "where": "Settings > General > Appearance (open Settings from the side menu, then tap Appearance)"
  },
  "S84.04": {
   "labels": [
@@ -47,7 +47,7 @@
    "Go back and look at selected controls and highlights. They should use the blue accent.",
    "Tap Neutral to return to the default and check the colours go back."
   ],
-  "where": "Settings > Device > Accent Color (open Settings from the side menu, then tap Accent Color)"
+  "where": "Settings > General > Accent color (open Settings from the side menu, then tap Accent Color)"
  },
  "S84.10": {
   "labels": [
@@ -74,7 +74,7 @@
    "Tap a different model name in the list (a model that cannot be picked opens the model picker instead).",
    "Go back to General and read the Models row, then start a new chat and check the model shown there matches."
   ],
-  "where": "Settings > Device > General > Models (then tap a model name)"
+  "where": "Settings > General > Models (then tap a model name)"
  },
  "S84.11": {
   "labels": [
@@ -97,7 +97,7 @@
    "Drag the Default effort slider to another step.",
    "Leave the screen, come back, and check the slider stays on the new step."
   ],
-  "where": "Settings > Device > General > Default effort (slider)"
+  "where": "Settings > General > Default effort (slider)"
  },
  "S84.12": {
   "labels": [],
@@ -128,7 +128,7 @@
    "On a phone with haptics, copy a chat reply with its copy control, or trigger an approval prompt, and feel for a vibration. There should be none.",
    "Turn Haptic Feedback on and repeat the same action. A short vibration should be felt."
   ],
-  "where": "Settings > Device > General > Haptic Feedback (switch)"
+  "where": "Settings > General > Haptic Feedback (switch)"
  },
  "S84.18": {
   "labels": [
@@ -155,7 +155,7 @@
    "Read the Push notifications switch and the Email notifications row under Delivery channels.",
    "Turn Push notifications off, go back, and check the category now shows Off."
   ],
-  "where": "Settings > Device > Notifications > Notification Types > Chat replies > Push notifications (switch)"
+  "where": "Settings > Notifications > Notification Types > Chat replies > Push notifications (switch)"
  },
  "S84.19": {
   "labels": [
@@ -182,6 +182,6 @@
    "Tap a day chip to choose days, then set Quiet Hours Start and Quiet Hours End times.",
    "Go back to Notifications and check the Quiet hours row now reads On. Then check the held-notification behaviour against the note on this screen."
   ],
-  "where": "Settings > Device > Time and focus > Enable quiet hours (or Settings > Device > Notifications > Quiet hours row, which opens Time and focus)"
+  "where": "Settings > General > Time and focus > Enable quiet hours (or Settings > Notifications > Quiet hours row, which opens Time and focus)"
  }
 }

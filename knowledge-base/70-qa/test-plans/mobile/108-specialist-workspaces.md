@@ -60,7 +60,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** Settings > Customize > Skills > find review-contract > Install > Use in chat (labels found in the code)
 - **Needs:** a Cloud account, and a contract file to upload
 - **Steps:**
-  1. Open Settings and tap Customize (Cloud section).
+  1. Open Settings and tap Customize.
   2. Tap Skills and find review-contract, or search for it.
   3. Tap Install, then tap Use in chat.
   4. In the chat, send a contract to review and ask for clauses, risks and redlines against a playbook.

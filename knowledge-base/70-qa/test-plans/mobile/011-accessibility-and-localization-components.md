@@ -30,22 +30,22 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each screen has a top heading and sections use nested headings, so screen-reader users can jump by heading.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/common.tsx:46 (quoted code not found in the file now); apps/mobile/src/features/settings/capabilities/index.tsx:413
-- **Where to find it:** Settings > Device (section title), then the other section titles Assistant, Cloud, Support (labels found in the code)
+- **Where to find it:** Settings (the title at the top), then a page title such as General (labels found in the code)
 - **Steps:**
   1. Open Settings from the side menu.
   2. Turn on VoiceOver and use the heading navigation (VO + Command + H) to move between section titles.
-  3. Confirm the section names Device, Assistant, Cloud and Support are reached as headings.
-  4. Open a settings page such as Settings > Device > General and check its page title is a heading.
+  3. Confirm the Settings title at the top is reached as a heading (the home list has no section titles now).
+  4. Open a settings page such as Settings > General and check its page title is a heading.
   5. Compare with Expected: each screen has a top heading and sections are headings.
 
 ## S11.05 Focus management across dialogs.
 
 - **Expected:** Opening a dialog moves focus into it, Tab stays inside it, and Escape closes it.
 - **Code:** done. Evidence present: apps/mobile/src/features/companion/components/CompanionDemoWalkthrough.tsx:171; apps/mobile/__tests__/modal-accessibility-semantics.test.ts:9; apps/mobile/src/features/companion/components/CompanionDemoWalkthrough.tsx:170
-- **Where to find it:** Settings > Cloud > Remote control > Connections (row "Open Remote" or "Pair a computer"), then the Remote screen, then the help button "Show companion walkthrough" (labels found in the code)
+- **Where to find it:** Settings > AGI Code > Remote control (row "Open Remote" or "Pair a computer"), then the Remote screen, then the help button "Show companion walkthrough" (labels found in the code)
 - **Needs:** a paired or unpaired account with the Remote feature enabled (shown only when the companion feature is on)
 - **Steps:**
-  1. Open Settings, go to the Remote control section and tap Connections.
+  1. Open Settings, tap AGI Code, then tap Remote control.
   2. Tap "Open Remote" (or "Pair a computer" if not paired).
   3. On the Remote screen, tap the help icon labelled "Show companion walkthrough".
   4. Check that the walkthrough opens as a full-screen dialog with focus inside it; press Tab (or swipe with VoiceOver) and confirm focus stays inside.
@@ -90,11 +90,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Text scales with the user's text-size setting (browser, OS or app) up to at least 200% without being cut off.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/index.tsx:226; apps/mobile/src/features/chat/ChatsListScreen.tsx:673
-- **Where to find it:** Settings > Device > Appearance (the text size comes from the device's own text-size setting, not an in-app control) (labels found in the code)
+- **Where to find it:** Settings > General > Appearance (the text size comes from the device's own text-size setting, not an in-app control) (labels found in the code)
 - **Needs:** a device with text-size control; the text-size option itself is not in the app
 - **Steps:**
   1. Change the device text size to a larger setting (the system Text Size or Larger Text option).
-  2. Reopen the app and go to Settings > Device > Appearance.
+  2. Reopen the app and go to Settings > General > Appearance.
   3. Check that the row labels and values wrap or stay on one line, with values capped at about 200%.
   4. Open the chat list (Chats) and check the header title and subtitle are still readable.
   5. Compare with Expected: text grows up to about 200% and nothing is cut off.
@@ -115,10 +115,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Spoken audio (voice conversations) can be shown as live captions.
 - **Code:** done. Evidence moved: apps/mobile/src/features/voice/components/LiveVoiceBar.tsx:440; apps/mobile/src/features/voice/hooks/useLiveVoiceSession.ts:85 (quoted code not found in the file now)
-- **Where to find it:** Settings > Device > Voice > "Open Voice Companion", then the live voice bar button "Show captions" / "Hide captions" (labels found in the code)
+- **Where to find it:** Settings > Voice > "Open Voice Companion", then the live voice bar button "Show captions" / "Hide captions" (labels found in the code)
 - **Needs:** a microphone and a device with an on-device speech recognizer; the "Open Voice Companion" row is hidden otherwise
 - **Steps:**
-  1. Open Settings > Device > Voice.
+  1. Open Settings > Voice.
   2. Tap "Open Voice Companion" (this row appears only when the on-device recognizer is available).
   3. Start a voice conversation and speak.
   4. Tap the captions button (labelled "Show captions" or "Hide captions") in the voice bar.
@@ -128,10 +128,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A voice conversation leaves a readable text transcript kept with the chat.
 - **Code:** done. Evidence present: apps/mobile/src/features/voice/components/LiveVoiceBar.tsx:440; apps/mobile/stores/chat/chatMessageStore.ts:1199
-- **Where to find it:** Settings > Device > Voice > "Open Voice Companion", then the live transcript shown under the voice bar when captions are on (labels found in the code)
+- **Where to find it:** Settings > Voice > "Open Voice Companion", then the live transcript shown under the voice bar when captions are on (labels found in the code)
 - **Needs:** a microphone and an on-device speech recognizer
 - **Steps:**
-  1. Open Settings > Device > Voice and tap "Open Voice Companion".
+  1. Open Settings > Voice and tap "Open Voice Companion".
   2. Turn captions on ("Show captions") and have a short spoken exchange.
   3. Read the transcript area (testID live-voice-transcript) that lists each turn.
   4. Go back to the chat that the voice session came from and look for the conversation text.
@@ -141,10 +141,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** In a right-to-left language the whole layout mirrors correctly (direction set and spacing uses logical start/end).
 - **Code:** done. Evidence moved: apps/mobile/src/i18n/index.ts:27; apps/mobile/src/i18n/index.ts:99; apps/mobile/app/_layout.tsx:261 (quoted code not found in the file now); apps/mobile/src/features/settings/general/index.tsx:56
-- **Where to find it:** Settings > Device > General > "App language" (labels found in the code)
+- **Where to find it:** Settings > General > "App language" (labels found in the code)
 - **Needs:** a device or app setting that lets the app use a right-to-left language
 - **Steps:**
-  1. Open Settings > Device > General.
+  1. Open Settings > General.
   2. Tap "App language" and choose a right-to-left language.
   3. Go back and look at the app layout: menus, rows and text should mirror (text aligned to the right, start and end swapped).
   4. If the layout does not change, check whether the app asks you to restart it.
@@ -180,10 +180,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Dates, times and numbers are formatted for the user's locale rather than a fixed US format.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:205; apps/mobile/src/features/settings/plans/index.tsx:30
-- **Where to find it:** Settings > Cloud > Usage (labels found in the code)
+- **Where to find it:** Settings > Account > Usage (labels found in the code)
 - **Needs:** a cloud account with credits that have an expiry date (for the date to appear)
 - **Steps:**
-  1. Open Settings and go to the Cloud section, then tap Usage.
+  1. Open Settings, tap Account, then tap Usage.
   2. Look at any date shown, such as "Expires ..." or "Next expiry ...".
   3. Look at the numbers, such as counts with thousands separators.
   4. Change the device region or language in the device settings, reopen the screen and compare the date and number format.
@@ -193,10 +193,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Prices and money amounts show the right currency symbol and the user's number format.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-billing/index.tsx:475 (quoted code not found in the file now)
-- **Where to find it:** Settings > Account > Subscription (labels found in the code)
+- **Where to find it:** Settings > Account > Plan (labels found in the code)
 - **Needs:** a store account (App Store or Google Play); prices come from the store, so they can show only in an app-store build
 - **Steps:**
-  1. Open Settings and go to the Account section, then tap Subscription.
+  1. Open Settings, tap Account, then tap Plan.
   2. Look at the "Current Plan" section and any plan button showing a price, such as "Upgrade · price".
   3. Compare the currency symbol and number format with the device region.
   4. Compare with Expected: the price shows the right currency symbol and number format.
@@ -205,10 +205,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Counted phrases follow each language's plural rules rather than an English "s" suffix.
 - **Code:** done. Evidence moved: apps/mobile/src/features/chat/components/ArtifactChangesView.tsx:87; apps/mobile/app/(app)/scan.tsx:367; apps/mobile/app/(app)/settings/memory-import.tsx:131 (quoted code not found in the file now); apps/mobile/app/(app)/settings/reflect.tsx:38
-- **Where to find it:** Settings > Cloud > Reflect (the follow-up count line in the recap) (labels found in the code)
+- **Where to find it:** Settings > Customize > Reflect (the follow-up count line in the recap) (labels found in the code)
 - **Needs:** a cloud account with some recap data (ongoing work with follow-ups)
 - **Steps:**
-  1. Open Settings, go to the Cloud section and tap Reflect.
+  1. Open Settings, tap Customize, then tap Reflect.
   2. Look at the ongoing-work lines that show a follow-up count.
   3. Find a line with exactly one follow-up and one with more than one.
   4. Compare with Expected: "1 follow-up" and "2 follow-ups" follow the language's plural rules.

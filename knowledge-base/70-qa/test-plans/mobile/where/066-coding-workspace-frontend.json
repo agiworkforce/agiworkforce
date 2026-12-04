@@ -171,7 +171,7 @@
    "Open the side menu and tap AGI Code.",
    "Open a computer session where tests were run.",
    "Read the Tests passed or Tests failed text in the pill under the transcript.",
-   "Tap the pill. Under Test results, check each command, its Passed or Failed badge, the counts such as N passed \u00b7 N failed, and the output of a failed run.",
+   "Tap the pill. Under Test results, check each command, its Passed or Failed badge, the counts such as N passed · N failed, and the output of a failed run.",
    "Compare with Expected."
   ],
   "where": "Side menu > AGI Code > open a computer session where tests ran > Tests passed or Tests failed pill under the transcript > Test results"

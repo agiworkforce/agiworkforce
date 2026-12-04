@@ -350,11 +350,11 @@
    },
    {
     "file": "src/features/chat/components/MessageBubble.tsx",
-    "text": "Report\u2026"
+    "text": "Report…"
    }
   ],
   "needs": "A generated image; a test image only, since a report is sent to trust and safety",
-  "note": "The same report is also in the chat message actions as Report\u2026 (the file text is Report with an ellipsis escape).",
+  "note": "The same report is also in the chat message actions as Report… (the file text is Report with an ellipsis escape).",
   "reachable": "yes",
   "steps": [
    "Tap a generated image to open the full-screen viewer.",

@@ -18,12 +18,12 @@
   "note": "The state label appears only on connected cards; a catalogue entry that is not connected shows no state text.",
   "reachable": "yes",
   "steps": [
-   "Sign in to AGI Cloud, open Settings, and under the Cloud section tap Connectors.",
+   "Sign in to AGI Cloud, open Settings, tap Customize, and tap Connectors.",
    "Read the list of cards. Each card shows the connector name and, when given, the publisher after it (for example Name, Publisher).",
    "Tap the Search connectors box at the bottom only to confirm the list is not empty; a connected card shows Connected with a date.",
    "Compare with Expected: each entry shows name, publisher and state. Connectors that are not connected show no state label, only the name and publisher."
   ],
-  "where": "Settings > Cloud > Connectors. The screen opens with the title Connectors and the line Connect your tools to AGI Cloud. Each card shows name and publisher."
+  "where": "Settings > Customize > Connectors. The screen opens with the title Connectors and the line Connect your tools to AGI Cloud. Each card shows name and publisher."
  },
  "S55.02": {
   "labels": [
@@ -40,12 +40,12 @@
   "note": "On the phone, the filter for connected cards matches name, publisher and description only, not tool names; the catalogue search is sent to the server, and whether it matches tool names could not be confirmed from the app code.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Cloud > Connectors and note the names of a few cards.",
+   "Open Settings > Customize > Connectors and note the names of a few cards.",
    "Tap the Search connectors box at the bottom and type part of a connector name you saw.",
    "Watch the list: only matching cards should remain.",
    "Clear the box, then type a publisher name or a word from a description, and check that matching cards appear. Then type a tool name (for example one you saw on a connector detail page) and compare with Expected."
   ],
-  "where": "Settings > Cloud > Connectors > Search connectors box at the bottom of the screen."
+  "where": "Settings > Customize > Connectors > Search connectors box at the bottom of the screen."
  },
  "S55.03": {
   "labels": [
@@ -66,12 +66,12 @@
   "note": "The category list comes from the shared contracts; chips for categories with no listings are hidden, so not every category is always shown.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Cloud > Connectors.",
+   "Open Settings > Customize > Connectors.",
    "Look at the row of chips: All and Connected are always there. Scroll the row sideways to find category chips such as Productivity.",
    "Tap a category chip such as Productivity.",
    "Compare with Expected: the list should show only connectors in that category. Tap All to return to the full list."
   ],
-  "where": "Settings > Cloud > Connectors > the row of filter chips under the Add custom MCP box (chips All, Connected, Custom, and category names)."
+  "where": "Settings > Customize > Connectors > the row of filter chips under the Add custom MCP box (chips All, Connected, Custom, and category names)."
  },
  "S55.04": {
   "labels": [
@@ -92,12 +92,12 @@
   "note": "Link rows appear only when the connector has that URL; the tools list appears only when the connector lists tools.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Cloud > Connectors and tap a connector card that is not connected.",
+   "Open Settings > Customize > Connectors and tap a connector card that is not connected.",
    "Read the name, the line By (publisher), and the description under it.",
    "Check the row Sign-in (its value is Account sign-in, API key, Not needed or Checked on connect).",
    "Scroll to What it can do and the link rows Documentation, Website, Support and Privacy policy. Compare with Expected: description, publisher, sign-in requirement, tools and links."
   ],
-  "where": "Settings > Cloud > Connectors > tap a connector card. The detail screen shows the name, By publisher, the description, the Sign-in row, What it can do, and the link rows."
+  "where": "Settings > Customize > Connectors > tap a connector card. The detail screen shows the name, By publisher, the description, the Sign-in row, What it can do, and the link rows."
  },
  "S55.07": {
   "labels": [
@@ -123,7 +123,7 @@
    "In the alert titled Connect [name]?, read the text and tap Allow (or Deny to stop).",
    "Compare with Expected: after Allow, the real sign-in or key step starts (a browser or in-app sign-in page for an account sign-in connector, or the API key form for an API key connector)."
   ],
-  "where": "Settings > Cloud > Connectors > tap a connector that is not connected > Connect."
+  "where": "Settings > Customize > Connectors > tap a connector that is not connected > Connect."
  },
  "S55.08": {
   "labels": [
@@ -149,7 +149,7 @@
    "Wait for the provider's own consent page to open (in the app browser or the in-app sign-in sheet) and approve it there.",
    "Return to the app and compare with Expected: the connector should now show Connected with a date under the Connected filter, and its detail page should show Connected to AGI Cloud and a Granted access section."
   ],
-  "where": "Settings > Cloud > Connectors > tap a connector whose Sign-in row reads Account sign-in > Connect > Allow."
+  "where": "Settings > Customize > Connectors > tap a connector whose Sign-in row reads Account sign-in > Connect > Allow."
  },
  "S55.09": {
   "labels": [
@@ -175,7 +175,7 @@
    "Tap Test and save.",
    "Compare with Expected: a bad key shows an error and nothing is saved; a good key closes the form and the detail page shows Connected to AGI Cloud. The encryption cannot be seen from the screen."
   ],
-  "where": "Settings > Cloud > Connectors > tap a connector whose Sign-in row reads API key > Connect > Allow > API key form."
+  "where": "Settings > Customize > Connectors > tap a connector whose Sign-in row reads API key > Connect > Allow > API key form."
  },
  "S55.17": {
   "labels": [
@@ -197,7 +197,7 @@
    "Find the Granted access section: each row shows a permission sentence and the word Read or Write.",
    "If no sentence rows appear, look for a Granted access row listing scope names. Compare with Expected: the permissions shown should be what was granted."
   ],
-  "where": "Settings > Cloud > Connectors > tap a connected connector > Connected to AGI Cloud > Granted access section."
+  "where": "Settings > Customize > Connectors > tap a connected connector > Connected to AGI Cloud > Granted access section."
  },
  "S55.18": {
   "labels": [
@@ -218,12 +218,12 @@
   "note": "The word healthy is not shown; a healthy connector shows Connected with a date on the list and no warning box.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Cloud > Connectors and read the state text on each connected card: Connected [date] means healthy; Not responding is amber; Authorization expired, reconnect is red.",
+   "Open Settings > Customize > Connectors and read the state text on each connected card: Connected [date] means healthy; Not responding is amber; Authorization expired, reconnect is red.",
    "Tap a connected card. Read the warning boxes: Not responding (with Check again), Authorization expired, or Needs to be reconnected.",
    "Scroll to the section Connection health and read its state and summary text, or Not called in the last hour.",
    "Compare with Expected: each connector shows whether it is healthy, needs reauthorization or is not responding."
   ],
-  "where": "Settings > Cloud > Connectors: the state text on each card. On a connector detail page: the Not responding box, Authorization expired, and the Connection health card."
+  "where": "Settings > Customize > Connectors: the state text on each card. On a connector detail page: the Not responding box, Authorization expired, and the Connection health card."
  },
  "S55.20": {
   "labels": [
@@ -249,7 +249,7 @@
    "Tap Reauthorize on the detail page.",
    "Compare with Expected: the provider's authorization page should open for the same connector, and after approval the state should change to Connected."
   ],
-  "where": "Settings > Cloud > Connectors: a card at the top with a Reconnect button, or a connector detail page with Reauthorize (under Authorization expired)."
+  "where": "Settings > Customize > Connectors: a card at the top with a Reconnect button, or a connector detail page with Reauthorize (under Authorization expired)."
  },
  "S55.22": {
   "labels": [
@@ -271,7 +271,7 @@
    "Tap Disconnect in the alert.",
    "Compare with Expected: the screen returns to Connectors and the connector no longer shows as connected. Whether the assistant still uses it is not shown on this screen; check it in a chat if needed."
   ],
-  "where": "Settings > Cloud > Connectors > tap a connected connector > scroll to the bottom > Disconnect > Disconnect (in the alert)."
+  "where": "Settings > Customize > Connectors > tap a connected connector > scroll to the bottom > Disconnect > Disconnect (in the alert)."
  },
  "S55.23": {
   "labels": [],
@@ -313,6 +313,6 @@
    "Tap Allow, Ask or Block on one write tool (Allow runs it automatically, Ask asks first, Block stops it).",
    "Compare with Expected: the row should show the chosen level. Tap the reset control on a row (Reset [tool] to default) to return it to the default, which follows Action approvals."
   ],
-  "where": "Settings > Cloud > Connectors > tap a connected connector > Tool permissions > Write and delete tools > tap a tool's Allow, Ask or Block choice."
+  "where": "Settings > Customize > Connectors > tap a connected connector > Tool permissions > Write and delete tools > tap a tool's Allow, Ask or Block choice."
  }
 }

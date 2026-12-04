@@ -19,11 +19,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in with a Free account and make sure chat is set to Cloud.",
-   "Open Settings and tap Subscription.",
+   "Open Settings, tap Account, then tap Plan.",
    "Tap What your plan includes.",
    "Look for the Includes heading and the line A usage allowance on everyday models, and compare with Expected."
   ],
-  "where": "Settings > Subscription > What your plan includes"
+  "where": "Settings > Account > Plan > What your plan includes"
  },
  "S81.03": {
   "labels": [
@@ -41,11 +41,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in with a Basic account and make sure chat is set to Cloud.",
-   "Open Settings and tap Subscription.",
+   "Open Settings, tap Account, then tap Plan.",
    "Tap What your plan includes.",
    "Look for the Includes list and the usage line, and compare with Expected."
   ],
-  "where": "Settings > Subscription > What your plan includes"
+  "where": "Settings > Account > Plan > What your plan includes"
  },
  "S81.04": {
   "labels": [
@@ -63,11 +63,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in with a Premium account and make sure chat is set to Cloud.",
-   "Open Settings and tap Subscription.",
+   "Open Settings, tap Account, then tap Plan.",
    "Tap What your plan includes.",
    "Look for the Premium heading and its Includes list, and compare with Expected."
   ],
-  "where": "Settings > Subscription > What your plan includes"
+  "where": "Settings > Account > Plan > What your plan includes"
  },
  "S81.05": {
   "labels": [],
@@ -93,11 +93,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in with an Ultra account and make sure chat is set to Cloud.",
-   "Open Settings and tap Subscription.",
+   "Open Settings, tap Account, then tap Plan.",
    "Tap What your plan includes.",
    "Look for the Ultra heading and its Includes list, and compare with Expected."
   ],
-  "where": "Settings > Subscription > What your plan includes"
+  "where": "Settings > Account > Plan > What your plan includes"
  },
  "S81.09": {
   "labels": [
@@ -115,11 +115,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in with a Free account and make sure chat is set to Cloud.",
-   "Open Settings and tap Subscription.",
+   "Open Settings, tap Account, then tap Plan.",
    "Tap Compare plans and read the Includes list.",
    "Trigger a gated feature in chat if one is available, then look for the sheet Not included in your plan and compare with Expected."
   ],
-  "where": "Settings > Subscription > Compare plans"
+  "where": "Settings > Account > Plan > Compare plans"
  },
  "S81.14": {
   "labels": [
@@ -162,12 +162,12 @@
   "note": "The size of the flagship cap per plan is set on the server and is not shown as a number in the app.",
   "reachable": "yes",
   "steps": [
-   "Sign in with a Cloud account and open Settings > Subscription.",
+   "Sign in with a Cloud account and open Settings > Account > Plan.",
    "Tap Usage.",
    "Look under Weekly limits for the sub-bucket Most capable models, which appears only when the account has a flagship weekly reset.",
    "Compare the percentage and reset time with Expected."
   ],
-  "where": "Settings > Subscription > Usage > Weekly limits"
+  "where": "Settings > Account > Plan > Usage > Weekly limits"
  },
  "S81.23": {
   "labels": [
@@ -184,12 +184,12 @@
   "note": "Purchases are switched off (FEATURES.billing is false in apps/mobile/lib/v1FeatureFlags.ts and nativePurchases is false in apps/mobile/src/features/billing/storePurchases.json), so the effective-time text cannot be reached in this build.",
   "reachable": "yes",
   "steps": [
-   "Sign in with a Free account and open Settings > Subscription.",
+   "Sign in with a Free account and open Settings > Account > Plan.",
    "Look at the Upgrade plan row.",
    "Note that the row shows Unavailable in the app and cannot be pressed.",
    "Compare with Expected: no charge or renewal date is shown before confirming, because purchases are off."
   ],
-  "where": "Settings > Subscription > Upgrade plan"
+  "where": "Settings > Account > Plan > Upgrade plan"
  },
  "S81.25": {
   "labels": [
@@ -207,11 +207,11 @@
   "reachable": "yes",
   "steps": [
    "Use a test account whose renewal failed (past due).",
-   "Open Settings > Subscription and read the status card line that says the subscription is past due.",
+   "Open Settings > Account > Plan and read the status card line that says the subscription is past due.",
    "Trigger a paid feature and look for the Update billing button in the paywall.",
    "Compare with Expected: check what access remains and how to fix it."
   ],
-  "where": "Settings > Subscription (status card), and the Update billing paywall"
+  "where": "Settings > Account > Plan (status card), and the Update billing paywall"
  },
  "S81.27": {
   "labels": [
@@ -225,11 +225,11 @@
   "reachable": "not_from_ui",
   "steps": [
    "Sign in with the same account on the phone app and on the web or desktop app.",
-   "On the phone, open Settings > Subscription and read the card Your plan, usage, and payment details.",
+   "On the phone, open Settings > Account > Plan and read the card Your plan, usage, and payment details.",
    "On the other surface, open its billing or subscription page.",
    "Compare the plan name on both surfaces with Expected."
   ],
-  "where": "Settings > Subscription on each signed-in surface shows the same plan"
+  "where": "Settings > Account > Plan on each signed-in surface shows the same plan"
  },
  "S81.28": {
   "labels": [
@@ -246,11 +246,11 @@
   "note": "In this build only your own plan is listed, so the Adds over lines and the paywall Compare plans button do not appear.",
   "reachable": "yes",
   "steps": [
-   "Sign in with a Free account and open Settings > Subscription.",
+   "Sign in with a Free account and open Settings > Account > Plan.",
    "Read the card In-app purchases are not available yet, which says Compare plans shows what each plan adds.",
    "Tap Compare plans and read the Includes list for the plan.",
    "Compare with Expected: each plan should explain what it adds over the current plan."
   ],
-  "where": "Settings > Subscription > Compare plans"
+  "where": "Settings > Account > Plan > Compare plans"
  }
 }

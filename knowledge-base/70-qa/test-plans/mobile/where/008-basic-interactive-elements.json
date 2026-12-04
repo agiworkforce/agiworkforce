@@ -144,7 +144,7 @@
    }
   ],
   "needs": "none for the Projects search; the Personalization field needs a signed-in account",
-  "note": "The Personalization row is labelled \"Personalization\" in apps/mobile/src/features/settings/index.tsx (the Settings screen entry from the menu was not traced).",
+  "note": "The Personalization row is labelled \"Personalization\" in apps/mobile/src/features/customize/CustomizeSettingsRows.tsx (the Settings screen entry from the menu was not traced).",
   "reachable": "yes",
   "steps": [
    "Tap the Projects tab at the bottom.",
@@ -153,7 +153,7 @@
    "Alternatively open Personalization and tap the \"Full Name\" field, then type a name.",
    "Compare with Expected: a single-line field with a visible label or accessible name."
   ],
-  "where": "Projects tab > Search projects field; or Settings > Personalization > Full Name field"
+  "where": "Projects tab > Search projects field; or Settings > Customize > Personalization > Full Name field"
  },
  "S8.10": {
   "labels": [
@@ -215,7 +215,7 @@
   "note": "The field is secureTextEntry in AddCustomConnectorModal.tsx; the Settings screen entry from the menu was not traced.",
   "reachable": "yes",
   "steps": [
-   "Open Connectors from the Settings screen.",
+   "Open Connectors from Settings > Customize.",
    "Tap \"Add custom MCP\".",
    "In the modal, tap the \"Auth token (optional)\" field and type a few characters.",
    "Check that the characters show as dots (masked), not plain text.",
@@ -303,12 +303,12 @@
   "note": "The calendar switch is in apps/mobile/app/(app)/settings/integrations.tsx; the Settings entry from the main menu was not traced.",
   "reachable": "yes",
   "steps": [
-   "Open Device Integrations from Settings.",
+   "Open Device Integrations from Settings > Customize.",
    "Find the calendar row with a switch on its right.",
    "Tap the switch and check it turns on or off immediately.",
    "Compare with Expected: an immediate on or off setting with switch semantics."
   ],
-  "where": "Settings > Device Integrations > calendar row switch"
+  "where": "Settings > Customize > Device Integrations > calendar row switch"
  },
  "S8.17": {
   "labels": [
@@ -352,13 +352,13 @@
    "Check the chosen model is marked selected and the row value updates.",
    "Compare with Expected: one value chosen from a list."
   ],
-  "where": "Settings > Models (row shows the current model) > model list; or the Choose a model control in the chat"
+  "where": "Settings > General > Models (row shows the current model) > model list; or the Choose a model control in the chat"
  },
  "S8.19": {
   "labels": [
    {
     "file": "apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx",
-    "text": "Search models\u2026"
+    "text": "Search models…"
    },
    {
     "file": "apps/mobile/src/features/settings/general/index.tsx",
@@ -370,12 +370,12 @@
   "reachable": "yes",
   "steps": [
    "Open the model picker (Models row or Choose a model).",
-   "Tap the field with the placeholder \"Search models\u2026\" and type part of a model name.",
+   "Tap the field with the placeholder \"Search models…\" and type part of a model name.",
    "Check the list filters as you type.",
    "Tap a result and check it is chosen.",
    "Compare with Expected: type to filter, then pick one."
   ],
-  "where": "Settings > Models, or Choose a model > search field \"Search models\u2026\""
+  "where": "Settings > General > Models, or Choose a model > search field \"Search models…\""
  },
  "S8.23": {
   "labels": [
@@ -483,12 +483,12 @@
   "note": "The swatches are in apps/mobile/src/features/settings/accent-color/index.tsx; the swatch labels are in that file's ACCENTS list.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and tap \"Accent Color\".",
+   "Open Settings, tap General, then tap \"Accent color\".",
    "Tap a swatch such as \"Blue\" and check the swatch is selected.",
    "Check the accent colour changes in the app (for example, buttons turn blue).",
    "Compare with Expected: a colour choice from swatches."
   ],
-  "where": "Settings > Accent Color > colour swatches (Neutral, Blue, Cyan, Green, Lime)"
+  "where": "Settings > General > Accent color > colour swatches (Neutral, Blue, Cyan, Green, Lime)"
  },
  "S8.29": {
   "labels": [
@@ -747,7 +747,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/conversation-actions/useConversationActions.ts",
-    "text": "Chat archived. Find it in Settings, Archived chats."
+    "text": "Chat archived. Find it in Settings, Data controls, Archived chats."
    },
    {
     "file": "apps/mobile/src/features/conversation-actions/useConversationActions.ts",
@@ -764,7 +764,7 @@
    "Wait and watch: it should leave by itself after about 5 seconds (about 8 seconds when it has a button).",
    "Compare with Expected: it does not block the screen and it dismisses itself."
   ],
-  "where": "Open menu > long-press a chat > Archive > look at the bar at the bottom: Chat archived. Find it in Settings, Archived chats. with Undo"
+  "where": "Open menu > long-press a chat > Archive > look at the bar at the bottom: Chat archived. Find it in Settings, Data controls, Archived chats. with Undo"
  },
  "S8.46": {
   "labels": [
@@ -827,9 +827,9 @@
    "Scroll to the bottom of the chat list.",
    "Tap Load older chats and wait for the next page.",
    "Compare with Expected: the next page of chats appears, and the button goes away when no older chats remain.",
-   "Optionally open Settings > Data Controls > Archived chats and tap Load more."
+   "Optionally open Settings > Data controls > Archived chats and tap Load more."
   ],
-  "where": "Open menu > scroll to the bottom of the chat list > tap Load older chats (also Settings > Data Controls > Archived chats > Load more)"
+  "where": "Open menu > scroll to the bottom of the chat list > tap Load older chats (also Settings > Data controls > Archived chats > Load more)"
  },
  "S8.49": {
   "labels": [

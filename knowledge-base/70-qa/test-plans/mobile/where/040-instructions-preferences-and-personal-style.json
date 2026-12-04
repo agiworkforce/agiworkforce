@@ -25,7 +25,7 @@
    "Tap \"Save personalization settings\" (Save at the top right).",
    "Start a new chat, ask \"What is my name?\" and check the reply uses that name."
   ],
-  "where": "Open menu > Settings > Personalization (under Assistant) > Nickname"
+  "where": "Open menu > Settings > Customize > Personalization > Nickname"
  },
  "S40.02": {
   "labels": [
@@ -48,7 +48,7 @@
    "Tap \"Save personalization settings\".",
    "Start a new chat and ask for a suggestion that depends on your background, and check the reply takes it into account."
   ],
-  "where": "Open menu > Settings > Personalization > More about you"
+  "where": "Open menu > Settings > Customize > Personalization > More about you"
  },
  "S40.03": {
   "labels": [
@@ -71,7 +71,7 @@
    "Tap \"Save personalization settings\".",
    "Start a new chat, ask for an example, and check the example fits your work."
   ],
-  "where": "Open menu > Settings > Personalization > Occupation"
+  "where": "Open menu > Settings > Customize > Personalization > Occupation"
  },
  "S40.05": {
   "labels": [
@@ -121,7 +121,7 @@
    "Tap \"Save personalization settings\".",
    "Start a new chat, ask a question, and compare the reply length with the choice."
   ],
-  "where": "Open menu > Settings > Personalization > Response Length"
+  "where": "Open menu > Settings > Customize > Personalization > Response Length"
  },
  "S40.07": {
   "labels": [
@@ -144,7 +144,7 @@
    "Tap \"Save personalization settings\".",
    "Start a new chat, ask a question, and check the reply uses a more formal register."
   ],
-  "where": "Open menu > Settings > Personalization > Style Preset > Formal"
+  "where": "Open menu > Settings > Customize > Personalization > Style Preset > Formal"
  },
  "S40.08": {
   "labels": [
@@ -166,7 +166,7 @@
    "Tap \"Save personalization settings\".",
    "Start a new chat, ask a question, and check the reply follows only that preset."
   ],
-  "where": "Open menu > Settings > Personalization > Style Preset (or Chat > Add to chat > Choose style)"
+  "where": "Open menu > Settings > Customize > Personalization > Style Preset (or Chat > Add to chat > Choose style)"
  },
  "S40.09": {
   "labels": [
@@ -189,7 +189,7 @@
    "Tap \"Save personalization settings\".",
    "Start a new chat, ask a question, and compare the warmth of the reply."
   ],
-  "where": "Open menu > Settings > Personalization > Response Style > Warmth"
+  "where": "Open menu > Settings > Customize > Personalization > Response Style > Warmth"
  },
  "S40.10": {
   "labels": [
@@ -212,7 +212,7 @@
    "Tap \"Save personalization settings\".",
    "Start a new chat, ask a question, and compare how energetic the reply sounds."
   ],
-  "where": "Open menu > Settings > Personalization > Response Style > Enthusiasm"
+  "where": "Open menu > Settings > Customize > Personalization > Response Style > Enthusiasm"
  },
  "S40.11": {
   "labels": [
@@ -235,7 +235,7 @@
    "Tap \"Save personalization settings\".",
    "Start a new chat, ask a question that has several parts, and check whether the reply uses headers and lists."
   ],
-  "where": "Open menu > Settings > Personalization > Response Style > Headers and lists"
+  "where": "Open menu > Settings > Customize > Personalization > Response Style > Headers and lists"
  },
  "S40.12": {
   "labels": [
@@ -258,7 +258,7 @@
    "Tap \"Save personalization settings\".",
    "Start a new chat, ask a question, and check whether the reply has emoji."
   ],
-  "where": "Open menu > Settings > Personalization > Response Style > Emoji"
+  "where": "Open menu > Settings > Customize > Personalization > Response Style > Emoji"
  },
  "S40.13": {
   "labels": [
@@ -280,7 +280,7 @@
    "Tap \"Save personalization settings\".",
    "Start a new chat, ask the same technical question, and compare the depth of the reply."
   ],
-  "where": "Open menu > Settings > Personalization > Technical Level"
+  "where": "Open menu > Settings > Customize > Personalization > Technical Level"
  },
  "S40.14": {
   "labels": [
@@ -302,7 +302,7 @@
    "Tap \"Save personalization settings\".",
    "Start a new chat, ask a question, and check the reply is written in the chosen language."
   ],
-  "where": "Open menu > Settings > Personalization > Response Language"
+  "where": "Open menu > Settings > Customize > Personalization > Response Language"
  },
  "S40.16": {
   "labels": [
@@ -324,7 +324,7 @@
    "Tap \"Save personalization settings\", then start a new chat and check a reply follows them.",
    "To switch them off, clear the \"Custom Instructions\" field, tap save, and check the next reply no longer follows them."
   ],
-  "where": "Open menu > Settings > Personalization > Custom Instructions"
+  "where": "Open menu > Settings > Customize > Personalization > Custom Instructions"
  },
  "S40.17": {
   "labels": [
@@ -367,7 +367,7 @@
    "Open a chat with a saved conversation.",
    "Tap \"Add to chat\" (+), then \"Choose style\".",
    "Tap \"Concise\" and send a question.",
-   "Check the reply is short, then open Settings > Personalization and check the saved Style Preset is unchanged."
+   "Check the reply is short, then open Settings > Customize > Personalization and check the saved Style Preset is unchanged."
   ],
   "where": "Chat screen > Add to chat (+) > Choose style"
  },
@@ -387,7 +387,7 @@
    "Tap \"Reset response style\".",
    "Check the choices return to Default, then tap \"Save personalization settings\" to keep them."
   ],
-  "where": "Open menu > Settings > Personalization > Reset response style"
+  "where": "Open menu > Settings > Customize > Personalization > Reset response style"
  },
  "S40.24": {
   "labels": [

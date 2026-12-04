@@ -92,11 +92,11 @@
   "steps": [
    "Open a Cloud chat (archive is offered only for Cloud chats, not Local ones).",
    "Tap Conversation menu and tap Archive.",
-   "Read the message 'Chat archived. Find it in Settings, Archived chats.' and check the chat is gone from See all chats.",
-   "Open Open menu > Settings > Privacy > Archived chats.",
+   "Read the message 'Chat archived. Find it in Settings, Data controls, Archived chats.' and check the chat is gone from See all chats.",
+   "Open Open menu > Settings > Data controls > Archived chats.",
    "Tap Restore on the chat and check it comes back to See all chats."
   ],
-  "where": "Open a chat > Conversation menu > Archive; restore at Settings > Privacy > Archived chats"
+  "where": "Open a chat > Conversation menu > Archive; restore at Settings > Data controls > Archived chats"
  },
  "S18.05": {
   "labels": [
@@ -173,7 +173,7 @@
    }
   ],
   "needs": "none",
-  "note": "The same switch is also listed at Open menu > Settings > Privacy > Temporary Chat. The code stores it as a setting (isTemporaryChat), not per conversation.",
+  "note": "The same switch is also listed at Open menu > Settings > Data controls > Privacy > Temporary Chat. The code stores it as a setting (isTemporaryChat), not per conversation.",
   "reachable": "yes",
   "steps": [
    "On the Chat tab, tap the eye-off button at the top right.",
@@ -295,16 +295,16 @@
    }
   ],
   "needs": "a Cloud account with at least one shared link",
-  "note": "Settings also has a separate Shared Links row (apps/mobile/src/features/settings/index.tsx) that opens the same screen.",
+  "note": "Settings > Data controls also has a separate Shared Links row (apps/mobile/src/features/settings/data-controls/index.tsx) that opens the same screen.",
   "reachable": "yes",
   "steps": [
-   "Tap Open menu, then Settings, then Privacy.",
+   "Tap Open menu, then Settings, then Data controls, then Privacy.",
    "Tap Shared links.",
    "Find a link you created (S18.19), tap Revoke, and read Revoke this link?.",
    "Tap Revoke again to confirm and check the link leaves the list.",
    "Open the old link in a browser and check it no longer opens."
   ],
-  "where": "Open menu > Settings > Privacy > Shared links"
+  "where": "Open menu > Settings > Data controls > Shared links"
  },
  "S18.22": {
   "labels": [
