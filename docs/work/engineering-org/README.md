@@ -13,15 +13,15 @@ folder when the operation ends, after moving anything still true to those owners
 
 ## Current state
 
-| Field          | Value                                                                                                                                  |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Phase          | 4: foundation remediation (Phases 0-2 done; W1 report `wave-01-discovery.md`)                                                          |
-| Wave           | W3 finishing: CLI approval gap, Free composer fixes, storage isolation, consent-first PostHog; W2, roster and CLI never-run PRs merged |
-| Code base      | `origin/main` at `e41c8a720b` (production serves it); work branch `fix/free-launch-wave2`                                              |
-| Worktrees      | `~/.cache/agi-audit/worktrees/eng-org-w1` (W2 edits), `~/.cache/agi-audit/worktrees/w2-qa-web` (clean QA build)                        |
-| Launch status  | Web deployed; no surface production-verified for a Free user (W1 readiness table)                                                      |
-| Execution mode | Team tools are not loaded in this session; the founder allowed workflows instead (2026-12-04), so waves run as Opus workflows          |
-| Next           | Land the W3 pull request; then W4 from the open launch blockers                                                                        |
+| Field          | Value                                                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Phase          | 4: foundation remediation (Phases 0-2 done; W1 report `wave-01-discovery.md`)                                                 |
+| Wave           | W4 done (deployment resolver, Chrome and CLI Free evidence, architecture pages, Free stop brief); W5 next: the Free stop fix  |
+| Code base      | `origin/main` at `e41c8a720b` (production serves it); work branch `fix/free-launch-wave2`                                     |
+| Worktrees      | `~/.cache/agi-audit/worktrees/eng-org-w1` (W2 edits), `~/.cache/agi-audit/worktrees/w2-qa-web` (clean QA build)               |
+| Launch status  | Web deployed; no surface production-verified for a Free user (W1 readiness table)                                             |
+| Execution mode | Team tools are not loaded in this session; the founder allowed workflows instead (2026-12-04), so waves run as Opus workflows |
+| Next           | Land the W3 pull request; then W4 from the open launch blockers                                                               |
 
 ## Founder instructions that govern the operation
 
@@ -108,6 +108,15 @@ one local runtime check covered the web changes.
 | W3-T4 | Consent-first PostHog on the web (decision E36)                                           | Built and tested; nothing loads before consent; stays off until the cookie notice is re-dated at a founder-ordered deploy              |
 | W3-T5 | Second route for the Free open-weight model                                               | Reverted: no funded second route exists, and removing the model from Free would contradict D-2026-12-01-04; the routing row is updated |
 
+## Wave 4 status (task by task)
+
+| Task  | Objective                                                                                    | State                                                                                                                                                                    |
+| ----- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| W4-T1 | One deployment resolver so a local build never reaches production data                       | Done after Fable review: `packages/platform/utils/src/deploymentEnvironment.ts` is the one owner; full web suite passes (52,669 tests); two narrow cases stay registered |
+| W4-T2 | First Free-plan evidence for the Chrome extension and the CLI (local builds)                 | Recorded; three steps honestly graded partial after review; three new CLI rows and two updated                                                                           |
+| W4-T3 | Architecture pages: database, auth and authorization, memory and context, chat-turn pipeline | Written from the code, reviewed and corrected; `ARCHITECTURE.md` and the repo map fixed                                                                                  |
+| W4-T4 | Free shared-stop abuse brief (private, with economics)                                       | Done after Fable review: two Free accounts can empty the stop today while it sits at its floor; six billing rows registered; engineering fix is W5                       |
+
 ## Founder decisions open
 
 1. Rotate the tokens printed in the W2-T1 incident: GitHub, Cloudflare, the Apple app password
@@ -132,14 +141,16 @@ the decision record lands in `docs/decisions/` after PR #644 merges.
 
 ## Decision log (operation)
 
-| Date       | Decision                                               | Why                                                                                                                                                                      |
-| ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-04 | W1 and W2 run as Opus sub-agents                       | Teams was off at session start                                                                                                                                           |
-| 2026-12-04 | Opus is the primary worker model                       | Founder charter, overriding the `sonnet` sub-agent default for this operation                                                                                            |
-| 2026-12-04 | Work from fresh worktrees on `origin/main`             | The main checkout is 1,288 commits stale; another session owns in-flight release branches                                                                                |
-| 2026-12-04 | W1-PM's "Free is not live" finding superseded          | Production `/api/version` shows `e41c8a720b` with migration 462 applied 2026-12-03                                                                                       |
-| 2026-12-04 | EEA question not put to the founder                    | Already decided: EEA open at launch, Article 27 representative bought at the first EU customer that needs one (founder-actions TC06; 2026-09-04 data-residency decision) |
-| 2026-12-04 | Agent Teams turned on in `.claude/settings.local.json` | Founder's instruction; the tools load only in a new session, so W3 starts after a restart                                                                                |
+| Date       | Decision                                                                 | Why                                                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-04 | W1 and W2 run as Opus sub-agents                                         | Teams was off at session start                                                                                                                                           |
+| 2026-12-04 | Opus is the primary worker model                                         | Founder charter, overriding the `sonnet` sub-agent default for this operation                                                                                            |
+| 2026-12-04 | Work from fresh worktrees on `origin/main`                               | The main checkout is 1,288 commits stale; another session owns in-flight release branches                                                                                |
+| 2026-12-04 | W1-PM's "Free is not live" finding superseded                            | Production `/api/version` shows `e41c8a720b` with migration 462 applied 2026-12-03                                                                                       |
+| 2026-12-04 | EEA question not put to the founder                                      | Already decided: EEA open at launch, Article 27 representative bought at the first EU customer that needs one (founder-actions TC06; 2026-09-04 data-residency decision) |
+| 2026-12-04 | Agent Teams turned on in `.claude/settings.local.json`                   | Founder's instruction; the tools load only in a new session, so W3 starts after a restart                                                                                |
+| 2026-12-04 | Waves 3 and 4 run as Opus workflows with Fable reviews                   | The team tools never loaded in this session; the founder allowed workflows the same day                                                                                  |
+| 2026-12-04 | The Free stop floor stays at its decided value until the founder answers | Raising it amends D-2026-12-02-08 and raises worst-case spend; the founder's question timed out, so engineering fixes the root cause first                               |
 
 ## Decision records
 
