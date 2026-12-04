@@ -1,22 +1,31 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { requireCiSecrets } from './require-ci-secrets.mjs';
 import { runLiveEvals } from './run-live-evals.mjs';
 
 for (const value of [undefined, '', ' \t ']) {
-  test(`live evals report a missing provider key without calling a runner (${JSON.stringify(value)})`, () => {
-    const reports = [];
+  test(`live evals fail on a missing provider key without calling a runner (${JSON.stringify(value)})`, () => {
+    const lines = [];
+    const requirements = [];
     const code = runLiveEvals({
       env: { ANTHROPIC_API_KEY: value },
       spawnImpl: () => assert.fail('a missing key must never start live evals'),
-      report: (report) => reports.push(report),
+      requireSecrets: (requirement, options) => {
+        requirements.push(requirement);
+        return requireCiSecrets(requirement, { ...options, log: (line) => lines.push(line) });
+      },
     });
 
-    assert.equal(code, 0);
-    assert.equal(reports.length, 1);
-    assert.match(reports[0].reason, /ANTHROPIC_API_KEY/u);
-    assert.match(reports[0].unblockedBy, /funded ANTHROPIC_API_KEY repository secret/u);
-    assert.equal(reports[0].flawId, 'CI-LIVE-EVAL-CREDENTIAL-MISSING-01');
+    assert.equal(code, 1);
+    assert.equal(requirements.length, 1);
+    assert.deepEqual(requirements[0].names, ['ANTHROPIC_API_KEY']);
+    assert.equal(requirements[0].flawId, 'CI-LIVE-EVAL-CREDENTIAL-MISSING-01');
+    assert.equal(lines.length, 1);
+    assert.match(
+      lines[0],
+      /^::error::NOT RUN: Live model quality\. Missing secret: ANTHROPIC_API_KEY\. Owner action: Add a funded ANTHROPIC_API_KEY repository secret/u,
+    );
   });
 }
 
@@ -29,7 +38,8 @@ for (const status of [0, 1, 2, null]) {
         calls.push(args);
         return { status };
       },
-      report: () => assert.fail('configured evals must not report a missing prerequisite'),
+      requireSecrets: (requirement, options) =>
+        requireCiSecrets(requirement, { ...options, log: () => {} }),
     });
 
     assert.equal(code, status ?? 1);
