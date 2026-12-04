@@ -24,6 +24,18 @@ waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
 
+## [Release] Apply 0463 before the Free hold-cap build serves (2026-12-04)
+
+- The build after `fix/free-stop-hardening` merges reads `free_usage_hold_cap` on every metered Free
+  admission, so serving it before 0463 is applied refuses every metered Free chat, background and
+  sandbox request. The production deploy workflow's `pnpm db:migrate -- verify` refuses to deploy
+  over the pending migration; a deploy outside that workflow would not
+  (CI-MIGRATION-DEPENDENCIES-FUNCTIONS-01).
+- Action: in that release, `pnpm db:migrate -- apply --target production --confirm-production`
+  before promoting the build. To roll back, roll the code back first, then run the 0463 down file.
+- Verify: `pnpm db:migrate -- status --target production` lists nothing pending, and a Free chat on
+  the new build answers. Impact: RELEASE-BLOCKING (the next web deploy).
+
 ## [Models] One paid probe before video comes back (decision 1)
 
 - You chose `gemini-omni-1.1-flash` for video; its adapter is merged (`0ed375f365`). The `google/veo`
