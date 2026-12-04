@@ -81,7 +81,7 @@ export const SCREENSHOTS: Screenshot[] = [
     name: 'local-demo-chat',
     spec: '01-multi-provider.spec.ts',
     heading: 'Local chat first',
-    subhead: 'Start privately, then sign in to unlock cloud.',
+    subhead: 'Start privately, then sign in for AGI Cloud.',
   },
   {
     id: '03',
