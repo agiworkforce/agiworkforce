@@ -61,6 +61,10 @@ without the first four.
   temperature 0.6 with a runaway-output stop after it once answered with hundreds of digits.
 - The Terms review gate after sign-in: checkbox on the first text line, links that look like
   links, 44 pt targets, and a centred column on iPad.
+- Chat rendering on iPhone and iPad: web-search citations are pills with the site icon and
+  short name (icons only through our own /api/favicon route, in Cloud), the Sources pill and
+  sheet show site icons, the Sources sheet is a centred card on iPad, and inline math sits on
+  the text baseline (measured on the simulator screen before and after).
 - Records: listing text without the DPDP line or plan names, one support address, complete
   reviewer notes, Free-plan review account in the runbook and the Android notes.
 
@@ -74,7 +78,6 @@ without the first four.
 | METADATA-10        | possible | AGI Lite is Llama 3.2 1B; the Llama licence asks for "Built with Llama" and a copy of the licence; counsel                                                |
 | METADATA-11        | possible | Provider logos in the Cloud model picker have no recorded permission; counsel                                                                             |
 | CONTENT-1 to 7     | possible | Hide works on one device only; no app-side filter on open-weight Local models; reports from signed-out Local mode never reach AGI; plugins have no report |
-| RENDER-01          | polish   | Mobile citations show as "[n]" text, sources use letter avatars, inline math sits low; after the chat UX wave 2 branch merges                             |
 
 The remaining possible findings, with evidence, are in the audit run of 2026-12-03 summarised
 here; the defects among them are rows in `audit/registers/known-flaws.md`.
