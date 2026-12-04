@@ -44,6 +44,7 @@ jest.mock('@react-navigation/native', () => ({
 }));
 
 let mockLayoutWidth: number | null = null;
+let mockSidebarCollapsed = false;
 jest.mock('@/src/shared/hooks/useResponsiveLayout', () => {
   const actual = jest.requireActual('@/src/shared/hooks/useResponsiveLayout');
   return {
@@ -51,7 +52,7 @@ jest.mock('@/src/shared/hooks/useResponsiveLayout', () => {
     useResponsiveLayout: () =>
       mockLayoutWidth === null
         ? actual.useResponsiveLayout()
-        : actual.getResponsiveLayout(mockLayoutWidth),
+        : actual.getResponsiveLayout(mockLayoutWidth, { sidebarCollapsed: mockSidebarCollapsed }),
   };
 });
 
@@ -82,6 +83,7 @@ jest.mock('lucide-react-native', () => {
     LogIn: factory('log-in'),
     Menu: factory('menu'),
     MoreHorizontal: factory('more-horizontal'),
+    PanelLeft: factory('panel-left'),
     Pin: factory('pin'),
     X: factory('x'),
     Settings2: factory('settings-2'),
@@ -191,6 +193,8 @@ jest.mock('@/src/features/projects/service', () => ({
 }));
 
 import ProjectDetailScreen from '@/app/(app)/projects/[id]';
+import { DrawerButton } from '@/src/shared/components/DrawerButton';
+import '@/src/i18n';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 
 describe('Mobile project-detail screen snapshots (round-17)', () => {
@@ -321,19 +325,29 @@ describe('Mobile project-detail screen snapshots (round-17)', () => {
   describe('beside the permanent sidebar', () => {
     afterEach(() => {
       mockLayoutWidth = null;
+      mockSidebarCollapsed = false;
     });
 
     it.each([402, 820])('keeps the menu button at %ipt, where the drawer overlays', (width) => {
       mockLayoutWidth = width;
       const { getByRole } = render(<ProjectDetailScreen />);
-      expect(getByRole('button', { name: 'Open menu' })).toBeTruthy();
+      expect(getByRole('button', { name: 'Open navigation drawer' })).toBeTruthy();
     });
 
     it.each([1032, 1376])('offers no menu button that would do nothing at %ipt', (width) => {
       mockLayoutWidth = width;
-      const { getByRole, queryByRole } = render(<ProjectDetailScreen />);
-      expect(queryByRole('button', { name: 'Open menu' })).toBeNull();
+      const { getByRole, queryByRole, UNSAFE_queryByType } = render(<ProjectDetailScreen />);
+      expect(queryByRole('button', { name: /Open navigation drawer/ })).toBeNull();
+      // Not even an empty slot: it would only take width from the title.
+      expect(UNSAFE_queryByType(DrawerButton)).toBeNull();
       expect(getByRole('button', { name: 'Go back' })).toBeTruthy();
+    });
+
+    it('offers Show sidebar at 1376pt once the user has hidden the sidebar', () => {
+      mockLayoutWidth = 1376;
+      mockSidebarCollapsed = true;
+      const { getByRole } = render(<ProjectDetailScreen />);
+      expect(getByRole('button', { name: 'Show sidebar' })).toBeTruthy();
     });
   });
 });

@@ -261,6 +261,8 @@
     }
   },
   "drawer": {
+    "hideSidebar": "Скрыть боковую панель",
+    "showSidebar": "Показать боковую панель",
     "publishedSites": "Опубликованные сайты",
     "schedules": "Расписания",
     "reports": "Отчёты",

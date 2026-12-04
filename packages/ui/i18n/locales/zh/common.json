@@ -209,6 +209,8 @@
     }
   },
   "drawer": {
+    "hideSidebar": "隐藏侧边栏",
+    "showSidebar": "显示侧边栏",
     "publishedSites": "已发布网站",
     "schedules": "计划任务",
     "reports": "报告",

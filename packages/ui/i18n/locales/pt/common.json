@@ -209,6 +209,8 @@
     }
   },
   "drawer": {
+    "hideSidebar": "Ocultar barra lateral",
+    "showSidebar": "Mostrar barra lateral",
     "publishedSites": "Sites publicados",
     "schedules": "Agendamentos",
     "reports": "Relatórios",

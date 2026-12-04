@@ -74,7 +74,9 @@ jest.mock('@/src/shared/hooks/useResponsiveLayout', () => {
     useResponsiveLayout: () =>
       mockLayoutWidth === null
         ? actual.useResponsiveLayout()
-        : actual.getResponsiveLayout(mockLayoutWidth),
+        : actual.getResponsiveLayout(mockLayoutWidth, {
+            sidebarCollapsed: actual.useSidebarCollapsed(),
+          }),
   };
 });
 
@@ -153,8 +155,10 @@ import {
   invalidateCloudAccount,
 } from '../src/features/auth/services/cloudAccountSession';
 import { useAuthStore } from '../src/features/auth/store';
+import { useSettingsStore } from '../stores/settingsStore';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { installCloudModeDoor } from '../src/features/chat/store/cloudModeDoor';
+import '@/src/i18n';
 import {
   CLOUD_PROVIDER_CONSENT_DECLINE_LABEL,
   CLOUD_PROVIDER_SHARING_LABEL,
@@ -448,7 +452,7 @@ describe('Thread header', () => {
     const screen = render(<ChatScreen />);
 
     expect(screen.getByText('Quarterly plan')).toBeTruthy();
-    for (const name of ['Open menu', 'New chat', 'Conversation menu']) {
+    for (const name of ['Open navigation drawer', 'New chat', 'Conversation menu']) {
       expect(screen.getByRole('button', { name })).toHaveStyle({ width: 44, height: 44 });
     }
     expect(screen.getByLabelText('Quarterly plan. Open conversation menu')).toHaveStyle({
@@ -473,27 +477,35 @@ describe('Thread header', () => {
       seedThread();
       const screen = render(<ChatScreen />);
 
-      fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Open navigation drawer' }));
       expect(openNearestDrawer).toHaveBeenCalledTimes(1);
-      expect(screen.queryByTestId('chat.thread-header.drawer-slot')).toBeNull();
     });
 
-    it.each([1032, 1376])(
-      'offers no menu button that would do nothing at %ipt and keeps its slot',
-      (width) => {
-        mockLayoutWidth = width;
+    it.each([1032, 1376])('offers no menu button that would do nothing at %ipt', (width) => {
+      mockLayoutWidth = width;
+      seedThread();
+      const screen = render(<ChatScreen />);
+
+      expect(screen.queryByRole('button', { name: /Open navigation drawer/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Show sidebar' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'New chat' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Conversation menu' })).toBeTruthy();
+    });
+
+    it('brings a hidden sidebar back from the header on a wide window', () => {
+      mockLayoutWidth = 1376;
+      useSettingsStore.setState({ sidebarCollapsed: true });
+      try {
         seedThread();
         const screen = render(<ChatScreen />);
 
-        expect(screen.queryByRole('button', { name: 'Open menu' })).toBeNull();
-        expect(screen.getByTestId('chat.thread-header.drawer-slot')).toHaveStyle({
-          width: 44,
-          height: 44,
-        });
-        expect(screen.getByRole('button', { name: 'New chat' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Conversation menu' })).toBeTruthy();
-      },
-    );
+        fireEvent.press(screen.getByRole('button', { name: 'Show sidebar' }));
+        expect(useSettingsStore.getState().sidebarCollapsed).toBe(false);
+        expect(openNearestDrawer).not.toHaveBeenCalled();
+      } finally {
+        useSettingsStore.setState({ sidebarCollapsed: false });
+      }
+    });
   });
 
   it('opens the same menu from the ellipsis and offers Unpin for a pinned thread', () => {

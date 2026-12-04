@@ -23,6 +23,8 @@ const TOP_LEVEL_FILES = [
   'AGIVisionOCR.swift',
   'AGIShareInbox.m',
   'AGIShareInbox.swift',
+  'AGIWindowControls.m',
+  'AGIWindowControls.swift',
 ];
 
 const APP_INTENTS_FILES = [

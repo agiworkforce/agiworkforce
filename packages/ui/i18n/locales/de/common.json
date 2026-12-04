@@ -209,6 +209,8 @@
     }
   },
   "drawer": {
+    "hideSidebar": "Seitenleiste ausblenden",
+    "showSidebar": "Seitenleiste einblenden",
     "publishedSites": "Veröffentlichte Websites",
     "schedules": "Zeitpläne",
     "reports": "Berichte",
