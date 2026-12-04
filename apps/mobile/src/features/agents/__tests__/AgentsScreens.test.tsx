@@ -17,6 +17,7 @@ const mockSetAgentStatus = jest.fn();
 const mockRestoreAgentVersion = jest.fn();
 const mockListAgentVersions = jest.fn();
 const mockStorage = new Map<string, string>();
+const mockConnectorRelease: { released: boolean | null } = { released: null };
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
@@ -30,6 +31,14 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('@clerk/expo', () => ({ getClerkInstance: () => null }));
+jest.mock('@agiworkforce/types', () => {
+  const actual = jest.requireActual<typeof import('@agiworkforce/types')>('@agiworkforce/types');
+  return {
+    ...actual,
+    connectorsReleased: (...args: Parameters<typeof actual.connectorsReleased>) =>
+      mockConnectorRelease.released ?? actual.connectorsReleased(...args),
+  };
+});
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -326,6 +335,41 @@ describe('mobile agents', () => {
         params: { id: AGENT.id },
       }),
     );
+  });
+
+  describe('connectors in the editor', () => {
+    const connectorService = () =>
+      jest.requireMock('@/services/connectors') as { fetchConnectorDirectory: jest.Mock };
+    afterEach(() => {
+      mockConnectorRelease.released = null;
+    });
+
+    it('leaves connectors out until connectors are released', async () => {
+      mockConnectorRelease.released = false;
+      mockParams.id = 'new';
+      const { findByText, getAllByText, queryByText, queryByLabelText } = render(
+        <AgentEditorScreen />,
+      );
+      expect(await findByText('No skills are turned on.')).toBeTruthy();
+      expect(getAllByText('Skills')).toHaveLength(1);
+      expect(queryByText('Connectors and skills')).toBeNull();
+      expect(queryByText('Connectors')).toBeNull();
+      expect(queryByLabelText('Every connector the person has connected')).toBeNull();
+      expect(queryByText(/coming soon/i)).toBeNull();
+      expect(connectorService().fetchConnectorDirectory).not.toHaveBeenCalled();
+    });
+
+    it('offers the connectors the person connected once connectors are released', async () => {
+      mockConnectorRelease.released = true;
+      connectorService().fetchConnectorDirectory.mockResolvedValueOnce({
+        connectors: [{ connectorId: 'notion', name: 'Notion' }],
+      });
+      mockParams.id = 'new';
+      const { findByLabelText, getByText } = render(<AgentEditorScreen />);
+      expect(await findByLabelText('Notion')).toBeTruthy();
+      expect(getByText('Connectors and skills')).toBeTruthy();
+      expect(getByText('Connectors')).toBeTruthy();
+    });
   });
 
   it('publishes a saved draft and shows usage for an owned agent', async () => {

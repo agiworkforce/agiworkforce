@@ -5,6 +5,7 @@ import { act, fireEvent, render, waitFor, within } from '@testing-library/react-
 
 const mockPush = jest.fn();
 const mockOpenInAppBrowser = jest.fn();
+const mockOpenExternalUrl = jest.fn();
 const mockFetchStatus = jest.fn();
 const mockFetchSessionTimeout = jest.fn();
 const mockSaveSessionTimeout = jest.fn();
@@ -80,6 +81,7 @@ jest.mock('lucide-react-native', () => {
 
 jest.mock('../lib/safeOpenURL', () => ({
   openInAppBrowser: (...args: unknown[]) => mockOpenInAppBrowser(...args),
+  openExternalUrl: (...args: unknown[]) => mockOpenExternalUrl(...args),
 }));
 
 jest.mock('../src/features/auth/store', () => ({
@@ -328,31 +330,88 @@ describe('Mobile Account Security screen', () => {
     mockRevokeAccountSession.mockResolvedValue(undefined);
   });
 
-  it('renders authoritative factor and current-session state with bounded Web handoffs', async () => {
-    const screen = render(<AccountSecurityScreen />);
+  describe('web account pages', () => {
+    let platform: jest.ReplaceProperty<'OS', typeof Platform.OS> | null = null;
 
-    await waitFor(() => expect(screen.getByLabelText('Backup codes. Ready')).toBeTruthy());
-    expect(screen.getByLabelText('Authenticator app. On')).toBeTruthy();
-    await waitFor(() =>
-      expect(screen.getByLabelText('Passkeys and security keys. 1')).toBeTruthy(),
-    );
-    expect(screen.queryByLabelText('Work laptop. Passkey')).toBeNull();
-    expect(screen.getByLabelText('Add or remove a sign-in method. Web')).toBeTruthy();
+    afterEach(() => {
+      platform?.restore();
+      platform = null;
+    });
 
-    expect(screen.queryByLabelText('Open Web security. Web')).toBeNull();
-    fireEvent.press(screen.getByLabelText('Advanced Account Security'));
-    fireEvent.press(screen.getByLabelText('Open Web account. Web'));
-    fireEvent.press(screen.getByLabelText('App Lock. Off'));
+    it('renders authoritative factor and current-session state with bounded Web handoffs', async () => {
+      platform = jest.replaceProperty(Platform, 'OS', 'android');
+      const screen = render(<AccountSecurityScreen />);
 
-    expect(mockOpenInAppBrowser).toHaveBeenNthCalledWith(
-      1,
-      'https://agiworkforce.com/settings/security?from=mobile',
-    );
-    expect(mockOpenInAppBrowser).toHaveBeenNthCalledWith(
-      2,
-      'https://agiworkforce.com/settings/account?from=mobile',
-    );
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/safety-security');
+      await waitFor(() => expect(screen.getByLabelText('Backup codes. Ready')).toBeTruthy());
+      expect(screen.getByLabelText('Authenticator app. On')).toBeTruthy();
+      await waitFor(() =>
+        expect(screen.getByLabelText('Passkeys and security keys. 1')).toBeTruthy(),
+      );
+      expect(screen.queryByLabelText('Work laptop. Passkey')).toBeNull();
+      expect(screen.getByLabelText('Add or remove a sign-in method. Web')).toBeTruthy();
+      expect(screen.getByText('Add or remove sign-in methods on the web.')).toBeTruthy();
+
+      expect(screen.queryByLabelText('Open Web security. Web')).toBeNull();
+      fireEvent.press(screen.getByLabelText('Advanced Account Security'));
+      fireEvent.press(screen.getByLabelText('Open Web account. Web'));
+      fireEvent.press(screen.getByLabelText('App Lock. Off'));
+
+      expect(mockOpenInAppBrowser).toHaveBeenNthCalledWith(
+        1,
+        'https://agiworkforce.com/settings/security?from=mobile',
+      );
+      expect(mockOpenInAppBrowser).toHaveBeenNthCalledWith(
+        2,
+        'https://agiworkforce.com/settings/account?from=mobile',
+      );
+      expect(mockPush).toHaveBeenCalledWith('/(app)/settings/safety-security');
+    });
+
+    it('keeps adding a passkey in the in-app sheet on Android', async () => {
+      platform = jest.replaceProperty(Platform, 'OS', 'android');
+      const screen = render(<AccountSecurityScreen />);
+      fireEvent.press(await screen.findByLabelText('Passkeys and security keys. 1'));
+      fireEvent.press(await screen.findByLabelText('Add a passkey or security key. Web'));
+
+      expect(mockOpenInAppBrowser).toHaveBeenCalledWith(
+        'https://agiworkforce.com/settings/security?from=mobile',
+      );
+      expect(mockOpenExternalUrl).not.toHaveBeenCalled();
+    });
+
+    it('opens no web account page inside the app on iOS and keeps the native rows', async () => {
+      platform = jest.replaceProperty(Platform, 'OS', 'ios');
+      const screen = render(<AccountSecurityScreen />);
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('Passkeys and security keys. 1')).toBeTruthy(),
+      );
+      expect(screen.getByLabelText('AGI account. Linked')).toBeTruthy();
+      expect(screen.getByLabelText('Log out of all devices')).toBeTruthy();
+      expect(screen.getByLabelText('Change password. Change')).toBeTruthy();
+      expect(screen.queryByLabelText('Advanced Account Security')).toBeNull();
+      expect(screen.queryByLabelText('Add or remove a sign-in method. Web')).toBeNull();
+      expect(screen.queryByLabelText('Open Web account. Web')).toBeNull();
+      expect(screen.getByText('The ways you can sign in to your account.')).toBeTruthy();
+      expect(screen.queryByText('Add or remove sign-in methods on the web.')).toBeNull();
+      expect(mockOpenInAppBrowser).not.toHaveBeenCalled();
+    });
+
+    it('leaves out the sign-in methods heading on iOS when there is no method to list', async () => {
+      platform = jest.replaceProperty(Platform, 'OS', 'ios');
+      mockFetchSignInMethods.mockResolvedValue({
+        identities: [],
+        keys: { state: 'listed', items: [WORK_LAPTOP_KEY] },
+      });
+      const screen = render(<AccountSecurityScreen />);
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('Passkeys and security keys. 1')).toBeTruthy(),
+      );
+      await waitFor(() => expect(screen.queryByLabelText('Sign-in methods. Checking…')).toBeNull());
+      expect(screen.queryByText('Sign-in methods')).toBeNull();
+      expect(screen.queryByText('The ways you can sign in to your account.')).toBeNull();
+    });
   });
 
   it('names the account sign-in for the reader, never the sign-in vendor', async () => {
@@ -1094,7 +1153,17 @@ describe('Mobile Account Security screen', () => {
     alertSpy.mockRestore();
   });
 
-  describe('passkeys and security keys', () => {
+  describe('passkeys and security keys, on iOS', () => {
+    let platform: jest.ReplaceProperty<'OS', typeof Platform.OS>;
+
+    beforeEach(() => {
+      platform = jest.replaceProperty(Platform, 'OS', 'ios');
+    });
+
+    afterEach(() => {
+      platform.restore();
+    });
+
     const openKeysPage = async (screen: ReturnType<typeof render>) => {
       fireEvent.press(await screen.findByLabelText('Passkeys and security keys. 1'));
       return screen.findByLabelText('Remove Work laptop');
@@ -1125,7 +1194,7 @@ describe('Mobile Account Security screen', () => {
       expect(screen.queryByText('Desk key')).toBeNull();
     });
 
-    it('lists each key with its kind and keeps adding on the Web', async () => {
+    it('lists each key with its kind and hands adding to the browser', async () => {
       mockFetchSignInMethods.mockResolvedValue({
         identities: [],
         keys: { state: 'listed', items: [WORK_LAPTOP_KEY, HARDWARE_KEY] },
@@ -1137,9 +1206,10 @@ describe('Mobile Account Security screen', () => {
       expect(screen.getByLabelText('Desk key. Security key')).toBeTruthy();
       expect(screen.getByLabelText('Remove Desk key')).toBeTruthy();
       fireEvent.press(screen.getByLabelText('Add a passkey or security key. Web'));
-      expect(mockOpenInAppBrowser).toHaveBeenCalledWith(
+      expect(mockOpenExternalUrl).toHaveBeenCalledWith(
         'https://agiworkforce.com/settings/security?from=mobile',
       );
+      expect(mockOpenInAppBrowser).not.toHaveBeenCalled();
     });
 
     it('says so when there are no keys yet', async () => {
@@ -1258,7 +1328,7 @@ describe('Mobile Account Security screen', () => {
       const screen = render(<AccountSecurityScreen />);
 
       await waitFor(() => expect(mockFetchSignInMethods).toHaveBeenCalled());
-      await screen.findByLabelText('Add or remove a sign-in method. Web');
+      await waitFor(() => expect(screen.queryByLabelText('Sign-in methods. Checking…')).toBeNull());
       expect(screen.queryByText('Passkeys and security keys')).toBeNull();
       expect(
         screen.queryByText(
@@ -1267,7 +1337,7 @@ describe('Mobile Account Security screen', () => {
       ).toBeNull();
     });
 
-    it('sends an account that must verify first to the Web instead of listing keys', async () => {
+    it('sends an account that must verify first to the browser instead of listing keys', async () => {
       mockFetchSignInMethods.mockResolvedValue({
         identities: [],
         keys: { state: 'verification_required' },
@@ -1275,9 +1345,10 @@ describe('Mobile Account Security screen', () => {
       const screen = render(<AccountSecurityScreen />);
       fireEvent.press(await screen.findByLabelText('Passkeys and security keys. Web'));
 
-      expect(mockOpenInAppBrowser).toHaveBeenCalledWith(
+      expect(mockOpenExternalUrl).toHaveBeenCalledWith(
         'https://agiworkforce.com/settings/security?from=mobile',
       );
+      expect(mockOpenInAppBrowser).not.toHaveBeenCalled();
     });
 
     it('counts and lists the passkeys already on the account, read-only, with the web to manage them', async () => {
@@ -1297,9 +1368,10 @@ describe('Mobile Account Security screen', () => {
       expect(screen.getByLabelText('Passkey. Passkey')).toBeTruthy();
       expect(screen.queryByLabelText('Remove Home Mac')).toBeNull();
       fireEvent.press(screen.getByLabelText('Manage Home Mac on the web'));
-      expect(mockOpenInAppBrowser).toHaveBeenCalledWith(
+      expect(mockOpenExternalUrl).toHaveBeenCalledWith(
         'https://agiworkforce.com/settings/security?from=mobile',
       );
+      expect(mockOpenInAppBrowser).not.toHaveBeenCalled();
     });
 
     it('does not say there are no keys when only the account passkeys exist', async () => {
@@ -1442,7 +1514,7 @@ describe('Mobile Account Security screen', () => {
       expect(screen.queryByText('Authenticator app')).toBeNull();
       expect(screen.queryByText('Set up authenticator app')).toBeNull();
       expect(screen.queryByText('Temporarily unavailable')).toBeNull();
-      expect(screen.getByLabelText('Advanced Account Security')).toBeTruthy();
+      expect(screen.getByLabelText('AGI account. Linked')).toBeTruthy();
     });
 
     it('keeps only working rows for an enrolled account while enrolment is unavailable', async () => {

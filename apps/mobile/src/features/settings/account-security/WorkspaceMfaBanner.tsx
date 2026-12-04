@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShieldAlert } from 'lucide-react-native';
 import { Button } from '@/components/ui/Button';
@@ -11,8 +12,14 @@ import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { WEB_SECURITY_URL, fetchWorkspaceMfaRequirement } from './service';
 
+const ACCOUNT_SECURITY_ROUTE = '/(app)/settings/account-security';
+// usePathname() leaves out route groups such as (app).
+const ACCOUNT_SECURITY_PATH = '/settings/account-security';
+
 export function WorkspaceMfaBanner() {
   const colors = useThemeColors();
+  const router = useRouter();
+  const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const isSignedIn = useAuthStore((state) => state.isClerkSignedIn);
   const appMode = useChatAppModeStore((state) => state.appMode);
@@ -43,6 +50,14 @@ export function WorkspaceMfaBanner() {
 
   if (!required) return null;
 
+  // App Store Guideline 4.8: the web security page can show the web sign-in, which offers Google
+  // and GitHub without Sign in with Apple, so iOS sets up two-factor sign-in natively.
+  const setUpInApp = Platform.OS === 'ios';
+  const turnOn = setUpInApp
+    ? () => router.push(ACCOUNT_SECURITY_ROUTE)
+    : () => void openWebAccountPage(WEB_SECURITY_URL);
+  const offerTurnOn = !setUpInApp || pathname !== ACCOUNT_SECURITY_PATH;
+
   return (
     <View pointerEvents="box-none" style={[styles.overlay, { top: insets.top + 8 }]}>
       <View
@@ -53,12 +68,9 @@ export function WorkspaceMfaBanner() {
         <Text style={[styles.message, { color: colors.textPrimary }]}>
           Your workspace requires two-factor authentication. Turn it on to keep using AGI.
         </Text>
-        <Button
-          title="Turn on"
-          size="sm"
-          variant="outline"
-          onPress={() => void openWebAccountPage(WEB_SECURITY_URL)}
-        />
+        {offerTurnOn ? (
+          <Button title="Turn on" size="sm" variant="outline" onPress={turnOn} />
+        ) : null}
       </View>
     </View>
   );
