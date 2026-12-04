@@ -24,7 +24,7 @@
         "ndk": "27.1.12297006"
       },
       "cache": {
-        "key": "agi-mobile-v1",
+        "key": "agi-mobile-v2",
         "paths": ["node_modules", ".cache", "ios/Pods"]
       }
     },

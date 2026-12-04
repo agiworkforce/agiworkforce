@@ -116,7 +116,6 @@
     "expo-router": "~57.0.31",
     "expo-screen-orientation": "~57.0.3",
     "expo-secure-store": "~57.0.4",
-    "expo-sensors": "~57.0.3",
     "expo-sharing": "~57.0.26",
     "expo-speech": "~57.0.3",
     "expo-speech-recognition": "^56.0.4",
