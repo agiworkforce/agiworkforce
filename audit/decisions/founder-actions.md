@@ -250,7 +250,8 @@ agent token. This entry is the configuration half of
 **How to verify completion** `node scripts/release/check-release-environments.mjs` prints `OK`, then tags `v-cli-0.0.1`, `v-cloud-desktop-1.2.0`, `v-desktop-1.2.1`, `v-vscode-<version in apps/extension-vscode/package.json>`, `v-ext-1.2.0`, `v-mobile-0.0.1` each produce a green release run.
 **What remains after founder action** Pushing the tags and verifying each release (agent).
 **Impact** RELEASE-BLOCKING (CLI, both desktops, VS Code, Chrome, mobile)
-**Status** BLOCKED, FOUNDER ACTION REQUIRED
+**Checked 2026-12-04** (GitHub API, lead): steps 2, 7 and 9 are done in effect. `cli-release`, `vscode-marketplace`, `open-vsx`, `chrome-web-store` and `mobile-store-release` exist with two protection rules each, the `release-tags` ruleset is active, `CWS_EXTENSION_ID` and `CHROME_EXTENSION_PUBLIC_KEY` are set, and `v-cli-0.0.1` was published by a green tag run on 2026-11-21. Still open: `macos-release` does not exist (steps 3 and 4), Windows signing (step 5), the re-binds in the next entry (step 6 and the Google side of step 7), and step 8 (not re-checked).
+**Status** PARTLY DONE; FOUNDER ACTION REQUIRED for steps 3 to 6
 
 ## [Release] Re-bind what trusts the old repository path (repository moved on 2026-12-03)
 
@@ -688,7 +689,8 @@ The published item's key is visible only in the Web Store dashboard.
 **How to verify completion** `pnpm --filter @agiworkforce/extension package` produces the item id in `CWS_EXTENSION_ID`.
 **What remains after founder action** Exact-package acceptance pass (agent).
 **Impact** FEATURE-BLOCKING (store-exact release only)
-**Status** BLOCKED, FOUNDER ACTION REQUIRED
+**Checked 2026-12-04** The repository variable `CHROME_EXTENSION_PUBLIC_KEY` is set and the store item is public at 0.0.5. The exact-package acceptance pass has not run; see `audit/blockers/35-chrome-web-store-release-blockers.md`.
+**Status** FOUNDER PART DONE; agent acceptance pass open
 
 ## [VS Code] Signed CLI release before the Marketplace listing
 
@@ -701,7 +703,8 @@ credentials that are not in the repository.
 **How to verify completion** In a clean VS Code profile, **Code: Install AGI CLI** installs the published CLI and the extension completes a developer-session turn against it.
 **What remains after founder action** The release pipeline (engineering).
 **Impact** FEATURE-BLOCKING (VS Code developer sessions)
-**Status** BLOCKED, FOUNDER ACTION REQUIRED
+**Checked 2026-12-04** The signed CLI exists: `v-cli-0.0.1` (2026-11-21, six platforms, signed `SHA256SUMS` and Sigstore bundle). The VS Code extension is already public on the Marketplace as a 0.0.1 Preview. Open: the clean-profile install and developer-session check above has no evidence record, and the published CLI carries the Critical `CLI-SHELL-OPTION-SKIPS-NEVER-RUN-01` (blocker 14).
+**Status** FOUNDER PART DONE; agent verification and the fixed CLI release open
 
 ## [Maps] Routing credential for map-card route lines
 
@@ -990,7 +993,8 @@ version in `apps/cli/Cargo.toml` (Cargo updates `Cargo.lock`) and tagging
 the first signed build as a stable 1.0 rather than a preview.
 **Exact action** Choose `0.0.1` (no change) or `1.0.0`, before runbook step 8.
 **Impact** NON-BLOCKING (either choice can ship)
-**Status** BLOCKED, FOUNDER ACTION REQUIRED
+**Checked 2026-12-04** Settled in practice: the first signed release was tagged `v-cli-0.0.1` on 2026-11-21. The changelog entry that names "CLI v1.0" was not re-checked.
+**Status** SETTLED (0.0.1 shipped); changelog wording to re-check
 
 ## [CLI] Copilot sign-in: stay removed, or add a real route
 
