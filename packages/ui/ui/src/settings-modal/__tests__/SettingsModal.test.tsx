@@ -11,6 +11,7 @@ import {
 import { useUnsavedChangesGuard } from '../../primitives/UnsavedChanges';
 import {
   SETTINGS_NAV_GROUPS_WEB,
+  SETTINGS_NAV_GROUPS_WEB_RAIL,
   SETTINGS_NAV_GROUP_CUSTOMIZE,
   SETTINGS_NAV_GROUP_SETTINGS,
 } from '../../settings-nav';
@@ -1559,5 +1560,135 @@ describe('SettingsModal on a phone', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('SettingsModal section header', () => {
+  it('renders a section header on that section only', () => {
+    const header = { general: <p>Header over General</p> };
+    const { rerender } = renderModal({
+      activeSection: 'general',
+      sectionContent: { general: <p>General content</p>, billing: <p>Billing content</p> },
+      sectionHeader: header,
+    });
+
+    expect(screen.getByText('General content')).toBeTruthy();
+    expect(screen.getByText('Header over General')).toBeTruthy();
+
+    rerender(
+      <SettingsModal
+        open
+        onClose={vi.fn()}
+        activeSection="billing"
+        onSectionChange={vi.fn()}
+        sectionContent={{ general: <p>General content</p>, billing: <p>Billing content</p> }}
+        sectionHeader={header}
+        navGroups={SETTINGS_NAV_GROUPS_WEB}
+        adapter={adapter}
+      />,
+    );
+
+    expect(screen.getByText('Billing content')).toBeTruthy();
+    expect(screen.queryByText('Header over General')).toBeNull();
+  });
+});
+
+describe('SettingsModal section header on a directory', () => {
+  const directoryAdapter = {
+    sections: ['skills'] as const,
+    skills: {
+      installable: true,
+      entries: [
+        { id: 'humanizer', name: 'humanizer', slashName: true, description: 'Rewrites text' },
+      ],
+      sortOptions: ['name'] as const,
+    },
+  };
+
+  it('shows the header over the index and not over an open entry', async () => {
+    renderModal({
+      activeSection: 'skills',
+      directoryAdapter,
+      sectionHeader: { skills: <p>Header over skills</p> },
+    });
+    expect(screen.getByText('Header over skills')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '/humanizer' }));
+
+    await waitFor(() => expect(screen.queryByText('Header over skills')).toBeNull());
+  });
+});
+
+describe('SettingsModal with the web rail', () => {
+  it('separates unlabelled groups by space and shows no group label', () => {
+    renderModal({ activeSection: 'account', navGroups: SETTINGS_NAV_GROUPS_WEB_RAIL });
+
+    expect(screen.queryAllByTestId(NAV_GROUP_LABEL_TESTID)).toHaveLength(0);
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+    const rows = within(nav)
+      .getAllByRole('button')
+      .filter((button) => button.getAttribute('aria-controls') === 'settings-pane')
+      .map((button) => button.textContent);
+    expect(rows).toEqual([
+      'Account',
+      'Billing',
+      'Usage',
+      'General',
+      'Capabilities',
+      'Notifications',
+      'Privacy',
+      'Safety',
+      'Wellbeing',
+      'Skills',
+      'Connectors',
+      'Plugins',
+      'Help',
+    ]);
+    expect(within(nav).getByRole('button', { name: 'Account' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+  });
+
+  it.each([
+    ['Security', 'Account'],
+    ['Workspace', 'Account'],
+    ['Referrals', 'Account'],
+    ['Reflect', 'Wellbeing'],
+    ['Time and focus', 'Wellbeing'],
+    ['Slack app', 'Connectors'],
+  ])('finds %s, folded into %s, by its old label', (oldLabel, parent) => {
+    renderModal({ activeSection: 'account', navGroups: SETTINGS_NAV_GROUPS_WEB_RAIL });
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search settings' }), {
+      target: { value: oldLabel },
+    });
+
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+    expect(within(nav).getByRole('button', { name: parent })).toBeTruthy();
+  });
+});
+
+describe('SettingsModal pane scroll', () => {
+  it('opens the next section at the top of the pane', () => {
+    const { rerender } = renderModal({
+      activeSection: 'general',
+      sectionContent: { general: <p>General content</p>, billing: <p>Billing content</p> },
+    });
+    const pane = document.getElementById('settings-pane') as HTMLElement;
+    pane.scrollTop = 480;
+
+    rerender(
+      <SettingsModal
+        open
+        onClose={vi.fn()}
+        activeSection="billing"
+        onSectionChange={vi.fn()}
+        sectionContent={{ general: <p>General content</p>, billing: <p>Billing content</p> }}
+        navGroups={SETTINGS_NAV_GROUPS_WEB}
+        adapter={adapter}
+      />,
+    );
+
+    expect(pane.scrollTop).toBe(0);
   });
 });

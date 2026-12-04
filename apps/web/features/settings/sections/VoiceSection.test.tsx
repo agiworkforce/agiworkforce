@@ -115,10 +115,12 @@ describe('VoiceSection', () => {
 });
 
 describe('VoiceSection search index', () => {
-  it('renders every control the settings search lists under Voice', () => {
+  it('renders every dictation control the settings search lists under General', () => {
     render(<VoiceSection />);
 
-    const labels = (WEB_SETTINGS_NAV_FIELDS.voice ?? []).map((field) => field.label);
+    const labels = (WEB_SETTINGS_NAV_FIELDS.general ?? [])
+      .map((field) => field.label)
+      .filter((label) => label.startsWith('Dictation'));
     expect(labels).toEqual(['Dictation', 'Dictation language']);
     for (const label of labels) {
       expect(screen.getAllByLabelText(label).length).toBeGreaterThan(0);

@@ -12,6 +12,7 @@ import {
   VoiceLanguagePicker,
 } from '@features/chat/components/Voice/VoiceSettingsModal';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
+import { SettingsSectionTitle } from '../components/SettingsPart';
 
 const SYSTEM_DEFAULT_MICROPHONE = '';
 
@@ -60,7 +61,7 @@ export function VoiceSection() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
       <div>
-        <h1
+        <SettingsSectionTitle
           style={{
             fontFamily: 'var(--sans)',
             fontSize: 24,
@@ -70,7 +71,7 @@ export function VoiceSection() {
           }}
         >
           Voice
-        </h1>
+        </SettingsSectionTitle>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
           Choose your voice and dictate with the microphone button.
         </p>

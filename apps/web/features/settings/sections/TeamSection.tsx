@@ -53,6 +53,7 @@ import { SSOPanel } from './team/SSOPanel';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useWorkspaceSwitchInterruptions } from '@/features/workspaces/lib/workspace-switch-interruptions';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
+import { SettingsSectionTitle } from '../components/SettingsPart';
 
 type MemberRole = TeamMember['role'];
 
@@ -659,7 +660,7 @@ export function TeamSection({
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
         {showHeader && (
           <div>
-            <h1
+            <SettingsSectionTitle
               style={{
                 fontFamily: 'var(--sans)',
                 fontSize: 24,
@@ -669,7 +670,7 @@ export function TeamSection({
               }}
             >
               Workspace
-            </h1>
+            </SettingsSectionTitle>
             <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
               Create and manage your AGI workspace.
             </p>
@@ -787,7 +788,7 @@ export function TeamSection({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
       {showHeader && (
         <div>
-          <h1
+          <SettingsSectionTitle
             style={{
               fontFamily: 'var(--sans)',
               fontSize: 24,
@@ -797,7 +798,7 @@ export function TeamSection({
             }}
           >
             Workspace
-          </h1>
+          </SettingsSectionTitle>
           <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
             Manage workspace details and the AGI accounts with access.
           </p>

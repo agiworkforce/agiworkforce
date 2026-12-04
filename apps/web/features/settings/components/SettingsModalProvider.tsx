@@ -8,6 +8,7 @@ import {
   parseSettingsHash,
   replaceSettingsHash,
 } from '@/features/directory/routing';
+import { canonicalWebSettingsSection, webSettingsPartFromHash } from '../lib/web-settings-sections';
 
 const WebSettingsModal = dynamic(
   () => import('./WebSettingsModal').then((m) => ({ default: m.WebSettingsModal })),
@@ -33,8 +34,9 @@ export function SettingsModalProvider({ children }: { children: React.ReactNode 
   const openSettings = useCallback((section = 'general') => {
     setInitialSection(section);
     setIsOpen(true);
-    const hash = buildSettingsHash(section);
-    if (hash && parseSettingsHash(window.location.hash)?.section !== section) {
+    const pane = canonicalWebSettingsSection(section);
+    const hash = buildSettingsHash(pane);
+    if (hash && parseSettingsHash(window.location.hash)?.section !== pane) {
       replaceSettingsHash(hash);
     }
   }, []);
@@ -48,7 +50,7 @@ export function SettingsModalProvider({ children }: { children: React.ReactNode 
     const sync = () => {
       const route = parseSettingsHash(window.location.hash);
       if (!route) return;
-      setInitialSection(route.section);
+      setInitialSection(webSettingsPartFromHash(window.location.hash) ?? route.section);
       setIsOpen(true);
     };
     sync();

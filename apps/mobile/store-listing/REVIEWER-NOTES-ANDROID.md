@@ -25,9 +25,9 @@ AGI is for people 18 and over. Local Mode works without an account. AGI Cloud ne
 1. First launch shows the age step before anything else, Local Mode included: share the age signal if Android asks, or enter an age of 18 or more under "Your age" and tap Continue. It is asked once per device.
 2. Finish onboarding, then tap Cloud in the Local/Cloud switch (side menu or Settings).
 3. Sign in with the email and password above, and accept the Terms if asked. The review account already holds an 18 and over decision; if the app asks "Your age" again, enter 18 or more.
-4. Before AGI Cloud opens, the app asks "Share with AI providers?": tap Allow. Not now keeps Local Mode, and tapping Cloud asks again. To withdraw: Settings > Privacy > Share with AI providers, off.
-Nothing is sold on any platform before 1 January 2027: the app has no purchase, upgrade or price, and no plan or credit can be bought on the web either. The review account is on the Free plan, which every account gets: Settings > Plan shows Free.
-Report: three-dot menu under any answer. Delete Account: Settings > Email > Danger Zone; in Local Mode, Settings > Data Controls > Delete account, then Check deletion status.
+4. Before AGI Cloud opens, the app asks "Share with AI providers?": tap Allow. Not now keeps Local Mode, and tapping Cloud asks again. To withdraw: Settings > Data controls > Privacy > Share with AI providers, off.
+Nothing is sold on any platform before 1 January 2027: the app has no purchase, upgrade or price, and no plan or credit can be bought on the web either. The review account is on the Free plan, which every account gets: Settings > Account > Plan shows Free.
+Report: three-dot menu under any answer. Delete Account: Settings > Account > Email > Danger Zone; in Local Mode, Settings > Data controls > Delete account, then Check deletion status.
 ```
 
 Every statement below is checked against shipped code in `apps/mobile` (and, for
@@ -115,7 +115,7 @@ it again before they send (`services/llmGate.ts`,
 `src/features/chat/actions/mediaGenerationConsent.ts`,
 `src/features/voice/services/liveVoiceSession.ts`).
 
-**Withdrawing it.** Settings → **Privacy** → **Share with AI providers**,
+**Withdrawing it.** Settings → **Data controls** → **Privacy** → **Share with AI providers**,
 captioned "AGI Cloud needs this. Off keeps Local Mode." The switch shows in AGI
 Cloud, and in Local Mode while the account's permission is on. Turning it off
 withdraws the permission at once: the app returns to Local Mode and stays
@@ -176,7 +176,7 @@ when an account is signed in, **Sign out** and **Account data and deletion**,
 which opens the web data-rights page (`/privacy/requests`).
 
 **No minor-safe mode, no parental controls.** The Parental Controls screen and
-its Settings row are gone; Settings → **Age** shows only "18 or older" or
+its Settings row are gone; Settings → **Account** → **Age** shows only "18 or older" or
 "Under 18". No admitted person can reach a minor-safe mode.
 
 **To exercise it:** on a fresh install, enter 17: the Age requirement screen
@@ -242,7 +242,7 @@ Merged into the manifest by library config plugins rather than listed above:
 - `CAMERA` from `expo-camera`, for taking a photo to attach to a chat and for
   document/text scanning with on-device OCR (`native/android/withAGIVisionOCR.cjs`).
 - `USE_BIOMETRIC` from `expo-local-authentication`, for the optional App Lock,
-  opt-in from Settings → Safety & Security. Off by default.
+  opt-in from Settings → Safety. Off by default.
 - `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` from `expo-notifications`,
   which is only added to production and preview builds (`conditionalPlugins` in
   `app.config.js`). Used for a notice when a reply finishes while the app is in
@@ -277,13 +277,13 @@ Merged into the manifest by library config plugins rather than listed above:
 **Runtime behaviour.** The permissions in the table above are requested on first
 use, from a user action, never on launch and never on screen mount. The request
 functions live in `src/features/settings/permissions/registry.ts`, and Settings →
-Permissions shows the live OS status of each. Declining any one of them leaves the
+General → Permissions shows the live OS status of each. Declining any one of them leaves the
 rest of the app usable.
 
 **Notifications follow the same rule.** On Android 13+ the system
 POST_NOTIFICATIONS dialog appears only when the user taps **Turn on
 notifications** in Settings → Notifications (`services/notifications.ts` →
-`enablePushNotifications`) or **Allow Notifications** in Settings → Permissions →
+`enablePushNotifications`) or **Allow Notifications** in Settings → General → Permissions →
 Notifications (`registry.ts` → `requestNotifications`). Signing in to AGI Cloud
 registers the device for push only when notifications are already allowed, and
 never shows the dialog (`app/_layout.tsx`, `services/notifications.ts` →
@@ -332,7 +332,7 @@ messages), and
 | Calendar events           | Yes    | Yes      | Events a Cloud chat reads when the user asks about their schedule and allows calendar access, sent to AGI Cloud and the model provider (`src/features/integrations/services/phoneDeviceSteps.ts`, `stores/chat/chatExecutionStore.ts`).                                                                                                                                                  |
 | In-app search history     | Yes    | Yes      | Chat search queries sent to `/api/search` (`stores/chat/chatViewStore.ts`), recorded by the server and sent to the embedding provider when the account has indexed content (`apps/web/app/api/search/route.ts`).                                                                                                                                                                         |
 | Device or other IDs       | No     | No       | Expo's per-install client ID with the update check on every launch; Google ML Kit's per-installation identifiers; and, while signed in, an app-generated install ID from `lib/deviceId.ts` with the device name and OS version, sent on every active session (`src/features/device-registry/heartbeat.ts`) and with the push token (`services/notifications.ts`). Not an advertising ID. |
-| App interactions          | No     | Yes      | Product analytics events in AGI Cloud, only after the user allows them in Settings → Privacy → Product analytics (`src/features/settings/cloud-privacy/ProductAnalyticsConsentGroup.tsx`).                                                                                                                                                                                               |
+| App interactions          | No     | Yes      | Product analytics events in AGI Cloud, only after the user allows them in Settings → Data controls → Privacy → Product analytics (`src/features/settings/cloud-privacy/ProductAnalyticsConsentGroup.tsx`).                                                                                                                                                                               |
 | Diagnostics               | No     | No       | Google ML Kit's device information, app information and performance metrics, sent when on-device text recognition, translation or the Android system model runs, Local Mode included; and the diagnostics a Cloud support ticket attaches unless the user turns that off (`src/features/settings/diagnostics/diagnosticsBundle.ts`).                                                     |
 | Crash logs                | No     | No       | The launch error and failed update IDs `expo-updates` sends with the update check on every launch.                                                                                                                                                                                                                                                                                       |
 
@@ -422,7 +422,7 @@ false:
   `apps/web/lib/server/mobile-iap-catalog.ts`) stay off unless the deployment
   sets `MOBILE_IAP_ENABLED`. This version never calls them either way.
 
-What you will see under **Settings → Plan**: a screen titled **Plan**
+What you will see under **Settings → Account → Plan**: a screen titled **Plan**
 (`src/features/settings/cloud-billing/index.tsx`, the
 `if (!NATIVE_PURCHASES_AVAILABLE)` branch) with:
 
@@ -458,7 +458,7 @@ neither sells nor advertises plans, names no price, and has no link to a
 purchase.
 
 The review account is on the Free plan, which every account gets, so
-**Settings → Plan** shows **Current plan** Free and no **Billing** row. It
+**Settings → Account → Plan** shows **Current plan** Free and no **Billing** row. It
 needs no purchase setup: there are no test purchases to make, no products to
 load and nothing to restore.
 
@@ -498,9 +498,9 @@ still linked to `/pricing` and `/contact-sales`).
 `openWebContentPage`: the sign-in and account-creation flows open Terms,
 Privacy, data-use and acceptable-use pages on `agiworkforce.com`; the account
 Terms confirmation also links to Terms and Privacy (`app/(auth)/login.tsx`,
-`src/features/auth/components/MobileSignUp.tsx`). Settings → Privacy links to
+`src/features/auth/components/MobileSignUp.tsx`). Settings → Data controls → Privacy links to
 Privacy, Data rights requests and Terms
-(`src/features/settings/cloud-privacy/index.tsx`). Settings → Personalization links its
+(`src/features/settings/cloud-privacy/index.tsx`). Settings → Customize → Personalization links its
 custom-instructions helper to the acceptable-use page
 (`src/features/settings/personalization/index.tsx`). The updated Terms notice
 opens `/terms` (`services/termsNotice.ts`). The desktop-pairing safety
@@ -515,10 +515,10 @@ appeal page (`services/api.ts`).
 
 **C. Opened in an in-app Custom Tab, not the browser.** The Custom Tab is
 opened by `lib/safeOpenURL.ts`, so the person never leaves the app. Through
-`openWebContentPage`: Settings →
+`openWebContentPage`: the Settings header's help menu →
 About opens `/privacy`, `/terms`, `/acceptable-use`, `/help` and `/status`
-(`app/(app)/about.tsx`); Settings opens the Help Center
-(`src/features/settings/index.tsx`); Settings → Permissions opens a help article
+(`app/(app)/about.tsx`); the same menu opens the Help Center, Terms of Use and
+Privacy Policy (`src/features/settings/index.tsx`); Settings → General → Permissions opens a help article
 (`src/features/settings/permissions/index.tsx`); the first-run disclosure opens
 `/privacy`, `/terms` and the India notice at `/privacy/india`
 (`src/features/onboarding/components/FirstRunDisclosureModal.tsx`); the cloud
@@ -533,7 +533,7 @@ auto-followed; a non-`http(s)` scheme requires a confirmation alert first
 artifact the person has published opens its public page through
 `openExternalUrl` (`src/features/chat/components/ArtifactFullScreen.tsx`).
 
-**D. Not `agiworkforce.com`, or not a web page.** Settings → Connectors
+**D. Not `agiworkforce.com`, or not a web page.** Settings → Customize → Connectors
 authorizes a connector in an in-app authentication session
 (`services/connectors.ts`, `authorizeConnectorInApp`). The Connect GitHub
 button in the new cloud code session sheet runs the GitHub App install from the
@@ -568,7 +568,7 @@ renders while `NATIVE_PURCHASES_AVAILABLE` is `false`:
   alert), **Help with a purchase** (`agiworkforce.com/help`), the Terms and
   Privacy links under the purchase list, and the Stripe billing-portal link,
   which is also dead behind `FEATURES.billing === false`. All of them are on the
-  purchase screen, which this version never draws: Settings → Plan
+  purchase screen, which this version never draws: Settings → Account → Plan
   returns the no-purchase screen described above first.
 - `src/features/chat/components/PaywallBottomSheet.tsx`: **Contact Sales**
   (`agiworkforce.com/contact-sales`). The sheet draws no upgrade, plan or sales
@@ -585,10 +585,10 @@ no card form, and none of the links above reaches one.
 
 Requested in the app, with no support ticket:
 
-In Cloud mode: Settings → **Email** (under Account) → **Danger Zone** →
+In Cloud mode: Settings → **Account** → **Email** → **Danger Zone** →
 **Delete Account** → confirmation alert → identity check →
 `DELETE /api/user/delete-account`. From either mode, Settings → **Data
-Controls** → **Delete account** opens the same screen (after sign-in, if
+controls** → **Delete account** opens the same screen (after sign-in, if
 signed out; if the app then asks **Share with AI providers?**, either answer
 leads to the same screen). In Local Mode the **Danger Zone** shows **Check
 deletion status**; tapping it asks AGI Cloud for the account's deletion status
@@ -624,7 +624,7 @@ When the server refuses, nothing is scheduled and the app shows why: a payment
 still being collected, a plan change already scheduled on a web plan, a plan
 whose purchase cannot be identified, and the only owner of a workspace.
 
-**Settings → Data Controls** offers **Export Local Data**, chats, memory,
+**Settings → Data controls** offers **Export Local Data**, chats, memory,
 settings and installed model details, which runs entirely on the device
 (`src/features/settings/data-controls/index.tsx`,
 `services/dsarExport.ts`). The same screen deletes all AGI Cloud chats;
@@ -648,8 +648,8 @@ expands the EU AI Act Article 50(1) text verbatim
 recorded with a hash of the copy.
 
 **How AI-generated output is marked when exported, stated so it is not read
-wider than the code.** The marking is implemented on the Data Controls export: Settings →
-Data Controls → Export Local Data wraps each conversation transcript in a
+wider than the code.** The marking is implemented on the Data controls export: Settings →
+Data controls → Export Local Data wraps each conversation transcript in a
 machine-readable Article 50(2) provenance marker naming the provider and model
 (`buildMarkedTranscript` in `services/dsarExport.ts`, via
 `wrapTextExportWithMarker` in

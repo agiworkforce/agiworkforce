@@ -30,6 +30,7 @@ import {
   MousePointerClick,
   HardDrive,
   Globe2,
+  HeartPulse,
 } from 'lucide-react';
 
 export type SettingsNavKey =
@@ -70,6 +71,7 @@ export type SettingsNavKey =
   | 'team'
   | 'reflect'
   | 'time-focus'
+  | 'wellbeing'
   | 'skills'
   | 'slack'
   | 'help'
@@ -205,6 +207,7 @@ const SETTINGS_NAV_KEY_SET: ReadonlySet<string> = new Set<SettingsNavKey>([
   'team',
   'reflect',
   'time-focus',
+  'wellbeing',
   'skills',
   'slack',
   'help',
@@ -276,6 +279,8 @@ export interface SettingsNavItem {
 }
 
 export interface SettingsNavGroupResolved {
+  /** Stable handle for a group that has no label to find it by. */
+  id?: string;
   label?: string;
   items: SettingsNavItem[];
 }
@@ -335,6 +340,11 @@ export const SETTINGS_NAV_GROUP_DESKTOP_APP: SettingsNavGroupResolved = {
   ],
 };
 
+/**
+ * Every section the cloud settings can open, one row each. The Desktop cloud
+ * modal builds its own rail from this list because it renders each section as
+ * a pane of its own. The web dialog's rail is SETTINGS_NAV_GROUPS_WEB_RAIL.
+ */
 export const SETTINGS_NAV_GROUPS_WEB: SettingsNavGroupResolved[] = [
   {
     label: SETTINGS_NAV_GROUP_SETTINGS,
@@ -383,5 +393,99 @@ export const SETTINGS_NAV_GROUPS_WEB: SettingsNavGroupResolved[] = [
         keywords: ['slack app', 'bot', 'direct message', 'mention', 'channel'],
       },
     ],
+  },
+];
+
+export const SETTINGS_NAV_GROUP_ID_ACCOUNT = 'account';
+export const SETTINGS_NAV_GROUP_ID_PREFERENCES = 'preferences';
+export const SETTINGS_NAV_GROUP_ID_CUSTOMIZE = 'customize';
+export const SETTINGS_NAV_GROUP_ID_HELP = 'help';
+
+/**
+ * The web dialog's left rail, grouped as claude.ai groups its own: account,
+ * billing and usage; preferences; what to add to the assistant. The groups are
+ * separated by space and carry no labels.
+ *
+ * Sections that used to be rows of their own are parts of a row here. Security,
+ * Workspace and Referrals are parts of Account, Reflect and Time and focus are
+ * parts of Wellbeing, and the Slack app is a part of Connectors. Their old
+ * labels stay in `keywords`, so settings search still finds each one, and the
+ * web section map keeps their old addresses opening the part.
+ */
+export const SETTINGS_NAV_GROUPS_WEB_RAIL: SettingsNavGroupResolved[] = [
+  {
+    id: SETTINGS_NAV_GROUP_ID_ACCOUNT,
+    items: [
+      {
+        key: 'account',
+        label: 'Account',
+        icon: UserRound,
+        keywords: [
+          'security',
+          'sign-in',
+          'sign in',
+          'password',
+          'two-step',
+          'two-factor',
+          '2fa',
+          'sessions',
+          'devices',
+          'passkeys',
+          'workspace',
+          'team',
+          'members',
+          'referrals',
+          'invite',
+          'refer a friend',
+          'referral link',
+          'bonus credits',
+        ],
+      },
+      { key: 'billing', label: 'Billing', icon: CreditCard },
+      {
+        key: 'usage',
+        label: 'Usage',
+        icon: Gauge,
+        keywords: ['spend limit', 'spending limit', 'monthly limit', 'budget', 'credits'],
+      },
+    ],
+  },
+  {
+    id: SETTINGS_NAV_GROUP_ID_PREFERENCES,
+    items: [
+      {
+        key: 'general',
+        label: 'General',
+        icon: Settings2,
+        keywords: ['profile', 'name', 'photo', 'theme', 'appearance', 'contrast'],
+      },
+      { key: 'capabilities', label: 'Capabilities', icon: Zap },
+      { key: 'notifications', label: 'Notifications', icon: Bell },
+      { key: 'privacy', label: 'Privacy', icon: Shield },
+      { key: 'safety', label: 'Safety', icon: EyeOff },
+      {
+        key: 'wellbeing',
+        label: 'Wellbeing',
+        icon: HeartPulse,
+        keywords: ['reflect', 'time and focus', 'focus', 'break', 'screen time'],
+      },
+    ],
+  },
+  {
+    id: SETTINGS_NAV_GROUP_ID_CUSTOMIZE,
+    items: [
+      { key: 'skills', label: 'Skills', icon: BookOpen },
+      {
+        key: 'connectors',
+        label: 'Connectors',
+        icon: Plug,
+        keywords: ['slack app', 'slack', 'bot', 'direct message', 'mention', 'channel'],
+      },
+      { key: 'plugins', label: 'Plugins', icon: Puzzle },
+    ],
+  },
+  {
+    id: SETTINGS_NAV_GROUP_ID_HELP,
+    items: [{ key: 'help', label: 'Help', icon: LifeBuoy }],
   },
 ];

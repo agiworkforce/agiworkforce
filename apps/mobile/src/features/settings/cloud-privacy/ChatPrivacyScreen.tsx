@@ -13,6 +13,7 @@ import {
   SettingsScreenShell,
   SettingsSwitchRow,
 } from '@/src/features/settings/Common';
+import { DATA_CONTROLS_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
 import { useOpenCloudRoute } from '@/src/features/settings/useOpenCloudRoute';
 
 export const CLOUD_CHAT_RETENTION =
@@ -65,7 +66,7 @@ export default function ChatPrivacyScreen() {
         <SettingsRow
           label="Delete all chats"
           icon={Trash2}
-          value="Data Controls"
+          value={DATA_CONTROLS_SCREEN_TITLE}
           onPress={() =>
             router.push('/(app)/settings/data-controls' as Parameters<typeof router.push>[0])
           }

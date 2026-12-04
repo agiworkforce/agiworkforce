@@ -36,6 +36,7 @@ import { useSettingsModal } from '@/features/settings/components/SettingsModalPr
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { openUpgrade } from '@shared/lib/app-commands';
 import { SlackChannelPolicies } from '@/features/slack/components/SlackChannelPolicies';
+import { SettingsSectionTitle } from '../components/SettingsPart';
 
 const OVERVIEW_UNREADABLE = 'Your Slack settings could not be loaded.';
 const INSTALL_IN_BROWSER =
@@ -469,7 +470,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       {current() ? confirmDialog : null}
       <div>
-        <h1
+        <SettingsSectionTitle
           style={{
             fontFamily: 'var(--sans)',
             fontSize: 24,
@@ -479,7 +480,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
           }}
         >
           Slack app
-        </h1>
+        </SettingsSectionTitle>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
           AGI answers in Slack threads, using each person&apos;s own plan and settings.
         </p>

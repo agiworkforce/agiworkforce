@@ -9,13 +9,21 @@ import {
   Database,
   Download,
   History,
+  LockKeyhole,
   MessagesSquare,
+  Share2,
   ShieldCheck,
   Trash2,
 } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
+import {
+  DATA_CONTROLS_SCREEN_TITLE,
+  PRIVACY_SCREEN_TITLE,
+  SHARED_LINKS_SCREEN_TITLE,
+} from '@/src/features/settings/screenTitles';
+import { useOpenCloudRoute } from '@/src/features/settings/useOpenCloudRoute';
 import { useLocalDataExport } from './useLocalDataExport';
 import { countLocalChats, deleteAllLocalChats } from './deleteLocalChats';
 import { prepareLocalCloudSync, syncLocalConversationsToCloud } from './localCloudSyncService';
@@ -51,6 +59,7 @@ type BulkChatIntent = {
 export default function DataControlsScreen() {
   const router = useRouter();
   const colors = useThemeColors();
+  const openCloudRoute = useOpenCloudRoute();
   const { exporting, handleExport } = useLocalDataExport();
   const [syncing, setSyncing] = useState(false);
   const [bulkAction, setBulkAction] = useState<BulkChatAction | null>(null);
@@ -398,9 +407,27 @@ export default function DataControlsScreen() {
 
   return (
     <SettingsScreenShell
-      title="Data Controls"
+      title={DATA_CONTROLS_SCREEN_TITLE}
       help={{ docId: 'privacy-controls', label: 'How privacy controls work' }}
     >
+      <SettingsGroup>
+        <SettingsRow
+          label={PRIVACY_SCREEN_TITLE}
+          icon={LockKeyhole}
+          isLast={appMode !== 'cloud'}
+          onPress={() =>
+            router.push('/(app)/settings/cloud-privacy' as Parameters<typeof router.push>[0])
+          }
+        />
+        {appMode === 'cloud' ? (
+          <SettingsRow
+            label={SHARED_LINKS_SCREEN_TITLE}
+            icon={Share2}
+            isLast
+            onPress={openCloudRoute('/(app)/settings/shared-links')}
+          />
+        ) : null}
+      </SettingsGroup>
       <SettingsInfo
         title="Model training"
         body="AGI doesn’t train its own models on your chats; Free-plan providers may unless you opt out in Privacy settings."
@@ -423,8 +450,6 @@ export default function DataControlsScreen() {
             flexDirection: 'row',
             alignItems: 'center',
             gap: 12,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
             opacity: exporting ? 0.6 : 1,
           }}
         >
@@ -433,17 +458,6 @@ export default function DataControlsScreen() {
             {exporting ? 'Exporting…' : 'Export Local Data'}
           </Text>
         </PressableBox>
-        <SettingsRow
-          label="Storage"
-          icon={Trash2}
-          isLast
-          onPress={() =>
-            router.push({
-              pathname: '/(app)/settings/storage',
-              params: { returnTo: '/(app)/settings/data-controls' },
-            } as Parameters<typeof router.push>[0])
-          }
-        />
       </SettingsGroup>
 
       {appMode === 'local' ? (
@@ -475,81 +489,89 @@ export default function DataControlsScreen() {
           </SettingsGroup>
         </>
       ) : null}
-      <SettingsInfo
-        title="Chat history"
-        body="These act only on chats stored in AGI Cloud."
-        icon={History}
-      />
-      <SettingsGroup>
-        <SettingsRow
-          label="Archived chats"
-          icon={MessagesSquare}
-          onPress={() =>
-            router.push('/(app)/settings/archived-chats' as Parameters<typeof router.push>[0])
-          }
-        />
-        <PressableBox
-          onPress={handleArchiveAll}
-          disabled={bulkBusy}
-          accessibilityRole="button"
-          accessibilityLabel="Archive all cloud chats"
-          testID="archive-all-chats-button"
-          style={{
-            minHeight: 52,
-            paddingHorizontal: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-            opacity: bulkBusy ? 0.6 : 1,
-          }}
-        >
-          <Archive size={19} color={cloudUnlocked ? colors.teal : colors.textMuted} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.textPrimary, fontSize: typeScale.body }}>
-              {bulkAction === 'archive' ? 'Archiving…' : 'Archive all chats'}
-            </Text>
-            {!cloudUnlocked ? (
-              <Text style={{ color: colors.textMuted, fontSize: typeScale.caption, marginTop: 2 }}>
-                Requires AGI Cloud sign-in
-              </Text>
-            ) : null}
-          </View>
-        </PressableBox>
-        <PressableBox
-          onPress={handleDeleteAll}
-          disabled={bulkBusy}
-          accessibilityRole="button"
-          accessibilityLabel="Delete all cloud chats"
-          testID="delete-all-chats-button"
-          style={{
-            minHeight: 52,
-            paddingHorizontal: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            opacity: bulkBusy ? 0.6 : 1,
-          }}
-        >
-          <Trash2 size={19} color={cloudUnlocked ? colors.agentError : colors.textMuted} />
-          <View style={{ flex: 1 }}>
-            <Text
+      {appMode === 'cloud' ? (
+        <>
+          <SettingsInfo
+            title="Chat history"
+            body="These act only on chats stored in AGI Cloud."
+            icon={History}
+          />
+          <SettingsGroup>
+            <SettingsRow
+              label="Archived chats"
+              icon={MessagesSquare}
+              onPress={() =>
+                router.push('/(app)/settings/archived-chats' as Parameters<typeof router.push>[0])
+              }
+            />
+            <PressableBox
+              onPress={handleArchiveAll}
+              disabled={bulkBusy}
+              accessibilityRole="button"
+              accessibilityLabel="Archive all cloud chats"
+              testID="archive-all-chats-button"
               style={{
-                color: cloudUnlocked ? colors.agentError : colors.textPrimary,
-                fontSize: typeScale.body,
+                minHeight: 52,
+                paddingHorizontal: 14,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.border,
+                opacity: bulkBusy ? 0.6 : 1,
               }}
             >
-              {bulkAction === 'delete' ? 'Deleting…' : 'Delete all chats'}
-            </Text>
-            {!cloudUnlocked ? (
-              <Text style={{ color: colors.textMuted, fontSize: typeScale.caption, marginTop: 2 }}>
-                Requires AGI Cloud sign-in
-              </Text>
-            ) : null}
-          </View>
-        </PressableBox>
-      </SettingsGroup>
+              <Archive size={19} color={cloudUnlocked ? colors.teal : colors.textMuted} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.textPrimary, fontSize: typeScale.body }}>
+                  {bulkAction === 'archive' ? 'Archiving…' : 'Archive all chats'}
+                </Text>
+                {!cloudUnlocked ? (
+                  <Text
+                    style={{ color: colors.textMuted, fontSize: typeScale.caption, marginTop: 2 }}
+                  >
+                    Requires AGI Cloud sign-in
+                  </Text>
+                ) : null}
+              </View>
+            </PressableBox>
+            <PressableBox
+              onPress={handleDeleteAll}
+              disabled={bulkBusy}
+              accessibilityRole="button"
+              accessibilityLabel="Delete all cloud chats"
+              testID="delete-all-chats-button"
+              style={{
+                minHeight: 52,
+                paddingHorizontal: 14,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                opacity: bulkBusy ? 0.6 : 1,
+              }}
+            >
+              <Trash2 size={19} color={cloudUnlocked ? colors.agentError : colors.textMuted} />
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={{
+                    color: cloudUnlocked ? colors.agentError : colors.textPrimary,
+                    fontSize: typeScale.body,
+                  }}
+                >
+                  {bulkAction === 'delete' ? 'Deleting…' : 'Delete all chats'}
+                </Text>
+                {!cloudUnlocked ? (
+                  <Text
+                    style={{ color: colors.textMuted, fontSize: typeScale.caption, marginTop: 2 }}
+                  >
+                    Requires AGI Cloud sign-in
+                  </Text>
+                ) : null}
+              </View>
+            </PressableBox>
+          </SettingsGroup>
+        </>
+      ) : null}
 
       {/*
         PERMITTED-SYNC: explicit, user-triggered, one-time sync to cloud.

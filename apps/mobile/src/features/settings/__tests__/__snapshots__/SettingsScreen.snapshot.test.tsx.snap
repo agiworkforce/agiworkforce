@@ -94,7 +94,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
         Settings
       </Text>
       <View
-        accessibilityLabel="About AGI"
+        accessibilityLabel="Help and information"
         accessibilityRole="button"
         accessibilityState={
           {
@@ -396,107 +396,120 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
         }
       >
         <View
-          accessibilityLabel="Edit profile"
-          accessibilityRole="button"
-          accessibilityState={
-            {
-              "busy": undefined,
-              "checked": undefined,
-              "disabled": undefined,
-              "expanded": undefined,
-              "selected": undefined,
-            }
-          }
-          accessibilityValue={
-            {
-              "max": undefined,
-              "min": undefined,
-              "now": undefined,
-              "text": undefined,
-            }
-          }
-          accessible={true}
-          collapsable={false}
-          focusable={true}
-          onBlur={[Function]}
-          onClick={[Function]}
-          onFocus={[Function]}
-          onResponderGrant={[Function]}
-          onResponderMove={[Function]}
-          onResponderRelease={[Function]}
-          onResponderTerminate={[Function]}
-          onResponderTerminationRequest={[Function]}
-          onStartShouldSetResponder={[Function]}
           style={
             {
-              "alignItems": "center",
               "backgroundColor": "#1a1a1a",
               "borderRadius": 24,
-              "gap": 12,
-              "paddingBottom": 20,
-              "paddingHorizontal": 14,
-              "paddingTop": 20,
+              "overflow": "hidden",
             }
           }
         >
           <View
-            accessibilityLabel="Profile picture"
+            accessibilityHint="Opens Profile"
+            accessibilityLabel="Profile. Local profile"
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": undefined,
+              }
+            }
+            accessibilityValue={
+              {
+                "max": undefined,
+                "min": undefined,
+                "now": undefined,
+                "text": undefined,
+              }
+            }
             accessible={true}
+            collapsable={false}
+            focusable={true}
+            onBlur={[Function]}
+            onClick={[Function]}
+            onFocus={[Function]}
+            onResponderGrant={[Function]}
+            onResponderMove={[Function]}
+            onResponderRelease={[Function]}
+            onResponderTerminate={[Function]}
+            onResponderTerminationRequest={[Function]}
+            onStartShouldSetResponder={[Function]}
             style={
               {
                 "alignItems": "center",
-                "backgroundColor": undefined,
-                "borderRadius": 44,
-                "height": 88,
-                "justifyContent": "center",
-                "width": 88,
+                "borderBottomColor": "#333",
+                "borderBottomWidth": 0,
+                "flexDirection": "row",
+                "gap": 12,
+                "minHeight": 50,
+                "paddingHorizontal": 14,
+                "paddingVertical": 0,
               }
             }
-            testID="settings-profile-avatar"
           >
-            <Text
+            <View
+              accessibilityLabel="Profile picture"
+              accessible={true}
               style={
                 {
-                  "color": "#fff",
-                  "fontSize": 35,
-                  "fontWeight": "700",
+                  "alignItems": "center",
+                  "backgroundColor": undefined,
+                  "borderRadius": 14,
+                  "height": 28,
+                  "justifyContent": "center",
+                  "width": 28,
                 }
               }
+              testID="settings-row-avatar-profile"
             >
-              L
-            </Text>
-          </View>
-          <View
-            style={
-              {
-                "alignItems": "center",
-                "gap": 3,
-              }
-            }
-          >
+              <Text
+                style={
+                  {
+                    "color": "#fff",
+                    "fontSize": 11,
+                    "fontWeight": "700",
+                  }
+                }
+              >
+                L
+              </Text>
+            </View>
             <Text
               numberOfLines={1}
               style={
                 {
                   "color": "#fff",
-                  "fontSize": 20,
-                  "fontWeight": "700",
+                  "flexGrow": 1,
+                  "flexShrink": 0,
+                  "fontSize": 15,
+                }
+              }
+              testID="settings-row-label-profile"
+            >
+              Profile
+            </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              numberOfLines={1}
+              style={
+                {
+                  "color": "#777",
+                  "flexShrink": 1,
+                  "fontSize": 14,
+                  "textAlign": "right",
                 }
               }
             >
               Local profile
             </Text>
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#777",
-                  "fontSize": 14,
-                }
-              }
-            >
-              Local mode active
-            </Text>
+            <View
+              color="#777"
+              size={17}
+              testID="icon-ChevronRight"
+            />
           </View>
         </View>
       </View>
@@ -507,20 +520,6 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
           }
         }
       >
-        <Text
-          accessibilityRole="header"
-          style={
-            {
-              "color": "#777",
-              "fontSize": 14,
-              "fontWeight": "600",
-              "marginBottom": 8,
-              "paddingHorizontal": 2,
-            }
-          }
-        >
-          Device
-        </Text>
         <View
           style={
             {
@@ -531,8 +530,8 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
           }
         >
           <View
-            accessibilityHint="Opens Appearance"
-            accessibilityLabel="Appearance. System"
+            accessibilityHint="Personality, memory and more"
+            accessibilityLabel="Customize"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -567,11 +566,12 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               {
                 "alignItems": "center",
                 "borderBottomColor": "#333",
-                "borderBottomWidth": 1,
+                "borderBottomWidth": 0,
                 "flexDirection": "row",
                 "gap": 12,
-                "minHeight": 50,
+                "minHeight": 58,
                 "paddingHorizontal": 14,
+                "paddingVertical": 8,
               }
             }
           >
@@ -579,127 +579,67 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               color="#aaa"
               size={19}
               strokeWidth={1.8}
-              testID="icon-SunMoon"
+              testID="icon-BookOpen"
             />
-            <Text
-              numberOfLines={1}
+            <View
               style={
                 {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-appearance"
-            >
-              Appearance
-            </Text>
-            <Text
-              maxFontSizeMultiplier={2}
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#777",
-                  "flexShrink": 1,
-                  "fontSize": 14,
-                  "textAlign": "right",
+                  "flex": 1,
+                  "minWidth": 0,
                 }
               }
             >
-              System
-            </Text>
+              <Text
+                numberOfLines={1}
+                style={
+                  {
+                    "color": "#fff",
+                    "fontSize": 15,
+                  }
+                }
+                testID="settings-row-label-customize"
+              >
+                Customize
+              </Text>
+              <Text
+                maxFontSizeMultiplier={1.9}
+                numberOfLines={1}
+                style={
+                  {
+                    "color": "#777",
+                    "fontSize": 14,
+                    "marginTop": 1,
+                  }
+                }
+                testID="settings-row-subtitle-customize"
+              >
+                Personality, memory and more
+              </Text>
+            </View>
             <View
               color="#777"
               size={17}
               testID="icon-ChevronRight"
             />
           </View>
-          <View
-            accessibilityHint="Opens Accent Color"
-            accessibilityLabel="Accent Color. Neutral"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
+        </View>
+      </View>
+      <View
+        style={
+          {
+            "marginBottom": 24,
+          }
+        }
+      >
+        <View
+          style={
+            {
+              "backgroundColor": "#1a1a1a",
+              "borderRadius": 24,
+              "overflow": "hidden",
             }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 1,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-Palette"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-accent-color"
-            >
-              Accent Color
-            </Text>
-            <Text
-              maxFontSizeMultiplier={2}
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#777",
-                  "flexShrink": 1,
-                  "fontSize": 14,
-                  "textAlign": "right",
-                }
-              }
-            >
-              Neutral
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
+          }
+        >
           <View
             accessibilityHint="Opens General"
             accessibilityLabel="General"
@@ -742,6 +682,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
                 "gap": 12,
                 "minHeight": 50,
                 "paddingHorizontal": 14,
+                "paddingVertical": 0,
               }
             }
           >
@@ -813,6 +754,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
                 "gap": 12,
                 "minHeight": 50,
                 "paddingHorizontal": 14,
+                "paddingVertical": 0,
               }
             }
           >
@@ -835,148 +777,6 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               testID="settings-row-label-notifications"
             >
               Notifications
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
-          <View
-            accessibilityHint="Opens Time and focus"
-            accessibilityLabel="Time and focus"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 1,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-MoonStar"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-time-and-focus"
-            >
-              Time and focus
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
-          <View
-            accessibilityHint="Opens Quick Access"
-            accessibilityLabel="Quick Access"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 1,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-Zap"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-quick-access"
-            >
-              Quick Access
             </Text>
             <View
               color="#777"
@@ -1026,6 +826,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
                 "gap": 12,
                 "minHeight": 50,
                 "paddingHorizontal": 14,
+                "paddingVertical": 0,
               }
             }
           >
@@ -1056,8 +857,8 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             />
           </View>
           <View
-            accessibilityHint="Opens Permissions"
-            accessibilityLabel="Permissions"
+            accessibilityHint="Opens Safety"
+            accessibilityLabel="Safety"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -1097,77 +898,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
                 "gap": 12,
                 "minHeight": 50,
                 "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-Smartphone"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-permissions"
-            >
-              Permissions
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
-          <View
-            accessibilityHint="Opens Safety & Security"
-            accessibilityLabel="Safety & Security"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 1,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
+                "paddingVertical": 0,
               }
             }
           >
@@ -1187,325 +918,9 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
                   "fontSize": 15,
                 }
               }
-              testID="settings-row-label-safety-security"
+              testID="settings-row-label-safety"
             >
-              Safety & Security
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
-          <View
-            accessibilityHint="Opens Storage"
-            accessibilityLabel="Storage"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 0,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-HardDrive"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-storage"
-            >
-              Storage
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
-        </View>
-      </View>
-      <View
-        style={
-          {
-            "marginBottom": 24,
-          }
-        }
-      >
-        <Text
-          accessibilityRole="header"
-          style={
-            {
-              "color": "#777",
-              "fontSize": 14,
-              "fontWeight": "600",
-              "marginBottom": 8,
-              "paddingHorizontal": 2,
-            }
-          }
-        >
-          Assistant
-        </Text>
-        <View
-          style={
-            {
-              "backgroundColor": "#1a1a1a",
-              "borderRadius": 24,
-              "overflow": "hidden",
-            }
-          }
-        >
-          <View
-            accessibilityHint="Opens Personalization"
-            accessibilityLabel="Personalization"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 1,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-Sparkles"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-personalization"
-            >
-              Personalization
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
-          <View
-            accessibilityHint="Opens Memory"
-            accessibilityLabel="Memory"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 1,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-Brain"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-memory"
-            >
-              Memory
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
-          <View
-            accessibilityHint="Opens Capabilities"
-            accessibilityLabel="Capabilities"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 1,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-Zap"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-capabilities"
-            >
-              Capabilities
+              Safety
             </Text>
             <View
               color="#777"
@@ -1555,6 +970,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
                 "gap": 12,
                 "minHeight": 50,
                 "paddingHorizontal": 14,
+                "paddingVertical": 0,
               }
             }
           >
@@ -1585,8 +1001,8 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             />
           </View>
           <View
-            accessibilityHint="Opens Data Controls"
-            accessibilityLabel="Data Controls"
+            accessibilityHint="Opens Storage"
+            accessibilityLabel="Storage"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -1626,6 +1042,79 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
                 "gap": 12,
                 "minHeight": 50,
                 "paddingHorizontal": 14,
+                "paddingVertical": 0,
+              }
+            }
+          >
+            <View
+              color="#aaa"
+              size={19}
+              strokeWidth={1.8}
+              testID="icon-HardDrive"
+            />
+            <Text
+              numberOfLines={1}
+              style={
+                {
+                  "color": "#fff",
+                  "flexGrow": 1,
+                  "flexShrink": 0,
+                  "fontSize": 15,
+                }
+              }
+              testID="settings-row-label-storage"
+            >
+              Storage
+            </Text>
+            <View
+              color="#777"
+              size={17}
+              testID="icon-ChevronRight"
+            />
+          </View>
+          <View
+            accessibilityHint="Opens Data controls"
+            accessibilityLabel="Data controls"
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": undefined,
+              }
+            }
+            accessibilityValue={
+              {
+                "max": undefined,
+                "min": undefined,
+                "now": undefined,
+                "text": undefined,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            focusable={true}
+            onBlur={[Function]}
+            onClick={[Function]}
+            onFocus={[Function]}
+            onResponderGrant={[Function]}
+            onResponderMove={[Function]}
+            onResponderRelease={[Function]}
+            onResponderTerminate={[Function]}
+            onResponderTerminationRequest={[Function]}
+            onStartShouldSetResponder={[Function]}
+            style={
+              {
+                "alignItems": "center",
+                "borderBottomColor": "#333",
+                "borderBottomWidth": 0,
+                "flexDirection": "row",
+                "gap": 12,
+                "minHeight": 50,
+                "paddingHorizontal": 14,
+                "paddingVertical": 0,
               }
             }
           >
@@ -1647,408 +1136,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               }
               testID="settings-row-label-data-controls"
             >
-              Data Controls
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
-          <View
-            accessibilityHint="Opens Privacy"
-            accessibilityLabel="Privacy"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 0,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-LockKeyhole"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-privacy"
-            >
-              Privacy
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
-        </View>
-      </View>
-      <View
-        style={
-          {
-            "marginBottom": 24,
-          }
-        }
-      >
-        <Text
-          accessibilityRole="header"
-          style={
-            {
-              "color": "#777",
-              "fontSize": 14,
-              "fontWeight": "600",
-              "marginBottom": 8,
-              "paddingHorizontal": 2,
-            }
-          }
-        >
-          Support
-        </Text>
-        <View
-          style={
-            {
-              "backgroundColor": "#1a1a1a",
-              "borderRadius": 24,
-              "overflow": "hidden",
-            }
-          }
-        >
-          <View
-            accessibilityHint="Opens Report App Issue"
-            accessibilityLabel="Report App Issue"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 1,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-MessageCircleWarning"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-report"
-            >
-              Report App Issue
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
-          <View
-            accessibilityHint="Opens Help Center"
-            accessibilityLabel="Help Center"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 1,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-CircleHelp"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-help"
-            >
-              Help Center
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
-          <View
-            accessibilityHint="Asks before sharing a diagnostics summary"
-            accessibilityLabel="Export Diagnostics"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 1,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-Stethoscope"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-diagnostics"
-            >
-              Export Diagnostics
-            </Text>
-            <View
-              color="#777"
-              size={17}
-              testID="icon-ChevronRight"
-            />
-          </View>
-          <View
-            accessibilityHint="Opens About"
-            accessibilityLabel="About. v1.0.0"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              {
-                "alignItems": "center",
-                "borderBottomColor": "#333",
-                "borderBottomWidth": 0,
-                "flexDirection": "row",
-                "gap": 12,
-                "minHeight": 50,
-                "paddingHorizontal": 14,
-              }
-            }
-          >
-            <View
-              color="#aaa"
-              size={19}
-              strokeWidth={1.8}
-              testID="icon-Info"
-            />
-            <Text
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#fff",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "fontSize": 15,
-                }
-              }
-              testID="settings-row-label-about"
-            >
-              About
-            </Text>
-            <Text
-              maxFontSizeMultiplier={2}
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#777",
-                  "flexShrink": 1,
-                  "fontSize": 14,
-                  "textAlign": "right",
-                }
-              }
-            >
-              v1.0.0
+              Data controls
             </Text>
             <View
               color="#777"

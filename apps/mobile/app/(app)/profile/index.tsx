@@ -35,6 +35,8 @@ import {
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import { SettingsScreenShell } from '@/src/features/settings/Common';
 import {
+  DATA_CONTROLS_SCREEN_TITLE,
+  SAFETY_SCREEN_TITLE,
   SECURITY_LOGIN_SCREEN_TITLE,
   SUBSCRIPTION_SCREEN_TITLE,
 } from '@/src/features/settings/screenTitles';
@@ -204,13 +206,13 @@ export default function ProfileScreen() {
               <ProfileRow icon={Brain} label="Memory" onPress={push('/(app)/settings/memory')} />
               <ProfileRow
                 icon={Shield}
-                label="Safety & Security"
+                label={SAFETY_SCREEN_TITLE}
                 onPress={push('/(app)/settings/safety-security')}
               />
               <ProfileRow
                 icon={Database}
                 isLast
-                label="Data Controls"
+                label={DATA_CONTROLS_SCREEN_TITLE}
                 onPress={push('/(app)/settings/data-controls')}
               />
             </ProfileGroup>

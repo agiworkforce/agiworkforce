@@ -16,7 +16,6 @@ import {
   Timer,
 } from 'lucide-react-native';
 
-import { useBiometricFlag } from '@/lib/biometricFlagStore';
 import { openWebAccountPage } from '@/src/platform/webContentPage';
 import { useAuthStore } from '@/src/features/auth/store';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
@@ -70,7 +69,6 @@ import {
 } from './service';
 import { appSessionLabel, isAppSession } from '@agiworkforce/types';
 import { toUserMessage } from '@/services/userMessage';
-import { appLockWording } from '@/src/features/auth/services/appLockWording';
 
 const AGI_ACCOUNT_SIGN_IN = 'AGI account';
 
@@ -211,8 +209,6 @@ export default function AccountSecurityScreen() {
   } | null>(null);
   const sessionsRequest = useRef(0);
   const signOut = useAuthStore((state) => state.signOut);
-  const appLockHydrated = useBiometricFlag((state) => state.hydrated);
-  const appLockEnabled = useBiometricFlag((state) => state.enabled);
 
   const loadStatus = useCallback(
     async (signal?: AbortSignal) => {
@@ -812,23 +808,6 @@ export default function AccountSecurityScreen() {
           ) : null}
         </SettingsGroup>
       </View>
-
-      <SettingsInfo
-        title="Device protection"
-        body={appLockWording().deviceProtection}
-        icon={Fingerprint}
-      />
-      <SettingsGroup>
-        <SettingsRow
-          label="App Lock"
-          icon={Fingerprint}
-          value={appLockHydrated ? (appLockEnabled ? 'On' : 'Off') : 'Checking…'}
-          onPress={() =>
-            router.push('/(app)/settings/safety-security' as Parameters<typeof router.push>[0])
-          }
-          isLast
-        />
-      </SettingsGroup>
 
       <SettingsInfo
         title="Recent security activity"

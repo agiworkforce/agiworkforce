@@ -2039,6 +2039,12 @@ export interface SettingsModalProps {
    * Connectors/Skills/Plugins fall back to built-in adapter-driven panels.
    */
   sectionContent: Partial<Record<string, React.ReactNode>>;
+  /**
+   * Content rendered above a section's pane, for a part that belongs to a
+   * section whose body this shell builds itself (the Connectors directory).
+   * It is left out while a directory entry is open in place of the index.
+   */
+  sectionHeader?: Partial<Record<string, React.ReactNode>>;
   /** Subset of nav keys to show (omit to show all). Ignored when navGroups is set. */
   activeKeys?: string[];
   navGroups?: SettingsNavGroupResolved[];
@@ -2087,6 +2093,7 @@ export function SettingsModal({
   activeSection,
   onSectionChange,
   sectionContent,
+  sectionHeader,
   activeKeys,
   navGroups,
   adapter,
@@ -2110,6 +2117,8 @@ export function SettingsModal({
     afterPrompt: boolean;
   } | null>(null);
   const [customConnectorOpen, setCustomConnectorOpen] = useState(Boolean(openCustomConnector));
+  // The section whose directory has one entry open in place of its index.
+  const [entryOpenIn, setEntryOpenIn] = useState<string | null>(null);
   const paneRef = useRef<HTMLDivElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -2172,6 +2181,13 @@ export function SettingsModal({
   useEffect(() => {
     if (navScrollNode) revealCurrentNavItem(navScrollNode);
   }, [activeSection, navScrollNode]);
+
+  // The pane is one element for every section, so a section opens where the
+  // last one was scrolled to unless it is sent back to the top.
+  useEffect(() => {
+    const pane = paneRef.current?.parentElement;
+    if (pane) pane.scrollTop = 0;
+  }, [activeSection]);
 
   useEffect(() => {
     if (!fieldToReveal || fieldToReveal.section !== activeSection) return;
@@ -2249,6 +2265,7 @@ export function SettingsModal({
             section={activeSection}
             adapter={directoryAdapter}
             headerActions={directoryHeaderActions?.[activeSection] ?? customAction}
+            onOpenEntryChange={(entryId) => setEntryOpenIn(entryId === null ? null : activeSection)}
           />
         )
       );
@@ -2437,6 +2454,7 @@ export function SettingsModal({
               the Cloud shell and 720px in the Local one, and grows unbounded
               with the window. */}
           <div ref={paneRef} className="mx-auto w-full max-w-[672px]">
+            {entryOpenIn === activeSection ? null : sectionHeader?.[activeSection]}
             {renderSection()}
           </div>
         </section>

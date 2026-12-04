@@ -16,9 +16,10 @@ vi.mock('@agiworkforce/types', async (importOriginal) => ({
   hasReleasedConnectors: () => connectorRelease.released,
 }));
 
+const navigation = vi.hoisted(() => ({ pathname: '/chat' }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-  usePathname: () => '/chat',
+  usePathname: () => navigation.pathname,
 }));
 
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
@@ -77,7 +78,7 @@ vi.mock('@agiworkforce/ui', async (original) => {
     SettingsModal: (props: ComponentProps<typeof actual.SettingsModal>) =>
       retainedSettings.enabled ? (
         <>
-          {props.sectionContent[retainedSettings.retainSecurity ? 'security' : props.activeSection]}
+          {props.sectionContent[retainedSettings.retainSecurity ? 'account' : props.activeSection]}
         </>
       ) : (
         <actual.SettingsModal {...props} />
@@ -110,6 +111,10 @@ vi.mock('../sections/SecuritySection', async (original) => ({
       </>
     );
   },
+}));
+vi.mock('../sections/ReferralsSection', () => ({ ReferralsSection: () => null }));
+vi.mock('../sections/SlackSection', () => ({
+  SlackSection: () => <div>Slack app settings content</div>,
 }));
 vi.mock('../sections/SafetySection', () => ({ SafetySection: () => null }));
 vi.mock('../sections/PrivacySection', () => ({ PrivacySection: () => null }));
@@ -873,15 +878,16 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     expect(screen.getByText('Team settings content')).toBeTruthy();
   });
 
-  it('names the workspace section Workspace, the one term the workspace menu also uses', () => {
+  it('opens a workspace link on the Account page, marked current, with no Workspace row', () => {
     stubFetch();
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="team" />);
 
     const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
-    expect(within(nav).getByRole('button', { name: 'Workspace' })).toHaveAttribute(
+    expect(within(nav).getByRole('button', { name: 'Account' })).toHaveAttribute(
       'aria-current',
       'page',
     );
+    expect(within(nav).queryByRole('button', { name: 'Workspace' })).toBeNull();
     expect(within(nav).queryByRole('button', { name: 'Team' })).toBeNull();
   });
 
@@ -992,6 +998,33 @@ describe('WebSettingsModal connectors on a plan that does not include them', () 
         expect.objectContaining({ method: 'DELETE' }),
       ),
     );
+  }, 15_000);
+
+  it('still reaches the Slack app, which carries its own plan line', async () => {
+    stubFetch();
+    render(
+      <CapabilityProvider
+        platform="web"
+        document={{
+          granted: [],
+          deniedBy: { canUseConnectors: ['tier'] },
+          sources: {
+            model: 'models',
+            tier: 'tier:free',
+            surface: 'surface:web',
+            settings: 'settings',
+          },
+        }}
+      >
+        <WebSettingsModal open onClose={vi.fn()} initialSection="slack" />
+      </CapabilityProvider>,
+    );
+
+    expect(await screen.findByText('Slack app settings content')).toBeTruthy();
+    expect(
+      within(settingsPane()).getByText(billingPlanCapabilityUpgradeMessage('connectors')),
+    ).toBeTruthy();
+    expect(document.getElementById('settings-part-slack')).not.toBeNull();
   }, 15_000);
 
   it('shows the plan reason with Upgrade instead of connectors that read as unconfigured', async () => {
@@ -1138,3 +1171,166 @@ describe('WebSettingsModal keyboard section', () => {
 
 type ImportedModule0 = typeof import('@agiworkforce/ui');
 type ImportedModule1 = typeof import('../sections/SecuritySection');
+
+describe('WebSettingsModal rail', () => {
+  const railButtons = () =>
+    within(screen.getByRole('navigation', { name: 'Settings navigation' }))
+      .getAllByRole('button')
+      .filter((button) => button.getAttribute('aria-controls') === 'settings-pane');
+
+  it('lists the rail in claude.ai groups, with no group label', () => {
+    stubFetch();
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="general" />);
+
+    expect(screen.queryAllByTestId('settings-nav-group-label')).toHaveLength(0);
+    const labels = railButtons().map((button) => button.textContent?.replace(/Beta$/, ''));
+    expect(labels).toEqual([
+      'Account',
+      'Billing',
+      'Usage',
+      'General',
+      'Appearance',
+      'Capabilities',
+      'Notifications',
+      'Personalization',
+      'Privacy',
+      'Safety',
+      'Wellbeing',
+      'Skills',
+      'Connectors',
+      'Plugins',
+      'Help',
+    ]);
+  });
+});
+
+describe('WebSettingsModal parts of a page', () => {
+  const PART_TOP = 400;
+  const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  let partOffset = PART_TOP;
+
+  // jsdom has no layout, so place each part block at an offset in the pane's
+  // content and report its position relative to where the pane is scrolled.
+  beforeEach(() => {
+    partOffset = PART_TOP;
+    HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
+      const top = this.id.startsWith('settings-part-') ? partOffset - settingsPane().scrollTop : 0;
+      return { ...originalRect.call(this), top, y: top } as DOMRect;
+    };
+    stubFetch();
+  });
+
+  afterEach(() => {
+    navigation.pathname = '/chat';
+    HTMLElement.prototype.getBoundingClientRect = originalRect;
+  });
+
+  const paneScroll = () => settingsPane().scrollTop;
+
+  const currentRow = () =>
+    within(screen.getByRole('navigation', { name: 'Settings navigation' })).getByRole('button', {
+      current: 'page',
+    });
+
+  it.each([
+    ['security', 'Account', 'settings-part-security'],
+    ['team', 'Account', 'settings-part-team'],
+    ['referrals', 'Account', 'settings-part-referrals'],
+    ['time-focus', 'Wellbeing', 'settings-part-time-focus'],
+    ['reflect', 'Wellbeing', 'settings-part-reflect'],
+    ['slack', 'Connectors', 'settings-part-slack'],
+    ['voice', 'General', 'settings-part-voice'],
+    ['keyboard', 'General', 'settings-part-keyboard'],
+  ])('opens %s on %s with its part in view', async (part, parent, blockId) => {
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection={part} />);
+
+    await waitFor(() => expect(paneScroll()).toBe(PART_TOP));
+    expect(document.getElementById(blockId)).not.toBeNull();
+    expect(currentRow()).toHaveTextContent(parent);
+  });
+
+  it.each([
+    ['security', 'settings-part-security'],
+    ['reflect', 'settings-part-reflect'],
+  ])('opens a /settings/%s address on its parent with the part in view', async (part, blockId) => {
+    navigation.pathname = `/settings/${part}`;
+    render(<WebSettingsModal open onClose={vi.fn()} />);
+
+    await waitFor(() => expect(paneScroll()).toBe(PART_TOP));
+    expect(document.getElementById(blockId)).not.toBeNull();
+  });
+
+  it('shows Security, Workspace and Referrals as parts of Account, after the account itself', () => {
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="account" />);
+
+    const pane = settingsPane();
+    const order = [
+      'email-editor-admission',
+      'settings-part-security',
+      'settings-part-team',
+      'settings-part-referrals',
+    ].map((id) => pane.querySelector(`[data-testid="${id}"]`));
+    expect(order.every(Boolean)).toBe(true);
+    order.slice(1).forEach((block, index) => {
+      expect(
+        order[index]!.compareDocumentPosition(block!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+    expect(paneScroll()).toBe(0);
+  });
+
+  it('shows Time and focus before Reflect on Wellbeing', () => {
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="wellbeing" />);
+
+    const timeFocus = screen.getByText('Time and focus settings content');
+    const reflect = screen.getByText('Reflect settings content');
+    expect(
+      timeFocus.compareDocumentPosition(reflect) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(paneScroll()).toBe(0);
+  });
+
+  it('brings a part into view again when its link is followed from the same page', async () => {
+    const view = render(<WebSettingsModal open onClose={vi.fn()} initialSection="security" />);
+    await waitFor(() => expect(paneScroll()).toBe(PART_TOP));
+    settingsPane().scrollTop = 0;
+
+    view.rerender(<WebSettingsModal open onClose={vi.fn()} initialSection="referrals" />);
+
+    await waitFor(() => expect(paneScroll()).toBe(PART_TOP));
+  });
+
+  it('keeps a part aligned while the sections above it load, until the person scrolls', async () => {
+    let resize: () => void = () => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private watching = true;
+        constructor(callback: () => void) {
+          resize = () => {
+            if (this.watching) callback();
+          };
+        }
+        observe() {}
+        disconnect() {
+          this.watching = false;
+        }
+      },
+    );
+    try {
+      render(<WebSettingsModal open onClose={vi.fn()} initialSection="security" />);
+      await waitFor(() => expect(paneScroll()).toBe(PART_TOP));
+
+      partOffset = PART_TOP + 900;
+      act(() => resize());
+      expect(paneScroll()).toBe(PART_TOP + 900);
+
+      fireEvent.wheel(settingsPane());
+      partOffset = PART_TOP + 1800;
+      act(() => resize());
+      expect(paneScroll()).toBe(PART_TOP + 900);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

@@ -116,11 +116,14 @@ jest.mock('@/src/features/chat/hooks/useAppModeSwitch', () => ({
 import SettingsTabScreen from '@/src/features/settings';
 
 describe('AGI Code row in the settings list', () => {
-  it('sits in the Assistant group after Capabilities and opens the coding settings page', () => {
+  it('sits after Security and login and before Storage, and opens the coding settings page', () => {
     const { getByLabelText, getAllByRole } = render(<SettingsTabScreen />);
     const labels = getAllByRole('button').map((button) => button.props.accessibilityLabel);
 
-    expect(labels.indexOf('AGI Code')).toBe(labels.indexOf('Capabilities') + 1);
+    expect(labels.indexOf('AGI Code')).toBeGreaterThan(
+      labels.findIndex((label) => String(label).startsWith('Security and login')),
+    );
+    expect(labels.indexOf('AGI Code') + 1).toBe(labels.indexOf('Storage'));
 
     mockPush.mockClear();
     fireEvent.press(getByLabelText('AGI Code'));

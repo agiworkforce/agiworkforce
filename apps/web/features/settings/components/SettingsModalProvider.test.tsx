@@ -31,6 +31,15 @@ function Harness() {
   );
 }
 
+function PartHarness() {
+  const { openSettings } = useSettingsModal();
+  return (
+    <button type="button" onClick={() => openSettings('team')}>
+      Open team
+    </button>
+  );
+}
+
 // Opening settings writes #settings/<section>; a hash left by one case would
 // open the modal on mount in the next.
 afterEach(() => window.history.replaceState(null, '', window.location.pathname));
@@ -119,6 +128,40 @@ describe('SettingsModalProvider settings hash', () => {
       </SettingsModalProvider>,
     );
     expect(screen.getByTestId('web-settings-modal')).toBeVisible();
+  });
+
+  it.each([
+    ['#settings/security', 'security'],
+    ['#settings/team', 'team'],
+    ['#settings/referrals', 'referrals'],
+    ['#settings/reflect', 'reflect'],
+    ['#settings/time-focus', 'time-focus'],
+    ['#settings/slack', 'slack'],
+    ['#settings/keyboard', 'keyboard'],
+    ['#settings/account', 'account'],
+    ['#settings/memory', 'personalization'],
+  ])('opens the modal on %s as %s, keeping the part a hash names', (hash, section) => {
+    setHash(hash);
+    render(
+      <SettingsModalProvider>
+        <Harness />
+      </SettingsModalProvider>,
+    );
+    expect(screen.getByTestId('web-settings-modal')).toHaveAttribute('data-section', section);
+  });
+
+  it('hands a part to the modal as itself and writes the hash of the pane that holds it', async () => {
+    const user = userEvent.setup();
+    render(
+      <SettingsModalProvider>
+        <PartHarness />
+      </SettingsModalProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /open team/i }));
+
+    expect(screen.getByTestId('web-settings-modal')).toHaveAttribute('data-section', 'team');
+    expect(window.location.hash).toBe('#settings/account');
   });
 
   it('opens from a browse deep link', () => {

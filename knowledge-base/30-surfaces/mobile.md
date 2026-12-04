@@ -4,8 +4,8 @@ type: "surface"
 title: "mobile app"
 basis: "code inspection and project documents"
 second_reader: "not challenged"
-last_reviewed: "2026-11-24"
-revision: "f51d16e747"
+last_reviewed: "2026-12-04"
+revision: "963dc8cfdd"
 ---
 # mobile app
 
@@ -65,6 +65,8 @@ The mobile app (surface:mobile) is an Expo and React Native client for iOS and A
 | `app.config.js`, `eas.json` | Expo config and EAS profiles |
 
 **Key switches.** `lib/v1FeatureFlags.ts` FEATURES: cloudChat true, auth true, projects true, schedules true, connectors true, skills true, billing false, dispatch false, companion false, videoGen false [code]. `app.config.js` reads `dispatch` and `companion` from this file to decide background tasks and pairing links [code].
+
+**Settings home.** `src/features/settings/index.tsx` draws a short list under a search field and the Local and Cloud switch (decision `D-2026-12-04-01`). Cloud, signed in: Account (small photo and name), Switch account (the active email, opens the device account list), Customize, General, Notifications, Voice, Safety, Security and login, Code, Storage, Data controls, Log Out. Local: Profile in place of the two account rows, no Security and login, Log Out only while an account is signed in. The header info button opens a menu: Help Center, Privacy Center (the in-app Privacy page), Terms of Service, Privacy Policy, the feedback screen, Export diagnostics (asks before sharing) and About with the version. What moved down one level: the Account page (`settings/account`) holds Email, Plan, Usage, Age and Workspace; Customize holds Personalization, Memory, Capabilities, Device Integrations, Media and, in Cloud, Reflect, skills, Connectors and Agents; General holds Appearance, Accent color, Quick Access, Time and focus and Permissions; Safety holds the content safeguards and App Lock; Data controls holds Privacy, and in Cloud Shared Links and Archived chats. Settings search still finds every page by its old name (`src/features/search/mobileDestinations.ts`, `settingsSearchEntries.ts`); a page only Settings search offers is marked `settingsSearchOnly`. Customize is classified as a device destination, so it opens in Local with only its account-free rows [code].
 
 ## Sign-in
 

@@ -34,6 +34,22 @@ const MOBILE_SCREEN_TITLES_FILE = path.join(
   'settings',
   'screenTitles.ts',
 );
+const MOBILE_INFO_MENU_FILE = path.join(
+  APPS_DIR,
+  'mobile',
+  'src',
+  'features',
+  'settings',
+  'settingsInfoMenu.ts',
+);
+const MOBILE_DESTINATIONS_FILE = path.join(
+  APPS_DIR,
+  'mobile',
+  'src',
+  'features',
+  'search',
+  'mobileDestinations.ts',
+);
 const EXTENSION_OPTIONS_FILE = path.join(
   APPS_DIR,
   'extension',
@@ -62,6 +78,7 @@ function mobileScreenTitles(file: string): ReadonlyMap<string, readonly string[]
 }
 
 const MOBILE_SCREEN_TITLES = mobileScreenTitles(MOBILE_SCREEN_TITLES_FILE);
+const MOBILE_INFO_MENU_LABELS = mobileScreenTitles(MOBILE_INFO_MENU_FILE);
 
 function mobileTitles(name: string): readonly string[] {
   return MOBILE_SCREEN_TITLES.get(name) ?? [];
@@ -143,16 +160,30 @@ function sourceItems(file: string, pattern: RegExp): MenuItem[] {
   }));
 }
 
-function mobileItems(file: string): MenuItem[] {
+function resolvedItems(file: string, pattern: RegExp): MenuItem[] {
+  return sourceItems(file, pattern).flatMap((item) => {
+    const titles = mobileTitles(item.label);
+    const fallback = MOBILE_INFO_MENU_LABELS.get(item.label) ?? [];
+    const resolved = titles.length > 0 ? titles : fallback.length > 0 ? fallback : [item.label];
+    return resolved.map((label) => ({ group: undefined, label }));
+  });
+}
+
+/**
+ * The phone's Settings is two levels deep: the home list with its header menu,
+ * and the pages those rows open (Account, Customize, General, Data controls).
+ * `mobileDestinations.ts` records every Settings page and the row that holds it,
+ * so a section the prompt names may sit one level down, as it does on ChatGPT.
+ */
+function mobileItems(homeFile: string, destinationsFile: string): MenuItem[] {
   return [
-    ...sourceItems(file, /\blabel:\s*'([^']+)'/gu),
-    ...sourceItems(file, /\blabel:\s*([A-Z][A-Z0-9_]*_SCREEN_TITLE)\b/gu).flatMap((item) => {
-      const titles = mobileTitles(item.label);
-      return (titles.length > 0 ? titles : [item.label]).map((label) => ({
-        group: undefined,
-        label,
-      }));
-    }),
+    ...sourceItems(homeFile, /\blabel:\s*'([^']+)'/gu),
+    ...resolvedItems(homeFile, /\blabel:\s*([A-Z][A-Z0-9_]*_(?:SCREEN_TITLE|LABEL))\b/gu),
+    ...sourceItems(destinationsFile, /\btitle:\s*'([^']+)',\s*section:\s*'Settings'/gu),
+    ...resolvedItems(
+      destinationsFile,
+      /\btitle:\s*([A-Z][A-Z0-9_]*_(?:SCREEN_TITLE|LABEL)),\s*section:\s*'Settings'/gu,
+    ),
   ];
 }
 
@@ -170,7 +201,7 @@ function extensionItems(file: string, messagesFile: string): MenuItem[] {
 const MENU_ITEMS: Readonly<Record<SettingsMenu, readonly MenuItem[]>> = {
   web: navItems(WEB_SETTINGS_NAV_GROUPS),
   desktop: navItems(HOSTED_SETTINGS_NAV_GROUPS),
-  mobile: mobileItems(MOBILE_SETTINGS_FILE),
+  mobile: mobileItems(MOBILE_SETTINGS_FILE, MOBILE_DESTINATIONS_FILE),
   chrome: extensionItems(EXTENSION_OPTIONS_FILE, EXTENSION_MESSAGES_FILE),
 };
 

@@ -4,7 +4,10 @@ import {
   BarChart3,
   Box,
   Globe,
-  HardDrive,
+  MoonStar,
+  Palette,
+  Zap,
+  SunMoon,
   Languages,
   Map as MapIcon,
   MessageSquareDashed,
@@ -13,6 +16,13 @@ import {
   Vibrate,
 } from 'lucide-react-native';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
+import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
+import {
+  ACCENT_COLOR_SCREEN_TITLE,
+  TIME_AND_FOCUS_SCREEN_TITLE,
+} from '@/src/features/settings/screenTitles';
+import { formatAccentColor, formatThemeMode } from '@/src/features/settings/settingsValueFormat';
 import { useLocalSettingsStore, type LinkBrowser } from '@/stores/settings/localSettingsStore';
 import { useActionMenu } from '@/src/shared/hooks/useActionMenu';
 import { ActionMenuSheet } from '@/src/features/conversation-actions/RenameConversationModal';
@@ -66,6 +76,11 @@ export default function GeneralSettingsScreen() {
   const linkBrowser = useLocalSettingsStore((s) => s.linkBrowser);
   const setLinkBrowser = useLocalSettingsStore((s) => s.setLinkBrowser);
   const mapProvider = useLocalSettingsStore((s) => s.mapProvider);
+  const isCloud = useChatAppModeStore((s) => s.appMode) === 'cloud';
+  const themeMode = useLocalSettingsStore((s) => s.themeMode);
+  const cloudThemeMode = useCloudSettingsStore((s) => s.themeMode);
+  const accentColor = useLocalSettingsStore((s) => s.accentColor);
+  const cloudAccentColor = useCloudSettingsStore((s) => s.accentColor);
   const browserMenu = useActionMenu();
   const chooseLinkBrowser = () =>
     browserMenu.open(
@@ -101,6 +116,44 @@ export default function GeneralSettingsScreen() {
         ) : null
       }
     >
+      <SettingsGroup>
+        <SettingsRow
+          label="Appearance"
+          icon={SunMoon}
+          value={formatThemeMode(isCloud ? cloudThemeMode : themeMode)}
+          onPress={() =>
+            router.push('/(app)/settings/appearance' as Parameters<typeof router.push>[0])
+          }
+        />
+        <SettingsRow
+          label={ACCENT_COLOR_SCREEN_TITLE}
+          icon={Palette}
+          value={formatAccentColor(isCloud ? cloudAccentColor : accentColor)}
+          onPress={() =>
+            router.push('/(app)/settings/accent-color' as Parameters<typeof router.push>[0])
+          }
+        />
+        <SettingsRow
+          label="Quick Access"
+          icon={Zap}
+          onPress={() => router.push('/(app)/widget-setup' as Parameters<typeof router.push>[0])}
+        />
+        <SettingsRow
+          label={TIME_AND_FOCUS_SCREEN_TITLE}
+          icon={MoonStar}
+          onPress={() =>
+            router.push('/(app)/settings/time-and-focus' as Parameters<typeof router.push>[0])
+          }
+        />
+        <SettingsRow
+          label="Permissions"
+          icon={Smartphone}
+          isLast
+          onPress={() =>
+            router.push('/(app)/settings/permissions' as Parameters<typeof router.push>[0])
+          }
+        />
+      </SettingsGroup>
       <SettingsInfo
         title="Local defaults"
         body="These apply to this device only, not AGI Cloud."
@@ -190,19 +243,9 @@ export default function GeneralSettingsScreen() {
         <SettingsRow
           label="Performance"
           icon={BarChart3}
-          onPress={() =>
-            router.push('/(app)/settings/performance' as Parameters<typeof router.push>[0])
-          }
-        />
-        <SettingsRow
-          label={t('settings:storage')}
-          icon={HardDrive}
           isLast
           onPress={() =>
-            router.push({
-              pathname: '/(app)/settings/storage',
-              params: { returnTo: '/(app)/settings/general' },
-            } as Parameters<typeof router.push>[0])
+            router.push('/(app)/settings/performance' as Parameters<typeof router.push>[0])
           }
         />
       </SettingsGroup>

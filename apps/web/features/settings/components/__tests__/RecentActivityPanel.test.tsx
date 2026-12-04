@@ -66,6 +66,49 @@ describe('WEB-USE-SETTINGS-QUERIES-ACCOUNT-ACTIVITY-01', () => {
     expect(screen.getByText(/Viewed skills/)).toBeInTheDocument();
   });
 
+  it('shows the latest few and expands to the rest, so the page below it stays in reach', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          activities: Array.from({ length: 9 }, (_, index) =>
+            activity({ id: `e${index}`, sentence: `Event number ${index}`, device: null }),
+          ),
+        }),
+      })),
+    );
+
+    renderPanel();
+
+    await waitFor(() => expect(screen.getByText(/Event number 0/)).toBeInTheDocument());
+    expect(screen.getAllByText(/Event number/)).toHaveLength(5);
+
+    await user.click(screen.getByRole('button', { name: 'Show all 9' }));
+    expect(screen.getAllByText(/Event number/)).toHaveLength(9);
+
+    await user.click(screen.getByRole('button', { name: 'Show fewer' }));
+    expect(screen.getAllByText(/Event number/)).toHaveLength(5);
+  });
+
+  it('offers no expander when everything already fits', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ activities: [activity({ id: 'only' })] }),
+      })),
+    );
+
+    renderPanel();
+
+    await waitFor(() => expect(screen.getByText(/Signed in on a new device/)).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: /Show/ })).toBeNull();
+  });
+
   it('keeps two runs apart when the same sentence came from a different device', async () => {
     vi.stubGlobal(
       'fetch',

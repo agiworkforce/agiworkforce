@@ -9,6 +9,7 @@ import type { AccentColor } from '@/stores/settingsStore';
 import { accentTokenFrom, getAccentSwatch, useTheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { SettingsGroup, SettingsInfo, SettingsScreenShell } from '@/src/features/settings/Common';
+import { ACCENT_COLOR_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
 
 const ACCENTS: Array<{ value: AccentColor; label: string }> = [
   { value: 'neutral', label: 'Neutral' },
@@ -36,7 +37,7 @@ export default function AccentColorScreen() {
   const setAccentColor = isCloud ? cloudSetAccentColor : localSetAccentColor;
 
   return (
-    <SettingsScreenShell title="Accent Color">
+    <SettingsScreenShell title={ACCENT_COLOR_SCREEN_TITLE}>
       <SettingsInfo
         title="Accent"
         body="Colors selected controls and highlights. Neutral is the default."

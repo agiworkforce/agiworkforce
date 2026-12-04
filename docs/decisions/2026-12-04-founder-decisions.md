@@ -17,14 +17,14 @@ Last updated: 2026-12-04
   - Customize holds Personalization, Memory, Capabilities, Integrations and Media, and in Cloud
     also skills, Connectors and Reflect.
   - General takes Appearance, Accent color, App language, Quick Access, Time and focus and
-    Permissions.
+    Permissions. Its own Storage row goes, since Storage is a top-level row.
   - Safety takes the content safeguards and App Lock, which needs no account.
   - Security and login keeps the sign-in methods.
   - Data controls takes Privacy, and in Cloud Archived chats and Shared links.
   - In Local mode the list is Profile, Customize, General, Notifications, Voice, Safety, Code,
     Storage and Data controls, and Log Out when signed in.
 - Why: the founder's words, "i feel our settings is very much long, and chatgpt settings is good",
-  and his yes to the regroup on mobile and web. ChatGPT's iPhone Settings went from about 28 rows
+  and the founder's yes to the regroup on mobile and web. ChatGPT's iPhone Settings went from about 28 rows
   to 13 between 2026-11-12 and 2026-12-04 (IMG_1183 to IMG_1200 against IMG_1531 to IMG_1534), and
   ours had 33 or 34 in Cloud mode. The comparison is
   `docs/research/mobile-layout-2026-11-12/update-2026-12-04.md`.
@@ -39,5 +39,11 @@ Last updated: 2026-12-04
   Billing, Usage; Appearance, Your Claude (instructions and memory), Capabilities, Notifications,
   Privacy, Wellbeing (Time and focus and Reflect); Plugins (skills and connectors together), Code;
   and an API keys link. chatgpt.com's has 17 tabs (`docs/research/leader-settings-and-directory-reference-2026-09-07.md`).
-  Ours had 18, so the web rail takes claude.ai's grouping: about 11 items, every section kept and
-  still reachable by its link and by search.
+  Ours had 22 rows, so the web rail takes claude.ai's grouping. It is now 15 rows in four groups
+  without labels: Account, Billing, Usage; General, Appearance, Capabilities, Notifications,
+  Personalization, Privacy, Safety, Wellbeing; Skills, Connectors, Plugins; Help. Security,
+  Workspace and Referrals are parts of Account; Voice and Keyboard are parts of General; Time and
+  focus and Reflect are parts of Wellbeing; and the Slack app is part of Connectors. Each old link
+  and search term opens its part. Skills, Connectors and Plugins stay separate because each is a
+  directory of its own. Help stays in the rail because support tickets open only there. The
+  Desktop app's own rail is unchanged.

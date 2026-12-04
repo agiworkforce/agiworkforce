@@ -23,6 +23,7 @@ import { Separator } from '@/components/ui/Separator';
 import { useThemeColors } from '@/src/ui/theme';
 import { HEADER_TEXT_SCALE_LIMIT, typeScale } from '@/src/ui/theme/tokens';
 import { openWebContentPage } from '@/src/platform/webContentPage';
+import { PRIVACY_POLICY_LABEL, TERMS_OF_SERVICE_LABEL } from '@/src/features/settings/screenTitles';
 import { SUPPORT_EMAIL } from '@/src/features/support/contact';
 import { useNoMailAppAlert } from '@/src/features/support/useNoMailAppAlert';
 import { useAuthStore } from '@/src/features/auth/store';
@@ -230,13 +231,13 @@ export default function AboutScreen() {
           </Text>
           <LinkRow
             icon={ExternalLink}
-            label="Privacy Policy"
+            label={PRIVACY_POLICY_LABEL}
             onPress={() => void openWebPage('https://agiworkforce.com/privacy')}
           />
           <Separator />
           <LinkRow
             icon={ExternalLink}
-            label="Terms of Service"
+            label={TERMS_OF_SERVICE_LABEL}
             onPress={() => void openWebPage('https://agiworkforce.com/terms')}
           />
           <Separator />

@@ -436,8 +436,16 @@ describe('memory settings', () => {
     expect(text(container, '.agi-scene-settings-nav > .agi-scene-dialog-title')).toBe('Settings');
     expect(text(container, '.agi-scene-settings-search')).toBe('Search');
     expect(texts(container, '.agi-scene-settings-group-label')).toEqual(
-      WEB_SETTINGS_NAV_GROUPS.map((group) => group.label),
+      WEB_SETTINGS_NAV_GROUPS.flatMap((group) => (group.label ? [group.label] : [])),
     );
+    expect(container.querySelectorAll('.agi-scene-settings-group')).toHaveLength(
+      WEB_SETTINGS_NAV_GROUPS.length,
+    );
+    expect(
+      [...container.querySelectorAll('.agi-scene-settings-group-label')].every(
+        (label) => (label.textContent ?? '') !== '',
+      ),
+    ).toBe(true);
     expect(texts(container, '.agi-scene-settings-item')).toEqual(
       WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items.map((item) => item.label)),
     );

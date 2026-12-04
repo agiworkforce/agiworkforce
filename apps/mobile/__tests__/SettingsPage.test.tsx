@@ -102,7 +102,6 @@ import { useWaitlistStore } from '../src/features/waitlist/store';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useTierStore } from '../src/features/billing/store';
 import { useAuthStore } from '../src/features/auth/store';
-import { SUBSCRIPTION_SCREEN_TITLE as PLAN_ROW } from '../src/features/settings/screenTitles';
 import {
   CLOUD_CHAT_POST_AUTH_INTENT,
   POST_AUTH_INTENT_PARAM,
@@ -149,74 +148,80 @@ describe('Settings page', () => {
     });
   });
 
-  it('renders the new settings information architecture', () => {
+  it('renders the short settings list and none of the rows that moved below it', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
-    const { getByText, getAllByText, queryByText } = render(<SettingsTabScreen />);
+    useAuthStore.setState({ isClerkSignedIn: true });
+    const { getByText, queryByText } = render(<SettingsTabScreen />);
 
     expect(getByText('Settings')).toBeTruthy();
-    expect(getByText('Device')).toBeTruthy();
-    expect(getByText('Assistant')).toBeTruthy();
-    expect(getAllByText('Cloud').length).toBeGreaterThan(0);
-    expect(getByText('Personalization')).toBeTruthy();
-    expect(getByText('Memory')).toBeTruthy();
-    expect(getByText('Appearance')).toBeTruthy();
-    expect(getByText('Accent Color')).toBeTruthy();
-    expect(getByText('General')).toBeTruthy();
-    expect(getByText('Capabilities')).toBeTruthy();
-    expect(getByText('Safety & Security')).toBeTruthy();
-    expect(getByText('Data Controls')).toBeTruthy();
-    expect(getByText('Age')).toBeTruthy();
-    expect(queryByText('Parental Controls')).toBeNull();
-    expect(getByText('Shared Links')).toBeTruthy();
-    expect(getByText('Security and login')).toBeTruthy();
-    expect(queryByText('Account Security')).toBeNull();
-    expect(getByText('Device Integrations')).toBeTruthy();
-    expect(queryByText('Remote control')).toBeNull();
-    expect(queryByText('Connections')).toBeNull();
-    expect(getByText('Storage')).toBeTruthy();
+    for (const label of [
+      'Account',
+      'Switch account',
+      'Customize',
+      'General',
+      'Notifications',
+      'Voice',
+      'Safety',
+      'Security and login',
+      'Storage',
+      'Data controls',
+    ]) {
+      expect(getByText(label)).toBeTruthy();
+    }
+    for (const label of [
+      'Personalization',
+      'Memory',
+      'Capabilities',
+      'Media',
+      'Appearance',
+      'Accent Color',
+      'Quick Access',
+      'Time and focus',
+      'Permissions',
+      'Device Integrations',
+      'Email',
+      'Age',
+      'Usage',
+      'Workspace',
+      'Shared Links',
+      'Archived Chats',
+      'Reflect',
+      'Connectors',
+      'Privacy',
+      'Help Center',
+      'Export Diagnostics',
+      'About',
+      'Safety & Security',
+      'Account Security',
+      'Parental Controls',
+      'Remote control',
+      'Connections',
+    ]) {
+      expect({ label, drawn: queryByText(label) !== null }).toEqual({ label, drawn: false });
+    }
     expect(queryByText(/byok/i)).toBeNull();
   });
 
   it('keeps each row label at its own width so a long value truncates instead of hiding it', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
+    useAuthStore.setState({ isClerkSignedIn: true });
     const screen = render(<SettingsTabScreen />);
-    const label = screen.getByTestId('settings-row-label-account-email');
+    const label = screen.getByTestId('settings-row-label-general');
 
     expect(label).toHaveStyle({ flexGrow: 1, flexShrink: 0 });
     expect(label).not.toHaveStyle({ flex: 1 });
   });
 
-  it('lists no Remote control section and no Connections row while version 1 ships with Remote hidden', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    const screen = render(<SettingsTabScreen />);
-
-    expect(screen.queryByText('Remote control')).toBeNull();
-    expect(screen.queryByLabelText(/^Connections/)).toBeNull();
-    expect(screen.getByText('Device Integrations')).toBeTruthy();
-  });
-
-  it('keeps Remote control out of Settings in Local', () => {
+  it('keeps Remote control off the Settings list in both modes while Code settings link to it', () => {
     setRemoteFeatures(true);
-    const screen = render(<SettingsTabScreen />);
+    for (const mode of ['local', 'cloud'] as const) {
+      useChatAppModeStore.setState({ appMode: mode });
+      const screen = render(<SettingsTabScreen />);
 
-    expect(screen.queryByText('Remote control')).toBeNull();
-    expect(screen.queryByText('Connections')).toBeNull();
-    expect(screen.getByText('Device')).toBeTruthy();
-  });
-
-  it('opens Remote control from Settings in Cloud and names the paired computer', () => {
-    setRemoteFeatures(true);
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    const screen = render(<SettingsTabScreen />);
-
-    expect(screen.getByLabelText('Connections. Not paired')).toBeTruthy();
-    mockRemoteStatus = 'connected';
-    mockRemoteDesktopName = 'Studio Mac';
-    screen.rerender(<SettingsTabScreen />);
-    expect(screen.getByLabelText('Connections. Studio Mac')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Connections. Studio Mac'));
-
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/remote-control');
+      expect(screen.queryByText('Remote control')).toBeNull();
+      expect(screen.queryByLabelText(/^Connections/)).toBeNull();
+      screen.unmount();
+    }
   });
 
   it('opens Storage from Settings with a return path to the same screen', () => {
@@ -251,18 +256,17 @@ describe('Settings page', () => {
       },
     });
     useChatAppModeStore.setState({ appMode: 'cloud' });
+    useAuthStore.setState({ isClerkSignedIn: true });
 
-    const { getAllByLabelText, getByText, queryByText } = render(<SettingsTabScreen />);
+    const { getByLabelText, queryByText, getAllByLabelText } = render(<SettingsTabScreen />);
 
-    expect(getByText('AGI Cloud')).toBeTruthy();
-    expect(getByText('Sign in required')).toBeTruthy();
+    expect(getByLabelText('Account. AGI Cloud')).toBeTruthy();
     expect(queryByText('Sid')).toBeNull();
     expect(queryByText('Founder')).toBeNull();
-    expect(getAllByLabelText(/^Personalization/)).toHaveLength(1);
-    expect(getAllByLabelText(/^Memory/)).toHaveLength(1);
+    expect(getAllByLabelText(/^Customize/)).toHaveLength(1);
   });
 
-  it('shows Clerk name/email on the first Cloud render without waiting for a reload', () => {
+  it('shows the Clerk name and email on the first Cloud render without waiting for a reload', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useAuthStore.setState({ isClerkSignedIn: true });
     useWaitlistStore.setState({ cloudUnlocked: true });
@@ -272,10 +276,10 @@ describe('Settings page', () => {
       primaryEmailAddress: { emailAddress: 'ada@example.com' },
     };
 
-    const { getAllByText, getByText } = render(<SettingsTabScreen />);
+    const { getByLabelText, getByText } = render(<SettingsTabScreen />);
 
-    expect(getByText('Ada Lovelace')).toBeTruthy();
-    expect(getAllByText('ada@example.com').length).toBeGreaterThan(0);
+    expect(getByLabelText('Account. Ada Lovelace')).toBeTruthy();
+    expect(getByLabelText('Switch account. ada@example.com')).toBeTruthy();
     expect(getByText('Log Out')).toBeTruthy();
   });
 
@@ -295,167 +299,74 @@ describe('Settings page', () => {
     alertSpy.mockRestore();
   });
 
-  it('always offers the workspace screen rather than gating it on a local plan guess', () => {
+  it('draws the sign-in state in one style on the two rows that need an account', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
-    useAuthStore.setState({ isClerkSignedIn: true });
-    useTierStore.setState({
-      tier: 'free',
-      billingTier: 'free',
-      billingStatus: 'none',
-    } as never);
+    const { getByLabelText, queryByText } = render(<SettingsTabScreen />);
 
-    const freeAccount = render(<SettingsTabScreen />);
-    expect(freeAccount.getByText('Workspace')).toBeTruthy();
-    freeAccount.unmount();
-
-    useTierStore.setState({
-      tier: 'team',
-      billingTier: 'team',
-      billingStatus: 'active',
-    } as never);
-
-    const teamAccount = render(<SettingsTabScreen />);
-    expect(teamAccount.getByText('Workspace')).toBeTruthy();
-  });
-
-  it('draws the account state in one style across the five Account rows that need an account', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    const { getByLabelText } = render(<SettingsTabScreen />);
-
-    for (const label of ['Email', 'Security and login', PLAN_ROW, 'Shared Links', 'Workspace']) {
+    for (const label of ['Account', 'Security and login']) {
       expect(getByLabelText(`${label}. Sign in`)).toBeTruthy();
     }
-  });
-
-  it('shows cloud rows as sign-in-gated instead of live account controls', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    const { getByText, getAllByText, queryByText } = render(<SettingsTabScreen />);
-
-    expect(getAllByText('Cloud').length).toBeGreaterThan(0);
-    expect(getByText(PLAN_ROW)).toBeTruthy();
-    expect(getByText('Connectors')).toBeTruthy();
-    expect(getAllByText('Sign in').length).toBeGreaterThan(0);
     expect(queryByText('Log Out')).toBeNull();
     expect(queryByText('Billing')).toBeNull();
   });
 
-  it('shows cloud rows without a tag once signed in, under the Cloud section title', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    useAuthStore.setState({ isClerkSignedIn: true });
-    useWaitlistStore.setState({ cloudUnlocked: true });
-    const { getByLabelText, queryByLabelText, queryByText } = render(<SettingsTabScreen />);
-
-    expect(getByLabelText('Connectors')).toBeTruthy();
-    expect(queryByLabelText('Connectors. Cloud')).toBeNull();
-    expect(queryByText('Sign in')).toBeNull();
-  });
-
-  it('does not route to sign-in again after cloud access is unlocked', () => {
+  it('does not route to sign-in again once the account is signed in', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useAuthStore.setState({ isClerkSignedIn: true });
     useWaitlistStore.setState({ cloudUnlocked: true });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const { getByLabelText } = render(<SettingsTabScreen />);
 
-    fireEvent.press(getByLabelText('Connectors'));
+    fireEvent.press(getByLabelText(/^Account\./));
+    fireEvent.press(getByLabelText('Security and login'));
 
+    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/account');
+    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/account-security');
     expect(mockPush).not.toHaveBeenCalledWith('/(auth)/login');
     expect(alertSpy).not.toHaveBeenCalled();
     alertSpy.mockRestore();
   });
 
-  it('reaches Personalization and Memory once each, with no Local or Cloud duplicate', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    useAuthStore.setState({ isClerkSignedIn: true });
-    useWaitlistStore.setState({ cloudUnlocked: true });
-    const { getByLabelText } = render(<SettingsTabScreen />);
-
-    fireEvent.press(getByLabelText('Personalization'));
-    fireEvent.press(getByLabelText('Memory'));
-    fireEvent.press(getByLabelText('Security and login'));
-
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/personalization');
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/memory');
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/account-security');
-  });
-
-  it('reaches the scope-agnostic Data Controls screen from a single unduplicated row', () => {
+  it('reaches the scope-agnostic Data controls screen from a single unduplicated row', () => {
     useAuthStore.setState({ isClerkSignedIn: true });
     useWaitlistStore.setState({ cloudUnlocked: true });
     const { getAllByLabelText, getByLabelText } = render(<SettingsTabScreen />);
 
-    expect(getAllByLabelText(/^Data Controls/)).toHaveLength(1);
-    fireEvent.press(getByLabelText('Data Controls'));
+    expect(getAllByLabelText(/^Data controls/)).toHaveLength(1);
+    fireEvent.press(getByLabelText('Data controls'));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/data-controls');
   });
 
-  it('routes a signed-out cloud row tap to sign-in (public alpha, no invite/waitlist gate)', () => {
+  it('routes a signed-out Cloud row tap to sign-in (public alpha, no invite or waitlist gate)', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     const { getByLabelText } = render(<SettingsTabScreen />);
 
-    fireEvent.press(getByLabelText('Reflect. Sign in'));
-    fireEvent.press(getByLabelText('Shared Links. Sign in'));
+    fireEvent.press(getByLabelText('Account. Sign in'));
+    fireEvent.press(getByLabelText('Security and login. Sign in'));
 
     expect(mockPush).toHaveBeenNthCalledWith(1, {
       pathname: '/(auth)/login',
-      params: { postAuthIntent: 'cloud-reflect' },
+      params: { postAuthIntent: 'cloud-settings-account' },
     });
     expect(mockPush).toHaveBeenNthCalledWith(2, {
       pathname: '/(auth)/login',
-      params: { postAuthIntent: 'cloud-shared-links' },
-    });
-  });
-
-  it('opens the existing Shared Links and Device Integrations screens from Settings', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    useAuthStore.setState({ isClerkSignedIn: true });
-    const { getByLabelText } = render(<SettingsTabScreen />);
-
-    fireEvent.press(getByLabelText('Shared Links'));
-    fireEvent.press(getByLabelText('Device Integrations'));
-
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/shared-links');
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/integrations');
-  });
-
-  it('routes every signed-out subscription surface to sign-in instead of account data', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    const { getByLabelText, queryAllByLabelText } = render(<SettingsTabScreen />);
-
-    expect(queryAllByLabelText(/^Billing/)).toHaveLength(0);
-
-    fireEvent.press(getByLabelText(`${PLAN_ROW}. Sign in`));
-    fireEvent.press(getByLabelText('Usage. Sign in'));
-    fireEvent.press(getByLabelText('Connectors. Sign in'));
-
-    expect(mockPush).toHaveBeenCalledTimes(3);
-    expect(mockPush).toHaveBeenNthCalledWith(1, {
-      pathname: '/(auth)/login',
-      params: { postAuthIntent: 'cloud-billing' },
-    });
-    expect(mockPush).toHaveBeenNthCalledWith(2, {
-      pathname: '/(auth)/login',
-      params: { postAuthIntent: 'cloud-usage' },
-    });
-    expect(mockPush).toHaveBeenNthCalledWith(3, {
-      pathname: '/(auth)/login',
-      params: { postAuthIntent: 'cloud-connectors' },
+      params: { postAuthIntent: 'cloud-account-security' },
     });
   });
 
   it('navigates to real local settings routes', () => {
     const { getByLabelText } = render(<SettingsTabScreen />);
 
-    fireEvent.press(getByLabelText('Appearance. System'));
-    fireEvent.press(getByLabelText('Capabilities'));
-    fireEvent.press(getByLabelText('Data Controls'));
-    fireEvent.press(getByLabelText('Quick Access'));
+    fireEvent.press(getByLabelText('General'));
+    fireEvent.press(getByLabelText('Safety'));
+    fireEvent.press(getByLabelText('Data controls'));
+    fireEvent.press(getByLabelText(/^Customize/));
 
-    expect(mockPush).toHaveBeenCalledWith('/(app)/widget-setup');
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/appearance');
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/capabilities');
+    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/general');
+    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/safety-security');
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/data-controls');
+    expect(mockPush).toHaveBeenCalledWith('/(app)/customize');
   });
 
   it('closes settings back to the screen it was opened from', () => {
@@ -490,7 +401,7 @@ describe('Settings page', () => {
       return types;
     };
 
-    expect(hostAncestors(getByLabelText('Appearance. System'))).toContain('RCTScrollView');
+    expect(hostAncestors(getByLabelText('General'))).toContain('RCTScrollView');
     expect(hostAncestors(getByLabelText('Close settings'))).not.toContain('RCTScrollView');
   });
 
@@ -508,97 +419,45 @@ describe('Settings page', () => {
     expect(UNSAFE_getByType(ScrollView).props.showsVerticalScrollIndicator).not.toBe(false);
   });
 
-  it('opens Permissions from the root list', () => {
-    const { getByLabelText } = render(<SettingsTabScreen />);
-
-    fireEvent.press(getByLabelText('Permissions'));
-
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/permissions');
-  });
-
-  it('gives Privacy its own icon rather than the Security and login shield', () => {
+  it('gives Safety and Security and login their own icons', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     const { getByLabelText } = render(<SettingsTabScreen />);
     const lucide = jest.requireMock('lucide-react-native');
     const usesIcon = (label: string, icon: unknown) =>
       getByLabelText(label).findAll((node) => node.type === icon).length > 0;
 
-    expect(usesIcon('Security and login. Sign in', lucide.Shield)).toBe(true);
-    expect(usesIcon('Privacy', lucide.Shield)).toBe(false);
-    expect(usesIcon('Privacy', lucide.LockKeyhole)).toBe(true);
+    expect(usesIcon('Safety', lucide.Shield)).toBe(true);
+    expect(usesIcon('Security and login. Sign in', lucide.KeyRound)).toBe(true);
+    expect(usesIcon('Security and login. Sign in', lucide.Shield)).toBe(false);
   });
 
   it('hints where a navigational row goes and what Log Out does', () => {
     mockClerkState.user = { primaryEmailAddress: { emailAddress: 'ada@example.com' } };
     const { getByLabelText } = render(<SettingsTabScreen />);
 
-    expect(getByLabelText('Appearance. System').props.accessibilityHint).toBe('Opens Appearance');
+    expect(getByLabelText('General').props.accessibilityHint).toBe('Opens General');
+    expect(getByLabelText(/^Customize/).props.accessibilityHint).toBe(
+      'Personality, memory and more',
+    );
     expect(getByLabelText('Log Out').props.accessibilityHint).toBe('Signs you out on this device');
-  });
-
-  it('shows a spinner in place of the plan row value until the first plan refresh lands', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    useAuthStore.setState({ isClerkSignedIn: true });
-    useTierStore.setState({ isRefreshing: true, lastRefreshedAt: null } as never);
-    const loading = render(<SettingsTabScreen />);
-
-    expect(loading.getByTestId('settings-row-loading-account-subscription')).toBeTruthy();
-    expect(loading.getByLabelText(PLAN_ROW).props.accessibilityState).toMatchObject({
-      busy: true,
-    });
-    loading.unmount();
-
-    useTierStore.setState({
-      isRefreshing: false,
-      lastRefreshedAt: '2026-10-22T00:00:00.000Z',
-    } as never);
-    const loaded = render(<SettingsTabScreen />);
-
-    expect(loaded.queryByTestId('settings-row-loading-account-subscription')).toBeNull();
-    expect(loaded.getByLabelText(new RegExp(`^${PLAN_ROW}\\. `))).toBeTruthy();
-  });
-
-  it('never names a plan the account was not confirmed to hold', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    useAuthStore.setState({ isClerkSignedIn: true });
-    useTierStore.setState({ isRefreshing: false, lastRefreshedAt: null } as never);
-    const unconfirmed = render(<SettingsTabScreen />);
-
-    expect(unconfirmed.getByLabelText(`${PLAN_ROW}. Not confirmed`)).toBeTruthy();
-    expect(unconfirmed.queryByLabelText(`${PLAN_ROW}. Free`)).toBeNull();
-    unconfirmed.unmount();
-
-    useTierStore.setState({ lastRefreshedAt: '2026-11-11T00:00:00.000Z' } as never);
-    const confirmed = render(<SettingsTabScreen />);
-
-    expect(confirmed.getByLabelText(`${PLAN_ROW}. Free`)).toBeTruthy();
-  });
-
-  it('renders version in About row', () => {
-    const { getByText } = render(<SettingsTabScreen />);
-    expect(getByText('v2.1.0')).toBeTruthy();
   });
 
   it('lists only this device in Local and adds the account in Cloud', () => {
     const local = render(<SettingsTabScreen />);
 
-    expect(local.getByText('Device')).toBeTruthy();
-    expect(local.getByText('Assistant')).toBeTruthy();
-    expect(local.getByText('Support')).toBeTruthy();
+    expect(local.getByText('Profile')).toBeTruthy();
     expect(local.queryByText('Account')).toBeNull();
-    expect(local.queryByText(PLAN_ROW)).toBeNull();
-    expect(local.queryByText('Connectors')).toBeNull();
-    expect(local.queryByText('Customize')).toBeNull();
+    expect(local.queryByText('Switch account')).toBeNull();
+    expect(local.queryByText('Security and login')).toBeNull();
+    expect(local.getByText('Customize')).toBeTruthy();
     local.unmount();
 
     useChatAppModeStore.setState({ appMode: 'cloud' });
     const cloud = render(<SettingsTabScreen />);
 
-    expect(cloud.getByText('Device')).toBeTruthy();
-    expect(cloud.getByText('Assistant')).toBeTruthy();
     expect(cloud.getByText('Account')).toBeTruthy();
-    expect(cloud.getByText(PLAN_ROW)).toBeTruthy();
-    expect(cloud.getByText('Connectors')).toBeTruthy();
+    expect(cloud.getByText('Security and login')).toBeTruthy();
+    expect(cloud.queryByText('Profile')).toBeNull();
   });
 
   it('switches the list between Local and Cloud once Cloud is unlocked', () => {
@@ -639,14 +498,18 @@ describe('Settings page', () => {
     expect(getByText('Log Out')).toBeTruthy();
   });
 
-  it('opens Customize from the Cloud section', () => {
+  it('opens Customize in Local and in Cloud', () => {
+    const local = render(<SettingsTabScreen />);
+    fireEvent.press(local.getByLabelText(/^Customize/));
+    local.unmount();
+
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useAuthStore.setState({ isClerkSignedIn: true });
     useWaitlistStore.setState({ cloudUnlocked: true });
-    const { getByLabelText } = render(<SettingsTabScreen />);
+    const cloud = render(<SettingsTabScreen />);
+    fireEvent.press(cloud.getByLabelText(/^Customize/));
 
-    fireEvent.press(getByLabelText('Customize'));
-
-    expect(mockPush).toHaveBeenCalledWith('/(app)/customize');
+    expect(mockPush).toHaveBeenNthCalledWith(1, '/(app)/customize');
+    expect(mockPush).toHaveBeenNthCalledWith(2, '/(app)/customize');
   });
 });

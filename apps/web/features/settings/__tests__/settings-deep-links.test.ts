@@ -3,11 +3,17 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { SETTINGS_NAV, SETTINGS_NAV_GROUPS_WEB, isSettingsNavKey } from '@agiworkforce/ui';
+import {
+  SETTINGS_NAV,
+  SETTINGS_NAV_GROUPS_WEB,
+  SETTINGS_NAV_GROUPS_WEB_RAIL,
+  isSettingsNavKey,
+} from '@agiworkforce/ui';
 
 import {
   WEB_SETTINGS_BUILT_IN_SECTIONS,
   WEB_SETTINGS_CONTENT_SECTIONS,
+  canonicalWebSettingsSection,
   isWebSettingsSection,
   resolveWebSettingsSection,
   WEB_SETTINGS_FALLBACK_SECTION,
@@ -64,7 +70,7 @@ describe('every settings section can be deep-linked', () => {
   });
 
   it('routes every section the web nav rail offers', () => {
-    for (const group of SETTINGS_NAV_GROUPS_WEB) {
+    for (const group of [...SETTINGS_NAV_GROUPS_WEB, ...SETTINGS_NAV_GROUPS_WEB_RAIL]) {
       for (const item of group.items) {
         expect(
           isWebSettingsSection(item.key),
@@ -102,6 +108,24 @@ describe('a section folded into another pane', () => {
     expect(isWebSettingsSection('memory')).toBe(true);
     expect(resolveWebSettingsSection('memory')).toBe('personalization');
     expect(resolveWebSettingsSection('memory', true)).toBe('personalization');
+  });
+});
+
+describe('a section folded into a part of another pane', () => {
+  it.each([
+    ['security', 'account'],
+    ['team', 'account'],
+    ['referrals', 'account'],
+    ['reflect', 'wellbeing'],
+    ['time-focus', 'wellbeing'],
+    ['slack', 'connectors'],
+    ['voice', 'general'],
+    ['keyboard', 'general'],
+  ])('keeps %s routable, and opens it as itself so the part comes into view', (part, pane) => {
+    expect(isSettingsNavKey(part)).toBe(true);
+    expect(isWebSettingsSection(part)).toBe(true);
+    expect(canonicalWebSettingsSection(part)).toBe(pane);
+    expect(resolveWebSettingsSection(part)).toBe(part);
   });
 });
 

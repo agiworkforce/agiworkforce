@@ -232,7 +232,7 @@
  "S84.15": {
   "labels": [
    {
-    "file": "apps/web/features/settings/components/web-settings-navigation.ts",
+    "file": "apps/web/features/settings/sections/GeneralPane.tsx",
     "text": "Keyboard"
    },
    {
@@ -248,12 +248,12 @@
   "note": "Only shortcuts the code marks rebindable get a Change keys button. Restore defaults asks for confirmation first.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Keyboard (or open General and click View shortcuts).",
+   "Open Settings, click General and scroll to the Keyboard part (or click View shortcuts in the General preferences).",
    "Find a shortcut with a Change keys for button and click it, then press a new key combination.",
    "Turn that shortcut's switch off and check it is marked off in the list.",
    "Click Restore defaults and confirm; check the keys and switches return to their defaults."
   ],
-  "where": "Settings > Keyboard, or Settings > General > Preferences > Keyboard shortcuts > View shortcuts"
+  "where": "Settings > General > Keyboard (a part of the General page), or Settings > General > Preferences > Keyboard shortcuts > View shortcuts"
  },
  "S84.18": {
   "labels": [
@@ -296,12 +296,12 @@
   "note": "The switch has aria-label Enable quiet hours. The save control label was not located, and the switch is disabled while loading or saving. Holding of notifications is not checked here.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Time and focus.",
+   "Open Settings and click Wellbeing. Time and focus is the first part of the page.",
    "Turn on the switch next to Quiet hours, then set Start, End and Days.",
    "Click the save control on the page (its visible label was not found in code) and wait for the status text.",
    "Reload the page and check Quiet hours still shows your times and days."
   ],
-  "where": "Settings > Time and focus > Quiet hours"
+  "where": "Settings > Wellbeing > Time and focus > Quiet hours"
  },
  "S84.23": {
   "labels": [

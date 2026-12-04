@@ -249,7 +249,7 @@ describe('Archive from the open chat', () => {
 
     await waitFor(() => expect(onArchived).toHaveBeenCalledTimes(1));
     expect(mockShowToast).toHaveBeenCalledWith(
-      'Chat archived. Find it in Settings, Archived chats.',
+      'Chat archived. Find it in Settings, Data controls, Archived chats.',
       expect.objectContaining({ label: 'Undo' }),
     );
   });
