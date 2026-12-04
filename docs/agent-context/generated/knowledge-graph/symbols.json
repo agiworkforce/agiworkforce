@@ -54461,6 +54461,9 @@
       "packages/ui/unified-chat/src/components/FaviconImage.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
+    "FaviconSource": [
+      "apps/mobile/src/features/chat/components/SourceFavicon.tsx"
+    ],
     "FAVOURITE_MODEL_IDS_KEY": [
       "packages/contracts/types/src/model-favourites.ts"
     ],
@@ -70485,6 +70488,9 @@
     "InlineFootnotes": [
       "apps/mobile/src/features/chat/components/MarkdownInline.tsx"
     ],
+    "inlineFrameHeight": [
+      "apps/mobile/src/features/chat/utils/inlineViewPlacement.ts"
+    ],
     "InlineImageConsent": [
       "apps/mobile/src/features/chat/components/MarkdownImage.tsx"
     ],
@@ -70496,6 +70502,15 @@
     ],
     "InlineMarkdownImage": [
       "apps/mobile/src/features/chat/components/MarkdownImage.tsx"
+    ],
+    "InlineMathPlacement": [
+      "apps/mobile/src/features/chat/components/MathBlock.tsx"
+    ],
+    "inlineMathShift": [
+      "apps/mobile/src/features/chat/components/MathBlock.tsx"
+    ],
+    "inlineMathSlotHeight": [
+      "apps/mobile/src/features/chat/components/MathBlock.tsx"
     ],
     "inlineNodesText": [
       "apps/mobile/src/features/chat/utils/markdownInlineSyntax.ts"
@@ -70535,6 +70550,12 @@
     "InlineTextBudget": [
       "apps/web/app/api/llm/v1/chat/completions/lib/chat-attachment-hydration.ts"
     ],
+    "InlineTextMetrics": [
+      "apps/mobile/src/features/chat/utils/inlineViewPlacement.ts"
+    ],
+    "InlineTextMetricsContext": [
+      "apps/mobile/src/features/chat/components/inlineTextMetrics.ts"
+    ],
     "InlineToolCall": [
       "packages/ui/unified-chat/src/components/InlineToolCall.tsx",
       "packages/ui/unified-chat/src/index.ts"
@@ -70566,6 +70587,9 @@
       "packages/ui/unified-chat/src/components/InlineToolCall.tsx",
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/lib/activity-kinds.ts"
+    ],
+    "inlineViewDrop": [
+      "apps/mobile/src/features/chat/utils/inlineViewPlacement.ts"
     ],
     "InlineViewerSource": [
       "apps/mobile/src/features/chat/components/artifact-viewers/viewerKind.ts"
@@ -81798,6 +81822,9 @@
     ],
     "local_only_no_candidate_message": [
       "apps/desktop/src-tauri/src/core/llm/llm_router.rs"
+    ],
+    "LOCAL_OUTPUT_LIMITS": [
+      "packages/platform/local-llm/src/runaway.ts"
     ],
     "LOCAL_PLACEMENT_HEADING": [
       "apps/web/features/code/local-code.ts"
@@ -131084,6 +131111,9 @@
     "runaway": [
       "crates/agiworkforce-agent-core/src/lib.rs"
     ],
+    "RunawayLimits": [
+      "packages/platform/local-llm/src/runaway.ts"
+    ],
     "RunawayTracker": [
       "crates/agiworkforce-agent-core/src/lib.rs",
       "crates/agiworkforce-agent-core/src/runaway.rs"
@@ -144330,12 +144360,18 @@
     "sourceDomain": [
       "apps/web/features/chat/components/research/ResearchActivityView.tsx"
     ],
+    "SourceFavicon": [
+      "apps/mobile/src/features/chat/components/SourceFavicon.tsx"
+    ],
     "sourceFaviconPathFor": [
       "packages/contracts/types/src/source-favicon.ts",
       "packages/ui/unified-chat/src/lib/message-sources.ts"
     ],
     "SourceFaviconStack": [
       "packages/ui/unified-chat/src/components/SourceFaviconStack.tsx"
+    ],
+    "sourceFaviconUri": [
+      "apps/mobile/src/features/chat/components/SourceFavicon.tsx"
     ],
     "sourceFaviconUrl": [
       "apps/web/features/chat/utils/research-sources.ts"
@@ -144367,9 +144403,6 @@
     ],
     "sourceIndexStatus": [
       "apps/mobile/src/features/projects/components/ProjectSourcesTab.tsx"
-    ],
-    "sourceInitial": [
-      "apps/mobile/src/features/chat/utils/sourceDisplay.ts"
     ],
     "sourceKey": [
       "apps/web/features/plugins/server/directory/merge.ts"
