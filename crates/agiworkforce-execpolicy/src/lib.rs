@@ -17,6 +17,8 @@ pub use error::Result;
 pub use error::TextPosition;
 pub use error::TextRange;
 pub use floor::NEVER_RUN_FLOOR;
+pub use floor::is_critical_target;
+pub use floor::is_never_run;
 pub use floor::never_run_policy;
 pub use parser::PolicyParser;
 pub use policy::Evaluation;
