@@ -6,13 +6,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '@clerk/expo';
 import { AuthView } from '@clerk/expo/native';
-import { X } from 'lucide-react-native';
+import { Check, X } from 'lucide-react-native';
 import { AgiMark } from '@/components/ui/AgiMark';
 import { openWebContentPage } from '@/src/platform/webContentPage';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { CLERK_NATIVE_AUTH_OPTIONS } from '@/src/integrations/clerk';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 import {
   clearPostAuthIntent,
   parsePostAuthIntent,
@@ -43,6 +44,10 @@ import {
   endCloudAccountAddition,
   isCloudAccountAdditionOpenFor,
 } from '@/src/features/auth/services/accountAddition';
+
+const TERMS_CHECKBOX_SIZE = 22;
+// The checkbox sits on the first line of the agreement, however many lines it wraps to.
+const TERMS_LINE_HEIGHT = 22;
 
 export default function LoginScreen() {
   const [authMode, setAuthMode] = useState<'signIn' | 'signUp'>('signIn');
@@ -176,112 +181,159 @@ export default function LoginScreen() {
             testID="mobile-terms-review"
             style={{ flex: 1 }}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ padding: 24, gap: 18, flexGrow: 1 }}
+            contentContainerStyle={{ padding: 24, flexGrow: 1 }}
           >
-            <Text
-              style={{ color: colors.textPrimary, fontSize: typeScale.title2, fontWeight: '700' }}
-            >
-              {termsStatus === 'required'
-                ? 'Review the Terms for AGI Cloud'
-                : 'AGI Cloud sign-in could not finish'}
-            </Text>
-            <Text
-              style={{ color: colors.textSecondary, fontSize: typeScale.subhead, lineHeight: 21 }}
-            >
-              {termsStatus === 'required'
-                ? `Version dated ${termsVersion}. Your agreement will be recorded with your account.`
-                : termsError}
-            </Text>
-            {termsStatus === 'required' ? (
-              <>
-                <Pressable
-                  testID="mobile-terms-checkbox"
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: termsConfirmed }}
-                  onPress={() => {
-                    if (!userId || !termsVersion) return;
-                    setTermsConfirmation(termsConfirmed ? null : { userId, version: termsVersion });
-                  }}
-                  style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 }}
-                >
-                  <Text style={{ color: colors.textPrimary, fontSize: typeScale.headline }}>
-                    {termsConfirmed ? '☑' : '☐'}
-                  </Text>
-                  <Text style={{ color: colors.textPrimary, flex: 1, lineHeight: 21 }}>
-                    I agree to the Terms of Service, including the arbitration clause and
-                    class-action waiver, and acknowledge the Privacy Policy.
-                  </Text>
-                </Pressable>
-                <View style={{ flexDirection: 'row', gap: 18 }}>
-                  {(
-                    [
-                      ['Read Terms', '/terms'],
-                      ['Read Privacy Policy', '/privacy'],
-                    ] as const
-                  ).map(([label, path]) => (
-                    <Pressable
-                      key={path}
-                      accessibilityRole="link"
-                      onPress={() => void openWebContentPage(path)}
+            <View style={{ ...contentColumn('form'), gap: 18 }}>
+              <Text
+                style={{ color: colors.textPrimary, fontSize: typeScale.title2, fontWeight: '700' }}
+              >
+                {termsStatus === 'required'
+                  ? 'Review the Terms for AGI Cloud'
+                  : 'AGI Cloud sign-in could not finish'}
+              </Text>
+              <Text
+                style={{ color: colors.textSecondary, fontSize: typeScale.subhead, lineHeight: 21 }}
+              >
+                {termsStatus === 'required'
+                  ? `Version dated ${termsVersion}. Your agreement will be recorded with your account.`
+                  : termsError}
+              </Text>
+              {termsStatus === 'required' ? (
+                <>
+                  <Pressable
+                    testID="mobile-terms-checkbox"
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: termsConfirmed }}
+                    onPress={() => {
+                      if (!userId || !termsVersion) return;
+                      setTermsConfirmation(
+                        termsConfirmed ? null : { userId, version: termsVersion },
+                      );
+                    }}
+                    style={{
+                      minHeight: 48,
+                      paddingVertical: 4,
+                      flexDirection: 'row',
+                      alignItems: 'flex-start',
+                      gap: 12,
+                    }}
+                  >
+                    <View
+                      testID="mobile-terms-checkbox-box"
+                      style={{
+                        width: TERMS_CHECKBOX_SIZE,
+                        height: TERMS_CHECKBOX_SIZE,
+                        marginTop: (TERMS_LINE_HEIGHT - TERMS_CHECKBOX_SIZE) / 2,
+                        borderRadius: 6,
+                        borderWidth: 1.5,
+                        borderColor: termsConfirmed ? colors.teal : colors.textSecondary,
+                        backgroundColor: termsConfirmed ? colors.teal : colors.transparent,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
                     >
-                      <Text style={{ color: colors.teal }}>{label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
+                      {termsConfirmed ? (
+                        <Check size={16} strokeWidth={3} color={colors.surfaceBase} />
+                      ) : null}
+                    </View>
+                    <Text
+                      style={{
+                        color: colors.textPrimary,
+                        flex: 1,
+                        fontSize: typeScale.body,
+                        lineHeight: TERMS_LINE_HEIGHT,
+                      }}
+                    >
+                      I agree to the Terms of Service, including the arbitration clause and
+                      class-action waiver, and acknowledge the Privacy Policy.
+                    </Text>
+                  </Pressable>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>
+                    {(
+                      [
+                        ['Read Terms', '/terms'],
+                        ['Read Privacy Policy', '/privacy'],
+                      ] as const
+                    ).map(([label, path]) => (
+                      <Pressable
+                        key={path}
+                        accessibilityRole="link"
+                        onPress={() => void openWebContentPage(path)}
+                        style={{ minHeight: 44, justifyContent: 'center' }}
+                      >
+                        <Text
+                          style={{
+                            color: colors.textPrimary,
+                            fontSize: typeScale.body,
+                            textDecorationLine: 'underline',
+                          }}
+                        >
+                          {label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <Pressable
+                    testID="mobile-terms-accept"
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: !termsConfirmed }}
+                    disabled={!termsConfirmed}
+                    onPress={() => {
+                      if (!userId || !termsConfirmed) return;
+                      const currentTerms = useTermsAcceptanceStore.getState();
+                      if (
+                        currentTerms.userId === userId &&
+                        currentTerms.currentVersion === termsConfirmation?.version
+                      ) {
+                        void currentTerms.accept(userId);
+                      }
+                    }}
+                    style={{
+                      minHeight: 48,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: 12,
+                      backgroundColor: colors.teal,
+                      opacity: termsConfirmed ? 1 : 0.5,
+                    }}
+                  >
+                    <Text style={{ color: colors.surfaceBase, fontWeight: '700' }}>
+                      Agree and continue
+                    </Text>
+                  </Pressable>
+                </>
+              ) : (
                 <Pressable
-                  testID="mobile-terms-accept"
+                  testID="mobile-terms-retry"
                   accessibilityRole="button"
-                  accessibilityState={{ disabled: !termsConfirmed }}
-                  disabled={!termsConfirmed}
                   onPress={() => {
-                    if (!userId || !termsConfirmed) return;
-                    const currentTerms = useTermsAcceptanceStore.getState();
-                    if (
-                      currentTerms.userId === userId &&
-                      currentTerms.currentVersion === termsConfirmation?.version
-                    ) {
-                      void currentTerms.accept(userId);
-                    }
-                  }}
-                  style={{
-                    minHeight: 48,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: 12,
-                    backgroundColor: colors.teal,
-                    opacity: termsConfirmed ? 1 : 0.5,
+                    setTermsConfirmation(null);
+                    if (userId) void useTermsAcceptanceStore.getState().verify(userId);
                   }}
                 >
-                  <Text style={{ color: colors.surfaceBase, fontWeight: '700' }}>
-                    Agree and continue
-                  </Text>
+                  <Text style={{ color: colors.teal, fontWeight: '700' }}>Retry</Text>
                 </Pressable>
-              </>
-            ) : (
+              )}
               <Pressable
-                testID="mobile-terms-retry"
                 accessibilityRole="button"
-                onPress={() => {
-                  setTermsConfirmation(null);
-                  if (userId) void useTermsAcceptanceStore.getState().verify(userId);
-                }}
+                onPress={handleDismiss}
+                style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
               >
-                <Text style={{ color: colors.teal, fontWeight: '700' }}>Retry</Text>
+                <Text style={{ color: colors.textSecondary, fontSize: typeScale.body }}>
+                  Continue in Local Mode
+                </Text>
               </Pressable>
-            )}
-            <Pressable accessibilityRole="button" onPress={handleDismiss}>
-              <Text style={{ color: colors.textSecondary }}>Continue in Local Mode</Text>
-            </Pressable>
-            {termsStatus === 'error' ? (
-              <Pressable
-                testID="mobile-terms-sign-out"
-                accessibilityRole="button"
-                onPress={handleSignOut}
-                style={{ minHeight: 44, justifyContent: 'center' }}
-              >
-                <Text style={{ color: colors.textSecondary }}>Log out</Text>
-              </Pressable>
-            ) : null}
+              {termsStatus === 'error' ? (
+                <Pressable
+                  testID="mobile-terms-sign-out"
+                  accessibilityRole="button"
+                  onPress={handleSignOut}
+                  style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Text style={{ color: colors.textSecondary }}>Log out</Text>
+                </Pressable>
+              ) : null}
+            </View>
           </ScrollView>
         </SafeAreaView>
       );
