@@ -209,6 +209,8 @@
     }
   },
   "drawer": {
+    "hideSidebar": "사이드바 숨기기",
+    "showSidebar": "사이드바 표시",
     "publishedSites": "게시된 사이트",
     "schedules": "일정",
     "reports": "보고서",

@@ -56,6 +56,9 @@ export default function GeneralSettingsScreen() {
   const { t } = useTranslation(['settings']);
   const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
   const setHapticsEnabled = useSettingsStore((s) => s.setHapticsEnabled);
+  // iPads have no Taptic Engine, so the switch would change nothing there. This
+  // is the device idiom, not the window size: an iPad window can be phone-sized.
+  const showsHaptics = !(Platform.OS === 'ios' && Platform.isPad);
   const isTemporaryChat = useSettingsStore((s) => s.isTemporaryChat);
   const setTemporaryChat = useSettingsStore((s) => s.setTemporaryChat);
   const autoCorrectEnabled = useLocalSettingsStore((s) => s.autoCorrectEnabled);
@@ -139,12 +142,15 @@ export default function GeneralSettingsScreen() {
           onValueChange={setAutoCorrectEnabled}
           testID="settings.general.auto-correct"
         />
-        <SettingsSwitchRow
-          label="Haptic Feedback"
-          icon={Vibrate}
-          value={hapticsEnabled}
-          onValueChange={setHapticsEnabled}
-        />
+        {showsHaptics ? (
+          <SettingsSwitchRow
+            label="Haptic Feedback"
+            icon={Vibrate}
+            value={hapticsEnabled}
+            onValueChange={setHapticsEnabled}
+            testID="settings.general.haptics"
+          />
+        ) : null}
         <SettingsSwitchRow
           label="Temporary Chat"
           icon={MessageSquareDashed}

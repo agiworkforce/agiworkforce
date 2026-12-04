@@ -178,7 +178,7 @@ describe('the header of a chat opened from a project page', () => {
       seedThread('cloud');
       render(<ChatScreen />);
 
-      expect(screen.getByRole('button', { name: 'Open menu' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Open navigation drawer' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Back to Garden' })).toBeNull();
     });
 
@@ -191,7 +191,7 @@ describe('the header of a chat opened from a project page', () => {
 
       const back = screen.getByRole('button', { name: 'Back to Garden' });
       expect(back).toHaveStyle({ width: 44, height: 44 });
-      expect(screen.queryByRole('button', { name: 'Open menu' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Open navigation drawer' })).toBeNull();
     });
 
     it('goes back to the project page and stops read aloud', () => {
@@ -214,7 +214,7 @@ describe('the header of a chat opened from a project page', () => {
       useProjectStore.setState({ projects: [localProject('Garden')] });
       render(<ChatScreen />);
 
-      expect(screen.getByRole('button', { name: 'Open menu' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Open navigation drawer' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Back to Garden' })).toBeNull();
     });
 

@@ -231,6 +231,27 @@ describe('Location stub removal', () => {
   });
 });
 
+describe('Photos access', () => {
+  it('is not listed, since attaching uses the system picker and needs no access', () => {
+    expect(PERMISSION_KINDS).not.toContain('photos');
+    const { queryByText } = render(<PermissionsScreen />);
+    expect(queryByText(PERMISSION_REGISTRY.photos.label)).toBeNull();
+  });
+
+  it('only ever reads or asks for add-only access', async () => {
+    const {
+      getMediaLibraryPermissionsAsync,
+      requestMediaLibraryPermissionsAsync,
+    } = require('expo-image-picker');
+    await PERMISSION_REGISTRY.photos.getStatus();
+    await PERMISSION_REGISTRY.photos.requestPermission();
+    expect(getMediaLibraryPermissionsAsync).toHaveBeenCalledWith(true);
+    expect(requestMediaLibraryPermissionsAsync).toHaveBeenCalledWith(true);
+    expect(getMediaLibraryPermissionsAsync).not.toHaveBeenCalledWith();
+    expect(requestMediaLibraryPermissionsAsync).not.toHaveBeenCalledWith();
+  });
+});
+
 describe('PermissionsScreen rows', () => {
   it('renders the granted level and speaks the same string', () => {
     setAllStatuses('granted');

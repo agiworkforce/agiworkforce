@@ -1,6 +1,7 @@
 import type { ExecutorchPreset } from '@agiworkforce/types';
 import { getLocalModelCatalog } from './catalog';
 import { reportProgressBySteps } from './progress';
+import { RunawayOutputGuard } from './runaway';
 import type { GenerateOptions, GenerateResult } from './types';
 
 interface LLMModuleInstance {
@@ -41,17 +42,12 @@ interface LLMModuleStatic {
 
 export function executorchVlmPresetInfo(
   modelName: string,
-):
-  | { capabilities: readonly string[]; generationConfig?: Readonly<Record<string, number>> }
-  | undefined {
+): { capabilities: readonly string[] } | undefined {
   const preset = getLocalModelCatalog()
     .map((model) => model.executorchPreset)
     .find((candidate) => candidate?.modelName === modelName);
   if (!preset?.capabilities?.includes('vision')) return undefined;
-  return {
-    capabilities: preset.capabilities,
-    ...(preset.generationConfig ? { generationConfig: preset.generationConfig } : {}),
-  };
+  return { capabilities: preset.capabilities };
 }
 
 let _llmModuleOverride: LLMModuleStatic | null = null;
@@ -199,8 +195,8 @@ async function loadModel(
     return;
   }
   try {
-    if (vlmInfo?.generationConfig) {
-      nextInstance.configure({ generationConfig: vlmInfo.generationConfig });
+    if (preset.generationConfig) {
+      nextInstance.configure({ generationConfig: preset.generationConfig });
     }
   } catch (error) {
     nextInstance.delete();
@@ -247,6 +243,8 @@ export async function tier2Generate(
       console.warn('[local-llm] Failed to interrupt ExecuTorch generation:', error);
     }
   };
+  const guard = new RunawayOutputGuard();
+  let stoppedRunaway = false;
 
   try {
     if (opts.signal?.aborted) {
@@ -264,7 +262,13 @@ export async function tier2Generate(
     }
     instance.setTokenCallback({
       tokenCallback: (token) => {
-        if (_generationLease === lease && !opts.signal?.aborted) opts.onToken?.(token);
+        if (_generationLease !== lease || opts.signal?.aborted) return;
+        if (guard.accept(token)) {
+          opts.onToken?.(token);
+        } else if (!stoppedRunaway) {
+          stoppedRunaway = true;
+          abortHandler();
+        }
       },
     });
     opts.signal?.addEventListener('abort', abortHandler, { once: true });
@@ -289,7 +293,7 @@ export async function tier2Generate(
     const text = await instance.generate(messages, opts.tools as object[] | undefined);
     const aborted = !!opts.signal?.aborted;
     opts.onDone?.(aborted ? { aborted: true, reason: 'cancel' } : { aborted: false });
-    return { text: aborted ? '' : text, runtime: 'executorch', aborted };
+    return { text: aborted ? '' : guard.finalText(text), runtime: 'executorch', aborted };
   } finally {
     opts.signal?.removeEventListener('abort', abortHandler);
     if (_generationLease === lease) _generationLease = null;

@@ -15,7 +15,7 @@ import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useFocusEffect, useNavigation } from 'expo-router';
-import { FolderOpen, MoreHorizontal, WifiOff, SquarePen, Menu, X } from 'lucide-react-native';
+import { FolderOpen, MoreHorizontal, WifiOff, SquarePen, X } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import type BottomSheet from '@gorhom/bottom-sheet';
@@ -232,7 +232,8 @@ import { clearNewChatProjectScope } from '@/stores/projects/newChatProjectScope'
 import { useAuthStore } from '@/src/features/auth/store';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
 import { openNearestDrawer } from '@/src/navigation/openNearestDrawer';
-import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
+import { DrawerButton } from '@/src/shared/components/DrawerButton';
+import { useHeaderWindowInsets } from '@/src/platform/windowControls';
 import type { ChatMessage, MessageAttachment } from '@/types/chat';
 import {
   captureAccountScopedUiState,
@@ -344,7 +345,6 @@ export default function ChatScreen() {
     toMode: AppMode;
     pendingModelId: string;
   }>({ visible: false, fromMode: 'cloud', toMode: 'cloud', pendingModelId: '' });
-  const paywallSheetRef = useRef<import('@gorhom/bottom-sheet').default>(null);
   const { isOnline, queueSize } = useNetworkStatus();
 
   const conversationRows = useChatStore((s) =>
@@ -591,12 +591,6 @@ export default function ChatScreen() {
   const stopSpeaking = useCallback(() => {
     void speechOwner?.stop().catch(() => undefined);
   }, [speechOwner]);
-
-  useEffect(() => {
-    if (paywallError) {
-      paywallSheetRef.current?.expand();
-    }
-  }, [paywallError]);
 
   const handleSend = useCallback(
     (
@@ -1658,7 +1652,7 @@ export default function ChatScreen() {
   const handleOpenDrawer = useCallback(() => {
     openNearestDrawer(navigation);
   }, [navigation]);
-  const { usesPersistentDrawer } = useResponsiveLayout();
+  const headerWindowInsets = useHeaderWindowInsets();
 
   const handleQuoteReply = useCallback(
     (message: ChatMessage) => {
@@ -2296,6 +2290,12 @@ export default function ChatScreen() {
             alignItems: 'center',
             justifyContent: 'space-between',
             paddingHorizontal: 12,
+            ...(headerWindowInsets.leading > 0
+              ? { paddingStart: 12 + headerWindowInsets.leading }
+              : null),
+            ...(headerWindowInsets.trailing > 0
+              ? { paddingEnd: 12 + headerWindowInsets.trailing }
+              : null),
             height: 48,
             borderBottomWidth: 1,
             borderBottomColor: colors.border,
@@ -2307,24 +2307,12 @@ export default function ChatScreen() {
               projectName={conversationProject?.name}
               onPress={handleBack}
             />
-          ) : usesPersistentDrawer ? (
-            <View testID="chat.thread-header.drawer-slot" style={{ width: 44, height: 44 }} />
           ) : (
-            <Pressable
+            <DrawerButton
+              testID="chat.thread-header.drawer"
               onPress={handleOpenDrawer}
-              style={({ pressed }) => ({
-                width: 44,
-                height: 44,
-                borderRadius: radii.full,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
-              })}
-              accessibilityLabel="Open menu"
-              accessibilityRole="button"
-            >
-              <Menu size={18} color={colors.textSecondary} />
-            </Pressable>
+              clearsWindowControls={false}
+            />
           )}
 
           {conversationProject ? (
@@ -2849,18 +2837,22 @@ export default function ChatScreen() {
           onStartFreshChat={handleNewChat}
         />
 
-        <PaywallBottomSheet
-          ref={paywallSheetRef}
-          feature={paywallError?.feature ?? 'token_cap'}
-          requiredTier={paywallError?.requiredTier ?? 'basic'}
-          reason={paywallError?.reason}
-          recoveryAction={paywallError?.recoveryAction}
-          resetLabel={paywallResetLabel}
-          onChooseStandardModel={
-            paywallPresentation?.suggestStandardModel ? handlePaywallChooseModel : undefined
-          }
-          onDismiss={clearPaywallError}
-        />
+        {/* Mounted only while this chat has a paywall error: an always-mounted
+            sheet was seen opening by itself after an iPad resize and rotation. */}
+        {paywallError ? (
+          <PaywallBottomSheet
+            openOnMount
+            feature={paywallError.feature}
+            requiredTier={paywallError.requiredTier}
+            reason={paywallError.reason}
+            recoveryAction={paywallError.recoveryAction}
+            resetLabel={paywallResetLabel}
+            onChooseStandardModel={
+              paywallPresentation?.suggestStandardModel ? handlePaywallChooseModel : undefined
+            }
+            onDismiss={clearPaywallError}
+          />
+        ) : null}
 
         <ModeSwitchModal
           visible={modeSwitchState.visible}

@@ -103,6 +103,7 @@ jest.mock('../src/features/chat/components/ImageFullScreen', () => ({
 }));
 
 import { LibraryScreen } from '../src/features/library';
+import { FEATURES } from '../lib/v1FeatureFlags';
 import { lightColors, spacing } from '../src/ui/theme/tokens';
 
 function pageBackground(screen: ReturnType<typeof render>) {
@@ -184,6 +185,28 @@ describe('Library filter chips', () => {
     screen.rerender(<LibraryScreen />);
 
     expect(screen.getByLabelText('All filter').props.accessibilityState.selected).toBe(true);
+  });
+
+  it('offers no Videos chip and opens on All for a videos link while video generation is off', () => {
+    expect(FEATURES.videoGen).toBe(false);
+    const screen = render(<LibraryScreen initialFilter="videos" />);
+
+    expect(screen.queryByLabelText('Videos filter')).toBeNull();
+    expect(screen.queryByText('Videos you generate will appear here')).toBeNull();
+    expect(screen.getByLabelText('All filter').props.accessibilityState.selected).toBe(true);
+  });
+
+  it('offers the Videos chip and honours a videos link in a build with video generation', () => {
+    const features = FEATURES as { videoGen: boolean };
+    features.videoGen = true;
+    try {
+      const screen = render(<LibraryScreen initialFilter="videos" />);
+
+      expect(screen.getByLabelText('Videos filter').props.accessibilityState.selected).toBe(true);
+      expect(screen.getByLabelText('All filter').props.accessibilityState.selected).toBe(false);
+    } finally {
+      features.videoGen = false;
+    }
   });
 
   it.each([undefined, '', 'everything', 'IMAGES'])(

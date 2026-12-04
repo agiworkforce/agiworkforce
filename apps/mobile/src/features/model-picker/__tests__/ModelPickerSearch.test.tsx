@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
-import { BackHandler } from 'react-native';
+import { BackHandler, Dimensions, Modal, Platform, StyleSheet } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 
 let mockWindowWidth = 750;
@@ -54,6 +54,16 @@ jest.mock('@gorhom/bottom-sheet', () => {
   };
 });
 
+// The gesture root installs a native module that jest does not have; the form
+// sheet only needs it to host the effort slider's pan on Android.
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = require('react-native');
+  return {
+    ...jest.requireActual('react-native-gesture-handler'),
+    GestureHandlerRootView: View,
+  };
+});
+
 jest.mock('lucide-react-native', () => {
   const { View } = require('react-native');
   return new Proxy(
@@ -88,8 +98,13 @@ jest.mock('@/src/features/model-picker/installStore', () => {
 });
 
 import { ModelPickerSheet } from '../components/ModelPickerSheet';
-import { LOCAL_MODEL_LIST } from '../service';
+import { AUTO_MODES, LOCAL_MODEL_LIST } from '../service';
 import { useModelStore } from '../store';
+import {
+  FORM_SHEET_MAX_HEIGHT_FRACTION,
+  FORM_SHEET_MAX_WIDTH,
+} from '@/src/shared/layout/sheetPresentation';
+import { sheetRadius } from '@/src/ui/theme/tokens';
 
 const [FIRST, SECOND] = LOCAL_MODEL_LIST.filter((model) => model.availability !== 'locked');
 
@@ -252,18 +267,30 @@ describe('model picker hardware back', () => {
   });
 
   describe('sheet width', () => {
+    const realDimensionsGet = Dimensions.get.bind(Dimensions);
+    let screenSpy: jest.SpyInstance | null = null;
+
+    function setScreen(width: number, height: number) {
+      screenSpy = jest
+        .spyOn(Dimensions, 'get')
+        .mockImplementation((dim) =>
+          dim === 'screen' ? { width, height, scale: 2, fontScale: 1 } : realDimensionsGet(dim),
+        );
+    }
+
     afterEach(() => {
       mockWindowWidth = 750;
+      screenSpy?.mockRestore();
+      screenSpy = null;
     });
 
     it.each([
-      [402, 0],
-      [820, 50],
-      [1032, 16],
-      [1376, 188],
+      [402, 874, 0],
+      [852, 393, 66],
     ])(
-      'insets the sheet to the reading column of the pane in a %d point window',
-      (width, inset) => {
+      'insets the bottom sheet to the reading column of a %d point phone window',
+      (width, height, inset) => {
+        setScreen(width, height);
         mockWindowWidth = width;
         renderPicker();
 
@@ -272,10 +299,125 @@ describe('model picker hardware back', () => {
     );
 
     it('insets by the width it is given when it is not beside the sidebar', () => {
-      mockWindowWidth = 1032;
-      render(pickerElement(0, 1032));
+      setScreen(852, 393);
+      mockWindowWidth = 852;
+      render(pickerElement(0, 800));
 
-      expect(mockSheetProps.current?.style).toEqual({ marginHorizontal: 156 });
+      expect(mockSheetProps.current?.style).toEqual({ marginHorizontal: 40 });
+    });
+
+    describe('on an iPad', () => {
+      function openFormSheet(onVisibilityChange = jest.fn()) {
+        const ref: { current: { snapToIndex: (i: number) => void; close: () => void } | null } = {
+          current: null,
+        };
+        const screen = render(
+          <ModelPickerSheet
+            sheetRef={ref as unknown as React.RefObject<never>}
+            modelScope="local"
+            onVisibilityChange={onVisibilityChange}
+          />,
+        );
+        act(() => ref.current?.snapToIndex(0));
+        return { screen, ref, onVisibilityChange };
+      }
+
+      it.each([820, 1032, 1376])(
+        'opens as a centred form sheet over the whole %d point window',
+        (width) => {
+          setScreen(1376, 1032);
+          mockWindowWidth = width;
+          mockSheetProps.current = null;
+          const { screen } = openFormSheet();
+
+          expect(mockSheetProps.current).toBeNull();
+          expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true);
+          expect(screen.getByTestId('model-picker-scrim')).toBeTruthy();
+          const card = screen.getByTestId('model-picker-form-sheet');
+          expect(StyleSheet.flatten(card.props.style)).toMatchObject({
+            width: FORM_SHEET_MAX_WIDTH,
+            height: Math.round(1334 * FORM_SHEET_MAX_HEIGHT_FRACTION),
+            borderRadius: sheetRadius,
+          });
+          expect(card.props.accessibilityViewIsModal).toBe(true);
+        },
+      );
+
+      it('reports its visibility and starts each opening with an empty search', () => {
+        setScreen(1376, 1032);
+        mockWindowWidth = 1376;
+        const { screen, ref, onVisibilityChange } = openFormSheet();
+        expect(onVisibilityChange).toHaveBeenLastCalledWith(true);
+
+        search(screen, 'Wh');
+        fireEvent.press(screen.getByTestId('model-picker-close'));
+        expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false);
+        expect(onVisibilityChange).toHaveBeenLastCalledWith(false);
+
+        act(() => ref.current?.snapToIndex(0));
+        expect(screen.getByTestId('model-picker-search-input').props.value).toBe('');
+      });
+
+      it('on iOS hands the choice over only once the card is gone, so the caller can present its own dialog', () => {
+        const originalOS = Platform.OS;
+        Object.defineProperty(Platform, 'OS', { get: () => 'ios', configurable: true });
+        try {
+          setScreen(1376, 1032);
+          mockWindowWidth = 1376;
+          const onSelect = jest.fn();
+          const ref: { current: { snapToIndex: (i: number) => void } | null } = { current: null };
+          const screen = render(
+            <ModelPickerSheet
+              sheetRef={ref as unknown as React.RefObject<never>}
+              modelScope="local"
+              onSelect={onSelect}
+            />,
+          );
+          act(() => ref.current?.snapToIndex(0));
+          const [mode] = AUTO_MODES;
+
+          fireEvent.press(screen.getByLabelText(new RegExp(`^${mode!.name}: `)));
+
+          expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false);
+          expect(onSelect).not.toHaveBeenCalled();
+          act(() => screen.UNSAFE_getByType(Modal).props.onDismiss());
+          expect(onSelect).toHaveBeenCalledWith(mode!.id);
+        } finally {
+          Object.defineProperty(Platform, 'OS', { get: () => originalOS, configurable: true });
+        }
+      });
+
+      it('reports itself closed when the window widens to a card under the open bottom sheet', () => {
+        setScreen(1376, 1032);
+        mockWindowWidth = 744;
+        const onVisibilityChange = jest.fn();
+        const element = () => (
+          <ModelPickerSheet
+            sheetRef={sheetRef as unknown as React.RefObject<never>}
+            modelScope="local"
+            onVisibilityChange={onVisibilityChange}
+          />
+        );
+        const screen = render(element());
+        act(() => mockSheetProps.current?.onAnimate?.(-1, 0));
+        expect(onVisibilityChange).toHaveBeenLastCalledWith(true);
+
+        mockWindowWidth = 1032;
+        screen.rerender(element());
+
+        expect(onVisibilityChange).toHaveBeenLastCalledWith(false);
+        expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false);
+      });
+
+      it('closes when the dimmed window is tapped', () => {
+        setScreen(1376, 1032);
+        mockWindowWidth = 1376;
+        const { screen } = openFormSheet();
+
+        fireEvent.press(screen.getByTestId('model-picker-scrim'));
+
+        expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false);
+      });
     });
   });
 });

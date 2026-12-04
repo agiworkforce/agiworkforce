@@ -143,7 +143,7 @@ function makeSections(input: {
                 icon: Layout,
                 tone: 'cloud' as const,
                 label: 'Artifacts',
-                description: 'Create apps, documents and diagrams in a side preview.',
+                description: 'Create apps, documents and diagrams that open full screen.',
                 accountSwitch: 'artifacts' as const,
               },
             ]

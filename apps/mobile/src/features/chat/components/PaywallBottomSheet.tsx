@@ -91,6 +91,12 @@ export interface PaywallSheetProps {
   resetLabel?: string | null;
   onChooseStandardModel?: () => void;
   onDismiss: () => void;
+  /**
+   * Opens the sheet as it mounts. A sheet mounted only while its error exists
+   * must use this: `expand()` called right after mount does nothing, because
+   * the sheet has not measured its layout yet.
+   */
+  openOnMount?: boolean;
 }
 
 export const PaywallBottomSheet = forwardRef<BottomSheet, PaywallSheetProps>(
@@ -105,6 +111,7 @@ export const PaywallBottomSheet = forwardRef<BottomSheet, PaywallSheetProps>(
       resetLabel,
       onChooseStandardModel,
       onDismiss,
+      openOnMount = false,
     },
     forwardedRef,
   ) {
@@ -217,7 +224,7 @@ export const PaywallBottomSheet = forwardRef<BottomSheet, PaywallSheetProps>(
     return (
       <BottomSheet
         ref={sheetRef}
-        index={-1}
+        index={openOnMount ? 0 : -1}
         accessible={false}
         style={{ marginHorizontal: contentColumnInset('reading', contentWidth) }}
         onChange={handleSheetChange}

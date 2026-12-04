@@ -48390,6 +48390,9 @@
     "DrawerButton": [
       "apps/mobile/src/shared/components/DrawerButton.tsx"
     ],
+    "DrawerButtonProps": [
+      "apps/mobile/src/shared/components/DrawerButton.tsx"
+    ],
     "DrawerClose": [
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/primitives/Drawer.tsx",
@@ -54464,6 +54467,9 @@
       "packages/ui/unified-chat/src/components/FaviconImage.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
+    "FaviconSource": [
+      "apps/mobile/src/features/chat/components/SourceFavicon.tsx"
+    ],
     "FAVOURITE_MODEL_IDS_KEY": [
       "packages/contracts/types/src/model-favourites.ts"
     ],
@@ -57913,6 +57919,18 @@
     "FORM_FIELDS_PARAMETERS": [
       "apps/extension/src/features/content/formFillPlan.ts"
     ],
+    "FORM_SHEET_MAX_HEIGHT_FRACTION": [
+      "apps/mobile/src/shared/layout/sheetPresentation.ts"
+    ],
+    "FORM_SHEET_MAX_WIDTH": [
+      "apps/mobile/src/shared/layout/sheetPresentation.ts"
+    ],
+    "FORM_SHEET_ORIENTATIONS": [
+      "apps/mobile/src/shared/layout/sheetPresentation.ts"
+    ],
+    "FORM_SHEET_WINDOW_MARGIN": [
+      "apps/mobile/src/shared/layout/sheetPresentation.ts"
+    ],
     "format_accumulated_cost": [
       "apps/cli/src/output.rs"
     ],
@@ -58717,6 +58735,12 @@
     ],
     "FormObservationReference": [
       "apps/extension/src/features/browser-tools/documentBridge.ts"
+    ],
+    "FormSheetController": [
+      "apps/mobile/src/shared/layout/sheetPresentation.ts"
+    ],
+    "FormSheetGeometry": [
+      "apps/mobile/src/shared/layout/sheetPresentation.ts"
     ],
     "FormSpec": [
       "packages/ui/unified-chat/src/components/markdown/assistantFence.ts"
@@ -63773,6 +63797,9 @@
     "getSharedSchedule": [
       "apps/web/lib/services/schedule-share-service.ts"
     ],
+    "getSheetPresentation": [
+      "apps/mobile/src/shared/layout/sheetPresentation.ts"
+    ],
     "getShippableModels": [
       "packages/platform/local-llm/src/catalog.ts",
       "packages/platform/local-llm/src/index.ts"
@@ -66924,6 +66951,12 @@
     ],
     "HeaderScrollState": [
       "apps/web/features/marketing/components/system/HeaderScrollState.tsx"
+    ],
+    "headerWindowInsets": [
+      "apps/mobile/src/platform/windowControls.ts"
+    ],
+    "HeaderWindowInsets": [
+      "apps/mobile/src/platform/windowControls.ts"
     ],
     "heading": [
       ".agents/skills/document-creation/scripts/docx_helpers.py"
@@ -70465,6 +70498,9 @@
     "InlineFootnotes": [
       "apps/mobile/src/features/chat/components/MarkdownInline.tsx"
     ],
+    "inlineFrameHeight": [
+      "apps/mobile/src/features/chat/utils/inlineViewPlacement.ts"
+    ],
     "InlineImageConsent": [
       "apps/mobile/src/features/chat/components/MarkdownImage.tsx"
     ],
@@ -70476,6 +70512,15 @@
     ],
     "InlineMarkdownImage": [
       "apps/mobile/src/features/chat/components/MarkdownImage.tsx"
+    ],
+    "InlineMathPlacement": [
+      "apps/mobile/src/features/chat/components/MathBlock.tsx"
+    ],
+    "inlineMathShift": [
+      "apps/mobile/src/features/chat/components/MathBlock.tsx"
+    ],
+    "inlineMathSlotHeight": [
+      "apps/mobile/src/features/chat/components/MathBlock.tsx"
     ],
     "inlineNodesText": [
       "apps/mobile/src/features/chat/utils/markdownInlineSyntax.ts"
@@ -70515,6 +70560,12 @@
     "InlineTextBudget": [
       "apps/web/app/api/llm/v1/chat/completions/lib/chat-attachment-hydration.ts"
     ],
+    "InlineTextMetrics": [
+      "apps/mobile/src/features/chat/utils/inlineViewPlacement.ts"
+    ],
+    "InlineTextMetricsContext": [
+      "apps/mobile/src/features/chat/components/inlineTextMetrics.ts"
+    ],
     "InlineToolCall": [
       "packages/ui/unified-chat/src/components/InlineToolCall.tsx",
       "packages/ui/unified-chat/src/index.ts"
@@ -70546,6 +70597,9 @@
       "packages/ui/unified-chat/src/components/InlineToolCall.tsx",
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/lib/activity-kinds.ts"
+    ],
+    "inlineViewDrop": [
+      "apps/mobile/src/features/chat/utils/inlineViewPlacement.ts"
     ],
     "InlineViewerSource": [
       "apps/mobile/src/features/chat/components/artifact-viewers/viewerKind.ts"
@@ -81797,6 +81851,9 @@
     "local_only_no_candidate_message": [
       "apps/desktop/src-tauri/src/core/llm/llm_router.rs"
     ],
+    "LOCAL_OUTPUT_LIMITS": [
+      "packages/platform/local-llm/src/runaway.ts"
+    ],
     "LOCAL_PLACEMENT_HEADING": [
       "apps/web/features/code/local-code.ts"
     ],
@@ -88146,6 +88203,7 @@
       "packages/contracts/local-runtime/src/index.ts"
     ],
     "MAX_GRID_CONTENT_WIDTH": [
+      "apps/mobile/src/shared/hooks/responsiveLayoutConstants.ts",
       "apps/mobile/src/shared/hooks/useResponsiveLayout.ts"
     ],
     "MAX_HARNESS_TEXT_LENGTH": [
@@ -91593,6 +91651,9 @@
     ],
     "menu_bar_status": [
       "apps/desktop/gpui/src/integration.rs"
+    ],
+    "MENU_CARD_MAX_WIDTH": [
+      "apps/mobile/src/shared/layout/sheetPresentation.ts"
     ],
     "MENU_PANEL_ATTRIBUTE": [
       "packages/ui/ui/src/index.ts",
@@ -96355,6 +96416,9 @@
     "NO_USER_ROUTING_PREFERENCES": [
       "apps/web/lib/services/user-routing-preferences.ts"
     ],
+    "NO_WINDOW_CONTROLS_INSET": [
+      "apps/mobile/src/platform/windowControls.ts"
+    ],
     "NO_XML_RULE": [
       "apps/desktop/src-tauri/src/core/llm/prompt_policy.rs"
     ],
@@ -97175,6 +97239,9 @@
     ],
     "normalizeWebMCPToolsUpdate": [
       "apps/extension/src/background/policy.ts"
+    ],
+    "normalizeWindowControlsInset": [
+      "apps/mobile/src/platform/windowControls.ts"
     ],
     "normalizeWindowFrame": [
       "apps/desktop/electron/garnishCore.ts"
@@ -101574,6 +101641,7 @@
       ".agents/skills/presentation-creation/scripts/deck_check.py"
     ],
     "OVERLAY_DRAWER_MAX_WIDTH": [
+      "apps/mobile/src/shared/hooks/responsiveLayoutConstants.ts",
       "apps/mobile/src/shared/hooks/useResponsiveLayout.ts"
     ],
     "OverlayLayout": [
@@ -105685,6 +105753,7 @@
       "apps/desktop/src-tauri/src/sys/commands/chat/mod.rs"
     ],
     "PERSISTENT_DRAWER_WIDTH": [
+      "apps/mobile/src/shared/hooks/responsiveLayoutConstants.ts",
       "apps/mobile/src/shared/hooks/useResponsiveLayout.ts"
     ],
     "PersistentWindowState": [
@@ -118451,6 +118520,9 @@
     "readWholeObject": [
       "apps/web/lib/server/chat-file-preparation/derived-keys.ts"
     ],
+    "readWindowControlsInset": [
+      "apps/mobile/src/platform/windowControls.ts"
+    ],
     "readWindowState": [
       "apps/desktop/electron/windowState.ts"
     ],
@@ -120561,6 +120633,9 @@
     ],
     "refreshTrayMenu": [
       "apps/desktop/electron/tray.ts"
+    ],
+    "refreshWindowControlsInset": [
+      "apps/mobile/src/platform/windowControls.ts"
     ],
     "REFS": [
       "crates/agiworkforce-worktree/src/config_guard.rs"
@@ -125598,6 +125673,9 @@
     "resetWebPushCredentialCache": [
       "apps/web/lib/services/web-push-service.ts"
     ],
+    "resetWindowControlsInsetForTests": [
+      "apps/mobile/src/platform/windowControls.ts"
+    ],
     "ResidencyAdmission": [
       "packages/ai/routing/src/route-ranking.ts"
     ],
@@ -128238,6 +128316,9 @@
       "packages/ai/providers/openai/src/responses-types.ts"
     ],
     "ResponsiveLayout": [
+      "apps/mobile/src/shared/hooks/useResponsiveLayout.ts"
+    ],
+    "ResponsiveLayoutOptions": [
       "apps/mobile/src/shared/hooks/useResponsiveLayout.ts"
     ],
     "restamp": [
@@ -131087,6 +131168,9 @@
     ],
     "runaway": [
       "crates/agiworkforce-agent-core/src/lib.rs"
+    ],
+    "RunawayLimits": [
+      "packages/platform/local-llm/src/runaway.ts"
     ],
     "RunawayTracker": [
       "crates/agiworkforce-agent-core/src/lib.rs",
@@ -140663,6 +140747,9 @@
       "packages/ui/ui/src/primitives/index.ts",
       "packages/ui/ui/src/primitives/Sheet.tsx"
     ],
+    "SheetLayoutInput": [
+      "apps/mobile/src/shared/layout/sheetPresentation.ts"
+    ],
     "SheetLook": [
       "packages/ui/unified-chat/src/lib/tabular.ts",
       "packages/ui/unified-chat/src/lib/workbook-sheets.ts",
@@ -140680,6 +140767,9 @@
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/primitives/index.ts",
       "packages/ui/ui/src/primitives/Sheet.tsx"
+    ],
+    "SheetPresentation": [
+      "apps/mobile/src/shared/layout/sheetPresentation.ts"
     ],
     "SheetProfile": [
       "apps/web/lib/server/chat-file-preparation/spreadsheet.ts"
@@ -144338,12 +144428,18 @@
     "sourceDomain": [
       "apps/web/features/chat/components/research/ResearchActivityView.tsx"
     ],
+    "SourceFavicon": [
+      "apps/mobile/src/features/chat/components/SourceFavicon.tsx"
+    ],
     "sourceFaviconPathFor": [
       "packages/contracts/types/src/source-favicon.ts",
       "packages/ui/unified-chat/src/lib/message-sources.ts"
     ],
     "SourceFaviconStack": [
       "packages/ui/unified-chat/src/components/SourceFaviconStack.tsx"
+    ],
+    "sourceFaviconUri": [
+      "apps/mobile/src/features/chat/components/SourceFavicon.tsx"
     ],
     "sourceFaviconUrl": [
       "apps/web/features/chat/utils/research-sources.ts"
@@ -144375,9 +144471,6 @@
     ],
     "sourceIndexStatus": [
       "apps/mobile/src/features/projects/components/ProjectSourcesTab.tsx"
-    ],
-    "sourceInitial": [
-      "apps/mobile/src/features/chat/utils/sourceDisplay.ts"
     ],
     "sourceKey": [
       "apps/web/features/plugins/server/directory/merge.ts"
@@ -161463,6 +161556,9 @@
       "apps/web/shared/ui/form-hooks.ts",
       "apps/web/shared/ui/Form.tsx"
     ],
+    "useFormSheet": [
+      "apps/mobile/src/shared/layout/sheetPresentation.ts"
+    ],
     "useFreeModelPromotion": [
       "apps/web/features/chat/hooks/use-free-model-promotion.ts"
     ],
@@ -161522,6 +161618,9 @@
     ],
     "useHardwareBackDismiss": [
       "apps/mobile/src/shared/hooks/useHardwareBackDismiss.ts"
+    ],
+    "useHeaderWindowInsets": [
+      "apps/mobile/src/platform/windowControls.ts"
     ],
     "useHealthSpaceAvailable": [
       "apps/web/features/health/hooks/use-health-space-available.ts"
@@ -162652,6 +162751,9 @@
     "useShareProjectWithOrganization": [
       "apps/web/features/settings/hooks/use-settings-queries.ts"
     ],
+    "useSheetPresentation": [
+      "apps/mobile/src/shared/layout/sheetPresentation.ts"
+    ],
     "useSheetSlideIn": [
       "apps/mobile/src/shared/hooks/useSheetSlideIn.ts"
     ],
@@ -162674,6 +162776,9 @@
     ],
     "useShowTerminal": [
       "apps/web/features/code/use-show-terminal.ts"
+    ],
+    "useSidebarCollapsed": [
+      "apps/mobile/src/shared/hooks/useResponsiveLayout.ts"
     ],
     "useSidecarStore": [
       "apps/desktop/src/stores/chat/index.ts",
@@ -163093,6 +163198,9 @@
     "useWebPushToggle": [
       "apps/web/features/notifications/components/WebPushToggle.tsx",
       "apps/web/features/notifications/index.ts"
+    ],
+    "useWindowControlsInset": [
+      "apps/mobile/src/platform/windowControls.ts"
     ],
     "useWindowEdgeOffset": [
       "apps/web/features/chat/hooks/use-window-edge-offset.ts"
@@ -167141,6 +167249,9 @@
     ],
     "WindowCloseAction": [
       "apps/desktop/src-tauri/src/ui/window/mod.rs"
+    ],
+    "WindowControlsInset": [
+      "apps/mobile/src/platform/windowControls.ts"
     ],
     "WindowCoordinator": [
       "apps/desktop/src-tauri/src/automation/computer_use/mod.rs",

@@ -151,7 +151,7 @@ describe('Connectors directory bottom-anchored search', () => {
     });
     mockBrowseListings.mockImplementation(async ({ search }: { search: string }) =>
       search
-        ? listingPage([listing('slack-standups', 'Slack Standups', 'Standup Labs')])
+        ? listingPage([listing('todoist', 'Slack Standups', 'Standup Labs')])
         : listingPage([listing('linear', 'Linear', 'Linear Orbit')]),
     );
   });
@@ -164,6 +164,13 @@ describe('Connectors directory bottom-anchored search', () => {
     for (const scrollView of screen.UNSAFE_getAllByType(ScrollView)) {
       expect(within(scrollView).queryByTestId('connectors-search')).toBeNull();
     }
+  });
+
+  it('offers no custom connector while the server refuses every custom connector', async () => {
+    const screen = render(<CloudConnectorsScreen />);
+    await waitFor(() => expect(mockFetchDirectory).toHaveBeenCalledTimes(1));
+
+    expect(screen.queryByLabelText('Add custom MCP connector')).toBeNull();
   });
 
   it('keeps the last thing in the list, the help link, above the space the field covers', async () => {

@@ -11,6 +11,7 @@ import { toUserMessage } from '@/services/userMessage';
 import { useThemeColors } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import { useWindowControlsInset } from '@/src/platform/windowControls';
 import {
   imageShapeOptions,
   variationPrompt,
@@ -38,6 +39,9 @@ export function ImageChangeSheet({
 }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  // A full-screen modal covers the pinned sidebar, so its header starts at the
+  // window's leading edge, under the iPadOS window controls.
+  const windowControls = useWindowControlsInset();
   const [change, setChange] = useState('');
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,9 +113,12 @@ export function ImageChangeSheet({
         behavior={keyboardAvoidingBehavior('modal')}
       >
         <View
+          testID="image-change-sheet.header"
           style={{
             paddingTop: insets.top + 8,
             paddingHorizontal: 8,
+            ...(windowControls.leading > 0 ? { paddingStart: 8 + windowControls.leading } : null),
+            ...(windowControls.trailing > 0 ? { paddingEnd: 8 + windowControls.trailing } : null),
             flexDirection: 'row',
             alignItems: 'center',
           }}

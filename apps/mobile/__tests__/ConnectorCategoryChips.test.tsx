@@ -127,7 +127,8 @@ function listing(id: string, name: string, categories: string[]) {
 }
 
 const NOTION = listing('notion', 'Notion', ['Productivity']);
-const GITHUB = listing('github', 'GitHub', ['Code']);
+const SENTRY = listing('sentry', 'Sentry', ['Code']);
+const SLACK = listing('slack', 'Slack', ['Health']);
 const SERVER_CATEGORIES = ['Code', 'Health', 'Life sciences', 'Productivity'];
 
 function page(entries: unknown[], nextCursor: string | null = null) {
@@ -153,7 +154,7 @@ describe('Connector directory category chips', () => {
   });
 
   it('shows a chip only for a category that has a listed connector', async () => {
-    mockBrowseListings.mockResolvedValue(page([NOTION, GITHUB]));
+    mockBrowseListings.mockResolvedValue(page([NOTION, SENTRY]));
     const { findByLabelText, queryByLabelText } = render(<CloudConnectorsScreen />);
 
     expect(await findByLabelText('Productivity connectors')).toBeTruthy();
@@ -164,7 +165,7 @@ describe('Connector directory category chips', () => {
 
   it('keeps the other chips, and still hides the empty ones, inside a category', async () => {
     mockBrowseListings.mockImplementation(async (filter: { category: string | null }) =>
-      filter.category === 'Code' ? page([GITHUB]) : page([NOTION, GITHUB]),
+      filter.category === 'Code' ? page([SENTRY]) : page([NOTION, SENTRY]),
     );
     const { findByLabelText, queryByLabelText, getByLabelText } = render(<CloudConnectorsScreen />);
 
@@ -176,7 +177,7 @@ describe('Connector directory category chips', () => {
         cursor: null,
       }),
     );
-    expect(await findByLabelText(/^GitHub, GitHub Labs\./)).toBeTruthy();
+    expect(await findByLabelText(/^Sentry, Sentry Labs\./)).toBeTruthy();
 
     expect(getByLabelText('Productivity connectors')).toBeTruthy();
     expect(getByLabelText('Code connectors')).toBeTruthy();
@@ -187,8 +188,8 @@ describe('Connector directory category chips', () => {
   it('keeps every chip that has a connector after a search is typed and then cleared', async () => {
     mockBrowseListings.mockImplementation(
       async (filter: { search: string; category: string | null }) => {
-        if (filter.search) return page([GITHUB]);
-        return filter.category === 'Code' ? page([GITHUB]) : page([NOTION, GITHUB]);
+        if (filter.search) return page([SENTRY]);
+        return filter.category === 'Code' ? page([SENTRY]) : page([NOTION, SENTRY]);
       },
     );
     const { findByLabelText, findByPlaceholderText, getByLabelText, queryByLabelText } = render(
@@ -225,15 +226,15 @@ describe('Connector directory category chips', () => {
     mockBrowseListings.mockImplementation(
       async (filter: { search: string; category: string | null }) =>
         filter.category === 'Code'
-          ? { entries: filter.search ? [] : [GITHUB], nextCursor: null, categories: withoutCode }
-          : page([NOTION, GITHUB]),
+          ? { entries: filter.search ? [] : [SENTRY], nextCursor: null, categories: withoutCode }
+          : page([NOTION, SENTRY]),
     );
     const { findByLabelText, findByPlaceholderText, getByLabelText } = render(
       <CloudConnectorsScreen />,
     );
 
     fireEvent.press(await findByLabelText('Code connectors'));
-    expect(await findByLabelText(/^GitHub, GitHub Labs\./)).toBeTruthy();
+    expect(await findByLabelText(/^Sentry, Sentry Labs\./)).toBeTruthy();
     expect(getByLabelText('Code connectors').props.accessibilityState).toEqual({ selected: true });
 
     const searchField = await findByPlaceholderText('Search connectors');
@@ -255,16 +256,33 @@ describe('Connector directory category chips', () => {
       category: 'Code',
       cursor: null,
     });
-    expect(await findByLabelText(/^GitHub, GitHub Labs\./)).toBeTruthy();
+    expect(await findByLabelText(/^Sentry, Sentry Labs\./)).toBeTruthy();
     expect(getByLabelText('Code connectors').props.accessibilityState).toEqual({ selected: true });
   });
 
-  it('trusts the server list while more listings are still to be loaded', async () => {
-    mockBrowseListings.mockResolvedValue(page([NOTION], '1'));
-    const { findByLabelText } = render(<CloudConnectorsScreen />);
+  it('adds a chip only once a loaded page lists a connector in that category', async () => {
+    mockBrowseListings.mockImplementation(async (filter: { cursor: string | null }) =>
+      filter.cursor === '1' ? page([SENTRY]) : page([NOTION], '1'),
+    );
+    const { findByLabelText, getByLabelText, queryByLabelText } = render(<CloudConnectorsScreen />);
 
-    expect(await findByLabelText('Health connectors')).toBeTruthy();
-    expect(await findByLabelText('Life sciences connectors')).toBeTruthy();
+    expect(await findByLabelText('Productivity connectors')).toBeTruthy();
+    expect(queryByLabelText('Code connectors')).toBeNull();
+    expect(queryByLabelText('Health connectors')).toBeNull();
+    expect(queryByLabelText('Life sciences connectors')).toBeNull();
+
+    fireEvent.press(getByLabelText('Show more connectors'));
+    expect(await findByLabelText('Code connectors')).toBeTruthy();
+    expect(queryByLabelText('Health connectors')).toBeNull();
+  });
+
+  it('shows no chip for a category whose only connectors are not released', async () => {
+    mockBrowseListings.mockResolvedValue(page([NOTION, SLACK]));
+    const { findByLabelText, queryByLabelText } = render(<CloudConnectorsScreen />);
+
+    expect(await findByLabelText('Productivity connectors')).toBeTruthy();
+    expect(queryByLabelText('Health connectors')).toBeNull();
+    expect(queryByLabelText(/^Slack, Slack Labs\./)).toBeNull();
   });
 
   it('shows no category chip when the directory lists nothing', async () => {
@@ -295,7 +313,7 @@ describe('Connectors opened on a category', () => {
     });
     mockFetchDirectory.mockResolvedValue({ connectors: [], available: [] });
     mockBrowseListings.mockImplementation(async (filter: { category: string | null }) =>
-      filter.category === 'Code' ? page([GITHUB]) : page([NOTION, GITHUB]),
+      filter.category === 'Code' ? page([SENTRY]) : page([NOTION, SENTRY]),
     );
   });
 
@@ -303,7 +321,7 @@ describe('Connectors opened on a category', () => {
     mockParams.category = 'Code';
     const { findByLabelText } = render(<CloudConnectorsScreen />);
 
-    expect(await findByLabelText(/^GitHub, GitHub Labs\./)).toBeTruthy();
+    expect(await findByLabelText(/^Sentry, Sentry Labs\./)).toBeTruthy();
     expect(mockBrowseListings.mock.calls[0]?.[0]).toEqual({
       search: '',
       category: 'Code',

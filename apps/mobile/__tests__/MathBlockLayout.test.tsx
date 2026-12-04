@@ -38,7 +38,7 @@ function lastDocument(): string {
   return (lastProps().source as { html: string }).html;
 }
 
-function reportSize(size: { height: number; width: number; descent?: number }) {
+function reportSize(size: { height: number; width: number; baseline?: number }) {
   const onMessage = lastProps().onMessage as (event: { nativeEvent: { data: string } }) => void;
   act(() => {
     onMessage({ nativeEvent: { data: JSON.stringify({ type: 'size', ...size }) } });
@@ -88,7 +88,7 @@ describe('wide equations scroll instead of clipping', () => {
   it('caps a long inline formula at the line width and lets it scroll inside', () => {
     const { width } = Dimensions.get('window');
     render(<MathBlock latex="a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8" display={false} />);
-    reportSize({ height: 30, width: width * 2, descent: 3 });
+    reportSize({ height: 30, width: width * 2, baseline: 24 });
 
     const frame = screen.getByLabelText(/^Inline math:/);
     const shown = StyleSheet.flatten(frame.props.style).width as number;
@@ -104,7 +104,7 @@ describe('wide equations scroll instead of clipping', () => {
 describe('formulas that scroll back into view', () => {
   it('keep their measured size instead of measuring again from a placeholder', () => {
     const first = render(<MathBlock latex="y^3 + 1" display={false} />);
-    reportSize({ height: 28, width: 96, descent: 3 });
+    reportSize({ height: 28, width: 96, baseline: 22 });
     first.unmount();
 
     render(<MathBlock latex="y^3 + 1" display={false} />);

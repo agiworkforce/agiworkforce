@@ -248,7 +248,7 @@ describe('the size report', () => {
       getColors('light', 'light', false),
     );
     const script = html.match(/<script>([\s\S]*)<\/script(?:[\s/][^>]*)?>/i)?.[1] ?? '';
-    const box = { bottom: 30, height: 30, width: 80 };
+    const box = { top: 0, bottom: 30, height: 30, width: 80 };
     const posted: string[] = [];
     vm.runInNewContext(script, {
       console,
@@ -277,7 +277,7 @@ describe('the size report', () => {
     await ready;
     await Promise.resolve();
 
-    expect(JSON.parse(posted[0]!)).toEqual({ type: 'size', height: 30, width: 80, descent: 4 });
+    expect(JSON.parse(posted[0]!)).toEqual({ type: 'size', height: 30, width: 80, baseline: 26 });
   });
 
   it('still measures when font loading fails', async () => {

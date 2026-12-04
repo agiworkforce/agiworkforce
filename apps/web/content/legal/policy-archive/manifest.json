@@ -14,16 +14,17 @@
     "2026-11-20",
     "2026-11-21",
     "2026-11-30",
-    "2026-12-02"
+    "2026-12-02",
+    "2026-12-04"
   ],
   "policies": {
     "terms": {
       "route": "/terms",
       "slug": "terms",
-      "current": "2026-11-30",
+      "current": "2026-12-04",
       "versions": [
         {
-          "date": "2026-11-30",
+          "date": "2026-12-04",
           "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served. We remove the section on Experiential Labs promotional routes, which no longer exist. Credits you buy on the web expire 12 months after purchase, or 6 months when bought in Japan as before, with a reminder 30 days ahead, or 7 days ahead for credits bought in Japan; credits bought through the App Store or Google Play do not expire.",
           "status": "current",
           "published": null
@@ -75,10 +76,10 @@
     "privacy": {
       "route": "/privacy",
       "slug": "privacy",
-      "current": "2026-11-30",
+      "current": "2026-12-04",
       "versions": [
         {
-          "date": "2026-11-30",
+          "date": "2026-12-04",
           "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI; a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served. We remove the description of Experiential Labs promotional routes, which no longer exist. Remote Control is not offered yet: pairing is refused and no pairing or relay data is collected; the pairing record and its retention are described as what would apply if it is offered.",
           "status": "current",
           "published": null
@@ -234,10 +235,10 @@
     "cookies": {
       "route": "/cookies",
       "slug": "cookies",
-      "current": "2026-11-30",
+      "current": "2026-12-04",
       "versions": [
         {
-          "date": "2026-11-30",
+          "date": "2026-12-04",
           "summary": "We remove two device-storage entries for Free plan notices that no longer exist and whose keys the app no longer writes.",
           "status": "current",
           "published": null
@@ -271,10 +272,10 @@
     "subprocessors": {
       "route": "/subprocessors",
       "slug": "subprocessors",
-      "current": "2026-12-02",
+      "current": "2026-12-04",
       "versions": [
         {
-          "date": "2026-12-02",
+          "date": "2026-12-04",
           "summary": "The Fly.io row no longer lists an upload malware scanner, because none runs. Fly.io runs one service for us, the real-time signaling server used by collaborative and multi-device sessions. No subprocessor is added or removed.",
           "status": "current",
           "published": null
@@ -350,10 +351,10 @@
     "security": {
       "route": "/security",
       "slug": "security",
-      "current": "2026-11-30",
+      "current": "2026-12-04",
       "versions": [
         {
-          "date": "2026-11-30",
+          "date": "2026-12-04",
           "summary": "We correct what a customer-managed key protects: today it seals only the signing secret for the workspace audit stream, and chats, files and other stored data are not under it.",
           "status": "current",
           "published": null
@@ -412,10 +413,10 @@
     "refunds": {
       "route": "/refund-policy",
       "slug": "refund-policy",
-      "current": "2026-12-02",
+      "current": "2026-12-04",
       "versions": [
         {
-          "date": "2026-12-02",
+          "date": "2026-12-04",
           "summary": "We stop calling plan usage credits. A plan upgrade counts the usage you already had this period against the new plan's allowance, and a withdrawal within 14 days is prorated by the share of the period's plan usage you have not used, or by the credits you bought and have not spent. Checkout now asks you to confirm a wording that names plan usage and bought credits apart; consents you gave before keep the wording you confirmed.",
           "status": "current",
           "published": null
@@ -642,10 +643,10 @@
     "indiaPrivacy": {
       "route": "/privacy/india",
       "slug": "privacy-india",
-      "current": "2026-12-02",
+      "current": "2026-12-04",
       "versions": [
         {
-          "date": "2026-12-02",
+          "date": "2026-12-04",
           "summary": "We correct where a Free plan chat goes. The default model goes to OpenAI; the notice said it could go to Alibaba Cloud Model Studio in Singapore or OpenAI. A Free account may also pick a model from Anthropic or Qwen, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region. Cloud sends nothing to Alibaba Cloud Model Studio's own service while that route is held under review, so no model on the free models list is served.",
           "status": "current",
           "published": null
@@ -728,10 +729,10 @@
     "dataUse": {
       "route": "/data-use",
       "slug": "data-use",
-      "current": "2026-11-30",
+      "current": "2026-12-04",
       "versions": [
         {
-          "date": "2026-11-30",
+          "date": "2026-12-04",
           "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served.",
           "status": "current",
           "published": null
@@ -796,10 +797,10 @@
     "agentPermissions": {
       "route": "/agent-permissions",
       "slug": "agent-permissions",
-      "current": "2026-11-30",
+      "current": "2026-12-04",
       "versions": [
         {
-          "date": "2026-11-30",
+          "date": "2026-12-04",
           "summary": "Adds a section on agent approvals: a chat with an agent runs at the stricter of the agent's approval level and your own, Allow for this task covers one tool until the task ends and is never offered for spending money, unrecoverable deletes or steps on your computer, an approval carries a fingerprint of the exact call and is refused if the waiting call differs, only the run's owner can answer an approval and text in content never counts as one, and the approval card shows the agent, the reason, every recipient, the whole message, any amount and when the request expires.",
           "status": "current",
           "published": null

@@ -86,7 +86,9 @@
 {"path":"audit/live-check/chrome-assistant-parity-2026-11-03.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/live-check/claude-vscode-parity-2026-11-23.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/live-check/codex-live-verification-queue.md","unit":"audit","role":"doc","unparsed":"oversize"}
+{"path":"audit/live-check/ios-app-review-readiness-2026-12-03.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/live-check/mobile-feature-gaps-2026-11-13.md","unit":"audit","role":"doc","unparsed":"notCode"}
+{"path":"audit/live-check/mobile-ipad-gaps-2026-12-03.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/live-check/neon-free-plan-readiness.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/live-check/seo-ai-visibility.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/live-check/skills-connectors-plugins-integration.md","unit":"audit","role":"doc","unparsed":"notCode"}

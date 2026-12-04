@@ -328,18 +328,19 @@ describe('version 1 without in-app purchases', () => {
     jest.restoreAllMocks();
   });
 
-  it('search: the billing destination is named Subscription like its screen, with no payment or credits keywords', () => {
+  it('search: the billing destination is named Plan like its screen, with no payment or credits keywords', () => {
     const destination = MOBILE_DESTINATIONS.find((item) => item.route === BILLING);
-    expect(destination?.title).toBe('Subscription');
+    expect(destination?.title).toBe('Plan');
     expect(destination?.keywords).toEqual(['plan', 'subscription']);
     expect(MOBILE_DESTINATIONS.some((item) => item.title === 'Billing')).toBe(false);
   });
 
-  it('profile: Subscription reads Details and still opens the plan screen', () => {
+  it('profile: Plan reads Details and still opens the plan screen', () => {
     const profile = render(<ProfileScreen />);
 
     expect(profile.getByText('Details')).toBeTruthy();
-    fireEvent.press(profile.getByText('Subscription'));
+    expect(profile.queryByText('Subscription')).toBeNull();
+    fireEvent.press(profile.getByText('Plan'));
     expect(mockPush).toHaveBeenCalledWith(BILLING);
   });
 });

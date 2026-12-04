@@ -9,7 +9,7 @@
  */
 import type { OssLicenseAttribution } from './types';
 
-export const OSS_LICENSES_GENERATED_AT = '2026-12-04T04:11:59.365Z';
+export const OSS_LICENSES_GENERATED_AT = '2026-12-04T06:11:37.869Z';
 
 export const OSS_LICENSE_BODIES: Record<string, string> = {
   '02d36686d93b':
@@ -4602,14 +4602,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
     url: 'https://docs.expo.dev/versions/latest/sdk/securestore/',
-  },
-  {
-    name: 'expo-sensors',
-    version: '57.0.3',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://docs.expo.dev/versions/latest/sdk/sensors/',
   },
   {
     name: 'expo-server',

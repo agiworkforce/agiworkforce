@@ -2,7 +2,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { ACCOUNT_MINIMUM_AGE, BILLING_PLAN_PRICING } from '@agiworkforce/types';
+import { getDefaultModel, getLiteModeModel } from '@agiworkforce/local-llm';
 import { getAgeThreshold } from '../src/features/auth/services/ageGate';
+import { formatAttachmentSize } from '../src/features/chat/utils/attachmentSize';
+import { SUBSCRIPTION_SCREEN_TITLE } from '../src/features/settings/screenTitles';
+import { SUPPORT_EMAIL } from '../src/features/support/contact';
 import { FEATURES } from '../lib/v1FeatureFlags';
 
 jest.mock('@/lib/mmkv', () => ({ storage: {} }));
@@ -161,12 +165,44 @@ describe('store listing regulatory copy', () => {
     }
   });
 
-  it('sends every DPDP mention to the published gap list', () => {
+  it('sends every DPDP mention to the published gap list, and keeps the gaps in both reviewer notes', () => {
     for (const file of CLAIM_SURFACES) {
       const text = surfaceText(file);
-      expect([file, /\bDPDP\b/i.test(text)]).toEqual([file, true]);
-      expect([file, text.includes('agiworkforce.com/trust')]).toEqual([file, true]);
+      const mentionsDpdp = /\bDPDP\b/i.test(text);
+      expect([file, !mentionsDpdp || text.includes('agiworkforce.com/trust')]).toEqual([
+        file,
+        true,
+      ]);
     }
+    for (const file of REVIEWER_NOTES) {
+      expect([file, /\bDPDP\b/i.test(surfaceText(file))]).toEqual([file, true]);
+    }
+  });
+
+  it('keeps regulation names and compliance gaps out of the public App Store copy', () => {
+    const publicCopy: Array<[string, string]> = [
+      ['subtitle', listingIos.subtitle],
+      ['promotional_text', listingIos.promotional_text],
+      ['keywords', listingIos.keywords],
+      ['description', listingIos.description],
+      ['whats_new', listingIos.whats_new],
+    ];
+    for (const [field, copy] of publicCopy) {
+      expect([field, /\bDPDP\b|open items/i.exec(copy)?.[0] ?? null]).toEqual([field, null]);
+      expect([field, /\bFree plan\b/i.exec(copy)?.[0] ?? null]).toEqual([field, null]);
+    }
+  });
+
+  it('gives the support address the app uses wherever the iOS copy names one', () => {
+    const iosCopy = [
+      listingIos.description,
+      listingIos.whats_new,
+      surfaceText('REVIEWER-NOTES-IOS.md'),
+    ].join('\n');
+    expect(listingIos.description).toContain(`Support: ${SUPPORT_EMAIL}`);
+    expect(listingIos.whats_new).toContain(SUPPORT_EMAIL);
+    const named = new Set(iosCopy.match(/[a-z]+@agiworkforce\.com/g) ?? []);
+    expect([...named].sort()).toEqual([SUPPORT_EMAIL, 'review@agiworkforce.com'].sort());
   });
 
   it('detects a compliance claim wherever one is written', () => {
@@ -328,11 +364,16 @@ describe('iOS submission config', () => {
       /openExternalUrl|nativeIap\.|handleUpgrade|handleManageBilling|showSubscriptionOwnerGuard|paywallSheetRef|Upgrade|Adjust plan|Choose plan|Restore purchases|Compare plans|Contact Sales|View invoices/,
     );
 
+    const iosNotes = surfaceText('REVIEWER-NOTES-IOS.md');
+    for (const label of [
+      `Settings → ${SUBSCRIPTION_SCREEN_TITLE}`,
+      `**${SUBSCRIPTION_SCREEN_TITLE}**`,
+    ]) {
+      expect([label, iosNotes.includes(label)]).toEqual([label, true]);
+    }
     for (const file of REVIEWER_NOTES) {
       const notes = surfaceText(file);
       for (const label of [
-        'Settings → Subscription',
-        '**Subscription**',
         'Current plan',
         'Managed on the web',
         'By your organization',
@@ -342,6 +383,25 @@ describe('iOS submission config', () => {
       ]) {
         expect([file, label, notes.includes(label)]).toEqual([file, label, true]);
       }
+    }
+  });
+
+  it('names the Android screen the build titles in the Android reviewer notes and both listings', () => {
+    const notes = surfaceText('REVIEWER-NOTES-ANDROID.md');
+    expect(notes).toContain(`Settings → ${SUBSCRIPTION_SCREEN_TITLE}`);
+    expect(notes).toContain(`**${SUBSCRIPTION_SCREEN_TITLE}**`);
+    for (const [surface, text] of [
+      ['iOS listing purchase note', listingIos.pricing.in_app_purchase_note],
+      ['Android listing product note', listingAndroid.in_app_products.note],
+    ]) {
+      expect([surface, text.includes(`Settings > ${SUBSCRIPTION_SCREEN_TITLE} opens`)]).toEqual([
+        surface,
+        true,
+      ]);
+      expect([surface, text.includes(`titled ${SUBSCRIPTION_SCREEN_TITLE}:`)]).toEqual([
+        surface,
+        true,
+      ]);
     }
   });
 
@@ -705,9 +765,21 @@ describe('the text pasted into the store review fields', () => {
     for (const needed of [
       '[REVIEW ACCOUNT EMAIL]',
       '[REVIEW ACCOUNT PASSWORD]',
+      '[DELETION TEST ACCOUNT EMAIL]',
+      '[DELETION TEST ACCOUNT PASSWORD]',
+      'Please keep it',
       'Local Mode',
       'AGI Cloud',
+      'Your age',
+      'Erase this device’s data',
+      'Sign in to use Cloud',
+      'Apple Intelligence',
       'sells nothing',
+      'Web search',
+      'Start voice mode',
+      'Save for AGI Review',
+      'Ask from Siri',
+      'Reduce sensitive content',
       'Delete Account',
       'Report',
       'Share with AI providers?',
@@ -717,6 +789,25 @@ describe('the text pasted into the store review fields', () => {
       expect([needed, text.includes(needed)]).toEqual([needed, true]);
     }
     expect(text.includes(String.fromCodePoint(0x2014))).toBe(false);
+    expect(text).not.toMatch(/\bBeta\b|\bvideos?\b/i);
+  });
+
+  it('gives App Review the local model download the onboarding screen offers', () => {
+    const onboarding = readFileSync(join(mobileRoot, 'app/(public)/onboarding.tsx'), 'utf8');
+    expect(onboarding).toMatch(
+      /const model = getDefaultModel\(\);\s*return \{ \.\.\.model, needsDownload: true \};/,
+    );
+    expect(onboarding).toContain('Download ${model.displayName}');
+    expect(onboarding).toContain(
+      '{formatAttachmentSize(model.fileSizeBytes)} download · Wi-Fi recommended',
+    );
+    const text = pasteBlock('REVIEWER-NOTES-IOS.md', '## Paste this into App Review notes');
+    const offered = getDefaultModel();
+    const lite = getLiteModeModel()!;
+    expect(text).toContain(
+      `"Download ${offered.displayName}" (${formatAttachmentSize(offered.fileSizeBytes)}, Wi-Fi recommended)`,
+    );
+    expect(text).toContain(`${lite.displayName} (${formatAttachmentSize(lite.fileSizeBytes)})`);
   });
 
   it('names the device neutrally in the App Store copy and the App Review notes, which iPad readers share', () => {
@@ -759,47 +850,64 @@ describe('the text pasted into the store review fields', () => {
     expect(Buffer.byteLength(text, 'utf8')).toBeLessThanOrEqual(NOTES_PASTE_BUDGET_BYTES);
   });
 
-  it('tells both stores that nothing is sold anywhere yet and that the review plan was granted', () => {
-    const NOTHING_SOLD = /Nothing is sold on any platform before 1 January 2027/i;
-    const REVIEW_PLAN_GRANTED =
-      /plan was granted (?:to it )?for (?:this )?review without a purchase/;
+  it('tells App Review that nothing can be bought and that the demo account is on the Free plan', () => {
+    const NOTHING_BOUGHT =
+      /no plan or credit can be bought in this app, on the web or anywhere else/i;
+    const DEMO_ON_FREE = /demo account is on the Free plan, which every account gets/;
+    const PLAN_GRANTED_FOR_REVIEW = /plan was granted (?:to it )?for (?:this )?review/;
+    const pasted = pasteBlock('REVIEWER-NOTES-IOS.md', '## Paste this into App Review notes');
     const surfaces: Array<[string, string]> = [
-      [
-        'iOS paste block',
-        pasteBlock('REVIEWER-NOTES-IOS.md', '## Paste this into App Review notes'),
-      ],
-      [
-        'Play paste block',
-        pasteBlock('REVIEWER-NOTES-ANDROID.md', '## Paste this into App access'),
-      ],
+      ['iOS paste block', pasted],
       ['iOS reviewer notes', surfaceText('REVIEWER-NOTES-IOS.md')],
-      ['Android reviewer notes', surfaceText('REVIEWER-NOTES-ANDROID.md')],
       ['iOS listing purchase note', listingIos.pricing.in_app_purchase_note],
+    ];
+    for (const [surface, text] of surfaces) {
+      const flat = collapseWhitespace(text);
+      expect([surface, NOTHING_BOUGHT.test(flat)]).toEqual([surface, true]);
+      expect([surface, DEMO_ON_FREE.test(flat)]).toEqual([surface, true]);
+      expect([surface, PLAN_GRANTED_FOR_REVIEW.test(flat)]).toEqual([surface, false]);
+      expect([surface, /\b2027\b/.test(flat)]).toEqual([surface, false]);
+    }
+  });
+
+  it('tells Play that nothing is sold anywhere yet and that the review account is on the Free plan', () => {
+    const NOTHING_SOLD = /Nothing is sold on any platform before 1 January 2027/i;
+    const REVIEW_ACCOUNT_ON_FREE = /review account is on the Free plan, which every account gets/;
+    const PLAN_GRANTED_FOR_REVIEW = /plan was granted (?:to it )?for (?:this )?review/;
+    const pasted = pasteBlock('REVIEWER-NOTES-ANDROID.md', '## Paste this into App access');
+    const surfaces: Array<[string, string]> = [
+      ['Play paste block', pasted],
+      ['Android reviewer notes', surfaceText('REVIEWER-NOTES-ANDROID.md')],
       ['Android listing product note', listingAndroid.in_app_products.note],
     ];
     for (const [surface, text] of surfaces) {
       const flat = collapseWhitespace(text);
       expect([surface, NOTHING_SOLD.test(flat)]).toEqual([surface, true]);
-      expect([surface, REVIEW_PLAN_GRANTED.test(flat)]).toEqual([surface, true]);
+      expect([surface, REVIEW_ACCOUNT_ON_FREE.test(flat)]).toEqual([surface, true]);
+      expect([surface, PLAN_GRANTED_FOR_REVIEW.test(flat)]).toEqual([surface, false]);
     }
+    expect(pasted).toContain(`Settings > ${SUBSCRIPTION_SCREEN_TITLE} shows Free`);
+    expect(pasted).not.toContain('Included with your account');
   });
 
-  it('names the Billing line a granted plan shows wherever the review plan is described', () => {
+  it('names the Billing lines the Subscription screen draws, and none for the Free demo account', () => {
     const screen = readFileSync(
       join(mobileRoot, 'src/features/settings/cloud-billing/index.tsx'),
       'utf8',
     );
     expect(screen).toMatch(/billingSource === 'manual'\s*\?\s*'Included with your account'/);
+    expect(screen).toMatch(
+      /\{!planUnconfirmed && !isFreeTier \? \(\s*<SettingsRow\s+label="Billing"/,
+    );
     for (const [surface, text] of [
-      [
-        'iOS paste block',
-        pasteBlock('REVIEWER-NOTES-IOS.md', '## Paste this into App Review notes'),
-      ],
       ['iOS listing purchase note', listingIos.pricing.in_app_purchase_note],
       ['Android listing product note', listingAndroid.in_app_products.note],
     ]) {
       expect([surface, text.includes('Included with your account')]).toEqual([surface, true]);
     }
+    const pasted = pasteBlock('REVIEWER-NOTES-IOS.md', '## Paste this into App Review notes');
+    expect(pasted).toContain(`Settings > ${SUBSCRIPTION_SCREEN_TITLE} shows Free`);
+    expect(pasted).not.toContain('Included with your account');
   });
 });
 
@@ -840,12 +948,14 @@ describe('App Store age rating questionnaire', () => {
       'Social Media',
       'Social Media Disabled for Users Under 13',
       'Messaging and Chat',
+      'Shared Location',
       'Advertising',
     ],
     'Mature Themes': [
       'Profanity or Crude Humor',
       'Horror/Fear Themes',
       'Alcohol, Tobacco, or Drug Use or References',
+      'Dating and Relationships',
     ],
     'Medical or Wellness': ['Medical or Treatment Information', 'Health or Wellness Topics'],
     'Sexuality or Nudity': [
@@ -864,6 +974,7 @@ describe('App Store age rating questionnaire', () => {
   const YES_NO = new Set([
     ...APPLE_QUESTIONS['In-App Controls']!,
     ...APPLE_QUESTIONS.Capabilities!,
+    'Dating and Relationships',
     'Health or Wellness Topics',
     'Gambling',
     'Loot Boxes',

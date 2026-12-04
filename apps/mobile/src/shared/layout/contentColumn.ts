@@ -1,4 +1,4 @@
-import { MAX_GRID_CONTENT_WIDTH } from '../hooks/useResponsiveLayout';
+import { MAX_GRID_CONTENT_WIDTH } from '../hooks/responsiveLayoutConstants';
 
 // Body text stops being readable past about 80 characters, which is this many
 // points at the 15-16pt the app sets.

@@ -209,6 +209,8 @@
     }
   },
   "drawer": {
+    "hideSidebar": "साइडबार छिपाएँ",
+    "showSidebar": "साइडबार दिखाएँ",
     "publishedSites": "प्रकाशित साइट्स",
     "schedules": "शेड्यूल",
     "reports": "रिपोर्ट",

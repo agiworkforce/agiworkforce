@@ -117,11 +117,13 @@ jest.mock('../lib/mmkv', () => ({
   rehydrateWhenMmkvReady: jest.fn(),
 }));
 
-jest.mock('../stores/settingsStore', () => ({
-  useSettingsStore: {
-    getState: () => ({ isTemporaryChat: mockTemporaryChat }),
-  },
-}));
+jest.mock('../stores/settingsStore', () => {
+  const state = () => ({ isTemporaryChat: mockTemporaryChat });
+  const useSettingsStore = (selector: (s: ReturnType<typeof state>) => unknown) =>
+    selector(state());
+  useSettingsStore.getState = state;
+  return { useSettingsStore };
+});
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),

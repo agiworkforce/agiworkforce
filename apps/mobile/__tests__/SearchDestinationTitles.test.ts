@@ -7,6 +7,7 @@ import {
   SHARED_LINKS_SCREEN_TITLE,
   SUBSCRIPTION_SCREEN_TITLE,
 } from '../src/features/settings/screenTitles';
+import { NATIVE_PURCHASES_AVAILABLE } from '../src/features/billing/nativePurchaseAvailability';
 
 function titleOf(route: string): string | undefined {
   return MOBILE_DESTINATIONS.find((destination) => destination.route === route)?.title;
@@ -21,7 +22,11 @@ describe('search destinations use the titles of the screens they open', () => {
       NOTIFICATIONS_SCREEN_TITLE,
       SHARED_LINKS_SCREEN_TITLE,
       SUBSCRIPTION_SCREEN_TITLE,
-    ]).toEqual(['Notifications', 'Shared Links', 'Subscription']);
+    ]).toEqual([
+      'Notifications',
+      'Shared Links',
+      NATIVE_PURCHASES_AVAILABLE ? 'Subscription' : 'Plan',
+    ]);
   });
 
   it('names the sites screen Sites and still finds it by its old name', () => {
@@ -34,7 +39,7 @@ describe('search destinations use the titles of the screens they open', () => {
   it('keeps none of the old titles', () => {
     const titles = MOBILE_DESTINATIONS.map((destination) => destination.title);
     for (const old of [
-      'Plan',
+      NATIVE_PURCHASES_AVAILABLE ? 'Plan' : 'Subscription',
       'Billing',
       'Shared links',
       'Notification settings',

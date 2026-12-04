@@ -144,19 +144,22 @@ Upload `final/` contents, converted to JPEG as above:
 Apple accepts one to ten screenshots per slot; Play accepts up to eight per
 device type. The pipeline is configured for five frames.
 
-State on 2026-11-17: frames `01-local-demo-chat`, `02-onboarding-local`,
-`03-first-message` and `04-cloud-sign-in` for `ios/iphone-17-pro` were captured
-by hand on the booted iPhone 17 Pro simulator from a release build, with
-`xcrun simctl io <udid> screenshot` and a 9:41 status bar override, then
-composited with `pnpm screenshots:composite` and converted to JPEG. Each was
-checked against Apple's guidelines 2.3.1 and 2.3.3 and is 1206 × 2622 with no
-alpha channel. Frame `02-onboarding-local` shows the signed-out Local start. Its
-greeting follows the app's local hour, and a late-night line sits badly beside a
-9:41 status bar, so capture it in the morning or start the app in a time zone
-where it is morning, which changes nothing on the Mac or the simulator:
-`SIMCTL_CHILD_TZ=Europe/Berlin xcrun simctl launch --terminate-running-process <udid> com.agiworkforce.app`.
-Still to capture: `06-voice-recording`, and every large display, iPad and
-Android frame. The Detox pipeline has not been run against the current app.
+State on 2026-12-03: frames `01-local-demo-chat`, `02-onboarding-local` and
+`03-first-message` exist for `ios/iphone-17-pro`, `ios/iphone-17-pro-max` and
+`ios/ipad-pro-13`, captured by hand from a release build with
+`xcrun simctl io <udid> screenshot` and a 9:41 status bar override, composited with
+`pnpm screenshots:composite` and converted to JPEG with no alpha channel. The 6.9-inch
+frames use the iPhone 17 Pro captures on the 1320 × 2868 canvas; the two screens differ
+in aspect ratio by under 0.1 percent. iPad frames are taken in portrait with the
+simulator set to Full Screen Apps (Settings, Multitasking & Gestures), because Windowed
+Apps draws a resize corner even on a full-size window. The greeting follows the app's
+local hour, so start the app in a time zone where it is morning, which changes nothing on
+the Mac or the simulator:
+`SIMCTL_CHILD_TZ=Asia/Tokyo xcrun simctl launch --terminate-running-process <udid> com.agiworkforce.app`.
+Frame 02 needs a fresh install and frame 03 a downloaded AGI Lite, so capture 01 and 03
+before reinstalling for 02. Upload in this order, so the store opens on a working chat:
+03, 01, 04, 06, 02. Still to capture: 04 (needs a signed-in Cloud account) and 06, and
+every Android frame. The Detox pipeline has not been run against the current app.
 
 Re-run just the compositing (no simulator needed) after a heading or subhead edit:
 

@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Dimensions, useWindowDimensions, type ScaledSize } from 'react-native';
-import { getResponsiveLayout, type ResponsiveLayout } from './useResponsiveLayout';
+import {
+  getResponsiveLayout,
+  useSidebarCollapsed,
+  type ResponsiveLayout,
+  type ResponsiveLayoutOptions,
+} from './useResponsiveLayout';
 
 export const TABLET_MIN_WIDTH = 768;
 export const REGULAR_MIN_WIDTH = 1024;
@@ -26,8 +31,12 @@ export interface TabletLayout extends ResponsiveLayout {
 
 // Split View, Slide Over, Stage Manager and Android split screen all hand the
 // app a phone-sized window on a tablet-sized screen, so only the pair tells.
-export function getTabletLayout(window: ShellMetrics, screen: ShellMetrics = window): TabletLayout {
-  const base = getResponsiveLayout(window.width);
+export function getTabletLayout(
+  window: ShellMetrics,
+  screen: ShellMetrics = window,
+  options: ResponsiveLayoutOptions = {},
+): TabletLayout {
+  const base = getResponsiveLayout(window.width, options);
   const viewportHeight = Math.max(0, window.height);
   const screenWidth = Math.max(0, screen.width);
   const screenHeight = Math.max(0, screen.height);
@@ -65,5 +74,6 @@ function useScreenDimensions(): ScaledSize {
 export function useTabletLayout(): TabletLayout {
   const window = useWindowDimensions();
   const screen = useScreenDimensions();
-  return getTabletLayout(window, screen);
+  const sidebarCollapsed = useSidebarCollapsed();
+  return getTabletLayout(window, screen, { sidebarCollapsed });
 }

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FileText } from 'lucide-react-native';
 
-import { CONNECTORS_COMING_SOON_LABEL, connectorReleased } from '@agiworkforce/types';
+import { connectorReleased } from '@agiworkforce/types';
 
 import { Button } from '@/components/ui/Button';
 import { PressableBox } from '@/components/ui/PressableBox';
@@ -63,6 +63,7 @@ interface SkillDetail {
   body: string | null;
   files: SkillFileEntry[];
   connected: ReadonlySet<string>;
+  available: ReadonlySet<string>;
   connectorNames: ReadonlyMap<string, string>;
 }
 
@@ -90,6 +91,7 @@ async function loadSkillDetail(name: string, signal: AbortSignal): Promise<Skill
         ),
       ),
     ),
+    available: new Set(directory?.available ?? []),
     connectorNames: new Map(
       (directory?.connectors ?? []).flatMap((connection) => {
         const name = connection.name?.trim();
@@ -223,6 +225,12 @@ export function SkillDetailScreen() {
 
   const authored = skill ? isAuthoredSkill(skill) : false;
   const pluginOwned = skill ? isPluginOwnedSkill(skill) : false;
+  const neededConnectors =
+    skill?.requiredConnectors?.filter(
+      (connector) =>
+        detail?.connected.has(connector) === true ||
+        (connectorReleased(connector) && detail?.available.has(connector) === true),
+    ) ?? [];
   const skillMeta = skill
     ? [
         skill.version ? `Version ${skill.version}` : null,
@@ -268,12 +276,12 @@ export function SkillDetailScreen() {
             {actionError ? <ErrorBanner message={actionError} /> : null}
           </SectionCard>
 
-          {skill.requiredTools?.length || skill.requiredConnectors?.length ? (
+          {skill.requiredTools?.length || neededConnectors.length ? (
             <SectionCard title="Needs">
               {skill.requiredTools?.length ? (
                 <MetaText>{`Tools: ${skill.requiredTools.join(', ')}`}</MetaText>
               ) : null}
-              {skill.requiredConnectors?.map((connector) => {
+              {neededConnectors.map((connector) => {
                 const connected = detail.connected.has(connector);
                 const connectorName =
                   detail.connectorNames.get(connector) ?? formatConnectorName(connector);
@@ -286,15 +294,9 @@ export function SkillDetailScreen() {
                       <Text style={{ color: colors.textPrimary, fontSize: typeScale.footnote }}>
                         {connectorName}
                       </Text>
-                      <MetaText>
-                        {connectorReleased(connector)
-                          ? connected
-                            ? 'Connected'
-                            : 'Not connected'
-                          : CONNECTORS_COMING_SOON_LABEL}
-                      </MetaText>
+                      <MetaText>{connected ? 'Connected' : 'Not connected'}</MetaText>
                     </View>
-                    {!connected && connectorReleased(connector) ? (
+                    {!connected ? (
                       <Button
                         title="Connect"
                         size="sm"

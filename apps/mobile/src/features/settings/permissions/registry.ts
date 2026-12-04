@@ -78,13 +78,15 @@ async function requestCamera(): Promise<OsPermissionStatus> {
   return toOsStatus(result.status);
 }
 
+// Attaching uses the system picker, which needs no access, so the only Photos access the
+// app ever holds is add-only, for saving (guideline 5.1.1 data minimization).
 async function getPhotosStatus(): Promise<OsPermissionStatus> {
-  const result = await ImagePicker.getMediaLibraryPermissionsAsync();
+  const result = await ImagePicker.getMediaLibraryPermissionsAsync(true);
   return toOsStatus(result.status);
 }
 
 async function requestPhotos(): Promise<OsPermissionStatus> {
-  const result = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  const result = await ImagePicker.requestMediaLibraryPermissionsAsync(true);
   return toOsStatus(result.status);
 }
 
@@ -189,8 +191,8 @@ export const PERMISSION_REGISTRY: Readonly<Record<MobilePermissionKind, Permissi
     },
     photos: {
       kind: 'photos',
-      label: 'Photos & Files',
-      description: 'Used to attach images and documents from your library.',
+      label: 'Photos',
+      description: 'Used only to save images you choose to your photo library.',
       icon: Image,
       applicableLevels: ['denied', 'allow_while_using', 'allow_always'],
       getStatus: getPhotosStatus,
@@ -252,7 +254,6 @@ export const PERMISSION_KINDS: MobilePermissionKind[] = [
   'microphone',
   ...(Platform.OS === 'ios' ? (['speechRecognition'] as const) : []),
   'camera',
-  ...(Platform.OS === 'ios' ? (['photos'] as const) : []),
   'notifications',
   'calendar',
   ...(Platform.OS === 'ios' ? (['reminders', 'faceId'] as const) : []),

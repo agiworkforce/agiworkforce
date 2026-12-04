@@ -106,6 +106,33 @@ describe('tier3 llama.rn adapter', () => {
     expect(stopCompletion).toHaveBeenCalledOnce();
     expect(result).toEqual({ text: '', runtime: 'llama_rn', aborted: true });
   });
+
+  it('stops a runaway completion once and returns the sound answer', async () => {
+    const stopCompletion = vi.fn(async () => undefined);
+    const sound = 'Write the one task down first. ';
+    const completion = vi.fn(async (_params, onToken?: (data: { token: string }) => void) => {
+      onToken?.({ token: sound });
+      for (let i = 0; i < 60; i += 1) onToken?.({ token: '42424' });
+      return { text: `${sound}${'42424'.repeat(60)}` };
+    });
+    _setLlamaModuleForTesting(
+      vi.fn(async () => ({ completion, stopCompletion, release: vi.fn(async () => undefined) })),
+    );
+
+    const onToken = vi.fn();
+    const onDone = vi.fn();
+    const result = await tier3Generate('/models/local.gguf', { prompt: 'Tips?', onToken, onDone });
+
+    expect(stopCompletion).toHaveBeenCalledOnce();
+    expect(result).toEqual({
+      text: 'Write the one task down first.',
+      runtime: 'llama_rn',
+      aborted: false,
+    });
+    expect(onDone).toHaveBeenCalledWith({ aborted: false });
+    expect(onToken).toHaveBeenCalledWith(sound);
+    expect(onToken.mock.calls.length).toBeLessThanOrEqual(40);
+  });
 });
 
 describe('tier3 llama.rn multimodal (vision) path', () => {

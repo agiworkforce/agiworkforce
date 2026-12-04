@@ -114,7 +114,8 @@ describe('citation markers in a research report', () => {
     const screen = await openDetail();
 
     const marker = screen.getByLabelText('Citation 1: Recycling outlook');
-    expect(screen.getAllByText('[1]')).toEqual([within(marker).getByText('[1]')]);
+    expect(within(marker).getByText('energy.example')).toBeTruthy();
+    expect(screen.queryAllByText(/\[1\]/)).toEqual([]);
     fireEvent.press(marker);
 
     expect(mockPreviewCitation).toHaveBeenCalledWith(
@@ -129,7 +130,8 @@ describe('citation markers in a research report', () => {
     const screen = await openDetail();
 
     const marker = screen.getByLabelText('Citation 2: Plant capacity survey');
-    expect(screen.getAllByText('[2]')).toEqual([within(marker).getByText('[2]')]);
+    expect(within(marker).getByText('survey.example')).toBeTruthy();
+    expect(screen.queryAllByText(/\[2\]/)).toEqual([]);
     fireEvent.press(marker);
 
     expect(mockPreviewCitation).toHaveBeenCalledWith(

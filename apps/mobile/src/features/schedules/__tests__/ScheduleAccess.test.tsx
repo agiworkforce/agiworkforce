@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockListAgents = jest.fn();
 const mockGet = jest.fn();
+const mockConnectorsReleased = jest.fn(() => true);
 
 jest.mock(
   'lucide-react-native',
@@ -10,7 +11,7 @@ jest.mock(
 );
 jest.mock('@agiworkforce/types', () => ({
   ...jest.requireActual('@agiworkforce/types'),
-  connectorsReleased: () => true,
+  connectorsReleased: () => mockConnectorsReleased(),
 }));
 jest.mock('@/src/features/agents/service', () => ({
   listAgents: (...args: unknown[]) => mockListAgents(...args),
@@ -101,6 +102,31 @@ describe('schedule agent and connector access', () => {
     await waitFor(() => expect(getByLabelText('Slack')).toBeTruthy());
     fireEvent(getByLabelText('Slack'), 'valueChange', false);
     expect(onConnectorsChange).toHaveBeenCalledWith(['gmail-tools']);
+  });
+
+  it('leaves the connector picker out until connectors are released', async () => {
+    mockConnectorsReleased.mockReturnValue(false);
+    mockListAgents.mockResolvedValue([{ id: 'agent-1', name: 'Planner', status: 'active' }]);
+    try {
+      const { findByText, queryByText, queryByLabelText } = render(
+        <ScheduleAccessSection
+          agentId={null}
+          connectors={null}
+          onAgentChange={jest.fn()}
+          onConnectorsChange={jest.fn()}
+        />,
+      );
+      expect(await findByText('Planner')).toBeTruthy();
+      expect(queryByText('Connectors')).toBeNull();
+      expect(queryByLabelText('Every connected connector')).toBeNull();
+      expect(queryByText(/coming soon/i)).toBeNull();
+      const connectors = jest.requireMock('@/services/connectors') as {
+        fetchConnectorDirectory: jest.Mock;
+      };
+      expect(connectors.fetchConnectorDirectory).not.toHaveBeenCalled();
+    } finally {
+      mockConnectorsReleased.mockReturnValue(true);
+    }
   });
 
   it('reads the agent and connectors back from a saved schedule', async () => {

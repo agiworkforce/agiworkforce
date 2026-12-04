@@ -12,7 +12,7 @@ import {
   type PluginVersionsWire,
 } from '@agiworkforce/cloud-contracts';
 
-import { CONNECTORS_COMING_SOON_LABEL, connectorsReleased } from '@agiworkforce/types';
+import { connectorReleased } from '@agiworkforce/types';
 
 import { Button } from '@/components/ui/Button';
 import { PressableBox } from '@/components/ui/PressableBox';
@@ -81,6 +81,7 @@ interface PluginDetailState {
   versions: PluginVersionsWire | null;
   settings: PluginSettingsWire | null;
   connected: ReadonlySet<string>;
+  available: ReadonlySet<string>;
   connectorNames: ReadonlyMap<string, string>;
   moreFromPublisher: PluginDirectoryEntryWire[];
   loadedSkillNames: ReadonlySet<string> | null;
@@ -115,6 +116,7 @@ async function loadPluginDetail(pluginId: string, signal: AbortSignal): Promise<
         ),
       ),
     ),
+    available: new Set(directory?.available ?? []),
     connectorNames: new Map(
       (directory?.connectors ?? []).flatMap((connection) => {
         const name = connection.name?.trim();
@@ -231,6 +233,12 @@ export function PluginDetailScreen() {
         : [],
     [state?.loadedSkillNames, state?.settings],
   );
+  const neededConnectors =
+    entry?.requiredConnectors.filter(
+      (connector) =>
+        state?.connected.has(connector) === true ||
+        (connectorReleased(connector) && state?.available.has(connector) === true),
+    ) ?? [];
 
   const install = useCallback(() => {
     if (!entry) return;
@@ -406,9 +414,9 @@ export function PluginDetailScreen() {
             ) : null}
           </SectionCard>
 
-          {entry.requiredConnectors.length > 0 ? (
+          {neededConnectors.length > 0 ? (
             <SectionCard title="Connectors" description={PLUGIN_CONNECTORS_NEVER_CONNECTED_NOTE}>
-              {entry.requiredConnectors.map((connector) => {
+              {neededConnectors.map((connector) => {
                 const isConnected = state.connected.has(connector);
                 const connectorName =
                   state.connectorNames.get(connector) ?? formatConnectorName(connector);
@@ -421,15 +429,9 @@ export function PluginDetailScreen() {
                       <Text style={{ color: colors.textPrimary, fontSize: typeScale.footnote }}>
                         {connectorName}
                       </Text>
-                      <MetaText>
-                        {connectorsReleased()
-                          ? isConnected
-                            ? 'Connected'
-                            : 'Not connected'
-                          : CONNECTORS_COMING_SOON_LABEL}
-                      </MetaText>
+                      <MetaText>{isConnected ? 'Connected' : 'Not connected'}</MetaText>
                     </View>
-                    {!isConnected && connectorsReleased() ? (
+                    {!isConnected ? (
                       <Button
                         title="Connect"
                         size="sm"
