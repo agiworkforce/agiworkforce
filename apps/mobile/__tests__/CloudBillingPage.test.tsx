@@ -32,6 +32,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
   return { __esModule: true, default: mockBottomSheet };
 });
 
+// The screen draws no paywall sheet; this records one if it is ever mounted here again.
 const mockPaywallBottomSheet = jest.fn(() => null);
 jest.mock('@/src/features/chat/components/PaywallBottomSheet', () => ({
   PaywallBottomSheet: (props: Record<string, unknown>) => mockPaywallBottomSheet(props),
@@ -199,19 +200,6 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
     await waitFor(() => expect(mockRefreshTier).toHaveBeenCalledTimes(2));
   });
 
-  it('keeps free-plan recovery honest instead of routing Billing back to itself', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-
-    render(<CloudBillingScreen />);
-
-    const props = mockPaywallBottomSheet.mock.calls.at(-1)?.[0];
-    expect(props).toMatchObject({
-      recoveryAction: 'subscribe',
-      onPrimaryAction: undefined,
-      primaryActionUnavailableMessage: "Plan changes aren't available in this app right now.",
-    });
-  });
-
   it('gives an inactive subscriber a real portal action when billing management is enabled', async () => {
     Object.assign(mockFeatures, { billing: true });
     Object.assign(mockTierState, {
@@ -222,16 +210,13 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
     });
     useChatAppModeStore.setState({ appMode: 'cloud' });
 
-    render(<CloudBillingScreen />);
-
-    const props = mockPaywallBottomSheet.mock.calls.at(-1)?.[0];
-    expect(props?.recoveryAction).toBe('manage_billing');
-    expect(props?.onPrimaryAction).toEqual(expect.any(Function));
+    const { getByLabelText } = render(<CloudBillingScreen />);
 
     await act(async () => {
-      await (props?.onPrimaryAction as () => Promise<void>)();
+      fireEvent.press(getByLabelText('Manage billing'));
     });
     expect(openExternalUrl).toHaveBeenCalledWith('https://example.com/portal');
+    expect(mockPaywallBottomSheet).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -265,11 +250,10 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
     useChatAppModeStore.setState({ appMode: 'cloud' });
     (fetchPortalSessionUrl as jest.Mock).mockRejectedValueOnce(error);
 
-    render(<CloudBillingScreen />);
+    const { getByLabelText } = render(<CloudBillingScreen />);
 
-    const props = mockPaywallBottomSheet.mock.calls.at(-1)?.[0];
     await act(async () => {
-      await (props?.onPrimaryAction as () => Promise<void>)();
+      fireEvent.press(getByLabelText('Manage billing'));
     });
     expect(Alert.alert).toHaveBeenCalledWith(title, message);
     expect(openExternalUrl).not.toHaveBeenCalled();
@@ -285,14 +269,11 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
     });
     useChatAppModeStore.setState({ appMode: 'cloud' });
 
-    render(<CloudBillingScreen />);
+    const { getByLabelText, queryByLabelText } = render(<CloudBillingScreen />);
 
-    const props = mockPaywallBottomSheet.mock.calls.at(-1)?.[0];
-    expect(props?.recoveryAction).toBe('manage_billing');
-    expect(props?.onPrimaryAction).toEqual(expect.any(Function));
-
+    expect(queryByLabelText('Manage billing')).toBeNull();
     await act(async () => {
-      await (props?.onPrimaryAction as () => Promise<void>)();
+      fireEvent.press(getByLabelText('Choose plan'));
     });
 
     expect(Alert.alert).toHaveBeenCalledWith(
@@ -302,6 +283,7 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
     );
     expect(fetchPortalSessionUrl).not.toHaveBeenCalled();
     expect(openExternalUrl).not.toHaveBeenCalledWith('https://example.com/portal');
+    expect(mockPaywallBottomSheet).not.toHaveBeenCalled();
   });
 
   it('does not expose or fetch billing state while signed out', () => {
@@ -947,14 +929,57 @@ describe('MOBILE-037, the Upgrade row never fails after the tap', () => {
 
   it('does not open a paywall whose only content is an apology', () => {
     const { getByLabelText } = render(<CloudBillingScreen />);
+    expect(mockPaywallBottomSheet).not.toHaveBeenCalled();
 
     fireEvent.press(getByLabelText('Upgrade plan'));
 
-    const props = mockPaywallBottomSheet.mock.calls.at(-1)?.[0] as
-      Record<string, unknown> | undefined;
-    expect(props?.['primaryActionUnavailableMessage']).toBe(
-      "Plan changes aren't available in this app right now.",
-    );
+    expect(getByLabelText('Upgrade plan').props.accessibilityState.disabled).toBe(true);
+    expect(mockPaywallBottomSheet).not.toHaveBeenCalled();
+  });
+
+  it('mounts no plan sheet before or after the row is pressed while the store sells plans', () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    const iapSpy = jest.spyOn(mobileIapHook, 'useMobileIap').mockReturnValue(iapState());
+    try {
+      const { getByLabelText } = render(<CloudBillingScreen />);
+      expect(mockPaywallBottomSheet).not.toHaveBeenCalled();
+
+      fireEvent.press(getByLabelText('Upgrade plan'));
+
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Choose a plan below',
+        'The store shows the exact price before you pay.',
+      );
+      expect(mockPaywallBottomSheet).not.toHaveBeenCalled();
+    } finally {
+      iapSpy.mockRestore();
+      alertSpy.mockRestore();
+    }
+  });
+
+  it('mounts no plan sheet before or after the row is pressed while another platform owns the plan', () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+    Object.assign(mockTierState, {
+      tier: 'pro',
+      billingTier: 'pro',
+      billingStatus: 'active',
+      billingSource: 'stripe',
+    });
+    try {
+      const { getByLabelText } = render(<CloudBillingScreen />);
+      expect(mockPaywallBottomSheet).not.toHaveBeenCalled();
+
+      fireEvent.press(getByLabelText('Adjust plan'));
+
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Subscription managed elsewhere',
+        expect.any(String),
+        expect.any(Array),
+      );
+      expect(mockPaywallBottomSheet).not.toHaveBeenCalled();
+    } finally {
+      alertSpy.mockRestore();
+    }
   });
 
   it('opens the Upgrade row as soon as the server catalog sells plans, with no build flag', () => {

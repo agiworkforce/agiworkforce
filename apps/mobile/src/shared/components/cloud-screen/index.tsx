@@ -21,15 +21,18 @@ export function ScreenHeader({
   onTitlePress,
   trailing,
   stackTitle = false,
+  coversWindow = false,
 }: {
   title: string;
   onBack: () => void;
   onTitlePress?: () => void;
   trailing?: ReactNode;
   stackTitle?: boolean;
+  /** Set in a full-screen modal, which covers the pinned sidebar. */
+  coversWindow?: boolean;
 }) {
   const colors = useThemeColors();
-  const windowInsets = useHeaderWindowInsets();
+  const windowInsets = useHeaderWindowInsets(coversWindow);
   const [slotWidth, setSlotWidth] = useState(HEADER_SLOT_MIN_WIDTH);
   const growSlots = useCallback((event: LayoutChangeEvent) => {
     const measured = Math.ceil(event.nativeEvent.layout.width);

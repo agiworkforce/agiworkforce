@@ -30,6 +30,7 @@ import {
   type MaskStroke,
 } from '../services/imageMask';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import { useWindowControlsInset } from '@/src/platform/windowControls';
 
 const MIN_BRUSH = 0.02;
 const MAX_BRUSH = 0.15;
@@ -67,6 +68,9 @@ export function ImageAreaEditor({
 }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  // A full-screen modal covers the pinned sidebar, so its header starts at the
+  // window's leading edge, under the iPadOS window controls.
+  const windowControls = useWindowControlsInset();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [loaded, setLoaded] = useState<LoadedImage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -216,9 +220,12 @@ export function ImageAreaEditor({
         behavior={keyboardAvoidingBehavior('modal')}
       >
         <View
+          testID="image-area-editor.header"
           style={{
             paddingTop: insets.top + 8,
             paddingHorizontal: 8,
+            ...(windowControls.leading > 0 ? { paddingStart: 8 + windowControls.leading } : null),
+            ...(windowControls.trailing > 0 ? { paddingEnd: 8 + windowControls.trailing } : null),
             flexDirection: 'row',
             alignItems: 'center',
           }}

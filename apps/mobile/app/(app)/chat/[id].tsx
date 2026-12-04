@@ -345,7 +345,6 @@ export default function ChatScreen() {
     toMode: AppMode;
     pendingModelId: string;
   }>({ visible: false, fromMode: 'cloud', toMode: 'cloud', pendingModelId: '' });
-  const paywallSheetRef = useRef<import('@gorhom/bottom-sheet').default>(null);
   const { isOnline, queueSize } = useNetworkStatus();
 
   const conversationRows = useChatStore((s) =>
@@ -592,12 +591,6 @@ export default function ChatScreen() {
   const stopSpeaking = useCallback(() => {
     void speechOwner?.stop().catch(() => undefined);
   }, [speechOwner]);
-
-  useEffect(() => {
-    if (paywallError) {
-      paywallSheetRef.current?.expand();
-    }
-  }, [paywallError]);
 
   const handleSend = useCallback(
     (
@@ -2844,18 +2837,22 @@ export default function ChatScreen() {
           onStartFreshChat={handleNewChat}
         />
 
-        <PaywallBottomSheet
-          ref={paywallSheetRef}
-          feature={paywallError?.feature ?? 'token_cap'}
-          requiredTier={paywallError?.requiredTier ?? 'basic'}
-          reason={paywallError?.reason}
-          recoveryAction={paywallError?.recoveryAction}
-          resetLabel={paywallResetLabel}
-          onChooseStandardModel={
-            paywallPresentation?.suggestStandardModel ? handlePaywallChooseModel : undefined
-          }
-          onDismiss={clearPaywallError}
-        />
+        {/* Mounted only while this chat has a paywall error: an always-mounted
+            sheet was seen opening by itself after an iPad resize and rotation. */}
+        {paywallError ? (
+          <PaywallBottomSheet
+            openOnMount
+            feature={paywallError.feature}
+            requiredTier={paywallError.requiredTier}
+            reason={paywallError.reason}
+            recoveryAction={paywallError.recoveryAction}
+            resetLabel={paywallResetLabel}
+            onChooseStandardModel={
+              paywallPresentation?.suggestStandardModel ? handlePaywallChooseModel : undefined
+            }
+            onDismiss={clearPaywallError}
+          />
+        ) : null}
 
         <ModeSwitchModal
           visible={modeSwitchState.visible}
