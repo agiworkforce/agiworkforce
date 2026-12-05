@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PRIVACY_MODE_DISPLAY, PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
 
 const CLOUD = PRIVACY_MODE_DISPLAY.managed.label;
 
