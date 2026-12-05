@@ -6170,9 +6170,12 @@ export async function* runToolLoop(
       yield* flushTerminal('error');
       return;
     }
-    const retryAfterSeconds = freeTrialRetryAfterSeconds(
-      await freeTrialResetAt(reservation.userId),
-    );
+    // A hold cut to the per-hold cap ran out while the account may still have
+    // room, so its windows' reset time would be wrong: the turn ends with the
+    // plain Free limit and no retry time.
+    const retryAfterSeconds = reservation.heldAtCap
+      ? undefined
+      : freeTrialRetryAfterSeconds(await freeTrialResetAt(reservation.userId));
     yield encoder.encode(
       eventStream.emit({
         type: 'error',

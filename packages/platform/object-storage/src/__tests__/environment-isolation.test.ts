@@ -79,18 +79,32 @@ describe('resolveStorageDeployment', () => {
     );
   });
 
+  it('reads a production build as development, since the build has no region to verify', () => {
+    expect(
+      resolveStorageDeployment({
+        VERCEL: '1',
+        VERCEL_ENV: 'production',
+        NODE_ENV: 'production',
+        NEXT_PHASE: 'phase-production-build',
+      }),
+    ).toBe('development');
+  });
+
   it('reads a locally started compiled build as development, not production', () => {
     expect(resolveStorageDeployment({ NODE_ENV: 'production' })).toBe('development');
   });
 
-  it('prefers the declared deployment over the platform one and over NODE_ENV', () => {
+  it('honours AGI_DEPLOY_ENV only off Vercel, so it cannot lift a pulled file', () => {
+    expect(resolveStorageDeployment({ AGI_DEPLOY_ENV: 'preview', NODE_ENV: 'production' })).toBe(
+      'preview',
+    );
     expect(
       resolveStorageDeployment({
-        AGI_DEPLOY_ENV: 'preview',
+        AGI_DEPLOY_ENV: 'production',
         VERCEL_ENV: 'production',
         NODE_ENV: 'production',
       }),
-    ).toBe('preview');
+    ).toBe('development');
     expect(resolveStorageDeployment({ VERCEL_ENV: 'preview', NODE_ENV: 'production' })).toBe(
       'preview',
     );

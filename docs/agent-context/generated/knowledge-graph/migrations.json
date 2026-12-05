@@ -2789,6 +2789,11 @@
       "follows": "apps/web/db/neon/0461_feedback_updated_at.sql"
     },
     {
+      "path": "apps/web/db/neon/0463_free_usage_hold_cap_and_account_share.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0462_free_plan_open_to_every_account.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4617,6 +4622,11 @@
       "path": "apps/web/db/neon/down/0462_free_plan_open_to_every_account.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0461_feedback_updated_at.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0463_free_usage_hold_cap_and_account_share.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0462_free_plan_open_to_every_account.down.sql"
     }
   ]
 }

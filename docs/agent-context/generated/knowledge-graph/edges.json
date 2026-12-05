@@ -1220,6 +1220,12 @@
       "via": "typescript"
     },
     {
+      "from": "packages/platform/data-layer",
+      "to": "packages/platform/utils",
+      "type": "depends_on",
+      "via": "typescript"
+    },
+    {
       "from": "packages/platform/files",
       "to": "packages/contracts/types",
       "type": "depends_on",
@@ -1228,6 +1234,12 @@
     {
       "from": "packages/platform/local-llm",
       "to": "packages/contracts/types",
+      "type": "depends_on",
+      "via": "typescript"
+    },
+    {
+      "from": "packages/platform/object-storage",
+      "to": "packages/platform/utils",
       "type": "depends_on",
       "via": "typescript"
     },

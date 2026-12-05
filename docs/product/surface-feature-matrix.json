@@ -348,7 +348,14 @@
             "n/a": 10,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 4,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-04",
+              "buildTested": "1974c9cb731c4ca883801307e18ab077ab56c0d8"
+            }
+          }
         },
         "api": {
           "state": "present",
