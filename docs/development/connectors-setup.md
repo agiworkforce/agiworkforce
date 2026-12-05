@@ -7,12 +7,15 @@ Last updated: 2026-12-05
 What a deployment must hold before each connector in the directory can be
 connected from the browser, with the exact environment variable names. Values
 never appear here or anywhere in the repository; production values live in the
-protected Vercel project environment, local values in `apps/web/.env.local`.
+protected Vercel project environment, local values in the untracked `.env.local` file in `apps/web`.
 
 `GET /api/connectors` returns a `setup` map naming, per curated connector, the
 variables still missing on the running deployment. The directory shows
 "Needs setup" for exactly those ids. When the map entry disappears the
-connector is connectable.
+connector is connectable. The modes are `CONNECTOR_DIRECTORY_CONNECTABLE_MODES`
+in `packages/contracts/cloud-contracts/src/connector-directory.ts`, decided by
+`apps/web/lib/connectors/directory/connectable.ts`; a directory server whose auth
+mode is unknown is treated as `connect` and probed when added.
 
 ## How a directory entry connects
 
@@ -23,6 +26,18 @@ connector is connectable.
 | `api-key-form`     | `GET /api/connectors/<id>/credentials` says which header the key travels in; `POST` tests the MCP tools list call before saving | `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY`                                      |
 | `needs-setup`      | Nothing; the entry names the missing variables                                                                                  | See the checklist below                                                      |
 | `desktop-and-cli`  | Nothing on the web                                                                                                              | Not applicable                                                               |
+| `unavailable`      | Nothing; the connector has no remote MCP server and no OAuth sign-in this deployment can reach                                  | No environment setting helps; see below                                      |
+
+`unavailable` is the `no-remote` requirement, which
+`describeConnectorSetup` (`apps/web/lib/connectors/oauth-setup.ts:166-183`)
+returns for a catalog id that is not device-local, GitHub, bank accounts or an
+account-URL connector, has no record in `mcp-endpoints.ts`, and does not sign in
+with OAuth: for example the API-key catalog ids `trello` and `aws`. The decision
+reads only those code tables, so no variable or `CONNECTOR_OAUTH_PROVIDERS_JSON`
+descriptor makes such a connector connectable on the web; it needs a code
+change that gives it an endpoint record. The OAuth ids without a server are
+`needs-setup`, not `unavailable` (see "Other OAuth connectors without a server
+in the repository" below).
 
 Registry entries are keyed by their registry name (for example
 `ch.cowork24/booking`). A directory OAuth grant is stored under that name and
@@ -137,9 +152,15 @@ rather than sending the pair to a different server, and the callback checks
 authority, whose metadata declares the `{tenantid}` template as its issuer. Without `issuer` the issuer is
 taken from the server's metadata when that metadata's token endpoint is
 `tokenUrl`. `authorizationParams` may not override `resource` or any other
-parameter the broker sets. Scopes above the ceiling in
-`apps/web/lib/connectors/oauth-scope-allowlist.ts` are dropped at load time and
-`pnpm check:connector-scopes` guards the ceiling itself.
+parameter the broker sets. Scopes above the ceiling are dropped at load time. The ceiling table,
+`CONNECTOR_OAUTH_SCOPE_CEILINGS`, lives in
+`packages/contracts/cloud-contracts/src/connector-scopes.ts`;
+`apps/web/lib/connectors/oauth-scope-allowlist.ts` applies it, and
+`pnpm check:connector-scopes` guards the ceiling itself. A connector whose
+ceiling is `needs-vendor-specific-review` (`SCOPE_REVIEW_PENDING`) has no
+enforced ceiling yet, so its descriptor's scopes pass through unchanged; a list
+of scopes no ceiling may ever admit (full Drive, full Calendar, `Mail.ReadWrite`
+and similar) is `FORBIDDEN_CONNECTOR_OAUTH_SCOPES` in the same file.
 
 ## Founder checklist, first-party connectors
 
@@ -160,7 +181,11 @@ set the named variables in production and locally.
   `GITHUB_APP_PRIVATE_KEY_BASE64`.
 - Variables: `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_BASE64`,
   `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`,
-  `GITHUB_TOKEN_ENCRYPTION_KEY` (64 hex), `GITHUB_WEBHOOK_SECRET`.
+  `GITHUB_TOKEN_ENCRYPTION_KEY` (64 hex), `GITHUB_WEBHOOK_SECRET`. The first five
+  are what the `setup` map checks (`missingGitHubInstallationLinkingVars` in
+  `apps/web/lib/github-app.ts`); the token key and webhook secret are required
+  by production environment validation (`apps/web/lib/validate-env.ts`) and by
+  `apps/web/app/api/github/webhook/route.ts`.
 - No scope allowlist applies; the App's own permission set is the ceiling.
 
 ### Gmail, Google Drive, Google Calendar (one Google Cloud project)
@@ -443,16 +468,23 @@ until the owner registers an Entra app and adds the descriptors.
   `resource` parameter), and `scopes` of `openid`, `profile`, `email`,
   `offline_access` plus these delegated Graph permissions, each prefixed
   `https://graph.microsoft.com/`:
-  - `outlook`: `User.Read`, `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`.
+  - `outlook`: `User.Read`, `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`
+    (the ceiling also admits `Calendars.Read`).
     Tools `search_mail`, `read_mail`, `list_events`, `send_mail`,
     `create_event`.
   - `onedrive`: `User.Read`, `Files.Read`. Tools `search_files`, `read_file`.
+    The ceiling also admits `Files.ReadWrite.AppFolder`, which only
+    `apps/web/app/api/artifacts/save-to-onedrive/route.ts` uses, to write an
+    exported artifact into the app's own OneDrive folder; the adapter's tools
+    never write.
   - `sharepoint`: `User.Read`, `Sites.Read.All`, which most tenants require an
     administrator to consent to. Tools `search_sites`, `search_files`,
     `read_file`.
   - `teams`: `User.Read`, `Chat.Read`, `Team.ReadBasic.All`,
     `Channel.ReadBasic.All`, work or school accounts only. Tools `list_chats`,
-    `read_chat_messages`, `list_teams`, `list_channels`.
+    `read_chat_messages`, `list_teams`, `list_channels`. The ceiling also lists
+    `ChatMessage.Send`, but no code in `apps/web` requests it or sends a Teams
+    message, so do not add it to the descriptor.
 - Approvals: every read is declared a read of content other people can write,
   and results are fenced as untrusted data. `send_mail` and `create_event` are
   declared external sends, because Outlook mails an invitation to every
@@ -556,9 +588,9 @@ with a scope per server
 - Optional pre-registered integration: https://airtable.com/create/oauth.
   Descriptor `authorizationUrl` `https://airtable.com/oauth2/v1/authorize`,
   `tokenUrl` `https://airtable.com/oauth2/v1/token`.
-- Scopes: no ceiling is recorded for Airtable, so the descriptor's scopes pass
-  through unchanged; keep them to the data and schema read scopes the tools
-  need.
+- Scopes: Airtable's ceiling is `needs-vendor-specific-review`, so the
+  descriptor's scopes pass through unchanged; keep them to the data and schema
+  read scopes the tools need.
 - Variables, optional: `CONNECTOR_OAUTH_AIRTABLE_CLIENT_ID`,
   `CONNECTOR_OAUTH_AIRTABLE_CLIENT_SECRET`.
 
@@ -648,9 +680,9 @@ documentation; the console is where the pair is issued.
 | `figma`      | https://www.figma.com/developers/apps             | `current_user:read`, `files:read`, `projects:read`, `file_comments:write`, `file_dev_resources:read`                                                                                                             | `CONNECTOR_OAUTH_FIGMA_CLIENT_ID`, `CONNECTOR_OAUTH_FIGMA_CLIENT_SECRET`         |
 | `hubspot`    | HubSpot developer account, Apps                   | `oauth`, `crm.objects.contacts.read`, `crm.objects.contacts.write`, `crm.objects.companies.read`, `crm.objects.deals.read`, `crm.objects.deals.write`                                                            | `CONNECTOR_OAUTH_HUBSPOT_CLIENT_ID`, `CONNECTOR_OAUTH_HUBSPOT_CLIENT_SECRET`     |
 | `intercom`   | Intercom app, Developer Hub                       | None; Intercom has no scope parameter                                                                                                                                                                            | `CONNECTOR_OAUTH_INTERCOM_CLIENT_ID`, `CONNECTOR_OAUTH_INTERCOM_CLIENT_SECRET`   |
-| `pagerduty`  | PagerDuty web app, Integrations, App Registration | No ceiling recorded; descriptor scopes pass through                                                                                                                                                              | `CONNECTOR_OAUTH_PAGERDUTY_CLIENT_ID`, `CONNECTOR_OAUTH_PAGERDUTY_CLIENT_SECRET` |
-| `square`     | https://developer.squareup.com/apps               | No ceiling recorded; descriptor scopes pass through                                                                                                                                                              | `CONNECTOR_OAUTH_SQUARE_CLIENT_ID`, `CONNECTOR_OAUTH_SQUARE_CLIENT_SECRET`       |
-| `vercel`     | https://vercel.com/dashboard/integrations/console | No ceiling recorded; descriptor scopes pass through                                                                                                                                                              | `CONNECTOR_OAUTH_VERCEL_CLIENT_ID`, `CONNECTOR_OAUTH_VERCEL_CLIENT_SECRET`       |
+| `pagerduty`  | PagerDuty web app, Integrations, App Registration | `needs-vendor-specific-review`; descriptor scopes pass through                                                                                                                                                   | `CONNECTOR_OAUTH_PAGERDUTY_CLIENT_ID`, `CONNECTOR_OAUTH_PAGERDUTY_CLIENT_SECRET` |
+| `square`     | https://developer.squareup.com/apps               | `needs-vendor-specific-review`; descriptor scopes pass through                                                                                                                                                   | `CONNECTOR_OAUTH_SQUARE_CLIENT_ID`, `CONNECTOR_OAUTH_SQUARE_CLIENT_SECRET`       |
+| `vercel`     | https://vercel.com/dashboard/integrations/console | `needs-vendor-specific-review`; descriptor scopes pass through                                                                                                                                                   | `CONNECTOR_OAUTH_VERCEL_CLIENT_ID`, `CONNECTOR_OAUTH_VERCEL_CLIENT_SECRET`       |
 
 `slack` admits the user-token message search scopes that Slack lists for
 `assistant.search.context` (https://docs.slack.dev/reference/methods/assistant.search.context).
@@ -693,6 +725,35 @@ than being switched to dynamic registration from their metadata:
 | `intercom`   | 400 `invalid_redirect_uri`, "not in the allowlist"                           | Ask Intercom developer support to allowlist our redirect URI (https://developers.intercom.com/docs/guides/mcp); the server also accepts an Intercom access token                                                             |
 | `square`     | 400 `invalid_redirect_uri`, "domain not in allowlist"                        | Request an allowlist addition in the Square developer forum's MCP category (https://developer.squareup.com/forums/c/mcp/14)                                                                                                  |
 | `vercel`     | 400 `invalid_redirect_uri`                                                   | Ask Vercel to review and approve this client; Vercel MCP accepts only approved clients (https://vercel.com/docs/agent-resources/vercel-mcp)                                                                                  |
+
+### Self-service servers with no vendor console step
+
+These ids are in `apps/web/lib/connectors/mcp-endpoints.ts` with
+`clientRegistration` `cimd` or `dynamic`, so they need only the shared variables
+above: `airtable`, `canva`, `cloudflare`, `confluence`, `huggingface`, `jira`,
+`linear`, `notion`, `posthog`, `sentry`, `todoist` (client metadata document) and
+`clickup`, `datadog`, `monday`, `paypal`, `plaid`, `stripe` (dynamic
+registration). Which scopes each may carry is the ceiling table above; `airtable`,
+`clickup`, `cloudflare`, `datadog`, `huggingface`, `monday`, `plaid`, `posthog`,
+`sentry`, `stripe` and `todoist` are `needs-vendor-specific-review`. Whether each
+vendor's server accepts this deployment's client today was not re-tested for
+this page and is unknown.
+
+### Other OAuth connectors without a server in the repository
+
+The catalog (`apps/web/lib/connectors/catalog.ts`) lists these ids with OAuth
+sign-in, but `mcp-endpoints.ts` and the first-party directory source name no server URL for
+them, so each stays "Needs setup" until the owner adds a descriptor in
+`CONNECTOR_OAUTH_PROVIDERS_JSON` with the vendor's `mcpUrl` and the client pair:
+`google-sheets`, `google-analytics`, `youtube`, `gcp`, `azure`, `zoom`,
+`salesforce`, `calendly`, `mailchimp`, `shopify`, `linkedin`, `twitter`,
+`discord`, `basecamp`, `evernote`, `gitlab`, `bitbucket`, `pipedrive`, `adobe`,
+`quickbooks`, `xero`, `instagram`, `facebook`, `epic-fhir` and `cerner`. Their
+ceilings are in `connector-scopes.ts`, except `calendly` and `adobe`, which are
+`needs-vendor-specific-review` and so have no enforced ceiling yet
+(`packages/contracts/cloud-contracts/src/connector-scopes.ts:174-175`). Whether each vendor hosts an MCP server a
+descriptor could name was not checked and is unknown; this repository holds no
+vendor console steps for them.
 
 ## Verifying a deployment
 

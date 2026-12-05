@@ -2,16 +2,19 @@
 
 Status: Current
 Owner: Web surface maintainers
-Last updated: 2026-11-24
+Last updated: 2026-12-05
 
 The public HTTP contract: which endpoints exist, which credential each one takes,
 and what a caller is guaranteed. The marketing page for the same surface is
-`/api-docs` in `apps/web`; this file is the reference the implementation is held
-to. `docs/standards/cli-command-surface.md` is the equivalent for the CLI.
+`/api-docs` in `apps/web`; the machine-readable description is
+`apps/web/public/openapi.json`, served at `/openapi.json` and rendered as the
+reference in `apps/web/content/docs/api/`. This file is the reference the
+implementation is held to. `docs/standards/cli-command-surface.md` is the
+equivalent for the CLI.
 
-Endpoint behaviour is owned by the route handlers under
-`apps/web/app/api/llm/v1`. Where this file and a handler disagree, the handler
-wins and this file is the bug.
+Endpoint behaviour is owned by the route handlers under `apps/web/app/api`. Where
+this file, the OpenAPI bundle and a handler disagree, the handler wins and the
+other two are the bug.
 
 ## Shape
 
@@ -22,16 +25,29 @@ base URL and the credential change.
 https://agiworkforce.com/api/llm/v1
 ```
 
+Every other documented operation is under `https://agiworkforce.com/api`. The
+API host `api.agiworkforce.com` is meant to answer the OpenAI-style aliases
+`/v1/chat/completions`, `/v1/models`, `/v1/embeddings`, `/v1/audio/transcriptions`
+and `/v1/credits/balance`, plus `/health`. The alias list is owned by
+`apps/web/lib/api-host-route-contract.ts`; its release status is in
+`docs/standards/api-rate-limits.md` (not yet verified against production there,
+so use the complete base URL until that is recorded).
+
 ## Credentials
 
-Two are accepted, and they are not interchangeable.
+Three are accepted, and they are not interchangeable. The security schemes in
+`apps/web/public/openapi.json` name them; each operation lists the ones it takes.
 
-**Session token.** `Authorization: Bearer <session token>`, the same token the
-first-party apps hold. Every endpoint accepts it.
+**Session token.** `Authorization: Bearer <session token>`, a Clerk session JWT or
+a first-party device token. Browser requests may present the session cookie. A
+session token is accepted by every operation in the bundle. An API key is
+rejected wherever a route does not ask for a scope (`getClerkAuthUser` throws
+`ApiKeyScopeError`, `apps/web/lib/api-auth.ts`).
 
-**API key.** `Authorization: Bearer sk_live_...`, issued under Settings, API
-Keys. A key carries scopes, and a call missing the scope an endpoint requires
-answers `403` with `insufficient_scope`. The scopes are defined in
+**API key.** `Authorization: Bearer sk_live_...` (or `sk_test_...`), issued in
+the developer console at `/developers` and managed under Settings, API Keys. A
+key carries scopes, and a call missing the scope an endpoint requires answers
+`403` with `insufficient_scope`. The scopes are defined in
 `apps/web/lib/api-key-scopes.ts`:
 
 | Scope             | Grants                                      |
@@ -44,7 +60,27 @@ A key created with no scopes resolves to all three. That is the historical
 default and it is deliberate, not an oversight: narrowing it would silently break
 keys issued before scopes existed.
 
-## Endpoints
+**Workspace API key.** `Authorization: Bearer agiadm_...`, issued in the
+workspace console under Audit, Workspace API keys (`apps/web/lib/server/admin-api-keys.ts`).
+It acts for the workspace rather than a person, needs an active Team or
+Enterprise plan, and works only on the ten workspace administration routes
+listed below, five of which the bundle does not describe. Its issuer picks its scopes and an optional expiry at issue; neither
+changes afterwards. A call from outside the workspace IP allow list answers `403`
+`IP_NOT_ALLOWED`. Writes made with it need no CSRF token
+(`apps/web/lib/server/service-principals/caller.ts`).
+
+## Endpoints an API key can reach
+
+These are the only routes that accept a personal API key
+(`apiKeyScope` in the handlers). `apps/web/app/api/llm/v1/__tests__/developer-api-contract.test.ts`
+fails when a route that asks for a scope is missing from the OpenAPI bundle. It
+infers the chat gateway's scope from the text `runAuthGate(` in a handler, so it
+cannot see a later call in the same handler that refuses keys (see "Long-running
+turns"), and it does not cover workspace keys.
+
+`GET /api/llm/v1/models` also answers a request with no `Authorization` header,
+with the list a signed-out visitor may see; a header that fails to authenticate
+answers `401` (`apps/web/app/api/llm/v1/models/route.ts:242-321`).
 
 | Method and path                         | Session token | API key scope     |
 | --------------------------------------- | ------------- | ----------------- |
@@ -53,6 +89,11 @@ keys issued before scopes existed.
 | `POST /api/llm/v1/audio/transcriptions` | yes           | `inference:write` |
 | `POST /api/llm/v1/route/preview`        | yes           | `inference:write` |
 | `GET /api/llm/v1/credits/balance`       | yes           | `usage:read`      |
+| `GET /api/usage`                        | yes           | `usage:read`      |
+| `GET /api/usage/history`                | yes           | `usage:read`      |
+| `POST /api/usage/estimate`              | yes           | `usage:read`      |
+| `GET /api/usage/limits`                 | yes           | `usage:read`      |
+| `GET /api/usage/turns/{requestId}`      | yes           | `usage:read`      |
 | `POST /api/llm/v1/embeddings`           | yes           | refused           |
 
 Embeddings takes a session token only. An API key is refused there rather than
@@ -62,38 +103,139 @@ silently accepted with a narrower result.
 
 A chat completion that pauses for an approval, for an input, or for a step on the
 user's own device is resumed through its own endpoints rather than by resending
-the request:
+the request. All five answer a session token only. Each runs the completion's
+auth gate, which admits a key with `inference:write`, but then resolves its
+database scope with `getUserScopedDb(request)` and no scope (for example
+`approve/route.ts:245`, `runs/[runId]/resume/route.ts:106`), and
+`apps/web/lib/api-auth.ts:441-442` refuses any personal key there with `403`. A
+completion started with an API key therefore cannot be resumed with one. The
+bundle still lists `ApiKeyAuth` on these five operations, which is a defect
+(read from the code; no request was sent):
 
-| Path                                              | Resumes                         |
-| ------------------------------------------------- | ------------------------------- |
-| `POST /api/llm/v1/chat/completions/approve`       | a turn waiting on an approval   |
-| `POST /api/llm/v1/chat/completions/resume-input`  | a turn waiting on user input    |
-| `POST /api/llm/v1/chat/completions/resume-device` | a turn waiting on a device step |
-| `POST /api/llm/v1/chat/completions/resume-caller` | negotiated caller-owned actions |
+| Path                                                    | Resumes                         |
+| ------------------------------------------------------- | ------------------------------- |
+| `POST /api/llm/v1/chat/completions/approve`             | a turn waiting on an approval   |
+| `POST /api/llm/v1/chat/completions/resume-input`        | a turn waiting on user input    |
+| `POST /api/llm/v1/chat/completions/resume-device`       | a turn waiting on a device step |
+| `POST /api/llm/v1/chat/completions/resume-caller`       | negotiated caller-owned actions |
+| `POST /api/llm/v1/chat/completions/runs/{runId}/resume` | a durable run                   |
 
 A streamed request may negotiate `caller_tool_handoff_version`. The server retains the full tool transcript and resolves hosted siblings through their ordinary gates. A complete `caller-tools-requested` boundary contains only pending caller actions and the next event cursor. `resume-caller` accepts their exact result ids plus bounded observations, never replacement system/assistant history or hosted approvals. Its step budget is cumulative across resumes. Caller continuations share Chrome's observation-history policy: retain the latest two DOM and screenshot observation steps, replace older payloads with stubs, and preserve action receipts, ordinary attachments, system instructions and private provider context.
 
 Durable runs are addressable in their own right under
 `/api/llm/v1/chat/completions/runs`, which lists them, and
-`/api/llm/v1/chat/completions/runs/{runId}`, which reads or cancels one and
-carries `pause`, `resume`, `resume/stream`, `steer`, `steer/{steerId}` (withdraw
-a steer) and `archive` beneath it.
+`/api/llm/v1/chat/completions/runs/{runId}`, which reads (`GET`) or cancels
+(`POST`) one and carries `pause`, `resume`, `resume/stream`, `steer`,
+`steer/{steerId}` (withdraw a steer) and `archive` beneath it. Apart from
+`resume`, these run-management routes ask for no API key scope and are not in
+the OpenAPI bundle; like `resume`, they answer a session token only.
+
+### Other operations in the bundle (session token only)
+
+`POST /api/voice/live/sessions` and `POST /api/voice/live/sessions/{sessionId}/close`
+open and close a live voice session; `POST /api/checkout`, `POST /api/upgrade/preview`
+and `POST /api/upgrade` create a checkout session and quote or apply an upgrade;
+`GET /api/me` returns the current user (the handler also takes `PATCH`, which the
+bundle does not describe); `GET`/`POST /api/schedules/{id}/runs` lists and starts
+a scheduled task's runs; `GET /api/connectors/calls` lists recent connector calls
+and `GET`/`PUT`/`DELETE /api/connectors/permissions` read, save and revoke saved
+connector tool permissions. Their request and response shapes are in the bundle.
+
+### Workspace administration (workspace API key or session token)
+
+| Path                                                    | Methods                  | Workspace scope                              |
+| ------------------------------------------------------- | ------------------------ | -------------------------------------------- |
+| `/api/settings/organization/members`                    | `GET`                    | `admin.members.view`                         |
+| `/api/settings/organization/members/{userId}`           | `GET`, `PATCH`, `DELETE` | `admin.members.view`, `admin.members.manage` |
+| `/api/settings/organization/invitations`                | `GET`, `POST`            | `admin.members.view`, `admin.members.manage` |
+| `/api/settings/organization/invitations/{invitationId}` | `DELETE`                 | `admin.members.manage`                       |
+| `/api/settings/organization/usage-report`               | `GET`                    | `admin.billing.view`                         |
+
+The scope each operation needs is its `x-agi-workspace-scope` in the bundle; the
+handlers resolve the caller with `resolveWorkspaceApiCaller`. A key that lacks the
+scope answers `403` and lists the scopes it carries. A revoked, expired or
+unknown key answers `401`.
+
+A workspace key also reaches these `GET` routes, which the bundle does not
+describe. Their handlers resolve the caller with `resolveComplianceCaller`
+(`apps/web/lib/server/compliance-caller.ts:41-70`) or, for service principals,
+`resolveWorkspaceApiCaller`; the grants are in
+`apps/web/lib/server/service-principals/route-access.ts:24-116`:
+
+| Path                                                           | Methods | Workspace scope  |
+| -------------------------------------------------------------- | ------- | ---------------- |
+| `/api/settings/organization/audit`                             | `GET`   | `audit.read`     |
+| `/api/settings/organization/audit/export`                      | `GET`   | `audit.read`     |
+| `/api/settings/organization/legal-holds/{holdId}/export`       | `GET`   | `content.govern` |
+| `/api/settings/organization/legal-holds/{holdId}/preservation` | `GET`   | `content.govern` |
+| `/api/settings/organization/service-principals`                | `GET`   | `identity.read`  |
+
+`PATCH` on service principals is declared `members-only` and refuses a
+workspace key whatever its scopes. The preservation route calls
+`resolveComplianceCaller` directly and is not in the route-access table.
+
+## Errors
+
+Gateway routes answer with the OpenAI-style envelope
+`{ "error": { "message", "type", "code" } }`; for example a missing or malformed
+`Authorization` header is `401` with code `invalid_api_key`, an MFA or passkey
+policy refusal is `403` with `mfa_required` or `passkey_required`, and a missing
+scope is `403` `insufficient_scope`. The bundle describes the error bodies each
+operation can return, and the contract test above checks that every `4xx` or
+`5xx` status a documented handler returns itself is documented.
 
 ## What every route guarantees
 
-These are enforced by repository guards, not by convention, so they hold for
-routes added after this file was written:
+Enforced by repository guards, which are ratchets: a new route must meet the
+rule, and a recorded count of older exceptions may only shrink.
 
-- **Errors are wrapped.** Every route goes through `withErrorHandler`; a caller
-  never receives a raw exception or a stack. `pnpm check:raw-error-to-user`
-  enforces the user-facing half.
-- **Every route has tests, observability and states.** `pnpm check:route-tests`,
-  `pnpm check:route-observability` and `pnpm check:route-states` fail a route
-  that is missing any of the three.
+- **Routes are logged and errors are wrapped.** A new route imports the logger or
+  wraps its handler in `withErrorHandler`, which turns a thrown error into a
+  structured response. `pnpm check:route-observability` holds the count of routes that do
+  neither (`scripts/.route-observability-ratchet.json`), and
+  `pnpm check:raw-error-to-user` guards the user-facing half. Not every route
+  file mentions `withErrorHandler`: public webhook, SCIM, OAuth callback and
+  account-deletion routes are among those that do not.
+- **Every route has tests and states.** `pnpm check:route-tests` holds untested
+  API routes at zero, and `pnpm check:route-states` holds loading, empty and error
+  states for data-fetching pages.
+- **Authentication is accounted for.** `pnpm check:route-account-gate` requires
+  every route that authenticates a user to reach the account and tenant gate. The
+  routes that authenticate nobody, or a machine, are declared with a reason in
+  `packages/contracts/types/src/route-authentication.json`.
 - **Rate limits are configuration, not constants.** The current numbers and the
-  headers they answer with are in `docs/standards/api-rate-limits.md`.
+  headers they answer with are in `docs/standards/api-rate-limits.md`, which the
+  contract test pins to `rateLimitConfigs`.
 - **Model ids are never hardcoded at a call site.** A request names a model or
   `auto`; the catalogue resolves it. `AGENTS.md` section 4 owns this rule.
+
+## Published bundle coverage
+
+`apps/web/public/openapi.json` is OpenAPI 3.0.0 and hand-kept; no generator exists
+for it. It is a curated description of the surface above, not an inventory of the
+routes. Measured on 2026-12-05 by comparing its paths with the route handlers
+under `apps/web/app/api` (dynamic segments normalised, `OPTIONS` ignored):
+
+| Measure                                              | Result                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Route handler files                                  | 628                                                                            |
+| Paths in the bundle                                  | 30, each with a matching route handler                                         |
+| Documented paths with no route (stale)               | none                                                                           |
+| Operations documented against handler methods        | 36 of 902                                                                      |
+| Documented path whose method is not described        | `PATCH /api/me`                                                                |
+| Routes an API key can reach and the bundle omits     | 5, all workspace-key `GET` routes (listed above)                               |
+| Routes outside the bundle, no authentication         | 35 (for example health, the model catalogue, release feeds, retired endpoints) |
+| Routes outside the bundle, machine callers           | 65 (cron, webhooks, provider callbacks)                                        |
+| Routes outside the bundle, session lifecycle         | 5                                                                              |
+| Routes outside the bundle, workspace API key         | 5                                                                              |
+| Routes outside the bundle, signed-in first-party use | 488                                                                            |
+
+The counts are a dated measurement, not a guarantee. The contract test enforces
+bundle coverage only for personal-key scopes it can read from the handler text;
+nothing enforces it for workspace keys. Whether every one of the 488 residual
+routes refuses both kinds of key was not checked route by route and is unknown.
+Routes outside the bundle are the first-party apps' own calls and carry no public description. Whether they
+carry the compatibility promises below is not decided in a recorded decision.
 
 ## Compatibility and change
 
@@ -110,3 +252,7 @@ request field are compatible changes and ship without ceremony. Removing an
 endpoint, removing a response field, narrowing an accepted value, and tightening
 a scope requirement are breaking, and go through
 `docs/standards/deprecation-policy.md`.
+
+A new route an API key may call passes `apiKeyScope` to the auth gate and is
+added to `apps/web/public/openapi.json` in the same change; the contract test
+fails on one that is not.
