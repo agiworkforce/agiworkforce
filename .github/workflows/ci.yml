@@ -9,10 +9,17 @@ on:
       - 'docs/**'
       - '*.md'
       - '.github/ISSUE_TEMPLATE/**'
+  # The merge queue waits for `CI complete` on each merge group's head commit.
+  # merge_group takes no path filter, so a group always reports the check.
+  merge_group:
+    types: [checks_requested]
 
+# Each merge group has its own ref. A cancelled group run reports a failed
+# `CI complete` and ejects its pull request from the queue, so only pull
+# request and main runs cancel the run they supersede.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'merge_group' }}
 
 # Limit GITHUB_TOKEN permissions to minimum required
 permissions:
@@ -73,13 +80,17 @@ jobs:
         # skip rule. On a push to main a lane runs when an input changed since
         # the last main commit where that lane passed; a failed lookup runs
         # every lane. On a pull request it runs when the pull request changed
-        # an input. A lint, typecheck or JavaScript test lane is also skipped
+        # an input. On a merge group it runs when the group changed an input
+        # since merge_group.base_sha, and the lanes that run on every main
+        # commit run too. A lint, typecheck or JavaScript test lane is also skipped
         # when refs/notes/ci-proofs holds a passing laptop proof of the pushed
         # commit whose key matches this checkout (scripts/ci-lane-proof.mjs).
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
         run: node scripts/production-deploy-scope.mjs --ci-lanes ci.yml >> "$GITHUB_OUTPUT"
 
   repo-guards:
