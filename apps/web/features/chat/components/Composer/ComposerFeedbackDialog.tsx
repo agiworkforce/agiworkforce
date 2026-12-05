@@ -12,6 +12,7 @@ import {
 } from '@agiworkforce/ui';
 import { Camera, ImagePlus, MessageSquareText, X } from '@agiworkforce/icons';
 import { getCsrfToken } from '@/lib/client/csrf';
+import { ATTACH_DIAGNOSTICS_CONSENT, collectDiagnostics } from '@/lib/support/diagnostics/collect';
 import { toUserMessage } from '@/lib/user-error-message';
 import { AGI_WORK_FEEDBACK_LABEL, AGI_WORK_LABEL } from '../../lib/agi-work';
 
@@ -95,12 +96,14 @@ export function ComposerFeedbackDialog({
     typeof navigator !== 'undefined' &&
     typeof navigator.mediaDevices?.getDisplayMedia === 'function';
   const [kind, setKind] = useState<FeedbackKind>('general');
+  const [includeDiagnostics, setIncludeDiagnostics] = useState(true);
   const [message, setMessage] = useState('');
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [screenshotDropped, setScreenshotDropped] = useState(false);
   const isSafetyAppeal = variant === 'safety-appeal';
   const isTaskFeedback = variant === 'task';
+  const isBugReport = variant === 'general' && kind === 'bug';
 
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -185,9 +188,13 @@ export function ComposerFeedbackDialog({
             ...(isTaskFeedback && runId ? { run_id: runId } : {}),
             ...((isSafetyAppeal || isTaskFeedback) && messageId ? { message_id: messageId } : {}),
             ...(isSafetyAppeal && finishReason ? { finish_reason: finishReason } : {}),
+            ...(variant === 'general' ? { type: kind } : {}),
           },
           ...(submittedScreenshot && !isSafetyAppeal
             ? { screenshot: { data_url: submittedScreenshot } }
+            : {}),
+          ...(isBugReport && includeDiagnostics
+            ? { diagnostics: collectDiagnostics({ surface: 'web', conversationId }) }
             : {}),
         }),
       });
@@ -397,6 +404,18 @@ export function ComposerFeedbackDialog({
                         : 'We include your app version, browser type, and current AGI page so we can diagnose the report. Your prompt and conversation content are not attached.'}
                   </p>
                 </div>
+
+                {isBugReport ? (
+                  <label className="flex items-start gap-2 text-xs text-foreground">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={includeDiagnostics}
+                      onChange={(event) => setIncludeDiagnostics(event.target.checked)}
+                    />
+                    <span>{ATTACH_DIAGNOSTICS_CONSENT}</span>
+                  </label>
+                ) : null}
 
                 {errorMessage ? (
                   <p role="alert" className="text-sm text-danger">
