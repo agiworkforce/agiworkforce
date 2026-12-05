@@ -225,6 +225,42 @@ describe('Clerk Chrome Extension auth', () => {
       },
     );
 
+    it('answers two overlapping forced reads from the newest client instead of failing the first', async () => {
+      const firstCreation = deferred<ReturnType<typeof ownedClient>>();
+      const newest = ownedClient();
+      createClerkClient.mockReturnValueOnce(firstCreation.promise).mockResolvedValueOnce(newest);
+      const auth = await importClerkAuth();
+
+      const first = auth.getFreshClerkAuthContext(true);
+      const second = auth.getFreshClerkAuthContext(true);
+      firstCreation.resolve(ownedClient());
+
+      const expected = { token: sessionToken('user-a', 'session-a') };
+      await expect(first).resolves.toMatchObject(expected);
+      await expect(second).resolves.toMatchObject(expected);
+      expect(createClerkClient).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports signed out to a forced read overtaken by the sign-out it raced', async () => {
+      const old = ownedClient();
+      const pendingToken = deferred<string | null>();
+      const tokenStarted = deferred<void>();
+      old.session.getToken.mockReset();
+      old.session.getToken.mockImplementationOnce(() => {
+        tokenStarted.resolve();
+        return pendingToken.promise;
+      });
+      createClerkClient.mockResolvedValueOnce(old).mockResolvedValueOnce({ session: null });
+      const auth = await importClerkAuth();
+
+      const overtaken = auth.getFreshClerkAuthContext(true);
+      await tokenStarted.promise;
+      await expect(auth.getFreshClerkAuthContext(true)).resolves.toBeNull();
+      pendingToken.resolve(sessionToken('user-a', 'session-a'));
+
+      await expect(overtaken).resolves.toBeNull();
+    });
+
     it('preserves token retrieval errors without renewing', async () => {
       const clerk = ownedClient();
       const failure = new Error('token retrieval failed');

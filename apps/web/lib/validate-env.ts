@@ -889,6 +889,15 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     validate: isUrl,
     description: 'where a browser exception is reported, which the bundle carries by design',
   }),
+  secret('AGI_UPTIME_HEARTBEAT_URL', {
+    type: 'url',
+    owner: 'observability',
+    defaultValue: null,
+    requiredIn: [],
+    validate: isUrl,
+    description:
+      'the external heartbeat the health probe pings after each measured run; unset, nothing outside the deployment notices the probe going silent',
+  }),
   published('AGI_OTEL_SERVICE_NAME', {
     type: 'string',
     owner: 'observability',

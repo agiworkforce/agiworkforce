@@ -72,8 +72,9 @@ Legal and compliance review, each pending counsel review:
 ## From the Free launch branch of 2026-12-04
 
 Two Free plan cells in `docs/product/definition.md` are lead decisions of
-2026-12-04 whose decision record lands after PR #644: Free has 5 projects, and
-Free includes Chrome Cloud chat. They are not open; the questions below are.
+2026-12-04, recorded as E34 (Free has 5 projects) and E35 (Free includes Chrome
+Cloud chat) in `docs/decisions/2026-12-04-engineering-decisions.md`. They are
+not open; the questions below are.
 
 Founder business decisions:
 
@@ -94,3 +95,14 @@ Founder business decisions:
 17. **Chrome on Basic.** The plan table keeps Basic without managed developer
     surfaces, while the billing catalog counts Chrome as Cloud chat on every
     plan, so Basic gets Chrome Cloud chat. Which is intended?
+18. **Cloud in the CLI and VS Code on Free.** E35 rests on the founder's
+    instruction of 2026-12-03 that no surface is held back for paid users, but
+    the billing catalog keeps `developer_surfaces` (Cloud in the CLI and VS
+    Code) at Premium and up, and the server refuses Free with a 403. Options:
+    (A) keep it at Premium and up, today's behaviour and the owner minimum of
+    2026-11-22, at no added cost; (B) open it to Free under Free's usage
+    windows, which adds recurring inference cost against the shared daily stop
+    (coding agents use far more per turn) and needs catalog and CLI paywall
+    changes; (C) a narrow Free allowance, developer-surface chat without agent
+    tools. Until it is answered, `docs/product/commercial.md` (Free On Each
+    Surface) states what the server enforces, option A.

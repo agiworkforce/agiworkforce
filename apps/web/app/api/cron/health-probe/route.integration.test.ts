@@ -17,6 +17,7 @@ import {
   STATUS_MIRROR_WRITE_URL_ENV,
 } from '@/lib/server/incident/out-of-band';
 import { INCIDENT_CHANNEL_WEBHOOK_ENV, PAGER_WEBHOOK_ENV } from '@/lib/server/incident/pager';
+import { UPTIME_HEARTBEAT_URL_ENV } from '@/lib/observability/uptime-heartbeat';
 
 import { GET } from './route';
 
@@ -31,6 +32,7 @@ const NETWORK_REACHING_ENV = [
   OUT_OF_BAND_WEBHOOK_ENV,
   STATUS_MIRROR_WRITE_URL_ENV,
   ONCALL_ROTATION_ENV,
+  UPTIME_HEARTBEAT_URL_ENV,
 ];
 
 function authorizedRequest() {
