@@ -204,7 +204,7 @@ Native on-device models need a development or release build; Expo Go cannot run 
 - **Start-up:** MOBILE-COLD-START-CLOUD-DEMOTION-01 (a slow start can relaunch a Cloud user in Local).
 - **Packaging:** MOBILE-LOCAL-LLM-PEER-RANGE-01; MOBILE-TESTS-RED-ON-MAIN-2026-10-23 (full Jest needs sharding to avoid heap exhaustion).
 
-Two rows that this page's source check suggests are already fixed in the tree, for the register writer to confirm and delete: MOBILE-EAS-APP-EXTENSIONS-01 (`app.config.js:520-535` lists both extension targets) and MOBILE-REVIEW-NOTES-LENGTH-01 (a paste block under the 4,000-byte limit with a test, `ios-store-submission-config.test.ts:753`).
+Two rows this page's source check found fixed in the tree were deleted from the register on 2026-12-05: MOBILE-EAS-APP-EXTENSIONS-01 (`app.config.js:520-535` lists both extension targets; the EAS signing result still waits for the first store build) and MOBILE-REVIEW-NOTES-LENGTH-01 (a paste block under the 4,000-byte limit with a test, `ios-store-submission-config.test.ts:753`).
 
 ## How to verify
 

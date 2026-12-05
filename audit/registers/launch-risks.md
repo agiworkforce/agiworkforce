@@ -4,7 +4,8 @@ Status: Current
 Owner: Founder, with the engineering owner named on each risk
 Last updated: 2026-12-05
 
-Risks to the public Free launch on 2027-01-01 and to the business behind it. A defect lives in
+Risks to the public Free launch (the founder's internal target of 2027-01-01, not yet announced)
+and to the business behind it. A defect lives in
 `known-flaws.md`, a release blocker in `../blockers/`, a founder step in
 `../decisions/founder-actions.md`; this register only names the exposure those items add up to,
 and cites them. It holds no costs, prices or margins (D-2026-12-02-18); figures are in the private
@@ -95,12 +96,12 @@ or Low. Delete a risk when its trigger can no longer fire, or when the founder a
 - Likelihood: Medium. Impact: High (incidents, store replies, rotations and founder-only steps wait
   until the founder is available).
 - Owner: Founder.
-- Rests on: "This is a one-person operation" (`docs/runbooks/business-continuity.md:198`). No pager
+- Rests on: "This is a one-person operation" (`docs/runbooks/business-continuity.md:201`). No pager
   vendor, possibly empty on-call rotation (`../blockers/32-incident-response-open-gaps.md`). No 24/7
   rotation and no declared RPO or RTO (`../blockers/34-business-continuity-open-gaps.md`). Agents
   own engineering, but accounts, money, production and external approvals stay with the founder
   (D-2026-12-02-02; `founder-actions.md`).
-- Mitigation: runbooks written for someone who is not the author (`business-continuity.md:198`);
+- Mitigation: runbooks written for someone who is not the author (`business-continuity.md:201`);
   `/status` states best-effort working-hours response (blocker 34).
 - Trigger: a founder-only item that blocks a release for more than a few days, or an incident
   outside working hours.
@@ -120,7 +121,7 @@ or Low. Delete a risk when its trigger can no longer fire, or when the founder a
 - Likelihood: Medium. Impact: Medium (some models or tools unavailable; Free routes narrow).
 - Owner: Platform lead.
 - Rests on: routing fails over within a family, with no recorded drill
-  (`business-continuity.md:102`). Web search has one declared provider (`:106`). Free's Auto falls
+  (`business-continuity.md:105`). Web search has one declared provider (`:106`). Free's Auto falls
   back to the Anthropic everyday family when the OpenAI route is unavailable
   (`docs/decisions/2026-12-01-free-and-plan-limits.md:81`). Provider-funded Free models depend on an
   unverified console switch (`founder-actions.md`, "Verify provider-funded Free quota for launch").

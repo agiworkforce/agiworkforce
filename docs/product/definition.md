@@ -200,8 +200,8 @@ is not recorded it is listed under "Open founder questions", not inferred.
   check (D-2026-11-28-25, CAP-091). Model developer, inference operator, gateway, processing
   location and storage location are separate restrictions an organization can set, and none is
   advertised until infrastructure, agreements and code support it (D-2026-11-30-05).
-- Enterprise single sign-on needs paid always-on infrastructure and is Coming soon on every
-  surface (D-2026-12-01-12).
+- Enterprise single sign-on needs paid always-on infrastructure, so D-2026-12-01-12 makes it Coming soon on every surface
+  and refused by the server: decided, not implemented (CX-012; `POLICY-SSO-COMING-SOON-01`).
 - No public enterprise claim is made before organization policy, audit logs, support workflow,
   usage ledger, cost snapshots, managed-credit controls and release-fix traceability exist
   (`docs/decisions/README.md` decision 13). The full launch list is "Enterprise Path" in

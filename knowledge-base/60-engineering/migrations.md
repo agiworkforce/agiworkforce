@@ -33,7 +33,7 @@ Implementation status: the runner, guards, CI steps and workflows exist and are 
 
 **Apply locally:** export `AGI_DATABASE_URL` (or `DATABASE_URL` or `NEON_DATABASE_URL`) for a local database, then `pnpm db:migrate -- apply`. A localhost host infers target `local`. [code] (scripts/neon-migrate.mjs:86-120)
 
-**Apply to production (by hand):** build the candidate without promoting it (R-03), take a Neon backup branch (R-03 and D-2026-12-02-17 record this step), run `pnpm db:migrate -- apply --target production --confirm-production`, record the new number in `scripts/config/production-migrations-applied.json`, then probe and promote the code. [requirement] (docs/runbooks/release-rollback.md:30-48; docs/decisions/2026-11-28-recorded-founder-instructions.md R-03)
+**Apply to production (by hand):** build the candidate without promoting it (R-03), take no backup or rehearsal branch (D-2026-12-03-02), run `pnpm db:migrate -- apply --target production --confirm-production`, record the new number in `scripts/config/production-migrations-applied.json`, then probe and promote the code. [requirement] (docs/runbooks/release-rollback.md:30-48; docs/decisions/2026-11-28-recorded-founder-instructions.md R-03)
 
 **Fix a mistake in an applied file:** never edit it. Add a new migration. Prose corrections go in `apps/web/db/neon/CORRECTIONS.md`. [requirement] (CORRECTIONS.md:1-12)
 
@@ -123,7 +123,7 @@ Related knowledge pages: [unknown] I have no list of page ids; none cited.
 | record writes public.schema_migration_deployments, unique per (surface, target, commit_sha), surfaces web and gateway. | read in the code | `scripts/lib/neon-migrations.mjs:335-353,372-417` |
 | baseline needs an empty ledger, --through N, --reason, --evidence, --confirm-baseline, and every table those files create must already exist. | read in the code | `scripts/lib/neon-migrations.mjs:259-275`; `scripts/neon-migrate.mjs:223-233` |
 | Restore uses Neon point-in-time branches; there is no scheduled pg_dump; after restoring, run migrate status to see gaps. | stated requirement | `docs/runbooks/database-backup-restore.md:7,97-102` |
-| Manual production deploy order (R-03): build the candidate without promoting, backup branch, apply with --confirm-production, update the watermark file, then probe and promote. | stated requirement | `docs/runbooks/release-rollback.md:30-48` |
+| Manual production deploy order (R-03): build the candidate without promoting, apply (no backup branch, D-2026-12-03-02) with --confirm-production, update the watermark file, then probe and promote. | stated requirement | `docs/runbooks/release-rollback.md:30-48` |
 | A rollback of code does not undo a migration. | stated requirement | `docs/runbooks/release-rollback.md:47-48,108` |
 | Real execution of any migration command by this author: none; no run is recorded in the repo for this page. | unknown | `read-only task` (not found) |
 

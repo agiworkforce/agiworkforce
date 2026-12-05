@@ -387,7 +387,7 @@ unknown and are not invented here. Which persona matters most commercially is a
 founder call (section 25). The end-to-end path of each persona, with the evidence
 level of every step, is `demo-journeys.md`, "Persona journeys".
 
-The public Free launch, an internal target of 2027-01-01
+The public Free launch on all six surfaces, the founder's internal target of 2027-01-01 (charter of 2026-12-04), not yet announced
 (`docs/runbooks/public-launch.md`, Dates and what they mean; Free itself is
 already open, D-2026-12-01-01), serves P1 on every Cloud surface and on Mobile
 Local, and P2 on Local and own key (`commercial.md`, "Free On Each Surface", and

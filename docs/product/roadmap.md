@@ -33,7 +33,9 @@ feature here is promised to anyone, and the owners it cites win on detail.
   (`LAUNCH.publicLabel` in `apps/web/lib/marketing-constants.ts`). Decided.
 - Features that need always-on paid infrastructure (the Remote Control relay and pairing,
   Enterprise SSO on a paid identity tier) say Coming soon and are refused by the server
-  (D-2026-12-01-12, `packages/contracts/types/src/remote-control-release.ts`). Decided.
+  (D-2026-12-01-12). Decided. Implemented for Remote Control
+  (`packages/contracts/types/src/remote-control-release.ts`); for Enterprise SSO it is decided, not
+  implemented (CX-012).
 - Uploads ship with basic checks and no malware scan (D-2026-12-01-10). Decided.
 
 ### Before launch, not after it

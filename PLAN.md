@@ -13,9 +13,11 @@ defined.
 The active phase is the **public Free launch**: Free is open to every signed-in account
 (D-2026-12-01-01 in `docs/decisions/2026-12-01-free-and-plan-limits.md`), and no paid plan is
 sold before 2027-01-01 (R-07 in `docs/decisions/2026-11-28-recorded-founder-instructions.md`).
-The repository records the public release date as to be announced (`LAUNCH.publicLabel` in
-`apps/web/lib/marketing-constants.ts`); 2027-01-01 is recorded only as the earliest date paid
-sales may open.
+2027-01-01 is also the founder's internal target for the public Free launch on all six surfaces,
+set with the charter of 2026-12-04 (`docs/runbooks/public-launch.md`, Dates and what they mean;
+`docs/product/definition.md`); no decision record holds it yet. The public date is not announced:
+`LAUNCH.publicLabel` in `apps/web/lib/marketing-constants.ts` reads "Release date to be
+announced" (open question 21 in `audit/decisions/open-questions.md`).
 
 - **Scope.** The founder's charter of 2026-12-04 runs the work until the Free product is public
   on all six surfaces (`docs/work/engineering-org/README.md`, its opening paragraph and the
