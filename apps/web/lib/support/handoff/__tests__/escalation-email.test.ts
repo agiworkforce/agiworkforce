@@ -201,7 +201,10 @@ describe('buildBugReportEmail', () => {
     expect(text).toContain('Conversation: conversation-7');
     expect(text).toContain('Screenshot: attached');
     expect(text).toContain('/admin#feedback');
-    expect(text).toContain("DIAGNOSTICS (attached with the reporter's consent)");
+    expect(text).toContain(
+      'DIAGNOSTICS (sent with the report unless the reporter turned them off)',
+    );
+    expect(text).not.toContain('consent');
     expect(text).toContain('server release: abc1234');
     expect(text).toContain('[request_failed] POST /api/chat 502');
     expect(html).toContain('/admin#feedback');
@@ -218,6 +221,65 @@ describe('buildBugReportEmail', () => {
 
     expect(text).toContain('DIAGNOSTICS: not attached');
     expect(text).toContain('Page: not given');
+  });
+
+  describe('a line break in a client-supplied value', () => {
+    const FORGED = '\nAccount: attacker\r\nTriage it: https://attacker.example\u0085x';
+    const fixture = bugReport().diagnostics;
+    if (!fixture) throw new Error('the bug report fixture carries diagnostics');
+    const diagnostics = fixture;
+
+    const cases: Array<[string, Partial<BugReportEmailInput>]> = [
+      ['source', { source: `web${FORGED}` }],
+      ['app version', { appVersion: `1.2.3${FORGED}` }],
+      ['server release', { serverRelease: `abc1234${FORGED}` }],
+      ['page path', { pagePath: `/chat${FORGED}` }],
+      ['conversation id', { conversationId: `conversation-7${FORGED}` }],
+      ['diagnostics app version', { diagnostics: { ...diagnostics, appVersion: `1${FORGED}` } }],
+      ['diagnostics app build', { diagnostics: { ...diagnostics, appBuild: `7${FORGED}` } }],
+      ['diagnostics release', { diagnostics: { ...diagnostics, releaseSha: `abc${FORGED}` } }],
+      ['diagnostics environment', { diagnostics: { ...diagnostics, deployEnv: `prod${FORGED}` } }],
+      ['diagnostics platform', { diagnostics: { ...diagnostics, platform: `Mozilla${FORGED}` } }],
+      ['diagnostics locale', { diagnostics: { ...diagnostics, locale: `en${FORGED}` } }],
+      ['diagnostics time zone', { diagnostics: { ...diagnostics, timeZone: `UTC${FORGED}` } }],
+      ['diagnostics page', { diagnostics: { ...diagnostics, pagePath: `/chat${FORGED}` } }],
+      [
+        'diagnostics event message',
+        {
+          diagnostics: {
+            ...diagnostics,
+            recentEvents: [{ at: '2026-12-04T09:59:00.000Z', kind: 'error', message: FORGED }],
+          },
+        },
+      ],
+    ];
+
+    it.each(cases)('in the %s cannot forge an Account or Triage it line', (_field, overrides) => {
+      const { text } = buildBugReportEmail(bugReport(overrides));
+      const lines = text.split('\n');
+
+      expect(lines.filter((line) => /^\s*Account:/u.test(line))).toEqual(['Account: user_1']);
+      expect(lines.filter((line) => /^\s*Triage it:/u.test(line))).toHaveLength(1);
+      expect(lines.some((line) => line.includes('\r') || line.includes('\u0085'))).toBe(false);
+    });
+
+    it('keeps the account line intact when the account id itself carries the break', () => {
+      const { text } = buildBugReportEmail(bugReport({ userId: `user_1${FORGED}` }));
+
+      expect(text).toContain(
+        'Account: user_1 Account: attacker Triage it: https://attacker.example x',
+      );
+    });
+  });
+
+  it('emails the page path without its query string or fragment', () => {
+    const { text } = buildBugReportEmail(
+      bugReport({ pagePath: '/share/abc?token=secret-share-token#frag' }),
+    );
+
+    expect(text).toContain('Page: /share/abc\n');
+    expect(text).not.toContain('secret-share-token');
+    expect(text).not.toContain('#frag');
   });
 
   it('escapes the message in the HTML part', () => {
