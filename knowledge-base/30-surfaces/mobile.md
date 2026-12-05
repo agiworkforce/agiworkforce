@@ -4,7 +4,7 @@ type: "surface"
 title: "mobile app"
 basis: "code inspection and project documents"
 second_reader: "not challenged"
-last_reviewed: "2026-11-24"
+last_reviewed: "2026-12-04"
 revision: "f51d16e747"
 ---
 # mobile app
@@ -21,7 +21,7 @@ The mobile app (surface:mobile) is an Expo and React Native client for iOS and A
 
 **Product role.** docs/product/suite.md says Mobile must ship a small Local LLM default, public-alpha Cloud (sign-in gated), preview/share of generated files, and clear privacy labels, and must not expose BYOK in v1 [requirement] (docs/product/suite.md:46).
 
-**Status in one line.** Implemented in code, unpublished in stores, never recorded as run on a store build [code: apps/mobile/src/features/release-state/mobileReleaseState.json].
+**Status in one line.** Implemented in code, unpublished in stores, never recorded as run on a store build [code: apps/mobile/src/features/release-state/mobileReleaseState.json]. Free in Cloud mode was seen working on the iOS simulator on 2026-12-04 against a local server (sign-in, streaming chat, history after relaunch, the limit notice, sign-out); see Key facts [evidence: audit/ledger/verification-records.jsonl, surface mobile, S3.01, S17.02, S5.10, S10.28, S4.39, S86.09, S81.02].
 
 ## How it is built
 
@@ -190,7 +190,8 @@ Run from the repo root; all are read-only checks except the test and build comma
 - Purchases: `apps/mobile/src/features/billing/storePurchases.json`.
 - Feature flags: `apps/mobile/lib/v1FeatureFlags.ts`.
 - Local model catalog: `packages/platform/local-llm/src/catalog.ts` (`shipsInV1`).
-- Run tests (heavy): `pnpm --filter @agiworkforce/mobile typecheck`, then `pnpm --filter @agiworkforce/mobile test`; a single test with the `<pattern>` form. Real behaviour needs a simulator or device build (`ios`, `android`) and is not evidenced in the repo.
+- Run tests (heavy): `pnpm --filter @agiworkforce/mobile typecheck`, then `pnpm --filter @agiworkforce/mobile test`; a single test with the `<pattern>` form. Real behaviour needs a simulator or device build (`ios`, `android`).
+- Cloud on the simulator against a local server (2026-12-04): one heavy-job slot runs the compiled web app on localhost:3000 over a migrated local database clone, Metro (`expo start --dev-client`) and one booted simulator, then stops all three. Use a dev client whose binary carries simulator entitlements: a build without them (linker-signed, no `__entitlements` section) cannot use SecureStore, so the app stops on "Secure storage unavailable". `apps/mobile/.env.local` must name `http://localhost:3000` and the same `pk_test` key as the web app; confirm with `lsof` on the app process that it reaches only port 3000 and the Clerk development host before sending. The composer's send details read "Sent to localhost:3000" in this setup. Without OS-level input, the app can be driven through Metro's inspector (`/json/list`, WebSocket with origin `http://127.0.0.1:<port>`) by calling the React handlers; native alerts (provider sharing, Log Out) then have to be captured in JavaScript. Mark the dev menu introduction as seen (`EXDevMenuIsOnboardingFinished`) or its sheet covers the app.
 - Release scripts: `pnpm --filter @agiworkforce/mobile release:preflight` and the `release:verify-*` scripts.
 
 ## Key facts
@@ -223,6 +224,10 @@ Run from the repo root; all are read-only checks except the test and build comma
 | 21 mobile features of 2026-11-13 were checked by unit tests and typecheck only, not on a device or server | stated requirement | `audit/live-check/mobile-feature-gaps-2026-11-13.md` |
 | Surface matrix records mobile absent for terminal, git, MCP, plugins, browser automation, file system, study mode, video, Fast mode | stated requirement | `docs/product/surface-feature-matrix.md lines 266,286,316,376,386,426,436,446,466,526` |
 | Default local catalog model is flagged shipsInV1 true; premium vision pack models shipsInV1 false | read in the code | `packages/platform/local-llm/src/catalog.ts:34-35,59-60` |
+| Free in Cloud mode worked end to end on the iOS 26.5 simulator against a local compiled web server on 2026-12-04: email-code sign-in, provider-sharing consent, a streamed reply from the Free Anthropic model, the chat kept after relaunch, and sign-out back to Local | seen working (simulator, local server, handlers fired through the inspector) | `audit/ledger/verification-records.jsonl` (surface mobile: S3.01, S17.02, S5.10, S86.09) |
+| With the Free window full, Cloud turns are refused with "You have reached the free usage limit on your account. Try again in about 5 hours. Local mode keeps working." and a "Resets in" notice; no meter, percent, credits or Upgrade, because this build sells nothing | seen working | `audit/ledger/verification-records.jsonl` (surface mobile: S10.28); `docs/product/commercial.md` |
+| Settings, Usage on Free shows the plan and when usage resets, with no meters and no Upgrade; whether R-05's Upgrade-only rule applies to a build that sells nothing is open question 14 | seen working; owner question open | `audit/ledger/verification-records.jsonl` (surface mobile: S4.39); `audit/decisions/open-questions.md` |
+| The Free Cloud picker defaults to an OpenAI model; on a local server without a key-value store or OpenRouter key, `/api/models/free-quota` answers 503 and the picker reads "Could not check Free models" | seen on a local server; cause not confirmed | `audit/ledger/verification-records.jsonl` (surface mobile: S81.02) |
 | Whether a Local-only user must pass the same age gate as Cloud is decided in isAgeGateConfirmed and was not fully traced | unknown | `apps/mobile/src/features/auth/services/ageGate.ts`; `apps/mobile/__tests__/age-gate-guards-cloud-not-local.test.ts` |
 
 ## Open questions
