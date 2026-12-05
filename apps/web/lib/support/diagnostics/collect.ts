@@ -24,6 +24,10 @@ export interface DiagnosticsInput {
   recentEvents?: readonly DiagnosticEvent[];
 }
 
+/** The consent line every web form that attaches a bundle shows beside its switch. */
+export const ATTACH_DIAGNOSTICS_CONSENT =
+  'Attach diagnostics: your build, platform and the last few errors this browser recorded. Nothing you were working on is sent.';
+
 const recentEvents: DiagnosticEvent[] = [];
 
 /**
