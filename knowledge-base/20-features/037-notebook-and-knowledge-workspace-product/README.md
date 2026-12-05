@@ -23,7 +23,7 @@ A notebook is a named workspace that holds the user's own sources (uploaded file
 | [F037-04](F037-04-source-list-search-and-source-rail.md) | Source list, search and source rail | partly | partly | partly | partly | partly | no |
 | [F037-05](F037-05-add-files-and-text-sources.md) | Add files and text sources | built | built | partly | built | n/a | no |
 | [F037-06](F037-06-website-video-audio-and-connected-documents.md) | Website, video, audio and connected documents | partly | partly | no | no | no | no |
-| [F037-07](F037-07-source-guide-and-refresh.md) | Source guide and refresh | partly | partly | partly | no | no | no |
+| [F037-07](F037-07-source-guide-and-refresh.md) | Source guide and refresh | no | no | partly | no | no | no |
 | [F037-08](F037-08-source-grounded-chat-and-citation-links.md) | Source-grounded chat and citation links | built | built | partly | partly | partly | partly |
 | [F037-09](F037-09-notebook-notes.md) | Notebook notes | partly | partly | no | no | no | no |
 | [F037-10](F037-10-studio-one-click-outputs.md) | Studio one-click outputs | partly | partly | partly | no | no | no |

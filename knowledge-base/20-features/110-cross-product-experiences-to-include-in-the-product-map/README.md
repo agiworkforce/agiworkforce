@@ -28,7 +28,7 @@ These are the places where one piece of work moves across the product: a chat an
 | [F110-09](F110-09-cloud-coding-sessions.md) | Cloud coding sessions | partly | partly | partly | partly | partly | no |
 | [F110-10](F110-10-moving-work-between-devices.md) | Moving work between devices | built | built | built | partly | built | n/a |
 | [F110-11](F110-11-usage-limit-recovery-and-reconnecting-a-connected.md) | Usage limit recovery and reconnecting a connected account | built | built | built | built | built | built |
-| [F110-12](F110-12-sharing-forking-and-publishing.md) | Sharing, forking and publishing | partly | partly | partly | no | no | partly |
+| [F110-12](F110-12-sharing-forking-and-publishing.md) | Sharing, forking and publishing | partly | partly | partly | no | no | no |
 
 Requirement items for this area: [10-requirements/capabilities/110-cross-product-experiences-to-include-in-the-product-map.md](../../10-requirements/capabilities/110-cross-product-experiences-to-include-in-the-product-map.md).
 

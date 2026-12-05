@@ -4,12 +4,12 @@ type: "system"
 title: "Data model and migrations"
 basis: "code inspection and project documents"
 second_reader: "not challenged"
-last_reviewed: "2026-11-24"
-revision: "f51d16e747"
+last_reviewed: "2026-12-05"
+revision: "a331aff2e6"
 ---
 # Data model and migrations
 
-AGI Workforce keeps account data in one Postgres database (Neon) built from 425 numbered, checksummed SQL migrations in apps/web/db/neon. Row-level security isolates users and workspaces. Deletion runs through a retention matrix, soft-delete windows and scheduled erasure. Devices hold separate stores: mobile encrypted SQLite and MMKV, desktop JSON files plus the CLI home, CLI JSONL sessions. Migrations run with pnpm db:migrate and are guarded by repository checks.
+AGI Workforce keeps account data in one Postgres database (Neon) built from 463 numbered, checksummed SQL migrations in apps/web/db/neon. Row-level security isolates users and workspaces. Deletion runs through a retention matrix, soft-delete windows and scheduled erasure. Devices hold separate stores: mobile encrypted SQLite and MMKV, desktop JSON files plus the CLI home, CLI JSONL sessions. Migrations run with pnpm db:migrate and are guarded by repository checks.
 
 ## What it is and why it exists
 
@@ -32,22 +32,22 @@ This page covers where AGI Workforce data lives and how the database schema chan
 ## How it works today
 
 ### 1. The migration chain
-- 425 forward files, `0001_mvp_chat.sql` to `0425_adult_eligibility.sql`, named `NNNN_lower_snake_case.sql` and contiguous. [code] (apps/web/db/neon listing; scripts/lib/neon-migrations.mjs:13,59-73).
-- The recorded production high-water mark is 425, dated 2026-11-21. [code] (scripts/config/production-migrations-applied.json). This file, not header prose, is the repository's record of deployment state. [code] (scripts/check-migration-dependencies.mjs, comment above loadAppliedThrough).
+- 463 forward files, `0001_mvp_chat.sql` to `0463_free_usage_hold_cap_and_account_share.sql`, named `NNNN_lower_snake_case.sql` and contiguous. [code] (apps/web/db/neon listing; scripts/lib/neon-migrations.mjs:13,59-73).
+- The recorded production high-water mark is 463, dated 2026-12-05. [code] (scripts/config/production-migrations-applied.json). This file, not header prose, is the repository's record of deployment state. [code] (scripts/check-migration-dependencies.mjs, comment above loadAppliedThrough).
 - The runner (`scripts/neon-migrate.mjs`) applies each pending file in its own transaction with `lock_timeout` 10 s and `statement_timeout` 120 s, then inserts a ledger row (sequence, filename, SHA-256 checksum, duration). It holds a session advisory lock, so `apply` and `baseline` swap a Neon `-pooler` host for the direct host. [code] (scripts/lib/neon-migrations.mjs:146,181-196; scripts/neon-migrate.mjs:84-99).
 - Drift is any of: a changed checksum, a renamed file, an unknown ledger entry, or a gap before an applied file. [code] (scripts/lib/neon-migrations.mjs:85-110).
-- CI applies the chain twice to prove it can run again, then runs `verify` and an RLS probe. [code] (.github/workflows/ci.yml:204-210). The production deploy workflow only runs `verify` without changing anything. [code] (.github/workflows/deploy-production.yml:328-329). Who runs a production `apply`, and when, is not shown in the workflows. [unknown]
+- CI applies the chain twice to prove it can run again, then runs `verify` and an RLS probe. [code] (.github/workflows/ci.yml:244-247). The production deploy workflow only runs `verify` without changing anything. [code] (.github/workflows/deploy-production.yml:328-329). Who runs a production `apply`, and when, is not shown in the workflows. [unknown]
 
 ### 2. How a request reaches rows
 - Request code calls `getUserScopedDb`. It verifies the session and opens a database handle bound to the user and the active workspace. [code] (apps/web/lib/server/rls-db.ts:116-182).
 - On each transaction the adapter does `BEGIN; SET LOCAL ROLE app_rls`, then sets two transaction-local settings (the user id and the organization id). [code] (packages/platform/data-layer/src/adapters/sql-session.ts:49-56).
 - `app_rls` is a login-less role that cannot bypass RLS. [code] (apps/web/db/neon/0037_rls_user_isolation.sql:74).
 - Policies call `current_app_user_id()` and `current_app_org_id()`. These return NULL when unset, so an unbound request sees nothing. [code] (0037_rls_user_isolation.sql header; 0073_tenancy_foundation.sql header).
-- `app_row_is_visible` shows a row to its owner in the same workspace, or to a workspace owner or admin. `app_row_is_writable` lets only the owner write, and only into a workspace they belong to. [code] (apps/web/db/neon/0110_active_workspace_content_scope.sql:18-40).
+- `app_row_is_visible` shows a row to its owner in the same workspace, or, inside that workspace, to a member holding the `content.govern` permission (an active membership is required, 0272). `app_row_is_writable` lets only the owner write, and only into a workspace they belong to (0110); the one exception is a member's editor grant on a shared project, which allows writes to `user_projects` and its `project_knowledge_files` (0217). [code] (apps/web/db/neon/0272_active_membership_authorization.sql; apps/web/db/neon/0110_active_workspace_content_scope.sql:34-44; apps/web/db/neon/0217_shared_project_editor_write.sql)
 - `organization_id` NULL means personal; non-NULL means workspace-owned. [code] (0073_tenancy_foundation.sql header).
 
 ### 3. Handles that skip RLS
-`getNeonDb()` is the service pool. It runs as the owner role and is used by crons, webhooks and erasure. [code] (apps/web/lib/server/neon-db.ts:20-31). `check:rls-boundary` blocks web code from using it on user-owned tables unless the file is on an allowlist with a stated reason; the allowlist has 78 entries. [code] (scripts/check-rls-boundary.mjs:11-20; scripts/config/rls-boundary-allowlist.json).
+`getNeonDb()` is the service pool. It runs as the owner role and is used by crons, webhooks and erasure. [code] (apps/web/lib/server/neon-db.ts:20-31). `check:rls-boundary` blocks web code from using it on user-owned tables unless the file is on an allowlist with a stated reason; the allowlist has 82 entries. [code] (scripts/check-rls-boundary.mjs:11-20; scripts/config/rls-boundary-allowlist.json).
 
 ### 4. Deletion and retention
 - Soft delete then purge: a conversation, message, artifact, project, project knowledge file or media asset keeps its tombstone for 30 days (`RESOURCE_RECOVERY_WINDOW_DAYS`), then a cron purges it. [code] (apps/web/lib/resources/deletion-policies.ts:8; vercel.json cron `/api/cron/purge-soft-deleted-resources`).
@@ -56,10 +56,16 @@ This page covers where AGI Workforce data lives and how the database schema chan
 - Workspace deletion has a 14-day cooling period. [code] (apps/web/lib/server/organization-deletion.ts:10).
 - Erasure walks `USER_SCOPED_TABLES` (hard delete), `ANONYMIZED_USER_COLUMNS` (row survives, person detached) and `UNDELETED_USER_TABLES` (kept, each with a reason). Object-store bytes (media, chat files, backups, knowledge files, exports, avatars, feedback screenshots) are removed too. [code] (apps/web/lib/server/account-erasure.ts:37,300,360; apps/web/lib/services/deletion-manifest.ts:~330-420). A tombstone table (`erasure_tombstones`) keeps a suppression record so an erased subject stays erased. [code] (account-erasure.ts erasure_tombstones entry).
 - Financial and telemetry tables have age limits: usage events are trimmed at 180 days and purged at 730; credit transactions are minimised at 730 and purged at 2,922 days (about 8 years); security audit logs go after 90 days. [code] (apps/web/lib/billing/financial-record-retention.ts:1-3,67-107; apps/web/lib/server/security-log-retention.ts:6).
-- `docs/architecture/RETENTION_MATRIX.md` is generated from those lists by `renderRetentionMatrixMarkdown`. A test fails when file and code disagree. It lists 246 tables, 7 object stores and 3 caches. [code] (docs/architecture/RETENTION_MATRIX.md:6-12; apps/web/lib/services/deletion-manifest.ts:206)
+- `docs/architecture/RETENTION_MATRIX.md` is generated from those lists by `renderRetentionMatrixMarkdown`. A test fails when file and code disagree. It lists 243 tables, 7 object stores and 3 caches. [code] (docs/architecture/RETENTION_MATRIX.md:6-12; apps/web/lib/services/deletion-manifest.ts:206)
 
 ### 5. Legal hold
 `legal_holds` suspends retention for its subject. [code] (apps/web/db/neon/0138_retention_enforcement_and_legal_hold.sql:19,59). The temporary-chat purge checks holds before deleting. [code] (purge-temporary-chats/route.ts imports `legalHoldExclusion`).
+
+## Entity model
+
+The entity model (who owns a row, the personal or workspace boundary, the five row-level-security classes, retention mechanisms and a relationship diagram) is owned by `docs/architecture/database.md`, section "Entity model". This page keeps the domain table below, with the migration that created each table. [code] (docs/architecture/database.md)
+
+Three facts to hold while reading the domain table. A person is `profiles.id`, a text identity-provider subject, and every `user_id` column stores that string without a uniform foreign key, so erasure walks inventories, not cascades. `organization_id` null means personal and non-null means workspace-owned. The retention matrix, not this page, lists what erases each store and its maximum age. [code] (0002_profiles.sql; 0073_tenancy_foundation.sql header; docs/architecture/RETENTION_MATRIX.md)
 
 ## Implementation map
 
@@ -109,9 +115,9 @@ This page covers where AGI Workforce data lives and how the database schema chan
 | Organizations | table:organizations, table:organization_members, roles, policies, spend limits, audit destinations, usage ledger | 0015, 0073, 0200, 0142 |
 | Connectors | table:user_connectors, user_custom_connectors, connector_oauth_grants, connector_tool_permissions, connector_account_states, connector_call_events | 0048, 0052, 0097, 0253 |
 | Cross-device sync | table:sync_data, plus `server_version` on web_conversations and web_messages | 0013, 0038 |
-| Evidence | table:security_audit_logs (append-only), enterprise_audit_events, erasure_tombstones, legal_holds | 0043, 0087, 0103, 0138 |
+| Evidence | table:security_audit_logs (append-only from 0043), enterprise_audit_events (writable from 0087), erasure_tombstones, legal_holds | 0014, 0076, 0103, 0138 |
 
-Across all migrations 278 distinct table names are created; some were dropped later. [code] (grep over apps/web/db/neon/*.sql).
+Across all migrations 297 distinct table names are created; three were dropped later (`teams`, `team_members`, `user_id_mapping`). [code] (grep over apps/web/db/neon/*.sql).
 
 ## Data and state
 
@@ -128,7 +134,7 @@ Across all migrations 278 distinct table names are created; some were dropped la
 - `web_conversations` has `deleted_at`, `pinned`, `project_id`, `is_temporary` (0050), `server_version` (0038) and `organization_id` (0073). [code] (0001_mvp_chat.sql:3-13; 0050; 0038; 0073)
 - A trigger on `web_messages` touches the parent's `updated_at`. [code] (0001_mvp_chat.sql:~40-55)
 - `server_version` is a monotonic cursor from one sequence, `cloud_sync_version_seq`, so clients pull changes since a cursor. [code] (0038_cloud_sync_versioning.sql:~24)
-- `subscriptions` holds one row per user, with Stripe ids, a status, and a `plan_tier` check. Its last widening is 0074 (free, hobby, basic, pro, max, max_15x, team, enterprise). [code] (0003_subscriptions.sql:1-20; 0074_allow_max_15x_subscription_tier.sql:8-19)
+- `subscriptions` holds one row per user, with Stripe ids, a status, and a `plan_tier` check. Its constraint was last rewritten in 0442, which retired `hobby` and accepts free, basic, pro, max, max_15x, team and enterprise. [code] (0003_subscriptions.sql:1-20; 0442_canonical_plan_keys.sql:120-131)
 - `team_premium` appears in the shared plan type but in no migration. In the database it is a seat type on a Team subscription (`organizations.licensed_premium_seats`, plus a seat type on the membership row). [code] (packages/contracts/types/src/billing-catalog.ts:5-15; 0360_team_premium_seats.sql header)
 - Credits: one credit is 5,000 microUSD of provider cost. Ledgers also keep a legacy cents column kept in step by migration 0182. [code] (packages/contracts/types/src/credits.ts:3; 0182 header)
 - Plan catalog version is 4, and a subscription records the version it was sold under (0300). [code] (packages/contracts/types/src/billing-plan-catalog.ts:18; 0300_plan_catalog_version.sql)
@@ -152,9 +158,9 @@ The Electron Desktop reads the CLI home for sessions and measures it as the Stor
 ## Rules: access, plans, modes
 
 **Access.**
-- A user sees only their own rows, and a workspace owner or admin sees workspace-owned rows of the active workspace. Unbound requests see nothing. [code] (0110:18-40; 0037 header)
+- A user sees only their own rows, and a member holding `content.govern` in the active workspace also sees its workspace-owned rows. Unbound requests see nothing. [code] (0272; 0110; 0037 header)
 - The application role needs its grants named: every new table starts with full DML for `app_rls` through default privileges, so the privilege guard requires each new table to state every privilege `app_rls` ends with, and to enable RLS with a policy or give a registry reason. [code] (scripts/check-migration-table-privileges.mjs:2-12)
-- Governance tables are meant to be unwritable through the app role. A gap here once passed the unit suite and was caught only on a real database (0144). [code] (apps/web/db/neon/verify/README.md, "Why bother")
+- The six governance tables listed in 0144 are meant to be unwritable through the app role; other workspace tables such as `organization_admin_policies` and the role tables are writable by it under a workspace-permission policy (0200). A gap here once passed the unit suite and was caught only on a real database (0144). [code] (apps/web/db/neon/verify/README.md, "Why bother")
 - `security_audit_logs` is append-only for the app role. Only the SECURITY DEFINER function `delete_user_data()` and the 90-day cleanup may delete from it. [code] (0043_audit_log_immutability.sql:6-13; account-erasure.ts UNDELETED_USER_TABLES)
 
 **Plans.**
@@ -195,7 +201,7 @@ The Electron Desktop reads the CLI home for sessions and measures it as the Stor
 - **Applied file edited.** The guard reads the applied checksums and fails. Corrections go in CORRECTIONS.md. [code] (scripts/check-migration-dependencies.mjs findEditedAppliedMigrations; apps/web/db/neon/CORRECTIONS.md)
 - **Rollback.** Each migration from 0097 on must ship a `.down.sql` that begins with BEGIN, ends with COMMIT, undoes every object, and deletes its own ledger row. Older migrations are undone by restore. [code] (scripts/check-neon-migrations.mjs:14,162-211; apps/web/db/neon/down/README.md)
 - **Restore.** Neon point-in-time branches are the recovery mechanism; there is no separate dump schedule. The retained history window is not recorded in the repository. [requirement] (docs/runbooks/database-backup-restore.md:1-35)
-- **Row-level policy mistakes** are only visible on a real database, since service tests mock the adapter. [requirement] (apps/web/db/neon/verify/README.md). CI runs an RLS probe against the applied chain. [code] (.github/workflows/ci.yml:210)
+- **Row-level policy mistakes** are only visible on a real database, since service tests mock the adapter. [requirement] (apps/web/db/neon/verify/README.md). CI runs an RLS probe against the applied chain. [code] (.github/workflows/ci.yml:244-247)
 - **Erasure partly fails.** The scheduled erasure reports each store that did not complete and stages the work as billing, tombstone, erasure, identity. A failure names the stage. [code] (apps/web/lib/server/scheduled-account-erasure.ts:21-34)
 - **Purge is batched.** Temporary-chat purge runs in 500-row batches with a time budget so a long run cannot roll back everything. [code] (purge-temporary-chats/route.ts:14-25)
 - **Cron calls** need a secret of at least 32 characters. [code] (apps/web/lib/server/cron-auth.ts:19,64)
@@ -207,7 +213,7 @@ The Electron Desktop reads the CLI home for sessions and measures it as the Stor
 These are proposals unless marked otherwise.
 
 1. **Single source of deployment state.** Keep `production-migrations-applied.json` as the record and consider generating or checking it from the real ledger after each production apply. [proposed]
-2. **Stale draft headers.** 143 migrations carry the text "NOT YET APPLIED : draft only" but the chain is applied through 463. Because headers cannot be edited, record this once in CORRECTIONS.md or in a guard message so readers do not trust the header. [proposed]
+2. **Stale draft headers.** 181 migrations carry the text "NOT YET APPLIED : draft only" but the chain is applied through 463. The correction is already recorded in `apps/web/db/neon/CORRECTIONS.md` ("Draft headers on applied migrations"), which gives the rule: for any file at or below the recorded watermark the header is stale. Its count and range name 0425 as the last file, so it needs extending to 0463. [code] (apps/web/db/neon/CORRECTIONS.md; scripts/config/production-migrations-applied.json)
 3. **Mobile SQL chat tables.** Either write chats there or drop the empty tables through a new migration of the local store. Decide before the next mobile schema version. [proposed]
 4. **Mixed transaction control.** The runner opens a transaction around each file; files that carry their own BEGIN/COMMIT are allowed when they are one enclosing block. The guard permits this shape, so the effect on the ledger insert should be confirmed on a real database. [inferred] (neon-migrations.mjs:181-196; check-neon-migrations.mjs:537-570)
 5. **Legacy gateway tables.** Name an owner for `conversations`, `messages` and `chat_messages` or retire them. [proposed]
@@ -230,12 +236,12 @@ These are proposals unless marked otherwise.
 |---|---|
 | The production migration apply step is not visible in the workflows read; only `verify` and `record` appear. Who applies and with which target is not established. | [unknown] |
 | Migration targets include `staging`, but the CLI help text lists only local, ci, branch and production. | [code] (scripts/lib/neon-migrations.mjs:16; scripts/neon-migrate.mjs:101-112) |
-| 143 applied migrations still say "NOT YET APPLIED". | [code] (grep) |
-| The retention matrix covers 246 tables, while about 278 tables have been created across the chain. Some were dropped; which created tables are in no inventory was not computed. `check:retention-graph` is the guard that answers this. | [inferred] |
+| 181 applied migrations still say "NOT YET APPLIED"; CORRECTIONS.md explains it but counts 143 up to 0425. | [code] (grep; apps/web/db/neon/CORRECTIONS.md) |
+| The retention matrix covers 243 tables, while 297 table names have been created across the chain and three were dropped; which created tables are in no inventory was not computed. `check:retention-graph` is the guard that answers this. | [inferred] |
 | The mobile SQLite chat tables look unused. | [inferred] |
 | The legacy gateway tables `conversations`, `messages` and `chat_messages` have readers (export, erasure) but no writer in apps/web app or lib. The gateway service that used them was removed. | [inferred] (CORRECTIONS.md; grep) |
 | Neon's point-in-time window for this project is not recorded in the repository. | [requirement] (database-backup-restore.md:12-19) |
-| Whether the real database has all 425 migrations applied is not proven by any run in this review. The repository records it. | [code] (production-migrations-applied.json) |
+| Whether the real database has all 463 migrations applied is not proven by any run in this review. The repository records it. | [code] (production-migrations-applied.json) |
 | Real-Postgres harnesses sit as `.ts.txt` files in db/neon/verify and are not wired as tests. | [code] (directory listing of db/neon/verify) |
 | The VS Code extension's stored keys and any chat history it keeps were not read. | [unknown] |
 | No document states the retention of Local-mode data on device (mobile MMKV, CLI JSONL). Only the Storage screens and a reset path exist. | [unknown] |
@@ -259,7 +265,7 @@ Nothing below was run for this page. These are the commands the repository defin
 - `pnpm check:neon-migrations` runs the file rules and the runner tests.
 - `pnpm check:migration-dependencies` and `pnpm check:migration-table-privileges` check dependencies, the applied watermark and `app_rls` grants.
 - `pnpm check:rls-boundary`, `pnpm check:db-isolation`, `pnpm check:retention-graph` check scope and deletion coverage.
-- `pnpm db:rls-probe -- --target ci` runs a cross-tenant probe against a real database.
+- `pnpm db:rls-probe -- --target ci` runs a cross-tenant probe against a real database, over the fixed `RLS_TABLES` list in `apps/web/scripts/rls-probe.mjs:58`; a table outside that list needs a grants and policy query.
 - `pnpm check:llm-operability` runs the full guard chain. (package.json:201,245,359-360,422-423,397)
 
 **Tests**
@@ -278,33 +284,33 @@ Nothing below was run for this page. These are the commands the repository defin
 
 | Fact | Basis | Source |
 |---|---|---|
-| The cloud schema is 425 contiguous numbered SQL files, 0001 to 0425, in apps/web/db/neon, and filenames must match NNNN_lower_snake_case.sql. | read in the code | `apps/web/db/neon (425 .sql files)`; `scripts/lib/neon-migrations.mjs:13,59-73` |
-| The repository records production as applied through migration 425 on 2026-11-21. Draft headers do not show deployment state. | read in the code | `scripts/config/production-migrations-applied.json`; `scripts/check-migration-dependencies.mjs (comment above loadAppliedThrough)` |
+| The cloud schema is 463 contiguous numbered SQL files, 0001 to 0463, in apps/web/db/neon, and filenames must match NNNN_lower_snake_case.sql. | read in the code | `apps/web/db/neon (463 .sql files)`; `scripts/lib/neon-migrations.mjs:13,59-73` |
+| The repository records production as applied through migration 463 on 2026-12-05. Draft headers do not show deployment state. | read in the code | `scripts/config/production-migrations-applied.json`; `scripts/check-migration-dependencies.mjs (comment above loadAppliedThrough)` |
 | The runner applies each pending file in its own transaction with lock_timeout 10s and statement_timeout 120s, records a SHA-256 checksum in public.schema_migrations, and holds a session advisory lock. | read in the code | `scripts/lib/neon-migrations.mjs:146,181-196` |
 | Commands are inventory, status, apply, verify, baseline, record, deployments. Production mutation needs --confirm-production; local target refuses non-local hosts; apply and baseline swap a -pooler host for the direct host. | read in the code | `scripts/neon-migrate.mjs:84-99,101-122` |
 | An applied migration must never be edited: its checksum is in the ledger and the deploy gate refuses drift. A comment-only edit to 0087 caused a refused promotion with nine migrations queued on 2026-08-24. | seen in a real run | `apps/web/db/neon/CORRECTIONS.md (0087 section)`; `scripts/lib/neon-migrations.mjs:94-96` |
-| Every migration from 0097 on needs a down/NNNN_name.down.sql that opens with BEGIN, ends with COMMIT, names every object touched, and deletes its own ledger row (329 reversal files exist for 0097-0425). | read in the code | `scripts/check-neon-migrations.mjs:14,162-211`; `apps/web/db/neon/down/README.md` |
+| Every migration from 0097 on needs a down/NNNN_name.down.sql that opens with BEGIN, ends with COMMIT, names every object touched, and deletes its own ledger row (367 reversal files exist for 0097-0463). | read in the code | `scripts/check-neon-migrations.mjs:14,162-211`; `apps/web/db/neon/down/README.md` |
 | The migration guard rejects column or table renames, NOT NULL columns without a default, add and drop of columns on one table in one file, unmarked destructive statements, blanket GRANT on all tables, and mixed transaction control. Frozen baseline sets name older exceptions. | read in the code | `scripts/check-neon-migrations.mjs:287-352,376-440,522-570` |
 | Row isolation uses a non-bypass role app_rls and transaction-local settings for user id and organization id; policies call current_app_user_id() and current_app_org_id(), which return NULL when unset so access fails closed. | read in the code | `apps/web/db/neon/0037_rls_user_isolation.sql:74`; `packages/platform/data-layer/src/adapters/sql-session.ts:49-56`; `apps/web/db/neon/0073_tenancy_foundation.sql header` |
-| organization_id NULL means a personal row; non-NULL means workspace-owned, visible to the owner and to workspace owners and admins of the active workspace. | read in the code | `apps/web/db/neon/0073_tenancy_foundation.sql header`; `apps/web/db/neon/0110_active_workspace_content_scope.sql:18-40` |
-| The 0037 header says RLS is dormant on the live path; the code now routes request handlers through getUserScopedDb (about 810 files import rls-db). getNeonDb() remains an owner-role handle for crons, webhooks and erasure, and check:rls-boundary allowlists 78 files that use it. | read in the code | `apps/web/lib/server/rls-db.ts:116-182`; `apps/web/lib/server/neon-db.ts:20-31`; `scripts/config/rls-boundary-allowlist.json` |
+| organization_id NULL means a personal row; non-NULL means workspace-owned, visible to the owner, and to members holding `content.govern` in the active workspace. | read in the code | `apps/web/db/neon/0073_tenancy_foundation.sql header`; `apps/web/db/neon/0272_active_membership_authorization.sql` |
+| The 0037 header says RLS is dormant on the live path; the code now routes request handlers through getUserScopedDb (about 900 files import rls-db). getNeonDb() remains an owner-role handle for crons, webhooks and erasure, and check:rls-boundary allowlists 82 files that use it. | read in the code | `apps/web/lib/server/rls-db.ts:116-182`; `apps/web/lib/server/neon-db.ts:20-31`; `scripts/config/rls-boundary-allowlist.json` |
 | Chats are web_conversations and web_messages (messages cascade from the conversation); server_version from one sequence is the sync cursor; GET and POST /api/chat/sync serve pull and push. | read in the code | `apps/web/db/neon/0001_mvp_chat.sql:3-24`; `apps/web/db/neon/0038_cloud_sync_versioning.sql`; `apps/web/app/api/chat/sync/route.ts:1020-1021` |
 | Soft-deleted conversations, messages, artifacts, projects, project knowledge files and media assets are restorable for 30 days, then purged by a daily cron. | read in the code | `apps/web/lib/resources/deletion-policies.ts:8,75-117`; `vercel.json (/api/cron/purge-soft-deleted-resources 10 4 * * *)` |
 | Temporary chats are purged 30 days after creation, skipping rows under legal hold. | read in the code | `apps/web/app/api/cron/purge-temporary-chats/route.ts:24`; `apps/web/db/neon/0050_temporary_chat_retention.sql` |
 | Account deletion has a 24-hour cancellation window; erasure runs from a daily cron after the deadline. Workspace deletion has a 14-day cooling period. | read in the code | `apps/web/app/api/user/delete-account/route.ts:481`; `apps/web/lib/server/organization-deletion.ts:10`; `vercel.json (/api/cron/purge-deleted-accounts)` |
 | Erasure inventories: USER_SCOPED_TABLES (hard delete), ANONYMIZED_USER_COLUMNS (content_reports, organization_usage_ledger, project_knowledge_files.added_by_user_id, slack_installations, provider_cost_events, cogs_adjustments, billing_disputes), UNDELETED_USER_TABLES (each with a reason). | read in the code | `apps/web/lib/server/account-erasure.ts:37,300,360` |
-| RETENTION_MATRIX.md is generated from the erasure lists and retention rules; it lists 246 tables, 7 object stores and 3 caches, and a test fails if it drifts from the code. | read in the code | `docs/architecture/RETENTION_MATRIX.md:6-12`; `apps/web/lib/services/deletion-manifest.ts:206`; `apps/web/lib/services/__tests__/deletion-manifest.test.ts` |
+| RETENTION_MATRIX.md is generated from the erasure lists and retention rules; it lists 243 tables, 7 object stores and 3 caches, and a test fails if it drifts from the code. | read in the code | `docs/architecture/RETENTION_MATRIX.md:6-12`; `apps/web/lib/services/deletion-manifest.ts:206`; `apps/web/lib/services/__tests__/deletion-manifest.test.ts` |
 | Age limits: usage_events minimised at 180 days and purged at 730; credit_transactions minimised at 730 and purged at 2,922 days; credit_settlement_jobs purged at 90 days after completion; security_audit_logs at 90 days. | read in the code | `apps/web/lib/billing/financial-record-retention.ts:1-3,41-107`; `apps/web/lib/server/security-log-retention.ts:6` |
 | One credit is 5,000 microUSD. The 0182 migration header says 20,000, which is wrong. | read in the code | `packages/contracts/types/src/credits.ts:3`; `docs/architecture/credits.md:14` |
-| Plan tier ids and labels: free, basic, pro (Premium), max, max_15x (Ultra), team, team_premium, enterprise, plus local-only and byok. In the database, subscriptions.plan_tier was last widened in 0074 and has no team_premium; team_premium is a seat type on Team. | read in the code | `packages/contracts/types/src/billing-catalog.ts:5-15,191-206`; `apps/web/db/neon/0074_allow_max_15x_subscription_tier.sql:8-19`; `apps/web/db/neon/0360_team_premium_seats.sql` |
+| Plan tier ids and labels: free, basic, pro (Premium), max, max_15x (Ultra), team, team_premium, enterprise, plus local-only and byok. In the database, the subscriptions.plan_tier constraint was last rewritten in 0442 and has no team_premium; team_premium is a seat type on Team. | read in the code | `packages/contracts/types/src/billing-catalog.ts:5-15,191-206`; `apps/web/db/neon/0442_canonical_plan_keys.sql:120-131`; `apps/web/db/neon/0360_team_premium_seats.sql` |
 | Mobile Local data: a SQLCipher database (agi_mobile.db, user_version 5) keyed from the keychain this-device-only, plus an encrypted MMKV store. Chat messages persist in MMKV; the SQLite conversations and messages tables have only readers. | read in the code | `apps/mobile/storage/db.ts:24-26,111-125`; `apps/mobile/storage/migrations.ts:5-143`; `apps/mobile/stores/chat/chatMessageStore.ts:1729`; `apps/mobile/storage/conversations.ts:18` |
 | Public Desktop (Electron) keeps no conversation database. It keeps JSON state in a folder named 'AGI Cloud' and measures sessions in the CLI home. | read in the code | `apps/desktop/electron/userDataLocation.ts:9-16`; `apps/desktop/electron/runtime/storageService.ts:100-106`; `docs/architecture/desktop.md:189-192` |
 | The retained Tauri desktop build has a SQLCipher database at schema version 89, with a random 256-bit key in the OS credential store, and it refuses a database newer than the app. | read in the code | `apps/desktop/src-tauri/src/data/db/migrations.rs:8,327-331`; `apps/desktop/src-tauri/src/data/db/key_management.rs:1-28` |
 | CLI sessions are JSONL files under managed_sessions in the CLI home (default ~/.agiworkforce, override AGIWORKFORCE_HOME), with metadata JSON beside them and atomic writes under a directory lock; the CLI no longer uses SQLite for sessions. | read in the code | `apps/cli/src/sessions.rs:1-12,69-95,229-262`; `apps/cli/src/config.rs:480-484` |
 | The CLI pushes managed-mode sessions to /api/chat/sync; a Local or BYOK session is refused by the client. The module comment in sessions.rs claiming no consumer chat sync is outdated. | read in the code | `apps/cli/src/cloud/mod.rs:326-335`; `apps/cli/src/cloud/client.rs:361-373`; `apps/cli/src/agent/mod.rs:2748-2754` |
-| Production deploy only runs db:migrate verify; CI applies the chain twice, then verifies and runs an RLS probe. | read in the code | `.github/workflows/deploy-production.yml:328-329`; `.github/workflows/ci.yml:204-210` |
+| Production deploy only runs db:migrate verify; CI applies the chain twice, then verifies and runs an RLS probe. | read in the code | `.github/workflows/deploy-production.yml:328-329`; `.github/workflows/ci.yml:244-247` |
 | Recovery is Neon point-in-time branching; there is no separate dump schedule, and the project's retained history window is not recorded in the repository. | stated requirement | `docs/runbooks/database-backup-restore.md:1-35` |
-| 143 applied migrations still carry a 'NOT YET APPLIED : draft only' header; headers are not deployment state. | read in the code | `grep over apps/web/db/neon/*.sql` (not found); `scripts/check-migration-dependencies.mjs (comment above loadAppliedThrough)` |
+| 181 applied migrations still carry a 'NOT YET APPLIED : draft only' header; headers are not deployment state. | read in the code | `grep over apps/web/db/neon/*.sql` (not found); `scripts/check-migration-dependencies.mjs (comment above loadAppliedThrough)` |
 | The legacy tables conversations, messages and chat_messages (0077) are exported and erased but no writer was found in apps/web app or lib. | inferred | `apps/web/db/neon/0077_gateway_compatibility_tables.sql`; `apps/web/app/api/user/export/route.ts:1773-1790`; `apps/web/lib/server/account-erasure.ts:65-66` |
 
 ## Open questions
@@ -312,20 +318,18 @@ Nothing below was run for this page. These are the commands the repository defin
 - Who runs the production migration apply, with which target, and when? The production deploy workflow only runs verify and record.
 - Does a migration file with its own BEGIN and COMMIT leave the ledger insert inside the runner's transaction? The runner opens BEGIN first and sends the file as one query. Not tested here.
 - Is the mobile SQLite conversations and messages table pair intentionally empty, or is a writer planned? Product choice left open by the code.
-- Which of the 278 created tables are in no erasure or retention inventory? check:retention-graph answers this but was not run.
+- Which of the 297 created tables are in no erasure or retention inventory? check:retention-graph answers this but was not run.
 - What is the Neon point-in-time history window for the production project?
 - What does the VS Code extension store in globalState, workspaceState and secrets, and does it keep any chat history?
 - Is any database row written for a signed-out Local mode session on any app? Not checked.
 - Should the pre-0097 migrations get reversal scripts, or stay restore-only as the down README states?
-- Should the 143 stale 'NOT YET APPLIED' headers be recorded in CORRECTIONS.md, given they cannot be edited?
 - Who owns the legacy gateway tables conversations, messages and chat_messages now that no writer exists in apps/web?
 
 ## Project documents found out of date
 
-- `apps/web/db/neon/0037_rls_user_isolation.sql (header)`: Says the live web query path uses getNeonDb() without withUser(), so RLS is correct but dormant and the app-layer user_id filter is the only active control. The code says: Request handlers obtain a scoped handle from getUserScopedDb, which binds the verified user and workspace and runs under app_rls. About 810 files import rls-db; getNeonDb() remains for crons, webhooks and erasure. (apps/web/lib/server/rls-db.ts:116-182; apps/web/lib/server/neon-db.ts:20-31; scripts/check-rls-boundary.mjs:11-20)
+- `apps/web/db/neon/0037_rls_user_isolation.sql (header)`: Says the live web query path uses getNeonDb() without withUser(), so RLS is correct but dormant and the app-layer user_id filter is the only active control. The code says: Request handlers obtain a scoped handle from getUserScopedDb, which binds the verified user and workspace and runs under app_rls. About 900 files import rls-db; getNeonDb() remains for crons, webhooks and erasure. (apps/web/lib/server/rls-db.ts:116-182; apps/web/lib/server/neon-db.ts:20-31; scripts/check-rls-boundary.mjs:11-20)
 - `apps/web/db/neon/0182_managed_usage_microusd_ledger.sql (header)`: Says one credit is 20,000 microUSD and one cent is 10,000. The code says: One credit is 5,000 microUSD, and docs/architecture/credits.md agrees. (packages/contracts/types/src/credits.ts:3; docs/architecture/credits.md:14)
-- `143 migration headers, for example 0203_user_memories_lifecycle.sql, 0239_resource_deletion_semantics.sql, 0425_adult_eligibility.sql`: Header text 'NOT YET APPLIED : draft only, pending explicit approval'. The code says: The recorded production watermark is 425, so these files are applied. Applied files cannot be edited. (scripts/config/production-migrations-applied.json; scripts/check-migration-dependencies.mjs (comment above loadAppliedThrough))
+- `181 migration headers, for example 0203_user_memories_lifecycle.sql, 0239_resource_deletion_semantics.sql, 0463_free_usage_hold_cap_and_account_share.sql`: Header text 'NOT YET APPLIED : draft only, pending explicit approval'. The code says: The recorded production watermark is 463, so these files are applied; CORRECTIONS.md records the rule. Applied files cannot be edited. (scripts/config/production-migrations-applied.json; scripts/check-migration-dependencies.mjs (comment above loadAppliedThrough))
 - `apps/cli/src/sessions.rs (module comment, Sync-rule isolation)`: Says the CLI must not sync consumer chat history and that no CLI code touches the synced chat tables. The code says: In managed (cloud) privacy mode the CLI pushes sessions to /api/chat/sync, which writes web_conversations and web_messages. Local and BYOK sessions are refused. (apps/cli/src/cloud/chat.rs:1-13; apps/cli/src/cloud/mod.rs:326-335; apps/cli/src/cloud/client.rs:361-373)
-- `docs/architecture/overview.md (large chat files paragraph, line 158)`: Says that on 2026-11-15 migration 0422 is unapplied (appliedThrough 421). The code says: The recorded watermark is 425 as of 2026-11-21, so 0422 is applied. Whether large files are offered is a separate flag question. (scripts/config/production-migrations-applied.json; docs/architecture/overview.md:158)
 - `apps/web/db/neon/0036_media_assets.sql (header)`: Not outdated on storage (it already says R2), but it names lib/server/object-storage.ts; the owner of bytes is now the shared platform object-storage package plus app helpers. The code says: Object storage is configured through AGI_STORAGE_* settings in packages/platform/object-storage. (packages/platform/object-storage/src/config.ts:7-17)
 - `scripts/neon-migrate.mjs --help text`: Lists targets local, ci, branch and production only. The code says: MIGRATION_TARGETS also includes staging, and the staging deploy workflow uses it. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145)

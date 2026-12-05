@@ -27,7 +27,7 @@ A person talks to the assistant out loud and hears it answer, inside a chat. The
 | [F048-08](F048-08-typing-alongside-voice.md) | Typing alongside voice | built | built | built | built | n/a | n/a |
 | [F048-09](F048-09-tool-activity-approvals-and-documents-during-voice.md) | Tool activity, approvals and documents during voice | built | built | partly | built | n/a | n/a |
 | [F048-10](F048-10-reconnection-and-usage-limit.md) | Reconnection and usage limit | built | built | built | n/a | n/a | n/a |
-| [F048-11](F048-11-camera-screen-images-picture-in-picture-and-backgr.md) | Camera, screen, images, picture-in-picture and background | partly | partly | partly | n/a | n/a | n/a |
+| [F048-11](F048-11-camera-screen-images-picture-in-picture-and-backgr.md) | Camera, screen, images, picture-in-picture and background | no | no | no | n/a | n/a | n/a |
 | [F048-12](F048-12-remote-coding-session-voice-control.md) | Remote coding session voice control | built | built | no | n/a | n/a | n/a |
 
 Requirement items for this area: [10-requirements/capabilities/048-voice-conversation-interface.md](../../10-requirements/capabilities/048-voice-conversation-interface.md).

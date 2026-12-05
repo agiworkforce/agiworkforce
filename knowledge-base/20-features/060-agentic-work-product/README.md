@@ -17,11 +17,11 @@ A person describes a goal in plain words, and a managed agent runs it as a task 
 
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
-| [F060-01](F060-01-start-a-task-from-a-goal.md) | Start a task from a goal | built | built | built | partly | no | partly |
+| [F060-01](F060-01-start-a-task-from-a-goal.md) | Start a task from a goal | built | built | built | partly | partly | partly |
 | [F060-02](F060-02-choose-sources-tools-place-model-and-effort.md) | Choose sources, tools, place, model and effort | partly | built | partly | no | no | partly |
 | [F060-03](F060-03-spend-time-and-completion-limits.md) | Spend, time and completion limits | no | no | no | partly | no | no |
 | [F060-04](F060-04-review-the-plan-before-it-acts.md) | Review the plan before it acts | built | built | built | built | no | built |
-| [F060-05](F060-05-follow-progress.md) | Follow progress | partly | partly | partly | partly | partly | partly |
+| [F060-05](F060-05-follow-progress.md) | Follow progress | partly | partly | partly | partly | partly | no |
 | [F060-06](F060-06-answer-questions-and-approvals.md) | Answer questions and approvals | built | built | built | built | partly | partly |
 | [F060-07](F060-07-steer-pause-resume-and-stop.md) | Steer, pause, resume and stop | built | built | partly | partly | partly | partly |
 | [F060-08](F060-08-retry-restart-and-duplicate.md) | Retry, restart and duplicate | built | built | partly | partly | no | no |

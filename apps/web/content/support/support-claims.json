@@ -3602,7 +3602,7 @@
       "doc": "troubleshooting",
       "section": "Search did not run",
       "kind": "prose",
-      "sentence": "Searching your own conversations with Cmd/Ctrl+K reports a failed request as \"Search could not be completed\" with a Retry button and never as no matches; if the search window itself cannot open, it shows \"Search unavailable\" instead, so close it and open it again.",
+      "sentence": "Searching your own conversations with Shift+Ctrl+F (Shift+Cmd+F on macOS) reports a failed request as \"Search could not be completed\" with a Retry button and never as no matches; if the search window itself cannot open, it shows \"Search unavailable\" instead, so close it and open it again.",
       "implementation": ["apps/web/features/chat/components/dialogs/GlobalSearchDialog.tsx"],
       "proof": [
         {
@@ -4364,7 +4364,7 @@
     {
       "id": "cli-bundled-in-desktop-and-offered-by-vscode",
       "doc": "install-the-cli",
-      "section": "Getting the binary",
+      "section": "Your PATH and updates",
       "kind": "prose",
       "sentence": "The Desktop app is built to carry its own copy of `agi` for coding sessions on your machine, and the VS Code extension offers **Install AGI CLI** when it cannot find one.",
       "implementation": [
@@ -6546,7 +6546,7 @@
       "doc": "install-the-cli",
       "section": "Getting the binary",
       "kind": "prose",
-      "sentence": "The [CLI page](https://agiworkforce.com/cli) shows the install command once a signed release is published; until then there is no install command to run.",
+      "sentence": "If it finds no signed release, it says so and shows no command; if it cannot reach the release channel, it offers **Check again**.",
       "implementation": ["apps/web/app/cli/CliInstallCommand.tsx", "apps/web/public/install.sh"],
       "proof": [
         {
@@ -6568,6 +6568,16 @@
           "kind": "test",
           "file": "apps/web/__tests__/surface-page-claims.test.ts",
           "name": "reads the provenance gate install.sh actually enforces"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/cli/CliInstallCommand.test.tsx",
+          "name": "lets a failed lookup retry while exposing the new pending request"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/app/cli/CliInstallCommand.tsx",
+          "text": "Check again"
         }
       ]
     },
@@ -6594,7 +6604,7 @@
     {
       "id": "cli-installer-adds-install-dir-to-path",
       "doc": "install-the-cli",
-      "section": "Getting the binary",
+      "section": "Your PATH and updates",
       "kind": "prose",
       "sentence": "When `~/.agi/bin` is not already on your `PATH`, the installer adds it to your shell's startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash on Linux, your existing `~/.bash_profile`, `~/.bash_login` or `~/.profile` for bash on macOS, `config.fish` for fish) and names the file.",
       "implementation": ["apps/web/public/install.sh#profile_for_shell"],
@@ -8753,6 +8763,85 @@
           "kind": "test",
           "file": "apps/web/app/api/feedback/route.test.ts",
           "name": "stores the kind and the consented diagnostics, with the server facts and no query string"
+        }
+      ]
+    },
+    {
+      "id": "billing-what-free-includes-open-to-every-account",
+      "doc": "billing-and-plans",
+      "section": "What Free includes",
+      "kind": "prose",
+      "sentence": "{{PLAN.free}} is open to every account, with no waitlist and no invite code.",
+      "implementation": [
+        "apps/web/lib/managed-compute-gate.ts#isManagedComputePrivateBetaEnabled",
+        "apps/web/db/neon/0462_free_plan_open_to_every_account.sql"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/managed-compute-gate.test.ts",
+          "name": "is open by default (public alpha, no private-beta gate)"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/db/neon/free-plan-open-to-every-account-migration.test.ts",
+          "name": "gives every Free account exactly the Free plan windows the plan table owns"
+        }
+      ]
+    },
+    {
+      "id": "billing-what-free-includes-usage-view-is-upgrade-only",
+      "doc": "billing-and-plans",
+      "section": "What Free includes",
+      "kind": "prose",
+      "sentence": "On {{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.",
+      "implementation": [
+        "apps/web/features/settings/sections/UsageSection.tsx",
+        "apps/web/lib/support/agent/corpus/index.ts#PLAN_LABEL_TOKENS"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/settings/sections/__tests__/UsageSection.test.tsx",
+          "name": "shows a free account an upgrade prompt and no usage meters"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/features/settings/sections/UsageSection.tsx",
+          "text": "{isFreePlan ? 'Upgrade for more models and features' : 'Plan usage limits'}"
+        }
+      ]
+    },
+    {
+      "id": "billing-what-free-includes-limit-kinds",
+      "doc": "billing-and-plans",
+      "section": "What Free includes",
+      "kind": "prose",
+      "sentence": "A {{PLAN.free}} account also has its own limits: usage over a day, a week and a month, a daily and weekly count of file uploads and of web searches, and a cap on projects and stored knowledge.",
+      "implementation": [
+        "packages/contracts/types/src/managed-usage-limits.ts#MANAGED_USAGE_LIMITS",
+        "packages/contracts/types/src/billing-catalog.ts#getBillingPlanProductLimits"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/managed-usage-limits.test.ts",
+          "name": "gives Free 1,500 a day, 1,800 a week and 2,000 a month"
+        },
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/plan-feature-counts.test.ts",
+          "name": "counts images, searches and uploads a day and a week, Deep Research a week and a month"
+        },
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/billing-catalog.test.ts",
+          "name": "uses the founder-set project and custom MCP limits"
+        },
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/plan-feature-counts.test.ts",
+          "name": "sets chats at once, scheduled tasks and the storage the price share allows"
         }
       ]
     }

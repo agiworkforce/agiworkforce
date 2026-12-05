@@ -4,16 +4,18 @@ title: Usage limits, credits and top-ups
 path: /pricing
 category: billing
 tags: usage, limit, quota, capacity, allowance, reset, credits, top up, buy credits, overage, ran out, rate limit, out of capacity
-updated: 2026-12-02
+updated: 2026-12-05
 description: How usage is measured, what happens when an allowance runs out and how credits and concurrency limits work.
 scope: public
 ---
 
 ## How usage is measured
 
-Managed cloud usage is metered. For plans with included allowances, Settings,
-Usage shows each window as the share used and when it resets. Plan usage is
-never shown in credits: credits appear only for credits you bought or were given.
+Managed cloud usage is metered. For paid plans with included allowances,
+Settings, Usage shows each window as the share used and when it resets. A
+{{PLAN.free}} account sees an Upgrade prompt there instead of a meter. Plan usage
+is never shown in credits: credits appear only for credits you bought or were
+given.
 
 Enterprise allowances and billing follow the workspace contract. Use **View
 workspace usage** to see organization consumption; the contract determines the

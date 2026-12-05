@@ -153,7 +153,7 @@ describe('help articles follow the release registries', () => {
     if (!isReleased('cli')) expect(printsInstaller).toEqual([]);
     expect(article('install-the-cli')).toContain('The CLI is {{STATUS.cli}}');
     expect(article('install-the-cli').replace(/\s+/g, ' ')).toContain(
-      'shows the install command once a signed release is published; until then there is no install command to run.',
+      'If it finds no signed release, it says so and shows no command',
     );
   });
 

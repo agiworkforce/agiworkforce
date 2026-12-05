@@ -1,10 +1,10 @@
 ---
 title: Get started with the CLI
 description: Install the agi command, sign in or bring a key or a local model, and run your first task in a repository.
-updated: 2026-12-01
+updated: 2026-12-05
 ---
 
-The CLI is {{STATUS.cli}}. The [CLI page](/cli) shows the install command once a signed release is published. Until then there is nothing to install, and this page tells you what to expect.
+The CLI is {{STATUS.cli}}. The [CLI page](/cli) shows the install command and the signed release it installs. When no signed release is published, the page and the installer say so, and nothing is installed.
 
 ## What it is
 
@@ -40,7 +40,7 @@ For a local model, start your runtime, then run `agi models scan` to see the mod
 | ------------------- | ----------------------------------------------------- |
 | `agi exec "<task>"` | Runs one task and exits. Use it in scripts and CI.    |
 | `agi resume`        | Continues a previous session.                         |
-| `agi fork`          | Starts a new session from an earlier one.             |
+| `agi fork <id>`     | Starts a new session from an earlier one.             |
 | `agi review`        | Reviews your changes.                                 |
 | `agi apply`         | Applies the latest diff as a git patch.               |
 | `agi sandbox`       | Runs a command inside the operating system's sandbox. |

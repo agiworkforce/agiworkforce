@@ -4,8 +4,8 @@ type: "feature"
 title: "Steer, pause, resume and cancel"
 aliases: ["Steer", "Pause", "Resume", "Stop", "Cancel research", "Send as new message", "S35.15", "S35.17", "S35.18"]
 area: "35 Research workspace"
-available_on: ["web", "desktop", "mobile", "vscode", "chrome"]
-implementation: {web: "built", desktop: "built", mobile: "partial", cli: "missing", vscode: "partial", chrome: "partial"}
+available_on: ["web", "desktop", "mobile", "vscode"]
+implementation: {web: "built", desktop: "built", mobile: "partial", cli: "missing", vscode: "partial", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S35.15", "S35.17", "S35.18"]
 depends_on: ["F035-01", "F035-02", "F035-06", "surface:web", "surface:desktop", "surface:mobile", "surface:vscode", "surface:chrome", "mode:cloud", "SYS-agents-tools-and-automation", "SYS-sync-and-continuity", "SYS-security-and-privacy"]
@@ -31,7 +31,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | partly built | partly built | not seen by a person |
-| Chrome | not stated on this page | partly built | not seen by a person |
+| Chrome | not stated on this page | not verified | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
 
@@ -265,7 +265,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - Desktop: [70-qa/test-plans/desktop/035-research-workspace.md](../../70-qa/test-plans/desktop/035-research-workspace.md)
 - Mobile: [70-qa/test-plans/mobile/035-research-workspace.md](../../70-qa/test-plans/mobile/035-research-workspace.md)
 - VS Code: [70-qa/test-plans/vscode/035-research-workspace.md](../../70-qa/test-plans/vscode/035-research-workspace.md)
-- Chrome: [70-qa/test-plans/chrome/035-research-workspace.md](../../70-qa/test-plans/chrome/035-research-workspace.md)
 
 ## 10. Gaps and dependencies
 
@@ -274,7 +273,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **VS Code has no Pause or Resume for research** Affects: VS Code. Evidence: cloudRunDetail.ts:154-181. Work needed: Add actions
 - **Chrome research control unverified** Affects: Chrome. Evidence: only a generic managed run test. Work needed: Verify or build
 - **Mobile Resume lacks a guidance note** Affects: Mobile. Evidence: ResearchRunCard.tsx:679. Work needed: Add the optional note
-- Not built on: CLI (from the capability ledger).
+- Not built on: CLI, Chrome (from the capability ledger).
 
 **Depends on**
 

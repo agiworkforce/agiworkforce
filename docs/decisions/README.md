@@ -45,7 +45,7 @@ its date; a later record or the code can supersede it):
 - `2026-12-01-free-and-plan-limits.md`
 - `2026-12-02-founder-decisions.md`
 - `2026-12-02-engineering-decisions.md` (E29 supersedes the default clause of D-2026-09-15-01)
-- `2026-12-03-founder-decisions.md` (D-2026-12-03-01: Upgrade shows the paid plans above the user's plan, in words)
+- `2026-12-03-founder-decisions.md` (D-2026-12-03-01: Upgrade shows the paid plans above the user's plan, in words; D-2026-12-03-02: no Neon backup branch before a production migration)
 - `2026-12-04-engineering-decisions.md` (E33-E37 and E39: CLI never-run floor is best-effort, Free projects and Chrome, consent-first analytics, scheduled checks fail when unmeasured, agent-context indexes rendered and not committed)
 - `wire-or-cut.md`
 

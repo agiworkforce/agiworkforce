@@ -36,7 +36,7 @@ migrations:
 
 0. Build the candidate deployment without promoting it, so no migration is applied for code that
    does not build (`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-03).
-1. Take a Neon backup branch of production, then apply every pending migration
+1. Apply every pending migration (no backup or rehearsal branch, D-2026-12-03-02)
    with `pnpm db:migrate -- apply --target production --confirm-production`.
    Record the new applied-through number in
    `scripts/config/production-migrations-applied.json`.
