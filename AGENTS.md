@@ -189,27 +189,27 @@ Markdown: update the canonical owner and delete stale or contradictory copies on
 decision, evidence or open issue they hold is in its owner. An agent's private memory or session is
 never the only home of a rule, decision or state. Git carries history; the live tree does not.
 
-| Kind of knowledge               | Home                                           |
-| ------------------------------- | ---------------------------------------------- |
-| Permanent agent rule            | This file                                      |
-| Tool-specific agent behavior    | `CLAUDE.md` (and pointers in `.claude/rules/`) |
-| Architecture                    | `docs/architecture/`                           |
-| Product requirements            | `docs/product/`                                |
-| Decision record                 | `docs/decisions/`                              |
-| Standards, path-scoped rules    | `docs/standards/`                              |
-| Setup, commands, testing, CI    | `docs/development/`                            |
-| Security                        | `docs/security/security.md`                    |
-| Platform and legal policy       | `docs/compliance/`                             |
-| Operational procedure           | `docs/runbooks/`                               |
-| Feature under development       | a directory under `docs/specs/`                |
-| Dated external research         | `docs/research/`                               |
-| Generated from the repo         | `docs/generated/`                              |
-| Machine-readable agent context  | `docs/agent-context/`                          |
-| Temporary operational work      | `docs/work/`                                   |
-| Audits, gaps, open product work | `audit/` only; read `audit/README.md`          |
-| Product and feature reference   | `knowledge-base/`; read its README             |
-| Verification evidence           | `audit/ledger/verification-records.jsonl`      |
-| Released user-facing change     | `CHANGELOG.md`                                 |
+| Kind of knowledge                                              | Home                                                                                         |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Permanent agent rule                                           | This file                                                                                    |
+| Tool-specific agent behavior                                   | `CLAUDE.md` (and pointers in `.claude/rules/`)                                               |
+| Architecture                                                   | `docs/architecture/`                                                                         |
+| Product requirements                                           | `docs/product/`                                                                              |
+| Decision record                                                | `docs/decisions/`                                                                            |
+| Standards, path-scoped rules                                   | `docs/standards/`                                                                            |
+| Setup, commands, testing, CI                                   | `docs/development/`                                                                          |
+| Security                                                       | `docs/security/security.md`                                                                  |
+| Platform and legal policy                                      | `docs/compliance/`                                                                           |
+| Operational procedure                                          | `docs/runbooks/`                                                                             |
+| Marketing, content, search and AI visibility                   | `docs/marketing/`                                                                            |
+| Feature under development                                      | a directory under `docs/specs/`                                                              |
+| Dated external research                                        | `docs/research/`                                                                             |
+| Generated from the repo                                        | `docs/generated/`                                                                            |
+| Machine-readable agent context                                 | `docs/agent-context/`                                                                        |
+| Temporary operational work                                     | `docs/work/`                                                                                 |
+| Audits, gaps, contradictions, open work; verification evidence | `audit/` only, read `audit/README.md`; evidence in `audit/ledger/verification-records.jsonl` |
+| Product and feature reference                                  | `knowledge-base/`; read its README                                                           |
+| Released user-facing change                                    | `CHANGELOG.md`                                                                               |
 
 A new document that fits no row needs an owner first. A rule worth never violating belongs in a
 guard, not in prose; so does a mistake made twice (a guard, contract, test or abstraction).
