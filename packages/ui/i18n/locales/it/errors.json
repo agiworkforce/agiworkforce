@@ -296,7 +296,8 @@
       "sharedFreeAllowance": "Il modello gratuito ha esaurito la quota condivisa da tutti gli utenti del piano Free, quindi non è un limite del tuo account. Si reimposta secondo la pianificazione del fornitore. Riprova più tardi, oppure usa la tua chiave del fornitore.",
       "interrupted": "La risposta si è interrotta; la parte ricevuta è conservata.",
       "emptyResponse": "Il modello non ha restituito alcuna risposta per questo turno. Riprova, oppure riformula il messaggio.",
-      "timeBudget": "Questa risposta ha richiesto più tempo di quello che consente una singola esecuzione e si è fermata prima di essere scritta. Riprova per avviarla di nuovo."
+      "timeBudget": "Questa risposta ha richiesto più tempo di quello che consente una singola esecuzione e si è fermata prima di essere scritta. Riprova per avviarla di nuovo.",
+      "contextFull": "Questa chat è piena. Avvia una nuova chat per continuare."
     },
     "rateLimitWait": "Questo modello sta ricevendo troppe richieste in questo momento. Riprova tra {{wait}}, oppure passa a un altro modello se il tuo piano lo include.",
     "incomplete": "Questo turno non è stato completato. Non è stata ricevuta alcuna risposta.",
@@ -321,7 +322,8 @@
       "interrupted": "la risposta si è interrotta a metà; la parte ricevuta è conservata qui sopra.",
       "sharedFreeAllowance": "il modello gratuito ha esaurito la quota condivisa da tutti gli utenti del piano Free, che non è un limite del tuo account.",
       "emptyResponse": "non è stata restituita alcuna risposta.",
-      "timeBudget": "questa risposta ha richiesto più tempo di quello che consente una singola esecuzione e si è fermata prima di essere scritta."
+      "timeBudget": "questa risposta ha richiesto più tempo di quello che consente una singola esecuzione e si è fermata prima di essere scritta.",
+      "contextFull": "questa chat è piena."
     },
     "wait": {
       "seconds_one": "circa {{count}} secondo",

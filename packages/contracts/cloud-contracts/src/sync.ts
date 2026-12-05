@@ -6,6 +6,7 @@ import {
 import {
   CONVERSATION_TITLE_MAX_LENGTH,
   MANAGED_CLOUD_CHAT_MAX_STORED_MESSAGE_LENGTH,
+  ManagedCloudConversationContinuedFromSchema,
 } from './conversations';
 import {
   PROJECT_NAME_MAX_LENGTH,
@@ -123,6 +124,8 @@ export const ConversationWireDeltaSchema = z.object({
   starred: z.boolean().optional(),
   archived: z.boolean().optional(),
   active_leaf_message_id: z.string().nullable().optional(),
+  /** Resolved live per pull, never snapshotted; push ignores it. Absent from a server without 0464. */
+  continued_from: ManagedCloudConversationContinuedFromSchema.nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
   deleted_at: z.string().nullable(),

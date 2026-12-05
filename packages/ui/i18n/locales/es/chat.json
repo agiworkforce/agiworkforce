@@ -572,5 +572,15 @@
       "xhigh": "Mucho más razonamiento; más lento.",
       "max": "El máximo razonamiento; lo más lento."
     }
+  },
+  "contextWindowFull": {
+    "full": "Este chat está lleno.",
+    "summaryFailed": "No se pudo resumir este chat.",
+    "localOrOwnKey": "Este chat está lleno. Los chats con mensajes de clave propia o locales no se pueden resumir."
+  },
+  "continuedFrom": {
+    "withTitle": "Continuación de {{title}}",
+    "earlier": "Continuación de un chat anterior",
+    "summary": "Resumen"
   }
 }

@@ -39,8 +39,10 @@ import {
   MANAGED_OFFICE_FILE_TOOL_NAME,
   ManagedCloudMessageMetadataSchema,
   WEB_DOMAIN_RULE_MESSAGE,
+  type ContextWindowFullDetails,
 } from '@agiworkforce/cloud-contracts';
 import type {
+  ChatContextBound,
   ManagedMemoryCitation,
   ResearchDeliverableSpec,
   ResearchStep,
@@ -51,6 +53,8 @@ import { managedChatIdempotencyPurpose } from '@agiworkforce/utils/managed-chat-
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
   BILLING_PLAN_PRICING,
+  CONTEXT_WINDOW_FULL_CODE,
+  chatContextUpgradeAvailable,
   EDIT_IMAGE_TOOL_NAME,
   GENERATE_IMAGE_TOOL_NAME,
   IMAGE_CARD_KIND,
@@ -449,7 +453,11 @@ import {
 } from '@/lib/services/free-lane/stage';
 import { keptPrefixLength, type ContextTrimResult } from './context-window';
 import { PAST_CHAT_LINKS_REQUEST_KEY } from '@/lib/chat-project-sources';
-import { compactContextWindow } from './context-compaction';
+import { compactContextWindow, formatContinuationSummaryBlock } from './context-compaction';
+import {
+  conversationContinuationSchemaReady,
+  type ContinuationSummary,
+} from './conversation-continuation';
 import { citationsSentAfterFit } from './reference-citations';
 import { buildInterimRoutePlanId } from '@/lib/cpst-telemetry';
 import {
@@ -4277,16 +4285,52 @@ export function applyFreeModelPromotion(
 
 export const MESSAGE_TOO_LONG_CODE = 'message_too_long';
 
-function messageTooLongResponse(): ProcessFailure {
+function messageTooLongResponse(limitedBy?: ChatContextBound): ProcessFailure {
   return {
     ok: false,
     response: NextResponse.json(
       {
         error: {
+          // When the plan, not the model, is the bound, a larger model would not help.
           message:
-            'This message is too long for the selected model. Shorten it or send it in parts, or choose a model with a larger context window.',
+            limitedBy === 'plan' || limitedBy === 'price-threshold'
+              ? MESSAGE_TOO_LONG_FOR_PLAN_MESSAGE
+              : 'This message is too long for the selected model. Shorten it or send it in parts, or choose a model with a larger context window.',
           type: 'invalid_request_error',
           code: MESSAGE_TOO_LONG_CODE,
+        },
+      },
+      { status: 400 },
+    ),
+  };
+}
+
+export const MESSAGE_TOO_LONG_FOR_PLAN_MESSAGE =
+  'This message is too long for this chat. Shorten it or send it in parts.';
+export const CONTEXT_WINDOW_FULL_MESSAGE = 'This chat is full. Start a new chat to keep going.';
+
+/**
+ * A full chat on a plan that refuses rather than compacts. Built before the
+ * Free hold, the compaction call or any provider call, so a full chat costs
+ * nothing. `error.message` is what a client that predates the card shows.
+ */
+export function contextWindowFullResponse(input: {
+  planTier: string | null | undefined;
+  isTemporary: boolean;
+}): ProcessFailure {
+  const details: ContextWindowFullDetails = {
+    continue_with_summary: !input.isTemporary,
+    show_upgrade_cta: chatContextUpgradeAvailable(input.planTier),
+  };
+  return {
+    ok: false,
+    response: NextResponse.json(
+      {
+        error: {
+          message: CONTEXT_WINDOW_FULL_MESSAGE,
+          type: 'invalid_request_error',
+          code: CONTEXT_WINDOW_FULL_CODE,
+          context_window: details,
         },
       },
       { status: 400 },
@@ -4853,6 +4897,8 @@ async function processAdmittedRequest(
         agentTurn: AgentTurnConfig | null;
         assistantContinuationSeed?: string;
         assistantContentEditRevision?: string;
+        /** The summary a continued chat started from, fenced into every turn's prompt. */
+        continuationSummary?: ContinuationSummary;
       }
     | ProcessFailure
   > = chatRequest.conversation_id
@@ -4879,6 +4925,15 @@ async function processAdmittedRequest(
             };
           }
 
+          // A database without 0464 is asked the statement it always was.
+          const continuationColumns = (await conversationContinuationSchemaReady(scoped.db, {
+            cached: true,
+          }).catch((error: unknown) => {
+            logger.warn({ error, userId }, 'Conversation continuation schema probe failed');
+            return false;
+          }))
+            ? ', c.continuation_summary, c.continuation_summary_untrusted'
+            : '';
           const [ownedRows, studyInstruction] = await Promise.all([
             scoped.db.query<{
               id: string;
@@ -4887,8 +4942,10 @@ async function processAdmittedRequest(
               selected_route_id: string | null;
               instructions: string | null;
               agent_id: string | null;
+              continuation_summary?: string | null;
+              continuation_summary_untrusted?: boolean | null;
             }>(
-              `select c.id, c.project_id, c.is_temporary, c.selected_route_id, c.instructions, c.agent_id
+              `select c.id, c.project_id, c.is_temporary, c.selected_route_id, c.instructions, c.agent_id${continuationColumns}
                    from web_conversations c
                   where c.id = $1
                     and c.user_id = $2
@@ -5007,6 +5064,14 @@ async function processAdmittedRequest(
             studyInstruction,
             conversationInstruction: conversationInstructionBlock(ownedRows[0].instructions),
             agentTurn,
+            ...(ownedRows[0].continuation_summary && !ownedRows[0].is_temporary
+              ? {
+                  continuationSummary: {
+                    summary: ownedRows[0].continuation_summary,
+                    untrusted: ownedRows[0].continuation_summary_untrusted === true,
+                  },
+                }
+              : {}),
             ...(assistantContinuation !== null
               ? {
                   assistantContinuationSeed: assistantContinuation.content,
@@ -7812,7 +7877,15 @@ async function processAdmittedRequest(
     largeFileTurn = {
       assetIds: [...new Set(largeFiles.map((file) => file.assetId))],
       attachmentAssetIds,
-      limitTokens: attachmentTurnTokenLimitForRoute(chatRequest.model, servedRoute.routeId),
+      limitTokens: attachmentTurnTokenLimitForRoute(
+        chatRequest.model,
+        servedRoute.routeId,
+        undefined,
+        {
+          planTier: subscription.plan_tier,
+          maxOutputTokens: maxTokens,
+        },
+      ),
       charged: 0,
       readingClosed: false,
       fileToolsOffered:
@@ -8138,6 +8211,21 @@ async function processAdmittedRequest(
       message.content.length > SYSTEM_PROMPT_CACHE_BOUNDARY.length,
   );
   const referenceBeforeFit = referenceMessage?.content;
+  if (ownership.continuationSummary) {
+    // Ahead of the history and inside the fit, so the plan budget counts it.
+    // A system message is never dropped or shrunk by the fit.
+    let insertAt = 0;
+    while (insertAt < internalMessages.length && internalMessages[insertAt]?.role === 'system') {
+      insertAt += 1;
+    }
+    internalMessages.splice(insertAt, 0, {
+      role: 'system',
+      content: formatContinuationSummaryBlock(
+        ownership.continuationSummary.summary,
+        ownership.continuationSummary.untrusted,
+      ),
+    });
+  }
   const contextTrim = await timePhase(CHAT_TURN_PHASE.contextCompaction, () =>
     compactContextWindow({
       messages: internalMessages,
@@ -8159,11 +8247,43 @@ async function processAdmittedRequest(
           },
           need: { turnPolicy: routingPolicy },
         }),
+      tools: resolvedTools,
       ...(promotionTurn
         ? { sizing: freeModelPromotionContextSizing(promotionTurn.promotion, resolvedTools) }
         : {}),
     }),
   );
+  if (contextTrim?.contextFull) {
+    logger.info(
+      {
+        userId,
+        requestId,
+        model: chatRequest.model,
+        planTier: subscription.plan_tier,
+        estimatedTokensBefore: contextTrim.estimatedTokensBefore,
+        budgetTokens: contextTrim.budgetTokens,
+        limitedBy: contextTrim.limitedBy,
+      },
+      'Turn refused before the provider: the chat reached its plan context cap',
+    );
+    if (managedUsage) {
+      await finalizeManagedUsageRequest({
+        ...managedUsage,
+        outcome: 'failed',
+        attempt: { outcome: 'failed', errorClass: CONTEXT_WINDOW_FULL_CODE },
+        actualCostCents: 0,
+      }).catch((error: unknown) => {
+        logger.error(
+          { error, userId, requestId },
+          'Managed chat reservation release could not be persisted',
+        );
+      });
+    }
+    return contextWindowFullResponse({
+      planTier: subscription.plan_tier,
+      isTemporary: conversationIsTemporary,
+    });
+  }
   if (contextTrim?.latestUserMessageOverflow) {
     logger.warn(
       {
@@ -8188,7 +8308,7 @@ async function processAdmittedRequest(
         );
       });
     }
-    return messageTooLongResponse();
+    return messageTooLongResponse(contextTrim.limitedBy);
   }
   if (turnTimeContext) {
     llmRequest.turnContext = { text: turnTimeContext, afterMessages: llmRequest.messages.length };
@@ -8368,6 +8488,7 @@ async function processAdmittedRequest(
     promptVariants: rolloutInputs.promptVariants,
     ...(dynamicSystemBlocks.some((block) => block.layer === 'untrusted_context') ||
     contextTrim?.droppedUntrustedToolContent === true ||
+    ownership.continuationSummary?.untrusted === true ||
     attachmentAssetIds.length > 0
       ? { untrustedContextPresent: true }
       : {}),
