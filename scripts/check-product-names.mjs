@@ -2,8 +2,9 @@
 // Every app shows the product name the registry owns, and no retired spelling of
 // a product survives in shipped source. The registry is
 // packages/contracts/types/src/product-names.ts; a rename is one edit there plus
-// the manifest fields below that cannot import it. A store-facing name is the
-// copyright name plus the product name (copyrightPrefix).
+// the manifest fields below that cannot import it. Registry names are whole
+// ("AGI Desktop", D-2026-12-02-15), so a name written with the family name in
+// front of it again ("AGI AGI Desktop") fails too.
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -13,7 +14,13 @@ export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url
 export const REGISTRY_PATH = 'packages/contracts/types/src/product-names.ts';
 
 export const MANIFEST_FIELDS = [
-  { product: 'mobile', file: 'apps/mobile/app.config.js', pattern: /^\s*name:\s*'([^']+)'/m },
+  // The name under the icon and in system dialogs. The Expo `name` stays the
+  // native project name, like a bundle id, so the generated Xcode target keeps it.
+  {
+    product: 'mobile',
+    file: 'apps/mobile/app.config.js',
+    pattern: /^const APP_DISPLAY_NAME = '([^']+)';$/m,
+  },
   {
     product: 'desktop',
     file: 'apps/desktop/electron-builder.yml',
@@ -23,13 +30,11 @@ export const MANIFEST_FIELDS = [
     product: 'extension',
     file: 'apps/extension/manifest.json',
     json: ['name'],
-    copyrightPrefix: true,
   },
   {
     product: 'code',
     file: 'apps/extension-vscode/package.json',
     json: ['displayName'],
-    copyrightPrefix: true,
   },
 ];
 
@@ -57,6 +62,7 @@ export const SCANNED_ROOTS = [
   'apps/extension-vscode/src',
   'apps/cli/src',
   'packages/ui',
+  'packages/contracts',
 ];
 
 const SOURCE_FILE = /\.(ts|tsx|js|jsx|mjs|cjs|rs|swift|json)$/;
@@ -105,12 +111,10 @@ function* walk(root, relative) {
 export function runProductNamesCheck(root = REPO_ROOT) {
   const failures = [];
   const names = readRegistry(root);
-  const copyrightName = readCopyrightName(root);
+  const familyName = readCopyrightName(root);
   for (const field of MANIFEST_FIELDS) {
     const value = readField(root, field);
-    const expected = field.copyrightPrefix
-      ? `${copyrightName} ${names[field.product]}`
-      : names[field.product];
+    const expected = names[field.product];
     if (value !== expected) {
       failures.push(`${field.file}: shows "${value}", the registry names this app "${expected}"`);
     }
@@ -118,12 +122,17 @@ export function runProductNamesCheck(root = REPO_ROOT) {
   const retired = new RegExp(
     `\\b(${RETIRED_SPELLINGS.map((s) => s.replace(/ /g, '\\s')).join('|')})\\b`,
   );
+  const doubled = new RegExp(
+    `\\b(${familyName}\\s+${familyName}\\s+[A-Z]\\w*|(?:PRODUCT_COPYRIGHT_NAME\\}|${familyName})\\s+\\$?\\{PRODUCT_NAMES\\b)`,
+  );
   for (const scanned of SCANNED_ROOTS) {
     for (const file of walk(root, scanned)) {
       const lines = fs.readFileSync(path.join(root, file), 'utf8').split('\n');
       lines.forEach((line, index) => {
         const hit = line.match(retired);
         if (hit) failures.push(`${file}:${index + 1}: retired product spelling "${hit[1]}"`);
+        const twice = line.match(doubled);
+        if (twice) failures.push(`${file}:${index + 1}: family name written twice "${twice[1]}"`);
       });
     }
   }

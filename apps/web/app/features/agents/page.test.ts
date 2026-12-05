@@ -48,7 +48,7 @@ describe('/features/agents, which surface each part belongs to', () => {
   it('names the web preview as the web app', () => {
     expect(page).toContain('<AgentRunWindow />');
     expect(page).toContain(
-      `The preview above shows a tool waiting for approval in ${PRODUCT_NAMES.chat}.`,
+      'The preview above shows a tool waiting for approval in {PRODUCT_NAMES.chat}.',
     );
   });
 });

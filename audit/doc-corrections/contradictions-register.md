@@ -5,7 +5,7 @@ Status: Open work: documents to correct
 When a listed document is corrected (or deleted), remove its entries; delete this file when none are left.
 Owner: Repository maintainers
 Code: `21d439536dde221fe072757ac939c3eb6fccbe6d` · Rubric `530601c0db44` · Generated 2026-09-27
-Re-checked 2026-11-11 against the current tree: entries for deleted documents and for contradictions the current text no longer makes were removed (CR-001 to CR-004, CR-007, CR-008, CR-025, CR-026, section 3.7 and the rows of removed entries). Section 2.H adds the contradictions that the 2026-11-11 documentation audit left open (CR-049 to CR-059; CR-052 was fixed on 2026-11-11). Entries that cite code lines were not all re-read, and the computed counts in §1 and §4 were not recomputed after the removals; paths below point at where each document lives now.
+Re-checked 2026-11-11 against the current tree: entries for deleted documents and for contradictions the current text no longer makes were removed (CR-001 to CR-004, CR-007, CR-008, CR-025, CR-026, section 3.7 and the rows of removed entries). Section 2.H adds the contradictions that the 2026-11-11 documentation audit left open (CR-049 to CR-059; CR-052 was fixed on 2026-11-11 and CR-053 on 2026-12-04, when the name registry took the AGI-prefixed names of D-2026-12-02-15). Entries that cite code lines were not all re-read, and the computed counts in §1 and §4 were not recomputed after the removals; paths below point at where each document lives now.
 
 Every place where an earlier audit, tracker, ledger, decision record or product
 page disagrees with the code at `21d4395`. Counts and every table in §1, §3
@@ -365,13 +365,6 @@ Found while bringing the documentation up to date on 2026-11-11. Each entry need
 - **Code shows:** the server cap is 30 days, but the Clerk Hobby instance ends every session after 7 days. The owner chose on 2026-11-11 to stay on Hobby.
 - **Verdict:** Contradicted in effect.
 - **Doc to update:** `account-security.md` (living) and its claim entry together, or the owner changes the Clerk plan.
-
-#### CR-053 · AGI-prefixed product names against the registry
-
-- **Source:** 117 Markdown files use "AGI Chat", "AGI Mobile", "AGI Desktop", "AGI Work", "AGI Code", "AGI CLI", "AGI Cloud" or "AGI Extension". Examples: `docs/product/requirements.md` ("Public product name: AGI"), `docs/standards/naming-conventions.md`, the store runbooks, and several support articles.
-- **Code shows:** `packages/contracts/types/src/product-names.ts` registers the brand `AGIWORKFORCE` and plain product names (Chat, Mobile, Desktop, CLI, Extension, Code, Work). `pnpm check:product-names` passes, so the apps themselves are consistent.
-- **Verdict:** Contradicted. The naming is an open owner question (`docs/runbooks/mobile-store-first-release.md`, item 6).
-- **Doc to update:** every listed file (living), in one pass once the owner decides.
 
 #### CR-054 · The India decision record is superseded but not marked
 

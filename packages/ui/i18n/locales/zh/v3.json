@@ -411,9 +411,9 @@
       "toolWebSearch": "网页搜索与浏览",
       "toolCodeExecution": "代码执行",
       "palette": {
-        "label": "Work 工具",
+        "label": "AGI Work 工具",
         "searchPlaceholder": "搜索插件、文件夹和技能",
-        "searchLabel": "搜索 Work 面板",
+        "searchLabel": "搜索 AGI Work 面板",
         "connectorsHeading": "已连接应用",
         "connectorsLoading": "正在加载已连接应用",
         "skillsHeading": "技能",

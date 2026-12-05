@@ -67,6 +67,13 @@ const RESEARCH_ASK = 'Authored example of a Deep Research question in the compos
 const RESEARCH_PLAN_STEP = 'Authored example of a research plan to review before it starts';
 const RESEARCH_REPORT = 'Authored example of a finished research report with numbered citations';
 
+// The title id DevBand derives from its eyebrow (SurfaceSections.tsx).
+const devBandSlug = (eyebrow: string) =>
+  eyebrow
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+
 const hero = (labelledBy: string, label: string, device: Device = 'web'): Caller => ({
   owner: { labelledBy },
   label,
@@ -136,7 +143,7 @@ const PLACEMENTS: Record<string, readonly Caller[]> = {
   '/chrome-extension': [],
   '/vscode-extension': [
     hero('agi-vscode-hero-title', EDITOR, 'editor'),
-    section(`agi-fl-dev-title-${PRODUCT_NAMES.code.toLowerCase()}`, TERMINAL, 'terminal'),
+    section(`agi-fl-dev-title-${devBandSlug(PRODUCT_NAMES.code)}`, TERMINAL, 'terminal'),
   ],
   '/mobile': [
     hero('agi-mobile-hero-title', PHONE, 'phone'),

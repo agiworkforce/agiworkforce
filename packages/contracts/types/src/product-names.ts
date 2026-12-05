@@ -4,14 +4,20 @@ export const PRODUCT_COPYRIGHT_NAME = 'AGI';
 
 export const COMPANY_SITE_NAME = 'AGI Workforce';
 
+/**
+ * Every app's full name, the AGI family name before the product (founder
+ * decision D-2026-12-02-15). Use it whole: never prefix it with
+ * PRODUCT_COPYRIGHT_NAME, and never type a product name as a literal.
+ * Agents names a feature inside the apps, not an app, so it has no prefix.
+ */
 export const PRODUCT_NAMES = {
-  chat: 'Chat',
-  mobile: 'Mobile',
-  desktop: 'Desktop',
-  cli: 'CLI',
-  extension: 'Extension',
-  code: 'Code',
-  work: 'Work',
+  chat: 'AGI Chat',
+  mobile: 'AGI Mobile',
+  desktop: 'AGI Desktop',
+  cli: 'AGI CLI',
+  extension: 'AGI Extension',
+  code: 'AGI Code',
+  work: 'AGI Work',
   agents: 'Agents',
 } as const;
 

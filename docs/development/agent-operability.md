@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-24
+Last updated: 2026-12-04
 
 ## Goal
 
@@ -49,7 +49,7 @@ The repo must be easy for humans and LLM coding agents to navigate, split, audit
 
 ## Naming Rules
 
-- Product names come from `packages/contracts/types/src/product-names.ts`: `PRODUCT_BRAND` is `AGIWORKFORCE`, `PRODUCT_COPYRIGHT_NAME` is `AGI`, and `AGI Workforce` names the company and site only.
+- Product names come from `packages/contracts/types/src/product-names.ts`: `PRODUCT_NAMES` holds each app's full name (`AGI Chat`, `AGI Desktop` and so on, D-2026-12-02-15), `PRODUCT_COPYRIGHT_NAME` is the family name `AGI`, `PRODUCT_BRAND` (`AGIWORKFORCE`) is the website wordmark, and `AGI Workforce` names the company and site only.
 - User-facing CLI examples use `agi`; `agiworkforce` is kept only as a compatibility alias or internal package/path identifier.
 - New docs and evidence use lowercase kebab-case filenames, with `YYYY-MM-DD` suffixes only when the date is part of the artifact identity.
 - Do not add new root `TASKS.md`, `FIXME.md`, `PRD.md`, `ROADMAP.md`, or ad hoc report files.

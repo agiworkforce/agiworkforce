@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { PRODUCT_NAMES, productNameWithArticle, type ProductKey } from '../product-names';
+import {
+  PRODUCT_COPYRIGHT_NAME,
+  PRODUCT_NAMES,
+  productNameWithArticle,
+  type ProductKey,
+} from '../product-names';
 
 describe('product name registry', () => {
   it('puts the article that the registry name is spoken with before it', () => {
@@ -8,10 +13,26 @@ describe('product name registry', () => {
         new RegExp(`^an? ${PRODUCT_NAMES[product]}$`),
       );
     }
-    expect(productNameWithArticle('work')).toBe(`a ${PRODUCT_NAMES.work}`);
-    expect(productNameWithArticle('chat')).toBe(`a ${PRODUCT_NAMES.chat}`);
-    expect(productNameWithArticle('extension')).toBe(`an ${PRODUCT_NAMES.extension}`);
-    expect(productNameWithArticle('cli')).toBe(`a ${PRODUCT_NAMES.cli}`);
+    expect(productNameWithArticle('work')).toBe('an AGI Work');
+    expect(productNameWithArticle('chat')).toBe('an AGI Chat');
+    expect(productNameWithArticle('cli')).toBe('an AGI CLI');
+    expect(productNameWithArticle('agents')).toBe('an Agents');
+  });
+
+  it('names every app with the AGI family name in front (D-2026-12-02-15)', () => {
+    expect(PRODUCT_NAMES).toMatchObject({
+      chat: 'AGI Chat',
+      mobile: 'AGI Mobile',
+      desktop: 'AGI Desktop',
+      cli: 'AGI CLI',
+      extension: 'AGI Extension',
+      code: 'AGI Code',
+      work: 'AGI Work',
+    });
+    for (const product of Object.keys(PRODUCT_NAMES) as ProductKey[]) {
+      if (product === 'agents') continue;
+      expect(PRODUCT_NAMES[product].startsWith(`${PRODUCT_COPYRIGHT_NAME} `)).toBe(true);
+    }
   });
 
   it('names the persistent agents surface Agents', () => {

@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  appSessionLabel,
-  HTTP_LIBRARY_AGENTS,
-  isAppSession,
-  PRODUCT_COPYRIGHT_NAME,
-  PRODUCT_NAMES,
-} from '../index';
+import { appSessionLabel, HTTP_LIBRARY_AGENTS, isAppSession, PRODUCT_NAMES } from '../index';
 
-const APP_NAME = `${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.mobile}`;
+const APP_NAME = PRODUCT_NAMES.mobile;
 
 describe('isAppSession', () => {
   it('counts every row the server marks as the mobile surface', () => {

@@ -411,9 +411,9 @@
       "toolWebSearch": "Búsqueda web y navegación",
       "toolCodeExecution": "Ejecución de código",
       "palette": {
-        "label": "Herramientas de Work",
+        "label": "Herramientas de AGI Work",
         "searchPlaceholder": "Buscar complementos, carpetas y habilidades",
-        "searchLabel": "Buscar en la paleta de Work",
+        "searchLabel": "Buscar en la paleta de AGI Work",
         "connectorsHeading": "Aplicaciones conectadas",
         "connectorsLoading": "Cargando aplicaciones conectadas",
         "skillsHeading": "Habilidades",
