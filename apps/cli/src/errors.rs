@@ -678,9 +678,8 @@ impl CliError {
                 )
             }
             CliError::Paywall { .. } => format!(
-                "Run `agi usage` to see when the limit resets, or switch to your own provider \
-                 key with `--provider <name>`. Run `agi plans` to see what each plan includes. \
-                 {}",
+                "{} Run `agi plans` to see what each plan includes. {}",
+                paywall_first_step(usage_screen_names_reset()),
                 plans_and_availability()
             ),
             CliError::UsageLimit {
@@ -709,16 +708,50 @@ fn plan_alternative(unavailable: &str) -> Option<String> {
         })
 }
 
+/// Whether `agi usage` can say when a limit resets. A Free account's usage
+/// screen is Upgrade-only (D-2026-12-02-06), so for one the hint does not send
+/// the user there.
+fn usage_screen_names_reset() -> bool {
+    !crate::usage_summary::cached_account_is_free()
+}
+
+fn paywall_first_step(usage_names_reset: bool) -> &'static str {
+    if usage_names_reset {
+        "Run `agi usage` to see when the limit resets, or switch to your own provider key with \
+         `--provider <name>`."
+    } else {
+        "Switch to your own provider key with `--provider <name>`."
+    }
+}
+
+fn reset_sentence(resets_in: Option<&str>, usage_names_reset: bool) -> String {
+    match resets_in {
+        Some(resets_in) => format!("It resets in {resets_in}."),
+        None if usage_names_reset => "Run `agi usage` to see when it resets.".to_string(),
+        None => "It resets automatically.".to_string(),
+    }
+}
+
 fn usage_limit_hint(
     recovery_href: Option<&str>,
     resets_in: Option<&str>,
     alternative_model: Option<&str>,
 ) -> String {
-    let mut sentences = Vec::new();
-    match resets_in {
-        Some(resets_in) => sentences.push(format!("It resets in {resets_in}.")),
-        None => sentences.push("Run `agi usage` to see when it resets.".to_string()),
-    }
+    usage_limit_hint_for(
+        recovery_href,
+        resets_in,
+        alternative_model,
+        usage_screen_names_reset(),
+    )
+}
+
+fn usage_limit_hint_for(
+    recovery_href: Option<&str>,
+    resets_in: Option<&str>,
+    alternative_model: Option<&str>,
+    usage_names_reset: bool,
+) -> String {
+    let mut sentences = vec![reset_sentence(resets_in, usage_names_reset)];
     if let Some(model) = alternative_model {
         sentences.push(format!(
             "Your plan also includes {}, which this limit does not cover: switch with `/model {model}` or `--model {model}`.",
@@ -1660,6 +1693,26 @@ mod tests {
                 crate::model_catalog::display_name(&model)
             )
         );
+    }
+
+    #[test]
+    fn a_free_limit_with_no_known_reset_does_not_send_the_reader_to_an_upgrade_only_screen() {
+        let hint = usage_limit_hint_for(None, None, None, false);
+        assert_eq!(hint, "It resets automatically.");
+        assert!(!hint.contains("agi usage"), "{hint}");
+        let paid = usage_limit_hint_for(None, None, None, true);
+        assert_eq!(paid, "Run `agi usage` to see when it resets.");
+        assert_eq!(
+            usage_limit_hint_for(None, Some("31m"), None, false),
+            "It resets in 31m."
+        );
+    }
+
+    #[test]
+    fn a_free_plan_required_notice_does_not_send_the_reader_to_agi_usage() {
+        assert!(!paywall_first_step(false).contains("agi usage"));
+        assert!(paywall_first_step(true).contains("agi usage"));
+        assert!(paywall_first_step(false).contains("--provider <name>"));
     }
 
     #[test]
