@@ -557,6 +557,9 @@
 {"path":"scripts/dev-db-ws-proxy.mjs","unit":"scripts","role":"source","imports":["spec:node:http","spec:node:net","spec:node:process","spec:ws"]}
 {"path":"scripts/dev/heavy-job.sh","unit":"scripts","role":"other","unparsed":"notCode"}
 {"path":"scripts/dev/light-job.sh","unit":"scripts","role":"other","unparsed":"notCode"}
+{"path":"scripts/dev/remote-job.mjs","unit":"scripts","role":"source","exports":["DEFAULT_MONTHLY_VCPU_HOURS","EXIT_OUTPUT_CLOSED","EXIT_RUNNER","EXIT_TIMEOUT","ignoredPaths","isSecretPath","jobLimits","KEY_VARIABLE","makePatch","MAX_SANDBOXES","MAX_TIMEOUT_MINUTES","parseArgs","parseNameStatus","PATCH_APPLY_ARGS","patchPaths","PURPOSE","readDevApiKey","runRemote","selectChanges","shellQuote"],"imports":["scripts/remote-ci/config.mjs","spec:e2b","spec:node:child_process","spec:node:fs","spec:node:path","spec:node:url"]}
+{"path":"scripts/dev/remote-job.sh","unit":"scripts","role":"other","unparsed":"notCode"}
+{"path":"scripts/dev/remote-job.test.mjs","unit":"scripts","role":"test","imports":["scripts/dev/remote-job.mjs","spec:node:assert/strict","spec:node:child_process","spec:node:fs","spec:node:os","spec:node:path","spec:node:test","spec:node:url"]}
 {"path":"scripts/dev/reset-app-mac.sh","unit":"scripts","role":"other","unparsed":"notCode"}
 {"path":"scripts/dev/reset-app.ps1","unit":"scripts","role":"other","unparsed":"notCode"}
 {"path":"scripts/env-doctor.mjs","unit":"scripts","role":"source","exports":["contracts","isEscapeHatchEnabled","run","stripRustTestModules"],"imports":["scripts/lib/git-output.mjs","spec:node:child_process","spec:node:console","spec:node:fs","spec:node:path","spec:node:process","spec:node:url"]}

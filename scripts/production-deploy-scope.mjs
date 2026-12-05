@@ -672,6 +672,11 @@ export const CI_LANES = {
 //   'main'         a push to main; `baseline` is the newest ancestor commit on
 //                  which this lane succeeded on main (null when none is known)
 //   'pull_request' `baseline` is the merge base with the target branch
+//   'merge_group'  a merge queue group; `baseline` is merge_group.base_sha,
+//                  an ancestor of the group head. A lane runs when the group
+//                  changed one of its inputs since then, as on a pull request,
+//                  and the lanes that run on every main commit run too. A lane
+//                  that is red on main runs on the next main push, not here
 //   'full'         anything else, or a failed lookup: every lane runs whole
 // `files` are the paths changed from `baseline` to HEAD (null when unknown).
 // `proof` is a matching laptop proof ({ at }) or absent.
@@ -700,7 +705,7 @@ export function decideCiLane(lane, workflow, context) {
 }
 
 function decideFromChanges(lane, workflow, context) {
-  if (context.mode !== 'main' && context.mode !== 'pull_request') {
+  if (!['main', 'pull_request', 'merge_group'].includes(context.mode)) {
     return { run: true, base: 'all', reason: context.reason ?? 'not a main push or pull request' };
   }
   if (!context.baseline || !Array.isArray(context.files)) {
@@ -710,7 +715,7 @@ function decideFromChanges(lane, workflow, context) {
       reason:
         context.mode === 'main'
           ? 'no earlier green run of this lane on main'
-          : 'the pull request base is unknown',
+          : `the ${context.mode === 'merge_group' ? 'merge group' : 'pull request'} base is unknown`,
     };
   }
   const files = context.files.map(normalizePath).filter(Boolean);
@@ -719,7 +724,7 @@ function decideFromChanges(lane, workflow, context) {
   const base = fullRunInput ? 'all' : context.baseline;
   if (fullRunInput) return { run: true, base, reason: `${fullRunInput} changes every lane` };
   if (laneInput) return { run: true, base, reason: `${laneInput} changed` };
-  if (context.mode === 'main' && lane.alwaysOnMain) {
+  if ((context.mode === 'main' || context.mode === 'merge_group') && lane.alwaysOnMain) {
     return { run: true, base, reason: 'runs on every main commit' };
   }
   return {
@@ -728,7 +733,7 @@ function decideFromChanges(lane, workflow, context) {
     reason:
       context.mode === 'main'
         ? `no input changed since it passed at ${context.baseline.slice(0, 12)}`
-        : 'no input changed in this pull request',
+        : `no input changed in this ${context.mode === 'merge_group' ? 'merge group' : 'pull request'}`,
   };
 }
 
@@ -885,6 +890,7 @@ export async function selectCiLanes(workflow, environment = process.env, options
     isUsableBaseline: options.isUsableBaseline ?? isAncestorOfHead,
     mergeBase:
       options.mergeBase ?? ((ref) => gitText(['merge-base', `origin/${ref}`, 'HEAD']).trim()),
+    head: options.head ?? (() => gitText(['rev-parse', 'HEAD']).trim()),
   };
   const event = environment.GITHUB_EVENT_NAME;
   const contexts = new Map();
@@ -914,6 +920,36 @@ export async function selectCiLanes(workflow, environment = process.env, options
         baseline,
         files: baseline ? changedSince(baseline) : null,
       });
+    }
+  } else if (event === 'merge_group') {
+    // The group's base and head come from the event payload. Anything that
+    // does not prove the checkout is that head, built on that base, runs
+    // every lane whole.
+    const base = environment.MERGE_GROUP_BASE_SHA ?? '';
+    const head = environment.MERGE_GROUP_HEAD_SHA ?? '';
+    let reason = null;
+    if (!FULL_SHA.test(base) || !FULL_SHA.test(head)) {
+      reason = 'the merge group base or head is unknown';
+    } else {
+      let checkedOut = null;
+      try {
+        checkedOut = git.head();
+      } catch {
+        checkedOut = null;
+      }
+      if (head !== environment.GITHUB_SHA || head !== checkedOut) {
+        reason = 'the checkout is not the merge group head';
+      } else if (!git.isUsableBaseline(base)) {
+        reason = 'the merge group base is not an ancestor of its head';
+      }
+    }
+    for (const lane of lanes) {
+      contexts.set(
+        lane.id,
+        reason
+          ? { mode: 'full', reason }
+          : { mode: 'merge_group', baseline: base, files: changedSince(base) },
+      );
     }
   } else if (event === 'push' && environment.GITHUB_REF === 'refs/heads/main') {
     let baselines = null;
@@ -951,10 +987,15 @@ export async function selectCiLanes(workflow, environment = process.env, options
   }
 
   // Laptop proofs are read only for a main push or a pull request, for the
-  // commit the developer pushed. Any failure reading them means no proof.
+  // commit the developer pushed. Any failure reading them means no proof. A
+  // merge group is never proven: its commit was built by GitHub, and its tree
+  // holds the pull request that would otherwise vouch for its own signer.
   let proven = new Map();
   const provenFor = event === 'pull_request' ? environment.PR_HEAD_SHA : environment.GITHUB_SHA;
+  const provable =
+    event === 'pull_request' || (event === 'push' && environment.GITHUB_REF === 'refs/heads/main');
   if (
+    provable &&
     options.readLaneProofs &&
     lanes.some((lane) => lane.laptopProof) &&
     FULL_SHA.test(provenFor ?? '')
