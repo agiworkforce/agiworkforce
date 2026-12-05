@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Provider/platform
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 What changes when a person changes the model, on each surface: provider and route, credentials,
 capabilities, context, conversation state, attachments, memory, tools, agents, usage and the Free
@@ -15,8 +15,11 @@ decision through the code. It does not restate the policies it touches:
 - Catalog, family slots, Auto stages and the per-app capability and tool table:
   `knowledge-base/40-systems/model-catalog-and-routing.md` ("Differences between apps").
 
-Line numbers were read at commit `5a92ab1ae6` on 2026-12-04. Each claim carries its basis: **code**
-(file:line read for this page), **decision** (record id), **inferred** (reasoned from code, or a
+Line numbers were read at commit `5a92ab1ae6` on 2026-12-04 and rechecked on 2026-12-05 at
+`a331aff2e6`. Five cited files changed in between; the citations into `ChatComposerNew.tsx`,
+`freeTrialClient.ts` and `commandSetup.ts` were moved to the 2026-12-05 lines, and the changes to
+`WebChatPage.tsx` and `streaming.rs` sit below every line cited from them. Each claim carries
+its basis: **code** (file:line read for this page), **decision** (record id), **inferred** (reasoned from code, or a
 search that found nothing; not run) or **unknown** (not traced). No claim on this page was verified
 at runtime; no evidence record exists for the model-switch journey on any surface.
 
@@ -33,6 +36,56 @@ at runtime; no evidence record exists for the model-switch journey on any surfac
 | Nothing moves a Local chat to BYOK or Managed Cloud without an explicit, consented fork.                                                                                                                                           | AGENTS.md section 6                           |
 | Capabilities come from shared metadata, never from a model name; search, memory, MCP and code execution come from a route or the harness.                                                                                          | AGENTS.md section 10; `provider-routing.md`   |
 | A capability that differs between surfaces is recorded in `audit/ledger/feature-surface-map.json`.                                                                                                                                 | AGENTS.md section 3                           |
+
+## Plans, Auto and the picker choices
+
+All of this is catalog data in `packages/ai/model-registry/catalog/routing-policies.json` (the
+`auto` block) read by `packages/ai/routing`; none of it is restated in surface code. **code**
+
+- **Plan to routing tier.** Routing knows six tiers: `free`, `basic`, `pro`, `max`, `enterprise`
+  and `byok`. The Premium plan's stored key is `pro` (labels in
+  `packages/contracts/types/src/billing-catalog.ts:179-219`), and Ultra, Team and Team Premium
+  route as `max`, `pro` and `max` (`packages/ai/routing/src/auto.ts:740-743`).
+- **Slots a plan reaches.** `tierAllowedSlots` lists them per tier; Free has four: two slots on the
+  OpenAI fast family, one on the Anthropic fast family and one open-weight flash slot
+  (`routing-policies.json:662`); Basic has six (`routing-policies.json:663-670`). `pickOnlySlots`
+  keeps the two Qwen pick-only slots (`fast_qwen`, open-weight, and `advanced_qwen`, not
+  open-weight in `models.curation.json`) out of Auto (`routing-policies.json:748`), so Free reaches
+  the open-weight family only by picking it (D-2026-12-01-04). The knowledge-base page still says
+  three slots for Free and five for Basic (`model-catalog-and-routing.md:167`); a correction to
+  four and six is proposed to its owner.
+- **Family slots.** A slot names a `family:<provider>/<family>` reference, and
+  `packages/ai/model-registry/catalog/model-families.json` owns which model is live in each family,
+  its promotion record and its fallback chain. A family change therefore reaches every slot,
+  plan and surface at once, with no surface edit.
+- **Auto and its bands.** The aliases are Auto plus one per band (economy, balanced, premium,
+  `profileOrder`), and `tierMaximumProfiles` caps the band per tier: economy for Free and Basic,
+  balanced for Premium, premium for Max, Enterprise and BYOK.
+- **Choices under Auto.** `packages/contracts/types/src/routing-profile-choice.ts:13-46` defines
+  Auto, Instant (`speed`, the economy band), Best (`quality`, the premium band) and Economy
+  (`cost`, the economy band). The server maps the choice to its band alias
+  (`request-processor.ts:4682`) and, for Instant only, puts the fastest slots first
+  (`speedFirstSlots`, `packages/ai/routing/src/speed-first-slots.ts`; `request-processor.ts:5921`).
+  On Premium, Best asks for a band above the plan's cap, and the resolver clamps the requested
+  band to the tier's maximum (`clampProfile`, `auto.ts:787`, applied at `auto.ts:1544`), so Best
+  on Premium runs on the balanced band.
+- **The web picker today.** In order: the promoted model, the Free models section, the current
+  model when it is neither of those, recommended and favourite models on paid plans, then an
+  "Automatic" heading with Auto for every plan once the plan is known and the other three choices
+  on paid plans only, then models on the machine outside Free, and an "All models" row that opens
+  the full list (`apps/web/features/chat/components/Composer/ComposerFooter.tsx:1690-1830`). Whether
+  mobile, Chrome, VS Code or the CLI send a routing choice was not traced (**unknown**).
+- **Three meanings of "fast".** The Fast pill beside the picker asks a provider for its faster
+  serving tier on the picked model, on paid plans only and billed to usage credits
+  (`ComposerFooter.tsx:150-151`; `request-processor.ts:2490-2529`). D-2026-11-28-14 says Fast never
+  implies a provider's premium tier, so an explicit pill named Fast that requests one is an open
+  conflict with the record (gap 12); Instant is the `speed` routing choice above; and
+  `fast` is a family tier in `model-families.json`. The knowledge-base page also names an
+  unrelated "Instant" routing profile (`packages/ai/routing/src/profiles/index.ts`).
+
+A picker reduced to Auto and Fast, with the full list behind a "More models" entry and limited by
+plan, was asked for by the founder on 2026-12-02. It has no decision record yet and no code
+(gap 12).
 
 ## Dependency diagram
 
@@ -84,7 +137,7 @@ flowchart TD
    and asks first when anything blocks (`ComposerFooter.tsx:1219-1243`); a warm prompt cache warning
    shows when prior turns hold one (`ComposerFooter.tsx:1840`). **code**
 3. **Local and own-key modes.** The composer recognises `Local` and `DirectByok` provider modes
-   (`apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2193-2210`). Local mode exists
+   (`apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2199-2216`). Local mode exists
    only when the host shell is the Tauri build (`packages/contracts/local-runtime/src/host-bridge.ts:690-692`);
    there, leaving a model running on the Mac goes through the fork dialog
    (`apps/web/features/chat/hooks/useLeaveLocalModel.tsx:31`). The public Electron app refuses
@@ -185,7 +238,7 @@ does not cover it. Handler: `apps/web/lib/server/free-quota-turn.ts`. **code** u
 ### Chrome
 
 - The model list and Auto profiles come from `/api/llm/v1/models` and `/api/usage`
-  (`apps/extension/src/features/cloud-bridge/freeTrialClient.ts:115-116,254-271`); a pick outside the
+  (`apps/extension/src/features/cloud-bridge/freeTrialClient.ts:116-117,257-274`); a pick outside the
   admitted list is refused before sending
   (`apps/extension/src/features/cloud-bridge/managedChatHandler.ts:665-695`). **code**
 - The extension resolves the route with capability fallback on
@@ -199,10 +252,10 @@ does not cover it. Handler: `apps/web/lib/server/free-quota-turn.ts`. **code** u
 ### VS Code
 
 - `agi-workforce.selectModel` builds its list from the plan tier, the active route and the models
-  on the machine (`apps/extension-vscode/src/core/commandSetup.ts:1306-1318`). It refuses a model
+  on the machine (`apps/extension-vscode/src/core/commandSetup.ts:1307-1319`). It refuses a model
   across the chat's trust boundary, offers unlock for a plan-locked model, gates a provider change
   inside a chat below Max with an Upgrade prompt, warns of what the new model loses, and scopes
-  the change to the chat (`commandSetup.ts:1304-1380`;
+  the change to the chat (`commandSetup.ts:1305-1381`;
   `apps/extension-vscode/src/integrations/providerSwitchGuard.ts:28-43`;
   `packages/contracts/types/src/design-system/user-identity.ts:59-61`). **code**
 - Cloud utility requests post to the managed endpoint with the model in the body
@@ -263,3 +316,9 @@ page named at the top.
 10. **No analytics** records a model change or a refused pick (**inferred**).
 11. **The free-quota endpoint has no architecture page** beyond this section, and its assistant-row
     persistence was not located (**unknown**).
+12. **The Auto and Fast picker is neither recorded nor built.** The founder's 2026-12-02
+    instruction (Auto and Fast, "More models" for the rest, by plan, on all six apps) is not in
+    `docs/decisions/`, and the web picker still offers Auto, Instant, Best and Economy plus the
+    model short list. "Fast" already names the serving-speed pill, which requests a provider's
+    faster, costlier tier, while D-2026-11-28-14 says Fast never implies a provider's premium tier.
+    The record must settle which control keeps the word and whether the pill meets that decision.

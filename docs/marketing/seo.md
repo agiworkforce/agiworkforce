@@ -27,7 +27,7 @@ Evidence tags: **code** (file and line or symbol), **runtime** (ledger id or dat
 | Docs for agents                                                                        | `/docs/llms.txt` and `/docs/llms-full.txt` (`app/docs/llms.txt/route.ts`)                               | code                                                                                       |
 | Share image                                                                            | `/api/og` (`app/api/og/route.tsx`), one card for every page                                             | code                                                                                       |
 
-Rules, each enforced by a test in `apps/web/app/__tests__/seo.test.ts` or
+Rules 1 to 7, each enforced by a test in `apps/web/app/__tests__/seo.test.ts` or
 `apps/web/app/sitemap-page/__tests__/public-sitemaps.test.ts`:
 
 1. Every public page sets its own canonical through `buildMetadata`. The root layout's canonical is
@@ -52,8 +52,25 @@ nofollow`.
 5. Structured data states only what code owns: released surfaces from
    `apps/web/lib/surface-status.ts`, no offers, ratings, reviews, social profiles or site search.
 6. Dates: only owned update dates (help, docs, blog). No invented publication dates.
-7. AI crawlers are allowed on public pages and named in robots.ts; CCBot is refused. Changing that
-   list is a founder decision (the crawler policy in `audit/live-check/seo-ai-visibility.md`).
+7. AI crawlers, training crawlers included, are allowed on public pages and named in robots.ts;
+   CCBot is refused. Changing that list is a founder decision (the crawler policy in
+   `audit/live-check/seo-ai-visibility.md`).
+
+Guidance with no test: no special file or markup is needed for Google's AI Overviews and AI Mode.
+A page must be indexed and eligible for a snippet, and Google Search ignores llms.txt (source,
+https://developers.google.com/search/docs/appearance/ai-features). Eligibility is also governed by a
+Search Console generative AI setting and by `nosnippet`, `max-snippet`, `data-nosnippet` and
+`noindex` (source, https://developers.google.com/search/docs/fundamentals/gen-ai-controls). We set
+none of the three snippet controls in `apps/web` (inferred from a source scan, 2026-12-05).
+`noindex` is set on purpose on the pages in rules 2 and 4 and on `/customers`
+(`apps/web/app/customers/page.tsx:29`), which keeps them out of AI features too.
+
+Production on 2026-12-05 did not serve rule 2 or rule 4. Its robots.txt carries bare prefixes
+(`Disallow: /chat`, `/code`, `/auth/`) with no segment-boundary rules, and `/invite` carries
+`index, follow` (runtime, public fetch that day). The fix is commit f8fbf56184 (robots segment
+boundaries, noindex on token pages, sitemap limited to public pages), which is on this branch and
+not on `origin/main`. Production served a 211-URL sitemap.xml that day. Release state and the
+recheck are tracked in the audit file.
 
 Not applicable or deferred, with the reason:
 
@@ -91,8 +108,8 @@ Shorten by cutting existing words only; never add a fact to fit a length.
 
 ## Topic clusters
 
-Built from the dated query groups G1 to G5 in `audit/live-check/seo-ai-visibility.md` (runtime,
-2026-11-07). Each cluster has one pillar page that already exists and supporting pages. A page
+Built from the dated query groups G1 to G5 in
+`audit/baselines/seo-ai-visibility-2026-11-07.json` (runtime, 2026-11-07). Each cluster has one pillar page that already exists and supporting pages. A page
 joins a cluster only when the claims gate passes for what it says.
 
 | Cluster                   | Reader's question                                          | Pillar (exists)                                  | Supporting pages                                                                           |
@@ -106,9 +123,15 @@ joins a cluster only when the claims gate passes for what it says.
 | C7 Teams and business     | AI for a team with admin control                           | `/business`                                      | `/teams`, `/enterprise`, `/use-cases/*`                                                    |
 | C8 Brand                  | What is AGI Workforce and who makes it?                    | `/about`                                         | `/pricing`, `/release-notes`, `/press`                                                     |
 
-Desktop, CLI, mobile, local models and provider keys stay out of acquisition copy while
-`surface-status.ts` says Coming soon (code, `apps/web/lib/surface-status.ts:6-13`); their pages
-remain as status pages.
+Released surfaces come from `apps/web/lib/surface-status.ts:6-13`. On `origin/main` and in
+production on 2026-12-05, Web, VS Code and Chrome are Available now and Desktop, CLI and Mobile are
+Coming soon (the production home page description says so). The CLI change to Available now is
+commit 131d10bdc9, on this branch only and unreleased; CLI acquisition copy waits for that release.
+Desktop and Mobile stay out of acquisition copy and their pages remain status pages.
+
+Open gap, no recorded decision: whether local models and provider keys belong in acquisition copy.
+The home page keywords already name them ('local AI', 'BYOK AI', 'connectors', 'Ollama',
+'LM Studio', `apps/web/app/page.tsx:14-28`, served in production). Tracked in the audit file.
 
 ## Page plan
 
@@ -118,7 +141,7 @@ remain as status pages.
 | Feature       | 12 under `/features/*`                                                                                     | A worked example on `/features/deep-research` with a real approved plan and its sources | Latest runtime pass for the feature on web                                                                                           |
 | Use case      | 4, from `USE_CASE_CONTENT`                                                                                 | Research and writing, software teams                                                    | Journey seen working (`docs/product/demo-journeys.md`)                                                                               |
 | Comparison    | None                                                                                                       | A neutral method page first, then one per alternative                                   | Same criteria for each product, a publisher disclosure, primary sources dated at publication, no win claim without a measured record |
-| Documentation | `/docs/*` and the help centre                                                                              | Getting-started for each released surface; a model-picker guide                         | Matches shipped UI                                                                                                                   |
+| Documentation | `/docs/*`, getting-started for all six surfaces (`apps/web/content/docs/get-started/`), the help centre    | A model-picker guide                                                                    | Matches shipped UI                                                                                                                   |
 | Blog          | One published guide                                                                                        | One post at a time (D-2026-12-02-20)                                                    | Founder approval                                                                                                                     |
 
 Answer-engine practice for every page: the answer in the first two sentences, one H1, headings
@@ -131,27 +154,30 @@ Week 1 starts Monday 2026-12-07. Every item ships only after the founder approve
 (D-2026-12-02-20) and its facts are rechecked against code the day it ships. Video and social
 work is in the product-marketing calendar in this folder; this calendar covers pages.
 
-| Week | Work                                                                                                                              | Cluster |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| 1    | Release the robots, sitemap and noindex fixes; resubmit the sitemap; URL Inspection on five pillars (founder action)              | All     |
-| 2    | Cut the long titles and descriptions above; answer-first opening on `/web`                                                        | C1      |
-| 3    | Getting-started guides for web, Chrome and VS Code in docs, checked against the shipped UI                                        | C4, C5  |
-| 4    | Launch-dependent: release notes entry and `/about` refresh, only if `LAUNCH.publicLabel` names the date                           | C8      |
-| 5    | Deep research worked example on its feature page, with a real plan and sources                                                    | C3      |
-| 6    | Comparison method page (criteria, sources, disclosure); no product verdicts                                                       | C1, C2  |
-| 7    | Trust cluster: link `/data-use`, `/privacy` and `/agent-permissions` from each pillar; FAQ answers rechecked                      | C6      |
-| 8    | Measure: first 28 days of Search Console data and the five-prompt AI answer check from the audit; pick the next cluster from data | All     |
+| Week | Work                                                                                                                                                 | Cluster |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1    | Release f8fbf56184 (robots, noindex, public-only sitemap); refetch robots.txt; resubmit the sitemap; URL Inspection on five pillars (founder action) | All     |
+| 2    | Cut the long titles and descriptions above; answer-first opening on `/web`                                                                           | C1      |
+| 3    | Recheck the live getting-started guides for web, Chrome and VS Code against the shipped UI; draft the model-picker guide                             | C4, C5  |
+| 4    | Launch-dependent: release notes entry and `/about` refresh, only if `LAUNCH.publicLabel` names the date                                              | C8      |
+| 5    | Deep research worked example on its feature page, with a real plan and sources                                                                       | C3      |
+| 6    | Comparison method page (criteria, sources, disclosure); no product verdicts                                                                          | C1, C2  |
+| 7    | Trust cluster: link `/data-use`, `/privacy` and `/agent-permissions` from each pillar; FAQ answers rechecked                                         | C6      |
+| 8    | Measure: first 28 days of Search Console data and the five-prompt AI answer check from the audit; pick the next cluster from data                    | All     |
 
 ## Measurement
 
-The method is in `audit/live-check/seo-ai-visibility.md`, Measurement and next actions. Search
+The method is in `audit/live-check/seo-ai-visibility.md`, Measurement method. Search
 Console access for the domain is unknown as of this page (the audit recorded it denied on
 2026-11-07). Report organic position, mention rate, recommendation rate and citation rate
 separately, with sample sizes. No ranking or citation gain is claimed until measured.
 
 ## Founder actions
 
-1. Release the fixes and resubmit `sitemap.xml` in Search Console and Bing Webmaster Tools.
-2. Grant Search Console and Bing access to an account the company owns.
+1. Release f8fbf56184 (robots, noindex, public-only sitemap) and 131d10bdc9 (CLI status), refetch
+   robots.txt, and resubmit `sitemap.xml` in Search Console and Bing Webmaster Tools.
+2. Grant Search Console and Bing access to an account the company owns, and confirm the Search
+   Console generative AI setting leaves the site eligible for AI Overviews and AI Mode.
 3. Approve each new page and post before it ships.
 4. Decide whether a root `/llms.txt` and FAQPage JSON-LD are worth building now.
+5. Decide whether local models and provider keys may appear in acquisition copy and keywords.

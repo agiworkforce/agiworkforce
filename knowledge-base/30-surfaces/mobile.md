@@ -1,248 +1,243 @@
 ---
-id: "SURF-mobile"
-type: "surface"
-title: "mobile app"
-basis: "code inspection and project documents"
-second_reader: "not challenged"
-last_reviewed: "2026-12-04"
-revision: "f51d16e747"
+id: 'SURF-mobile'
+type: 'surface'
+title: 'mobile app'
+basis: 'code inspection, project documents and the verification records of 2026-11-30 to 2026-12-05'
+second_reader: 'not challenged'
+last_reviewed: '2026-12-05'
+revision: 'a331aff2e6'
 ---
+
 # mobile app
 
-The mobile app (surface:mobile) is an Expo and React Native client for iOS and Android under apps/mobile. It chats with on-device models in Local mode with no sign-in, and with AGI Cloud after Clerk sign-in and consent. It has no own-key mode. Not published: the release registry and the web surface-status file both say "Coming soon", with no store listing verified. Native purchases are off.
+The mobile app (surface:mobile) is an Expo and React Native client for iOS and Android under apps/mobile. It chats with on-device models in Local mode with no sign-in, and with AGI Cloud after Clerk sign-in and consent. It has no own-key mode. It is not published: the release registry and the web surface-status file both say "Coming soon", and no store listing has been verified. Native purchases are off, so the build sells nothing.
+
+Labels in the tables below follow `knowledge-base/00-start/evidence-and-status.md`: **executed** (seen in a real run), **code** (read, not run), **requirement**, **inferred**, **unknown**.
+
+## Not done or not verified
+
+| Item                                                                                                          | Why it matters                                                                                  | Where it is tracked                                                                       |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| No store build has been seen running from a store channel; no `v-mobile-*` tag exists; the release workflow has 0 runs | Nothing here is "seen in production". Every Free record is a simulator or emulator on a local server | `mobileReleaseState.json`; `docs/work/engineering-org/wave-01-discovery.md` (read 2026-12-05) |
+| Free journey seen only on one iOS simulator, driven through handlers, not by hand taps                        | A hardware tap, keyboard and a real iPhone were not exercised                                   | `audit/ledger/verification-records.jsonl` S3.01 to S86.09                                 |
+| Cloud on iPad and on Android with a Free account never exercised                                              | iPad has a Local-only record; Android has install and launch records only                       | MOBILE-IPAD-NOT-EXERCISED-01 (High); MOBILE-ANDROID-E2E-ABSENT-01                         |
+| Free Cloud model picker answered "Could not check Free models" on the local server                            | The server answered 503; the cause (no key-value store or router key locally) is not confirmed | `verification-records.jsonl` S81.02 (partial)                                             |
+| Whether the Upgrade-only rule for Free usage applies to a build that sells nothing                            | Founder decision; the build shows plan and reset time, no Upgrade                               | Open question 14, `audit/decisions/open-questions.md`                                     |
+| 21 phone features built on 2026-11-13 were checked by unit tests and typecheck only                           | Not seen on a device or server                                                                  | `audit/live-check/mobile-feature-gaps-2026-11-13.md` (Status Open)                        |
+| Export-compliance basis says all cryptography is Apple-provided, but WebRTC and MMKV carry their own          | A wrong answer in App Store Connect is a submission risk                                        | MOBILE-EXPORT-COMPLIANCE-WEBRTC-01 (High)                                                 |
+| Account and push lifecycle defects (four High): source changes made, all four still open                       | Logout, Siri token, local wipe and push revocation ordering                                     | See Known defects                                                                         |
+| No Android store screenshot has been captured                                                                 | The Play listing has no phone frames                                                            | `audit/blockers/36-android-store-screenshots.md`                                          |
+| Play and App Review state is second-hand                                                                      | The wave 1 report says Android was rejected by Play on 2026-11-26 and the iOS submission to App Review was in progress on 2026-12-04; whether it was submitted is unknown. Neither console was read for this page | `docs/work/engineering-org/wave-01-discovery.md`, Six-surface readiness |
 
 ## What it is and who uses it
 
-**Purpose.** AGI Mobile is the phone client of AGI Workforce, a Claude/ChatGPT-style assistant. The display name under the icon is "AGI Mobile" (apps/mobile/app.config.js APP_DISPLAY_NAME) [code]. Bundle id and Android package are both `com.agiworkforce.app` (apps/mobile/app.config.js:165, :299) [code].
+**Purpose.** AGI Mobile is the phone client of AGI Workforce. The name under the icon is "AGI Mobile" (`apps/mobile/app.config.js:82`, `APP_DISPLAY_NAME`) [code]. Bundle id and Android package are both `com.agiworkforce.app` (`app.config.js:168`, `:302`) [code].
 
-**Users.** Two groups [code/inferred]:
-- People who want private chat on the phone itself (Local mode, the default). No account is needed to reach the app after the age gate and onboarding (apps/mobile/src/features/auth/services/rootRouting.ts `resolveRootRedirect`, signed-out path goes to the app) [code].
-- Signed-in people who switch to Cloud mode to use AGI-managed models, projects, sync, tasks, connectors, schedules and the Code companion. Free and paid accounts both can; the plan decides which cloud models and limits apply (apps/mobile/lib/models.ts `getCloudModelsForTier`; apps/mobile/src/features/billing/store.ts reads /api/me) [code].
+**Users** [code, inferred]:
 
-**Product role.** docs/product/suite.md says Mobile must ship a small Local LLM default, public-alpha Cloud (sign-in gated), preview/share of generated files, and clear privacy labels, and must not expose BYOK in v1 [requirement] (docs/product/suite.md:46).
+- People who want private chat on the phone itself (Local mode, the default). No account is needed after the age gate and onboarding (`src/features/auth/services/rootRouting.ts`, `resolveRootRedirect`).
+- Signed-in people who switch to Cloud to use AGI-managed models, projects, sync, tasks, connectors, schedules and Code sessions. Free and paid accounts both can; the plan decides which cloud models and limits apply (`lib/models.ts:118`, `getCloudModelsForTier`; `src/features/billing/store.ts` reads /api/me).
 
-**Status in one line.** Implemented in code, unpublished in stores, never recorded as run on a store build [code: apps/mobile/src/features/release-state/mobileReleaseState.json]. Free in Cloud mode was seen working on the iOS simulator on 2026-12-04 against a local server (sign-in, streaming chat, history after relaunch, the limit notice, sign-out); see Key facts [evidence: audit/ledger/verification-records.jsonl, surface mobile, S3.01, S17.02, S5.10, S10.28, S4.39, S86.09, S81.02].
+**Product role.** `docs/product/suite.md:46` says Mobile ships a small Local LLM default and Free Cloud after sign-in, with clear privacy labels, and must not expose BYOK in v1 [requirement].
+
+**Status in one line.** Implemented in code, unpublished in stores, no store build seen running. Free in Cloud mode was seen working on an iOS simulator against a local server on 2026-12-05 (see Free behaviour).
 
 ## How it is built
 
-| Layer | What | Basis |
-|---|---|---|
-| Framework | Expo SDK 57, React Native 0.86, React 19, TypeScript 5.9 | [code] apps/mobile/package.json |
-| Routing | Expo Router, file-based routes in `app/`; a Drawer shell in `app/(app)/_layout.tsx` | [code] |
-| Styling | NativeWind + Tailwind; tokens from `@agiworkforce/design-tokens` | [code] package.json, tailwind.config.js |
-| State | Zustand stores, persisted in MMKV (encrypted key kept in SecureStore) | [code] apps/mobile/lib/mmkv.ts |
-| Local database | expo-sqlite `agi_mobile.db` with a SQLCipher key held in SecureStore | [code] apps/mobile/storage/db.ts |
-| Auth | Clerk (`@clerk/expo`), native AuthView, Apple/Google/GitHub providers | [code] apps/mobile/src/integrations/clerk.ts, app/(auth)/login.tsx |
-| On-device inference | iOS system model (`AGIFoundationModels` native module, runtime `foundation_models`), Android `aicore`, plus downloadable models run by react-native-executorch or llama.rn | [code] packages/platform/local-llm/src/tier1.ts; apps/mobile/package.json |
-| Cloud chat | HTTPS streaming to the web API `POST /api/llm/v1/chat/completions` (paid/managed) and `/api/models/free-quota/completions` (Free quota route) | [code] apps/mobile/services/streaming.ts:402, :847; packages/contracts/cloud-contracts/src/free-quota-paths.ts:4 |
-| Native projects | Generated by prebuild and gitignored; changes go through config plugins in `native/` | [code/requirement] apps/mobile/README.md |
-| Build service | EAS Build with profiles development, preview, preview-simulator, beta, production | [code] apps/mobile/eas.json |
+| Layer              | What                                                                                                                                                                  | Basis                                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Framework          | Expo SDK 57 (`expo ~57.0.33`), React Native 0.86.3, React 19.3.0, TypeScript 5.9.3, package version 0.0.1                                                              | [code] `apps/mobile/package.json`                                                                        |
+| Routing            | Expo Router, file-based routes in `app/`; a Drawer shell in `app/(app)/_layout.tsx`                                                                                   | [code]                                                                                                   |
+| Styling            | NativeWind and Tailwind; tokens from `@agiworkforce/design-tokens`                                                                                                    | [code] package.json                                                                                      |
+| State              | Zustand stores persisted in MMKV (encryption key in SecureStore)                                                                                                      | [code] `lib/mmkv.ts`                                                                                     |
+| Local database     | expo-sqlite `agi_mobile.db` with a SQLCipher key held in SecureStore                                                                                                  | [code] `storage/db.ts`                                                                                   |
+| Auth               | Clerk (`@clerk/expo ~4.10.1`), native AuthView, Apple, Google and GitHub providers                                                                                    | [code] `src/integrations/clerk.ts`, `app/(auth)/login.tsx`                                               |
+| On-device models   | iOS system model (`AGIFoundationModels` native module), Android AICore, plus downloadable models run by react-native-executorch or llama.rn                           | [code] `packages/platform/local-llm/src/tier1.ts`; package.json                                          |
+| Cloud chat         | HTTPS streaming to `POST /api/llm/v1/chat/completions` (`services/streaming.ts:417`); Free-quota models use `/api/models/free-quota/completions` (`streaming.ts:862`)  | [code] `packages/contracts/cloud-contracts/src/free-quota-paths.ts:4`                                    |
+| Native projects    | Generated by prebuild and gitignored; changes go through config plugins in `native/`                                                                                  | [requirement] `apps/mobile/README.md`; AGENTS.md section 5                                               |
+| Build service      | EAS Build, profiles development, preview, preview-simulator, beta, production; `appVersionSource: remote`; preview (and preview-simulator, which extends it), beta and production auto-increment (`eas.json:55`, `:81`, `:102`)                        | [code] `apps/mobile/eas.json`                                                                            |
 
-**Boundary enforcement.** All calls that can reach our servers go through `guardedFetch` in apps/mobile/lib/egressGuard.ts. In Local mode it blocks our cloud hosts (`EgressBlockedError`) except named account and withdrawal controls; in Cloud mode all hosts are allowed only while the person has a current permission to share with AI providers (`managedCloudOpen()`, egressGuard.ts:124) [code]. TLS pinning is applied by `native/withAGITlsPinning.cjs` and checked by `check:tls-pins` [code].
+**Boundary enforcement.** Calls that can reach our servers go through `guardedFetch` in `lib/egressGuard.ts`. In Local mode it blocks our cloud hosts (`EgressBlockedError`) except named account and withdrawal controls; in Cloud mode hosts are allowed only while a current permission to share with AI providers exists (`managedCloudOpen()`, `egressGuard.ts:124`) [code]. TLS pinning comes from `native/withAGITlsPinning.cjs` and is checked by `check:tls-pins` [code].
 
 ## Folder map and entry points
 
-**Entry chain.** `index.ts` imports `./polyfills`, initialises ExecuTorch with the Expo resource fetcher, then `expo-router/entry` [code: apps/mobile/index.ts]. `app/_layout.tsx` mounts ClerkProvider, the app-mode door, cloud sync loop, notifications, biometric lock and the root redirect. `app/index.tsx` sends the user to the age gate, onboarding or `/(app)` [code].
+**Entry chain.** `index.ts` imports its polyfills file, initialises ExecuTorch with the Expo resource fetcher, then loads `expo-router/entry`. `app/_layout.tsx` mounts ClerkProvider, the app-mode door, the cloud sync loop, notifications, the biometric lock and the root redirect. `app/index.tsx` sends the person to the age gate, onboarding or `/(app)` [code].
 
-| Path (under apps/mobile) | Holds |
-|---|---|
-| `app/(app)` | Signed-in-or-local main shell: tabs, chat/[id], chats, projects, artifacts, library, voice, camera, scan, translate, study, schedules, tasks, connectors, skills, plugins, agents, companion (Code threads), cloud-code, models, search, settings/* |
-| `app/(auth)` | login, reset-password |
-| `app/(public)` | age-gate, onboarding |
-| `app/legal` | legal pages (incl. article-50) |
-| `src/features/*` | About 50 feature folders: auth, chat, billing, model-picker, age-assurance, release-state, rollout, waitlist, voice, memory, projects, settings, companion, siri, share-preview, and others |
-| `src/integrations` | clerk.ts, universalLinks.ts, controlAckTracker.ts |
-| `src/lib/runtimeMode.ts` | Fail-closed dev/release classification |
-| `services/` | Device-side services: api.ts, streaming.ts, cloudSyncEngine.ts, modelDownload.ts, executorchModels.ts, llmGate.ts, providerConsent.ts, notifications.ts, secureFetch.ts |
-| `storage/` | SQLite repositories: conversations, messages, memory, installedModels, migrations |
-| `stores/` | Zustand stores (chat, settings, agent, dispatch, connection) |
-| `lib/` | egressGuard.ts, pinning.ts, mmkv.ts, sendQueue.ts, constants.ts (API_URL, GATEWAY_URL, WS_URL), v1FeatureFlags.ts |
-| `native/` | Config plugins (TLS pinning, Android/iOS glue, mermaid transformer) |
-| `components/` | UI primitives |
-| `__tests__/` | About 868 Jest files (count of directory entries) |
-| `scripts/release`, scripts/screenshots (not found) | Release verifiers, store screenshot pipeline |
-| `store-listing/` | Store metadata and reviewer notes |
-| `app.config.js`, `eas.json` | Expo config and EAS profiles |
+| Path (under apps/mobile)             | Holds                                                                                                                                                                                                    |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/(app)`                          | Main shell: tabs, chat, chats, projects, artifacts, library, voice, camera, scan, translate, study, schedules, tasks, connectors, skills, plugins, agents, companion, cloud-code, models, search, settings |
+| `app/(auth)`, `app/(public)`         | login and reset-password; age-gate and onboarding                                                                                                                                                        |
+| `app/legal`                          | Legal pages, including Article 50                                                                                                                                                                        |
+| `apps/mobile/src/features/`                     | 54 feature folders (directory count): auth, chat, billing, model-picker, age-assurance, release-state, rollout, waitlist, voice, memory, projects, settings, companion, siri, share-preview, study, and others |
+| `src/integrations`, `src/lib`        | clerk.ts, universalLinks.ts, controlAckTracker.ts; `runtimeMode.ts` (fail-closed dev or release classification)                                                                                          |
+| `services/`, `storage/`, `stores/`   | Device services (api, streaming, cloudSyncEngine, modelDownload, executorchModels, llmGate, providerConsent, notifications); SQLite repositories; Zustand stores                                          |
+| `lib/`, `native/`, `components/`     | egressGuard, pinning, mmkv, sendQueue, constants, v1FeatureFlags; config plugins; UI primitives                                                                                                          |
+| `__tests__/`                         | 879 entries (directory listing count), plus tests beside features                                                                                                                                        |
+| `store-listing/`                     | LISTING-METADATA-IOS.json, LISTING-METADATA-ANDROID.json, REVIEWER-NOTES for each, `apps/mobile/store-listing/android/data-safety.json`, `apps/mobile/store-listing/ios/PrivacyInfo.xcprivacy`, `apps/mobile/store-listing/screenshots/RUNBOOK.md` (no committed frames)                |
+| `app.config.js`, `eas.json`          | Expo config and EAS profiles                                                                                                                                                                             |
 
-**Key switches.** `lib/v1FeatureFlags.ts` FEATURES: cloudChat true, auth true, projects true, schedules true, connectors true, skills true, billing false, dispatch false, companion false, videoGen false [code]. `app.config.js` reads `dispatch` and `companion` from this file to decide background tasks and pairing links [code].
+**Key switches** [code]. `lib/v1FeatureFlags.ts` FEATURES: `cloudChat`, `auth`, `projects`, `schedules`, `connectors`, `skills`, `cloudTasks`, `webSearch`, `research`, `imageGen` and `codeExecution` are true; `billing` (line 6), `dispatch` (12), `companion` (16), `videoGen`, `bankLinking`, `pluginMarketplaceAdmin` (32), `appLanguage` and `linkBrowser` are false. `app.config.js:31-32` reads `dispatch` and `companion` to decide background tasks and pairing links. Plan gating of a true flag happens on the server, not in this file [inferred].
 
-## Sign-in
+## Sign-in and gates
 
-**Provider.** Clerk via `@clerk/expo`. The publishable key comes from `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`; preview and production builds throw unless it starts with the live-key prefix (apps/mobile/src/integrations/clerk.ts, app.config.js:41-47) [code]. Session tokens are minted from a Clerk token template named by `MOBILE_SESSION_TOKEN_TEMPLATE` in `@agiworkforce/types` [code].
-
-**Methods.** Native `AuthView` plus custom `MobileSignIn` and `MobileSignUp` (email and password flows) and social providers named by `EXPO_PUBLIC_AGI_AUTH_PROVIDERS` (beta and production EAS profiles set google, github, apple) [code: eas.json]. On iOS the app shows either all third-party providers with Sign in with Apple or none (loginProviders.ts, App Store rule 4.8) [code].
-
-**Gates before Cloud.** Age gate (region thresholds, e.g. 18 in India and Brazil; `ageGate.ts`), accepted Terms (`termsAcceptanceStore`), adult eligibility (`adultEligibilityStore`), and a Cloud provider-sharing consent (`services/providerConsent.ts`) [code]. Memory notes say 18+ on every surface with a server-held decision [requirement: owner notes, not a repo file].
-
-**Signed-out use.** `resolveRootRedirect` lets a signed-out person who finished onboarding into `/(app)`; Local mode works without an account [code: rootRouting.ts]. A session that ends while Cloud was active owes a sign-in (`endedSession.ts`) [code].
-
-**Other.** Optional biometric app lock (`useBiometricGate`, expo-local-authentication), step-up checks, a second account on one device (accounts feature) [code]. Review accounts need password sign-in [requirement: owner notes only].
+| Claim                                                                                                                                                                      | Level | Source                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------- |
+| Clerk is the provider; preview and production builds throw unless the publishable key starts with the live prefix                                                          | code  | `src/integrations/clerk.ts`; `app.config.js:46-60`                                      |
+| Beta and production EAS profiles set the providers `google,github,apple`                                                                                                   | code  | `eas.json:85`, `:106`                                                                   |
+| On iOS the app shows all third-party providers together with Sign in with Apple, or none (App Store rule 4.8)                                                              | code  | `src/features/auth/services/loginProviders.ts`                                          |
+| Email and code sign-in, provider-sharing consent and sign-out worked on a Free account on an iOS simulator against a local server                                           | executed | S3.01, S86.09; Apple, Google and passkey sign-in not exercised                       |
+| Every person without a confirmed age passes the age gate first, Local mode included. `isAgeGateConfirmed` is true for a confirmed device or a required status with an account confirmation | code  | `rootRouting.ts:36-40`; `ageGate.ts:122-125`; `__tests__/age-gate-guards-cloud-not-local.test.ts` (titled "Local Mode included") |
+| Cloud needs, in order, the age gate, accepted Terms, adult eligibility and a provider-sharing consent                                                                      | code  | `ageGate.ts`, `termsAcceptanceStore`, `adultEligibilityStore`, `services/providerConsent.ts` |
+| A session that ends while Cloud was active owes a sign-in; optional biometric lock; a second account on one device                                                         | code  | `endedSession.ts`; `useBiometricGate`; accounts feature                                 |
+| 18+ on every surface, mobile included, with the decision held by the server and no birth date kept                                                                       | requirement | R-08, `docs/decisions/2026-11-28-recorded-founder-instructions.md:42`                   |
 
 ## Modes: Local, own key, Cloud
 
-The persisted mode value is only `'local' | 'cloud'` (apps/mobile/src/features/chat/store/appModeStore.ts:6); default `'local'` (line 62) [code]. There is no third mode value for own key.
+The persisted mode is only `'local' | 'cloud'` (`src/features/chat/store/appModeStore.ts:5`), default `'local'` (line 62) [code].
 
-| Mode | Supported? | Who | Where it runs | Basis |
-|---|---|---|---|---|
-| mode:local | Yes, default | Anyone past the age gate and onboarding; no account, no payment | On the phone: system model (iOS Foundation Models, Android AICore) or a downloaded model via ExecuTorch / llama.rn. Chats stored in encrypted SQLite and MMKV. Model files download from a public model host (URLs in the local-llm catalog) | [code] tier1.ts, catalog.ts, storage/db.ts |
-| mode:own-key | Not exposed | Nobody | No provider-key entry screen exists in the app. The only API-key sheet is for connectors (`ConnectorApiKeySheet.tsx`). `RemoteChatFeatureFlags.byokKeys` is accepted and never consulted. The egress guard comment still mentions BYOK; suite.md forbids BYOK in v1 | [code] services/remoteChatGate.ts:8-11; [requirement] docs/product/suite.md:46 |
-| mode:cloud | Yes, after gates | Signed-in Clerk users with age, Terms and provider-sharing consent. Free and paid | AGI servers: `/api/llm/v1/chat/completions` and, for the Free quota catalogue, `/api/models/free-quota/completions` | [code] cloudModeDoor.ts:94-100, streaming.ts |
+| Mode           | Supported?   | Who                                                       | Where it runs                                                                                                                         | Basis                                                                                                                      |
+| -------------- | ------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| mode:local     | Yes, default | Anyone past the age gate and onboarding; no account       | On the phone: system model or a downloaded model. Chats in encrypted SQLite and MMKV. Model files download from a public model host    | [code] `tier1.ts`, `catalog.ts`, `storage/db.ts`                                                                            |
+| mode:own-key   | Not exposed  | Nobody                                                    | No provider-key screen exists. The only API-key sheet is for connectors. `byokKeys` is accepted and never consulted                   | [code] `services/remoteChatGate.ts:8-11`; [requirement] `docs/product/suite.md:46`                                          |
+| mode:cloud     | Yes, gated   | Signed-in Clerk users with age, Terms and sharing consent | AGI servers                                                                                                                           | [code] `cloudModeDoor.ts:94-102`; `streaming.ts`                                                                            |
 
-**Switch rule.** Every write to the mode store passes `admitAppMode`: Cloud is admitted only when a current provider-sharing consent exists; otherwise the app stays Local and starts the consent flow (cloudModeDoor.ts:94-100). Withdrawing consent returns the app to Local [code].
+**Switch rule.** Every write to the mode store passes `admitAppMode`: Cloud is admitted only while a current provider-sharing consent exists; otherwise the app stays Local and starts the consent flow (`cloudModeDoor.ts:94-102`). Withdrawing consent returns the app to Local [code].
 
-**Free vs subscribed in Cloud.** The tier store starts every account at Free, then `/api/me` confirms the plan (billing/store.ts, planCheck.ts). The cloud model list is filtered by tier for surface `mobile/cloud-chat` (lib/models.ts:117). Free-quota models come from a catalogue endpoint (model-picker/freeQuotaCatalogue.ts). Limits and entitlements are the server's AGI Subscription system; the phone only reads them (`/api/usage`, `/api/usage/limits`, services/usage.ts) [code]. Which plan names exist is in `@agiworkforce/types`; see the model catalog `packages/contracts/types/src/models.json` (generated) and `packages/ai/model-registry/catalog/models.curation.json`. No model IDs are written here.
+## Free behaviour on a build that sells nothing
 
-**Local is free of payment.** Local chat has no plan check in the route or egress path read; `mapBillingPlanToUIPlan` maps free, byok, basic and local-only to the `local` UI tier (tierGuard.ts) [code]. Local also needs no sign-in [code].
+`nativePurchases` is `false` in `src/features/billing/storePurchases.json`, read by `app.config.js:16`, `nativePurchaseAvailability.ts` and the store-listing scripts. The app shows no purchase, upgrade, top-up or restore control, never opens a store connection, and the Android manifest drops the Play Billing permission (`app.config.js:319`). `FEATURES.billing` is also false. Both listing files declare no in-app purchases (`LISTING-METADATA-IOS.json:269`, `LISTING-METADATA-ANDROID.json:165`). Changing the switch needs a new store build and review; an over-the-air update or the server cannot flip it [code]. Screens branch on it (`NATIVE_PURCHASES_AVAILABLE` in settings workspace, remote control, profile, schedules) so a locked feature names no purchase path [code].
 
-**Selling.** `nativePurchases: false` in src/features/billing/storePurchases.json: no purchase, upgrade, top-up or restore control, no store connection, no Play Billing permission. `FEATURES.billing` is also false. So no subscription is sold inside the app; existing plans are managed on the web [code]. docs/product/suite.md:20 matches [requirement].
+| Claim                                                                                                                                                                                                       | Level                                                    | Source                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| A Free account in Cloud mode got a streamed reply from the Free-quota Anthropic model named in record S17.02 through `/api/llm/v1/chat/completions` (200, provider anthropic), with partial text and Stop mid-stream, and the turns stored server-side | executed (iOS 26.5 simulator, local server)              | S17.02                                                                                       |
+| After terminate and relaunch the app stayed signed in and in Cloud, and the chat reopened with both turns                                                                                                   | executed (same setup)                                    | S5.10                                                                                        |
+| With the Free window full, a Cloud turn is refused (429, no provider call) with "You have reached the free usage limit on your account. Try again in about 5 hours. Local mode keeps working." and a "Resets in" notice with "Notify me when it resets"; no meter, percent, credits or Upgrade | executed (same setup); lift at reset not exercised       | S10.28; `docs/product/commercial.md`, Free Plan; D-2026-12-01-06                             |
+| Settings, Usage on Free reads "Free plan" and "Usage resets every 24 hours, week and month, and varies by model and task.", with no meters and no Upgrade. This does not meet the Upgrade-only rule (D-2026-12-02-06) as written | executed, outcome partial (same setup)                   | S4.39; `src/features/settings/plans/usageResetLine.ts`; open question 14                     |
+| The reset line is computed from the plan's own windows; Free's short window is a day, paid plans' five hours                                                                                               | code                                                     | `usageResetLine.ts:9-19`; `MANAGED_USAGE_LIMITS` in `packages/contracts/types`               |
+| The Free Cloud picker listed three models, the default being a GPT model, and read "Could not check Free models" because `GET /api/models/free-quota` answered 503 locally                                    | executed, outcome partial; cause not confirmed           | S81.02                                                                                       |
+| Log Out asks "Log out of AGI Cloud on this device?", then the app is Local and lists no Cloud chats                                                                                                          | executed (same setup)                                    | S86.09                                                                                       |
+| Library still shows storage and download meters to Free, which is a non-credit limit                                                                                                                        | code; owner confirmation pending                         | MOBILE-FREE-LIBRARY-QUOTA-UX-01                                                              |
+| Local chat has no plan check in the route or egress path; `mapBillingPlanToUIPlan` maps free, byok, basic and local-only to the local UI tier                                                                | code                                                     | `tierGuard.ts`                                                                               |
+
+**How these records were made (limits of the instrument).** One iPhone 17 Pro Max simulator on iOS 26.5; a debug Expo dev client binary built 2026-11-19 with simulator entitlements; JavaScript bundled by Metro from a working tree that was not clean; a local compiled web server on a local database copy with provider keys blanked, so no provider call was paid; a Clerk development instance and a seeded Free account. Steps were driven by firing the app's own handlers through Metro's inspector, with native alerts captured in JavaScript, so no hardware tap or keyboard was exercised. The app was confirmed by `lsof` to reach only the local server and Clerk. This is not a store build and not production [from the record limitations].
+
+**Open question 14 (founder).** R-05 says a Free usage screen shows only Upgrade. A build that sells nothing cannot show one. The code and `docs/product/commercial.md` currently show plan and reset time with no Upgrade; the answer decides whether that stays or the screen changes.
+
+**Free versus subscribed in Cloud.** The tier store starts every account at Free, then `/api/me` confirms the plan (`apps/mobile/src/features/billing/store.ts`, `planCheck.ts`). The cloud model list is filtered by tier for surface `mobile/cloud-chat` (`lib/models.ts:118`). Free-quota models come from a catalogue endpoint (`apps/mobile/src/features/model-picker/freeQuotaCatalogue.ts`). Limits and entitlements are the server's; the phone reads `/api/usage` and `/api/usage/limits`. Plan numbers live in `packages/contracts/types/src/managed-usage-limits.ts` and `billing-catalog.ts`; no model IDs are written here [code].
 
 ## Shared code
 
-Workspace packages imported by apps/mobile (import counts in app, src, services, stores, lib, components, storage, hooks) [code]:
+Count of files under `app`, `src`, `services`, `stores`, `lib`, `components`, `storage` and `hooks` that import the package (counted 2026-12-05 with `grep -rlE "from '@agiworkforce/<name>(/|')"`) [code]:
 
-| Package | Imports | Used for |
-|---|---|---|
-| @agiworkforce/types | 346 | Contracts, plan tiers, model catalog accessors, product names |
-| @agiworkforce/cloud-contracts | 247 | Wire shapes and paths for the web API (me, usage, free quota, agent runs) |
-| @agiworkforce/unified-chat | 119 | Shared chat UI and logic, also used by desktop, web, Chrome, VS Code |
-| @agiworkforce/utils | 50 | Helpers (uuid v7, etc.) |
-| @agiworkforce/client-runtime | 25 | Auth provider list, shared client runtime |
-| @agiworkforce/artifacts | 22 | Artifact handling |
-| @agiworkforce/local-llm | 16 | On-device model catalog, capability probe, tiers (packages/platform/local-llm) |
-| @agiworkforce/compliance | 13 | LLM gate, Article 50 disclosure, routing consent ledger |
-| @agiworkforce/design-tokens, sync, i18n, context, agent-core, search, trust-boundaries, routing | 1 to 6 each | Tokens, sync, languages, context, agent loop, search, host lists, routing |
+| Package                                          | Files | Used for                                                               |
+| ------------------------------------------------ | ----- | ---------------------------------------------------------------------- |
+| @agiworkforce/types                              | 342   | Contracts, plan tiers, model catalog accessors, product names          |
+| @agiworkforce/cloud-contracts                    | 245   | Wire shapes and paths for the web API                                  |
+| @agiworkforce/unified-chat                       | 82    | Shared chat UI and logic, also used by desktop, web, Chrome and VS Code |
+| @agiworkforce/utils                              | 48    | Helpers                                                                |
+| @agiworkforce/client-runtime                     | 25    | Auth provider list, shared client runtime                              |
+| @agiworkforce/artifacts                          | 20    | Artifact handling                                                      |
+| @agiworkforce/local-llm                          | 14    | On-device catalog, capability probe, tiers                             |
+| @agiworkforce/compliance                         | 10    | LLM gate, Article 50 disclosure, routing consent ledger                |
+| design-tokens, i18n, sync, routing               | 2 to 6 | Tokens, languages, sync, routing                                      |
 
-Also declared but not found imported in the scanned folders: @agiworkforce/provider-runtime [code: package.json, grep]. Mobile does not talk to inference providers directly; provider selection happens on the AGI server (provider:* packages under packages/ai/providers are server-side) [inferred]. Mobile keeps its own copy of the chat UI in `src/features/chat` beside the shared `unified-chat` package [code].
+`@agiworkforce/provider-runtime` is declared in package.json and imported nowhere in these folders; mobile does not call inference providers directly [code, inferred]. Mobile also keeps its own chat feature in `src/features/chat` beside `unified-chat`, so behaviour can drift; whether it duplicates the shared engine was not traced [unknown].
 
-Server endpoints used: /api/me, /api/usage*, /api/llm/v1/chat/completions, /api/models/free-quota/completions, /api/mobile/push-token, /api/mobile/content-report, /api/mobile/age-assurance/app-transaction, /api/mobile/iap/catalog, /api/artifacts/publish, /api/uploads/presign, /api/memory, /api/schedules, /api/study/sessions [code: grep of path literals]. Web routes dedicated to mobile live in apps/web/app/api/mobile (age-assurance, agent-status, content-report, feedback, iap, intent, intent-token, push-token) [code].
+Server endpoints used (path literals): /api/me, /api/usage*, /api/llm/v1/chat/completions, /api/models/free-quota/completions, /api/mobile/push-token, /api/mobile/content-report, /api/mobile/age-assurance/app-transaction, /api/mobile/iap/catalog, /api/artifacts/publish, /api/uploads/presign, /api/memory, /api/schedules, /api/study/sessions [code]. Web routes dedicated to mobile are under `apps/web/app/api/mobile`: age-assurance, agent-status, content-report, feedback, iap, intent, intent-token, push-token [code].
 
 ## Build, run and test
 
-Commands come from apps/mobile/README.md and package.json [code]; docs/agent-context/commands.json lists dev, typecheck, test and testSingle for mobile [code]. None were run for this page [unknown as executed].
+Commands come from `apps/mobile/README.md`, package.json and `docs/agent-context/commands.json`. None were run for this page [unknown as executed].
 
-| Task | Command |
-|---|---|
-| Dev server | `pnpm --filter @agiworkforce/mobile dev` |
-| Run iOS / Android | `pnpm --filter @agiworkforce/mobile ios` / `android` |
-| Real iPhone | `pnpm --filter @agiworkforce/mobile ios:device:dev` |
-| Typecheck | `pnpm --filter @agiworkforce/mobile typecheck` (app and scripts configs) |
-| Lint | `pnpm --filter @agiworkforce/mobile lint` (max-warnings 0) |
-| Tests | `pnpm --filter @agiworkforce/mobile test`: Node script tests and Python IPA test first, then Jest in shards of 120 files per process (scripts/run-jest-shards.mjs) |
-| One test | `pnpm --filter @agiworkforce/mobile test <pattern>` |
-| Detox smoke (iOS sim) | `pnpm --filter @agiworkforce/mobile test:e2e:ios:ci` |
-| EAS builds | `build:dev`, `build:preview`, `build:prod` |
-| Guards | `check:expo-deps`, `check:tls-pins`; from root `pnpm check:no-hex-mobile`, `pnpm check:mobile-hygiene` |
+| Task                  | Command                                                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Dev server            | `pnpm --filter @agiworkforce/mobile dev`                                                                         |
+| Run iOS or Android    | `pnpm --filter @agiworkforce/mobile ios` or `android`                                                            |
+| Typecheck, lint       | `pnpm --filter @agiworkforce/mobile typecheck`; `lint` (max-warnings 0)                                          |
+| Tests                 | `pnpm --filter @agiworkforce/mobile test`: Node script tests, then Jest in shards (`scripts/run-jest-shards.mjs`) |
+| Detox smoke (iOS sim) | `pnpm --filter @agiworkforce/mobile test:e2e:ios:ci`                                                             |
+| EAS builds            | `build:dev`, `build:preview`, `build:prod`                                                                       |
+| Guards                | `check:expo-deps`, `check:tls-pins`; from the root `pnpm check:no-hex-mobile`, `pnpm check:mobile-hygiene`        |
 
-**Native on-device models need a dev or release build.** The app uses native modules (llama.rn, ExecuTorch, WebRTC, MMKV), so Expo Go cannot run it [inferred: expo-dev-client dependency, native modules].
-
-**Machine rule.** Heavy jobs on the 16 GB owner laptop go through scripts/dev/heavy-job.sh [requirement: CLAUDE.md].
-
-**Tests.** About 868 entries in apps/mobile/__tests__ (for example test:apps/mobile/__tests__/age-gate-guards-cloud-not-local.test.ts, test:apps/mobile/__tests__/age-check-before-cloud.test.ts) plus colocated tests under src/features/*/__tests__ [code]. Root CI lane `mobile` runs `pnpm test:affected --filter=@agiworkforce/mobile` (.github/workflows/ci.yml:454-455) [code]. CI mobile end-to-end runs on the iOS simulator only; no Android E2E job (known flaw MOBILE-ANDROID-E2E-ABSENT-01) [code].
+Native on-device models need a development or release build; Expo Go cannot run the app because of llama.rn, ExecuTorch, WebRTC and MMKV [inferred]. Heavy jobs go through `scripts/dev/heavy-job.sh` (AGENTS.md section 12). Listing limits are asserted by `__tests__/ios-store-submission-config.test.ts`; the registry and the web label by `__tests__/mobile-release-state.test.ts` [code]. CI runs mobile through `pnpm test:affected --filter=@agiworkforce/mobile` and an iOS simulator end-to-end job; there is no Android end-to-end job (MOBILE-ANDROID-E2E-ABSENT-01) [code].
 
 ## Release state
 
-**Implementation status.** Release machinery is in the repo: `.github/workflows/release-mobile.yml` (triggered by `v-mobile-*` tags or manual dispatch with a protected-environment publish step), scripts/release/* verifiers (store listings, privacy declarations, associations, IPA check, bundle scan, preflight), and runbooks docs/runbooks/mobile-store-first-release.md, mobile-store-products.md, mobile-eas-signing.md [code].
+| Claim                                                                                                                                                                                                                                  | Level                              | Source                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------- |
+| The registry says `released: false`, `statusLabel: Coming soon`, maturity experimental, channel nightly, availability unavailable; Apple and Google are both `unpublished` with `listingId: null`; it is the only place that may state a store listing | code                               | `apps/mobile/src/features/release-state/mobileReleaseState.json`                                     |
+| The web label agrees: `mobile: COMING_SOON_LABEL` (line 10) and the mobile download action has `onNotifyList: true` (line 63); a test asserts the two agree and that no `v-mobile-*` tag exists                                       | code                               | `apps/web/lib/surface-status.ts`; `__tests__/mobile-release-state.test.ts`                           |
+| No `v-mobile-*` tag exists in this checkout                                                                                                                                                                                            | executed (`git tag -l`, 2026-12-05) | repository                                                                                          |
+| `release-mobile.yml` (tags `v-mobile-*` or manual dispatch with a protected-environment publish step) has had 0 runs                                                                                                                    | executed (GitHub API read of 2026-12-04, second-hand) | `docs/work/engineering-org/wave-01-discovery.md`                           |
+| A production Android bundle (version 13) was installed from test-signed splits on Android emulators: API 34 reached the age screen online and offline with empty crash logs; API 36 passed the release smoke and reached Start chatting | executed (2026-11-30, emulator)    | `verification-records.jsonl` the `android-smoke.sh` release script record, `LaunchSplashRelease.test.tsx` |
+| Play delivery, a Play-signed install, a reviewer device and Cloud on Android were not exercised                                                                                                                                         | unknown                            | same records, limitations                                                                           |
+| Store listing files are submission drafts, not evidence of a live listing                                                                                                                                                              | code                               | `store-listing/`; registry `evidence` fields                                                        |
+| Store status reported elsewhere: iOS 0.0.1 submission to App Review in progress on 2026-12-04 (PR #644, open and unmerged), whether it was submitted is unknown; Android rejected by Play on 2026-11-26 with a fix on another branch                                              | unknown (second-hand, not re-read) | `docs/work/engineering-org/wave-01-discovery.md`; `audit/live-check/ios-app-review-readiness-2026-12-03.md` |
+| Release machinery in the repo: verifiers under `scripts/release/` (store listings, privacy declarations, associations, IPA check, bundle scan, preflight) and runbooks `mobile-store-first-release.md`, `mobile-store-products.md`, `mobile-eas-signing.md` | code                               | `apps/mobile/scripts/release/`; `docs/runbooks/`                                                    |
+| Native purchases are off; selling later also needs the server side in `docs/runbooks/mobile-store-products.md`                                                                                                                         | code                               | `storePurchases.json`                                                                               |
 
-**Verification status.** The registry file src/features/release-state/mobileReleaseState.json says `released: false`, `statusLabel: Coming soon`, maturity experimental, channel nightly, availability unavailable; Apple and Google both `unpublished` with `listingId: null`, evidence "Zero v-mobile-* tags in this repository and no ... listing has been verified" [code]. apps/web/lib/surface-status.ts sets `mobile: COMING_SOON_LABEL` (line 10) and the mobile download action has `onNotifyList: true` [code]. docs/product/suite.md calls Mobile an "Unpublished client" [requirement]. The workflow's ever having run is not in the repo [unknown].
+**Build identity.** Package version `0.0.1`; EAS `appVersionSource` is remote; preview, preview-simulator, beta and production auto-increment [code].
 
-**Native purchases off** in this build (storePurchases.json). Changing it needs a new store build and review.
-
-**Build identity.** package version `0.0.1`; EAS appVersionSource is remote; production and beta profiles set auto-increment [code].
-
-**Known release blockers on record.** No Android store screenshot has ever been captured (audit/blockers/36-android-store-screenshots.md); export-compliance wording versus WebRTC and MMKV crypto (MOBILE-EXPORT-COMPLIANCE-WEBRTC-01); llama.rn memory entitlements not guarded in release check (MOBILE-LLAMA-ENTITLEMENT-UNGUARDED-01); share extension and widget targets missing from EAS appExtensions (MOBILE-EAS-APP-EXTENSIONS-01); reviewer notes far longer than the field (MOBILE-REVIEW-NOTES-LENGTH-01); no operator action to comp the App Review account (MOBILE-REVIEW-ACCOUNT-PLAN-GRANT-01) [code: audit/registers/known-flaws.md].
+**Founder-only steps.** Store submission, listing publication and any owner steps (agreements, accounts, review account) are founder actions: see `docs/runbooks/mobile-store-first-release.md` and `audit/decisions/founder-actions.md`. This page does not submit anything.
 
 ## Differences from the unified experience
 
-| Area | Mobile | Basis |
-|---|---|---|
-| Modes | Local and Cloud only; no own-key mode (web also has no BYOK per suite.md; CLI/VS Code differ) | [code][requirement] |
-| Purchases | None in app (`nativePurchases:false`, `billing:false`); upgrade happens on the web; Free usage shown without meters is an owner rule | [code]; [requirement: owner notes] |
-| Code and computer tools | Absent: terminal, git, working directory, local MCP, plugins install, browser automation, desktop automation, file system, local code run | [code] docs/product/surface-feature-matrix.md (capability table says false for mobile) |
-| Modes of work | Study mode, video generation, screenshot capture absent; image and search work modes "unverified" in the matrix | [code] surface-feature-matrix.md lines 216, 286, 306, 316, 346 |
-| Dispatch and Code companion | Routes exist (`app/(app)/companion`) but `FEATURES.dispatch` and `companion` are false, so pairing links and background tasks are compiled out | [code] v1FeatureFlags.ts; app.config.js |
-| Fast mode | Absent | [code] matrix line 266 |
-| Present only here | System-model on-device chat, Siri ask intent, share extension, widgets, biometric lock, notifications, voice, camera scan | [code] |
-| Enterprise | SSO, workspace policy enforcement, model allow-list, audit log: unverified or absent | [code] matrix lines 586-656 |
-| Shared chat | Uses shared `unified-chat` package but with its own mobile chat feature folder, so behaviour can drift | [code][inferred] |
-| Sync | Cloud chats sync through `services/cloudSyncEngine.ts` and the shared sync package; Local chats stay on device unless a manual copy to Cloud is confirmed | [code][audit register MOBILE-LOCAL-CHATS-STORE-COPY-01] |
+| Area                       | Mobile                                                                                                                                                                                       | Basis                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Modes                      | Local and Cloud only; no own-key mode                                                                                                                                                        | [code] [requirement]                                                                        |
+| Purchases                  | None in the app (`nativePurchases: false`). Paid upgrades on Web are waitlist or access-code gated, and nobody can buy a plan before 2027-01-01 (D-2026-12-01-06)                                                                                                                                                 | [code] `storePurchases.json`; `docs/product/suite.md:19-20`                                  |
+| Code and computer tools    | Absent: terminal, git, working directory, local MCP, plugin install, browser automation, desktop automation, file system, local code run                                                      | [code] `docs/product/surface-feature-matrix.md` capability table                            |
+| Study mode                 | A study route and screen exist (`app/(app)/study.tsx`, `src/features/study/StudyScreen.tsx`); the generated matrix still says "absent" for mobile                                              | [code]; matrix is stale on this row (see Documents found out of date)                       |
+| Video, Fast mode           | Video absent (`videoGen: false`). Fast mode is in code, not seen running: `SpeedControl` renders in the cloud model picker (`ModelPickerSheet.tsx:868`) and `services/streaming.ts:583,930-933` sends `speed: 'fast'`; the generated matrix still says "absent"                                                                                                                                               | [code]                                                                                      |
+| Dispatch and Code companion | Routes exist (`app/(app)/companion`) but `dispatch` and `companion` are false, so pairing links and background tasks are compiled out                                                       | [code] `v1FeatureFlags.ts`; `app.config.js:31-32`                                           |
+| Present only here          | System-model on-device chat, Siri ask intent, share extension, widgets, biometric lock, notifications, voice, camera scan                                                                    | [code]                                                                                      |
+| Enterprise                 | SSO, workspace policy enforcement, model allow-list, audit log: unverified or absent                                                                                                          | [code] matrix                                                                               |
+| Sync                       | Cloud chats sync through `services/cloudSyncEngine.ts` and the shared sync package; Local chats stay on device unless a confirmed manual copy to Cloud is made                                | [code] MOBILE-LOCAL-CHATS-STORE-COPY-01                                                     |
 
-## Gaps
+## Known defects
 
-Largest known gaps, from the code and the registers (all [code] unless noted):
+`audit/registers/known-flaws.md` holds 110 rows whose ID starts with MOBILE- (7 High, 41 Medium, 62 Low; counted 2026-12-05 from the table's severity column). Search by ID there; this page does not copy rows. Rows that matter most for a first release:
 
-1. **Unpublished.** No store listing, no `v-mobile-*` tag, no verified App Store Connect or Play record; release workflow never evidenced as run.
-2. **No proof on devices.** audit/live-check/mobile-feature-gaps-2026-11-13.md says 21 features were built and checked only by unit tests and typecheck, not on a simulator or phone [requirement/document].
-3. **Android.** No Android screenshots, no Android E2E in CI, Android share-intent plugin needs clean prebuild (README).
-4. **Account and push lifecycle defects** (open, source-corrected but not runtime-accepted): MOBILE-PUSH-REVOCATION-ORDER-01 (High), MOBILE-LOGOUT-SESSION-LIFETIME-01 (High), MOBILE-SIRI-ROTATION-DISABLE-01 (High), MOBILE-LOCAL-WIPE-CLEANUP-ORDER-01 (High), MOBILE-COLD-START-CLOUD-DEMOTION-01 (Medium: slow start demotes a Cloud user to Local), MOBILE-NOTIFICATION-OTHER-ACCOUNT-TAP-01.
-5. **Privacy copy mismatches.** Web privacy policy and Play data-safety notes omit mobile on-device inference and Read aloud via Cloud (MOBILE-PRIVACY-PAGES-LOCAL-01, MOBILE-READ-ALOUD-PRIVACY-COPY-01); store copy says Local chats stay on device while a manual copy to Cloud exists (MOBILE-LOCAL-CHATS-STORE-COPY-01).
-6. **Local-model packaging.** llama.rn version range mismatch with `@agiworkforce/local-llm` (MOBILE-LOCAL-LLM-PEER-RANGE-01); memory entitlement unguarded.
-7. **Feature gaps vs the leaders.** No study mode, video, Fast mode, local tools; library filters, a push on plain Cloud replies, files in live voice and some coding-session states are left out because the server or a native module is missing (audit/live-check document).
-8. **Test suite size.** Full Jest run needs sharding to avoid heap exhaustion (run-jest-shards.mjs; MOBILE-TESTS-RED-ON-MAIN-2026-10-23).
-9. **No own-key mode** by decision (suite.md), so users with their own provider keys have no mobile route.
+- **High (all seven):** MOBILE-CLOUD-TURN-PERSISTENCE-01 (assistant message ID not sent, so a reply can be lost before sync), MOBILE-PUSH-REVOCATION-ORDER-01, MOBILE-LOGOUT-SESSION-LIFETIME-01, MOBILE-SIRI-ROTATION-DISABLE-01, MOBILE-LOCAL-WIPE-CLEANUP-ORDER-01, MOBILE-EXPORT-COMPLIANCE-WEBRTC-01 and MOBILE-IPAD-NOT-EXERCISED-01.
+- **Release configuration:** MOBILE-LLAMA-ENTITLEMENT-UNGUARDED-01, MOBILE-REVIEW-ACCOUNT-PLAN-GRANT-01.
+- **Copy and privacy:** MOBILE-PRIVACY-PAGES-LOCAL-01, MOBILE-READ-ALOUD-PRIVACY-COPY-01, MOBILE-VOICE-AUDIO-DISCLOSURE-01, MOBILE-LOCAL-CHATS-STORE-COPY-01.
+- **Start-up:** MOBILE-COLD-START-CLOUD-DEMOTION-01 (a slow start can relaunch a Cloud user in Local).
+- **Packaging:** MOBILE-LOCAL-LLM-PEER-RANGE-01; MOBILE-TESTS-RED-ON-MAIN-2026-10-23 (full Jest needs sharding to avoid heap exhaustion).
+
+Two rows this page's source check found fixed in the tree were deleted from the register on 2026-12-05: MOBILE-EAS-APP-EXTENSIONS-01 (`app.config.js:520-535` lists both extension targets; the EAS signing result still waits for the first store build) and MOBILE-REVIEW-NOTES-LENGTH-01 (a paste block under the 4,000-byte limit with a test, `ios-store-submission-config.test.ts:753`).
 
 ## How to verify
 
-Run from the repo root; all are read-only checks except the test and build commands, which are heavy and go through scripts/dev/heavy-job.sh.
+Read-only checks from the repository root:
 
-- Release state: read `apps/mobile/src/features/release-state/mobileReleaseState.json` and `apps/web/lib/surface-status.ts`; `git tag -l 'v-mobile*'` should list nothing while unpublished.
-- Modes: read `apps/mobile/src/features/chat/store/appModeStore.ts`, `cloudModeDoor.ts` and `apps/mobile/lib/egressGuard.ts`. Confirm no provider-key UI: search `apps/mobile` for a screen that stores a model-provider key.
-- Sign-in routing: `apps/mobile/src/features/auth/services/rootRouting.ts` and its tests under apps/mobile/__tests__.
-- Purchases: `apps/mobile/src/features/billing/storePurchases.json`.
-- Feature flags: `apps/mobile/lib/v1FeatureFlags.ts`.
-- Local model catalog: `packages/platform/local-llm/src/catalog.ts` (`shipsInV1`).
-- Run tests (heavy): `pnpm --filter @agiworkforce/mobile typecheck`, then `pnpm --filter @agiworkforce/mobile test`; a single test with the `<pattern>` form. Real behaviour needs a simulator or device build (`ios`, `android`).
-- Cloud on the simulator against a local server (2026-12-04): one heavy-job slot runs the compiled web app on localhost:3000 over a migrated local database clone, Metro (`expo start --dev-client`) and one booted simulator, then stops all three. Use a dev client whose binary carries simulator entitlements: a build without them (linker-signed, no `__entitlements` section) cannot use SecureStore, so the app stops on "Secure storage unavailable". `apps/mobile/.env.local` must name `http://localhost:3000` and the same `pk_test` key as the web app; confirm with `lsof` on the app process that it reaches only port 3000 and the Clerk development host before sending. The composer's send details read "Sent to localhost:3000" in this setup. Without OS-level input, the app can be driven through Metro's inspector (`/json/list`, WebSocket with origin `http://127.0.0.1:<port>`) by calling the React handlers; native alerts (provider sharing, Log Out) then have to be captured in JavaScript. Mark the dev menu introduction as seen (`EXDevMenuIsOnboardingFinished`) or its sheet covers the app.
+- Release state: read `apps/mobile/src/features/release-state/mobileReleaseState.json` and `apps/web/lib/surface-status.ts`; `git tag -l 'v-mobile*'` lists nothing while unpublished.
+- Modes: `appModeStore.ts`, `cloudModeDoor.ts`, `lib/egressGuard.ts`; confirm no provider-key screen by searching `apps/mobile` for one.
+- Sign-in routing: `rootRouting.ts` and its tests.
+- Purchases: `storePurchases.json`; Feature flags: `lib/v1FeatureFlags.ts`; Local catalog: `packages/platform/local-llm/src/catalog.ts` (`shipsInV1`).
+- Free evidence: `audit/ledger/verification-records.jsonl`, surface mobile (17 records dated 2026-11-30, 2026-12-04 and 2026-12-05).
+- Heavy checks (typecheck, tests, builds) go through `scripts/dev/heavy-job.sh`. Behaviour needs a simulator or device build; an iPad and an Android emulator are separate checks.
+- Cloud on a simulator against a local server (2026-12-05 setup): one heavy-job slot runs the compiled web app on localhost over a migrated local database copy, Metro with `expo start --dev-client` and one booted simulator, then stops all three. Use a dev client binary that carries simulator entitlements, because a build without them cannot use SecureStore and stops on "Secure storage unavailable". The app's local env file names the local server and the test Clerk key; confirm with `lsof` that the app reaches only those. Without OS-level input the app can be driven through Metro's inspector by calling the React handlers; native alerts then have to be captured in JavaScript. Mark the dev menu introduction as seen or its sheet covers the app.
 - Release scripts: `pnpm --filter @agiworkforce/mobile release:preflight` and the `release:verify-*` scripts.
-
-## Key facts
-
-| Fact | Basis | Source |
-|---|---|---|
-| Mobile is an Expo SDK 57 / React Native 0.86 / React 19 app, package @agiworkforce/mobile, entry index.ts then expo-router/entry | read in the code | `apps/mobile/package.json`; `apps/mobile/index.ts` |
-| Mobile is not released: registry says released false, statusLabel Coming soon, Apple and Google both unpublished with null listingId | read in the code | `apps/mobile/src/features/release-state/mobileReleaseState.json` |
-| The web surface status file marks mobile as Coming soon and puts it on the notify list | read in the code | `apps/web/lib/surface-status.ts:10`; `apps/web/lib/surface-status.ts:63` |
-| App mode is only local or cloud; default is local | read in the code | `apps/mobile/src/features/chat/store/appModeStore.ts:6`; `apps/mobile/src/features/chat/store/appModeStore.ts:62` |
-| Cloud mode is admitted only with a current provider-sharing consent; otherwise the write is turned into local and a consent flow starts | read in the code | `apps/mobile/src/features/chat/store/cloudModeDoor.ts:94-100` |
-| No own-key (BYOK) mode is exposed; byokKeys flag is accepted and never consulted; only connector API key sheet exists | read in the code | `apps/mobile/services/remoteChatGate.ts:8-11`; `apps/mobile/src/features/settings/cloud-connectors/ConnectorApiKeySheet.tsx` |
-| Product requirement: Mobile must not expose BYOK in v1 | stated requirement | `docs/product/suite.md:46` |
-| Signed-out users who finished onboarding reach the app (Local works with no account); age gate comes first | read in the code | `apps/mobile/src/features/auth/services/rootRouting.ts:30`; `apps/mobile/app/index.tsx` |
-| Sign-in is Clerk; preview and production builds require a live publishable key and an HTTPS API origin | read in the code | `apps/mobile/src/integrations/clerk.ts`; `apps/mobile/app.config.js:41-62` |
-| iOS shows third-party sign-in only together with Sign in with Apple | read in the code | `apps/mobile/src/features/auth/services/loginProviders.ts` |
-| Native purchases are off: no purchase UI, no store billing connection, no Play Billing permission; FEATURES.billing false | read in the code | `apps/mobile/src/features/billing/storePurchases.json`; `apps/mobile/lib/v1FeatureFlags.ts:6` |
-| dispatch and companion feature flags are false, which compiles out background tasks and pairing links in app.config.js | read in the code | `apps/mobile/lib/v1FeatureFlags.ts:12,16`; `apps/mobile/app.config.js` |
-| Local mode blocks our cloud hosts via guardedFetch except account and withdrawal controls; Cloud needs permission to share | read in the code | `apps/mobile/lib/egressGuard.ts:124`; `apps/mobile/lib/egressGuard.ts:315-335` |
-| On-device inference: iOS Foundation Models and Android AICore system models, plus downloadable models via ExecuTorch and llama.rn | read in the code | `packages/platform/local-llm/src/tier1.ts`; `apps/mobile/package.json`; `apps/mobile/services/executorchModels.ts` |
-| Local data is stored in SQLCipher-keyed SQLite and encrypted MMKV with keys in SecureStore | read in the code | `apps/mobile/storage/db.ts`; `apps/mobile/lib/mmkv.ts` |
-| Cloud chat posts to /api/llm/v1/chat/completions; Free-quota route is /api/models/free-quota/completions | read in the code | `apps/mobile/services/streaming.ts:402`; `apps/mobile/services/streaming.ts:847`; `packages/contracts/cloud-contracts/src/free-quota-paths.ts:4` |
-| Cloud model list is filtered by plan tier for surface mobile/cloud-chat; tier starts Free and is confirmed from /api/me | read in the code | `apps/mobile/lib/models.ts:117`; `apps/mobile/src/features/billing/store.ts`; `apps/mobile/src/features/billing/planCheck.ts` |
-| Most-imported shared packages: types (346), cloud-contracts (247), unified-chat (119), utils (50), client-runtime (25), artifacts (22), local-llm (16) | read in the code | `grep of imports under apps/mobile source folders` (not found) |
-| Release workflow triggers on v-mobile-* tags or manual dispatch; whether it ever ran is not in the repo | read in the code | `.github/workflows/release-mobile.yml`; `docs/product/surface-feature-matrix.md:25` |
-| Tests: ~868 entries in apps/mobile/__tests__, Jest run in shards of 120 files per process; Detox smoke on iOS simulator only | read in the code | `apps/mobile/scripts/run-jest-shards.mjs`; `apps/mobile/package.json`; `audit/registers/known-flaws.md MOBILE-ANDROID-E2E-ABSENT-01` |
-| EAS profiles: development, preview, preview-simulator, beta, production; bundle id com.agiworkforce.app | read in the code | `apps/mobile/eas.json`; `apps/mobile/app.config.js:165` |
-| Native ios and android folders are generated by prebuild and gitignored | stated requirement | `apps/mobile/README.md` |
-| No Android store screenshot has ever been captured; screenshot pipeline has never produced an Android frame | stated requirement | `audit/blockers/36-android-store-screenshots.md` |
-| 21 mobile features of 2026-11-13 were checked by unit tests and typecheck only, not on a device or server | stated requirement | `audit/live-check/mobile-feature-gaps-2026-11-13.md` |
-| Surface matrix records mobile absent for terminal, git, MCP, plugins, browser automation, file system, study mode, video, Fast mode | stated requirement | `docs/product/surface-feature-matrix.md lines 266,286,316,376,386,426,436,446,466,526` |
-| Default local catalog model is flagged shipsInV1 true; premium vision pack models shipsInV1 false | read in the code | `packages/platform/local-llm/src/catalog.ts:34-35,59-60` |
-| Free in Cloud mode worked end to end on the iOS 26.5 simulator against a local compiled web server on 2026-12-04: email-code sign-in, provider-sharing consent, a streamed reply from the Free Anthropic model, the chat kept after relaunch, and sign-out back to Local | seen working (simulator, local server, handlers fired through the inspector) | `audit/ledger/verification-records.jsonl` (surface mobile: S3.01, S17.02, S5.10, S86.09) |
-| With the Free window full, Cloud turns are refused with "You have reached the free usage limit on your account. Try again in about 5 hours. Local mode keeps working." and a "Resets in" notice; no meter, percent, credits or Upgrade, because this build sells nothing | seen working | `audit/ledger/verification-records.jsonl` (surface mobile: S10.28); `docs/product/commercial.md` |
-| Settings, Usage on Free shows the plan and when usage resets, with no meters and no Upgrade; whether R-05's Upgrade-only rule applies to a build that sells nothing is open question 14 | seen working; owner question open | `audit/ledger/verification-records.jsonl` (surface mobile: S4.39); `audit/decisions/open-questions.md` |
-| The Free Cloud picker defaults to an OpenAI model; on a local server without a key-value store or OpenRouter key, `/api/models/free-quota` answers 503 and the picker reads "Could not check Free models" | seen on a local server; cause not confirmed | `audit/ledger/verification-records.jsonl` (surface mobile: S81.02) |
-| Whether a Local-only user must pass the same age gate as Cloud is decided in isAgeGateConfirmed and was not fully traced | unknown | `apps/mobile/src/features/auth/services/ageGate.ts`; `apps/mobile/__tests__/age-gate-guards-cloud-not-local.test.ts` |
 
 ## Open questions
 
-- Has the release-mobile workflow ever run, and is there any TestFlight or Play internal build? The repo has no v-mobile tag and no record.
-- Does a Local-only user have to pass the full age gate, or only Cloud? rootRouting redirects every unconfirmed user to the age gate, while a test is named age-gate-guards-cloud-not-local; isAgeGateConfirmed was not fully traced.
-- Which exact plans get which cloud models on mobile? It is decided by server tables and the generated model catalog, not traced here.
-- Will own-key ever be allowed on mobile? suite.md forbids it in v1; the egress guard comment still says Local is on-device plus BYOK, with no code path found.
-- When will dispatch and companion (Desktop steering) be enabled? Routes exist but flags are false.
-- How does mobile fit the AGI Subscription system once nativePurchases becomes true? Server side is described in docs/runbooks/mobile-store-products.md, not read.
-- Is the unified-chat package really the chat engine on mobile, or does src/features/chat duplicate it? Not traced.
-- provider-runtime and routing are dependencies but barely or never imported in scanned folders; their mobile role is unknown.
+Founder (business):
 
-## Project documents found out of date
+- Open question 14: how R-05 applies to a Free usage screen on a build that sells nothing (`audit/decisions/open-questions.md`).
 
-- `apps/mobile/README.md`: Header says Last updated 2026-10-18 and describes only the base folders; it omits the many features added since (accounts, companion, voice, siri, release-state, rollout) and does not mention the feature flags or purchase switch The code says: src/features holds about 50 folders; lib/v1FeatureFlags.ts and storePurchases.json control what ships (apps/mobile/README.md vs apps/mobile/src/features listing)
-- `docs/product/surface-feature-matrix.md`: Last updated 2026-09-20; marks mobile companion/agent routes as present although the dispatch and companion flags are false in v1 builds, and several cells are 'unverified' The code says: FEATURES.dispatch and FEATURES.companion are false, so pairing links and background tasks are compiled out (apps/mobile/lib/v1FeatureFlags.ts:12,16; apps/mobile/app.config.js)
-- `apps/mobile/lib/egressGuard.ts comment (and docs repeating it)`: States Local Mode is on-device plus BYOK only and describes BYOK direct-to-provider as allowed The code says: No mobile code path stores or uses a provider key; byokKeys is never consulted and suite.md forbids BYOK in v1 (apps/mobile/lib/egressGuard.ts:31,326; apps/mobile/services/remoteChatGate.ts:8-11)
+Unknown, answerable from the repository or a console read:
+
+- Is there any TestFlight or Play internal build, was the iOS build submitted to App Review, and where does the Play resubmission stand? The repository holds no tag and no run; the consoles were not read.
+- Which exact plans get which cloud models on mobile? Decided by server tables and the generated catalog; not traced here.
+- When will dispatch and companion (Desktop steering) be enabled? Routes exist, flags are false.
+- Does `src/features/chat` duplicate the shared chat engine, and what is the mobile role of `provider-runtime` and `routing`?
+
+Resolved since the last version of this page: a Local-only person does pass the age gate, and the 18+ decision is R-08 (see Sign-in and gates).
+
+## Documents found out of date
+
+- `apps/mobile/README.md`: header says Last updated 2026-10-18 and describes only the base folders; it omits the features added since (accounts, companion, voice, siri, release-state, rollout), the feature flags and the purchase switch. The code has 54 feature folders and two switch files (`lib/v1FeatureFlags.ts`, `storePurchases.json`).
+- `docs/product/surface-feature-matrix.md` (Last updated 2026-11-28, generated): marks mobile study mode "absent" although `app/(app)/study.tsx` and `src/features/study/` exist, marks mobile Fast mode "absent" (lines 64 and 292) although `src/features/model-picker/fastMode.ts`, `SpeedControl.tsx` and the `speed` field in `services/streaming.ts:583` exist, and lists companion routes as present although the flags that enable them are false. Fix the ledger, then regenerate.
+- `docs/runbooks/mobile-store-first-release.md` (Last updated 2026-11-21): says the Android app has never been built or run; records of 2026-11-30 show a production bundle installed and launched on two emulators.
+- `apps/mobile/lib/egressGuard.ts` comments (lines 31 and 326): describe Local mode as on-device plus BYOK and BYOK direct-to-provider as allowed; no mobile code path stores or uses a provider key and `suite.md:46` forbids BYOK in v1.
+- `knowledge-base/70-qa/start-here/free-launch-readiness.md`, Mobile column: several rows say "none" for Free although the 2026-12-05 records S3.01, S17.02, S5.10, S10.28, S4.39 and S86.09 now cover sign-in, a chat turn, history after relaunch, limits and sign-out on a simulator.

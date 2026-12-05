@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | built | built | not seen by a person |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | not built | not built | n/a |
-| Chrome | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
+| Chrome | not built | not verified | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

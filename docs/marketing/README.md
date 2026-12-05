@@ -26,6 +26,9 @@ outward step is a founder action (list below).
 
 ## Files in this folder
 
+- [positioning.md](positioning.md): who we speak to, the positioning line, the message pillars
+  each tied to its evidence, the plain-words pitch for non-technical sales reps, and the product
+  copy that today says more than the evidence.
 - [demo-readiness.md](demo-readiness.md): the claims ledger. Per feature and surface, the evidence
   level, whether it is safe to demo, and why; then the demo environment and its gaps.
 - [video-briefs.md](video-briefs.md): eight candidate briefs for the strongest features with
@@ -41,8 +44,17 @@ A capability may be shown or claimed only when all four hold. If one fails it is
 labelled "Coming soon".
 
 1. **Released surface.** The surface reads "Available now" in `apps/web/lib/surface-status.ts`
-   (verified in code, `apps/web/lib/surface-status.ts:6-13`: web, VS Code and Chrome are
-   Available now; desktop, CLI and mobile are Coming soon).
+   and nothing in `audit/blockers/` still bars announcing it. On the combined launch branch, read
+   2026-12-05, web, CLI, VS Code and Chrome read Available now; desktop and mobile read Coming
+   soon (`apps/web/lib/surface-status.ts:6-13`). The CLI label follows D-2026-12-01-11
+   (`docs/decisions/2026-12-01-free-and-plan-limits.md:72`): the CLI is released and reads
+   available once exercised in a real terminal against localhost, which S15.28, S78.19 and S72.10
+   did on 2026-12-05. Public copy still waits on blocker 14
+   (`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`): the only published binary is
+   `v-cli-0.0.1`, which carries the never-run defect, and CLI 0.0.11 waits for its tag
+   (`docs/work/engineering-org/README.md:24`). Blocker 14 covers VS Code too, because the
+   extension installs that CLI. Chrome has its own open blocker 35.
+   Until a blocker file is deleted, that surface is left out of public copy whatever its label.
 2. **Latest record passes.** The newest ledger record for that id and surface is a `runtime`
    `pass`. Count the newest record, not the number of passes: several passes were later re-graded
    to partial (S78.24 and S72.18 on CLI, S10.28 on Chrome, S39.02 on web). The code, model entry
@@ -79,6 +91,13 @@ Every record cited in this folder ran on a local build. None is a production rec
   record.
 - **No economics.** Prices appear only by reference to the code that owns them; costs and margins
   go to the private business archive, never to this repository.
+- **Uploads are not malware-scanned.** No copy may say they are while D-2026-12-01-10 holds
+  (`docs/decisions/2026-12-01-free-and-plan-limits.md`).
+- **Blog posts stay drafts.** Each is published one at a time after the founder approves it
+  (D-2026-12-02-20); an agent never sets `status: 'published'` in `apps/web/lib/blog/posts/`.
+- **Sales material speaks business.** Material for sales reps is written for non-technical people
+  pitching executives: outcomes in plain words, no internal terms (see
+  [positioning.md](positioning.md), Plain-words pitch).
 - **Publish only what production serves.** A recording made on a local build is published only
   after production serves a commit that carries the code under it (`pnpm evidence:affected`).
 
@@ -94,10 +113,17 @@ Every item below is a founder action; agents prepare drafts and stop.
 3. Decide whether short formats may use a labelled time skip ("1 minute later") for long steps, or
    whether those steps stay out of short formats (open question, `video-briefs.md`).
 4. Approve the Product Hunt listing, its date and gallery.
-5. Set the public launch date in `LAUNCH` before any copy names it, and record it in its owner. No
-   tracked owner names one today; `docs/product/commercial.md` says only that nothing is sold
-   before 2027-01-01.
+5. Set the public launch date in `LAUNCH` before any copy names it. The internal target for the
+   Free launch is 2027-01-01 (`docs/runbooks/public-launch.md:15`), not announced: the site reads
+   "Release date to be announced" (`apps/web/lib/marketing-constants.ts:29`), and no copy names a
+   date until that label changes.
 6. Approve the press kit, one-pager and enterprise deck before they leave the company, and supply
    the company facts, founder bio and contact route they need.
 7. No Free video goes out before a record on the released build shows sign-up and a first turn on
    the default selection (requested from qa-lead; depends on item 2).
+8. Approve each blog post before it is set to published, one at a time (D-2026-12-02-20). The
+   three drafts in `apps/web/lib/blog/posts/` need the claim checks in
+   [content-calendar.md](content-calendar.md), Blog drafts, first.
+9. Push the CLI 0.0.11 tag (blocker 14; the tag is the founder's call, `docs/runbooks/cli-release.md`);
+   no CLI or VS Code copy or video goes out before that release installs cleanly and its smoke is
+   recorded.

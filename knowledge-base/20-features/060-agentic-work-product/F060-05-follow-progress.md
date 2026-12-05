@@ -4,8 +4,8 @@ type: "feature"
 title: "Follow progress"
 aliases: ["Follow progress", "Step list", "Running-step indicator", "Parallel-work indicator", "Dependency display", "Plan progress", "Tool timeline", "x_tool_status parallel_group", "Step N: markers"]
 area: "60 Agentic work product"
-available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "partial", chrome: "partial"}
+available_on: ["web", "desktop", "mobile", "cli", "vscode"]
+implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "partial", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S60.14", "S60.15", "S60.16", "S60.17"]
 depends_on: ["SYS-chat-turn-pipeline", "SYS-agents-tools-and-automation", "SYS-sync-and-continuity", "SYS-observability-and-operations", "SYS-shared-ui-and-design", "F060-04", "F060-06", "table:work_plan_steps", "table:cloud_agent_events"]
@@ -31,7 +31,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | not stated on this page | partly built | not seen by a person |
 | VS Code | partly built | partly built | not seen by a person |
-| Chrome | not stated on this page | partly built | not seen by a person |
+| Chrome | not stated on this page | not verified | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
 
@@ -259,7 +259,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - Mobile: [70-qa/test-plans/mobile/060-agentic-work-product.md](../../70-qa/test-plans/mobile/060-agentic-work-product.md)
 - CLI: [70-qa/test-plans/cli/060-agentic-work-product.md](../../70-qa/test-plans/cli/060-agentic-work-product.md)
 - VS Code: [70-qa/test-plans/vscode/060-agentic-work-product.md](../../70-qa/test-plans/vscode/060-agentic-work-product.md)
-- Chrome: [70-qa/test-plans/chrome/060-agentic-work-product.md](../../70-qa/test-plans/chrome/060-agentic-work-product.md)
 
 ## 10. Gaps and dependencies
 
@@ -268,6 +267,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **No parallel indicator on mobile, VS Code, Chrome.** Affects: Those apps. Evidence: CloudRunDetailSheet.tsx has no grouping; cloudRunDetail.ts lists flat progress. Work needed: Carry parallel_group into the run view.
 - **Brief evidence lines for running step and parallel (tool-loop 4157, 4557, windowPolicy.ts:86) do not point at that code any more.** Affects: Engineers. Evidence: windowPolicy.ts:70-110 is link policy. Work needed: Update the brief.
 - **CLI and Chrome step lists were not verified as Cloud Work views.** Affects: CLI, Chrome. Evidence: Not traced. Work needed: Trace and test.
+- Not built on: Chrome (from the capability ledger).
 
 **Depends on**
 

@@ -2,18 +2,20 @@
 
 Status: Current
 Owner: Product lead
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 What a serious business buyer needs from AGI Workforce, how far the product meets it, what a
 first enterprise pilot needs before it starts, what can follow, and how a proof of concept runs.
 The requirement items themselves are the capability ledger's: S87.01 to S87.42 in
 `knowledge-base/10-requirements/capabilities/087-enterprise-administration-screens.md` and S100.01
 to S100.28 in `knowledge-base/10-requirements/capabilities/100-commercial-and-administrative-components.md`.
-This file cites them and adds the pilot cut, the proof-of-concept process and the use cases. The
-status cells in section 1 are a dated snapshot of 2026-12-04, not a second status record. Other
-owners:
+This file cites them and adds the status summary, the pilot cut, the proof-of-concept process
+and the use cases. The status cells are a dated snapshot (section 1 read on 2026-12-04, the
+summary table rechecked on 2026-12-05), not a second status record. Other owners:
 
-- Running an enterprise customer after signature: `docs/compliance/enterprise-operations.md`.
+- Running an enterprise customer after signature: `docs/compliance/enterprise-operations.md`
+  (dated 2026-10-18). This file cites its sections and never restates its matrices; where the
+  two disagree, the code wins and the disagreement is named here.
 - The deal route and the security pack index: `docs/compliance/enterprise-procurement-standard.md`.
 - Contract shapes: `docs/compliance/enterprise-commercial-terms.md`.
 - SCIM behaviour: `docs/compliance/directory-sync.md`. Legal hold:
@@ -46,6 +48,27 @@ BLOCKED E023 in `knowledge-base/70-qa/results/web/results.csv`). The one runtime
 a database-level isolation probe (1.6). Every capability below is otherwise **never verified** in
 a running app, whatever its code status.
 
+## Status at a glance
+
+**Implemented** means the code exists and was read; **partial** means part exists or it
+contradicts a decision; **missing** means no code was found. No row is seen working in a running
+app (Runtime, above).
+
+| Area                      | Status      | What shows it                                                                                                                                                                                                                                                                                                                                                      | Detail     |
+| ------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| SSO                       | partial     | Built and gated to Enterprise (`apps/web/lib/server/sso/sso-access.ts:20-22`, `billing-catalog.ts:355`), but not labelled Coming soon as D-2026-12-01-12 requires (`apps/web/app/enterprise/page.tsx:107-118`; CX-012); mandatory SSO missing (CAP-098)                                                                                                            | 1.1        |
+| SCIM                      | implemented | SCIM 2.0 Users and Groups with deprovisioning (`apps/web/app/api/scim/v2/Users/route.ts:23,44`, `Users/[userId]/route.ts:59`; `docs/compliance/directory-sync.md`)                                                                                                                                                                                                 | 1.1        |
+| Admin controls            | partial     | Roles, permission grid, policy overrides, IP allow-list, scoped admin keys in code (`packages/contracts/types/src/enterprise/permissions.ts:9-43`, `apps/web/lib/ip-allow-list-gate.ts:14-66`, `admin-api-keys/route.ts:113-126`); route policy misses CLI and desktop BYOK (POLICY-CLIENT-ROUTE-POLICY-01); per-group and per-user spend limits missing (CAP-099) | 1.2, 1.3   |
+| Audit logs                | implemented | Audit read, JSONL export and signed streaming (`apps/web/app/api/settings/organization/audit/destination/route.ts`; `docs/compliance/siem-event-schema.md`); no compliance API or named SIEM integrations                                                                                                                                                          | 1.4        |
+| Data residency            | partial     | US only on a region-neutral design (`docs/decisions/2026-09-04-region-neutral-data-residency.md`); region move route (`apps/web/app/api/settings/organization/data-region/route.ts`); no second region (CAP-012)                                                                                                                                                   | 1.7        |
+| Retention and legal hold  | partial     | Retention windows and legal hold in code (`apps/web/app/api/settings/organization/retention/route.ts:43`; `docs/compliance/legal-hold-and-ediscovery.md`); the 30 day purge of D-2026-12-02-16 runs only behind a switch whose production state is unknown                                                                                                         | 1.8        |
+| DPA                       | partial     | Published DPA, effective without signature on Terms acceptance, countersigned copy on request (`apps/web/app/dpa/page.tsx:903-905`), EU SCCs Module Two and UK Addendum (`:413-426`); SSO and directory sync outside its scope (`:121`); CM-14 requires external review before any contract and leaves the controller and processor split open                     | 1.10       |
+| Security review readiness | partial     | `/trust` states no SOC 2, ISO 27001, HIPAA or third-party penetration test (`apps/web/app/trust/page.tsx:84-111`); no questionnaire answer set; SOC 2 readiness rated not ready (`audit/flows/soc2-readiness-2026-10-18.md`)                                                                                                                                       | 1.6, 1.10  |
+| SLAs                      | partial     | Uptime targets not contractual, no credit process, no recovery objectives (`apps/web/app/sla/page.tsx:91-124`)                                                                                                                                                                                                                                                     | 1.11       |
+| Support                   | partial     | Response commitments per plan as current policy (`apps/web/app/sla/page.tsx:70-87`); manual email triage, first response not measured, no round-the-clock coverage (`:101-114`); no support-access approval screen (S87.35)                                                                                                                                        | 1.11       |
+| Billing                   | partial     | Enterprise contract priced (`billing-catalog.ts:218-220`); operator-created Enterprise subscription path designed but never run (`apps/web/lib/services/enterprise-billing-service.ts:89-97`); no self-serve seats (CAP-061)                                                                                                                                       | 1.13, 1.14 |
+| Procurement               | partial     | Order Form, MSA draft, commercial terms and procurement standard in `docs/compliance/`; the MSA header still says it awaits counsel, against D-2026-12-02-24; no route calls `recordSignedOrder` (only `apps/web/lib/services/enterprise-contracts/` and its tests)                                                                                                | 1.12       |
+
 ## 1. Capability assessment
 
 Effort: S is days, M is one to three weeks, L is longer or needs a purchase or a third party.
@@ -65,7 +88,9 @@ Effort: S is days, M is one to three weeks, L is longer or needs a purchase or a
   is labelled Coming soon on every surface and refused by the server.
 - **Gap.** (a) SSO has no release state or Coming soon label, and `/enterprise` and `/business`
   present it as available (Code `apps/web/app/enterprise/page.tsx:107-118`,
-  `apps/web/app/business/page.tsx:150`). The only refusal is the identity provider's own: a 402
+  `apps/web/app/business/page.tsx:120,150`); recorded as CX-012 in
+  `audit/registers/contradictions.md`, whose resolution (a release state, label and server
+  refusal like Remote Control's) this file follows. The only refusal is the identity provider's own: a 402
   or 403 from the provider becomes `not_entitled` with a message that enterprise connections need
   the provider's paid tier (Code `apps/web/lib/server/sso/clerk-enterprise-connections.ts:138-143`,
   reached from `provisionConnection` at `:195-206`), returned as 503 by the connection routes (Code
@@ -229,22 +254,29 @@ Effort: S is days, M is one to three weeks, L is longer or needs a purchase or a
   listing (CAP-062).
 - **Architecture.** Supports. **Effort.** M for CAP-103; L for the rest.
 
-### 1.10 Security evidence and questionnaires
+### 1.10 Security evidence, DPA and questionnaires
 
 - **Implemented.** `/trust` states no SOC 2, ISO 27001, HIPAA or third-party penetration test
   (Code `apps/web/app/trust/page.tsx:84-111`). `/security`, `/dpa` and `/subprocessors` pages
   exist. The security pack index is `enterprise-procurement-standard.md` section 6. A SOC 2
   readiness assessment dated 2026-10-18 rates Type 1 not ready with 14 steps to close (Doc
   `audit/flows/soc2-readiness-2026-10-18.md`, Verdict); a control catalogue file exists
-  (`docs/compliance/soc2-controls.json`, contents not reviewed here).
+  (`docs/compliance/soc2-controls.json`, contents not reviewed here). The DPA at `/dpa` is
+  effective without signature once the Terms are accepted, with a countersigned copy on request
+  (Code `apps/web/app/dpa/page.tsx:903-905`); it incorporates the EU Standard Contractual Clauses,
+  Module Two, and the UK Addendum (Code `dpa/page.tsx:413-426`), and allocates roles per trust
+  boundary (Doc `docs/compliance/compliance-matrix.md`, CM-14).
 - **Intended.** `enterprise-procurement-standard.md` section 6.
 - **Gap.** No prepared answer set for a standard security questionnaire (Unknown in the
-  repository: no file found). No attestation, no external test; the readiness assessment is
+  repository: no file found). The DPA puts SSO and directory sync outside its scope (Code
+  `dpa/page.tsx:121`), which an enterprise buyer will ask about. CM-14 rates enterprise contracts "gap identified; requires
+  external professional review before any contract is signed" and leaves open whether the DPA's
+  controller and processor split is right for each trust boundary. No attestation, no external test; the readiness assessment is
   seven weeks old and not rechecked. HIPAA and a BAA are not offered (CAP-053).
 - **Architecture.** Not an architecture question. **Effort.** M for a questionnaire answer set
   built from the cited documents; L for SOC 2 or a penetration test (purchases, section 5).
 
-### 1.11 SLOs and support
+### 1.11 SLAs and support
 
 - **Implemented.** Support response commitments by plan as current policy, uptime figures as
   non-contractual targets, no credit process, no round-the-clock coverage (Code
@@ -375,7 +407,11 @@ Inferred from what the product does; no customer, pipeline or market figure is i
 
 ## 5. Questions for the founder
 
-Three questions this assessment raises are proposed for `audit/decisions/open-questions.md` and
-are not decided here: when to buy the paid identity tier that SSO needs (a purchase); whether a
-pilot is paid, unpaid or credited against a contract, and who approves it; and whether and when
-to buy a SOC 2 audit and a third-party penetration test.
+Two purchases this assessment depends on are already open founder actions and are not repeated
+here: the paid identity plan with enterprise connections that SSO needs
+(`audit/decisions/founder-actions.md`, "[Enterprise / SSO] Paid Clerk plan with enterprise
+connections"), and the SOC 2 auditor and third-party penetration test firm, whose full external
+scope the founder chose on 2026-09-16 (same file, "[Compliance / vendors] Certification, pen test
+and infrastructure contracts (F15)"). One question is new and proposed for
+`audit/decisions/open-questions.md`, not decided here: whether a pilot is paid, unpaid or
+credited against a contract, and who approves it.

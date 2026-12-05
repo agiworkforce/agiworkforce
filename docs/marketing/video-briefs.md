@@ -176,8 +176,10 @@ Common to every brief:
 - **Call to action:** paid plans with the waitlist until a Free memory take exists.
 
 Held, not briefed: workbook, deck and Word file (J2) until the blank inputs and double approval are
-fixed; Chrome side panel until a Store-build record passes; desktop, mobile, CLI and VS Code until
-released with evidence.
+fixed; Chrome side panel until a Store-build record passes; the CLI until blocker 14 closes (its
+own-key turn, S15.28, ran on an unreleased local build, and no local-model turn has run); desktop and
+mobile until released with evidence; VS Code until blocker 14 closes and its partial records (S15.28,
+S78.19) pass.
 
 ## Formats
 
