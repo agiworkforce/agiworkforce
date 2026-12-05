@@ -4,6 +4,7 @@ import { escapeHtml } from '@/lib/html-escape';
 import { logger } from '@/lib/logger';
 import { redactAuditedSecrets } from '@/lib/security/secrets-audit';
 import { SITE_URL } from '@/lib/seo/site';
+import { safePath } from '@/lib/support/diagnostics/schema';
 import {
   STAFF_QUEUE_PATH,
   describeDiagnostics,
@@ -151,8 +152,44 @@ export interface SupportInboxEmailContent {
   html: string;
 }
 
+/**
+ * Every client-supplied value interpolated into a mail's header block passes
+ * through this, so a line break or control character in it cannot forge a
+ * line such as `Account:` or `Triage it:`.
+ */
 function singleLine(value: string): string {
-  return value.replace(/\s+/gu, ' ').trim();
+  return value.replace(/[\s\p{Cc}]+/gu, ' ').trim();
+}
+
+function optionalLine(value: string | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  const line = singleLine(value);
+  return line.length > 0 ? line : null;
+}
+
+function emailPagePath(value: string | null): string | null {
+  return optionalLine(safePath(value));
+}
+
+/** The free-text values describeDiagnostics prints, each reduced to one line. */
+function singleLineDiagnostics(diagnostics: SupportDiagnostics): SupportDiagnostics {
+  return {
+    ...diagnostics,
+    appVersion: optionalLine(diagnostics.appVersion),
+    ...(diagnostics.appBuild !== undefined ? { appBuild: optionalLine(diagnostics.appBuild) } : {}),
+    releaseSha: optionalLine(diagnostics.releaseSha),
+    deployEnv: optionalLine(diagnostics.deployEnv),
+    platform: optionalLine(diagnostics.platform),
+    locale: optionalLine(diagnostics.locale),
+    timeZone: optionalLine(diagnostics.timeZone),
+    pagePath: emailPagePath(diagnostics.pagePath),
+    conversationId: optionalLine(diagnostics.conversationId),
+    recentEvents: diagnostics.recentEvents.map((event) => ({
+      ...event,
+      at: singleLine(event.at),
+      message: singleLine(event.message),
+    })),
+  };
 }
 
 export function buildTicketOpenedEmail({
@@ -225,25 +262,26 @@ export interface BugReportEmailInput {
 export function buildBugReportEmail(input: BugReportEmailInput): SupportInboxEmailContent {
   const subjectLine = singleLine(redactAuditedSecrets(input.subject));
   const inboxUrl = `${SITE_URL}${FEEDBACK_INBOX_PATH}`;
+  const source = singleLine(input.source);
 
   const text = [
     'A signed-in user reported a bug from the in-product feedback form.',
     '',
     `Subject: ${subjectLine}`,
-    `Source: ${input.source}`,
-    `App version: ${input.appVersion}`,
-    `Server release: ${input.serverRelease ?? 'unknown'}`,
-    `Page: ${input.pagePath ?? 'not given'}`,
-    `Conversation: ${input.conversationId ?? 'not given'}`,
+    `Source: ${source}`,
+    `App version: ${optionalLine(input.appVersion) ?? 'unknown'}`,
+    `Server release: ${optionalLine(input.serverRelease) ?? 'unknown'}`,
+    `Page: ${emailPagePath(input.pagePath) ?? 'not given'}`,
+    `Conversation: ${optionalLine(input.conversationId) ?? 'not given'}`,
     `Screenshot: ${input.screenshotAttached ? 'attached, open it in the inbox' : 'none'}`,
-    `Account: ${input.userId}`,
+    `Account: ${singleLine(input.userId)}`,
     `Triage it: ${inboxUrl}`,
     '',
     'MESSAGE (credentials redacted)',
     redactAuditedSecrets(input.message),
     '',
     input.diagnostics
-      ? `DIAGNOSTICS (attached with the reporter's consent)\n${redactAuditedSecrets(describeDiagnostics(input.diagnostics))}`
+      ? `DIAGNOSTICS (sent with the report unless the reporter turned them off)\n${redactAuditedSecrets(describeDiagnostics(singleLineDiagnostics(input.diagnostics)))}`
       : 'DIAGNOSTICS: not attached',
   ].join('\n');
 
@@ -256,7 +294,7 @@ export function buildBugReportEmail(input: BugReportEmailInput): SupportInboxEma
   ].join('');
 
   return {
-    subject: `[AGI Support] Bug report · ${singleLine(input.source)} · ${subjectLine}`,
+    subject: `[AGI Support] Bug report · ${source} · ${subjectLine}`,
     text,
     html,
   };

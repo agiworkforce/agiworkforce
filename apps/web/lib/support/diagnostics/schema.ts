@@ -20,7 +20,7 @@ function clampMessage(message: string): string {
  * A page path can carry a share token or a query string the user pasted, so it
  * is reduced to its path before anything stores it.
  */
-function safePath(value: string | null): string | null {
+export function safePath(value: string | null): string | null {
   if (!value) return null;
   const withoutQuery = value.split(/[?#]/u)[0] ?? '';
   return withoutQuery.length > 0 ? withoutQuery.slice(0, 500) : null;

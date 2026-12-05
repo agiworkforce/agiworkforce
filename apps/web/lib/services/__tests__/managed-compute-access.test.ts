@@ -33,11 +33,11 @@ vi.mock('@/lib/services/spend-limit-service', () => ({
 
 import {
   buildManagedComputeAccessGateResponse,
-  managedComputeAccessRefusalStatus,
   evaluateManagedComputeAccess,
   evaluateManagedComputeSubscriptionAccess,
   evaluateManagedComputeWorkspaceAccess,
 } from '../managed-compute-access';
+import { managedComputeAccessRefusalStatus } from '../managed-compute-refusal-status';
 import type { SubscriptionInfo } from '../subscription-service';
 
 function subscription(overrides: Partial<SubscriptionInfo>): SubscriptionInfo {

@@ -1,5 +1,9 @@
 import 'server-only';
 
+import {
+  BILLING_UNAVAILABLE_CODE,
+  managedComputeAccessRefusalStatus,
+} from './managed-compute-refusal-status';
 import { NextResponse } from 'next/server';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { isEnterprisePlanTier, type WorkspaceFeature } from '@agiworkforce/types';
@@ -48,7 +52,6 @@ const SUBSCRIPTION_ALLOWED: ManagedComputeAccessDecision = Object.freeze({
   organizationId: null,
 });
 
-const BILLING_UNAVAILABLE_CODE = 'billing_unavailable';
 const BILLING_UNAVAILABLE_REASON = 'Managed usage billing is temporarily unavailable.';
 
 /**
@@ -226,10 +229,6 @@ export async function evaluateManagedComputeAccess(
  * The HTTP status for a refused decision: a rule or billing state that could
  * not be read is a retryable outage (503), anything else a refusal (403).
  */
-export function managedComputeAccessRefusalStatus(decision: { code: string }): 403 | 503 {
-  return isPolicyUnavailable(decision) || decision.code === BILLING_UNAVAILABLE_CODE ? 503 : 403;
-}
-
 export function buildManagedComputeAccessGateResponse(
   decision: ManagedComputeAccessDecision,
   headers?: HeadersInit,

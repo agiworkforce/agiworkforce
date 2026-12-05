@@ -46,9 +46,9 @@ import {
 } from '@/lib/e2b/provider-proxy-usage';
 import {
   evaluateManagedComputeAccess,
-  managedComputeAccessRefusalStatus,
   type ManagedComputeAccessDecision,
 } from '@/lib/services/managed-compute-access';
+import { managedComputeAccessRefusalStatus } from '@/lib/services/managed-compute-refusal-status';
 import { resolveCloudCodeSessionOwnerOrganizationId } from '@/lib/services/cloud-code-session-service';
 import { resolveEffectiveSubscription } from '@/lib/services/entitlement-resolution';
 import type { SubscriptionInfo } from '@/lib/services/subscription-service';

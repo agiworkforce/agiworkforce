@@ -54,10 +54,8 @@ import {
 } from '@agiworkforce/types';
 import { parseManagedMediaIdempotencyKey } from '@agiworkforce/utils';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
-import {
-  evaluateManagedComputeSubscriptionAccess,
-  managedComputeAccessRefusalStatus,
-} from '@/lib/services/managed-compute-access';
+import { evaluateManagedComputeSubscriptionAccess } from '@/lib/services/managed-compute-access';
+import { managedComputeAccessRefusalStatus } from '@/lib/services/managed-compute-refusal-status';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 import {
   buildManagedComputeGateResponse,

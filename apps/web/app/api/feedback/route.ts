@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { withErrorHandler } from '@/lib/error-handler';
-import { checkRateLimit, withRateLimit } from '@/lib/rate-limit';
+import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
@@ -13,7 +13,7 @@ import {
   RECORD_FEEDBACK_SCREENSHOT_SQL,
 } from '@/lib/server/feedback-screenshot-cleanup';
 import { redactTranscriptText } from '@/lib/support/handoff/transcript';
-import { notifyTeamOfBugReport } from '@/lib/support/handoff/escalation-email';
+import { mailBugReportWithinLimits } from '@/lib/support/handoff/bug-report-mail';
 import { normalizeDiagnostics } from '@/lib/support/diagnostics/schema';
 import { deployEnvironment, releaseSha } from '@/lib/server/hosting';
 import type { SupportDiagnostics } from '@agiworkforce/cloud-contracts/support';
@@ -417,17 +417,7 @@ async function submitReport(request: NextRequest, feedback: Feedback) {
       screenshotAttached: screenshotKey !== null,
       diagnostics,
     };
-    after(async () => {
-      const mailLimit = await checkRateLimit(request, 'bug-report-email', `user:${userId}`);
-      if (!mailLimit.success) {
-        logger.warn(
-          { userId },
-          '[feedback] bug report stored; its email to the team was rate limited',
-        );
-        return;
-      }
-      await notifyTeamOfBugReport(report);
-    });
+    after(() => mailBugReportWithinLimits(request, report));
   }
 
   return NextResponse.json({
