@@ -1,12 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { OG_IMAGE, SITE_URL } from '@/lib/seo/site';
 import { COMPANY_SITE_NAME, PRODUCT_BRAND } from '@agiworkforce/types';
+import {
+  AUTH_ROUTE_PREFIXES,
+  PRODUCT_ROUTE_PREFIXES,
+  SIGN_IN_ENTRY_ROUTES,
+} from '@agiworkforce/types/product-routes';
+import { SIGN_IN_HREF, WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { BLOG_POSTS } from '@/lib/blog-posts';
 import {
   articleSchema,
@@ -28,6 +34,30 @@ import {
 vi.mock('@/features/marketing/components/MarketingLanding', () => ({
   MarketingLanding: () => null,
 }));
+
+type RobotsRule = {
+  userAgent?: string | string[];
+  allow?: string | string[];
+  disallow?: string | string[];
+};
+
+const asList = (value: string | string[] | undefined): string[] =>
+  value === undefined ? [] : Array.isArray(value) ? value : [value];
+
+/** RFC 9309 matching: `$` anchors the end, the longest match wins and allow wins a tie. */
+function patternLength(pattern: string, path: string): number {
+  if (pattern.endsWith('$')) return path === pattern.slice(0, -1) ? pattern.length : -1;
+  return path.startsWith(pattern) ? pattern.length : -1;
+}
+
+function crawlable(rules: RobotsRule[], bot: string, path: string): boolean {
+  const groups = rules.filter((rule) => asList(rule.userAgent).includes(bot));
+  const longest = (patterns: string[]) =>
+    Math.max(-1, ...patterns.map((pattern) => patternLength(pattern, path)));
+  const allow = longest(groups.flatMap((rule) => asList(rule.allow)));
+  const disallow = longest(groups.flatMap((rule) => asList(rule.disallow)));
+  return disallow < 0 || allow >= disallow;
+}
 
 function og(meta: ReturnType<typeof buildMetadata>) {
   return meta.openGraph as {
@@ -154,21 +184,69 @@ describe('robots', () => {
     expect(agentNames).toContain('CCBot');
   });
 
-  it('disallows authenticated app routes for every allowed crawler', () => {
-    for (const bot of ['*', ...AI_BOTS, 'Googlebot']) {
-      const rule = rules.find((r) => r.userAgent === bot);
-      const disallow = (rule?.disallow ?? []) as string[];
-      for (const path of [
-        '/chat',
-        '/settings',
-        '/billing',
-        '/chat/projects',
-        '/chat/schedules',
-        '/user',
-        '/chat/customize',
-      ]) {
-        expect(disallow, `${bot} should disallow ${path}`).toContain(path);
+  it.each(['*', ...AI_BOTS, 'Googlebot', 'bingbot', 'Applebot'])(
+    'keeps %s out of the signed-in product, the sign-in flow behind its entry pages and non-page paths',
+    (bot) => {
+      const signInFlow = AUTH_ROUTE_PREFIXES.filter(
+        (prefix) => !(SIGN_IN_ENTRY_ROUTES as readonly string[]).includes(prefix),
+      );
+      for (const prefix of [...PRODUCT_ROUTE_PREFIXES, ...signInFlow]) {
+        for (const path of [prefix, `${prefix}/`, `${prefix}/x`, `${prefix}?next=%2F`]) {
+          expect(crawlable(rules, bot, path), `${bot} may fetch ${path}`).toBe(false);
+        }
       }
+      for (const path of ['/user', '/dev/', '/qa-artifacts', '/api/me']) {
+        expect(crawlable(rules, bot, path), `${bot} may fetch ${path}`).toBe(false);
+      }
+    },
+  );
+
+  it.each(['*', ...AI_BOTS, 'Googlebot', 'bingbot', 'Applebot'])(
+    'lets %s fetch the sign-in links on every marketing page, so it reads their noindex',
+    (bot) => {
+      for (const path of [WEB_ENTRY_HREF, SIGN_IN_HREF, '/login', '/signup']) {
+        expect(crawlable(rules, bot, path), `${bot} is blocked from ${path}`).toBe(true);
+      }
+    },
+  );
+
+  it('leaves no sign-in route crawlable unless it serves noindex or redirects', () => {
+    const nextConfig = readFileSync(join(process.cwd(), 'next.config.ts'), 'utf8');
+    const servesNoindex = (route: string) =>
+      ['layout.tsx', 'page.tsx'].some((file) => {
+        const path = join(process.cwd(), 'app', route.slice(1), file);
+        return existsSync(path) && /robots:\s*\{\s*index:\s*false/.test(readFileSync(path, 'utf8'));
+      });
+    const redirects = (route: string) => nextConfig.includes(`source: '${route}',`);
+    const crawlableSignIn = AUTH_ROUTE_PREFIXES.filter((prefix) =>
+      ['*', ...AI_BOTS, 'Googlebot', 'bingbot', 'Applebot'].some((bot) =>
+        crawlable(rules, bot, prefix),
+      ),
+    );
+    expect(crawlableSignIn).toContain('/login');
+    for (const route of crawlableSignIn) {
+      expect(servesNoindex(route) || redirects(route), `${route} is crawlable and indexable`).toBe(
+        true,
+      );
+    }
+  });
+
+  it('stops each route prefix at its segment boundary, so public neighbours stay crawlable', () => {
+    const neighbours = [
+      '/openapi.json',
+      ...[...PRODUCT_ROUTE_PREFIXES, ...AUTH_ROUTE_PREFIXES].map((prefix) => `${prefix}-guide`),
+    ];
+    for (const path of neighbours) {
+      expect(crawlable(rules, '*', path), path).toBe(true);
+    }
+  });
+
+  it('lets every allowed crawler fetch every address the sitemap lists', () => {
+    const listed = sitemap().map((entry) => entry.url.replace(SITE_URL, '') || '/');
+    expect(listed.length).toBeGreaterThan(100);
+    for (const bot of ['*', ...AI_BOTS, 'Googlebot', 'bingbot', 'Applebot']) {
+      const blocked = listed.filter((path) => !crawlable(rules, bot, path));
+      expect(blocked, `${bot} is blocked from listed pages`).toEqual([]);
     }
   });
 
@@ -234,20 +312,6 @@ describe('sitemap', () => {
     const home = entries.find((e) => e.url === SITE_URL);
     expect(home?.priority).toBe(1.0);
   });
-
-  it('never lists a path that robots.ts disallows', () => {
-    for (const disallowed of [
-      '/chat',
-      '/settings',
-      '/billing',
-      '/chat/projects',
-      '/chat/schedules',
-      '/user',
-      '/chat/customize',
-    ]) {
-      expect(paths.some((p) => p === disallowed || p.startsWith(`${disallowed}/`))).toBe(false);
-    }
-  });
 });
 
 describe('pages without published content', () => {
@@ -258,6 +322,18 @@ describe('pages without published content', () => {
       expect(source).toMatch(/robots:\s*\{\s*index:\s*false,\s*follow:\s*true\s*\}/);
     },
   );
+});
+
+describe('pages opened from a link that carries a token or a device code', () => {
+  it.each([
+    'app/invite/page.tsx',
+    'app/slack/link/layout.tsx',
+    'app/connect/[deviceType]/layout.tsx',
+    'app/github/connect/page.tsx',
+  ])('%s asks search engines not to index or follow it', (relativePath) => {
+    const source = readFileSync(join(process.cwd(), relativePath), 'utf8');
+    expect(source).toMatch(/robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}/);
+  });
 });
 
 describe('homepage description', () => {
