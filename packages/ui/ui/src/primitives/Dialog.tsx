@@ -118,6 +118,10 @@ function DialogContent({
           className,
         )}
         aria-modal="true"
+        // Focus reaches the container only by script (Radix moves it here when the
+        // dialog opens), never by Tab, so it draws no ring of its own; its
+        // controls keep theirs. A caller's own tabIndex still wins below.
+        tabIndex={-1}
         onOpenAutoFocus={captureOpener}
         onCloseAutoFocus={restoreFocus}
         {...props}
