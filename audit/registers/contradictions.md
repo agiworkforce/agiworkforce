@@ -259,6 +259,8 @@ only the map from each CR ID to its CX row or its closure.
   CLI-FREE-ACCOUNT-CREDIT-METERS-01, whose symptom and `docs/product/commercial.md:55` call them
   credit meters; they are percentage meters.
 - **Impact.** Free CLI users see meters the decision forbids.
+- **Status.** Resolved 2026-12-05: the CLI shows Free only Plan and Upgrade (a local 0.0.11
+  build, `agi usage` and `/usage`), and the flaw row is closed.
 - **Resolution.** The CLI adds the Free branch under the flaw ID; the flaw row's wording is
   corrected.
 
