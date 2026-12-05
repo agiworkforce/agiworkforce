@@ -48,11 +48,11 @@ numbers live in `packages/contracts/types/src/managed-usage-limits.ts` and
 - Free stays more generous than Basic until 2027-01-01, so upgrade copy sells
   models and features, not more usage (D-2026-12-02-05).
 - Free's usage screen shows only Upgrade where a plan can be bought or its
-  waitlist joined (R-05, D-2026-12-02-06). Two builds differ today. Mobile v1
+  waitlist joined (R-05, D-2026-12-02-06). One build differs today. Mobile v1
   sells nothing in the app (`nativePurchases: false`), so its Free usage screen
   shows the plan and when its usage resets, with no Upgrade; how R-05 applies to
-  a build that sells nothing is an open owner question. The CLI still shows
-  credit meters to Free accounts, a defect (CLI-FREE-ACCOUNT-CREDIT-METERS-01).
+  a build that sells nothing is an open owner question. The CLI shows a Free
+  account its plan and an Upgrade link only.
   Where nothing can be bought, a limit notice names when usage resets and never
   leaves Upgrade as the only way on (D-2026-12-01-06). Usage is a percentage and
   a reset time, never credits (D-2026-12-01-09).
