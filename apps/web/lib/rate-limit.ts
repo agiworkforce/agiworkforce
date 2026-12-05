@@ -149,6 +149,13 @@ export const rateLimitConfigs = {
     window: '1 h',
     failClosed: false,
   },
+  // A bug report is stored even when the limiter is down; the email to the
+  // support inbox is not, so an outage cannot spend the mail provider's quota.
+  'bug-report-email': {
+    limit: 10,
+    window: '1 h',
+    failClosed: true,
+  },
   'mobile-content-report': {
     limit: 20,
     window: '1 h', // 20 GenAI content reports per hour, generous for real triage use, blocks spam

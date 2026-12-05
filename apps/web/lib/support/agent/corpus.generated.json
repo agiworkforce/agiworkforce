@@ -1,8 +1,8 @@
 {
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
-  "documentCount": 46,
-  "chunkCount": 265,
+  "documentCount": 47,
+  "chunkCount": 269,
   "documents": [
     {
       "id": "account-security",
@@ -2174,6 +2174,59 @@
           "heading": "Choosing automatic routing",
           "headingPath": "Providers and models › Choosing automatic routing",
           "text": "Choose an automatic option offered by your model picker, or select a specific\nmodel. Review the provider and route shown for the request before sending\nsensitive content."
+        }
+      ]
+    },
+    {
+      "id": "report-a-problem",
+      "title": "Report a problem or send feedback",
+      "path": "/support",
+      "category": "troubleshooting",
+      "tags": [
+        "report a bug",
+        "bug report",
+        "report a problem",
+        "send feedback",
+        "feedback",
+        "feature request",
+        "something is broken",
+        "diagnostics",
+        "screenshot",
+        "contact support",
+        "ticket"
+      ],
+      "description": "How to tell the AGI team something is broken, or what you would like, from each app, and what a report includes.",
+      "updated": "2026-12-04",
+      "source": "content/support/report-a-problem.md",
+      "onPhone": true,
+      "chunks": [
+        {
+          "id": "report-a-problem#0",
+          "ordinal": 0,
+          "heading": "Send a report from the web app or AGI Desktop",
+          "headingPath": "Report a problem or send feedback › Send a report from the web app or AGI Desktop",
+          "text": "Open your account menu, choose **Get help**, then **Send feedback**. In AGI\nDesktop you can also choose **Send Feedback** from the Help menu.\n\nPick **Something is broken**, **Feature request** or **General feedback**, then\ndescribe what happened and what you expected. A good report names what you\nclicked, what you saw, and whether it happens again.\n\nYou can add a screenshot with **Capture screen** or **Upload image**. A\nscreenshot can be PNG, JPEG or WebP and must be under 4 MiB. Blur anything\nprivate first."
+        },
+        {
+          "id": "report-a-problem#1",
+          "ordinal": 1,
+          "heading": "What a bug report includes",
+          "headingPath": "Report a problem or send feedback › What a bug report includes",
+          "text": "Every report includes the AGI release that served it, your browser type, the\nAGI page you were on and, when a conversation is open, that conversation's ID.\nYour prompt and conversation content are not attached.\n\nWhen you choose **Something is broken**, the **Attach diagnostics** switch is on\nby default. Diagnostics add your build, platform, language, time zone, window\nsize, whether you were online and the last few errors this browser recorded.\nTurn the switch off before you send to leave them out. Secrets in recorded\nerrors are redacted before the report is stored.\n\nWhen you are signed in, a bug report is also emailed to the AGI support inbox\nwith your message and any diagnostics you attached; sent while signed out, it\nis only stored."
+        },
+        {
+          "id": "report-a-problem#2",
+          "ordinal": 2,
+          "heading": "Report from other apps",
+          "headingPath": "Report a problem or send feedback › Report from other apps",
+          "text": "- **AGI Mobile:** open Settings, then **Report App Issue**. In Local mode it\n  opens your email app instead.\n- **AGI CLI:** type `/bug` followed by a description, or `/feedback` for\n  anything else.\n- **VS Code extension:** run **Code: Help** from the Command Palette and choose **Send feedback**. Use\n  **Export diagnostics** in the same menu to save a redacted report you can\n  attach to an email.\n- **Chrome extension:** open the extension options and choose **Contact\n  support**. **Export diagnostics** in the options saves a redacted report."
+        },
+        {
+          "id": "report-a-problem#3",
+          "ordinal": 3,
+          "heading": "When you need an answer",
+          "headingPath": "Report a problem or send feedback › When you need an answer",
+          "text": "The team reads feedback in its inbox and may answer with a ticket you can read\nin Settings, Help. To ask for a reply yourself, raise a ticket there or email\n{{CONTACT.email}}. Include\nyour **User ID** from Settings, Account. The support page lists the response\ncommitment for each plan."
         }
       ]
     },

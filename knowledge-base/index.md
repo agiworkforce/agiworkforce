@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Index of every page
 
-2079 pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.
+2080 pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.
 
 ## 'index' (1)
 
@@ -30,8 +30,9 @@ revision: "f51d16e747"
 
 - ['QA: testing the apps like a person'](70-qa/README.md) `'QA-README'`
 
-## 'qa-method' (1)
+## 'qa-method' (2)
 
+- ['Free launch readiness'](70-qa/start-here/free-launch-readiness.md) `'DOC-70-qa-start-here-free-launch-readiness'`
 - ['Where things stand'](70-qa/start-here/where-things-stand.md) `'DOC-70-qa-start-here-where-things-stand'`
 
 ## 'readme' (1)
