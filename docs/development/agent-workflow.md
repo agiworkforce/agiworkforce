@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-28
+Last updated: 2026-12-04
 Purpose: define how AGI Workforce should be built in a future where humans direct and review work while coding agents perform most exploration, implementation, refactoring, verification, and PR preparation.
 
 ## Operating Assumption
@@ -95,7 +95,7 @@ Rules:
 3. `pnpm check:llm-operability` when docs, repo structure, agent context, generated artifacts, or boundaries changed.
 4. Full app/surface tests only when the blast radius justifies the cost.
 
-Run local builds, full suites, `tsc`, cargo and dev servers one at a time through `scripts/dev/heavy-job.sh`, and scoped tests or lint through `scripts/dev/light-job.sh`. The heavy lock has one slot per 32 GB of RAM, at least one (`AGI_HEAVY_SLOTS` overrides), and waits for `AGI_HEAVY_MIN_FREE_GB` of free memory (default 3); the light lock has one slot per 4 cores and 8 GB of RAM, at least one (`AGI_LIGHT_SLOTS` overrides). If a lock is held, wait; never kill another session's process.
+Run local builds, full suites, `tsc`, cargo and dev servers one at a time through `scripts/dev/heavy-job.sh`, and scoped tests or lint through `scripts/dev/light-job.sh`. The heavy lock has one slot per 32 GB of RAM, at least one (`AGI_HEAVY_SLOTS` overrides), and waits for `AGI_HEAVY_MIN_FREE_GB` of free memory (default 3); the light lock has one slot per 4 cores and 8 GB of RAM, at least one (`AGI_LIGHT_SLOTS` overrides). If a lock is held, wait; never kill another session's process. To take a heavy job off the laptop, run it with `scripts/dev/remote-job.sh <cmd...>` in an E2B sandbox (at most two at once, key `E2B_DEV_API_KEY`; [`remote-jobs.md`](./remote-jobs.md#one-command-in-a-sandbox) says which jobs go remote and which stay local). The git pre-push hook always runs locally.
 
 The guard chain (`scripts/run-guard-chain.mjs`) runs every guard and lists each failure at its end. A guard that fails beside others counts as green only if it then passes when re-run alone, so diagnose with the individual guard.
 

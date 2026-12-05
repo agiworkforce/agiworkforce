@@ -194,6 +194,12 @@ lane is skipped:
   commit, so a red lane keeps running until it passes. It is never hidden behind a one-commit diff.
 - **Pull request:** a lane runs when the pull request changed one of its inputs, measured from the
   merge base.
+- **Merge group:** a lane runs when the group changed one of its inputs since
+  `merge_group.base_sha`, as a pull request is measured from its merge base, and the
+  always-on-`main` lanes run too. A lane that is red on `main` but untouched by the group runs on
+  the next `main` push, not in the group. The scope job checks that the checkout
+  is `merge_group.head_sha` and that the base is its ancestor; otherwise every lane runs whole.
+  Laptop proofs are never accepted for a group.
 - **Schedule, manual run, other branches:** every lane runs.
 - **Fail closed:** a lane runs over its whole graph when it has no green run on record, when the
   API lookup or the Git diff fails, or when an input that changes every lane changed. Those inputs
@@ -273,6 +279,30 @@ green run, so the next push still measures from the lane's last success. Product
 signaling deployment groups serialize deployments without cancelling the active run. Priority tests
 run on Linux and use the pnpm cache built into `actions/setup-node`. The standalone Desktop E2E
 schedule is weekly.
+
+### Merge queue
+
+`main` merges through GitHub's merge queue (founder approval 2026-12-04; rule and apply command in
+`.github/rulesets/README.md`). `ci.yml` runs on `merge_group` and reports `CI complete` on the
+group's head commit; no other workflow produces a required check.
+
+- **How it works:** a pull request with a green `CI complete` joins the queue. GitHub builds a
+  `gh-readonly-queue/main/...` branch holding `main`, the groups ahead and the pull request, and
+  `ci.yml` runs on it. On success `main` advances to the group's merge commit (merge method
+  `MERGE`), which gets its usual `push` run. Pull requests no longer need to be up to date with
+  `main`. Only `push` runs on `main` count as lane baselines, release-gate passes or deploy
+  triggers; every reader filters on the event.
+- **Enqueue:** `gh pr merge <number> --auto --merge`, or "Merge when ready" in the web UI.
+- **A failed group:** a failing or late `CI complete` (180-minute timeout; successful runs had a
+  p95 of 111 minutes) removes that pull request from the queue, and the queue rebuilds the groups
+  behind it without it. `main` does not move. Merge group runs never cancel one another.
+- **Break glass:** the ruleset is set to `disabled` for the window (the organization's Free plan has
+  no `evaluate` mode), which lifts the queue with every other rule; the change merges directly and
+  the window is closed and recorded in the incident log as the README describes. Not yet exercised
+  with the queue.
+
+Documentation-only pull requests still start no `CI` run, so they get no `CI complete` and cannot
+join the queue; they merge through the break-glass window.
 
 ### Laptop proofs
 
