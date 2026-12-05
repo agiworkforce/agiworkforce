@@ -29,8 +29,8 @@ Its undecided calls were answered on 2026-11-28 in
 - The build after `fix/free-stop-hardening` merges reads `free_usage_hold_cap` on every metered Free
   admission, so serving it before 0463 is applied refuses every metered Free chat, background and
   sandbox request. The production deploy workflow's `pnpm db:migrate -- verify` refuses to deploy
-  over the pending migration; a deploy outside that workflow would not
-  (CI-MIGRATION-DEPENDENCIES-FUNCTIONS-01).
+  over the pending migration, and `check:migration-dependencies` lists every code call to a
+  function from an unapplied migration.
 - Action: in that release, `pnpm db:migrate -- apply --target production --confirm-production`
   before promoting the build. To roll back, roll the code back first, then run the 0463 down file.
 - Verify: `pnpm db:migrate -- status --target production` lists nothing pending, and a Free chat on
