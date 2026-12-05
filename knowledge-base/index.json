@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-02",
- "built_at_commit": "618d4a7bbf",
+ "built_on": "2026-12-04",
+ "built_at_commit": "2a321c7b5f",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -29,7 +29,7 @@
    "type": "'overview'",
    "title": "'Product overview'",
    "path": "00-start/product-overview.md",
-   "words": 893,
+   "words": 934,
    "has_metadata": true,
    "last_reviewed": "'2026-11-24'",
    "revision": ""
@@ -1139,7 +1139,7 @@
    "type": "requirements",
    "title": "Open product choices",
    "path": "10-requirements/open-product-choices.md",
-   "words": 13557,
+   "words": 13567,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10319,7 +10319,7 @@
    "type": "feature",
    "title": "Usage allowance and the multiplier baseline (5x, 15x)",
    "path": "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-02-usage-allowance-and-the-multiplier-baseline-5x-15x.md",
-   "words": 3464,
+   "words": 3476,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13809,7 +13809,7 @@
    "type": "surface",
    "title": "chrome app",
    "path": "30-surfaces/chrome.md",
-   "words": 3572,
+   "words": 3977,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14049,7 +14049,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 7671,
+   "words": 7675,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14259,7 +14259,7 @@
    "type": "competitor-trace",
    "title": "Projects",
    "path": "50-competitors/projects.md",
-   "words": 9140,
+   "words": 9133,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14479,7 +14479,7 @@
    "type": "engineering",
    "title": "Recovery",
    "path": "60-engineering/recovery.md",
-   "words": 3956,
+   "words": 3965,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -15045,6 +15045,16 @@
    "revision": "f51d16e747"
   },
   {
+   "id": "'DOC-70-qa-start-here-free-launch-readiness'",
+   "type": "'qa-method'",
+   "title": "'Free launch readiness'",
+   "path": "70-qa/start-here/free-launch-readiness.md",
+   "words": 2316,
+   "has_metadata": true,
+   "last_reviewed": "'2026-12-04'",
+   "revision": "'2a321c7b5f'"
+  },
+  {
    "id": "DOC-70-qa-start-here-how-to-test-like-a-human",
    "type": "qa-method",
    "title": "How to test like a human",
@@ -15069,7 +15079,7 @@
    "type": "'qa-method'",
    "title": "'Where things stand'",
    "path": "70-qa/start-here/where-things-stand.md",
-   "words": 1021,
+   "words": 1092,
    "has_metadata": true,
    "last_reviewed": "'2026-11-28'",
    "revision": "'16bb58ce3b'"
@@ -20379,7 +20389,7 @@
    "type": "gap-list",
    "title": "Gaps: Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "path": "80-gaps/by-area/081-free-basic-pro-max-5x-max-20x-planning-structure.md",
-   "words": 5366,
+   "words": 5379,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20769,7 +20779,7 @@
    "type": "'readme'",
    "title": "'AGI Workforce knowledge base'",
    "path": "README.md",
-   "words": 1130,
+   "words": 1151,
    "has_metadata": true,
    "last_reviewed": "'2026-11-24'",
    "revision": ""
@@ -20789,7 +20799,7 @@
    "type": "index",
    "title": "Index of every page",
    "path": "index.md",
-   "words": 3204,
+   "words": 3209,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

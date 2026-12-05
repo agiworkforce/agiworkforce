@@ -10171,6 +10171,9 @@
     "asCloudCodeSessionStatusFilter": [
       "apps/web/lib/services/cloud-code-session-service.ts"
     ],
+    "asDeploymentEnvironment": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
+    ],
     "ASHBY_ALWAYS_ESCALATE_KEYS": [
       "apps/extension/src/features/content/autofill/ashby.ts"
     ],
@@ -10928,6 +10931,9 @@
     ],
     "attach_context_files": [
       "apps/cli/src/agent/mod.rs"
+    ],
+    "ATTACH_DIAGNOSTICS_CONSENT": [
+      "apps/web/lib/support/diagnostics/collect.ts"
     ],
     "attach_extensions": [
       "apps/desktop/gpui/src/ui/extensions.rs"
@@ -14771,6 +14777,9 @@
       "packages/contracts/types/src/browser-selection.ts",
       "packages/contracts/types/src/index.ts"
     ],
+    "BROWSER_SENTRY_DSN_ENV": [
+      "apps/web/lib/observability/sentry-ingest-origin.ts"
+    ],
     "BROWSER_SESSION_CAPABILITIES": [
       "packages/contracts/types/src/browser-session.ts",
       "packages/contracts/types/src/index.ts"
@@ -15441,6 +15450,9 @@
     "buffered_event_count": [
       "apps/desktop/src-tauri/src/automation/audit.rs"
     ],
+    "BugReportEmailInput": [
+      "apps/web/lib/support/handoff/escalation-email.ts"
+    ],
     "build": [
       ".agents/skills/document-creation/scripts/example_agenda.py",
       ".agents/skills/pdf-creation/examples/invoice.py",
@@ -15780,6 +15792,9 @@
     ],
     "buildBubbleWithTools": [
       "apps/extension/src/features/side-panel/bubbles.ts"
+    ],
+    "buildBugReportEmail": [
+      "apps/web/lib/support/handoff/escalation-email.ts"
     ],
     "buildCapabilityHealthSnapshot": [
       "packages/ai/routing/src/capability-health.ts",
@@ -18732,6 +18747,9 @@
     ],
     "cargoRuntimeClosure": [
       "scripts/lib/third-party-notices.mjs"
+    ],
+    "cargoTargetDir": [
+      "apps/desktop/electron/bundleBinaries.mjs"
     ],
     "CAROUSEL_GAP": [
       "apps/mobile/src/features/settings/cloud-privacy/PrivacyCenterSection.tsx"
@@ -23572,6 +23590,9 @@
     ],
     "cliAvailabilityNote": [
       "apps/web/lib/surface-status.ts"
+    ],
+    "cliBuildArgs": [
+      "apps/desktop/electron/bundleBinaries.mjs"
     ],
     "CliCapability": [
       "apps/extension-vscode/src/features/surfaces/cliCapabilities.ts",
@@ -39452,6 +39473,9 @@
     "declaredDependencyIds": [
       "scripts/check-dr-recovery-table.mjs"
     ],
+    "declaredDeploymentEnvironment": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
+    ],
     "declaredDeviceHost": [
       "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts"
     ],
@@ -39727,6 +39751,12 @@
     ],
     "DeepLinkQueue": [
       "apps/desktop/gpui/src/integration.rs"
+    ],
+    "DeepLinkReceiver": [
+      "apps/desktop/electron/deepLinkQueue.ts"
+    ],
+    "deepLinkReceiverFor": [
+      "apps/desktop/electron/windowPolicy.ts"
     ],
     "DeepLinkRejection": [
       "apps/desktop/gpui/src/integration.rs"
@@ -41916,6 +41946,9 @@
     "DeliverableCardProps": [
       "apps/web/features/chat/components/messages/DeliverableCard.tsx"
     ],
+    "deliverableDeepLinks": [
+      "apps/desktop/electron/deepLinkQueue.ts"
+    ],
     "DELIVERABLES_LABEL": [
       "apps/web/features/chat/lib/agi-work.ts"
     ],
@@ -42204,6 +42237,12 @@
     "deployEnvironment": [
       "apps/web/lib/server/hosting.ts"
     ],
+    "DEPLOYMENT_ENV_VARS": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
+    ],
+    "DEPLOYMENT_ENVIRONMENTS": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
+    ],
     "DEPLOYMENT_HISTORY_LIMIT": [
       "scripts/lib/neon-migrations.mjs"
     ],
@@ -42216,14 +42255,24 @@
     "DeploymentAttributes": [
       "apps/web/lib/observability/attributes.ts"
     ],
+    "DeploymentDeclarer": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
+    ],
     "deploymentEnvironment": [
       "apps/web/lib/config/runtime-environment.ts"
     ],
     "DeploymentEnvironment": [
-      "apps/web/lib/config/runtime-environment.ts"
+      "apps/web/lib/config/runtime-environment.ts",
+      "packages/platform/utils/src/deploymentEnvironment.ts"
+    ],
+    "DeploymentEnvironmentSource": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
     ],
     "deploymentId": [
       "apps/web/lib/server/hosting.ts"
+    ],
+    "DeploymentResolution": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
     ],
     "deployRegion": [
       "apps/web/lib/server/hosting.ts"
@@ -50548,6 +50597,9 @@
     "enforceModelTierRestriction": [
       "apps/desktop/src/stores/modelStore.ts"
     ],
+    "enforcesProductionSafeguards": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
+    ],
     "enforceTaskRoutingTierRestriction": [
       "apps/desktop/src/stores/settingsStore.ts"
     ],
@@ -54693,6 +54745,9 @@
     ],
     "feedback": [
       "apps/cli/src/cloud/mod.rs"
+    ],
+    "FEEDBACK_INBOX_PATH": [
+      "apps/web/lib/support/handoff/escalation-email.ts"
     ],
     "FEEDBACK_PATH": [
       "packages/contracts/cloud-contracts/src/response-rating.ts"
@@ -59088,6 +59143,9 @@
     "FREE_QUOTA_WITHDRAWAL_CAUSES": [
       "packages/contracts/cloud-contracts/src/free-quota.ts"
     ],
+    "FREE_STOP_ALERT_TOP_ACCOUNTS": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
     "FREE_TIER_ONLY_PROVIDER_HINT": [
       "packages/ai/provider-runtime/src/errors.ts",
       "packages/ai/provider-runtime/src/index.ts"
@@ -59129,6 +59187,9 @@
     ],
     "FREE_VOICE_SESSION_ALLOWANCE_SECONDS": [
       "apps/web/lib/voice/free-voice-allowance.ts"
+    ],
+    "FreeAccountShare": [
+      "apps/web/lib/early-access/free-usage-program.ts"
     ],
     "FreeAlertRow": [
       "apps/web/lib/early-access/free-usage-program.ts"
@@ -59751,6 +59812,9 @@
     ],
     "freeSandboxFunding": [
       "scripts/research/unit-economics-2026-09-05.mjs"
+    ],
+    "FreeShareOutlierLogStore": [
+      "apps/web/lib/early-access/free-usage-program.ts"
     ],
     "FreeTrialChunk": [
       "apps/extension/src/features/cloud-bridge/freeTrialClient.ts"
@@ -67095,14 +67159,32 @@
     "Heartbeat": [
       "apps/cli/src/device_registry.rs"
     ],
+    "HEARTBEAT_FAILURE_SUFFIX": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
     "HEARTBEAT_RETRY_BASE_MS": [
       "apps/mobile/src/features/device-registry/heartbeat.ts"
     ],
     "heartbeatIntervalMs": [
       "apps/web/lib/support/handoff/config.ts"
     ],
+    "HeartbeatOutcome": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
     "heartbeatRetryDelayMs": [
       "apps/mobile/src/features/device-registry/heartbeat.ts"
+    ],
+    "HeartbeatSignal": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
+    "heartbeatSignalBeforeAlert": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
+    "heartbeatSignalForProbe": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
+    "heartbeatUrl": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
     ],
     "HEIC_MIME_TYPES": [
       "apps/mobile/src/features/media/image-normalization.ts"
@@ -68185,6 +68267,9 @@
     "HostModelUnreachable": [
       "apps/extension-vscode/src/features/model-picker/reachability.ts"
     ],
+    "HostModelVerdict": [
+      "apps/extension-vscode/src/features/model-picker/modelConstants.ts"
+    ],
     "hostnameOf": [
       "apps/mobile/src/features/chat/utils/externalUrls.ts",
       "apps/web/lib/connectors/directory/hosts.ts"
@@ -68230,6 +68315,9 @@
     "HostRestartOutcome": [
       "packages/contracts/local-runtime/src/host-bridge.ts",
       "packages/contracts/local-runtime/src/index.ts"
+    ],
+    "hostRunnableOffPlan": [
+      "apps/extension-vscode/src/features/model-picker/modelConstants.ts"
     ],
     "hosts": [
       "apps/cli/src/cloud/devices.rs"
@@ -72882,6 +72970,9 @@
     "isAccountScopedUiStateOwned": [
       "apps/mobile/src/features/auth/services/accountScopedUiState.ts"
     ],
+    "isAccountSecurityReturnLink": [
+      "apps/desktop/electron/deepLinkQueue.ts"
+    ],
     "isAccountStatus": [
       "apps/web/lib/auth/account-status.ts"
     ],
@@ -74796,6 +74887,9 @@
     ],
     "isNewConnectorRecord": [
       "apps/web/features/directory/services/connectors-directory.ts"
+    ],
+    "isNextProductionBuild": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
     ],
     "isNonEssentialConsentPurpose": [
       "apps/web/lib/consent-signals.ts"
@@ -84549,6 +84643,9 @@
     "ManagedAutoMemoryResult": [
       "apps/web/lib/services/managed-memory-context-service.ts"
     ],
+    "managedAutoUnlockText": [
+      "apps/extension-vscode/src/features/model-picker/modelConstants.ts"
+    ],
     "ManagedChatFileAttachment": [
       "apps/extension/src/features/cloud-bridge/freeTrialClient.ts"
     ],
@@ -86252,6 +86349,9 @@
     ],
     "ManagedModelSwitch": [
       "apps/cli/src/agent/mod.rs"
+    ],
+    "managedModelUnlockText": [
+      "apps/extension-vscode/src/features/model-picker/modelConstants.ts"
     ],
     "ManagedOfficeFileGenerationFailure": [
       "apps/web/lib/services/managed-office-file-service.ts"
@@ -96389,6 +96489,9 @@
     "next_params": [
       "apps/desktop/gpui/src/code_worktree_apply.rs"
     ],
+    "NEXT_PRODUCTION_BUILD_PHASE": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
+    ],
     "next_rid": [
       ".agents/skills/presentation-creation/scripts/edit_deck.py"
     ],
@@ -98019,6 +98122,9 @@
     ],
     "notifyScheduleCompleted": [
       "apps/web/lib/services/schedule-notification-service.ts"
+    ],
+    "notifyTeamOfBugReport": [
+      "apps/web/lib/support/handoff/escalation-email.ts"
     ],
     "notifyUpgradeWaitlist": [
       "apps/web/lib/services/upgrade-waitlist-notice-service.ts"
@@ -111151,6 +111257,9 @@
     "probeEndpoints": [
       "services/signaling-server/src/release.ts"
     ],
+    "ProbeHeartbeatInput": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
     "probeMcpServer": [
       "apps/web/lib/connectors/mcp-custom-connections.ts"
     ],
@@ -117070,6 +117179,9 @@
     ],
     "readFrameFields": [
       "scripts/check-visual-session-telemetry.mjs"
+    ],
+    "readFreeAccountShares": [
+      "apps/web/lib/early-access/free-usage-program.ts"
     ],
     "readFreeLimit": [
       "apps/web/features/chat/lib/freeLimitRecovery.ts"
@@ -126555,6 +126667,12 @@
     ],
     "resolveDependencyReadiness": [
       "apps/web/lib/config/dependency-readiness.ts"
+    ],
+    "resolveDeployment": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
+    ],
+    "resolveDeploymentEnvironment": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
     ],
     "resolveDeploymentOrigin": [
       "packages/platform/identity/src/deployment-origin.ts",
@@ -137672,6 +137790,9 @@
     "sendTwoFactorMutation": [
       "apps/web/features/settings/services/two-factor-client.ts"
     ],
+    "sendUptimeHeartbeat": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
     "sendUsageResetReminderStep": [
       "apps/web/lib/workflows/steps/send-usage-reset-reminder.ts"
     ],
@@ -137790,6 +137911,9 @@
     "SentryFetchAdapterOptions": [
       "packages/platform/observability/src/adapters/sentryFetchAdapter.ts",
       "packages/platform/observability/src/index.ts"
+    ],
+    "sentryIngestOrigin": [
+      "apps/web/lib/observability/sentry-ingest-origin.ts"
     ],
     "sentryTracesSampleRate": [
       "apps/web/lib/observability/otel-config.ts"
@@ -160297,6 +160421,9 @@
     "upstreamTileUrl": [
       "apps/web/lib/maps/map-tile-provider.ts"
     ],
+    "UPTIME_HEARTBEAT_URL_ENV": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
     "UrgencyLevel": [
       "packages/contracts/types/src/usage-vocabulary.ts",
       "packages/ui/unified-chat/src/components/usage-urgency.ts",
@@ -164266,6 +164393,9 @@
     "VERCEL_GATEWAY_MODEL_CATALOG": [
       "packages/ai/providers/vercel-gateway/src/catalog.ts",
       "packages/ai/providers/vercel-gateway/src/index.ts"
+    ],
+    "VERCEL_PLATFORM_MARKERS": [
+      "packages/platform/utils/src/deploymentEnvironment.ts"
     ],
     "VERCEL_READ_COMMANDS": [
       "scripts/compliance/collect-soc2-evidence.mjs"

@@ -13,6 +13,7 @@
 {"path":"audit/blockers/35-chrome-web-store-release-blockers.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/blockers/36-android-store-screenshots.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/blockers/37-personal-data-breach-open-gaps.md","unit":"audit","role":"doc","unparsed":"notCode"}
+{"path":"audit/blockers/38-desktop-public-release.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/codex-reaudit/future-risks.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/codex-reaudit/new-features.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/codex-reaudit/open-work.md","unit":"audit","role":"doc","unparsed":"notCode"}

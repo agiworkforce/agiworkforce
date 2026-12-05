@@ -24,6 +24,38 @@ waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
 
+## [Release] Apply 0463 before the Free hold-cap build serves (2026-12-04)
+
+- The build after `fix/free-stop-hardening` merges reads `free_usage_hold_cap` on every metered Free
+  admission, so serving it before 0463 is applied refuses every metered Free chat, background and
+  sandbox request. The production deploy workflow's `pnpm db:migrate -- verify` refuses to deploy
+  over the pending migration; a deploy outside that workflow would not
+  (CI-MIGRATION-DEPENDENCIES-FUNCTIONS-01).
+- Action: in that release, `pnpm db:migrate -- apply --target production --confirm-production`
+  before promoting the build. To roll back, roll the code back first, then run the 0463 down file.
+- Verify: `pnpm db:migrate -- status --target production` lists nothing pending, and a Free chat on
+  the new build answers. Impact: RELEASE-BLOCKING (the next web deploy).
+
+## [Security] Rotate the credentials printed on 2026-12-04 (SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01)
+
+- A worker printed its shell environment into a session transcript on 2026-12-04; the output also
+  reached the model provider's context. Exposed: the GitHub token, the Cloudflare API token (DNS
+  and R2), the Apple app-specific password and a desktop update signing key. The session's
+  encryption keys and cron secret do not match production (hash comparison, 2026-12-04).
+- Action: rotate all four in their consoles, update the places that use them (GitHub secrets,
+  local keychain or env files, Vercel if any), and tell engineering which signing key it was
+  (Tauri updater key or Electron signing credential).
+- Verify: the old tokens are revoked in each console. Impact: RELEASE-BLOCKING (public launch).
+
+## [Privacy] Turn on the deleted-items purge in production (WEB-RECENTLY-DELETED-PURGE-DISABLED-01)
+
+- The purge cron answers "disabled" unless `SOFT_DELETED_RESOURCE_PURGE_ENABLED` (or its console
+  lever) is on, so deleted chats, messages, artifacts and projects stay for good, against the
+  published recovery window (`docs/security/security.md` section 5.4).
+- Action: confirm the setting in Vercel Production, or approve engineering setting it at the next
+  deploy. Verify: one `soft_deleted_resources_purged` log line after the next run. Impact:
+  RELEASE-BLOCKING (published privacy promise).
+
 ## [Models] One paid probe before video comes back (decision 1)
 
 - You chose `gemini-omni-1.1-flash` for video; its adapter is merged (`0ed375f365`). The `google/veo`
@@ -413,13 +445,37 @@ Production (`vercel env ls production`, names only, 2026-09-16) has no Sentry
 DSN, OTel exporter endpoint, web push VAPID keys, email provider key or sender,
 `AGI_AUTH_PROVIDERS` or `PAGER_WEBHOOK_URL`. The code ships and silently does
 nothing without them. Decision 26 keeps the support widget out of Web v1 launch
-scope, so its flag is not a launch requirement.
-**Exact action** Create or confirm the vendor accounts and set:
-`NEXT_PUBLIC_SENTRY_DSN` and the Sentry release variables;
+scope, so its flag is not a launch requirement. The founder approved free
+Sentry and Better Stack accounts on 2026-12-04; nothing outside the deployment
+watches production until they exist (Free-launch blocker 2 in
+`docs/work/engineering-org/wave-01-discovery.md`).
+**Exact action, monitoring (free accounts, company login)** Follow
+`docs/runbooks/incident-response.md`, External monitoring, Setup:
+
+1. Sentry organization with US data storage, a Next.js project with "Alert me
+   on every new issue"; set `NEXT_PUBLIC_SENTRY_DSN` in Vercel Production only.
+   Optional for readable stacks: `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`,
+   `SENTRY_PROJECT`.
+2. Better Stack heartbeat `health-probe`, every 1 hour with 15 minutes of grace
+   (10 and 15 only if `AGI_DB_LOW_POWER` is unset); its URL goes into Vercel
+   Production as `AGI_UPTIME_HEARTBEAT_URL`, marked sensitive.
+3. Better Stack monitor "URL becomes unavailable" on
+   `https://agiworkforce.com/privacy`, at the shortest free interval. Not
+   `/api/health`: polling it keeps the database awake (runbook, same section).
+4. Alert contact in Better Stack and Sentry: the founder's monitored address,
+   not on the domain `RESEND_API_KEY` sends from.
+5. Confirm `RESEND_API_KEY`, `AGI_SUPPORT_FROM_EMAIL` and
+   `AGI_SUPPORT_FALLBACK_EMAIL` exist in Production. Leave `PAGER_WEBHOOK_URL`
+   unset: its body carries account IDs and ticket summaries and Better Stack is
+   not a recorded subprocessor.
+6. Order a production deployment (the DSN is inlined at build), then run the
+   founder drill in the same runbook section and record its date here.
+
+**Exact action, everything else** Create or confirm the vendor accounts and set:
 `AGI_OTEL_EXPORTER_ENDPOINT`; `WEB_PUSH_VAPID_PUBLIC_KEY`,
 `WEB_PUSH_VAPID_PRIVATE_KEY`; `RESEND_API_KEY`,
 `AGI_NOTIFICATIONS_FROM_EMAIL`; enable Apple and Microsoft connections in Clerk
-and set `AGI_AUTH_PROVIDERS`; `PAGER_WEBHOOK_URL`. Confirm that mail sent to
+and set `AGI_AUTH_PROVIDERS`. Leave `PAGER_WEBHOOK_URL` unset (step 5). Confirm that mail sent to
 `contact@agiworkforce.com` arrives and name the person who monitors it before
 the Web launch. If signed-in ticket notifications will be relied on, also set
 `AGI_SUPPORT_FROM_EMAIL` and `AGI_SUPPORT_FALLBACK_EMAIL`. In GitHub Actions
@@ -428,8 +484,11 @@ secrets, set `SENTRY_DSN_DESKTOP` (desktop release workflows),
 release); each build reports nothing until its secret exists.
 **Where** Vercel project environment, GitHub Actions secrets, Sentry, the tracing backend, Resend, Clerk.
 **Needed input** Vendor choices and about one hour.
-**How to verify completion** A test exception appears in Sentry with the
-release tag; a notification email arrives; a message sent to
+**How to verify completion** Every step of the founder drill in
+`docs/runbooks/incident-response.md` passes: a heartbeat `/fail` and a monitor
+on a 404 page each reach the founder by email, the next probe run shows as a
+heartbeat ping, and a test exception appears in Sentry with the release tag; a
+notification email arrives; a message sent to
 `contact@agiworkforce.com` receives an owner-confirmed acknowledgement; the
 sign-in page shows Apple and Microsoft.
 **What remains after founder action** Live verification of each channel (agent).
@@ -1087,38 +1146,23 @@ that use.
 
 **Why founder assistance is required**
 Publishing artifacts under the project's signing identity is a release action,
-not an engineering change. The workflows are already correct.
-**Exact action** Cut one CLI release and one desktop release from current
-`main`, so the published assets are produced by the signing workflows, then
-follow the verification transcript on `/download` on each platform.
-**Where** GitHub releases, via `release-cli.yml` and `release-desktop.yml`.
-**Needed input** One release cut per surface, and a pass through the published
-verification steps.
+not an engineering change.
+**Exact action** Push the CLI tag and cut the public desktop release from
+current `main` once their engineering steps are done, then follow the
+verification transcript on `/download` on each platform.
+**Where** GitHub releases, via `release-cli.yml` (`v-cli-<semver>`) and, for the
+public Electron desktop, `release-desktop-cloud.yml` (`v-cloud-desktop-<version>`,
+notarized). The Tauri `release-desktop.yml` is not the public desktop.
 **How to verify completion** `v-cli-<version>` carries `SHA256SUMS` and its
 Sigstore bundle, and `cosign verify-blob` succeeds against the certificate
 identity `release-cli.yml@refs/tags/v-cli-<version>`. The desktop release
-carries a `.sig` beside each artifact and a notarized macOS build, and
-`minisign -Vm` succeeds against the updater public key committed in
-`tauri.conf.json`.
-**What remains after founder action** Nothing. The download controls already
-resolve against the live release API, so they start offering the platforms the
-moment assets exist.
-**The concrete consequence, re-measured 2026-11-11** The CLI has no release
-at all (`gh release list` shows none), so the one documented install route,
-`apps/web/public/install.sh`, stops with "No signed AGI CLI release is
-published yet". `install.sh` also pins no release key yet, so a tag pushed
-today stops at the workflow's pinned-key check before building. Homebrew is not
-a documented route (D-2026-09-15-24) and the tap repository is still private.
-The CLI steps, including a manual build run that proves every platform before
-a key exists, are in `docs/runbooks/cli-release.md`.
-
-**Impact** LAUNCH-BLOCKING (the documented CLI install route has nothing to
-install, and on the verification path a missing file is indistinguishable from
-a tampered one to the user who is checking precisely because they do not trust
-the download)
-**Status** BLOCKED, FOUNDER ACTION REQUIRED
-
-Decided 2026-09-15 (D-2026-09-15-24): public CLI and Electron releases use the signed workflows and no install path is advertised while its assets or signatures are missing; engineering removes the dangling paths from the docs now.
+carries a notarized, stapled `AGI Desktop.app` that passes
+`scripts/release/verify-desktop-mac-release.sh`.
+**State on 2026-12-04** `v-cli-0.0.1` is published; the next CLI release is
+0.0.11 (founder, 2026-12-04) and waits for its pull request to merge and a built
+`agi` check. The desktop has never been released; its ordered steps, including
+an accepted candidate before anything is published, are in
+`audit/blockers/38-desktop-public-release.md`.
 
 ## [QA] Re-grant Accessibility to the process that runs the agents
 

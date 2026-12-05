@@ -13,6 +13,7 @@
     "./control-receipts": "./src/remoteControl/controlReceipts.ts",
     "./cron": "./src/cron.ts",
     "./crypto": "./src/crypto.ts",
+    "./deployment-environment": "./src/deploymentEnvironment.ts",
     "./display-name": "./src/displayName.ts",
     "./fence": "./src/fence.ts",
     "./format": "./src/format.ts",
@@ -75,6 +76,9 @@
       ],
       "crypto": [
         "./src/crypto.ts"
+      ],
+      "deployment-environment": [
+        "./src/deploymentEnvironment.ts"
       ],
       "display-name": [
         "./src/displayName.ts"

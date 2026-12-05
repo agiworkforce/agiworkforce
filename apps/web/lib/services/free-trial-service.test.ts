@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHAT_MODEL_IMAGE_ENVELOPE } from '@agiworkforce/cloud-contracts';
 import {
@@ -6,6 +8,7 @@ import {
   listCanonicalModels,
   MICROUSD_PER_CREDIT,
   resolveMaxOutputTokens,
+  resolveModelOutputTokenLimit,
 } from '@agiworkforce/types';
 import { FREE_TRIAL_MODELS } from '@/lib/free-trial-config';
 import { markNativeDocument } from '@/app/api/llm/v1/chat/completions/lib/media-input';
@@ -84,6 +87,7 @@ import {
   type FreeTrialReservation,
 } from './free-trial-service';
 import { LLMCostCalculator } from './llm-cost-calculator';
+import { admitFreeUsage } from '@/lib/early-access/free-usage-program';
 type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 
 const FIVE_HOUR_OLDEST = '2026-07-22T12:00:00.000Z';
@@ -533,6 +537,191 @@ describe('beginFreeTrialRequest', () => {
       resetAt: null,
     });
     expect(executed('insert into public.free_daily_usage_reservations')).toHaveLength(1);
+  });
+});
+
+describe('one Free hold against the shared daily stop', () => {
+  const STOP_RESET = '2026-07-23T00:00:00.000Z';
+
+  /** A public Free admission with this much room on the stop, and the cap 0463 returns. */
+  function admitPublicFree(roomMicrousd: number, holdCapMicrousd: number | null) {
+    vi.mocked(admitFreeUsage).mockResolvedValueOnce({
+      admitted: true,
+      fundingClass: 'public_free',
+      ceilingMicrousd: roomMicrousd,
+      windows: null,
+      exitReason: null,
+      resetAt: STOP_RESET,
+      disabledFeatures: [],
+      networkDailyMicrousd: null,
+    });
+    const base = tx.query.getMockImplementation();
+    tx.query.mockImplementation(async (sql: string, params: unknown[] = []) => {
+      const rows = (await base?.(sql, params)) as Array<Record<string, unknown>> | undefined;
+      if (!sql.includes('free_usage_hold_cap')) return rows;
+      return (rows ?? []).map((row) => ({
+        ...row,
+        hold_cap_microusd: holdCapMicrousd === null ? null : String(holdCapMicrousd),
+      }));
+    });
+  }
+
+  /** The class and provider each cap read asked about. */
+  function holdCapReads(): unknown[][] {
+    return tx.query.mock.calls
+      .filter(([sql]) => String(sql).includes('free_usage_hold_cap'))
+      .map(([, params]) => (params as unknown[]).slice(4));
+  }
+
+  it('holds only the cap when a tool turn asks for more and one step still fits', async () => {
+    admitPublicFree(900_000, 100_000);
+
+    await expect(
+      beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 500_000, minimumMicrousd: 20_000 }),
+    ).resolves.toMatchObject({
+      ok: true,
+      reservation: { reservedMicrousd: 100_000, fundingClass: 'public_free', heldAtCap: true },
+    });
+    expect(holdCapReads()).toEqual([['public_free', 'openrouter']]);
+    expect(executed('insert into public.free_daily_usage_reservations')[0]?.[1]?.[2]).toBe(100_000);
+    expect(executed('free_usage_record_stop')).toHaveLength(0);
+  });
+
+  it('refuses a turn whose least hold is over the cap with the plain Free limit and records no trip', async () => {
+    admitPublicFree(900_000, 100_000);
+
+    await expect(
+      beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 500_000, minimumMicrousd: 150_000 }),
+    ).resolves.toEqual({ ok: false, code: 'budget_reached', resetAt: null });
+    expect(executed('insert into public.free_daily_usage_reservations')).toHaveLength(0);
+    expect(executed('free_usage_record_stop')).toHaveLength(0);
+  });
+
+  it('refuses a call with no minimum whose estimate alone is over the cap', async () => {
+    admitPublicFree(900_000, 100_000);
+
+    await expect(beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 150_000 })).resolves.toEqual({
+      ok: false,
+      code: 'budget_reached',
+      resetAt: null,
+    });
+    expect(executed('free_usage_record_stop')).toHaveLength(0);
+  });
+
+  it('holds the cap, not the whole room, for a call that carries no estimate', async () => {
+    admitPublicFree(900_000, 100_000);
+
+    await expect(beginFreeTrialRequest(BEGIN)).resolves.toMatchObject({
+      ok: true,
+      reservation: { reservedMicrousd: 100_000, heldAtCap: true },
+    });
+  });
+
+  it('reads the cap in the snapshot statement, so admission adds no round trip under the counter locks', async () => {
+    admitPublicFree(900_000, 100_000);
+
+    await beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 40_000, minimumMicrousd: 20_000 });
+
+    const snapshots = tx.query.mock.calls.filter(([sql]) =>
+      String(sql).includes('with account_anchor'),
+    );
+    expect(snapshots).toHaveLength(1);
+    expect(String(snapshots[0]?.[0])).toContain('public.free_usage_hold_cap($5, $6)');
+    expect(
+      tx.query.mock.calls.filter(([sql]) => String(sql).includes('free_usage_hold_cap')),
+    ).toHaveLength(1);
+  });
+
+  it('does not mark a hold the windows or the stop bound as well as the cap', async () => {
+    admitPublicFree(100_000, 100_000);
+
+    const result = await beginFreeTrialRequest({
+      ...BEGIN,
+      estimatedMicrousd: 500_000,
+      minimumMicrousd: 20_000,
+    });
+
+    expect(result).toMatchObject({ ok: true, reservation: { reservedMicrousd: 100_000 } });
+    expect(result.ok && result.reservation.heldAtCap).toBeFalsy();
+  });
+
+  it('leaves a turn under the cap exactly as it asked', async () => {
+    admitPublicFree(900_000, 100_000);
+
+    const result = await beginFreeTrialRequest({
+      ...BEGIN,
+      estimatedMicrousd: 40_000,
+      minimumMicrousd: 20_000,
+    });
+
+    expect(result).toMatchObject({ ok: true, reservation: { reservedMicrousd: 40_000 } });
+    expect(result.ok && result.reservation.heldAtCap).toBeFalsy();
+  });
+
+  it('still trips the stop when its room, not the cap, is what refuses the turn', async () => {
+    admitPublicFree(10_000, 100_000);
+
+    await expect(
+      beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 500_000, minimumMicrousd: 20_000 }),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'program_refused',
+      reason: 'public_budget_exhausted',
+      resetAt: STOP_RESET,
+      feature: 'chat',
+    });
+    expect(executed('free_usage_record_stop')).toHaveLength(1);
+  });
+
+  it('takes the room as before when no line sets a cap', async () => {
+    admitPublicFree(900_000, null);
+
+    const result = await beginFreeTrialRequest({
+      ...BEGIN,
+      estimatedMicrousd: 2_000_000,
+      minimumMicrousd: 20_000,
+    });
+
+    expect(result).toMatchObject({ ok: true, reservation: { reservedMicrousd: 900_000 } });
+    expect(result.ok && result.reservation.heldAtCap).toBeFalsy();
+  });
+
+  it("keeps one full-context, full-output step of every Free model under 0463's cap at the stop's floor", () => {
+    const migrations = join(__dirname, '..', '..', 'db', 'neon');
+    const floor = Number(
+      /floor_microusd = (\d+)/.exec(
+        readFileSync(join(migrations, '0462_free_plan_open_to_every_account.sql'), 'utf8'),
+      )?.[1],
+    );
+    const pct = Number(
+      /set max_hold_pct = (\d+)/.exec(
+        readFileSync(join(migrations, '0463_free_usage_hold_cap_and_account_share.sql'), 'utf8'),
+      )?.[1],
+    );
+    expect(floor).toBeGreaterThan(0);
+    expect(pct).toBeGreaterThan(0);
+    const cap = Math.floor((floor * pct) / 100);
+    expect(FREE_TRIAL_MODELS.length).toBeGreaterThan(0);
+    for (const model of FREE_TRIAL_MODELS) {
+      const metadata = getModelMetadataById(model);
+      const provider = metadata?.provider ?? 'unknown';
+      const promptTokens = metadata?.contextWindow ?? 1_000_000;
+      const completionTokens = resolveModelOutputTokenLimit(model);
+      const step = chargeMicrousdForProviderCost(
+        LLMCostCalculator.calculateCostMicrousd(provider, model, {
+          promptTokens,
+          completionTokens,
+          totalTokens: promptTokens + completionTokens,
+        }),
+      );
+      expect(step, model).toBeLessThanOrEqual(cap);
+    }
+  });
+
+  it('reads no cap for a route the budget lines do not meter', async () => {
+    await beginFreeTrialRequest({ ...BEGIN, freePoolRoute: true, estimatedMicrousd: 2_000 });
+
+    expect(holdCapReads()).toEqual([]);
   });
 });
 
