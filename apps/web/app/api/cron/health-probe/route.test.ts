@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   verifyCronRequest: vi.fn(),
@@ -316,6 +316,131 @@ describe('health probe consecutive-failure debounce', () => {
     const response = await GET(req());
 
     expect(await response.json()).toMatchObject({ alerted: true, delivery: 'delivered' });
+  });
+});
+
+describe('health probe external heartbeat', () => {
+  const HEARTBEAT = 'https://heartbeat.monitor.test/api/v1/heartbeat/drill-token';
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.stubEnv('AGI_UPTIME_HEARTBEAT_URL', HEARTBEAT);
+    fetchMock = vi.fn(async () => new Response('OK', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  function pinged(): string[] {
+    return fetchMock.mock.calls.map(([url]) => String(url));
+  }
+
+  it('reports alive after a healthy run, with no body', async () => {
+    const response = await GET(req());
+
+    expect(response.status).toBe(200);
+    expect(pinged()).toEqual([HEARTBEAT]);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.body).toBeUndefined();
+  });
+
+  it('reports failing when the platform cannot serve, even after the email went out', async () => {
+    mocks.runHealthChecks.mockResolvedValue(health('unhealthy'));
+
+    const response = await GET(req());
+
+    expect(response.status).toBe(200);
+    expect(mocks.sendSupportEmail).toHaveBeenCalledTimes(1);
+    expect(pinged()).toEqual([`${HEARTBEAT}/fail`]);
+  });
+
+  it('fails the heartbeat for a critical page while the alert email is still pending, once', async () => {
+    mocks.runHealthChecks.mockResolvedValue(health('unhealthy'));
+    let deliver: (value: { delivered: boolean; providerMessageId: string }) => void = () => {};
+    mocks.sendSupportEmail.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          deliver = resolve;
+        }),
+    );
+
+    const run = GET(req());
+    await vi.waitFor(() => expect(pinged()).toEqual([`${HEARTBEAT}/fail`]));
+    expect(mocks.sendSupportEmail).toHaveBeenCalledTimes(1);
+
+    deliver({ delivered: true, providerMessageId: 'msg_late' });
+    expect((await run).status).toBe(200);
+    expect(pinged()).toEqual([`${HEARTBEAT}/fail`]);
+  });
+
+  it('stays alive for a delivered warning, which the probe does not treat as an outage', async () => {
+    mocks.runHealthChecks.mockResolvedValue(health('degraded'));
+
+    await GET(req());
+
+    expect(pinged()).toEqual([HEARTBEAT]);
+  });
+
+  it('reports failing when an owed warning reached nobody', async () => {
+    mocks.runHealthChecks.mockResolvedValue(health('degraded'));
+    mocks.sendSupportEmail.mockResolvedValue({ delivered: false, reason: 'not_configured' });
+
+    const response = await GET(req());
+
+    expect(response.status).toBe(500);
+    expect(pinged()).toEqual([`${HEARTBEAT}/fail`]);
+  });
+
+  it('reports failing when the checks could not run', async () => {
+    mocks.runHealthChecks.mockRejectedValue(new Error('harness broke'));
+
+    const response = await GET(req());
+
+    expect(response.status).toBe(500);
+    expect(pinged()).toEqual([`${HEARTBEAT}/fail`]);
+  });
+
+  it('sends nothing while the first miss is held, then fails on the page', async () => {
+    const redis = fakeStreakRedis();
+    mocks.getKeyValueStore.mockReturnValue(asKeyValueStore(redis));
+    mocks.runHealthChecks.mockResolvedValue(health('unhealthy'));
+
+    await GET(req());
+    expect(mocks.sendSupportEmail).not.toHaveBeenCalled();
+    expect(pinged()).toEqual([]);
+
+    await GET(req());
+    expect(pinged()).toEqual([`${HEARTBEAT}/fail`]);
+  });
+
+  it('sends nothing for a run that measured nothing', async () => {
+    mocks.verifyCronRequest.mockReturnValue(false);
+    expect((await GET(req())).status).toBe(401);
+
+    mocks.verifyCronRequest.mockReturnValue(true);
+    vi.stubEnv('AGI_DB_LOW_POWER', '1');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-04T10:30:00.000Z'));
+      expect(await (await GET(req())).json()).toEqual({ skipped: 'db_low_power' });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(mocks.runHealthChecks).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the probe answer when the monitor is unreachable', async () => {
+    fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+
+    const response = await GET(req());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ status: 'healthy', alerted: false });
   });
 });
 
