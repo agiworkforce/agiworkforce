@@ -158,6 +158,10 @@ agiworkforce.db*
 # --- Generated files ---
 package-lock.json
 yarn.lock
+# Whole-repository agent-context indexes, rendered on demand (decision E39), with the
+# staging and retired copies the generator swaps through.
+/docs/agent-context/generated/
+/docs/agent-context/generated.*/
 
 # --- Debug files ---
 /debug/

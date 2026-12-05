@@ -31,7 +31,7 @@ Related pages: SYS-chat-turn-pipeline is unrelated to deploys; no other deploy p
 3. Only then build, probe and promote the code, using the pinned Vercel CLI from a clean worktree. [requirement] (docs/development/ci-and-deploys.md:8-11)
 4. Check `api:GET /api/version`, which reports the commit and migration state served. [code] (apps/web/app/api/version/route.ts:1-14)
 
-The recorded state in the repo: migrations applied through 425, recorded 2026-11-21, ledger commit 57bf292f5d. [code] (scripts/config/production-migrations-applied.json)
+The recorded state in the repo: migrations applied through 463, recorded 2026-12-05, ledger commit 62483efb1b (the production deploy). [code] (scripts/config/production-migrations-applied.json)
 
 ### B. What the disabled workflow does when enabled
 
@@ -144,7 +144,7 @@ Vercel build settings (pnpm version, build via `apps/web/scripts/build-with-chat
 | The production workflow never applies migrations to production; it runs 'db:migrate -- verify' before deploy and 'db:migrate -- record' after. | read in the code | `.github/workflows/deploy-production.yml:329,511` |
 | Manual production order is: Neon backup branch, apply migrations with --confirm-production, record applied-through number, then build, probe and promote code. | stated requirement | `docs/runbooks/release-rollback.md:30-48` |
 | The migration runner refuses production mutation without --confirm-production and accepts targets local, ci, branch, staging, production. | read in the code | `scripts/neon-migrate.mjs:117-119`; `scripts/lib/neon-migrations.mjs:16` |
-| Recorded production migration state: applied through 425 on 2026-11-21 at ledger commit 57bf292f5d; latest migration file is 0425_adult_eligibility.sql. | read in the code | `scripts/config/production-migrations-applied.json`; `apps/web/db/neon/0425_adult_eligibility.sql` |
+| Recorded production migration state: applied through 463 on 2026-12-05 at ledger commit 62483efb1b; latest migration file is 0463_free_usage_hold_cap_and_account_share.sql. | read in the code | `scripts/config/production-migrations-applied.json`; `apps/web/db/neon/0463_free_usage_hold_cap_and_account_share.sql` |
 | Staging workflow applies migrations to a persistent separate staging database, deploys a preview build, verifies it and publishes a staging-web commit status that production waits for. | read in the code | `.github/workflows/deploy-staging.yml:145,185`; `.github/workflows/deploy-production.yml:188-232` |
 | Production deploy canaries the new deployment on its own URL before promoting to production domains, then verifies the serving path; a failure after deploy triggers vercel rollback to the previously serving deployment. | read in the code | `.github/workflows/deploy-production.yml:418,457,490,514-523` |
 | Rollback is a workflow_dispatch with rollback true and a required reason, or node scripts/release/rollback.mjs from a laptop; it reverts code only, never the database. | read in the code | `.github/workflows/deploy-production.yml:13-26,819-865`; `docs/runbooks/release-rollback.md:50-114`; `scripts/release/rollback.mjs` |
