@@ -40104,6 +40104,7 @@
       "apps/web/app/code/page.tsx",
       "apps/web/app/code/shared/[token]/page.tsx",
       "apps/web/app/community/page.tsx",
+      "apps/web/app/connect/[deviceType]/layout.tsx",
       "apps/web/app/connect/[deviceType]/page.tsx",
       "apps/web/app/connectors/layout.tsx",
       "apps/web/app/connectors/loading.tsx",
@@ -40148,7 +40149,6 @@
       "apps/web/app/dpa/page.tsx",
       "apps/web/app/enterprise/page.tsx",
       "apps/web/app/error.tsx",
-      "apps/web/app/faq/layout.tsx",
       "apps/web/app/faq/page.tsx",
       "apps/web/app/features/agents/page.tsx",
       "apps/web/app/features/ai-chat/page.tsx",
@@ -40294,6 +40294,7 @@
       "apps/web/app/skills/loading.tsx",
       "apps/web/app/skills/page.tsx",
       "apps/web/app/sla/page.tsx",
+      "apps/web/app/slack/link/layout.tsx",
       "apps/web/app/slack/link/page.tsx",
       "apps/web/app/solutions/page.tsx",
       "apps/web/app/status/loading.tsx",
@@ -45075,6 +45076,9 @@
     ],
     "DeviceCodeStart": [
       "apps/cli/src/oauth.rs"
+    ],
+    "DeviceConnectLayout": [
+      "apps/web/app/connect/[deviceType]/layout.tsx"
     ],
     "DeviceCredentialLink": [
       "apps/web/lib/server/device-credential-link.ts"
@@ -54460,9 +54464,6 @@
     ],
     "FAQ": [
       "apps/web/lib/support/static-data.ts"
-    ],
-    "FAQLayout": [
-      "apps/web/app/faq/layout.tsx"
     ],
     "FaqPage": [
       "apps/web/app/faq/page.tsx"
@@ -92547,6 +92548,7 @@
       "apps/web/app/code/page.tsx",
       "apps/web/app/code/shared/[token]/page.tsx",
       "apps/web/app/community/page.tsx",
+      "apps/web/app/connect/[deviceType]/layout.tsx",
       "apps/web/app/connectors/layout.tsx",
       "apps/web/app/connectors/mcp-directory/page.tsx",
       "apps/web/app/contact-sales/page.tsx",
@@ -92569,7 +92571,6 @@
       "apps/web/app/download/page.tsx",
       "apps/web/app/dpa/page.tsx",
       "apps/web/app/enterprise/page.tsx",
-      "apps/web/app/faq/layout.tsx",
       "apps/web/app/faq/page.tsx",
       "apps/web/app/features/agents/page.tsx",
       "apps/web/app/features/ai-chat/page.tsx",
@@ -92639,6 +92640,7 @@
       "apps/web/app/skills/layout.tsx",
       "apps/web/app/skills/page.tsx",
       "apps/web/app/sla/page.tsx",
+      "apps/web/app/slack/link/layout.tsx",
       "apps/web/app/solutions/page.tsx",
       "apps/web/app/status/page.tsx",
       "apps/web/app/subprocessors/page.tsx",
@@ -143933,6 +143935,9 @@
     ],
     "SlackLinkConflictError": [
       "apps/web/lib/slack/slack-links.ts"
+    ],
+    "SlackLinkLayout": [
+      "apps/web/app/slack/link/layout.tsx"
     ],
     "SlackLinkPage": [
       "apps/web/app/slack/link/page.tsx"
