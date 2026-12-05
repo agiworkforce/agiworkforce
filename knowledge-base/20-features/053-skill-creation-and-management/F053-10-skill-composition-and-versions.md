@@ -28,7 +28,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 | Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | not built | n/a |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |

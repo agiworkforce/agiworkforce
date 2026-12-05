@@ -26,7 +26,7 @@ Answers show more than plain text: source chips a person can open, search-result
 | [F022-07](F022-07-drafts-contacts-and-tasks.md) | Drafts, contacts and tasks | partly | partly | partly | no | partly | partly |
 | [F022-08](F022-08-approvals-and-questions.md) | Approvals and questions | built | built | partly | built | partly | partly |
 | [F022-09](F022-09-tables-diagrams-and-mind-maps.md) | Tables, diagrams and mind maps | built | built | built | partly | partly | partly |
-| [F022-10](F022-10-study-cards-and-quizzes.md) | Study cards and quizzes | partly | partly | built | no | no | no |
+| [F022-10](F022-10-study-cards-and-quizzes.md) | Study cards and quizzes | built | partly | built | no | no | no |
 | [F022-11](F022-11-live-previews-and-embedded-apps.md) | Live previews and embedded apps | built | built | partly | no | no | no |
 
 Requirement items for this area: [10-requirements/capabilities/022-rich-answers-and-structured-result-widgets.md](../../10-requirements/capabilities/022-rich-answers-and-structured-result-widgets.md).

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 Purpose: define how AGI Workforce should be built in a future where humans direct and review work while coding agents perform most exploration, implementation, refactoring, verification, and PR preparation.
 
 ## Operating Assumption
@@ -79,6 +79,8 @@ Recommended naming:
 Rules:
 
 - One worktree owns one branch.
+- Run `pnpm install` in a new worktree before its guards or evidence scripts. The repository graph under `docs/agent-context/generated/` is rendered on demand, not committed (decision E39), and the render needs the checkout's own install and `cargo`; `evidence:record --tested-checkout` pointed at an uninstalled worktree fails.
+- `main` merges through GitHub's merge queue; [`ci-and-deploys.md`](./ci-and-deploys.md#merge-queue) owns the rule.
 - One branch owns one coherent change set.
 - Keep generated outputs under approved report/artifact paths.
 - Do not share uncommitted edits between agents by copying files.

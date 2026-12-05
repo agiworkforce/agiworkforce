@@ -4,8 +4,8 @@ type: "feature"
 title: "Enterprise and sales contact"
 aliases: ["Enterprise page", "/enterprise", "Contact sales", "Talk to sales", "/contact-sales", "Discuss Enterprise access", "Request a follow-up", "Enterprise waitlist", "Partners page", "Partner application", "/partners", "/contact", "/support", "Contact and support", "S2.24", "S2.35", "S2.36", "S2.37"]
 area: "2 Public website and acquisition screens"
-available_on: ["web"]
-implementation: {web: "partial", desktop: "n/a", mobile: "missing", cli: "missing", vscode: "n/a", chrome: "n/a"}
+available_on: ["web", "mobile"]
+implementation: {web: "partial", desktop: "n/a", mobile: "partial", cli: "missing", vscode: "n/a", chrome: "n/a"}
 verification: {web: "partly seen (2 of 3)", desktop: "n/a", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S2.24", "S2.35", "S2.36", "S2.37"]
 depends_on: ["surface:web", "surface:mobile", "surface:cli", "api:GET /api/waitlist/public", "api:POST /api/waitlist/public", "api:POST /api/partners/apply", "table:cloud_managed_waitlist", "table:consent_records", "plan:enterprise", "plan:team", "file:apps/web/features/marketing/components/WaitlistDialog.tsx", "SYS-security-and-privacy", "SYS-subscriptions-entitlements-and-usage", "SYS-api-and-contracts", "SYS-observability-and-operations", "F002-07", "F002-10"]
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | partly built | partly built | partly seen (2 of 3) |
 | Desktop | does not apply | does not apply | n/a |
-| Mobile | not built **(disagrees with the ledger on whether it exists)** | built | not seen by a person |
-| CLI | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
+| Mobile | not built | built | not seen by a person |
+| CLI | not built | not verified | not seen by a person |
 | VS Code | does not apply | does not apply | n/a |
 | Chrome | does not apply | does not apply | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 
@@ -281,6 +280,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Hands-on test plans**
 
 - Web: [70-qa/test-plans/web/002-public-website-and-acquisition-screens.md](../../70-qa/test-plans/web/002-public-website-and-acquisition-screens.md)
+- Mobile: [70-qa/test-plans/mobile/002-public-website-and-acquisition-screens.md](../../70-qa/test-plans/mobile/002-public-website-and-acquisition-screens.md)
 
 ## 10. Gaps and dependencies
 
@@ -290,7 +290,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **CLI contact entry is unverified: only /feedback and an error-message link exist; the brief's cited line is status-footer code.** Affects: CLI users. Evidence: apps/cli/src/claude_parity.rs:194; apps/cli/src/tui/tui_app.rs:3531. Work needed: Decide whether the CLI needs a support link in /help and add it.
 - **The first draft said the dialog button is 'Join'; code says 'Request a follow-up'.** Affects: Testers. Evidence: apps/web/features/marketing/components/PublicWaitlistForm.tsx:19. Work needed: Use the current label in test plans.
 - **No contact or sales entry on Desktop, VS Code or Chrome apps.** Affects: Users of those apps. Evidence: none found in the code. Work needed: Decide scope; the brief marks them n/a.
-- Not built on: Mobile, CLI (from the capability ledger).
+- Not built on: CLI (from the capability ledger).
 
 **Depends on**
 
