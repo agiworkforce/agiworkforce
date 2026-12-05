@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-11-11
+Last updated: 2026-12-04
 
 Verified platform and legal obligations: Apple, Google Play, Microsoft, Chrome
 Web Store, VS Code Marketplace, privacy regimes, and regional requirements.
@@ -152,7 +152,9 @@ reappears.
 ## What Belongs Here
 
 - Policy drafts and review notes that are not yet published as pages.
-- Compliance posture and regulatory notes.
+- Compliance posture and regulatory notes. The regime-by-regime index of obligations, gaps and
+  counsel questions is [`compliance-matrix.md`](compliance-matrix.md); regional applicability
+  and the country gate are in [`global-distribution.md`](global-distribution.md).
 - License review notes for copied or adapted open-source code.
 - Trademark risk notes and naming decisions.
 

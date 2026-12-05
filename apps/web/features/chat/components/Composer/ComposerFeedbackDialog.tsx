@@ -12,7 +12,7 @@ import {
 } from '@agiworkforce/ui';
 import { Camera, ImagePlus, MessageSquareText, X } from '@agiworkforce/icons';
 import { getCsrfToken } from '@/lib/client/csrf';
-import { ATTACH_DIAGNOSTICS_CONSENT, collectDiagnostics } from '@/lib/support/diagnostics/collect';
+import { collectDiagnostics } from '@/lib/support/diagnostics/collect';
 import { toUserMessage } from '@/lib/user-error-message';
 import { AGI_WORK_FEEDBACK_LABEL, AGI_WORK_LABEL } from '../../lib/agi-work';
 
@@ -41,6 +41,10 @@ interface ComposerFeedbackDialogProps {
 const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
 const SCREENSHOT_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const CAPTURE_SETTLE_MS = 350;
+// A notice, not consent: the switch starts on, so the line says what is sent
+// and that turning it off is how to leave it out.
+const DIAGNOSTICS_NOTICE =
+  'Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off.';
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -398,10 +402,10 @@ export function ComposerFeedbackDialog({
                   />
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     {isSafetyAppeal
-                      ? 'We include your app version, browser type, current AGI page, and refusal identifiers. Conversation content is not attached.'
+                      ? 'We include your app version, browser type, current AGI page, refusal identifiers and, when a conversation is open, its ID. Conversation content is not attached.'
                       : isTaskFeedback
-                        ? 'We include your app version, browser type, current AGI page, and the identifiers for this task run so we can trace it. Your prompt and conversation content are not attached.'
-                        : 'We include your app version, browser type, and current AGI page so we can diagnose the report. Your prompt and conversation content are not attached.'}
+                        ? "We include your app version, browser type, current AGI page, this task run's identifiers and, when a conversation is open, its ID. Your prompt and conversation content are not attached."
+                        : 'We include your app version, browser type, current AGI page and, when a conversation is open, its ID. Your prompt and conversation content are not attached.'}
                   </p>
                 </div>
 
@@ -413,7 +417,7 @@ export function ComposerFeedbackDialog({
                       checked={includeDiagnostics}
                       onChange={(event) => setIncludeDiagnostics(event.target.checked)}
                     />
-                    <span>{ATTACH_DIAGNOSTICS_CONSENT}</span>
+                    <span>{DIAGNOSTICS_NOTICE}</span>
                   </label>
                 ) : null}
 

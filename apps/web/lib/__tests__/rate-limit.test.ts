@@ -793,6 +793,110 @@ describe('the feedback route has a ceiling wider than the report one', () => {
   });
 });
 
+describe('the bug report mail ceiling shared by every reporter', () => {
+  const POLICY_ENV = 'AGI_RATE_LIMIT_REDIS_OUTAGE_POLICY';
+  const GLOBAL = 'bug-report-email:all-reporters';
+
+  const withSharedStore = () => {
+    vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://redis.invalid');
+    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'token');
+    vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'upstash');
+  };
+
+  beforeEach(() => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    upstash.client.evalsha.mockResolvedValue([1, 0]);
+    upstash.client.eval.mockResolvedValue([1, 0]);
+    vi.stubEnv(KEY_VALUE_PROVIDER_ENV, NO_SHARED_STORE);
+    vi.stubEnv('VERCEL_ENV', undefined);
+    vi.stubEnv(POLICY_ENV, undefined);
+  });
+
+  it('caps every reporter together more widely than one reporter, over the same hour, failing closed', async () => {
+    const { rateLimitConfigs } = await import('../rate-limit');
+    const shared = rateLimitConfigs['bug-report-email-global'];
+
+    expect(shared.limit).toBeGreaterThan(rateLimitConfigs['bug-report-email'].limit);
+    expect(shared.window).toBe(rateLimitConfigs['bug-report-email'].window);
+    expect(shared.failClosed).toBe(true);
+  });
+
+  it('marks an answer the shared store counted', async () => {
+    withSharedStore();
+    const { checkRateLimit } = await import('../rate-limit');
+
+    const info = await checkRateLimit(req, 'bug-report-email-global', GLOBAL);
+
+    expect(upstash.client.evalsha.mock.calls.length + upstash.client.eval.mock.calls.length).toBe(
+      1,
+    );
+    expect(info.success).toBe(true);
+    expect(info.identifier).toBe(GLOBAL);
+    expect(info.countedBySharedStore).toBe(true);
+  });
+
+  it('leaves the mark off a count kept by the process-local memory store', async () => {
+    vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'memory');
+    const { checkRateLimit } = await import('../rate-limit');
+
+    const info = await checkRateLimit(req, 'bug-report-email-global', GLOBAL);
+
+    expect(info.success).toBe(true);
+    expect(info.headers['X-RateLimit-Limit']).toBeDefined();
+    expect(info.countedBySharedStore).toBeUndefined();
+  });
+
+  it('leaves the mark off the in-memory count taken when the store quota is exhausted', async () => {
+    withSharedStore();
+    const quota = new Error(
+      'Command failed: ERR max requests limit exceeded. Limit: 500000, Usage: 500002.',
+    );
+    upstash.client.evalsha.mockRejectedValue(quota);
+    upstash.client.eval.mockRejectedValue(quota);
+    const { checkRateLimit } = await import('../rate-limit');
+
+    const info = await checkRateLimit(req, 'bug-report-email-global', GLOBAL);
+
+    expect(info.success).toBe(true);
+    expect(info.countedBySharedStore).toBeUndefined();
+  });
+
+  it('leaves the mark off a limiter error let through by a fail-open policy', async () => {
+    withSharedStore();
+    vi.stubEnv(POLICY_ENV, 'fail-open');
+    upstash.client.evalsha.mockRejectedValue(new Error('redis unavailable'));
+    upstash.client.eval.mockRejectedValue(new Error('redis unavailable'));
+    const { checkRateLimit } = await import('../rate-limit');
+
+    const info = await checkRateLimit(req, 'bug-report-email-global', GLOBAL);
+
+    expect(info.success).toBe(true);
+    expect(info.countedBySharedStore).toBeUndefined();
+  });
+
+  it('leaves the mark off the in-memory count on a store-less box under a fail-open policy', async () => {
+    const { checkRateLimit } = await import('../rate-limit');
+
+    const info = await checkRateLimit(req, 'bug-report-email-global', GLOBAL);
+
+    expect(info.success).toBe(true);
+    expect(info.countedBySharedStore).toBeUndefined();
+  });
+
+  it('refuses both mail buckets when the shared limiter is gone under a fail-closed policy', async () => {
+    vi.stubEnv(POLICY_ENV, 'fail-closed');
+    const { checkRateLimit } = await import('../rate-limit');
+
+    const reporter = await checkRateLimit(req, 'bug-report-email', 'user:no-limiter');
+    const shared = await checkRateLimit(req, 'bug-report-email-global', GLOBAL);
+
+    expect(reporter.success).toBe(false);
+    expect(shared.success).toBe(false);
+    expect(shared.headers['X-RateLimit-Error']).toBe('rate-limiter-unavailable');
+  });
+});
+
 describe('non-production rate-limit scale', () => {
   const SCALE_ENV = 'AGI_RATE_LIMIT_SCALE';
   const SCALE = 50;

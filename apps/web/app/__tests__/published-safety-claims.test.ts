@@ -345,7 +345,10 @@ describe('the two help articles', () => {
   it('publishes requirements for every app that has shipped, read from its manifest', () => {
     const text = readFileSync(article('system-requirements'), 'utf8');
     const released = [...RELEASED_SURFACES];
-    expect(released).toEqual(['web', 'vscode', 'chrome']);
+    expect(released).toEqual(['web', 'cli', 'vscode', 'chrome']);
+    const minGlibc = /^MIN_GLIBC_VERSION="([\d.]+)"$/m.exec(read('public/install.sh'))?.[1];
+    expect(minGlibc, 'install.sh must declare MIN_GLIBC_VERSION').toBeDefined();
+    expect(text).toContain(`with glibc ${minGlibc} or newer`);
 
     const vscode = JSON.parse(read('../extension-vscode/package.json')) as {
       engines: { vscode: string };

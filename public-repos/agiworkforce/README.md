@@ -13,17 +13,17 @@ releases. The source code is not here.
 
 AGI comes as six apps that share one account.
 
-| App     | Status      | How to get it                                                                                                                               |
-| ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web     | Available   | Open [agiworkforce.com](https://agiworkforce.com) in any browser and sign in.                                                               |
-| Chrome  | Available   | Add it from the [Chrome Web Store](https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa).                              |
-| VS Code | Available   | Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce).            |
-| Desktop | Coming soon | macOS. Download from the [download page](https://agiworkforce.com/download#desktop-downloads) once it is released.                          |
-| CLI     | Coming soon | macOS, Linux and Windows. Once released, run the command below or use the [download page](https://agiworkforce.com/download#cli-downloads). |
-| Mobile  | Coming soon | iPhone and Android. See the [mobile page](https://agiworkforce.com/mobile) for the App Store and Google Play links once they are live.      |
+| App     | Status      | How to get it                                                                                                                          |
+| ------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Web     | Available   | Open [agiworkforce.com](https://agiworkforce.com) in any browser and sign in.                                                          |
+| Chrome  | Available   | Add it from the [Chrome Web Store](https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa).                         |
+| VS Code | Available   | Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce).       |
+| CLI     | Available   | macOS, Linux and Windows. Run the command below or use the [download page](https://agiworkforce.com/download#cli-downloads).           |
+| Desktop | Coming soon | macOS. Download from the [download page](https://agiworkforce.com/download#desktop-downloads) once it is released.                     |
+| Mobile  | Coming soon | iPhone and Android. See the [mobile page](https://agiworkforce.com/mobile) for the App Store and Google Play links once they are live. |
 
-When the CLI is released, this command installs it on macOS and Linux, and on
-Windows inside Git Bash or WSL:
+This command installs the CLI on macOS and Linux, and on Windows inside Git
+Bash or WSL:
 
 ```sh
 curl -fsSL https://agiworkforce.com/install.sh | bash

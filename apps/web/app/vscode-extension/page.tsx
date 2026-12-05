@@ -1,3 +1,4 @@
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
 import { Header } from '@shared/components/layout/Header';
@@ -7,6 +8,7 @@ import { ProductFrame } from '@/features/marketing/components/ProductFrame';
 import { SURFACE_STATUS, surfaceCta } from '@/lib/surface-status';
 
 const vscodeCta = surfaceCta('vscode');
+const EDITOR_NAME = `${PRODUCT_NAMES.code} for VS Code`;
 
 export const metadata = buildMetadata({
   title: 'Code for VS Code: the @agi chat participant',
@@ -33,9 +35,11 @@ export default function VscodeExtensionPage() {
           <div className="agi-fl-hero-backdrop" aria-hidden="true" />
           <div className="agi-fl-hero-split">
             <div className="agi-fl-hero-copy">
-              <p className="agi-fl-eyebrow">Code for VS Code · {SURFACE_STATUS.vscode}</p>
+              <p className="agi-fl-eyebrow">
+                {EDITOR_NAME} · {SURFACE_STATUS.vscode}
+              </p>
               <h1 id="agi-vscode-hero-title" className="sr-only">
-                Code for VS Code
+                {EDITOR_NAME}
               </h1>
               <div className="agi-fl-cta-row">
                 <Link href={vscodeCta.href} className="agi-fl-cta agi-fl-cta--primary">
@@ -123,7 +127,7 @@ export default function VscodeExtensionPage() {
         </section>
 
         <DevBand
-          eyebrow="Code"
+          eyebrow={PRODUCT_NAMES.code}
           title="One developer story, two surfaces."
           body="Code for VS Code pairs with the CLI. Assistance in the editor when you want context and diffs. An agent in the terminal when you want resumable sessions and sandboxed execution. Developer sessions stay separate from consumer chat sync. Every cloud or local handoff is explicit."
           ctas={[

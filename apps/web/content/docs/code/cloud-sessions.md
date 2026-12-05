@@ -47,4 +47,4 @@ The agent itself never pushes. Pushing is always your action.
 
 ## From other apps
 
-In VS Code, **Code: Open AGI Code Session** opens a cloud session beside your editor, and **Continue in VS Code** in the web app moves the other way. To work on code on your own machine instead, use the [CLI](/docs/get-started/cli) or [VS Code](/docs/get-started/vscode).
+In VS Code, **AGI Code: Open AGI Code Session** opens a cloud session beside your editor, and **Continue in VS Code** in the web app moves the other way. To work on code on your own machine instead, use the [CLI](/docs/get-started/cli) or [VS Code](/docs/get-started/vscode).

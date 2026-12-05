@@ -8,9 +8,10 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
+import { PRODUCT_NAMES } from '../../../../packages/contracts/types/src/product-names.ts';
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
-const bundle = path.join(root, 'target/gpui-dev/Desktop.app');
+const bundle = path.join(root, 'target/gpui-dev', `${PRODUCT_NAMES.desktop}.app`);
 const manifest = JSON.parse(
   fs.readFileSync(path.join(bundle, 'Contents/Resources/native-runtime.json'), 'utf8'),
 );

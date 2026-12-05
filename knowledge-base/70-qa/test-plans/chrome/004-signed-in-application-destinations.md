@@ -157,14 +157,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 ## S4.39 Usage dashboard.
 
-- **Expected:** A usage dashboard shows current usage against plan limits per window (session/weekly/credits), reset times and recent usage history.
-- **Code:** done. Evidence moved: apps/extension/src/side_panel.ts:678 (quoted code not found in the file now); apps/extension/src/side_panel.ts:11238 (quoted code not found in the file now); apps/extension/src/side_panel.ts:13218
+- **Expected:** Judged by the account's plan. Paid plan: the usage destination shows each plan usage window as the percentage used with its reset time, plus recent usage history; purchased and bonus credits appear only as their own balance, and plan usage is never shown in credits or as an allowance (D-2026-12-01-09). Free plan: the usage screen or widget shows only the Upgrade action (or the paid-plan waitlist while checkout is closed), with no meters, balances, allowances or limit lines (R-05, D-2026-12-02-06); a limit notice still names when usage resets (D-2026-12-01-06). A Free build that sells nothing (Mobile v1) is judged against audit/decisions/open-questions.md item 14 once the founder settles it.
+- **Code:** done. Evidence moved: apps/extension/src/side_panel.ts:678 (quoted code not found in the file now); apps/extension/src/side_panel.ts:11238 (quoted code not found in the file now); apps/extension/src/side_panel.ts:13377
 - **Where to find it:** More (...) > Usage, or Options > Account > Plan and usage > Open (labels found in the code)
-- **Needs:** a paid account (the Usage row is hidden on the Free plan)
+- **Needs:** a seeded Free account and a seeded paid account; on Free the Usage row is hidden and only Upgrade may show
 - **Steps:**
   1. Click More (...) in the header and read the Usage row, which shows a percent meter.
   2. Click Usage. A new tab opens the AGI web usage page.
-  3. Compare the usage windows, reset times and history on that page with Expected.
+  3. Compare the page with Expected for this account's plan: percent used and reset time per window and recent history, never plan usage in credits.
 
 ## S4.41 Personal settings.
 

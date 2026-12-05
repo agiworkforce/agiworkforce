@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { logger } from '@shared/lib/logger';
@@ -50,7 +51,7 @@ export default function DownloadError({
           href={WEB_ENTRY_HREF}
           className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-card px-6 text-sm font-medium text-foreground hover:bg-muted transition-colors"
         >
-          Use Chat
+          Use {PRODUCT_NAMES.chat}
         </Link>
         <Link
           href="/cli"

@@ -3,14 +3,14 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { MAX_DICTATION_BASE64_CHARS, MAX_DICTATION_MS } from '../../protocol/dictationLimits';
 import { DictationAudioSchema, type DictationAudio } from '../../protocol/webviewMessages';
-import { PRODUCT_COPYRIGHT_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { isSupportedLanguage } from '@agiworkforce/i18n/languages';
 
 const pageHtml = (preferredLanguage: string) => `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.code} dictation</title>
+<title>${PRODUCT_NAMES.code} dictation</title>
 <style>
   :root { color-scheme: light dark; font: 17px system-ui, sans-serif; }
   main { max-width: 36rem; margin: 12vh auto; padding: 1rem; }
@@ -19,7 +19,7 @@ const pageHtml = (preferredLanguage: string) => `<!doctype html>
   button { font: inherit; padding: .45rem .8rem; margin-right: .5rem; }
 </style>
 <main>
-  <h1>Dictate to ${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.code}</h1>
+  <h1>Dictate to ${PRODUCT_NAMES.code}</h1>
   <p>When you stop recording, your audio is sent to AGI Cloud for transcription. The text returns to your draft for editing.</p>
   <label for="language">Spoken language
     <select id="language" data-preferred-language="${preferredLanguage}">

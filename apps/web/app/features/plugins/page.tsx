@@ -1,3 +1,4 @@
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
@@ -86,7 +87,10 @@ export default async function FeaturesPluginsPage() {
               </ButtonRow>
             </div>
             <div className="agi-lp-hero-stage">
-              <Transcript label="A plugin install in the CLI" lines={INSTALL_TRANSCRIPT} />
+              <Transcript
+                label={`A plugin install in the ${PRODUCT_NAMES.cli}`}
+                lines={INSTALL_TRANSCRIPT}
+              />
             </div>
           </div>
         </section>

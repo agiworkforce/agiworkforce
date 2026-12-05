@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   PlanComparisonValue,
   type PlanComparisonGroup,
@@ -13,8 +14,81 @@ export interface PlanComparisonTableProps {
 }
 
 export function PlanComparisonTable({ labelledBy, plans, groups }: PlanComparisonTableProps) {
+  const [pickedPlanId, setPickedPlanId] = useState<string | null>(null);
   if (plans.length === 0) return null;
+  const picked = plans.find((plan) => plan.planId === pickedPlanId) ?? plans[0]!;
 
+  return (
+    <>
+      <PlanComparisonGrid labelledBy={labelledBy} plans={plans} groups={groups} />
+      <PlanComparisonList
+        labelledBy={labelledBy}
+        plans={plans}
+        groups={groups}
+        picked={picked}
+        onPick={setPickedPlanId}
+      />
+    </>
+  );
+}
+
+interface PlanComparisonListProps extends PlanComparisonTableProps {
+  picked: PlanComparisonPlan;
+  onPick: (planId: string) => void;
+}
+
+function PlanComparisonList({
+  labelledBy,
+  plans,
+  groups,
+  picked,
+  onPick,
+}: PlanComparisonListProps) {
+  return (
+    <div className="agi-compare-list" data-testid="plan-comparison-list">
+      <div className="agi-tier-toggle agi-compare-picker" role="group" aria-labelledby={labelledBy}>
+        {plans.map((plan) => (
+          <button
+            key={plan.planId}
+            type="button"
+            aria-pressed={plan.planId === picked.planId}
+            onClick={() => onPick(plan.planId)}
+            className={`agi-tier-toggle-btn${plan.planId === picked.planId ? ' agi-tier-toggle-btn--active' : ''}`}
+          >
+            {plan.label}
+          </button>
+        ))}
+      </div>
+      <p className="agi-compare-list-price" aria-live="polite">
+        <span className="agi-compare-plan-name">{picked.label}</span>{' '}
+        <span className="agi-compare-plan-price">
+          {picked.price}
+          {picked.billing ? `, ${picked.billing}` : ''}
+        </span>
+      </p>
+      {groups.map((group) => (
+        <section key={group.id} className="agi-compare-list-group">
+          <h3 className="agi-compare-list-heading">{group.label}</h3>
+          <dl className="agi-compare-list-rows">
+            {group.rows.map((row) => (
+              <div key={row.id} className="agi-compare-list-row">
+                <dt>
+                  <span className="agi-compare-row-label">{row.label}</span>
+                  {row.note ? <span className="agi-compare-row-note">{row.note}</span> : null}
+                </dt>
+                <dd>
+                  <PlanComparisonValue cell={row.cells[picked.planId]} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function PlanComparisonGrid({ labelledBy, plans, groups }: PlanComparisonTableProps) {
   return (
     <table aria-labelledby={labelledBy} className="agi-compare-table">
       <thead>

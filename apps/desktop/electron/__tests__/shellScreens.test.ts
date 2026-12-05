@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { PRODUCT_BRAND, PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_COPYRIGHT_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
 import {
   crashScreen,
   loadingScreenUrl,
@@ -25,7 +25,7 @@ describe('the page the shell draws when it cannot show the app', () => {
   it('does not call a device offline on an error that does not say so', () => {
     for (const code of [-21, -105, -109, -137, -138]) {
       const screen = offlineScreen(code);
-      expect(screen.heading).toBe(`Can't connect to ${PRODUCT_BRAND}`);
+      expect(screen.heading).toBe(`Can't connect to ${PRODUCT_COPYRIGHT_NAME}`);
       expect(screen.body).toContain('VPN, proxy or firewall');
       expect(screen.body).not.toMatch(/offline|not connected to the internet/);
     }
@@ -33,7 +33,7 @@ describe('the page the shell draws when it cannot show the app', () => {
 
   it('never blames the reader for our own outage', () => {
     const unreachable = offlineScreen(-102);
-    expect(unreachable.heading).toBe(`Can't reach ${PRODUCT_BRAND}`);
+    expect(unreachable.heading).toBe(`Can't reach ${PRODUCT_COPYRIGHT_NAME}`);
     expect(unreachable.body).toBe('The service did not respond. Try again in a moment.');
   });
 

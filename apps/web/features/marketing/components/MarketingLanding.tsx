@@ -68,7 +68,7 @@ export function MarketingLanding() {
               index: '01',
               name: 'Desktop',
               tagline: 'Your account on your Mac.',
-              body: 'Desktop for macOS. Your cloud account in a window that stays open, plus approved folders and computer use that asks each session and before each app. The current Desktop accepts no provider keys or local models.',
+              body: `${PRODUCT_NAMES.desktop} for macOS. Your cloud account in a window that stays open, plus approved folders and computer use that asks each session and before each app. The current app accepts no provider keys or local models.`,
               capabilities: [
                 'Cloud chat with visible model labels',
                 'Approved folders and programs',

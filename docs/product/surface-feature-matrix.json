@@ -267,11 +267,11 @@
             "unverified": 3
           },
           "verification": {
-            "records": 2,
+            "records": 4,
             "latest": {
-              "outcome": "pass",
-              "testedOn": "2026-12-04",
-              "buildTested": "e41c8a720b1df9885f5e799c607dc21d65a992ed"
+              "outcome": "partial",
+              "testedOn": "2026-12-05",
+              "buildTested": "62483efb1b32975c1e0a6efaff427b2ceb182146"
             }
           }
         },
@@ -310,7 +310,14 @@
             "n/a": 11,
             "unverified": 2
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-05",
+              "buildTested": "5c375b26c98fe7af8ee3e54fd9fc9876599fa3b3"
+            }
+          }
         },
         "cli": {
           "state": "present",
@@ -1635,7 +1642,14 @@
             "n/a": 27,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-05",
+              "buildTested": "5c375b26c98fe7af8ee3e54fd9fc9876599fa3b3"
+            }
+          }
         },
         "cli": {
           "state": "present",
@@ -2045,7 +2059,14 @@
             "n/a": 22,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "partial",
+              "testedOn": "2026-12-05",
+              "buildTested": "5c375b26c98fe7af8ee3e54fd9fc9876599fa3b3"
+            }
+          }
         },
         "cli": {
           "state": "present",
@@ -4170,7 +4191,14 @@
             "n/a": 2,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "partial",
+              "testedOn": "2026-12-05",
+              "buildTested": "5c375b26c98fe7af8ee3e54fd9fc9876599fa3b3"
+            }
+          }
         },
         "vscode": {
           "state": "present",
@@ -5478,7 +5506,14 @@
             "n/a": 1,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-05",
+              "buildTested": "5c375b26c98fe7af8ee3e54fd9fc9876599fa3b3"
+            }
+          }
         },
         "vscode": {
           "state": "present",

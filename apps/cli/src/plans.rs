@@ -159,6 +159,47 @@ fn capability_label(capability: &str) -> &str {
         .unwrap_or(capability)
 }
 
+/// The billing-catalog capability that puts managed cloud in the CLI and VS Code.
+pub(crate) const DEVELOPER_SURFACES: &str = "developer_surfaces";
+
+/// The first plan, in the catalog's plan order, that includes `capability`.
+pub(crate) fn lowest_plan_with(capability: &str) -> Option<&'static str> {
+    PLAN_ORDER
+        .into_iter()
+        .find(|plan| plan_capabilities(plan).contains(&capability))
+}
+
+/// One sentence saying the plan does not include `capability`, naming the
+/// plan when it is known.
+pub(crate) fn plan_lacks_capability(tier: Option<&UserTier>, capability: &str) -> String {
+    match tier {
+        Some(tier) => format!(
+            "Your {} plan does not include {}.",
+            tier.label(),
+            capability_label(capability)
+        ),
+        None => format!(
+            "Your plan does not include {}.",
+            capability_label(capability)
+        ),
+    }
+}
+
+/// The refusal for a plan without `capability`, naming the plan that first
+/// includes it: what the CLI says before the server would refuse the request.
+pub(crate) fn plan_refusal(tier: &UserTier, capability: &str) -> Option<(&'static str, String)> {
+    if plan_allows(tier, capability) {
+        return None;
+    }
+    let required = lowest_plan_with(capability)?;
+    let lacks = plan_lacks_capability(Some(tier), capability);
+    let lacks = lacks.trim_end_matches('.');
+    Some((
+        required,
+        format!("{lacks}; {} and higher plans do.", plan_label(required)),
+    ))
+}
+
 /// True when `tier`'s own plan includes `capability` in the billing catalog.
 pub(crate) fn plan_allows(tier: &UserTier, capability: &str) -> bool {
     plan_capabilities(&tier_cache::tier_slug(tier)).contains(&capability)
@@ -178,7 +219,9 @@ fn plan_capabilities(plan: &str) -> Vec<&'static str> {
         .collect()
 }
 
-fn plan_label(plan: &str) -> String {
+/// The display name of a plan key, or the key itself when the catalog does not
+/// name it.
+pub(crate) fn plan_label(plan: &str) -> String {
     tier_cache::parse_tier(plan)
         .map(|tier| tier.label().to_string())
         .unwrap_or_else(|| plan.to_string())
@@ -442,6 +485,48 @@ mod tests {
     #[test]
     fn a_byok_session_has_no_managed_plan_to_mark() {
         assert_eq!(render_plans(Some(&UserTier::Byok)), render_plans(None));
+    }
+
+    #[test]
+    fn cloud_in_the_cli_starts_at_premium_and_says_so_in_plan_names() {
+        assert_eq!(lowest_plan_with(DEVELOPER_SURFACES), Some("pro"));
+        assert_eq!(plan_label("pro"), "Premium");
+        assert_eq!(
+            plan_lacks_capability(Some(&UserTier::Free), DEVELOPER_SURFACES),
+            "Your Free plan does not include Cloud in the CLI and VS Code."
+        );
+        assert_eq!(
+            plan_lacks_capability(None, DEVELOPER_SURFACES),
+            "Your plan does not include Cloud in the CLI and VS Code."
+        );
+        assert_eq!(
+            plan_refusal(&UserTier::Free, DEVELOPER_SURFACES),
+            Some((
+                "pro",
+                "Your Free plan does not include Cloud in the CLI and VS Code; Premium and \
+                 higher plans do."
+                    .to_string()
+            ))
+        );
+        for tier in [
+            UserTier::Free,
+            UserTier::Basic,
+            UserTier::Byok,
+            UserTier::LocalOnly,
+        ] {
+            assert!(
+                plan_refusal(&tier, DEVELOPER_SURFACES).is_some(),
+                "{tier:?}"
+            );
+        }
+        for tier in [
+            UserTier::Pro,
+            UserTier::Max,
+            UserTier::Team,
+            UserTier::Enterprise,
+        ] {
+            assert_eq!(plan_refusal(&tier, DEVELOPER_SURFACES), None, "{tier:?}");
+        }
     }
 
     #[test]

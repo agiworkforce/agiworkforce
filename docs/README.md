@@ -1,55 +1,121 @@
 # docs
 
-Durable repository knowledge. `AGENTS.md` §11 maps every kind of knowledge to
-exactly one home; this directory holds the rows that live under `docs/`.
+Status: Current
+Owner: Documentation manager (repository maintainers)
+Last updated: 2026-12-04
 
-| Tier             | Holds                                           |
-| ---------------- | ----------------------------------------------- |
-| `product/`       | What the product is and must do                 |
-| `architecture/`  | How the system is built and why                 |
-| `development/`   | How to work in the repository                   |
-| `standards/`     | Rules the code follows                          |
-| `security/`      | One security document: `security/security.md`   |
-| `compliance/`    | Verified platform and legal obligations         |
-| `decisions/`     | Architecture decision records                   |
-| `runbooks/`      | Operational procedures                          |
-| `research/`      | Dated external research                         |
-| `specs/`         | Feature and change specifications               |
-| `generated/`     | Rendered from the repository, never hand-edited |
-| `work/`          | Temporary operational work                      |
-| `agent-context/` | Machine-readable context that checks consume    |
+The root documentation index. `AGENTS.md` §11 maps every kind of knowledge to exactly one home;
+this file lists the tiers under `docs/` and, for every subject the company needs documented,
+names its one home and the state of that documentation. It indexes owners; it never restates
+them.
 
-Documentation describes current reality unless it is explicitly historical. If a
-new document does not fit a tier, settle ownership before writing it.
+## Tiers
 
-## September 21, 2026 baseline
+| Tier             | Holds                                                     |
+| ---------------- | --------------------------------------------------------- |
+| `product/`       | What the product is and must do                           |
+| `architecture/`  | How the system is built and why                           |
+| `development/`   | How to work in the repository                             |
+| `standards/`     | Rules the code follows                                    |
+| `security/`      | One security document: `docs/security/security.md`        |
+| `compliance/`    | Verified platform and legal obligations                   |
+| `decisions/`     | Decision records                                          |
+| `runbooks/`      | Operational procedures                                    |
+| `research/`      | Dated external research                                   |
+| `specs/`         | Feature and change specifications                         |
+| `marketing/`     | Positioning, content production, search and AI visibility |
+| `generated/`     | Rendered from the repository, never hand-edited           |
+| `work/`          | Temporary operational work                                |
+| `agent-context/` | Machine-readable context that checks consume              |
 
-The current product baseline is not reconstructed from dated work logs. Start
-with `product/definition.md`, `product/requirements.md`, `product/suite.md`,
-`product/commercial.md`, `architecture/overview.md`,
-`architecture/trust-boundaries.md`, and `decisions/README.md`.
-`product/competitive-guidance.md` owns the standing competitor-evidence and
-parity workflow; it does not override those product and architecture owners.
+Every tier is registered in `scripts/check-doc-registry.mjs`. Documentation describes current
+reality unless it is explicitly historical. If a new document does not fit a tier, settle
+ownership before writing it.
 
-Those owners define one account and effective entitlement across the suite,
-Managed Free after sign-in, waitlist/access-code-gated new paid acquisition,
-an Account Cloud continuity domain for eligible consumer clients, a Host
-Developer continuity domain for Desktop Code/CLI/VS Code, and explicit handoff
-between them. The September 21 competitor and continuity research under
-`research/` explains the evidence behind that direction but does not prove the
-repository implements it. Current implementation and release state live in
-`audit/prior-audits/parity-implementation-matrix.md`, `audit/prior-audits/active-issues-register.md`, and the active surface
-release audit.
+## Subject index
+
+State describes the documentation, not the implementation, and was read from file headers,
+section lists and the cited lines on 2026-12-04, not from a full read. **Complete** means one
+current owner exists, is dated within the last month, is guard-checked where a guard exists,
+and leaves no part of the subject undocumented. **Partial** means an owner exists but part of
+the subject has no document, or the subject is split without one owner. **Missing** means no
+owner. A document that records the product's own gaps (a "Known gaps" section, what a function
+does not have) is not incomplete for that reason. **Unreviewed** marks a home whose content this
+index has not checked against the code.
+
+Business figures, investors and partners live only in the private business archive outside
+this public repository (D-2026-12-02-18 in `docs/decisions/2026-12-02-founder-decisions.md`);
+rows 29 and 30 name the archive files without their location.
+
+| #   | Subject                           | Canonical home                                                                                                                                                                                                                                                                  | State    | Evidence and gap                                                                                                                                                                                                                                                                             |
+| --- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Vision                            | `docs/product/definition.md`                                                                                                                                                                                                                                                    | partial  | Current, 2026-12-04; vision lives inside the definition and launch lock, with no short stated vision                                                                                                                                                                                         |
+| 2   | Strategy                          | `docs/product/definition.md`, `docs/product/competitive-guidance.md`; benchmark `docs/research/leader-capability-gaps-2026-12-04.md` (unreviewed)                                                                                                                               | partial  | Product and competitive strategy present; company and go-to-market strategy has no owner                                                                                                                                                                                                     |
+| 3   | Requirements                      | `docs/product/requirements.md`; items in `knowledge-base/10-requirements/`                                                                                                                                                                                                      | partial  | Current, 2026-12-04; the knowledge base flags about one statement in three as imprecise (`knowledge-base/README.md`)                                                                                                                                                                         |
+| 4   | Personas                          | `docs/product/requirements.md` §5 Target Users                                                                                                                                                                                                                                  | partial  | User segments with needs; no personas with goals, context or jobs                                                                                                                                                                                                                            |
+| 5   | User journeys                     | `docs/product/demo-journeys.md`; flows in `audit/flows/cross-product-flows.md`                                                                                                                                                                                                  | partial  | Six demo journeys, Current 2026-11-30, with a "Not yet demo-ready" section; no journey per persona                                                                                                                                                                                           |
+| 6   | Feature catalog                   | `knowledge-base/20-features/catalog.json`; per-surface differences `audit/ledger/feature-surface-map.json`, rendered in `docs/product/surface-feature-matrix.md`                                                                                                                | partial  | 1157 features; catalog and ledger disagree in 473 cases (`knowledge-base/README.md`, State)                                                                                                                                                                                                  |
+| 7   | Functional requirements           | `docs/product/requirements.md`                                                                                                                                                                                                                                                  | partial  | Per area and per surface, §8 onward                                                                                                                                                                                                                                                          |
+| 8   | Non-functional requirements       | owners table "Where the numbers live" in `docs/runbooks/capacity-and-load-testing.md`; objectives in `apps/web/lib/server/slo/catalogue.ts`                                                                                                                                     | partial  | The table names the owners of objectives, rate limits, pool sizing and load thresholds; no one document states the targets for latency, scale (`AGENTS.md` §8), availability and accessibility together                                                                                      |
+| 9   | Architecture                      | `ARCHITECTURE.md`, `docs/architecture/overview.md`                                                                                                                                                                                                                              | complete | Overview Current 2026-12-01; boundaries guarded by `pnpm check:boundaries` and `pnpm check:dependency-direction`                                                                                                                                                                             |
+| 10  | Technical design                  | `docs/specs/` (one directory per feature), `docs/architecture/`                                                                                                                                                                                                                 | partial  | 12 spec directories; `docs/specs/website-launch/` is an initial inventory dated 2026-09-19                                                                                                                                                                                                   |
+| 11  | Data model                        | `docs/architecture/database.md`; `knowledge-base/40-systems/data-model-and-migrations.md`                                                                                                                                                                                       | partial  | Current 2026-12-04; ownership, roles and migrations; no entity model                                                                                                                                                                                                                         |
+| 12  | APIs and integrations             | `docs/standards/http-api-surface.md`; public API docs in `apps/web/content/docs/`; `apps/web/public/openapi.json`; `docs/development/connectors-setup.md`                                                                                                                       | partial  | Standard Current 2026-11-24; whether the OpenAPI file matches the routes is unknown                                                                                                                                                                                                          |
+| 13  | AI models and agents              | `docs/architecture/model-selection.md` (unreviewed), `docs/architecture/provider-routing.md`, `docs/architecture/byok-provider-strategy.md`                                                                                                                                     | partial  | Routing Current 2026-11-30; agents in `knowledge-base/40-systems/agents-tools-and-automation.md`                                                                                                                                                                                             |
+| 14  | Design system                     | `docs/product/experience-contract.md` §4; `docs/standards/ui-colour-and-interaction.md`; skill `.agents/skills/agiworkforce-design`                                                                                                                                             | partial  | Contract Status says "implementation incomplete"; tokens guarded by `pnpm check:css-tokens`                                                                                                                                                                                                  |
+| 15  | Component and screen inventory    | `docs/product/experience-contract.md` §6; gaps in `audit/registers/ui-gaps.md`                                                                                                                                                                                                  | partial  | Target inventory; no per-surface inventory of what ships                                                                                                                                                                                                                                     |
+| 16  | Product copy                      | names `packages/contracts/types/src/product-names.ts`; labels rule 3 of `.agents/skills/agiworkforce-design/SKILL.md`; notices `docs/product/experience-contract.md` §2 item 13; prose skill `.agents/skills/antislop-copywriting`; terms `knowledge-base/00-start/glossary.md` | partial  | No voice and tone guide; `pnpm check:em-dash` and `pnpm check:terminology` enforce fragments                                                                                                                                                                                                 |
+| 17  | Accessibility                     | public statement `apps/web/app/accessibility/page.tsx` (target WCAG 2.1 AA); CI gates in `.github/workflows/ci.yml`, recorded in `docs/decisions/wire-or-cut.md` "Release Accessibility Gates"; obligations CM-09 in `docs/compliance/compliance-matrix.md`                     | partial  | Automated A/AA audits gate Desktop sign-in and five public web routes; no audit of all six surfaces and no conformance report (CM-09)                                                                                                                                                        |
+| 18  | Security and privacy              | `docs/security/security.md`; `docs/architecture/trust-boundaries.md`                                                                                                                                                                                                            | complete | Current 2026-12-02; claims guarded by `pnpm check:security-claims` and `pnpm check:privacy-claims`                                                                                                                                                                                           |
+| 19  | Legal and compliance              | `docs/compliance/`; obligations `docs/compliance/compliance-matrix.md` (unreviewed); policy versions `docs/compliance/policy-versions.json`                                                                                                                                     | partial  | Matrix Status "Draft working matrix; not legal advice; no counsel has reviewed it"                                                                                                                                                                                                           |
+| 20  | Quality engineering               | `docs/standards/qa-governance.md`; `knowledge-base/70-qa/`; results in `audit/ledger/verification-records.jsonl`                                                                                                                                                                | partial  | Governance Current 2026-11-17; the knowledge base says very little has been run                                                                                                                                                                                                              |
+| 21  | Performance and reliability       | objectives `apps/web/lib/server/slo/catalogue.ts`; `docs/runbooks/capacity-and-load-testing.md`; error-budget alerting `docs/runbooks/incident-response.md`                                                                                                                     | partial  | Numeric objectives with burn alerts; open gaps in blockers 31 to 34 under `audit/blockers/`                                                                                                                                                                                                  |
+| 22  | Infrastructure and DevOps         | `docs/development/ci-and-deploys.md`, `docs/architecture/release-architecture.md`, `knowledge-base/60-engineering/`                                                                                                                                                             | partial  | CI and deploys Current 2026-12-04; release architecture 13 days behind git; recovery gaps in blockers 31 to 34                                                                                                                                                                               |
+| 23  | Per-surface documentation         | `knowledge-base/30-surfaces/`; surface-local `apps/<app>/docs/`                                                                                                                                                                                                                 | partial  | Six app pages; written from code at `f51d16e747` on 2026-11-24                                                                                                                                                                                                                               |
+| 24  | Developer documentation           | `docs/development/`, `CONTRIBUTING.md`; public developer docs `apps/web/content/docs/`, `cookbook/`                                                                                                                                                                             | partial  | Internal docs Current 2026-12-02; public developer docs unreviewed                                                                                                                                                                                                                           |
+| 25  | User documentation                | `apps/web/content/support/` (help articles)                                                                                                                                                                                                                                     | partial  | 47 articles; no coverage check against the feature catalog                                                                                                                                                                                                                                   |
+| 26  | Enterprise readiness              | `docs/product/enterprise-readiness.md` (unreviewed); operations in `docs/compliance/enterprise-operations.md`                                                                                                                                                                   | partial  | Operations dated 2026-10-18; the readiness file must cite, not copy, the operations matrix                                                                                                                                                                                                   |
+| 27  | SEO, AEO and GEO                  | `docs/marketing/seo.md` (unreviewed); open work `audit/live-check/seo-ai-visibility.md`                                                                                                                                                                                         | partial  | The audit file holds the 2026-11-07 baseline and open work                                                                                                                                                                                                                                   |
+| 28  | Marketing and content production  | `docs/marketing/README.md` (unreviewed); blog rule D-2026-12-02-20 in `docs/decisions/2026-12-02-founder-decisions.md`                                                                                                                                                          | partial  | Tier README, content calendar, video briefs and demo readiness exist                                                                                                                                                                                                                         |
+| 29  | Business model and unit economics | public plan semantics `docs/product/commercial.md`; figures in `economics.md` and their sources in `sources.md` in the private business archive (pointer only)                                                                                                                  | partial  | Public part Current 2026-12-04; the three unit-economics research notes and the vendor unit-rate note moved to the private business archive on 2026-12-05 (D-2026-12-02-18), so the public tree holds no cost figures                                                                        |
+| 30  | Investors and partnerships        | `opportunities.md` and `opportunities.csv` in the private business archive (pointer only)                                                                                                                                                                                       | partial  | An opportunity database of investors, partners, programs and channels exists; unreviewed; nothing in the repository, by design                                                                                                                                                               |
+| 31  | Release and launch                | `docs/architecture/release-architecture.md`, `docs/runbooks/` (per-store release runbooks), blockers in `audit/blockers/`                                                                                                                                                       | partial  | No single launch plan; the repository records 2027-01-01 as the date paid sales may open (R-07) and the public release date as to be announced (`LAUNCH.publicLabel` in `apps/web/lib/marketing-constants.ts`); Free readiness in `knowledge-base/70-qa/start-here/free-launch-readiness.md` |
+| 32  | Support and operations            | `docs/runbooks/support-operations.md`                                                                                                                                                                                                                                           | complete | Current 2026-12-04; its §8 records what support does not have                                                                                                                                                                                                                                |
+| 33  | Roadmap and prioritization        | engineering order `audit/plan/waves.md`; strategy `PLAN.md`                                                                                                                                                                                                                     | partial  | Waves file has no date header; `PLAN.md` dated 2026-11-11; no product roadmap past launch                                                                                                                                                                                                    |
+| 34  | Workflow management               | `docs/standards/working-method.md`, `docs/development/agent-workflow.md`, `docs/agent-context/lanes.json`                                                                                                                                                                       | complete | Current 2026-12-02 and 2026-11-28                                                                                                                                                                                                                                                            |
+| 35  | Decision records                  | `docs/decisions/` and `docs/decisions/README.md`                                                                                                                                                                                                                                | complete | README Current 2026-12-04; open questions in `audit/decisions/open-questions.md`                                                                                                                                                                                                             |
+| 36  | Risks and known issues            | defects `audit/registers/known-flaws.md`; capability gaps `audit/registers/capability-gaps.csv`; code risk `docs/agent-context/risk-map.json`                                                                                                                                   | partial  | Defects Current 2026-12-04; no business or launch risk register                                                                                                                                                                                                                              |
+| 37  | Contradictions between documents  | `audit/registers/contradictions.md` (CX rows, unreviewed); older `audit/doc-corrections/contradictions-register.md` (CR rows)                                                                                                                                                   | partial  | Two registers for one subject, both listed in `audit/README.md`; merging them is open                                                                                                                                                                                                        |
+| 38  | Post-launch maintenance           | none                                                                                                                                                                                                                                                                            | missing  | Fragments in `docs/standards/deprecation-policy.md` (2026-09-17) and `docs/runbooks/release-rollback.md`; no cadence or ownership                                                                                                                                                            |
+
+## Open documentation work, in launch order
+
+1. One non-functional requirements document that states the targets and cites the existing
+   owners: objectives, rate limits, pool sizing and load thresholds (rows 8 and 21).
+2. Move the cost figures in the four tracked research files named in row 29 to the private
+   archive and delete them from the tree.
+3. A single launch plan that cites the blockers and runbooks and the launch dates the
+   repository records (row 31).
+4. An accessibility audit across all six surfaces and a conformance report (row 17).
+5. Review of the unreviewed homes (rows 2, 13, 19, 26 to 28) and one contradiction register
+   (row 37).
+6. A launch risk register (row 36).
+7. A voice and tone guide that cites the existing copy rules (row 16).
+8. A post-launch maintenance cadence and a product roadmap past launch (rows 33 and 38).
+9. Company and go-to-market strategy (row 2).
+10. Personas and a journey for each (rows 4 and 5).
+11. Review of the private archive's economics and opportunity files, in the archive only
+    (rows 29 and 30).
 
 ## Precedence
 
-Code, guards and tests outrank every document here, see `AGENTS.md` §2 for the
-full order. Within this directory:
+Code, guards and tests outrank every document here, see `AGENTS.md` §2 for the full order. Within
+this directory:
 
-- Research under `research/` records what was observed on a date. It never
-  overrides code, current official documentation, or a locked decision.
+- Research under `research/` records what was observed on a date. It never overrides code,
+  current official documentation, or a locked decision.
 - `work/` is expected to go stale and never settles a question.
-- When two documents conflict, fix both and record the ruling in `decisions/`.
+- When two documents conflict, fix both and record the ruling in `docs/decisions/`.
 
-There is no archive directory and one must not be created. History lives in git;
-material worth keeping belongs in the tier that owns it.
+There is no archive directory in the repository and one must not be created. History lives in
+git; material worth keeping belongs in the tier that owns it.

@@ -2,12 +2,13 @@
 
 Status: Current
 Owner: Founder / billing operator
-Last updated: 2026-09-27
+Last updated: 2026-12-05
 
 The `allocate-infrastructure-costs` cron runs at 06:00 UTC on the 5th of each
 month and spreads the previous month's vendor bills across that month's active
-accounts in the COGS ledger. Unit prices and their sources are in
-`docs/research/infrastructure-unit-costs-2026-09-27.md`.
+accounts in the COGS ledger. The rates it applies live in
+`packages/contracts/types/src/rate-card.ts`; the dated survey of vendor unit
+prices behind them (2026-09-27) is held privately under D-2026-12-02-18.
 
 ## What it does
 
