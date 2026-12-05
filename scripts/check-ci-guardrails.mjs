@@ -165,6 +165,39 @@ function requireOperabilityChainCoveredByCi() {
   }
 }
 
+/**
+ * `main` merges through GitHub's merge queue, which waits for the required
+ * `CI complete` on the merge group's head commit. Without the `merge_group`
+ * trigger no run reports it and every queued pull request times out. Each
+ * group has its own ref, and a cancelled group reports a failed check and
+ * ejects its pull request, so merge group runs never cancel. The scope job
+ * needs the group's base and head to measure lanes from the group's base.
+ */
+function requireMergeQueueCoveredByCi() {
+  const ciPath = '.github/workflows/ci.yml';
+  if (!exists(ciPath)) return;
+  const ci = parseYaml(readText(ciPath));
+  const mergeGroup = ci?.on?.merge_group;
+  if (JSON.stringify(mergeGroup?.types) !== JSON.stringify(['checks_requested'])) {
+    errors.push(`${ciPath} must run on merge_group with types: [checks_requested]`);
+  }
+  if (ci?.concurrency?.['cancel-in-progress'] !== "${{ github.event_name != 'merge_group' }}") {
+    errors.push(
+      `${ciPath} concurrency must set cancel-in-progress to ` +
+        `"\${{ github.event_name != 'merge_group' }}" so no merge group run is cancelled`,
+    );
+  }
+  const scopeEnv = (ci?.jobs?.scope?.steps ?? []).find((step) => step.id === 'scope')?.env ?? {};
+  for (const [name, expression] of [
+    ['MERGE_GROUP_BASE_SHA', '${{ github.event.merge_group.base_sha }}'],
+    ['MERGE_GROUP_HEAD_SHA', '${{ github.event.merge_group.head_sha }}'],
+  ]) {
+    if (scopeEnv[name] !== expression) {
+      errors.push(`${ciPath} scope step must pass ${name}: ${expression}`);
+    }
+  }
+}
+
 // Every lane the selector declares must be wired to exactly one gated job, and
 // every workflow the release gate reads must start on every push and keep one
 // job that always runs: a run whose jobs were all skipped concludes `skipped`,
@@ -356,6 +389,7 @@ requireIncludes('.github/workflows/ci.yml', 'pnpm db:migrate -- verify');
 requireIncludes('.github/workflows/ci.yml', 'pnpm db:rls-probe -- --target ci');
 requireIncludes('.github/workflows/ci.yml', 'node scripts/production-deploy-scope.mjs');
 requireCiLanesWired();
+requireMergeQueueCoveredByCi();
 requireIncludes('.github/workflows/codeql-analysis.yml', 'security-events: write');
 requireIncludes(
   '.github/workflows/codeql-analysis.yml',

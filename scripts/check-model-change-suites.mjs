@@ -108,7 +108,7 @@ const TEST_MATRIX = '${{ fromJSON(needs.scope.outputs.js_test_matrix) }}';
 function laneSelects(laneId, file) {
   const lane = CI_LANES['ci.yml'].find((entry) => entry.id === laneId);
   if (!lane) return false;
-  return ['pull_request', 'main'].every(
+  return ['pull_request', 'merge_group', 'main'].every(
     (mode) => decideCiLane(lane, 'ci.yml', { mode, baseline: '0'.repeat(40), files: [file] }).run,
   );
 }
