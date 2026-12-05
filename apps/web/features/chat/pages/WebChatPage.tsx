@@ -7300,7 +7300,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       refusedText={refusedChatMessage?.role === 'user' ? refusedChatMessage.content : null}
       conversationId={displayedConversationId}
       isTemporary={temporaryChatActive}
-      holdsLocalOrOwnKeyMessages={conversationHoldsLocalOrOwnKeyTurns(displayedMessages)}
+      holdsLocalOrOwnKeyMessages={conversationHoldsLocalOrOwnKeyTurns(
+        displayedMessages,
+        displayedConversation?.model,
+      )}
       planTier={subscriptionTier}
       onUpgrade={() => handleOpenUpgradeDialog()}
       onOpenConversation={(conversationId) => router.push(conversationHref(conversationId))}

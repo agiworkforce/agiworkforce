@@ -24,9 +24,7 @@ import {
   ManagedUsageRequestError,
 } from '@/lib/services/managed-usage-request-service';
 import { assertFreeDailyAllowance } from '@/lib/services/tier-unit-quota-service';
-import { LOCAL_MODEL_ID_PREFIX } from '@agiworkforce/local-runtime-contract';
-import { resolveOriginPrivacyMode } from '@agiworkforce/artifacts';
-import { getProviderModeForModel } from '@shared/lib/provider-mode-for-model';
+import { conversationHoldsLocalOrByokTurn } from '@agiworkforce/artifacts';
 import {
   summarizeConversationForContinuation,
   type SettleableSummary,
@@ -157,9 +155,8 @@ interface OriginSignalRow {
 
 /**
  * Whether the chat holds a Local or BYOK turn, which never leaves its own
- * boundary. Every label a client may have stored counts (privacy mode,
- * provider mode, a model id on the row or in its metadata, and the chat's own
- * model), and the most restrictive one wins, as for an artifact's origin.
+ * boundary. The reading is the shared one the clients use to decide whether to
+ * offer New chat; this route only fetches the labels each row stores.
  */
 async function holdsLocalOrByokTurn(db: DatabaseAdapter, source: SourceRow): Promise<boolean> {
   const rows = await db.query<OriginSignalRow>(
@@ -172,14 +169,15 @@ async function holdsLocalOrByokTurn(db: DatabaseAdapter, source: SourceRow): Pro
         and message.deleted_at is null`,
     [source.id],
   );
-  const models = [source.model, ...rows.flatMap((row) => [row.model, row.metadata_model])];
-  const mode = resolveOriginPrivacyMode([
-    ...rows.flatMap((row) => [row.privacy_mode, row.provider_mode]),
-    ...models.map((model) =>
-      model?.startsWith(LOCAL_MODEL_ID_PREFIX) ? 'local' : getProviderModeForModel(model),
-    ),
-  ]);
-  return mode === 'local' || mode === 'byok';
+  return conversationHoldsLocalOrByokTurn({
+    conversationModel: source.model,
+    messages: rows.map((row) => ({
+      model: row.model,
+      metadataModel: row.metadata_model,
+      privacyMode: row.privacy_mode,
+      providerMode: row.provider_mode,
+    })),
+  });
 }
 
 async function insertContinuation(

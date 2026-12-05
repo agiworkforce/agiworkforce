@@ -97,9 +97,7 @@ describe('a full chat holding Local or own-key messages', () => {
       showUpgrade: true,
       holdsLocalOrOwnKey: true,
     });
-    expect(text).toBe(
-      "This chat is full. Chats with own-key or local messages can't be summarized.",
-    );
+    expect(text).toBe("Full. This chat can't be summarized.");
     expect(text).not.toMatch(/\d|%|reset/i);
   });
 });

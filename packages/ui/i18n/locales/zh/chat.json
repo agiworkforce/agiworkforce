@@ -576,7 +576,7 @@
   "contextWindowFull": {
     "full": "此对话已满。",
     "summaryFailed": "无法总结此对话。",
-    "localOrOwnKey": "此聊天已满。包含自有密钥或本地消息的聊天无法生成摘要。"
+    "localOrOwnKey": "已满。此聊天无法生成摘要。"
   },
   "continuedFrom": {
     "withTitle": "接续自 {{title}}",

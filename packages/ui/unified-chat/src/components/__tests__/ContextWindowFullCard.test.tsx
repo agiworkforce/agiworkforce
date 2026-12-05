@@ -50,9 +50,7 @@ describe('ContextWindowFullCard', () => {
         onUpgrade={vi.fn()}
       />,
     );
-    expect(screen.getByRole('status').textContent).toBe(
-      "This chat is full. Chats with own-key or local messages can't be summarized.",
-    );
+    expect(screen.getByRole('status').textContent).toBe("Full. This chat can't be summarized.");
     expect(screen.queryByRole('button', { name: 'New chat' })).toBeNull();
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Upgrade']);
   });

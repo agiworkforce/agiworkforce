@@ -1671,11 +1671,15 @@ export default function ChatScreen() {
             temporary: conversation?.temporary === true,
             planTier: subscriptionTier,
             purchasesAvailable: NATIVE_PURCHASES_AVAILABLE,
-            holdsLocalOrOwnKeyMessages: threadHoldsLocalOrOwnKeyMessages(conversationMessages),
+            holdsLocalOrOwnKeyMessages: threadHoldsLocalOrOwnKeyMessages(
+              conversationMessages,
+              conversation?.model,
+            ),
           })
         : null,
     [
       conversation?.temporary,
+      conversation?.model,
       conversationExecutionMode,
       conversationMessages,
       latestMessage,

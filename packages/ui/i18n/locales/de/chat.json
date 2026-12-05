@@ -576,7 +576,7 @@
   "contextWindowFull": {
     "full": "Dieser Chat ist voll.",
     "summaryFailed": "Dieser Chat konnte nicht zusammengefasst werden.",
-    "localOrOwnKey": "Dieser Chat ist voll. Chats mit Nachrichten über einen eigenen Schlüssel oder lokale Modelle können nicht zusammengefasst werden."
+    "localOrOwnKey": "Voll. Keine Zusammenfassung."
   },
   "continuedFrom": {
     "withTitle": "Fortgesetzt von {{title}}",

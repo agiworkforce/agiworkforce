@@ -1,3 +1,4 @@
+import { conversationHoldsLocalOrByokTurn } from '@agiworkforce/artifacts';
 import { isLocalModelId } from '@agiworkforce/local-runtime-contract';
 import type { Message } from '@shared/stores/web-chat-store';
 
@@ -10,20 +11,24 @@ export function conversationHoldsLocalTurns(messages: readonly Message[]): boole
 }
 
 /**
- * Whether the transcript holds a turn that never left the device or ran on the
- * person's own key, read the way the continuation route reads its rows
- * (`metadata.privacyMode` `local` or `byok`, or a local model). Such a chat is
- * never summarized on a managed route, so New chat with a summary is not
- * offered for it.
+ * Whether the chat holds a turn that never left the device or ran on the
+ * person's own key. It reads the labels through the same shared function the
+ * continuation route uses, so New chat with a summary is never offered for a
+ * chat the server then refuses: privacy and provider mode, a model id on the
+ * message or in its metadata (a local runtime id included), and the chat's own
+ * model. Such a chat is never summarized on a managed route.
  */
-export function conversationHoldsLocalOrOwnKeyTurns(messages: readonly Message[]): boolean {
-  return (
-    conversationHoldsLocalTurns(messages) ||
-    messages.some(
-      (message) =>
-        message.metadata?.privacyMode === 'byok' ||
-        message.metadata?.providerMode === 'Local' ||
-        message.metadata?.providerMode === 'DirectByok',
-    )
-  );
+export function conversationHoldsLocalOrOwnKeyTurns(
+  messages: readonly Message[],
+  conversationModel?: string | null,
+): boolean {
+  return conversationHoldsLocalOrByokTurn({
+    conversationModel,
+    messages: messages.map((message) => ({
+      model: message.model,
+      metadataModel: message.metadata?.model,
+      privacyMode: message.metadata?.privacyMode,
+      providerMode: message.metadata?.providerMode,
+    })),
+  });
 }

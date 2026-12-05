@@ -148,6 +148,31 @@ describe('context window full: the card state', () => {
     expect(contextWindowFullText(state!)).toBe(CONTEXT_FULL_COPY.localOrOwnKey);
   });
 
+  it.each([
+    ['a local runtime id on the message', { model: 'ollama/fixture-local-model' }],
+    ['a local model id on the message', { model: 'local:ollama/fixture-local-model' }],
+    [
+      'a local runtime id in the message metadata',
+      { metadata: { model: 'ollama/fixture-local-model' } },
+    ],
+    ['an own-key-only provider id on the message', { model: 'nvidia/fixture-model' }],
+  ])('reads %s as the server does', (_label, fields) => {
+    expect(
+      threadHoldsLocalOrOwnKeyMessages([
+        row('a0', { metadata: { privacyMode: 'managed' } }),
+        row('a1', fields as Partial<ChatMessage>),
+      ]),
+    ).toBe(true);
+  });
+
+  it("counts the chat's own model", () => {
+    const managed = [row('a0', { metadata: { privacyMode: 'managed' } })];
+    expect(threadHoldsLocalOrOwnKeyMessages(managed, 'local:ollama/fixture-local-model')).toBe(
+      true,
+    );
+    expect(threadHoldsLocalOrOwnKeyMessages(managed, null)).toBe(false);
+  });
+
   it('reads as one short clause in every case, with no count or meter', () => {
     expect(contextWindowFullText({ continueWithSummary: true, showUpgrade: true })).toBe(
       'This chat is full.',

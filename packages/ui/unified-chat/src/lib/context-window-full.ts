@@ -74,7 +74,7 @@ export function contextWindowFullMessage(state?: ContextWindowFullState): string
     return translateUi(
       'chat',
       'contextWindowFull.localOrOwnKey',
-      "This chat is full. Chats with own-key or local messages can't be summarized.",
+      "Full. This chat can't be summarized.",
     );
   }
   return translateUi('chat', 'contextWindowFull.full', 'This chat is full.');

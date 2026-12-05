@@ -576,7 +576,7 @@
   "contextWindowFull": {
     "full": "This chat is full.",
     "summaryFailed": "Couldn't summarize this chat.",
-    "localOrOwnKey": "This chat is full. Chats with own-key or local messages can't be summarized."
+    "localOrOwnKey": "Full. This chat can't be summarized."
   },
   "continuedFrom": {
     "withTitle": "Continued from {{title}}",

@@ -576,7 +576,7 @@
   "contextWindowFull": {
     "full": "このチャットは上限に達しました。",
     "summaryFailed": "このチャットを要約できませんでした。",
-    "localOrOwnKey": "このチャットはいっぱいです。自分のキーまたはローカルのメッセージを含むチャットは要約できません。"
+    "localOrOwnKey": "いっぱいです。要約できません。"
   },
   "continuedFrom": {
     "withTitle": "{{title}} からの続き",
