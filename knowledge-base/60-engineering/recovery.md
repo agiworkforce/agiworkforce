@@ -4,8 +4,8 @@ type: "engineering"
 title: "Recovery"
 basis: "code inspection and project documents"
 second_reader: "not challenged"
-last_reviewed: "2026-11-24"
-revision: "f51d16e747"
+last_reviewed: "2026-12-05"
+revision: "a331aff2e6"
 ---
 # Recovery
 
@@ -26,10 +26,10 @@ Implementation status and verification status are kept apart. Code exists for mo
 2. Dispatch the workflow **Deploy Production Surfaces** with `rollback` true and a `rollback_reason`. `rollback_to` is optional; empty picks the newest READY production deployment created before the one now serving [code] (.github/workflows/deploy-production.yml:15-25; scripts/release/rollback.mjs:162-207). Approve the `production-web` environment [requirement] (release-rollback.md:73-74).
 3. The job builds nothing. It calls Vercel `POST /v1/projects/{projectId}/rollback/{deploymentId}` [code] (scripts/release/rollback.mjs:219), appends a `rolled_back` row via `public.append_release_event` [code] (rollback.mjs:231), then re-runs `scripts/verify-deployment.mjs` against the apex [requirement] (release-rollback.md:76-81).
 4. If GitHub Actions is down, or the workflow is disabled, run `node scripts/release/rollback.mjs --reason "..."` from a laptop with the Vercel and database variables set. Without `AGI_DATABASE_URL` the act is not audited [requirement] (release-rollback.md:102-111). `--reason` is required [code] (rollback.mjs:44).
-5. The runbook says the workflow has been disabled in GitHub Actions since 2026-11-11 and production is deployed by hand with the Vercel CLI, so it must be enabled first [requirement] (release-rollback.md:61-63). Whether it is enabled now is [unknown].
+5. The runbook says the workflow has been disabled in GitHub Actions since 2026-11-11 and production is deployed by hand with the Vercel CLI, so it must be enabled first [requirement] (release-rollback.md:61-63). `gh workflow list --all` on 2026-12-05 showed `Deploy Production Surfaces` as `disabled_manually`, so it is not enabled now [code]; the state can change, so read it again before relying on it.
 6. The rollback does not revert the database, and the daily `production-drift` alarm stays red until a fix lands on main [requirement] (release-rollback.md:113-121).
 
-**Deploying by hand:** apply migrations first (Neon backup branch, then `pnpm db:migrate -- apply --target production --confirm-production`, record the number in `scripts/config/production-migrations-applied.json`), and only then promote code [requirement] (release-rollback.md:37-55).
+**Deploying by hand:** build the candidate without promoting it (R-03), then take a Neon backup branch (R-03 and D-2026-12-02-17), apply with `pnpm db:migrate -- apply --target production --confirm-production`, record the number in `scripts/config/production-migrations-applied.json`, and only then probe and promote the code [requirement] (release-rollback.md:30-55; docs/decisions/2026-11-28-recorded-founder-instructions.md).
 
 **Mobile and extensions:** a shipped mobile binary cannot be rolled back. Use, fastest first: web rollback; a kill switch (`apps/web/lib/feature-flags/kill-switches.ts`); a version disable (`apps/web/lib/feature-flags/version-disable.ts`); an over-the-air JavaScript update via `expo-updates`; a new store binary; or a raised minimum contract version. That last lever shows a generic error on mobile, not an update prompt, so prefer a version disable [requirement] (release-rollback.md:156-178). Both flag files exist [code].
 
@@ -154,7 +154,7 @@ Related knowledge pages: not named in this task; link by id when known.
 - Most dependency rows say 'no recorded drill'.
 - The breach runbook is unreviewed by counsel; no bulk-notice operator tool, no in-product notice, no public notice route; the breach notice drill has never run. The subprocessors page is described as incomplete.
 - The DPA customer notice has no approved template.
-- Release rollback: no recorded real production rollback; whether the workflow is enabled is unclear since the runbook says it is disabled.
+- Release rollback: no recorded real production rollback; the workflow was disabled on 2026-12-05 (`disabled_manually`), so a rollback today uses the laptop script or needs the workflow enabled first.
 - No documented per-user restore of deleted data from a database branch; user restore is only the product restore routes.
 - Windows for memory and custom agent restore are not documented in the runbooks.
 - Which apps expose restore controls is not documented in these runbooks.
@@ -168,7 +168,7 @@ Related knowledge pages: not named in this task; link by id when known.
 | Web rollback is a workflow dispatch or a laptop script that re-points Vercel to an earlier READY deployment; it builds nothing and does not revert the database. | read in the code | `scripts/release/rollback.mjs:219`; `docs/runbooks/release-rollback.md:76-81,113-117`; `.github/workflows/deploy-production.yml:15-25` |
 | Rollback requires a reason (--reason) and records a rolled_back row in public.release_events via append_release_event; without AGI_DATABASE_URL the act is not audited. | read in the code | `scripts/release/rollback.mjs:44,231`; `docs/runbooks/release-rollback.md:102-111` |
 | The rollback floor file currently holds {"web": null}, so no floor is enforced; once written, older targets are refused. | read in the code | `scripts/config/rollback-floor.json`; `scripts/release/rollback.mjs:111-207` |
-| The runbook says Deploy Production Surfaces has been disabled in GitHub Actions since 2026-11-11 and production is deployed by hand with the Vercel CLI; current state of the workflow is unknown. | stated requirement | `docs/runbooks/release-rollback.md:61-63` |
+| The runbook says Deploy Production Surfaces has been disabled in GitHub Actions since 2026-11-11 and production is deployed by hand with the Vercel CLI; read as `disabled_manually` on 2026-12-05. | stated requirement | `docs/runbooks/release-rollback.md:61-63` |
 | A weekly Recovery Drills workflow runs a logical restore drill (Mondays 05:13 UTC); the rollback drill, which only resolves the target, runs in its own Rollback Drill workflow (Mondays 05:43 UTC); the drill flags stale after 35 days in /admin/releases. | stated requirement | `docs/runbooks/release-rollback.md:123-133`; `docs/runbooks/database-backup-restore.md:444-451`; `.github/workflows/db-restore-drill.yml:5,16,87` |
 | Database recovery is Neon point-in-time branching; no pg_dump schedule and no backup beneath Neon's history window; the repository does not record the window. | stated requirement | `docs/runbooks/database-backup-restore.md:185-212`; `docs/runbooks/business-continuity.md` |
 | Production restore uses the in-place Neon branch restore with preserve_under_name only after a disposable branch has been verified; connection strings do not change. | stated requirement | `docs/runbooks/database-backup-restore.md:221-227,337-355` |
@@ -211,5 +211,9 @@ Related knowledge pages: not named in this task; link by id when known.
 
 ## Project documents found out of date
 
-- `docs/runbooks/release-rollback.md`: Nothing found contradicting code; however the statement that the rollback workflow is disabled cannot be confirmed, and the intro says the only rollback was an in-job step until 2026-09-18, while that in-job step still exists. The code says: deploy-production.yml still contains a failure() rollback step using vercel rollback, alongside the dispatch inputs and a rollback-web job. (.github/workflows/deploy-production.yml:515-525,15-25,819)
+- `docs/runbooks/release-rollback.md`: Nothing found contradicting code; the statement that the workflow is disabled held on 2026-12-05 (`gh workflow list --all`), and the intro says the only rollback was an in-job step until 2026-09-18, while that in-job step still exists. The code says: deploy-production.yml still contains a failure() rollback step using vercel rollback, alongside the dispatch inputs and a rollback-web job. (.github/workflows/deploy-production.yml:515-525,15-25,819)
 - `docs/runbooks/personal-data-breach.md`: Last updated 2026-10-03; its claims that no admin route or script calls sendBulkTransactionalEmail and that no in-product or public notice route exists were not re-verified against current code. The code says: Not re-checked in code in this pass; treat as unverified rather than wrong. (docs/runbooks/personal-data-breach.md section 5 (header date 2026-10-03))
+
+## Open recovery gaps
+
+None of the paths above has a published recovery objective. The open gaps are recorded in `audit/blockers/31-database-backup-restore-open-gaps.md` (no RPO or RTO, backup bucket and versioning not provisioned, erasure replay not asserted in CI), `32-incident-response-open-gaps.md` (no pager vendor, no external uptime monitor), `33-release-rollback-open-gaps.md` (rollback target is Vercel's, audit write best effort) and `34-business-continuity-open-gaps.md` (Neon point-in-time recovery untested, no second region, no 24/7 on-call). As of 2026-12-05 `scripts/config/rollback-floor.json` is still `{"web": null}`. [code]
