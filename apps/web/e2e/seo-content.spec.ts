@@ -337,22 +337,59 @@ test.describe('public buying guidance', () => {
               .locator('#pricing-individual-plans .agi-tier-features')
               .allTextContents();
             for (const features of cardFeatures) expect(features).not.toMatch(/\d/);
-            const comparisonValues = (label: string) =>
-              page
-                .getByRole('row')
-                .filter({ has: page.getByRole('rowheader', { name: label, exact: true }) })
-                .getByRole('cell');
-            await expect(comparisonValues('Knowledge storage')).toHaveText(
+            // Under 768px the comparison is one picked plan at a time, not the table (wave 13,
+            // commit 131d10bdc9); both are rendered and CSS shows exactly one of them.
+            const comparisonIsList = width < 768;
+            const comparisonTable = page.locator('table.agi-compare-table');
+            const comparisonList = page.getByTestId('plan-comparison-list');
+            const planPicker = comparisonList
+              .getByRole('group', { name: 'Compare plans', exact: true })
+              .getByRole('button');
+            await expect(comparisonIsList ? comparisonList : comparisonTable).toBeVisible();
+            await expect(comparisonIsList ? comparisonTable : comparisonList).toBeHidden();
+            const comparedPlanNames = comparisonIsList
+              ? planPicker
+              : comparisonTable.locator('thead .agi-compare-plan-name');
+            const expectComparisonValues = async (label: string, expected: string[]) => {
+              if (!comparisonIsList) {
+                await expect(
+                  comparisonTable
+                    .getByRole('row')
+                    .filter({ has: page.getByRole('rowheader', { name: label, exact: true }) })
+                    .getByRole('cell'),
+                ).toHaveText(expected);
+                return;
+              }
+              await expect(planPicker).toHaveCount(expected.length);
+              for (const [index, value] of expected.entries()) {
+                const plan = planPicker.nth(index);
+                await plan.click();
+                await expect(plan).toHaveAttribute('aria-pressed', 'true');
+                await expect(
+                  comparisonList.locator('.agi-compare-list-price .agi-compare-plan-name'),
+                ).toHaveText((await plan.textContent()) ?? '');
+                await expect(
+                  comparisonList
+                    .locator('.agi-compare-list-row')
+                    .filter({ has: page.getByText(label, { exact: true }) })
+                    .locator('dd'),
+                ).toHaveText(value);
+              }
+            };
+            await expectComparisonValues(
+              'Knowledge storage',
               individualPlanLimits.map((limits) =>
                 limitText(limits?.knowledgeStorageBytes, (bytes) => formatBytes(bytes, 0)),
               ),
             );
-            await expect(comparisonValues('File downloads a month')).toHaveText(
+            await expectComparisonValues(
+              'File downloads a month',
               individualPlanLimits.map((limits) =>
                 limitText(limits?.monthlyDownloadBytes, (bytes) => formatBytes(bytes, 1)),
               ),
             );
-            await expect(comparisonValues('Chats at once')).toHaveText(
+            await expectComparisonValues(
+              'Chats at once',
               individualPlanLimits.map((limits) =>
                 limitText(limits?.maxConcurrentTurns, (count) => String(count)),
               ),
@@ -361,7 +398,7 @@ test.describe('public buying guidance', () => {
             await page.locator('#team-seat-count').fill('3');
             await page.getByRole('button', { name: 'Individual', exact: true }).click();
             await expect(page.locator('#pricing-individual-plans')).toBeVisible();
-            await expect(page.locator('.agi-compare-plan-name')).toHaveText([
+            await expect(comparedPlanNames).toHaveText([
               'Free',
               'Basic',
               'Premium',
@@ -380,7 +417,7 @@ test.describe('public buying guidance', () => {
             await page.getByRole('button', { name: 'Team & Enterprise', exact: true }).click();
             await expect(page.locator('#team-seat-count')).toHaveValue('3');
             await expect(page.locator('#pricing-individual-plans')).toBeHidden();
-            await expect(page.locator('.agi-compare-plan-name')).toHaveText(['Team', 'Enterprise']);
+            await expect(comparedPlanNames).toHaveText(['Team', 'Enterprise']);
             const audienceLayout = await page.evaluate(() => {
               const team = document.querySelector('.agi-tier--band')!.getBoundingClientRect();
               const enterprise = document
