@@ -59,6 +59,7 @@ export {
   OBJECT_STORAGE_ENCRYPTION_ENV,
   OBJECT_STORAGE_ENCRYPTION_KEY_ID_ENV,
   OBJECT_STORAGE_ENDPOINT_ENV,
+  OBJECT_STORAGE_ENVIRONMENT_ENV,
   OBJECT_STORAGE_FORCE_PATH_STYLE_ENV,
   OBJECT_STORAGE_PRIVATE_BUCKET_ENV,
   OBJECT_STORAGE_PROVIDER_ENV,
@@ -68,6 +69,16 @@ export {
   type ObjectStorageConfig,
   type ObjectStorageEnvironment,
 } from './config';
+
+export {
+  assertObjectStorageEnvironmentIsolation,
+  isLoopbackObjectStorageEndpoint,
+  isObjectStorageEnvironmentPermitted,
+  ObjectStorageEnvironmentMismatchError,
+  OBJECT_STORAGE_DEPLOYMENTS,
+  resolveStorageDeployment,
+  type StorageDeployment,
+} from './environment-isolation';
 
 export {
   resolveObjectStorageRuntime,

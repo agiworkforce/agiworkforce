@@ -190,13 +190,15 @@ export default async function RootLayout({
             {/*
              * The banner is the only thing that can turn analytics on, and
              * `AnalyticsConsentGate` is the only thing that may mount GA4, as the
-             * /cookies policy promises ("Analytics is opt-in"). The single switch
+             * /cookies policy promises ("Analytics is opt-in"). It is mounted
+             * even without a GA4 id, because it also applies a withdrawal to
+             * PostHog's browser storage on every page. The single switch
              * for that position is `ANALYTICS_REQUIRES_CONSENT` in
              * shared/lib/cookie-consent.ts.
              */}
             <CookieConsent />
             <SupportWidgetEntry />
-            {gaTrackingId && <AnalyticsConsentGate trackingId={gaTrackingId} nonce={nonce} />}
+            <AnalyticsConsentGate trackingId={gaTrackingId} nonce={nonce} />
           </EmbeddedPageProvider>
         </BrowserIdentityBoundary>
       </body>

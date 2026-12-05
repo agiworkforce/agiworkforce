@@ -899,6 +899,45 @@ fn push_segment(segments: &mut Vec<String>, current: &mut String) {
     }
 }
 
+/// Follows `#` comments through a command line read one character at a time.
+/// Inside a comment quote marks and backslashes are literal, so an apostrophe
+/// there opens nothing and the line break that ends the comment still breaks.
+/// Operators and substitutions are still read in comment text, which only
+/// ever shows more commands than the shell runs.
+#[derive(Default)]
+struct CommentTracker {
+    comment: bool,
+    mid_word: bool,
+    mid_word_before_last: bool,
+}
+
+impl CommentTracker {
+    /// `unquoted` says whether `character` sits outside quotes; an escaped
+    /// character is never passed here. Returns whether it is comment text.
+    fn read(&mut self, character: char, unquoted: bool) -> bool {
+        self.mid_word_before_last = std::mem::replace(&mut self.mid_word, true);
+        let word_start = !self.mid_word_before_last;
+        if self.comment {
+            if !crate::safety::ends_a_comment(character) {
+                return true;
+            }
+            self.comment = false;
+        }
+        if unquoted {
+            self.comment = character == '#' && word_start;
+            self.mid_word = !crate::safety::a_word_may_start_after(character);
+        }
+        false
+    }
+
+    /// The backslash just read and the newline after it are deleted before
+    /// the line is read, so a `#` after them starts a comment wherever it
+    /// would have without them.
+    fn delete_line_continuation(&mut self) {
+        self.mid_word = self.mid_word_before_last;
+    }
+}
+
 fn read_until(chars: &[char], start: usize, terminator: char) -> Option<(String, usize)> {
     let mut index = start;
     let mut inner = String::new();
@@ -924,16 +963,21 @@ fn read_balanced_parens(chars: &[char], start: usize) -> Option<(String, usize)>
     let mut depth = 1usize;
     let mut inner = String::new();
     let mut quote: Option<char> = None;
+    let mut comment = CommentTracker::default();
     while index < chars.len() {
         let character = chars[index];
-        if character == '\\' && quote != Some('\'') && index + 1 < chars.len() {
+        let in_comment = comment.read(character, quote.is_none());
+        if !in_comment && character == '\\' && quote != Some('\'') && index + 1 < chars.len() {
+            if quote.is_none() && chars[index + 1] == '\n' {
+                comment.delete_line_continuation();
+            }
             inner.push(character);
             inner.push(chars[index + 1]);
             index += 2;
             continue;
         }
         match character {
-            '\'' | '"' => match quote {
+            '\'' | '"' if !in_comment => match quote {
                 Some(open) if open == character => quote = None,
                 Some(_) => {}
                 None => quote = Some(character),
@@ -973,15 +1017,20 @@ fn split_shell_segments(command: &str, mark: bool) -> Option<Vec<String>> {
     let mut segments = Vec::new();
     let mut current = String::new();
     let mut quote: Option<char> = None;
+    let mut comment = CommentTracker::default();
     let mut index = 0;
     let mut after_redirection = false;
 
     while index < chars.len() {
         let character = chars[index];
         let follows_redirection = std::mem::take(&mut after_redirection);
+        let in_comment = comment.read(character, quote.is_none());
 
-        if character == '\\' && quote != Some('\'') {
+        if !in_comment && character == '\\' && quote != Some('\'') {
             let next = chars.get(index + 1)?;
+            if quote.is_none() && *next == '\n' {
+                comment.delete_line_continuation();
+            }
             current.push(character);
             current.push(*next);
             index += 2;
@@ -1011,7 +1060,7 @@ fn split_shell_segments(command: &str, mark: bool) -> Option<Vec<String>> {
             continue;
         }
 
-        if matches!(character, '\'' | '"') {
+        if !in_comment && matches!(character, '\'' | '"') {
             match quote {
                 Some(open) if open == character => quote = None,
                 Some(_) => {}
@@ -1666,6 +1715,85 @@ mod tests {
             shell_segments("ls -la 2>&1").as_deref(),
             Some(["ls -la 2>&1".to_string()].as_slice())
         );
+    }
+
+    #[test]
+    fn a_quote_in_a_comment_does_not_hide_the_next_line() {
+        let policy = policy_allowing_git_status();
+        for (command, segments) in [
+            (
+                "git status # it's\nrm -rf src\n#'",
+                vec!["git status # it's", "rm -rf src", "#'"],
+            ),
+            (
+                "git status # x\\\nrm -rf src",
+                vec!["git status # x\\", "rm -rf src"],
+            ),
+            (
+                "git status >#'\nrm -rf src",
+                vec!["git status >#'", "rm -rf src"],
+            ),
+            (
+                "git status \\\n# it's\nrm -rf src\n#'",
+                vec!["git status \\\n# it's", "rm -rf src", "#'"],
+            ),
+            (
+                "git status # x\recho '\nrm -rf src\n#'",
+                vec!["git status # x", "echo '", "rm -rf src", "#'"],
+            ),
+            (
+                "git status\u{a0}#'\necho x'\nrm -rf src\n#'",
+                vec!["git status\u{a0}#'\necho x'", "rm -rf src", "#'"],
+            ),
+            (
+                "git status\u{c}#'\necho x'\nrm -rf src\n#'",
+                vec!["git status\u{c}#'\necho x'", "rm -rf src", "#'"],
+            ),
+            (
+                "git status # it's\r\nrm -rf src\r\n#'",
+                vec!["git status # it's", "rm -rf src", "#'"],
+            ),
+        ] {
+            assert_eq!(
+                shell_segments(command),
+                Some(segments.iter().map(ToString::to_string).collect()),
+                "`{command}`"
+            );
+            let evaluation = evaluate_command(&policy, command);
+            assert_ne!(evaluation.decision, Decision::Allow, "`{command}`");
+            assert!(!evaluation.every_segment_matched_rule, "`{command}`");
+        }
+        // The same inside a command substitution.
+        assert_eq!(
+            shell_segments("echo $(true # it's\n) && rm -rf src"),
+            Some(vec![
+                "true # it's".to_string(),
+                "echo".to_string(),
+                "rm -rf src".to_string()
+            ])
+        );
+    }
+
+    #[test]
+    fn a_hash_inside_a_word_or_quotes_is_not_a_comment() {
+        for (command, segments) in [
+            ("echo a#'b\nc'", vec!["echo a#'b\nc'"]),
+            ("echo \\ #'b\nc'", vec!["echo \\ #'b\nc'"]),
+            ("echo ''#'b\nc'", vec!["echo ''#'b\nc'"]),
+            ("echo ok\\\n#'b\nc'", vec!["echo ok\\\n#'b\nc'"]),
+            ("echo 'a # b'; ls", vec!["echo 'a # b'", "ls"]),
+            ("echo \"it's\"; ls", vec!["echo \"it's\"", "ls"]),
+            ("cargo test # don't skip", vec!["cargo test # don't skip"]),
+        ] {
+            assert_eq!(
+                shell_segments(command),
+                Some(segments.iter().map(ToString::to_string).collect()),
+                "`{command}`"
+            );
+        }
+        let evaluation = evaluate_command(&policy_allowing_git_status(), "git status # don't");
+        assert_eq!(evaluation.decision, Decision::Allow);
+        assert!(evaluation.every_segment_matched_rule);
     }
 
     #[test]

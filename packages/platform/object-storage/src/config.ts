@@ -15,6 +15,7 @@ export const OBJECT_STORAGE_PUBLIC_BASE_URL_ENV = 'AGI_STORAGE_PUBLIC_BASE_URL';
 export const OBJECT_STORAGE_FORCE_PATH_STYLE_ENV = 'AGI_STORAGE_FORCE_PATH_STYLE';
 export const OBJECT_STORAGE_ENCRYPTION_ENV = 'AGI_STORAGE_ENCRYPTION';
 export const OBJECT_STORAGE_ENCRYPTION_KEY_ID_ENV = 'AGI_STORAGE_ENCRYPTION_KEY_ID';
+export const OBJECT_STORAGE_ENVIRONMENT_ENV = 'AGI_STORAGE_ENVIRONMENT';
 
 export const R2_ACCOUNT_ID_ENV = 'CLOUDFLARE_R2_ACCOUNT_ID';
 export const R2_ACCESS_KEY_ID_ENV = 'CLOUDFLARE_R2_ACCESS_KEY_ID';
@@ -44,6 +45,11 @@ export interface ObjectStorageConfig {
   privateBucket: string | undefined;
   publicBaseUrl: string | undefined;
   encryption: ObjectEncryption | undefined;
+  /**
+   * The environment the store was provisioned for, as declared; unset reads as
+   * unmarked. The isolation guard validates it, so a typo refuses storage only.
+   */
+  environment?: string | undefined;
 }
 
 function read(env: ObjectStorageEnvironment, name: string): string | undefined {
@@ -124,6 +130,7 @@ export function resolveObjectStorageConfig(
     publicBaseUrl:
       read(env, OBJECT_STORAGE_PUBLIC_BASE_URL_ENV) ?? read(env, R2_PUBLIC_BASE_URL_ENV),
     encryption: readEncryption(env),
+    environment: read(env, OBJECT_STORAGE_ENVIRONMENT_ENV)?.toLowerCase(),
   };
 }
 
