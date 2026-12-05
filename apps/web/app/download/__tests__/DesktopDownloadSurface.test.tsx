@@ -81,7 +81,9 @@ describe('the Desktop installer section on /desktop', () => {
   it('asks the desktop release API once and offers one signed installer per architecture', async () => {
     render(<DesktopDownloadAvailability />);
 
-    const region = await screen.findByRole('region', { name: 'Desktop installer availability' });
+    const region = await screen.findByRole('region', {
+      name: `${PRODUCT_NAMES.desktop} installer availability`,
+    });
     expect(
       await within(region).findByRole('link', { name: 'Download for Apple silicon' }),
     ).toHaveAttribute('href', '/api/download?platform=mac&arch=arm64&version=1.2.0');
@@ -113,7 +115,9 @@ describe('the Desktop installer section on /desktop', () => {
   it('names Windows and Linux as unavailable rather than leaving them out', async () => {
     render(<DesktopDownloadAvailability />);
 
-    const region = await screen.findByRole('region', { name: 'Desktop installer availability' });
+    const region = await screen.findByRole('region', {
+      name: `${PRODUCT_NAMES.desktop} installer availability`,
+    });
     for (const platform of ['Windows', 'Linux']) {
       const row = within(region).getByRole('status', { name: `${platform} downloads unavailable` });
       expect(row).toHaveTextContent(`${platform} installer not published.`);
@@ -207,7 +211,7 @@ describe('the Desktop installer section on /desktop', () => {
       `No signed ${PRODUCT_NAMES.desktop} installer is available right now.`,
     );
     expect(
-      screen.getByRole('region', { name: 'Desktop installer availability' }),
+      screen.getByRole('region', { name: `${PRODUCT_NAMES.desktop} installer availability` }),
     ).not.toHaveTextContent(`${PRODUCT_NAMES.desktop} ships for macOS`);
     expect(within(status).getByRole('link', { name: `Use ${PRODUCT_NAMES.chat}` })).toHaveAttribute(
       'href',

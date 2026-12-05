@@ -1,6 +1,6 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
-import { ACCOUNT_MINIMUM_AGE } from '@agiworkforce/types';
+import { ACCOUNT_MINIMUM_AGE, PRODUCT_NAMES } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
@@ -24,9 +24,8 @@ import {
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 
 export const metadata = buildMetadata({
-  title: 'Mobile legal: privacy policy and terms of service',
-  description:
-    'Planned privacy and terms for the unpublished Mobile app, including its proposed Local and cloud modes.',
+  title: `${PRODUCT_NAMES.mobile} legal: privacy policy and terms of service`,
+  description: `Planned privacy and terms for the unpublished ${PRODUCT_NAMES.mobile} app, including its proposed Local and cloud modes.`,
   path: '/mobile/legal',
 });
 
@@ -187,7 +186,7 @@ const TERMS: readonly LedgerRow[] = [
     value: (
       <>
         Legal queries:{' '}
-        <a href={contactMailto('Mobile legal')} className="agi-ds-link">
+        <a href={contactMailto(`${PRODUCT_NAMES.mobile} legal`)} className="agi-ds-link">
           {CONTACT_EMAIL}
         </a>
         . Support:{' '}
@@ -246,7 +245,7 @@ const RELATED: readonly LedgerRow[] = [
     ),
   },
   {
-    label: 'Mobile',
+    label: PRODUCT_NAMES.mobile,
     value: (
       <>
         <Link href="/mobile" className="agi-ds-link">
@@ -265,15 +264,15 @@ export default function MobileLegalPage() {
       <main id="main-content">
         <PageHero
           id="agi-mobile-legal-title"
-          eyebrow="Mobile · legal"
+          eyebrow={`${PRODUCT_NAMES.mobile} · legal`}
           title="Privacy policy and terms of service."
           lede={
             <>
-              Effective {EFFECTIVE_DATE}. Applies to Mobile on iOS and Android.{' '}
+              Effective {EFFECTIVE_DATE}. Applies to {PRODUCT_NAMES.mobile} on iOS and Android.{' '}
               <PolicyVersionsLink policy="mobile" />{' '}
               <strong>
                 {MOBILE_UNRELEASED
-                  ? 'Mobile is not published. This page describes the planned Local and cloud boundaries for a future release.'
+                  ? `${PRODUCT_NAMES.mobile} is not published. This page describes the planned Local and cloud boundaries for a future release.`
                   : 'Local mode runs on your device. Cloud mode uses explicit labels and a separate trust boundary.'}
               </strong>
             </>
@@ -291,12 +290,12 @@ export default function MobileLegalPage() {
                 01 &middot; Privacy policy.
               </h2>
               <Prose>
-                {COMPANY} ({COMPANY_STATE}) is developing Mobile. Because the app is not published,
-                this policy describes planned processing for a future release, not data collected
-                from a currently installable app. Where applicable, this policy references
-                compliance with India&rsquo;s Digital Personal Data Protection Act 2023 (DPDP Act),
-                the EU AI Act (Regulation EU 2024/1689), and the EU General Data Protection
-                Regulation (GDPR).
+                {COMPANY} ({COMPANY_STATE}) is developing {PRODUCT_NAMES.mobile}. Because the app is
+                not published, this policy describes planned processing for a future release, not
+                data collected from a currently installable app. Where applicable, this policy
+                references compliance with India&rsquo;s Digital Personal Data Protection Act 2023
+                (DPDP Act), the EU AI Act (Regulation EU 2024/1689), and the EU General Data
+                Protection Regulation (GDPR).
               </Prose>
             </div>
 
@@ -320,14 +319,14 @@ export default function MobileLegalPage() {
                 What this app does not collect, stated because the table above used to say
                 otherwise.
               </strong>{' '}
-              Mobile ships <strong>no crash-reporting SDK and no analytics SDK</strong>. Until
-              2026-08-14 this page declared both, along with health data. There is no
-              crash-monitoring provider and no analytics provider in the app. The only usage events
-              are the first-party product usage events in the table above, sent to Cloud and only
-              with your consent. <strong>HealthKit is not used at all</strong>. The feature was
-              removed from the app, the iOS privacy manifest carries no HealthKit declaration, and a
-              test enforces that. If a future build adds any of these, this table gains a row in the
-              same change.
+              {PRODUCT_NAMES.mobile} ships{' '}
+              <strong>no crash-reporting SDK and no analytics SDK</strong>. Until 2026-08-14 this
+              page declared both, along with health data. There is no crash-monitoring provider and
+              no analytics provider in the app. The only usage events are the first-party product
+              usage events in the table above, sent to Cloud and only with your consent.{' '}
+              <strong>HealthKit is not used at all</strong>. The feature was removed from the app,
+              the iOS privacy manifest carries no HealthKit declaration, and a test enforces that.
+              If a future build adds any of these, this table gains a row in the same change.
             </Prose>
 
             <Stack gap="tight">
@@ -335,8 +334,8 @@ export default function MobileLegalPage() {
                 AGI-owned models are not trained on customer conversations.
               </h3>
               <Prose size="sm">
-                {COMPANY} does not use your Mobile conversation content to train AGI-owned models.
-                We do not sell your conversation content.
+                {COMPANY} does not use your {PRODUCT_NAMES.mobile} conversation content to train
+                AGI-owned models. We do not sell your conversation content.
               </Prose>
             </Stack>
 
@@ -380,13 +379,13 @@ export default function MobileLegalPage() {
               <h3 className="agi-ds-h3">EU AI Act disclosures.</h3>
               <Prose size="sm">
                 {MOBILE_UNRELEASED
-                  ? 'The planned Mobile release is a general-purpose AI assistant. Art. 50(1) of Regulation (EU) 2024/1689 requires that you be told you are interacting with an AI system, and the planned app carries that disclosure on a first-run screen you accept before it will make its first model request. Its planned on-device data export marks each chat transcript with a machine-readable Art. 50(2) marker; the per-conversation export sheet does not: its PDF, text, Markdown and copy-to-clipboard routes carry no marker today, and we would rather say so than let the first sentence cover both.'
-                  : 'Mobile is a general-purpose AI assistant. Art. 50(1) of Regulation (EU) 2024/1689 requires that you be told you are interacting with an AI system, and the app carries that disclosure on a first-run screen you accept before it will make its first model request. The on-device data export marks each chat transcript with a machine-readable Art. 50(2) marker; the per-conversation export sheet does not: its PDF, text, Markdown and copy-to-clipboard routes carry no marker today, and we would rather say so than let the first sentence cover both.'}{' '}
-                Mobile does not engage in practices prohibited under Art. 5, including subliminal
-                manipulation; biometric categorisation to infer protected or sensitive attributes;
-                real-time remote biometric identification in public spaces; social scoring; emotion
-                inference in workplace or educational settings; or predictive policing based solely
-                on automated profiling.
+                  ? `The planned ${PRODUCT_NAMES.mobile} release is a general-purpose AI assistant. Art. 50(1) of Regulation (EU) 2024/1689 requires that you be told you are interacting with an AI system, and the planned app carries that disclosure on a first-run screen you accept before it will make its first model request. Its planned on-device data export marks each chat transcript with a machine-readable Art. 50(2) marker; the per-conversation export sheet does not: its PDF, text, Markdown and copy-to-clipboard routes carry no marker today, and we would rather say so than let the first sentence cover both.`
+                  : `${PRODUCT_NAMES.mobile} is a general-purpose AI assistant. Art. 50(1) of Regulation (EU) 2024/1689 requires that you be told you are interacting with an AI system, and the app carries that disclosure on a first-run screen you accept before it will make its first model request. The on-device data export marks each chat transcript with a machine-readable Art. 50(2) marker; the per-conversation export sheet does not: its PDF, text, Markdown and copy-to-clipboard routes carry no marker today, and we would rather say so than let the first sentence cover both.`}{' '}
+                {PRODUCT_NAMES.mobile} does not engage in practices prohibited under Art. 5,
+                including subliminal manipulation; biometric categorisation to infer protected or
+                sensitive attributes; real-time remote biometric identification in public spaces;
+                social scoring; emotion inference in workplace or educational settings; or
+                predictive policing based solely on automated profiling.
               </Prose>
             </Stack>
 
@@ -408,23 +407,23 @@ export default function MobileLegalPage() {
                 <Link href="/terms" className="agi-ds-link">
                   terms
                 </Link>{' '}
-                applies to Mobile: it is for adults, and you must be at least {ACCOUNT_MINIMUM_AGE},
-                or older where the law of the place you live sets a higher age, to use it. The app
-                checks before anything else, before onboarding, Local mode or sign-in. Where the
-                operating system can answer, through Declared Age Range on iOS 26 and later or Play
-                Age Signals on Android, the app asks it only whether you are {ACCOUNT_MINIMUM_AGE}{' '}
-                or over; otherwise it asks you to type your age. The phone keeps the outcome, the
-                minimum age it was judged against and the operating system&rsquo;s answer, never a
-                typed age. A result from the earlier rule does not count, so the app asks once more.
-                A phone found to be used by someone under {ACCOUNT_MINIMUM_AGE} cannot use the app
-                in any mode, Local mode included, except to sign out, export or erase the
-                app&rsquo;s data on the phone and open the data rights page. For a Cloud account the
-                app checks with our server each time it opens and whenever the signed-in account
-                changes, Cloud opens only once the server confirms the account, and the server keeps
-                only the decision, as section 09 of the privacy policy describes. We do not verify a
-                typed age. We do not knowingly collect personal data from anyone under{' '}
-                {ACCOUNT_MINIMUM_AGE}. If you believe someone under {ACCOUNT_MINIMUM_AGE} has
-                provided personal data, contact{' '}
+                applies to {PRODUCT_NAMES.mobile}: it is for adults, and you must be at least{' '}
+                {ACCOUNT_MINIMUM_AGE}, or older where the law of the place you live sets a higher
+                age, to use it. The app checks before anything else, before onboarding, Local mode
+                or sign-in. Where the operating system can answer, through Declared Age Range on iOS
+                26 and later or Play Age Signals on Android, the app asks it only whether you are{' '}
+                {ACCOUNT_MINIMUM_AGE} or over; otherwise it asks you to type your age. The phone
+                keeps the outcome, the minimum age it was judged against and the operating
+                system&rsquo;s answer, never a typed age. A result from the earlier rule does not
+                count, so the app asks once more. A phone found to be used by someone under{' '}
+                {ACCOUNT_MINIMUM_AGE} cannot use the app in any mode, Local mode included, except to
+                sign out, export or erase the app&rsquo;s data on the phone and open the data rights
+                page. For a Cloud account the app checks with our server each time it opens and
+                whenever the signed-in account changes, Cloud opens only once the server confirms
+                the account, and the server keeps only the decision, as section 09 of the privacy
+                policy describes. We do not verify a typed age. We do not knowingly collect personal
+                data from anyone under {ACCOUNT_MINIMUM_AGE}. If you believe someone under{' '}
+                {ACCOUNT_MINIMUM_AGE} has provided personal data, contact{' '}
                 <a href={contactMailto(CONTACT_SUBJECTS.privacy)} className="agi-ds-link">
                   {CONTACT_EMAIL}
                 </a>
@@ -457,8 +456,8 @@ export default function MobileLegalPage() {
               </h2>
               <Prose>
                 These terms are a legal agreement between you and {COMPANY} ({COMPANY_STATE}).
-                &ldquo;App&rdquo; means Mobile on iOS and Android. By installing or using the App,
-                you agree to these terms. Effective date: {EFFECTIVE_DATE}.
+                &ldquo;App&rdquo; means {PRODUCT_NAMES.mobile} on iOS and Android. By installing or
+                using the App, you agree to these terms. Effective date: {EFFECTIVE_DATE}.
               </Prose>
             </div>
             <Ledger caption="Terms of service" rows={TERMS} />

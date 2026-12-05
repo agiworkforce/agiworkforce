@@ -8,7 +8,7 @@ import type {
   DeviceSurface,
 } from '@agiworkforce/cloud-contracts';
 import { DEVICE_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
-import { remoteControlReleased } from '@agiworkforce/types';
+import { PRODUCT_NAMES, remoteControlReleased } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -40,11 +40,11 @@ const PLATFORM_LABELS: Record<string, string> = {
 };
 
 const SURFACE_LABELS: Record<DeviceSurface, string> = {
-  desktop: 'Desktop app',
-  cli: 'CLI',
+  desktop: `${PRODUCT_NAMES.desktop} app`,
+  cli: PRODUCT_NAMES.cli,
   vscode: 'VS Code extension',
   chrome: 'Chrome extension',
-  mobile: 'Mobile app',
+  mobile: `${PRODUCT_NAMES.mobile} app`,
 };
 
 const PRESENCE_LABELS: Record<DevicePresence, string> = {
