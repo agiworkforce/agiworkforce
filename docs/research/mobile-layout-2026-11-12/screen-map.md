@@ -9,7 +9,7 @@ An index of the founder's 229 reference screenshots. Every picture has a name th
 ## How to use it
 
 1. Find the screen in the tree below by its title. The words in backticks are its id; its pictures follow.
-2. Open the picture: its file is `IMG_<number>_<picture name>.PNG` in the folder `competitor_mobile_pics` on the founder's Desktop, so `IMG_<number>_*` finds it. The pictures are not in the repository.
+2. Open the picture: its file is `IMG_<number>_<picture name>.PNG` in the folder `screenshots/competitor_mobile_pics` of the founder's private AGI Workforce archive, so `IMG_<number>_*` finds it. The pictures are not in the repository.
 3. For the measurements, search `screens.jsonl` for the id or the picture number. Its `doc` field names the layout file and the screen number there.
 
 ```bash

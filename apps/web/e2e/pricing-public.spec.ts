@@ -168,6 +168,11 @@ const TABLE_VIEWPORTS = [
 const SCROLL_BOX_VIEWPORTS = [
   { width: 1099, height: 757 },
   { width: 768, height: 1024 },
+] as const;
+
+// Under 768px the comparison shows one picked plan at a time as a two-column list
+// instead of the scroll box (wave 13, commit 131d10bdc9).
+const LIST_VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 320, height: 700 },
 ] as const;
@@ -327,6 +332,54 @@ test.describe('/pricing comparison scrolls inside one box under 1100px', () => {
       await box.focus();
       await expect(box).toBeFocused();
       expect(await pageOverflow(page)).toBe(0);
+    });
+  }
+});
+
+test.describe('/pricing comparison is one plan at a time under 768px', () => {
+  for (const viewport of LIST_VIEWPORTS) {
+    test(`every plan can be picked and the list fits the screen at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      const { section, box, table } = await openPricingComparison(page);
+      const list = section.getByTestId('plan-comparison-list');
+      const plans = list
+        .getByRole('group', { name: 'Compare plans', exact: true })
+        .getByRole('button');
+
+      await expect(list).toBeVisible();
+      await expect(table).toHaveCount(0);
+      await expect(plans).toHaveText(COMPARED_PLANS);
+      await expect(plans.first()).toHaveAttribute('aria-pressed', 'true');
+      await expect(list.locator('.agi-compare-list-heading')).toHaveText(COMPARISON_GROUPS);
+      await expect(section.locator('details, select')).toHaveCount(0);
+      await expect(section.getByText(/scroll sideways/i)).toHaveCount(0);
+
+      const valuesByPlan: string[][] = [];
+      for (const [index, name] of COMPARED_PLANS.entries()) {
+        await plans.nth(index).click();
+        await expect(plans.nth(index)).toHaveAttribute('aria-pressed', 'true');
+        await expect(list.locator('button[aria-pressed="true"]')).toHaveCount(1);
+        await expect(list.locator('.agi-compare-list-price .agi-compare-plan-name')).toHaveText(
+          name,
+        );
+        valuesByPlan.push(await list.locator('.agi-compare-list-row dd').allTextContents());
+        expect(await pageOverflow(page)).toBe(0);
+      }
+      expect(new Set(valuesByPlan.map((values) => values.join('|'))).size).toBe(
+        COMPARED_PLANS.length,
+      );
+
+      const geometry = await box.evaluate((element) => ({
+        scrollsSideways: element.scrollWidth > element.clientWidth,
+        scrollsInside: element.scrollHeight > element.clientHeight,
+        right: element.getBoundingClientRect().right,
+        viewport: document.documentElement.clientWidth,
+      }));
+      expect(geometry.scrollsSideways).toBe(false);
+      expect(geometry.scrollsInside).toBe(false);
+      expect(geometry.right).toBeLessThanOrEqual(geometry.viewport);
     });
   }
 });

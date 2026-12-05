@@ -30,6 +30,7 @@ import { GET as getLatestCliRelease } from '@/app/api/releases/cli/latest/route'
 import { GET as getLatestDesktopRelease } from '@/app/api/releases/desktop-cloud/latest/route';
 import { DesktopDownloadAvailability } from '../DesktopDownloadAvailability';
 import DownloadPage from '../page';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 const GITHUB_RELEASES = 'https://api.github.com/repos/agiworkforce/agiworkforce/releases';
 const DOWNLOAD_ROOT = 'https://github.com/agiworkforce/agiworkforce/releases/download';
@@ -121,7 +122,9 @@ describe('what /download offers comes from the stable channel it says it reads',
   it('offers the stable desktop installer even when a newer beta, nightly or candidate is tagged', async () => {
     render(<DesktopDownloadAvailability />);
 
-    const region = await screen.findByRole('region', { name: 'Desktop installer availability' });
+    const region = await screen.findByRole('region', {
+      name: `${PRODUCT_NAMES.desktop} installer availability`,
+    });
     expect(await within(region).findByText(/version 1\.4\.0/)).toBeInTheDocument();
     for (const version of UNSTABLE_VERSIONS) {
       expect(region).not.toHaveTextContent(version);

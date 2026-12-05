@@ -54,7 +54,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { englishResources } from '@agiworkforce/i18n/en';
-import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
+import { PRODUCT_NAMES, TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { greetingHeadline } from '@agiworkforce/utils/greeting';
 import { CLI_LOCAL_RUNTIMES } from '@/lib/marketing-constants';
 import { AgiMark } from '@/shared/components/agi/AgiMark';
@@ -458,7 +458,7 @@ export function WebAppPreview({
   return (
     <AppShell
       kind="web"
-      label="Authored example of the Chat interface"
+      label={`Authored example of the ${PRODUCT_NAMES.chat} interface`}
       className={className}
       chats={WEB_CHATS}
       view={view}
@@ -480,7 +480,7 @@ export function DesktopAppPreview({
   return (
     <AppShell
       kind="desktop"
-      label="Authored example of the Desktop app window"
+      label={`Authored example of the ${PRODUCT_NAMES.desktop} app window`}
       className={className}
       chats={DESKTOP_CHATS}
       modeSwitch={modeSwitch}
@@ -629,7 +629,11 @@ const APPROVAL_ACTIONS = [
 
 export function EditorAppPreview({ className }: { className?: string }) {
   return (
-    <PreviewRoot kind="editor" label="Authored example of Code for VS Code" className={className}>
+    <PreviewRoot
+      kind="editor"
+      label={`Authored example of ${PRODUCT_NAMES.code} for VS Code`}
+      className={className}
+    >
       <div className="agi-app-titlebar agi-app-titlebar--editor">
         <TrafficLights />
         <span className="agi-app-command">
@@ -793,7 +797,7 @@ export function TerminalAppPreview({
   return (
     <PreviewRoot
       kind="terminal"
-      label="Authored example of the CLI in a terminal"
+      label={`Authored example of the ${PRODUCT_NAMES.cli} in a terminal`}
       className={className}
     >
       <div className="agi-app-titlebar agi-app-titlebar--terminal">
@@ -870,7 +874,7 @@ const DRAWER_FOOTER = [
 
 export function PhoneAppPreview({
   className,
-  label = 'Authored example of the Mobile chat screen',
+  label = `Authored example of the ${PRODUCT_NAMES.mobile} chat screen`,
   drawerOpen = false,
 }: {
   className?: string;

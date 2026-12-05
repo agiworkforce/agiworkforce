@@ -4,6 +4,7 @@
   "currentSourcesOfTruth": [
     "AGENTS.md",
     "CLAUDE.md",
+    "docs/README.md",
     "ARCHITECTURE.md",
     "CONTRIBUTING.md",
     "SECURITY.md",

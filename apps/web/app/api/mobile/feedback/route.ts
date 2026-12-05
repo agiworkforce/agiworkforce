@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { withErrorHandler } from '@/lib/error-handler';
-import { checkRateLimit, withRateLimit } from '@/lib/rate-limit';
+import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
@@ -9,7 +9,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { getOptionalAuthUser } from '@/lib/api-auth';
 import { normalizeDiagnostics } from '@/lib/support/diagnostics/schema';
 import { deployEnvironment, releaseSha } from '@/lib/server/hosting';
-import { notifyTeamOfBugReport } from '@/lib/support/handoff/escalation-email';
+import { mailBugReportWithinLimits } from '@/lib/support/handoff/bug-report-mail';
 
 const SafetyRefusalContextSchema = z.object({
   kind: z.literal('safety_refusal'),
@@ -106,17 +106,7 @@ async function handleSubmitFeedback(request: NextRequest) {
       screenshotAttached: false,
       diagnostics,
     };
-    after(async () => {
-      const mailLimit = await checkRateLimit(request, 'bug-report-email', `user:${userId}`);
-      if (!mailLimit.success) {
-        logger.warn(
-          { userId },
-          '[mobile-feedback] bug report stored; its email to the team was rate limited',
-        );
-        return;
-      }
-      await notifyTeamOfBugReport(report);
-    });
+    after(() => mailBugReportWithinLimits(request, report));
   }
 
   return NextResponse.json({ success: true });

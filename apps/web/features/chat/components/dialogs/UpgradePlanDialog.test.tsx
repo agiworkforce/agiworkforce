@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import {
   BILLING_PLAN_PRICING,
-  getNextUpgradeTier,
   getPublishedPlanPriceCents,
   type SelfServePaidPlanTier,
   getBillingPlanPricing,
@@ -227,6 +226,42 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('UpgradePlanDialog default offer', () => {
+  // D-2026-12-03-01: a Free or Basic account is offered Premium and Max.
+  it.each(['free', 'basic'])(
+    'shows %s Premium and Max, in words, and not the current plan',
+    async (tier) => {
+      renderDialog({ currentTier: tier });
+      await pricingSettled();
+
+      const offer = ['pro', 'max'] as const;
+      expect(
+        screen.getAllByTestId(/^plan-card-/).map((element) => element.getAttribute('data-testid')),
+      ).toEqual(offer.map((plan) => `plan-card-${plan}`));
+      for (const plan of offer) {
+        const features = within(screen.getByTestId(`plan-card-${plan}`)).getAllByRole('listitem');
+        for (const feature of features) expect(feature.textContent).not.toMatch(/\d/);
+      }
+    },
+  );
+
+  it('pins one line of links and keeps the fine print in the scrolling body', async () => {
+    renderDialog();
+    await pricingSettled();
+
+    const footer = screen.getByTestId('upgrade-dialog-footer');
+    expect(
+      within(footer)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/refund-policy', '/pricing']);
+    expect(footer.textContent).toBe(`${t()('refundPolicyLink')}${t()('compareHeading')}`);
+    expect(
+      within(screen.getByTestId('upgrade-dialog-body')).getByTestId('upgrade-dialog-fine-print'),
+    ).toHaveTextContent(t()('pricingFootnote'));
+  });
+});
+
 describe('UpgradePlanDialog reason line', () => {
   it('prints the reason a caller gives once, under the title', async () => {
     renderDialog({ reason: 'Work handles multi-step tasks.' });
@@ -298,7 +333,7 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
       expect(view.getByText(price)).toBeTruthy();
       expect(view.getByText('/month')).toBeTruthy();
       expect(view.getByText(planTierBody(plan, t()))).toBeTruthy();
-      for (const feature of individualPlanFeatures(plan, t())) {
+      for (const feature of individualPlanFeatures(plan, t(), 'summary')) {
         expect(view.getByText(feature)).toBeTruthy();
       }
     }
@@ -371,7 +406,7 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
     for (const row of teamSeatRows(t(), localizedCatalog().plans, 'monthly', undefined)) {
       expect(seatRow(row.name).getByText(row.description)).toBeTruthy();
     }
-    for (const feature of teamPlanFeatures(t())) {
+    for (const feature of teamPlanFeatures(t(), 'summary')) {
       expect(team.getByText(feature)).toBeTruthy();
     }
     expect(team.getByRole('link', { name: planCtaLabel('team', t()) })).toHaveAttribute(
@@ -412,7 +447,8 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
 
   it('lists no free image or video on the Free card', async () => {
     renderDialog();
-    expect(await card('Free').findByText(t()('freeFeature1'))).toBeTruthy();
+    await showAllPlans();
+    expect(card('Free').getByText(individualPlanFeatures('free', t(), 'summary')[0]!)).toBeTruthy();
     expect(card('Free').queryByText(/image|video/iu)).toBeNull();
   });
 
@@ -491,14 +527,13 @@ describe('UpgradePlanDialog recommended plan', () => {
       .getAllByTestId(/^plan-card-/)
       .filter((element) => element.getAttribute('data-recommended') === 'true');
 
-  it('marks only the next plan up the ladder with a Recommended pill', async () => {
+  it('marks only the first plan of the upgrade offer with a Recommended pill', async () => {
     renderDialog({ currentTier: 'free' });
     await showAllPlans();
 
-    const next = getNextUpgradeTier('free');
     const marked = recommendedCards();
     expect(marked).toHaveLength(1);
-    expect(marked[0]?.getAttribute('data-testid')).toBe(`plan-card-${next}`);
+    expect(marked[0]?.getAttribute('data-testid')).toBe('plan-card-pro');
     expect(within(marked[0]!).getByText('Recommended')).toBeTruthy();
     expect(screen.getAllByText('Recommended')).toHaveLength(1);
   });
@@ -509,7 +544,7 @@ describe('UpgradePlanDialog recommended plan', () => {
 
     const marked = recommendedCards();
     expect(marked).toHaveLength(1);
-    expect(marked[0]?.getAttribute('data-testid')).toBe(`plan-card-${getNextUpgradeTier('pro')}`);
+    expect(marked[0]?.getAttribute('data-testid')).toBe('plan-card-max');
     expect(card(`${PLAN_LABEL.pro}`).queryByText('Recommended')).toBeNull();
   });
 
@@ -555,14 +590,14 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     await pricingSettled();
 
     expect(
-      screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: 'Basic' }) }),
+      screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.pro }) }),
     ).toBeVisible();
     expect(screen.queryByTestId('service-notices')).toBeNull();
   });
 
   it('keeps the current plan card at full contrast and marks it by its label', async () => {
     renderDialog({ waitlistApplies: true });
-    await pricingSettled();
+    await showAllPlans();
 
     const free = screen
       .getByRole('heading', { name: 'Free' })
@@ -588,7 +623,7 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     async (tier) => {
       stageUpgrades();
       const { onUpgrade } = renderDialog({ currentTier: tier, waitlistApplies: true });
-      await pricingSettled();
+      await showAllPlans();
 
       expect(card('Free').getByRole('button', { name: 'Your current plan' })).toBeDisabled();
       fireEvent.click(
@@ -605,45 +640,47 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     await pricingSettled();
 
     expect(screen.getByText(STAGED_UPGRADES)).toBeVisible();
-    expect(screen.queryByRole('button', { name: planCtaLabel('basic', t()) })).toBeNull();
+    expect(screen.queryByRole('button', { name: planCtaLabel('pro', t()) })).toBeNull();
     fireEvent.click(
-      screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: 'Basic' }) }),
+      screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.pro }) }),
     );
 
-    expect(onUpgrade).toHaveBeenCalledWith('basic', 'join-waitlist');
+    expect(onUpgrade).toHaveBeenCalledWith('pro', 'join-waitlist');
   });
 
   it('shows a plan the account already joined as on the waitlist, with the access code still reachable', async () => {
-    stageUpgrades(['basic']);
+    stageUpgrades(['pro']);
     const { onUpgrade } = renderDialog({ waitlistApplies: true });
     await pricingSettled();
 
-    const basic = card('Basic');
-    expect(basic.getByText(t()('onPlanWaitlistNote'))).toBeVisible();
+    const premium = card(PLAN_LABEL.pro);
+    expect(premium.getByText(t()('onPlanWaitlistNote'))).toBeVisible();
     expect(
-      basic.queryByRole('button', { name: t()('joinPlanWaitlistCta', { plan: 'Basic' }) }),
+      premium.queryByRole('button', { name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.pro }) }),
     ).toBeNull();
     fireEvent.click(
-      basic.getByRole('button', { name: t()('enterAccessCodeForPlan', { plan: 'Basic' }) }),
+      premium.getByRole('button', {
+        name: t()('enterAccessCodeForPlan', { plan: PLAN_LABEL.pro }),
+      }),
     );
 
-    expect(onUpgrade).toHaveBeenCalledWith('basic', 'open-waitlist');
+    expect(onUpgrade).toHaveBeenCalledWith('pro', 'open-waitlist');
   });
 
   it('offers checkout to an account that holds access', async () => {
     waitlistState.status = {
-      joinedPlans: ['basic'],
+      joinedPlans: ['pro'],
       upgradeGateEnabled: true,
       accessGranted: true,
     };
     const { onUpgrade } = renderDialog({ waitlistApplies: true });
 
-    const checkout = await screen.findByRole('button', { name: planCtaLabel('basic', t()) });
+    const checkout = await screen.findByRole('button', { name: planCtaLabel('pro', t()) });
     await waitFor(() => expect(checkout).toBeEnabled());
     expect(screen.queryByText(STAGED_UPGRADES)).toBeNull();
     fireEvent.click(checkout);
 
-    expect(onUpgrade).toHaveBeenCalledWith('basic', 'checkout');
+    expect(onUpgrade).toHaveBeenCalledWith('pro', 'checkout');
   });
 
   it('holds the paid plan buttons while upgrade access is being read', async () => {
@@ -652,14 +689,16 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     const { onUpgrade } = renderDialog({ waitlistApplies: true });
     await pricingSettled();
 
-    const pending = screen.getByRole('button', { name: 'Checking upgrade access for Basic' });
+    const pending = screen.getByRole('button', {
+      name: `Checking upgrade access for ${PLAN_LABEL.pro}`,
+    });
     expect(pending).toBeDisabled();
     fireEvent.click(pending);
     expect(onUpgrade).not.toHaveBeenCalled();
     expect(
-      screen.queryByRole('button', { name: t()('joinPlanWaitlistCta', { plan: 'Basic' }) }),
+      screen.queryByRole('button', { name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.pro }) }),
     ).toBeNull();
-    expect(screen.queryByRole('button', { name: planCtaLabel('basic', t()) })).toBeNull();
+    expect(screen.queryByRole('button', { name: planCtaLabel('pro', t()) })).toBeNull();
     expect(screen.queryByTestId('service-notices')).toBeNull();
     expect(waitlistState.enabled).toContain(true);
   });
@@ -670,13 +709,13 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     await pricingSettled();
 
     expect(screen.getByText(STAGED_UPGRADES)).toBeVisible();
-    expect(screen.queryByRole('button', { name: planCtaLabel('basic', t()) })).toBeNull();
+    expect(screen.queryByRole('button', { name: planCtaLabel('pro', t()) })).toBeNull();
     expect(screen.queryByTestId('service-notices')).toBeNull();
     fireEvent.click(
-      screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: 'Basic' }) }),
+      screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.pro }) }),
     );
 
-    expect(onUpgrade.mock.calls).toEqual([['basic', 'join-waitlist']]);
+    expect(onUpgrade.mock.calls).toEqual([['pro', 'join-waitlist']]);
   });
 
   it('never asks a paying subscriber about the waitlist', async () => {

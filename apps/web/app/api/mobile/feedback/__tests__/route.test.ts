@@ -6,7 +6,12 @@ type EscalationEmailModule = typeof import('@/lib/support/handoff/escalation-ema
 const { mockAuth, mockOptionalUser, mockNeonQuery, mockNotify, mockMailLimit, afterResponse } =
   vi.hoisted(() => ({
     mockNotify: vi.fn(async (..._args: unknown[]) => true),
-    mockMailLimit: vi.fn(async (..._args: unknown[]) => ({ success: true })),
+    mockMailLimit: vi.fn(
+      async (..._args: unknown[]): Promise<{ success: boolean; countedBySharedStore?: true }> => ({
+        success: true,
+        countedBySharedStore: true,
+      }),
+    ),
     afterResponse: [] as Array<() => unknown>,
     mockAuth: vi.fn(),
     mockOptionalUser: vi.fn(async (): Promise<{ userId: string } | null> => null),
@@ -195,6 +200,11 @@ describe('POST /api/mobile/feedback', () => {
         'bug-report-email',
         'user:user-1',
       );
+      expect(mockMailLimit).toHaveBeenCalledWith(
+        expect.anything(),
+        'bug-report-email-global',
+        'bug-report-email:all-reporters',
+      );
       expect(mockNotify).toHaveBeenCalledWith(
         expect.objectContaining({
           userId: 'user-1',
@@ -245,6 +255,33 @@ describe('POST /api/mobile/feedback', () => {
       expect(mockNeonQuery).toHaveBeenCalledTimes(1);
       expect(mockNotify).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['refuses it', async () => ({ success: false })],
+      ['passes it without the shared store counting it', async () => ({ success: true })],
+      [
+        'throws',
+        async () => {
+          throw new Error('limiter down');
+        },
+      ],
+    ])(
+      'keeps the report and skips the email when the ceiling shared by every reporter %s',
+      async (_case, sharedBucket) => {
+        mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
+        mockMailLimit
+          .mockResolvedValueOnce({ success: true, countedBySharedStore: true })
+          .mockImplementationOnce(sharedBucket);
+
+        const res = await POST(makeRequest({ type: 'bug', message: 'It froze' }));
+        await runAfterResponse();
+
+        expect(res.status).toBe(200);
+        expect(mockNeonQuery).toHaveBeenCalledTimes(1);
+        expect(mockMailLimit).toHaveBeenCalledTimes(2);
+        expect(mockNotify).not.toHaveBeenCalled();
+      },
+    );
 
     it('emails nobody when the report could not be stored', async () => {
       mockOptionalUser.mockResolvedValue({ userId: 'user-1' });

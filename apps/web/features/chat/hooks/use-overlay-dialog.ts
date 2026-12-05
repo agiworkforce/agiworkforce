@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  SHELL_REGULAR_MIN_WIDTH,
+  SHELL_SHORT_MAX_HEIGHT,
+} from '@shared/components/layout/app-shell-layout';
 
-const MOBILE_OVERLAY_QUERY = '(max-width: 639px)';
+// A phone on its side gets the phone shell (drawer tier), so it gets the
+// phone overlays too: a popover there has no height for its rows.
+const SHORT_SCREEN_QUERY = `(max-width: ${SHELL_REGULAR_MIN_WIDTH - 1}px) and (max-height: ${SHELL_SHORT_MAX_HEIGHT}px)`;
 
-export const SHEET_OVERLAY_QUERY = '(max-width: 767px)';
+const MOBILE_OVERLAY_QUERY = `(max-width: 639px), ${SHORT_SCREEN_QUERY}`;
+
+export const SHEET_OVERLAY_QUERY = `(max-width: 767px), ${SHORT_SCREEN_QUERY}`;
 
 export type OverlayLayout = 'unknown' | 'mobile' | 'desktop';
 

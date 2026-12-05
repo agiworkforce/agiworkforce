@@ -24,13 +24,13 @@ fixes that blocker [14](14-desktop-and-vscode-need-unpublished-cli.md) waits on.
 
 ## Engineering steps, in order
 
-1. **Ship the app under its decided name.** D-2026-12-02-15 names it "AGI Desktop", but
-   `PRODUCT_NAMES.desktop` is still "Desktop", so `electron-builder.yml` (held to the registry by
-   `check:product-names`) builds `Desktop.app` (seen in an unsigned package on 2026-12-04), while
-   `scripts/release/verify-desktop-mac-release.sh` and `verify-desktop-candidate.yml` look for
-   `AGI Desktop.app`. The release workflow and the local release script therefore fail at
-   verification. Fix it in the registry and its guard (every surface), not in the release
-   scripts; the data folder stays `AGI Cloud` (`apps/desktop/electron/userDataLocation.ts`).
+1. **Ship the app under its decided name.** Done in wave 9 (2026-12-04): `PRODUCT_NAMES` holds
+   the AGI-prefixed names of D-2026-12-02-15, `electron-builder.yml` says `productName: AGI
+Desktop`, and an unsigned arm64 `--dir` package is `AGI Desktop.app` with executable
+   `Contents/MacOS/AGI Desktop`, bundle id `com.agiworkforce.desktop.cloud` and the
+   `agiworkforce-cloud` scheme, the names the release script and `verify-desktop-candidate.yml`
+   check. The data folder stays `AGI Cloud`. Not yet run: the signed build through
+   `verify-desktop-mac-release.sh` (step 3).
 2. **Close the release-blocking desktop rows** in `audit/registers/known-flaws.md`:
    `DESKTOP-VERIFY-DEEP-LINK-RECEIVER-01` (source fix from wave 7; drive the `/login/verify`
    browser handoff in a built app), and classify the Critical and High `DESKTOP-*` rows whose

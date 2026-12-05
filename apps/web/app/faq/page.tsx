@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { Button, ButtonRow, Prose, Section, Stack } from '@/features/marketing/components/system';
-import { FactLine, PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
+import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { NoteList } from '@/features/marketing/components/pages/company/Shared';
 import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
 import { CLI_KEYS_OUTSIDE_CATALOG_NOTE } from '@/lib/byok-providers';
@@ -24,13 +24,6 @@ export const metadata = buildMetadata({
 const FREE_PLAN = BILLING_PLAN_PRICING.free.label;
 const TEAM_PLAN = BILLING_PLAN_PRICING.team.label;
 const ENTERPRISE_PLAN = BILLING_PLAN_PRICING.enterprise.label;
-
-const HERO_FACTS = [
-  CATALOG_SCOPES.byokProviders.text,
-  CATALOG_SCOPES.catalogueEntries.text,
-  `BYOK: ${BYOK_SURFACES.label}`,
-  `${CATALOG_SCOPES.localRuntimes.text} in the CLI`,
-];
 
 const QA: { title: string; body: string }[] = [
   {
@@ -111,8 +104,6 @@ export default function FaqPage() {
           lede={`The questions we get most often, answered the way we'd want them answered. If something below is wrong or out of date, email ${CONTACT_EMAIL} and we'll fix it.`}
           ctas={[]}
         />
-
-        <FactLine facts={HERO_FACTS} />
 
         <Section id="qa" labelledBy="agi-faq-qa-title" rule>
           <Stack gap="loose">

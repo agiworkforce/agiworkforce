@@ -411,9 +411,9 @@
       "toolWebSearch": "वेब खोज और ब्राउज़िंग",
       "toolCodeExecution": "कोड चलाना",
       "palette": {
-        "label": "Work टूल",
+        "label": "AGI Work टूल",
         "searchPlaceholder": "प्लगइन, फ़ोल्डर और स्किल खोजें",
-        "searchLabel": "Work पैलेट में खोजें",
+        "searchLabel": "AGI Work पैलेट में खोजें",
         "connectorsHeading": "जुड़े हुए ऐप",
         "connectorsLoading": "जुड़े हुए ऐप लोड हो रहे हैं",
         "skillsHeading": "स्किल",

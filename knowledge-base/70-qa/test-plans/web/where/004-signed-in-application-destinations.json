@@ -674,14 +674,14 @@
     "text": "Usage"
    }
   ],
-  "needs": "none; a Free account may show only a paid-plan notice",
+  "needs": "a seeded Free account and a seeded paid account; run the steps once with each",
   "note": "Section headings were not all extracted; read the exact text on screen.",
   "reachable": "yes",
   "steps": [
    "Click your account at the bottom of the left rail.",
    "Click Settings.",
    "Click Usage.",
-   "Compare with Expected: usage against limits for each window, reset times and recent history are shown."
+   "Compare with Expected for this account's plan: Free shows only Upgrade (or the waitlist) and no meters; a paid plan shows percent used and reset time per window, and recent history."
   ],
   "where": "Account menu > Settings > Usage"
  },

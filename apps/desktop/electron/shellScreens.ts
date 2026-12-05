@@ -1,4 +1,4 @@
-import { PRODUCT_BRAND, PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_COPYRIGHT_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
 import { SHELL_STRIP_HTML, escapeHtml, shellBaseCss, shellDataUrl } from './shellPage';
 
 declare const AGI_SHELL_SYMBOL_URL: string;
@@ -48,7 +48,7 @@ export function offlineScreen(errorCode: number): ShellScreen {
   if (DEVICE_PATH_ERRORS.has(errorCode)) {
     return {
       title: `${PRODUCT_NAMES.desktop}, not connected`,
-      heading: `Can't connect to ${PRODUCT_BRAND}`,
+      heading: `Can't connect to ${PRODUCT_COPYRIGHT_NAME}`,
       body: 'Check your internet connection and any VPN, proxy or firewall, then try again.',
       action: 'Try again',
       reference,
@@ -56,7 +56,7 @@ export function offlineScreen(errorCode: number): ShellScreen {
   }
   return {
     title: `${PRODUCT_NAMES.desktop}, unreachable`,
-    heading: `Can't reach ${PRODUCT_BRAND}`,
+    heading: `Can't reach ${PRODUCT_COPYRIGHT_NAME}`,
     body: 'The service did not respond. Try again in a moment.',
     action: 'Try again',
     reference,

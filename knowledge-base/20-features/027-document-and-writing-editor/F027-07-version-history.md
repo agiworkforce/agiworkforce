@@ -4,8 +4,8 @@ type: "feature"
 title: "Version history"
 aliases: ["Revision history", "Version history", "Version chip (v3/5)", "Restore version", "Show changes", "Review changes", "Undo last change / Redo change (version steps)", "S27.29"]
 area: "27 Document and writing editor"
-available_on: ["web", "desktop", "mobile", "chrome"]
-implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "missing", chrome: "partial"}
+available_on: ["web", "desktop", "mobile"]
+implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "missing", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S27.29"]
 depends_on: ["surface:web", "surface:mobile", "surface:desktop", "mode:local", "mode:cloud", "table:web_artifact_versions", "table:web_artifacts", "store:agi-artifacts-store", "file:apps/web/features/chat/stores/artifacts-store.ts", "file:packages/platform/artifacts/src/artifact-store.ts", "SYS-files-artifacts-and-storage", "SYS-sync-and-continuity", "F027-08"]
@@ -31,7 +31,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | built | built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
-| Chrome | not stated on this page | partly built | not seen by a person |
+| Chrome | not stated on this page | not verified | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
 
@@ -278,7 +278,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - Web: [70-qa/test-plans/web/027-document-and-writing-editor.md](../../70-qa/test-plans/web/027-document-and-writing-editor.md)
 - Desktop: [70-qa/test-plans/desktop/027-document-and-writing-editor.md](../../70-qa/test-plans/desktop/027-document-and-writing-editor.md)
 - Mobile: [70-qa/test-plans/mobile/027-document-and-writing-editor.md](../../70-qa/test-plans/mobile/027-document-and-writing-editor.md)
-- Chrome: [70-qa/test-plans/chrome/027-document-and-writing-editor.md](../../70-qa/test-plans/chrome/027-document-and-writing-editor.md)
 
 ## 10. Gaps and dependencies
 
@@ -288,7 +287,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **The brief's example 'Version 3 of 5' is only the accessible name; the visible label is 'v3/5'.** Affects: Testers and docs. Evidence: ArtifactPreview.tsx:2666-2680. Work needed: Correct test scripts and copy.
 - **Brief marks desktop 'done' but only the Tauri build has its own code; the public Electron app shows the web app.** Affects: Desktop. Evidence: ARCHITECTURE.md:53; apps/desktop/src/features/artifacts/useDesktopArtifactActions.ts. Work needed: Track Electron under web and Tauri separately.
 - **Chrome status unverified.** Affects: Chrome extension. Evidence: No version-history code searched in apps/extension.. Work needed: Search and record.
-- Not built on: CLI, VS Code (from the capability ledger).
+- Not built on: CLI, VS Code, Chrome (from the capability ledger).
 
 **Depends on**
 

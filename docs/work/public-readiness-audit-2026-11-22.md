@@ -15337,7 +15337,7 @@ Generated output includes `docs/generated/`, any `/generated/` path, `*.generate
 - `docs/research/evidence/competitor-ecosystem-delta-2026-09-29.json`
 - `docs/research/free-inference-tos-workbook-2026-09-01.md`
 - `docs/research/global-distribution-research-2026-10-05.md`
-- `docs/research/infrastructure-unit-costs-2026-09-27.md`
+- `docs/research/infrastructure-unit-costs-2026-09-27.md` (removed after the inventory; held privately under D-2026-12-02-18)
 - `docs/research/intelligent-ui-2026-10-25.md`
 - `docs/research/jev-typesafe-public-evidence-2026-09-21.md`
 - `docs/research/leader-clients-2026-09-14.md`
@@ -15366,9 +15366,9 @@ Generated output includes `docs/generated/`, any `/generated/` path, `*.generate
 - `docs/research/privacy-disclosure-placement-2026-09-25.md`
 - `docs/research/provider-and-leader-page-checks-2026-10-03.md`
 - `docs/research/provider-free-value-matrix-2026-09-01.md`
-- `docs/research/unit-economics-2026-09-05.md`
-- `docs/research/unit-economics-2026-09-27.md`
-- `docs/research/unit-economics-2026-10-10.md`
+- `docs/research/unit-economics-2026-09-05.md` (removed after the inventory; held privately under D-2026-12-02-18)
+- `docs/research/unit-economics-2026-09-27.md` (removed after the inventory; held privately under D-2026-12-02-18)
+- `docs/research/unit-economics-2026-10-10.md` (removed after the inventory; held privately under D-2026-12-02-18)
 - `docs/runbooks/admin-surfaces.md`
 - `docs/runbooks/break-glass-production-access.md`
 - `docs/runbooks/business-continuity.md`

@@ -4,8 +4,8 @@ type: "feature"
 title: "Switch between modes and workspaces"
 aliases: ["Mode and workspace switcher", "Home and Code switch", "Workspace menu", "Personal and Enterprise workspaces", "Local and Cloud toggle (mobile)", "Account switcher (mobile)", "S5.02 S5.03 S5.04"]
 area: "5 Application shell and navigation components"
-available_on: ["web", "desktop", "mobile"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "missing", chrome: "missing"}
+available_on: ["web", "desktop", "mobile", "chrome"]
+implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "missing", chrome: "partial"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S5.02", "S5.03", "S5.04"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:local", "mode:cloud", "SYS-authorization-and-workspaces", "SYS-authentication-and-identity", "SYS-subscriptions-entitlements-and-usage", "SYS-execution-boundaries", "api:PUT /api/settings/organization/active", "file:apps/web/features/workspaces/components/WorkspaceMenuItems.tsx", "F005-01"]
@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
-| Chrome | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
+| Chrome | not built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 
@@ -287,6 +286,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - Web: [70-qa/test-plans/web/005-application-shell-and-navigation-components.md](../../70-qa/test-plans/web/005-application-shell-and-navigation-components.md)
 - Desktop: [70-qa/test-plans/desktop/005-application-shell-and-navigation-components.md](../../70-qa/test-plans/desktop/005-application-shell-and-navigation-components.md)
 - Mobile: [70-qa/test-plans/mobile/005-application-shell-and-navigation-components.md](../../70-qa/test-plans/mobile/005-application-shell-and-navigation-components.md)
+- Chrome: [70-qa/test-plans/chrome/005-application-shell-and-navigation-components.md](../../70-qa/test-plans/chrome/005-application-shell-and-navigation-components.md)
 
 ## 10. Gaps and dependencies
 
@@ -295,7 +295,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Mobile workspace switcher is in Settings, not in the shell** Affects: Mobile users who expect it in the drawer (brief S5.04 asks for shell access). Evidence: apps/mobile/src/features/drawer/components/DrawerContent.tsx has no workspace control. Work needed: Add an active-workspace entry to the drawer or accept Settings
 - **No workspace switching on CLI, VS Code, Chrome** Affects: Team users of those apps. Evidence: No call to the active-organisation endpoint under apps/cli, apps/extension, apps/extension-vscode. Work needed: Design and build, or document the workspace they follow
 - **Active workspace not visible without opening a menu on Web** Affects: All Web users. Evidence: Selected row only inside the account menu (apps/web/features/workspaces/components/WorkspaceMenuItems.tsx:184-215). Work needed: Optional label in the shell
-- Not built on: CLI, VS Code, Chrome (from the capability ledger).
+- Not built on: CLI, VS Code (from the capability ledger).
 
 **Depends on**
 

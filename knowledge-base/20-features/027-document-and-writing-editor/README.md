@@ -21,13 +21,13 @@ A document is a written artifact the assistant makes in a chat, such as a memo, 
 | [F027-02](F027-02-outline-of-headings.md) | Outline of headings | built | built | partly | n/a | n/a | no |
 | [F027-03](F027-03-rich-text-editing-find-and-word-count.md) | Rich text editing, find and word count | partly | partly | no | n/a | n/a | no |
 | [F027-04](F027-04-text-and-block-formatting.md) | Text and block formatting | partly | partly | no | n/a | n/a | no |
-| [F027-05](F027-05-tables-and-images.md) | Tables and images | built | built | no | n/a | n/a | partly |
+| [F027-05](F027-05-tables-and-images.md) | Tables and images | built | built | no | n/a | n/a | no |
 | [F027-06](F027-06-markdown-source-saving-and-undo.md) | Markdown source, saving and undo | built | built | partly | no | no | no |
-| [F027-07](F027-07-version-history.md) | Version history | built | built | built | no | no | partly |
+| [F027-07](F027-07-version-history.md) | Version history | built | built | built | no | no | no |
 | [F027-08](F027-08-selection-actions.md) | Selection actions | built | built | no | n/a | partly | partly |
 | [F027-09](F027-09-suggestions-tracked-changes-comments-and-presence.md) | Suggestions, tracked changes, comments and presence | partly | partly | no | no | no | no |
-| [F027-10](F027-10-page-layout-print-templates-brand-and-citations.md) | Page layout, print, templates, brand and citations | partly | partly | no | n/a | n/a | partly |
-| [F027-11](F027-11-export-and-save-out.md) | Export and save out | partly | partly | partly | partly | partly | partly |
+| [F027-10](F027-10-page-layout-print-templates-brand-and-citations.md) | Page layout, print, templates, brand and citations | partly | partly | no | n/a | n/a | no |
+| [F027-11](F027-11-export-and-save-out.md) | Export and save out | partly | partly | partly | partly | partly | no |
 | [F027-12](F027-12-email-drafts.md) | Email drafts | n/a | n/a | n/a | partly | partly | partly |
 
 Requirement items for this area: [10-requirements/capabilities/027-document-and-writing-editor.md](../../10-requirements/capabilities/027-document-and-writing-editor.md).

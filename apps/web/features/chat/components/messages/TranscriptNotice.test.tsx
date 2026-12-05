@@ -36,7 +36,8 @@ describe('TranscriptNotice tone tokens', () => {
 describe('TranscriptNotice surface', () => {
   it('renders the framed surface with border chrome by default', () => {
     const root = renderNotice();
-    expect(root).toHaveClass('rounded-lg', 'border', 'text-xs');
+    expect(root).toHaveClass('rounded-lg', 'border', 'text-sm');
+    expect(root).not.toHaveClass('text-xs');
   });
 
   it('renders the bare surface with no frame chrome, for in-prose use', () => {

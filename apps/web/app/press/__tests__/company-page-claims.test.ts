@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PRIVACY_MODE_DISPLAY, PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
 
 const CLOUD = PRIVACY_MODE_DISPLAY.managed.label;
 
@@ -66,7 +66,7 @@ describe('/press, launch date and upgrade access', () => {
   it('names the surfaces each route runs on without excluding the rest', () => {
     expect(source).toMatch(
       new RegExp(
-        `${PRODUCT_NAMES.chat} runs on ${CLOUD.toLowerCase()}\\. Local runs in the ${PRODUCT_NAMES.cli}\\. BYOK runs on \\$\\{BYOK_SURFACES\\.label\\}\\. \\$\\{BYOK_SURFACES\\.availability\\}\``,
+        `\\$\\{PRODUCT_NAMES\\.chat\\} runs on ${CLOUD.toLowerCase()}\\. Local runs in the \\$\\{PRODUCT_NAMES\\.cli\\}\\. BYOK runs on \\$\\{BYOK_SURFACES\\.label\\}\\. \\$\\{BYOK_SURFACES\\.availability\\}\``,
         'u',
       ),
     );
@@ -89,12 +89,15 @@ describe('unreleased Desktop is never described as a public product', () => {
     const source = page('enterprise');
     expect(source).toMatch(
       new RegExp(
-        `${PRODUCT_NAMES.desktop} chat is ${CLOUD.toLowerCase()} only, its local coding sessions run the ${PRODUCT_NAMES.cli}, and ${PRODUCT_NAMES.desktop} is \\$\\{SURFACE_STATUS\\.desktop\\.toLowerCase\\(\\)\\}\\.`,
+        `\\$\\{PRODUCT_NAMES\\.desktop\\} chat is ${CLOUD.toLowerCase()} only, its local coding sessions run the \\$\\{PRODUCT_NAMES\\.cli\\}, and \\$\\{PRODUCT_NAMES\\.desktop\\} is \\$\\{SURFACE_STATUS\\.desktop\\.toLowerCase\\(\\)\\}\\.`,
         'u',
       ),
     );
     expect(source).not.toMatch(
-      new RegExp(`${PRODUCT_NAMES.desktop} is ${CLOUD.toLowerCase()} only`, 'iu'),
+      new RegExp(
+        `(?:\\$\\{PRODUCT_NAMES\\.desktop\\}|Desktop) is ${CLOUD.toLowerCase()} only`,
+        'iu',
+      ),
     );
     expect(source).not.toMatch(/current public Desktop/iu);
   });
@@ -195,7 +198,7 @@ describe('/partners, the protocol claim names the surface that implements it', (
     expect(source).not.toContain('already works with it');
     expect(source).toMatch(
       new RegExp(
-        `lede=\\{\`[^\`]*${PRODUCT_NAMES.cli}[^\`]*\\$\\{CLI_AVAILABILITY_NOTE\\}\`\\}`,
+        `lede=\\{\`[^\`]*\\$\\{PRODUCT_NAMES\\.cli\\}[^\`]*\\$\\{CLI_AVAILABILITY_NOTE\\}\`\\}`,
         'u',
       ),
     );

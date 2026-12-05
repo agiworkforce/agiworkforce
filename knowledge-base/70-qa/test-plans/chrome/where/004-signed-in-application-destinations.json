@@ -230,13 +230,13 @@
     "text": "Plan and usage"
    }
   ],
-  "needs": "a paid account (the Usage row is hidden on the Free plan)",
+  "needs": "a seeded Free account and a seeded paid account; on Free the Usage row is hidden and only Upgrade may show",
   "note": "The extension shows only a percent meter. The per-window and reset detail is on the web page, which the extension code does not render. The web page content was not checked.",
   "reachable": "yes",
   "steps": [
    "Click More (...) in the header and read the Usage row, which shows a percent meter.",
    "Click Usage. A new tab opens the AGI web usage page.",
-   "Compare the usage windows, reset times and history on that page with Expected."
+   "Compare the page with Expected for this account's plan: percent used and reset time per window and recent history, never plan usage in credits."
   ],
   "where": "More (...) > Usage, or Options > Account > Plan and usage > Open"
  },

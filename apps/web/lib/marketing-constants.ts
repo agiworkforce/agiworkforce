@@ -6,8 +6,8 @@ import {
 } from '@agiworkforce/types';
 import {
   CLI_AVAILABILITY_NOTE,
-  COMING_SOON_LABEL,
   SURFACE_STATUS,
+  isReleased,
   joinSurfaceNames,
 } from './surface-status';
 
@@ -55,12 +55,12 @@ function sentence(names: readonly string[], one: string, many: string): string {
   return `${joined.charAt(0).toUpperCase()}${joined.slice(1)} ${names.length > 1 ? many : one}.`;
 }
 
-const shippedByokSurfaces = BYOK_SURFACE_IDS.filter(
-  (surface) => SURFACE_STATUS[surface] !== COMING_SOON_LABEL,
-).map((surface) => BYOK_SURFACE_NAMES[surface]);
-const pendingByokSurfaces = BYOK_SURFACE_IDS.filter(
-  (surface) => SURFACE_STATUS[surface] === COMING_SOON_LABEL,
-).map((surface) => BYOK_SURFACE_NAMES[surface]);
+const shippedByokSurfaces = BYOK_SURFACE_IDS.filter((surface) => isReleased(surface)).map(
+  (surface) => BYOK_SURFACE_NAMES[surface],
+);
+const pendingByokSurfaces = BYOK_SURFACE_IDS.filter((surface) => !isReleased(surface)).map(
+  (surface) => BYOK_SURFACE_NAMES[surface],
+);
 
 export const BYOK_SURFACES = {
   label: 'CLI and VS Code',

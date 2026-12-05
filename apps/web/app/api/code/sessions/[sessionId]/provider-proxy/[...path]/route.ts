@@ -48,6 +48,7 @@ import {
   evaluateManagedComputeAccess,
   type ManagedComputeAccessDecision,
 } from '@/lib/services/managed-compute-access';
+import { managedComputeAccessRefusalStatus } from '@/lib/services/managed-compute-refusal-status';
 import { resolveCloudCodeSessionOwnerOrganizationId } from '@/lib/services/cloud-code-session-service';
 import { resolveEffectiveSubscription } from '@/lib/services/entitlement-resolution';
 import type { SubscriptionInfo } from '@/lib/services/subscription-service';
@@ -640,7 +641,11 @@ async function handleProxy(
     subscription,
   );
   if (!accessDecision.allowed) {
-    return proxyError(403, accessDecision.code, accessDecision.reason);
+    return proxyError(
+      managedComputeAccessRefusalStatus(accessDecision),
+      accessDecision.code,
+      accessDecision.reason,
+    );
   }
 
   const providerId = verified.providerId;

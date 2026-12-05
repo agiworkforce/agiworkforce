@@ -1,6 +1,6 @@
 # agiworkforce UI/UX gap tracker
 
-<!-- ui-gaps-csv-sha256: 30ba71585f4e0cca1e2c70105e9901f3ad17ad9e5fecbb1eab0708641308ef08 -->
+<!-- ui-gaps-csv-sha256: 3094485077ec6e6f2f51e1705f01ce136b6f78079990956b02d39228aece0f61 -->
 
 > Canonical comparison tracker normalized from the ChatGPT, Codex, and Claude UI/UX audit.
 > `audit/registers/ui-gaps.csv` is the source of truth; this document is generated with
@@ -20,20 +20,20 @@ record through `mergedFrom`, combined evidence, and both reference screenshots.
 
 ## Current snapshot
 
-- 341 normalized gaps: 11 P0, 126 P1, 161 P2, 43 P3.
-- Unresolved: 0 P0, 51 P1, 100 P2, 34 P3.
+- 344 normalized gaps: 11 P0, 126 P1, 164 P2, 43 P3.
+- Unresolved: 0 P0, 51 P1, 103 P2, 34 P3.
 
 | Surface          | Gaps |
 | ---------------- | ---: |
-| mobile           |  114 |
+| mobile           |  115 |
 | desktop          |  141 |
-| web              |   44 |
+| web              |   46 |
 | extension        |    5 |
 | extension-vscode |   37 |
 
 | Status      | Gaps |
 | ----------- | ---: |
-| Open        |  174 |
+| Open        |  177 |
 | In Progress |   11 |
 | Blocked     |    0 |
 | Deferred    |    0 |
@@ -6905,6 +6905,75 @@ Add a second lens pass that matches TODO/FIXME/HACK/XXX comment markers and emit
 **Reference screenshot(s)**
 
 - `chatgpt_reference/006-codex-vscode-ext-onboarding-intro-todo-comments-to-tasks-step3.png`
+
+### GAP-343, Mobile Library does not show project folders that Web Library lists
+
+- **Status:** Open
+- **Owner:** Unassigned
+- **Surface/type:** mobile · missing-ia
+- **Reference:** ChatGPT · iOS · Library grid with folder tiles
+
+**Gap**
+
+The leader groups Library content into folders that open in place. agiworkforce Web Library already lists the person's projects as folders and opens the project from them, but the Mobile Library grid shows only images, media jobs, uploads and artifacts, with no folder or project entry. The 2026-11-13 mobile record left folders out because the Library had no such field; Web now builds folders from projects, so that reason no longer holds.
+
+**Evidence**
+
+Rechecked 2026-12-05 against the 2026-10-22 static audit (REF-0017, DEF-0109). apps/web/features/library/components/LibraryView.tsx builds LibraryFolder entries from the project list (foldersFromProjectList) and opens them (openFolder); packages/ui/unified-chat/src/components/library/LibraryView.tsx exports the shared folder type. apps/mobile/src/features/library/index.tsx has no folder or project item type. audit/live-check/mobile-feature-gaps-2026-11-13.md lists folders among the Library parts left out for want of a field.
+
+**Suggested fix**
+
+Reuse the shared LibraryFolder type from packages/ui/unified-chat in the Mobile Library: list the account's projects as folder items from the same project list endpoint and open the Mobile project screen on tap, keeping Local mode free of Cloud calls. Update the left-out row in the 2026-11-13 mobile record when it ships.
+
+**Reference screenshot(s)**
+
+- `chatgpt-mobile-ios-raw/IMG_0690.PNG`
+
+### GAP-344, Plugins settings empty state tells people to browse the directory but gives no way there
+
+- **Status:** Open
+- **Owner:** Unassigned
+- **Surface/type:** web · missing-interaction
+- **Reference:** Claude · web · Settings > Plugins, empty state
+
+**Gap**
+
+The leader puts a browse action directly in the empty Plugins list. agiworkforce shows a sentence telling the person to browse the directory, but the panel offers no link or button to it, and Web supplies neither of the optional Add marketplace or Upload plugin handlers, so the empty panel has no action at all. Installation from the directory works (GAP-274), and the same shared panel renders in the Desktop app, which hosts the web app.
+
+**Evidence**
+
+Rechecked 2026-12-05 against the 2026-10-22 static audit (REF-0305, DEF-0018). packages/ui/ui/src/settings-modal/SettingsModal.tsx PluginsPanel renders the empty-state sentence with no action, and no Browse control is rendered despite the toolbar comment; apps/web/features/settings/components/WebSettingsModal.tsx falls through to that panel when canUsePlugins is allowed and passes no marketplace or upload handler; apps/web/app/plugins/page.tsx is the directory route.
+
+**Suggested fix**
+
+Add one secondary action to the empty branch of PluginsPanel that opens the plugin directory through a route passed in by the host (the shared package must not assume web routing), and cover it in the settings modal tests.
+
+**Reference screenshot(s)**
+
+- `claude_reference/161-claude-web-settings-plugins-empty-state-browse-cta.png`
+
+### GAP-345, Code sessions can be deleted only one at a time, with no delete-all in settings
+
+- **Status:** Open
+- **Owner:** Unassigned
+- **Surface/type:** web · missing-control
+- **Reference:** Claude · macOS desktop · Claude Code settings > Code sessions
+
+**Gap**
+
+The leader's coding settings offer one action that deletes every coding session the service stores, after a confirmation that says local sessions are not affected. agiworkforce Code deletes a session only from its own row menu, and only once it is archived or closed; there is no select mode, no bulk action and no Code section in Web settings, while chats already have a confirmed delete-all. The public Desktop hosts the web app, so it has the same gap. GAP-053 declined this screen while no cloud-session deletion contract existed; a per-session delete now exists, so that part of its premise is out of date and the delete-all is buildable.
+
+**Evidence**
+
+Rechecked 2026-12-05 against the 2026-10-22 static audit (DEF-0016). apps/web/features/code/components/CodeRail.tsx offers Delete per session (onDelete) and gates it on archived or closed state; apps/web/app/api/code/sessions/[sessionId]/route.ts exports DELETE, while apps/web/app/api/code/sessions/route.ts exports only GET and POST. apps/web/features/settings/components/BulkConversationControls.tsx is the chat counterpart and does not touch Code sessions.
+
+**Suggested fix**
+
+Add an owner-scoped bulk delete for Cloud Code sessions on the server, limited to archived and closed sessions as the per-session rule already requires, and a Settings row that triggers it through useConfirmAction with a question naming what is lost and that local sessions stay. Reuse the per-session delete service so both paths remove the same data.
+
+**Reference screenshot(s)**
+
+- `claude_reference/152-claude-desktop-settings-claude-code-auth-tokens.png`
 
 ## P3
 

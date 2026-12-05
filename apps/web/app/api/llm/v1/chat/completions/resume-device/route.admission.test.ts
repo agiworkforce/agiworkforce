@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   rateLimit: vi.fn(),
   csrf: vi.fn(),
   identity: vi.fn(),
-  subscription: vi.fn(),
+  entitlement: vi.fn(),
   turnSlot: vi.fn(),
   secretGate: vi.fn(),
   scopedDb: vi.fn(),
@@ -38,7 +38,7 @@ vi.mock('@/lib/api-auth', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/effective-subscription-service', async (importOriginal) => ({
   ...(await importOriginal<SubscriptionModule>()),
-  resolveEffectiveSubscription: mocks.subscription,
+  resolveEntitlementBundle: mocks.entitlement,
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<NeonDbModule>()),
@@ -95,7 +95,7 @@ describe('POST /api/llm/v1/chat/completions/resume-device admission', () => {
     mocks.rateLimit.mockResolvedValue(null);
     mocks.csrf.mockResolvedValue(null);
     mocks.identity.mockResolvedValue({ userId: 'user-1' });
-    mocks.subscription.mockResolvedValue(null);
+    mocks.entitlement.mockResolvedValue({ subscription: null, entitled: false });
   });
 
   it('refuses a request that carries only a session cookie before resolving anyone', async () => {

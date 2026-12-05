@@ -28,7 +28,7 @@ Start with `comparison.md` for layout and `feature-comparison.md` for features. 
 
 ## Source set
 
-- 229 screenshots, IMG_1133 to IMG_1365, taken by the founder on his own iPhone and kept outside the repository (folder `competitor_mobile_pics` on his Desktop). Numbers 1207, 1210, 1279 and 1317 do not exist in the set. Each file is named `IMG_<number>_<picture name>.PNG`, with the name from `screen-map.md`; the files in this folder cite a picture by `IMG_<number>` alone.
+- 229 screenshots, IMG_1133 to IMG_1365, taken by the founder on his own iPhone and kept outside the repository (folder `screenshots/competitor_mobile_pics` in his private AGI Workforce archive). Numbers 1207, 1210, 1279 and 1317 do not exist in the set. Each file is named `IMG_<number>_<picture name>.PNG`, with the name from `screen-map.md`; the files in this folder cite a picture by `IMG_<number>` alone.
 - Every portrait frame is 1284 x 2778 pixels at scale 3, so the screen is 428 x 926 points.
 - IMG_1274 to IMG_1278 sit inside the Claude range but are ChatGPT project screens. They are measured in `claude-part-2.md` (screen 4) and labelled as ChatGPT there.
 - IMG_1341, IMG_1343 and IMG_1356 (Gemini) are 2778 x 1284 frames caught while the phone was turning. Portrait positions cannot be read from them and are marked UNKNOWN.
