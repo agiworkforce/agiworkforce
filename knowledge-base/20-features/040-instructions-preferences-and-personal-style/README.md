@@ -19,7 +19,7 @@ This area lets a person tell the assistant who they are, how they want replies t
 |---|---|---|---|---|---|---|---|
 | [F040-01](F040-01-about-you-name-background-role.md) | About you (name, background, role) | built | built | built | built | built | no |
 | [F040-02](F040-02-response-style-presets-per-chat.md) | Response style presets (per chat) | built | built | partly | built | partly | no |
-| [F040-03](F040-03-fine-tune-replies-warmth-enthusiasm-formality-leng.md) | Fine-tune replies (warmth, enthusiasm, formality, length, headings, emoji, technical depth) | built | built | built | partly | partly | no |
+| [F040-03](F040-03-fine-tune-replies-warmth-enthusiasm-formality-leng.md) | Fine-tune replies (warmth, enthusiasm, formality, length, headings, emoji, technical depth) | built | built | built | partly | partly | partly |
 | [F040-04](F040-04-language-preference.md) | Language preference | partly | partly | partly | partly | partly | no |
 | [F040-05](F040-05-standing-custom-instructions-and-project-instructi.md) | Standing custom instructions and project instructions | built | built | partly | partly | partly | no |
 | [F040-06](F040-06-agent-instructions-cli.md) | Agent instructions (CLI) | no | no | no | built | no | no |

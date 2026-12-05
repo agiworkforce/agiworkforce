@@ -1,14 +1,14 @@
 ---
 title: Get started with VS Code
 description: Install the AGI Code extension, connect it to your account or the CLI, and use chat and editor commands in your workspace.
-updated: 2026-12-01
+updated: 2026-12-05
 ---
 
 The VS Code extension, named **AGI Code** in the marketplace, is {{STATUS.vscode}}. It needs VS Code 1.100 or later on macOS, Windows or Linux.
 
 ## Install
 
-Open the [VS Code extension page](/vscode-extension) and choose **Install for VS Code**, or search for AGI Code in VS Code's Extensions view. Every command it adds starts with **Code:** in the Command Palette.
+Open the [VS Code extension page](/vscode-extension) and choose **Install for VS Code**, or search for AGI Code in VS Code's Extensions view. Every command it adds starts with **AGI Code:** in the Command Palette.
 
 ## How it works
 

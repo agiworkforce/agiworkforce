@@ -5,7 +5,7 @@ title: "Models, usage, billing and settings"
 aliases: ["Models, usage, billing and settings", "Model catalog (S4.38)", "Model picker / ModelCatalogue", "Usage dashboard (S4.39)", "Plan usage limits", "Billing settings (S4.40)", "Personal settings (S4.41)", "Settings > General / Usage / Billing"]
 area: "4 Signed-in application destinations"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "built", vscode: "built", chrome: "built"}
+implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "built", chrome: "built"}
 verification: {web: "seen failing", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S4.38", "S4.39", "S4.40", "S4.41"]
 depends_on: ["SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-authentication-and-identity", "SYS-api-and-contracts", "SYS-shared-ui-and-design", "surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "surface:chrome", "api:GET /api/models/catalogue", "api:GET /api/usage", "api:PUT /api/billing/overage", "table:subscriptions"]
@@ -29,7 +29,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Web | partly built | partly built | seen failing |
 | Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built | partly built | not seen by a person |
-| CLI | built | built | not seen by a person |
+| CLI | built (this page lists unfinished parts) | partly built | not seen by a person |
 | VS Code | built | built | not seen by a person |
 | Chrome | built | built | not seen by a person |
 

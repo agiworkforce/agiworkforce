@@ -29,7 +29,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Web | built | built | partly seen (1 of 3) |
 | Desktop | built | built | not seen by a person |
 | Mobile | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| CLI | partly built | partly built | not seen by a person |
+| CLI | partly built | not verified | not seen by a person |
 | VS Code | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 | Chrome | not built | not built | n/a |
 
