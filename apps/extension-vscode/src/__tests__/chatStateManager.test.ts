@@ -19,6 +19,8 @@ import {
   buildGroupedQuickPickItems,
   getModelProviderInfo,
   isAutoPickerModelId,
+  managedAutoUnlockText,
+  managedModelUnlockText,
 } from '../features/model-picker/modelConstants';
 import {
   CLI_NOT_FOUND_MARKER,
@@ -3553,6 +3555,183 @@ describe('ChatStateManager local turn lifecycle', () => {
         retryable: false,
         action: { kind: 'upgrade-plan', label: 'Upgrade your plan' },
       },
+    });
+  });
+
+  describe('own provider key on a plan without managed editor models', () => {
+    const freePlanLocked = (): string => {
+      const locked = buildGroupedQuickPickItems('free').find(
+        (item) =>
+          item.modelId !== undefined &&
+          !isAutoPickerModelId(item.modelId) &&
+          item.disabled === true,
+      );
+      expect(locked).toBeDefined();
+      return locked!.modelId!;
+    };
+
+    async function signedInFree(hostModels: unknown[]) {
+      const harness = makeHarness();
+      await api.setAccountToken(harness.context.secrets as never, 'signed-in-token');
+      await harness.context.globalState.update('tierStatus.cachedTier', 'free');
+      await harness.context.globalState.update('tierStatus.cachedAtMs', Date.now());
+      harness.runtime.listLocalModels.mockResolvedValue({ models: [], hostModels });
+      return harness;
+    }
+
+    it("sends a Free turn on a model the CLI runs with the user's own key", async () => {
+      const model = freePlanLocked();
+      const harness = await signedInFree([
+        { id: model, provider: 'anthropic', reachable: true, trustMode: 'byok' },
+      ]);
+
+      void harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Own key turn', model, clientMessageId: 'msg-own-key' },
+      });
+
+      await vi.waitFor(() => expect(harness.runtime.startThread).toHaveBeenCalledOnce());
+      expect(harness.runtime.startThread).toHaveBeenCalledWith(expect.objectContaining({ model }));
+      expect(harness.posted).not.toContainEqual(
+        expect.objectContaining({
+          type: 'error',
+          payload: expect.objectContaining({ category: 'subscription' }),
+        }),
+      );
+    });
+
+    it('still refuses a Free turn the CLI could only send to managed cloud', async () => {
+      const model = freePlanLocked();
+      const harness = await signedInFree([
+        {
+          id: model,
+          provider: 'anthropic',
+          reachable: false,
+          trustMode: 'managed',
+          unreachable: { code: 'plan_excludes_model', action: 'upgrade_plan' },
+        },
+      ]);
+
+      await harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Managed only', model, clientMessageId: 'msg-managed-only' },
+      });
+
+      expect(harness.runtime.startThread).not.toHaveBeenCalled();
+      expect(harness.posted).toContainEqual({
+        type: 'error',
+        payload: {
+          category: 'subscription',
+          headline: 'This model is not available for your current plan or provider setup.',
+          retryable: false,
+          action: { kind: 'upgrade-plan', label: 'Upgrade your plan' },
+        },
+      });
+    });
+
+    it('lets a Free user pick an own-key model and names the editor plan for the rest', async () => {
+      const model = freePlanLocked();
+      const harness = await signedInFree([
+        { id: model, provider: 'anthropic', reachable: true, trustMode: 'byok' },
+      ]);
+
+      await harness.manager.handleMessage({ type: 'openModelPopover' });
+      const picker = [...harness.posted]
+        .reverse()
+        .find((message) => message.type === 'modelPickerData') as
+        Extract<ExtToWebviewMessage, { type: 'modelPickerData' }> | undefined;
+      const groups = picker?.payload.groups ?? [];
+      const ownKey = groups.find((group) => group.models.some((row) => row.id === model));
+      expect(ownKey).toMatchObject({
+        boundary: 'byok',
+        label: expect.stringMatching(/^Your providers · /u),
+      });
+      expect(ownKey?.models.find((row) => row.id === model)?.disabled).not.toBe(true);
+      const unavailable = groups.filter((group) => group.boundary === 'unavailable');
+      expect(unavailable.length).toBeGreaterThan(0);
+      for (const group of unavailable) {
+        if (group.label === 'Recommended') continue;
+        expect(group.description).toBe(managedModelUnlockText());
+      }
+      expect(groups.find((group) => group.label === 'Recommended')?.description).toBe(
+        managedAutoUnlockText(),
+      );
+
+      await harness.manager.handleMessage({ type: 'selectModel', payload: { modelId: model } });
+      expect(harness.manager.activeModel()).toBe(model);
+    });
+
+    const pickerRows = async (harness: ReturnType<typeof makeHarness>) => {
+      await harness.manager.handleMessage({ type: 'openModelPopover' });
+      const picker = [...harness.posted]
+        .reverse()
+        .find((message) => message.type === 'modelPickerData') as
+        Extract<ExtToWebviewMessage, { type: 'modelPickerData' }> | undefined;
+      return (picker?.payload.groups ?? []).flatMap((group) => group.models);
+    };
+
+    async function completeTurn(
+      harness: ReturnType<typeof makeHarness>,
+      model: string,
+      clientMessageId: string,
+    ): Promise<void> {
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Own key turn', model, clientMessageId },
+      });
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalled());
+      harness.emit({
+        type: 'turn_completed',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        status: 'completed',
+        response: 'done',
+        inputTokens: 1,
+        outputTokens: 1,
+      });
+      await send;
+    }
+
+    it('keeps the same Free list after an own-key thread starts, not the whole registry behind Upgrade', async () => {
+      const model = freePlanLocked();
+      const harness = await signedInFree([
+        { id: model, provider: 'anthropic', reachable: true, trustMode: 'byok' },
+      ]);
+      const before = (await pickerRows(harness)).map((row) => row.id).sort();
+
+      await completeTurn(harness, model, 'msg-own-key-thread');
+      expect(harness.manager.activeRoute()).toMatchObject({ trustMode: 'byok' });
+
+      const after = await pickerRows(harness);
+      expect(after.map((row) => row.id).sort()).toEqual(before);
+      expect(after.find((row) => row.id === model)?.disabled).not.toBe(true);
+    });
+
+    it("does not lock a signed-out user's other provider behind its key once a thread is pinned", async () => {
+      const harness = makeHarness();
+      await harness.context.globalState.update('tierStatus.cachedTier', 'byok');
+      await harness.context.globalState.update('tierStatus.cachedAtMs', Date.now());
+      const manual = MODEL_PICKER_OPTIONS.filter((option) => !isAutoPickerModelId(option.id));
+      const first = manual.find((option) => getModelProviderInfo(option.id).providerId !== null);
+      const second = manual.find(
+        (option) =>
+          getModelProviderInfo(option.id).providerId !== null &&
+          getModelProviderInfo(option.id).providerId !==
+            getModelProviderInfo(first?.id ?? '').providerId,
+      );
+      expect(first).toBeDefined();
+      expect(second).toBeDefined();
+      expect((await pickerRows(harness)).find((row) => row.id === second!.id)?.disabled).not.toBe(
+        true,
+      );
+
+      await completeTurn(harness, first!.id, 'msg-pinned-provider');
+      expect(harness.manager.activeRoute()).toMatchObject({ trustMode: 'byok' });
+
+      // A turn on the other provider starts a new session, so its rows stay usable.
+      expect((await pickerRows(harness)).find((row) => row.id === second!.id)?.disabled).not.toBe(
+        true,
+      );
     });
   });
 
