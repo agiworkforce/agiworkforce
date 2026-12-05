@@ -24,6 +24,7 @@ ledger cells are updated.
 - [35-chrome-web-store-release-blockers.md](../blockers/35-chrome-web-store-release-blockers.md)
 - [36-android-store-screenshots.md](../blockers/36-android-store-screenshots.md)
 - [37-personal-data-breach-open-gaps.md](../blockers/37-personal-data-breach-open-gaps.md)
+- [38-desktop-public-release.md](../blockers/38-desktop-public-release.md)
 
 ## Wave 1: finish items that were waiting on production migrations
 
