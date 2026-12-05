@@ -16,7 +16,10 @@ vi.mock('@simplewebauthn/browser', () => ({
   startAuthentication: vi.fn(),
   startRegistration: vi.fn(),
 }));
-vi.mock('@/lib/client/csrf', () => ({ addCsrfHeaders: vi.fn() }));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/client/csrf')>()),
+  addCsrfHeaders: vi.fn(),
+}));
 
 const fetchMock = vi.fn<typeof fetch>();
 const opened = 'h'.repeat(43);
