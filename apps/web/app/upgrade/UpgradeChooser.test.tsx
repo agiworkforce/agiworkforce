@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PRODUCT_NAMES, getNextUpgradeTier } from '@agiworkforce/types';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { formatBillingDateFromSeconds } from '@features/billing/lib/billing-format';
 
 const billingState = vi.hoisted(() => ({
@@ -46,8 +46,7 @@ describe('UpgradeChooser recommended plan', () => {
   it('marks the next plan up the ladder with a Recommended pill beside its name', () => {
     render(<UpgradeChooser />);
 
-    const next = getNextUpgradeTier('free');
-    const section = screen.getByTestId(`upgrade-recommended-${next}`);
+    const section = screen.getByTestId('upgrade-recommended-pro');
     const heading = within(section).getByRole('heading', { level: 2 });
     expect(within(section).getByText('Recommended')).toBeTruthy();
     expect(heading.parentElement).toContainElement(within(section).getByText('Recommended'));
@@ -57,14 +56,13 @@ describe('UpgradeChooser recommended plan', () => {
   it('shows the plan price under the name and keeps the continue link', () => {
     render(<UpgradeChooser />);
 
-    const next = getNextUpgradeTier('free')!;
-    const section = screen.getByTestId(`upgrade-recommended-${next}`);
+    const section = screen.getByTestId('upgrade-recommended-pro');
     expect(within(section).getByText(/\/month$/)).toBeTruthy();
     expect(
       within(section)
         .getByRole('link', { name: /^Continue with / })
         .getAttribute('href'),
-    ).toBe(`/upgrade/${next}`);
+    ).toBe('/upgrade/pro');
   });
 
   it('shows no Recommended pill when there is no plan above the current one', () => {
@@ -99,7 +97,7 @@ describe('UpgradeChooser usage meter', () => {
   });
 });
 
-describe('UpgradeChooser Basic card', () => {
+describe('UpgradeChooser offer', () => {
   beforeEach(() => {
     billingState.plan = 'free';
     billingState.status = 'active';
@@ -107,14 +105,36 @@ describe('UpgradeChooser Basic card', () => {
     billingState.usage = null;
   });
 
-  it('lists Code and image generation under what changes, and no scheduled tasks Basic lacks', () => {
+  // D-2026-12-03-01: a Free or Basic account is offered Premium and Max.
+  it.each(['free', 'basic'])('recommends Premium to %s and offers Max as the jump', (plan) => {
+    billingState.plan = plan;
     render(<UpgradeChooser />);
 
-    const section = screen.getByTestId(`upgrade-recommended-${getNextUpgradeTier('free')}`);
+    expect(screen.getByTestId('upgrade-recommended-pro')).toBeTruthy();
+    const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(hrefs).toContain('/upgrade/max');
+    expect(hrefs).not.toContain('/upgrade/basic');
+    expect(screen.queryByRole('link', { name: /^Basic/ })).toBeNull();
+  });
+
+  it('lists Code, image generation and AGI Work under what changes for a Free account', () => {
+    render(<UpgradeChooser />);
+
+    const section = screen.getByTestId('upgrade-recommended-pro');
+    expect(within(section).getByText('What changes')).toBeTruthy();
     expect(within(section).getByText(PRODUCT_NAMES.code)).toBeTruthy();
     expect(within(section).getByText('Image generation')).toBeTruthy();
-    // D-2026-12-01-05: Basic has images and no scheduled tasks.
-    expect(within(section).queryByText(/scheduled tasks?$/i)).toBeNull();
+    expect(within(section).getByText(PRODUCT_NAMES.work)).toBeTruthy();
+  });
+
+  it('lists only what Premium adds over Basic for a Basic account', () => {
+    billingState.plan = 'basic';
+    render(<UpgradeChooser />);
+
+    const section = screen.getByTestId('upgrade-recommended-pro');
+    expect(within(section).getByText(PRODUCT_NAMES.work)).toBeTruthy();
+    expect(within(section).queryByText(PRODUCT_NAMES.code)).toBeNull();
+    expect(within(section).queryByText('Image generation')).toBeNull();
   });
 });
 

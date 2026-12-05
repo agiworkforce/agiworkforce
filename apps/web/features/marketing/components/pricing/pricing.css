@@ -570,7 +570,67 @@ html
   margin-block-start: var(--space-5);
 }
 
-@media (max-width: 1099px) {
+[data-design='agi'][data-public-reference='pricing'] .agi-compare-list {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  [data-design='agi'][data-public-reference='pricing'] .agi-compare-list {
+    display: block;
+  }
+
+  [data-design='agi'][data-public-reference='pricing'] .agi-compare-table {
+    display: none;
+  }
+}
+
+[data-design='agi'][data-public-reference='pricing'] .agi-tier-toggle.agi-compare-picker {
+  display: flex;
+  flex-wrap: wrap;
+  inline-size: auto;
+  border-radius: var(--corner-panel);
+}
+
+[data-design='agi'][data-public-reference='pricing'] .agi-compare-picker .agi-tier-toggle-btn {
+  flex: 1 1 auto;
+  padding-inline: var(--space-3);
+}
+
+[data-design='agi'][data-public-reference='pricing'] .agi-compare-list-price {
+  margin: 0 0 var(--space-4);
+  font-size: var(--public-text-control);
+  color: var(--public-ink);
+}
+
+[data-design='agi'][data-public-reference='pricing'] .agi-compare-list-heading {
+  margin: var(--space-5) 0 0;
+  padding-block-end: var(--space-2);
+  border-block-end: var(--stroke-hairline) solid var(--public-rule-strong);
+  font-size: var(--public-text-control);
+  font-weight: 600;
+  color: var(--public-ink);
+}
+
+[data-design='agi'][data-public-reference='pricing'] .agi-compare-list-rows {
+  margin: 0;
+}
+
+[data-design='agi'][data-public-reference='pricing'] .agi-compare-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-end: var(--stroke-hairline) solid var(--public-rule);
+  font-size: var(--public-text-control);
+  line-height: var(--public-leading-control);
+}
+
+[data-design='agi'][data-public-reference='pricing'] .agi-compare-list-row dd {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
   [data-design='agi'][data-public-reference='pricing'] .agi-compare-scroll {
     max-block-size: 80svh;
     overflow: auto;

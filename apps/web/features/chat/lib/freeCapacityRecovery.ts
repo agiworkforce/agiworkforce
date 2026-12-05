@@ -1,4 +1,4 @@
-import { getNextUpgradeTier } from '@agiworkforce/types';
+import { upgradeOfferTier } from '@agiworkforce/types';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 
 import type { FreeCapacitySlot, PaywallSlot } from '@/features/chat/types/message-metadata';
@@ -116,7 +116,7 @@ export function resolveFreeCapacityPaywallSlot(input: {
     ...(byokHref ? { byokHref } : {}),
   };
 
-  const nextTier = getNextUpgradeTier(input.planTier);
+  const nextTier = upgradeOfferTier(input.planTier);
 
   return {
     feature: FREE_CAPACITY_FEATURE,

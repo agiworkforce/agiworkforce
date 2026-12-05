@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 
 export const SHELL_TABLET_MIN_WIDTH = 768;
 export const SHELL_REGULAR_MIN_WIDTH = 1024;
+/** The `short`, `cramped` and `roomy` variants in @agiworkforce/design-tokens use the same three numbers. */
+export const SHELL_SHORT_MAX_HEIGHT = 500;
 
 export type ShellLayoutTier = 'compact' | 'tablet' | 'regular';
 export type ShellOrientation = 'portrait' | 'landscape';
@@ -23,7 +25,12 @@ export interface ShellLayout {
 
 export function resolveShellLayout({ width, height }: ShellViewport): ShellLayout {
   const orientation: ShellOrientation = width >= height ? 'landscape' : 'portrait';
-  if (width < SHELL_TABLET_MIN_WIDTH) {
+  // A phone on its side is wide enough for the tablet tier but leaves too
+  // little height for a persistent sidebar and a transcript.
+  if (
+    width < SHELL_TABLET_MIN_WIDTH ||
+    (width < SHELL_REGULAR_MIN_WIDTH && height <= SHELL_SHORT_MAX_HEIGHT)
+  ) {
     return { tier: 'compact', orientation, sidebarMode: 'drawer' };
   }
   if (width >= SHELL_REGULAR_MIN_WIDTH) {

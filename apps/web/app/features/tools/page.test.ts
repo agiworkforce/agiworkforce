@@ -187,8 +187,8 @@ describe('/features/tools, the CLI rows', () => {
   const permissions = read(REPO_ROOT, 'apps/cli/src/permissions.rs');
   const mcp = read(REPO_ROOT, 'apps/cli/src/mcp/mod.rs');
 
-  it('prints the CLI state beside every CLI statement', () => {
-    expect(CLI_AVAILABILITY_NOTE).not.toBe('');
+  it('prints no CLI availability note now that the CLI is released, and keeps the slot for one', () => {
+    expect(CLI_AVAILABILITY_NOTE).toBe('');
     expect(page).toContain(
       "const CLI_NOTE = CLI_AVAILABILITY_NOTE ? ` ${CLI_AVAILABILITY_NOTE}` : '';",
     );
