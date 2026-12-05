@@ -4,10 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { ServiceNotices } from '../ServiceNotices';
 
-const PRODUCT_INCIDENT =
-  'AGI is having a problem right now, and some requests may fail. We are working on it.';
-const BILLING_INCIDENT =
-  'Billing is having a problem right now, so upgrades and billing changes may not go through. We are working on it.';
+const PRODUCT_INCIDENT = 'Some requests may fail right now. We are working on it.';
+const BILLING_INCIDENT = 'Upgrades and billing changes may fail right now. We are working on it.';
 
 function serveNotices(notices: readonly Record<string, unknown>[]) {
   vi.spyOn(global, 'fetch').mockResolvedValue({

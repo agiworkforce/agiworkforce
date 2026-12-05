@@ -10,7 +10,10 @@ import { unrecognizedPlanGatewayResponse } from '@/lib/billing/unrecognized-plan
 import { withRateLimit } from '@/lib/rate-limit';
 import { assertAccountActive, getClerkAuthUser, isAccountUnavailableError } from '@/lib/api-auth';
 import type { SubscriptionInfo } from '@/lib/services/subscription-service';
-import { resolveEffectiveSubscription } from '@/lib/services/effective-subscription-service';
+import {
+  resolveEntitlementBundle,
+  type EntitlementBundle,
+} from '@/lib/services/effective-subscription-service';
 import { buildFreeWebsiteSubscription, isFreePlanTier } from '@/lib/services/free-trial-service';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -22,9 +25,6 @@ import { isPasskeyRequiredError } from '@/lib/server/account-security/gate';
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
-import { readOrganizationCollectionState } from '@/lib/services/enterprise-collection-state';
-import { resolveEnterpriseFundingOrganizationId } from '@/lib/services/enterprise-funding-organization';
-import type { EnterpriseCollectionAccessState } from '@/lib/services/subscription-access-policy';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { developerProjectSpendRefusal } from '@/lib/developer-api/project-spend';
 import { managedCloudSurfaceRefusal, resolveAuthenticatedSurface } from './request-surface';
@@ -38,22 +38,24 @@ import {
 import { recordFailure } from '@/lib/observability/metrics';
 import { buildAdultEligibilityGateResponse } from '@/lib/server/adult-eligibility-gate';
 
-async function resolveEnterpriseCollectionAccessState(
-  userId: string,
-): Promise<EnterpriseCollectionAccessState> {
-  try {
-    const db = getNeonDb();
-    const organizationId = await resolveEnterpriseFundingOrganizationId(db, userId);
-    if (!organizationId) return { readOnly: false };
-    const state = await readOrganizationCollectionState(db, organizationId);
-    return { readOnly: state.readOnly };
-  } catch (error) {
-    logger.error(
-      { error, userId },
-      '[auth-gate] enterprise collection state read failed; entitlement decided without it',
-    );
-    return { readOnly: false };
-  }
+/**
+ * Entitlement is the one bundle's answer, never a second read here: a second
+ * read of the collection state that failed after the bundle had refused the
+ * row used to fall back to "not read-only" and entitle it.
+ */
+function resolveEntitlement(userId: string): Promise<EntitlementBundle> {
+  return resolveEntitlementBundle(
+    createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null }),
+    userId,
+  );
+}
+
+/**
+ * Why an Enterprise row the bundle refused is refused. Its status alone would
+ * entitle it (the grace statuses included), so the collection stage did.
+ */
+function isEnterpriseCollectionRefusal(subscription: SubscriptionInfo): boolean {
+  return isEntitledSubscriptionStatusForTier(subscription.plan_tier, subscription.status, false);
 }
 
 export type AuthGateSuccess = {
@@ -266,11 +268,8 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
     ...(apiKeyId ? { apiKeyId } : {}),
   };
 
-  const subscriptionPromise = resolveEffectiveSubscription(
-    createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null }),
-    userId,
-  );
-  subscriptionPromise.catch(() => undefined);
+  const entitlementPromise = resolveEntitlement(userId);
+  entitlementPromise.catch(() => undefined);
 
   const csrfError = await timePhase(CHAT_TURN_PHASE.csrfCheck, () => requireCsrfToken(request));
   if (csrfError) return { ok: false, response: csrfError };
@@ -280,8 +279,8 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
       request,
       'llm-completion',
       `user:${userId}`,
-      await subscriptionPromise.then(
-        (subscription) => subscription?.plan_tier ?? null,
+      await entitlementPromise.then(
+        (entitlement) => entitlement.subscription?.plan_tier ?? null,
         () => null,
       ),
     ),
@@ -306,9 +305,9 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
     if (spendRefusal) return { ok: false, response: spendRefusal };
   }
 
-  let subscription: Awaited<typeof subscriptionPromise>;
+  let entitlement: EntitlementBundle;
   try {
-    subscription = await timePhase(CHAT_TURN_PHASE.subscriptionLookup, () => subscriptionPromise);
+    entitlement = await timePhase(CHAT_TURN_PHASE.subscriptionLookup, () => entitlementPromise);
   } catch (error) {
     if (!isUnrecognizedBillingPlanError(error)) throw error;
     return {
@@ -317,6 +316,7 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
     };
   }
 
+  const subscription = entitlement.subscription;
   if (!subscription) {
     return enforceManagedCloudSurface(request, {
       ok: true,
@@ -327,20 +327,9 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
     });
   }
 
-  const enterprise = isEnterprisePlanTier(subscription.plan_tier?.toLowerCase());
-  const enterpriseCollection = enterprise
-    ? await resolveEnterpriseCollectionAccessState(userId)
-    : undefined;
-
-  const entitled = isEntitledSubscriptionStatusForTier(
-    subscription.plan_tier,
-    subscription.status,
-    enterpriseCollection?.readOnly === true,
-  );
-
-  if (!entitled) {
-    if (enterprise) {
-      const billingReadOnly = enterpriseCollection?.readOnly === true;
+  if (!entitlement.entitled) {
+    if (isEnterprisePlanTier(subscription.plan_tier?.toLowerCase())) {
+      const billingReadOnly = isEnterpriseCollectionRefusal(subscription);
       return {
         ok: false,
         response: NextResponse.json(
@@ -393,25 +382,13 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
 export async function authorizeServerStartedTurn(userId: string): Promise<AuthGateSuccess | null> {
   try {
     await assertAccountActive(userId);
-    const subscription = await resolveEffectiveSubscription(
-      createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null }),
-      userId,
-    );
+    const entitlement = await resolveEntitlement(userId);
+    const subscription = entitlement.subscription;
     // No request holds a token; nothing downstream reads one.
     const caller = { ok: true as const, userId, token: '' };
     if (!subscription) return { ...caller, subscription: buildFreeWebsiteSubscription(userId) };
-
-    const enterprise = isEnterprisePlanTier(subscription.plan_tier?.toLowerCase());
-    const enterpriseCollection = enterprise
-      ? await resolveEnterpriseCollectionAccessState(userId)
-      : undefined;
-    const entitled = isEntitledSubscriptionStatusForTier(
-      subscription.plan_tier,
-      subscription.status,
-      enterpriseCollection?.readOnly === true,
-    );
-    if (entitled) return { ...caller, subscription };
-    if (enterprise) return null;
+    if (entitlement.entitled) return { ...caller, subscription };
+    if (isEnterprisePlanTier(subscription.plan_tier?.toLowerCase())) return null;
     return { ...caller, subscription: { ...subscription, plan_tier: 'free', status: 'active' } };
   } catch (error) {
     logger.warn({ error, userId }, '[auth-gate] server-started turn not authorized');

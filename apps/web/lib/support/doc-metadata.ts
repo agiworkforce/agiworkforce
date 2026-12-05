@@ -92,7 +92,11 @@ export function publishedMaturity(
     released.length > 0 &&
     (cloudPlansOnly ||
       released.every((platform) => MANAGED_CLOUD_ONLY_PLATFORMS.includes(platform)));
-  if (!managedCloudOnly) return maturity;
+  return managedCloudOnly ? withinManagedCloudMaturity(maturity) : maturity;
+}
+
+/** What runs on Cloud is never labelled more mature than Cloud itself. */
+export function withinManagedCloudMaturity(maturity: DocMaturity): DocMaturity {
   return DOC_MATURITIES.indexOf(maturity) < DOC_MATURITIES.indexOf(MANAGED_CLOUD_MATURITY)
     ? MANAGED_CLOUD_MATURITY
     : maturity;
@@ -235,6 +239,7 @@ export const SUPPORT_DOC_METADATA: Readonly<Record<string, DocMetadata>> = Objec
   'privacy-controls': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
   projects: metadata('ga', 'user', ['web', 'desktop'], CLOUD_DOC_PLANS),
   'providers-and-models': metadata('ga', 'developer', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
+  'report-a-problem': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
   'schedules-and-triggers': metadata('beta', 'user', ['web'], PAID_CLOUD_DOC_PLANS),
   search: metadata('ga', 'user', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS),
   'sharing-conversations': metadata('ga', 'user', ['web'], CLOUD_DOC_PLANS),

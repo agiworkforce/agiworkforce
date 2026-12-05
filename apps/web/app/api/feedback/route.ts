@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -13,6 +13,10 @@ import {
   RECORD_FEEDBACK_SCREENSHOT_SQL,
 } from '@/lib/server/feedback-screenshot-cleanup';
 import { redactTranscriptText } from '@/lib/support/handoff/transcript';
+import { mailBugReportWithinLimits } from '@/lib/support/handoff/bug-report-mail';
+import { normalizeDiagnostics } from '@/lib/support/diagnostics/schema';
+import { deployEnvironment, releaseSha } from '@/lib/server/hosting';
+import type { SupportDiagnostics } from '@agiworkforce/cloud-contracts/support';
 import { getOptionalAuthUser } from '@/lib/api-auth';
 import {
   deletePrivateObject,
@@ -33,6 +37,7 @@ const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
 const MAX_SCREENSHOT_DATA_URL_CHARS = Math.ceil((MAX_SCREENSHOT_BYTES * 4) / 3) + 64;
 const SCREENSHOT_DATA_URL = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/u;
 const SCREENSHOT_KEY_PREFIX = 'feedback';
+const FEEDBACK_TYPES = ['bug', 'feature', 'general'] as const;
 
 const INSERT_FEEDBACK_SQL = `insert into public.feedback (user_id, subject, message, metadata)
        values ($1, $2, $3, $4::jsonb)`;
@@ -120,6 +125,7 @@ const FeedbackSchema = z.object({
   metadata: z
     .object({
       source: z.enum(FEEDBACK_SOURCES).optional(),
+      type: z.enum(FEEDBACK_TYPES).optional(),
       platform: z.string().trim().max(100),
       version: z.string().trim().max(100),
       user_agent: z.string().trim().max(500),
@@ -202,6 +208,7 @@ const FeedbackSchema = z.object({
     }),
   logs: z.string().max(MAX_LOGS_CHARS).nullish(),
   screenshot: z.object({ data_url: z.string().max(MAX_SCREENSHOT_DATA_URL_CHARS) }).nullish(),
+  diagnostics: z.unknown().optional(),
 });
 
 const FeedbackPayloadSchema = FeedbackSchema.superRefine((feedback, context) => {
@@ -213,7 +220,7 @@ const FeedbackPayloadSchema = FeedbackSchema.superRefine((feedback, context) => 
       message: `a response rating's message is at most ${RESPONSE_RATING_MESSAGE_MAX_CHARS} characters`,
     });
   }
-  for (const field of ['logs', 'screenshot'] as const) {
+  for (const field of ['logs', 'screenshot', 'diagnostics'] as const) {
     if (feedback[field] != null) {
       context.addIssue({
         code: 'custom',
@@ -229,9 +236,10 @@ type Feedback = z.infer<typeof FeedbackPayloadSchema>;
 interface FeedbackAttachments {
   logs: string | null;
   screenshotKey: string | null;
+  diagnostics: SupportDiagnostics | null;
 }
 
-const NO_ATTACHMENTS: FeedbackAttachments = { logs: null, screenshotKey: null };
+const NO_ATTACHMENTS: FeedbackAttachments = { logs: null, screenshotKey: null, diagnostics: null };
 
 function answerlessRatingMessage(metadata: Feedback['metadata']): string | undefined {
   if (metadata.feedback_context !== 'response_rating' || !metadata.source) return undefined;
@@ -250,8 +258,10 @@ function storedMessage({ message, metadata }: Feedback): string {
 function feedbackRow(
   userId: string | null,
   feedback: Feedback,
-  { logs, screenshotKey }: FeedbackAttachments,
+  { logs, screenshotKey, diagnostics }: FeedbackAttachments,
 ): unknown[] {
+  // The deploy that served the report, which a browser build cannot state about itself.
+  const serverRelease = releaseSha() ?? null;
   const { subject, user_id: claimedUserId, metadata } = feedback;
   return [
     userId,
@@ -259,6 +269,8 @@ function feedbackRow(
     redactTranscriptText(storedMessage(feedback)),
     JSON.stringify({
       source: metadata.source ?? 'desktop',
+      ...(metadata.type ? { type: metadata.type } : {}),
+      ...(serverRelease ? { server_release: serverRelease } : {}),
       platform: metadata.platform,
       version: metadata.version,
       user_agent: metadata.user_agent,
@@ -276,6 +288,7 @@ function feedbackRow(
       ...(claimedUserId ? { claimed_user_id: claimedUserId } : {}),
       ...(logs ? { logs } : {}),
       ...(screenshotKey ? { screenshot_key: screenshotKey } : {}),
+      ...(diagnostics ? { diagnostics } : {}),
     }),
   ];
 }
@@ -353,6 +366,16 @@ async function submitReport(request: NextRequest, feedback: Feedback) {
       ? redactTranscriptText(feedback.logs).slice(0, MAX_LOGS_CHARS)
       : null;
 
+  // Validated, clamped and secret-redacted rather than trusted, as on the
+  // mobile route; a bundle that fails validation is dropped, never the report.
+  const diagnostics =
+    feedback.diagnostics === undefined
+      ? null
+      : normalizeDiagnostics(feedback.diagnostics, {
+          releaseSha: releaseSha() ?? null,
+          deployEnv: deployEnvironment() ?? null,
+        });
+
   const userId = (await getOptionalAuthUser(request))?.userId ?? null;
   let db: DatabaseAdapter;
   try {
@@ -366,10 +389,35 @@ async function submitReport(request: NextRequest, feedback: Feedback) {
     : null;
 
   try {
-    await insertReport(db, feedbackRow(userId, feedback, { logs, screenshotKey }), screenshotKey);
+    await insertReport(
+      db,
+      feedbackRow(userId, feedback, { logs, screenshotKey, diagnostics }),
+      screenshotKey,
+    );
   } catch (error) {
     if (screenshotKey) await discardScreenshot(db, screenshotKey, userId);
     throw reportStoreFailure(error, userId, feedback);
+  }
+
+  // Signed-out reports stay in the inbox only: this route takes anonymous
+  // posts, and a mail per anonymous post would let anyone fill the inbox. The
+  // mail goes after the response: the report is already stored, and a stalled
+  // mail provider must not hold the reply until the sender retries and files
+  // a duplicate.
+  if (userId && feedback.metadata.type === 'bug') {
+    const report = {
+      userId,
+      source: feedback.metadata.source ?? 'desktop',
+      subject: feedback.subject,
+      message: feedback.message,
+      appVersion: feedback.metadata.version,
+      serverRelease: releaseSha() ?? null,
+      pagePath: feedback.metadata.page_path ?? null,
+      conversationId: feedback.metadata.conversation_id ?? null,
+      screenshotAttached: screenshotKey !== null,
+      diagnostics,
+    };
+    after(() => mailBugReportWithinLimits(request, report));
   }
 
   return NextResponse.json({

@@ -53,7 +53,7 @@ in.
 1. Install or build the extension.
 2. Install the AGI CLI so `agi` is on `PATH`, or set `agiWorkforce.cliPath` to the binary.
 3. Open a trusted workspace folder.
-4. Open the AGI sidebar, run `Code: Open Chat in Editor`, or use `@agi` in VS Code Chat.
+4. Open the AGI sidebar, run `AGI Code: Open Chat in Editor`, or use `@agi` in VS Code Chat.
 
 No AGI Cloud sign-in or extension API key is required for the local developer-session transport. Provider credentials and routing are owned by the local runtime configuration. Inline completions and older cloud-backed utility commands have separate credential requirements.
 
@@ -71,7 +71,7 @@ the macOS login Keychain. Native secure-storage behavior needs its own test.
 
 ## Cloud account and Web handoffs
 
-`Code: Sign In to AGI Cloud` uses the shared browser-approved device
+`AGI Code: Sign In to AGI Cloud` uses the shared browser-approved device
 flow and stores its revocable developer credential in VS Code `SecretStorage`.
 The Account & Usage command reads `/api/usage`, applies both plan and
 subscription status before caching an effective tier, and exposes explicit Web

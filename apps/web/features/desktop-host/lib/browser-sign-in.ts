@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { getHostBridge, hostSupportsBrowserSignIn } from '@agiworkforce/local-runtime-contract';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
 import {
   cancelBrowserSignIn as cancelNativeSignIn,
@@ -16,8 +17,7 @@ export type BrowserSignInState =
   | { kind: 'cancelling' }
   | { kind: 'failed'; message: string; pending?: boolean };
 
-export const BROWSER_SIGN_IN_NEEDS_UPDATE =
-  'Update Desktop to use browser sign-in with cancellation. You can still sign in here.';
+export const BROWSER_SIGN_IN_NEEDS_UPDATE = `Update ${PRODUCT_NAMES.desktop} to use browser sign-in with cancellation. You can still sign in here.`;
 
 const OPEN_FAILED = 'The browser could not be opened. Try again, or sign in here.';
 const CANCEL_FAILED =

@@ -188,9 +188,7 @@ describe('readServiceNotices', () => {
       const notices = await readServiceNotices();
 
       expect(scopes(notices)).toEqual([{ kind: 'incident', scope: 'product', tone: 'danger' }]);
-      expect(notices[0]?.message).toBe(
-        `${PRODUCT_BRAND} is having a problem right now, and some requests may fail. We are working on it.`,
-      );
+      expect(notices[0]?.message).toBe('Some requests may fail right now. We are working on it.');
     },
   );
 
@@ -359,7 +357,7 @@ describe('incident recovery', () => {
         kind: 'incident',
         tone: 'warning',
         scope: 'product',
-        message: `${PRODUCT_BRAND} is working again after a problem. We are monitoring it and have not called it fully recovered yet.`,
+        message: `${PRODUCT_BRAND} is working again. We are still monitoring it.`,
         href: '/status',
         linkLabel: 'Status',
       },

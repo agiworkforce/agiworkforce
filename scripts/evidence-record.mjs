@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { loadGraph, loadLedgerCells } from './evidence-affected.mjs';
+import { ensureAgentContextIndexes } from './lib/agent-context-graph.mjs';
 import {
   RECORDS,
   contextFingerprint,
@@ -95,6 +96,7 @@ function main() {
     console.error(USAGE);
     process.exit(2);
   }
+  ensureAgentContextIndexes(tested);
   const closure = dependencyClosure(loadGraph(tested), seedsFor(record, ledgerCells));
   record.inputs = fingerprint(tested, closure);
   record.context = contextFingerprint(tested, record, closure);

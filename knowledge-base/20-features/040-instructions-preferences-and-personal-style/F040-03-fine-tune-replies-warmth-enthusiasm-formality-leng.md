@@ -4,8 +4,8 @@ type: "feature"
 title: "Fine-tune replies (warmth, enthusiasm, formality, length, headings, emoji, technical depth)"
 aliases: ["Fine-tune replies", "Characteristics", "Response length", "Technical level", "Preferred formatting", "Warmth", "Enthusiasm", "Headers and lists", "Emoji", "S40.06", "S40.07", "S40.09", "S40.10", "S40.11", "S40.12", "S40.13"]
 area: "40 Instructions, preferences, and personal style"
-available_on: ["web", "desktop", "mobile", "cli", "vscode"]
-implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "partial", chrome: "missing"}
+available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
+implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "partial", chrome: "partial"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S40.06", "S40.07", "S40.09", "S40.10", "S40.11", "S40.12", "S40.13"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "mode:cloud", "mode:local", "api:PUT /api/settings/preferences", "table:user_settings", "store:agi-response-style", "SYS-chat-turn-pipeline", "F040-02", "F040-05", "file:packages/contracts/types/src/response-style-preferences.ts"]
@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | built | built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
 | VS Code | partly built | partly built | not seen by a person |
-| Chrome | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
+| Chrome | not built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 
@@ -269,6 +268,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - Mobile: [70-qa/test-plans/mobile/040-instructions-preferences-and-personal-style.md](../../70-qa/test-plans/mobile/040-instructions-preferences-and-personal-style.md)
 - CLI: [70-qa/test-plans/cli/040-instructions-preferences-and-personal-style.md](../../70-qa/test-plans/cli/040-instructions-preferences-and-personal-style.md)
 - VS Code: [70-qa/test-plans/vscode/040-instructions-preferences-and-personal-style.md](../../70-qa/test-plans/vscode/040-instructions-preferences-and-personal-style.md)
+- Chrome: [70-qa/test-plans/chrome/040-instructions-preferences-and-personal-style.md](../../70-qa/test-plans/chrome/040-instructions-preferences-and-personal-style.md)
 
 ## 10. Gaps and dependencies
 
@@ -277,7 +277,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Per-chat length only on Web.** Affects: Mobile, CLI, VS Code, Chrome. Evidence: style-store.ts; mobile index.tsx has account length only. Work needed: Decide parity.
 - **Mobile Local uses cut-offs 75 and 25 while the server uses a 20 point band.** Affects: Mobile Local users with in-between scores. Evidence: personalization.ts:5-6; response-style-preferences.ts:79. Work needed: Use the shared level function.
 - **No proof that models obey a dial; only prompt text is tested.** Affects: All. Evidence: tests only check prompt lines. Work needed: Add an eval or manual check.
-- Not built on: Chrome (from the capability ledger).
 
 **Depends on**
 

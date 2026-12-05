@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const GENERATED_BANNER =
-  'GENERATED FILE, do not edit. Run `node scripts/generate-agent-context-indexes.mjs` after tracked files change; it renders from git ls-files, so a file that is not committed is not in the graph, and `pnpm check:agent-context-indexes` byte-compares this against a fresh render.';
+  'GENERATED FILE, not committed (decision E39). Rendered by `node scripts/generate-agent-context-indexes.mjs` from git ls-files, so a file that is not in the index is not in the graph; the scripts that read it render it again when HEAD or the working tree has moved.';
 
 const MAX_PARSE_BYTES = 512 * 1024;
 const CODE_EXTENSIONS = new Set([
@@ -1619,7 +1619,7 @@ export function buildKnowledgeGraph(repoRoot, options = {}) {
   const routes = [];
   const migrations = [];
   const slashCommands = [];
-  const unparsed = { binary: 0, oversize: 0, lockfile: 0, notCode: 0, parseError: 0 };
+  const unparsed = { binary: 0, oversize: 0, lockfile: 0, notCode: 0, parseError: 0, missing: 0 };
   const fileSet = trackedSet;
   const reportProgress = tracked.length >= 1000;
   if (reportProgress) process.stderr.write(`knowledge-graph: scanning ${tracked.length} files\n`);
@@ -1629,16 +1629,14 @@ export function buildKnowledgeGraph(repoRoot, options = {}) {
     const role = fileRole(filePath);
     const lanesHit = lanesFor(filePath, lanes);
     const absolute = path.join(repoRoot, filePath);
-    let stat;
-    try {
-      stat = fs.statSync(absolute);
-    } catch {
-      throw new Error(`knowledge graph: tracked file is missing on disk: ${filePath}`);
-    }
+    // The graph describes the working tree, so a tracked file deleted without `git rm` is kept
+    // as a record with no content rather than failing the render (decision E39).
+    const stat = fs.statSync(absolute, { throwIfNoEntry: false });
     const ext = extensionOf(filePath);
     const base = path.posix.basename(filePath);
     let unparsedReason = null;
-    if (LOCKFILE_NAMES.has(base)) unparsedReason = 'lockfile';
+    if (!stat) unparsedReason = 'missing';
+    else if (LOCKFILE_NAMES.has(base)) unparsedReason = 'lockfile';
     else if (BINARY_EXTENSIONS.has(ext)) unparsedReason = 'binary';
     else if (stat.size > MAX_PARSE_BYTES) unparsedReason = 'oversize';
     else if (!CODE_EXTENSIONS.has(ext)) unparsedReason = 'notCode';

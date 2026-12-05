@@ -26,12 +26,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built | partly built | not seen by a person |
-| Desktop | partly built | partly built | not seen by a person |
-| Mobile | partly built | partly built | not seen by a person |
+| Web | partly built | not verified | not seen by a person |
+| Desktop | partly built | not verified | not seen by a person |
+| Mobile | partly built | not verified | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
-| Chrome | partly built | partly built | not seen by a person |
+| Chrome | partly built | not verified | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
 

@@ -72,8 +72,9 @@ Legal and compliance review, each pending counsel review:
 ## From the Free launch branch of 2026-12-04
 
 Two Free plan cells in `docs/product/definition.md` are lead decisions of
-2026-12-04 whose decision record lands after PR #644: Free has 5 projects, and
-Free includes Chrome Cloud chat. They are not open; the questions below are.
+2026-12-04, recorded as E34 (Free has 5 projects) and E35 (Free includes Chrome
+Cloud chat) in `docs/decisions/2026-12-04-engineering-decisions.md`. They are
+not open; the questions below are.
 
 Founder business decisions:
 
@@ -94,3 +95,107 @@ Founder business decisions:
 17. **Chrome on Basic.** The plan table keeps Basic without managed developer
     surfaces, while the billing catalog counts Chrome as Cloud chat on every
     plan, so Basic gets Chrome Cloud chat. Which is intended?
+18. **Cloud in the CLI and VS Code on Free.** E35 rests on the founder's
+    instruction of 2026-12-03 that no surface is held back for paid users, but
+    the billing catalog keeps `developer_surfaces` (Cloud in the CLI and VS
+    Code) at Premium and up, and the server refuses Free with a 403. Options:
+    (A) keep it at Premium and up, today's behaviour and the owner minimum of
+    2026-11-22, at no added cost; (B) open it to Free under Free's usage
+    windows, which adds recurring inference cost against the shared daily stop
+    (coding agents use far more per turn) and needs catalog and CLI paywall
+    changes; (C) a narrow Free allowance, developer-surface chat without agent
+    tools. Until it is answered, `docs/product/commercial.md` (Free On Each
+    Surface) states what the server enforces, option A.
+
+## From the documentation program of 2026-12-05
+
+Each question below came from a documentation lane and was checked against its source and against
+`founder-actions.md`, `founder-decisions.md` and the decision records before it was filed here.
+
+Founder business decisions:
+
+19. **A paid database plan before launch.** Production runs on Neon's Free plan, which stopped
+    production once on 2026-11-30 (HTTP 402, `/api/health` 503 until the monthly reset) with no
+    launch traffic (LR-03 in `audit/registers/launch-risks.md`). Options: (A) move to a paid plan
+    before the launch target, a new monthly cost that removes the allowance stop; (B) stay on Free
+    and measure the October savings for a week first, then decide, which costs nothing now but
+    risks a second stop if launch traffic arrives first; (C) stay on Free through launch and accept
+    that every signed-in surface stops if the allowance runs out.
+20. **Free shared-stop abuse.** A handful of Free accounts can empty the shared daily Free stop and
+    refuse Free to everyone until it resets; 0463 (applied) caps one hold but does not close it
+    (`BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01`, LR-01). Options: (A) accept the hold cap alone,
+    no added cost, with the risk that a few heavy accounts pause Free for a day; (B) turn on the
+    per-network cap at launch, engineering work that can also refuse people who share one network
+    (offices, universities); (C) add a per-account limit across reservation types, engineering
+    work that refuses more heavy users. Related: item 43 of `founder-decisions.md` (the per-account
+    daily share).
+21. **When 2027-01-01 becomes a public date.** It is the founder's internal target for the Free
+    launch on six surfaces; the site says "Release date to be announced" (`docs/runbooks/public-launch.md`,
+    Dates and what they mean). Options: (A) announce it now, which lets marketing plan but makes a
+    slip public; (B) announce once the launch gates close, later notice for press and partners;
+    (C) launch without a pre-announced date, no slip risk and no build-up.
+22. **Free evidence on released builds.** On 2026-12-04 the founder limited Free checks to local
+    builds, but the Free gate in `docs/product/requirements.md` section 23.4 needs a Free record on
+    the released build or in production, so no gate line can close (`docs/runbooks/public-launch.md`).
+    Options: (A) allow Free checks on the released builds and production with seeded test accounts,
+    a small inference cost and real-data care; (B) allow them on a preview deployment only, cheaper
+    and safer but not the shipped build; (C) keep local builds only and accept that the gate closes
+    on local evidence.
+23. **Provider spend for tests, evals and demo recordings.** Four requests share one answer: the
+    weekly `live-quality` eval would bill provider tokens on a schedule nobody triggers once its key
+    is funded (`.github/workflows/evals.yml`; founder action "[CI] Funded `ANTHROPIC_API_KEY` secret
+    for the scheduled quality evals"; it fails without a key today); Free Auto routes to OpenAI, which testing may not spend on, so it
+    has never been driven; marketing's OpenAI-only takes (`docs/marketing/README.md`, Founder
+    approval list, item 2); and a live run of the cookbook samples, which have never run end to end.
+    Options: (A) no spend: evals run only on demand, Free Auto stays unchecked, takes are re-shot on
+    Anthropic models and the cookbook ships statically checked; (B) a small capped monthly allowance
+    on Anthropic only; (C) a capped allowance that includes OpenAI, the only way to check Free Auto
+    before launch.
+24. **Restore drill cadence.** D-2026-12-03-02 settled that no backup branch is taken before a
+    production migration, so recovery rests on Neon's point-in-time restore window. The restore
+    drill has run once (2026-09-19) and has no cadence. Options: (A) a monthly drill, a few
+    minutes of database compute each time; (B) a drill before launch and then quarterly;
+    (C) no scheduled drill, accepting an untested recovery path.
+25. **Enterprise motion and pilot terms.** Who sells to enterprises, through which contact route,
+    and is anything offered before the enterprise controls exist (`docs/product/definition.md`);
+    and how is a pilot priced and approved (`docs/product/enterprise-readiness.md`)? Options: (A) no
+    enterprise offer until the controls in `commercial.md` "Enterprise Path" exist, no cost and no
+    early revenue; (B) founder-led pilots only, unpaid, which cost inference and support time and
+    must not promise controls that are not built; (C) paid pilots credited against a later
+    contract, which need a signed order form and the invoice billing path that is not yet live.
+26. **Paid acquisition at launch.** Is any paid acquisition approved for the launch? The validation
+    plan includes no ad spend (`audit/plan/first-customer-validation.md`). Options: (A) organic only,
+    no cost; (B) a capped launch budget, a new recurring cost that should wait until the Free stop
+    and throughput risks (LR-01, LR-02) are settled.
+27. **The Fast pill's costlier tier.** On paid plans the Fast pill asks Anthropic for its faster,
+    costlier tier and bills it to usage credits (`docs/architecture/model-selection.md`, gap 12),
+    while D-2026-11-28-14 says Fast never implies a provider's premium tier. Options: (A) keep it as
+    an explicit, labelled choice billed to credits, as Claude does, and amend the decision; (B) rename
+    it so "Fast" stays free of a premium tier, which also frees the word for the planned Auto and
+    Fast picker; (C) remove it.
+28. **Repricing at or before launch.** Is any price change planned? D-2026-12-02-21 makes a price
+    change take effect only at renewal with notice by email and in the product, so yes makes the
+    subscriber notice work (CM-08 and CM-12 in `docs/compliance/compliance-matrix.md`) launch-blocking;
+    no keeps it after launch.
+29. **Outside funding.** Is there any outside funding, investor or accelerator relationship, or a
+    plan for one? It decides which startup programs and vendor tiers the company can use. Options:
+    (A) stay self-funded, no dilution, and vendor startup tiers that require an investor stay
+    closed; (B) apply to an accelerator, which may first need the company converted to a
+    corporation, a legal and tax cost; (C) raise from investors, dilution and reporting duties in
+    exchange for runway and those vendor tiers.
+
+Legal and compliance review:
+
+30. **EEA and UK at launch without a representative, and the rows that need outside review.** No EU
+    or UK representative is appointed and counsel's Article 27 ruling is open (`founder-actions.md`,
+    counsel entries). Options: (A) keep sign-up open and accept the risk in writing; (B) pay for a
+    representative service, a recurring cost; (C) close sign-up there until one exists. The same
+    choice, accept in writing on the leading products' published practice or pay for counsel on a
+    named subset, applies to every row marked "requires external professional review" in
+    `docs/compliance/compliance-matrix.md` (CM-01 to CM-03, CM-05 to CM-07, CM-13, CM-14).
+31. **Company size and accessibility conformance.** Headcount, turnover and small-business status
+    decide whether the European Accessibility Act's microenterprise exemption and several US state
+    thresholds apply (CM-05, CM-09); the figures belong in the private archive, not here. Separately,
+    will enterprise or public-sector sales need a VPAT conformance report? Options: (A) a
+    self-assessed report from step 5 of `docs/compliance/accessibility.md`, no cost; (B) a paid
+    third-party audit, stronger for procurement.

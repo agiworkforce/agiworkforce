@@ -291,9 +291,9 @@ describe('sentry-shared PII scrub', () => {
         status_code: 500,
       },
     });
-    expect(out.data?.['url']).toBe('https://api.example.com/v1/exchange');
-    expect(out.data?.['url']).not.toContain('oauth_code_ghi789');
-    expect(out.data?.['status_code']).toBe(500);
+    expect(out?.data?.['url']).toBe('https://api.example.com/v1/exchange');
+    expect(out?.data?.['url']).not.toContain('oauth_code_ghi789');
+    expect(out?.data?.['status_code']).toBe(500);
   });
 
   it('drops the query string from navigation breadcrumb from/to, not just url', () => {
@@ -304,8 +304,8 @@ describe('sentry-shared PII scrub', () => {
         to: '/dashboard?invite=invite_token_002#section',
       },
     });
-    expect(out.data?.['from']).toBe('/auth/verify');
-    expect(out.data?.['to']).toBe('/dashboard');
+    expect(out?.data?.['from']).toBe('/auth/verify');
+    expect(out?.data?.['to']).toBe('/dashboard');
     expect(JSON.stringify(out)).not.toContain('magic_link_from_001');
     expect(JSON.stringify(out)).not.toContain('invite_token_002');
   });
@@ -843,5 +843,36 @@ describe('current-page telemetry refusal when storage writes fail', () => {
       vi.unstubAllGlobals();
     }
     expectPageRefusal();
+  });
+});
+
+describe('sentry-shared free-text content', () => {
+  const PROMPT = 'Draft a letter to my landlord about the mould in flat 4B';
+
+  it('drops a console breadcrumb, whose text can be anything the page logged', () => {
+    const breadcrumb = {
+      category: 'console',
+      level: 'log' as const,
+      message: `sending turn ${PROMPT}`,
+      data: { arguments: ['sending turn', PROMPT], logger: 'console' },
+    };
+
+    expect(scrubBreadcrumb(breadcrumb)).toBeNull();
+
+    const event = scrubEvent({
+      exception: { values: [{ type: 'Error', value: 'boom' }] },
+      breadcrumbs: [breadcrumb, { category: 'navigation', data: { from: '/a', to: '/b' } }],
+    } as unknown as ErrorEvent);
+    expect(JSON.stringify(event)).not.toContain('landlord');
+    expect(event?.breadcrumbs).toHaveLength(1);
+    expect(event?.breadcrumbs?.[0]?.category).toBe('navigation');
+  });
+
+  it('masks emails and tokens in tag values, not only behind sensitive tag names', () => {
+    const event = scrubEvent({
+      tags: { route: '/chat', reporter: 'person@example.com', upstream: 'Bearer notarealtoken9' },
+    } as unknown as ErrorEvent);
+
+    expect(event?.tags).toEqual({ route: '/chat', reporter: '[redacted]', upstream: '[redacted]' });
   });
 });

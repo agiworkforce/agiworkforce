@@ -52,7 +52,9 @@ describe('LinkedDevicesPanel', () => {
     render(<LinkedDevicesPanel />);
 
     expect(
-      await screen.findByRole('button', { name: 'Unlink the Desktop app on Mac.attlocal.net' }),
+      await screen.findByRole('button', {
+        name: `Unlink the ${PRODUCT_NAMES.desktop} app on Mac.attlocal.net`,
+      }),
     ).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Unlink the VS Code extension on Mac.attlocal.net' }),
@@ -67,7 +69,9 @@ describe('LinkedDevicesPanel', () => {
 
     expect(await screen.findByText(/Work laptop/)).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Unlink the Desktop app on Work laptop' }),
+      screen.getByRole('button', {
+        name: `Unlink the ${PRODUCT_NAMES.desktop} app on Work laptop`,
+      }),
     ).toBeVisible();
   });
 
@@ -108,7 +112,9 @@ describe('LinkedDevicesPanel', () => {
 
     render(<LinkedDevicesPanel />);
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Unlink the Desktop app on Work laptop' }),
+      await screen.findByRole('button', {
+        name: `Unlink the ${PRODUCT_NAMES.desktop} app on Work laptop`,
+      }),
     );
     // Unlinking revokes credentials, so it asks before sending anything.
     await userEvent.click(await screen.findByRole('button', { name: 'Unlink device' }));
@@ -130,7 +136,9 @@ describe('LinkedDevicesPanel', () => {
 
     render(<LinkedDevicesPanel />);
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Unlink the Desktop app on Work laptop' }),
+      await screen.findByRole('button', {
+        name: `Unlink the ${PRODUCT_NAMES.desktop} app on Work laptop`,
+      }),
     );
     // Unlinking revokes credentials, so it asks before sending anything.
     await userEvent.click(await screen.findByRole('button', { name: 'Unlink device' }));
@@ -248,7 +256,9 @@ describe('LinkedDevicesPanel', () => {
 
     render(<LinkedDevicesPanel />);
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Rename the Desktop app on Work laptop' }),
+      await screen.findByRole('button', {
+        name: `Rename the ${PRODUCT_NAMES.desktop} app on Work laptop`,
+      }),
     );
     const input = screen.getByRole('textbox', { name: 'New name for Work laptop' });
     await userEvent.clear(input);
@@ -272,7 +282,9 @@ describe('LinkedDevicesPanel', () => {
 
     render(<LinkedDevicesPanel />);
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Rename the Desktop app on Work laptop' }),
+      await screen.findByRole('button', {
+        name: `Rename the ${PRODUCT_NAMES.desktop} app on Work laptop`,
+      }),
     );
     await userEvent.type(screen.getByRole('textbox', { name: 'New name for Work laptop' }), ' 2');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));

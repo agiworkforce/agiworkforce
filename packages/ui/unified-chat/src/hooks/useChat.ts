@@ -45,7 +45,7 @@ import {
   PRODUCT_NAMES,
   classifyManagedQuotaErrorCode,
   getModelMetadataById,
-  getNextUpgradeTier,
+  quotaUpgradeTier,
   type ChatExecutionMode,
   type CloudWorkMode,
 } from '@agiworkforce/types';
@@ -820,7 +820,7 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
           if (quotaBlock && assistantMessageIdRef.current) {
             const blockedId = assistantMessageIdRef.current;
             const blocked = store.messagesByConversation[convId]?.find((m) => m.id === blockedId);
-            const nextTier = getNextUpgradeTier(useTierStore.getState().tier);
+            const nextTier = quotaUpgradeTier(useTierStore.getState().tier, quotaBlock);
             store.updateMessage(convId, blockedId, {
               isStreaming: false,
               error: undefined,

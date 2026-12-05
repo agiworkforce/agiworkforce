@@ -532,8 +532,8 @@ describe('memory settings', () => {
     expectSource('packages/ui/ui/src/settings-modal/SettingsModal.tsx', [
       "{title ?? t('modal.title', 'Settings')}",
       "placeholder={t('modal.searchPlaceholder', 'Search')}",
-      'md:h-[min(94vh,680px)] md:w-[min(96vw,860px)]',
-      'md:w-[220px]',
+      'roomy:h-[min(90vh,800px)] roomy:w-[min(96vw,860px)]',
+      'roomy:w-[220px]',
       '<div ref={paneRef} className="mx-auto w-full max-w-[672px]">',
       "item.scrollIntoView({ block: 'nearest' });",
     ]);

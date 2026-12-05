@@ -234,7 +234,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
       />,
     );
 
-    expect(screen.getByText('Free usage limit reached. Upgrade to continue.')).toBeInTheDocument();
+    expect(screen.getByText('Free limit reached.')).toBeInTheDocument();
     expect(screen.queryByTestId('composer-usage-block')).toBeNull();
   });
 
@@ -279,7 +279,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
     );
     const card = document.getElementById('chat-composer') as HTMLElement;
     const notice = screen.getByRole('alert');
-    expect(notice.textContent).toContain('Free usage limit reached. Upgrade to continue.');
+    expect(notice.textContent).toContain('Free limit reached.');
     expect(card.contains(notice)).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
     expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
@@ -288,6 +288,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
   describe('WEB-FREE-LIMIT-NOTICE-NO-RESET-TIME-01 · Free limit names the reset time', () => {
     const NOW = new Date(2026, 11, 4, 12, 0);
     const TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+    const unbroken = (text: string) => text.replace(/\s/g, '\u00a0');
 
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date'] });
@@ -331,11 +332,21 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
 
       const notice = screen.getByRole('alert');
       expect(notice.textContent).toContain(
-        `Free usage limit reached. Resets at ${resetAt.toLocaleString(undefined, TIME)}.`,
+        `Limit reached. Resets ${unbroken(resetAt.toLocaleString(undefined, TIME))}`,
       );
       expect(notice.textContent).not.toMatch(/\d+\s*%|credits?/i);
       fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
       expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the time alone when the reset is under half a day away, even after midnight', () => {
+      vi.setSystemTime(new Date(2026, 11, 4, 22, 0));
+      const resetAt = new Date(2026, 11, 5, 2, 49);
+      renderFreeLimit(resetAt);
+
+      expect(screen.getByRole('alert').textContent).toContain(
+        `Limit reached. Resets ${unbroken(resetAt.toLocaleString(undefined, TIME))}`,
+      );
     });
 
     it('names the weekday when it resets on a later day', () => {
@@ -343,10 +354,12 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
       renderFreeLimit(resetAt);
 
       expect(screen.getByRole('alert').textContent).toContain(
-        `Free usage limit reached. Resets ${resetAt.toLocaleString(undefined, {
-          weekday: 'short',
-          ...TIME,
-        })}.`,
+        `Limit reached. Resets ${unbroken(
+          resetAt.toLocaleString(undefined, {
+            weekday: 'short',
+            ...TIME,
+          }),
+        )}`,
       );
     });
 
@@ -355,16 +368,14 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
       renderFreeLimit(resetAt, { lng: 'de' });
 
       expect(screen.getByRole('alert').textContent).toContain(
-        `Resets at ${resetAt.toLocaleString(undefined, TIME)}.`,
+        `Resets ${unbroken(resetAt.toLocaleString(undefined, TIME))}`,
       );
     });
 
     it('keeps the plain notice when no reset time came with the refusal', () => {
       renderFreeLimit(undefined);
 
-      expect(screen.getByRole('alert').textContent).toContain(
-        'Free usage limit reached. Upgrade to continue.',
-      );
+      expect(screen.getByRole('alert').textContent).toContain('Free limit reached.');
     });
   });
 
@@ -410,7 +421,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
 
     it('drops the Free notice at the reset, clears the limit, and the next Enter sends', () => {
       const { onSend, onUpgradeRequest } = renderFreeLimitAt(RESET);
-      expect(screen.getByRole('alert').textContent).toContain('Resets at');
+      expect(screen.getByRole('alert').textContent).toContain('Resets ');
 
       act(() => {
         vi.advanceTimersByTime(RESET.getTime() - NOW.getTime());
@@ -435,7 +446,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
         vi.advanceTimersByTime(RESET.getTime() - NOW.getTime() - 60_000);
       });
 
-      expect(screen.getByRole('alert').textContent).toContain('Resets at');
+      expect(screen.getByRole('alert').textContent).toContain('Resets ');
       expect(useFreeTrialStore.getState().limitReached).toBe(true);
       expect(input()).toBeDisabled();
     });
@@ -447,9 +458,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
         vi.advanceTimersByTime(2 * 60_000);
       });
 
-      expect(screen.getByRole('alert').textContent).toContain(
-        'Free usage limit reached. Upgrade to continue.',
-      );
+      expect(screen.getByRole('alert').textContent).toContain('Free limit reached.');
       expect(useFreeTrialStore.getState().limitReached).toBe(true);
       expect(useChatStore.getState().accountUsageBlock).not.toBeNull();
       expect(input()).toBeDisabled();
@@ -522,9 +531,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
 
       const { onSend, onUpgradeRequest } = renderFreeLimitAt(reset);
 
-      expect(screen.getByRole('alert').textContent).toContain(
-        'Free usage limit reached. Upgrade to continue.',
-      );
+      expect(screen.getByRole('alert').textContent).toContain('Free limit reached.');
       expect(useFreeTrialStore.getState().limitReached).toBe(true);
       expect(input()).toBeDisabled();
       expect(onSend).not.toHaveBeenCalled();

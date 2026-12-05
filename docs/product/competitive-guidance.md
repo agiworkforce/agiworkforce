@@ -2,12 +2,23 @@
 
 Status: Current standing guidance and dated research seed
 Owner: Founder + product/architecture leads
-Last updated: 2026-11-30
+Last updated: 2026-12-05
 
 **Repository location:** `docs/product/competitive-guidance.md`
+**Primary references:** ChatGPT, Claude and Gemini, across the whole stack (D-2026-12-02-01);
+Grok, Perplexity and Manus are additional. Competitive positioning against them, and the
+go-to-market that follows, is owned by `docs/product/definition.md`, "Company And Go-To-Market
+Strategy"; audiences, messages and the draft positioning line by `docs/marketing/positioning.md`.
 **Research baseline:** announcements dated on or before **September 21, 2026**.
 **Research performed / live documentation accessed:** **September 22, 2026**.
-**Latest comparison:** `docs/research/claude-chatgpt-comparison-2026-11-18.md` compares ChatGPT
+**Newest leader record:** `docs/research/leader-capability-gaps-2026-12-04.md` compares ChatGPT,
+Claude, Gemini, Grok and Perplexity with AGI Workforce across 17 product areas from official pages
+read on **December 4, 2026** (no signed-in use). It is newer than the files below for every fact it
+restates; they stay the record for the rest. ChatGPT's Free plan as seen in the product is
+`docs/research/chatgpt-plans-observed-2026-12-01.md` (**December 1, 2026**), and the ChatGPT and
+Claude business and enterprise plans are `docs/research/enterprise-plans-2026-11-29.md`
+(**November 29, 2026**).
+**Earlier comparison:** `docs/research/claude-chatgpt-comparison-2026-11-18.md` compares ChatGPT
 and Claude, with their coding, browser and agent products, across 21 areas as read on
 **November 18, 2026**. `docs/research/assistant-comparison-2026-11-11.md` compares ChatGPT,
 Claude, Gemini and Perplexity with AGI Workforce on every dimension (surfaces, plans, limits,
@@ -71,7 +82,7 @@ workflows, GitHub releases/runs, and the live Web health and version routes on
 | Mobile                 | `apps/mobile`; Expo 57, React Native 0.86, Expo Router                                                           | Consumer client with isolated on-device Local and Account Cloud; no Mobile BYOK in v1                                          | iOS and Android through EAS/App Store/Google Play workflows                                                                                                                                                                                               | `release-mobile.yml` has no runs and no store release is proven; the first build sells nothing (`nativePurchases: false`)            |
 | Electron Desktop       | `apps/desktop/electron` plus the `apps/desktop` package; Electron 44 host, remote hosted Web renderer by default | The public Desktop: Account Cloud plus permissioned device, voice, file, computer-use, and developer-session host capabilities | macOS arm64/x64 signed DMG through `release-desktop-cloud.yml`                                                                                                                                                                                            | Workflow exists but had no GitHub runs or `v-cloud-desktop-*` release; no current public installer is proven                         |
 | Retained Tauri Desktop | `apps/desktop/src` + `apps/desktop/src-tauri`; React/Vite renderer, Tauri 2.11/Rust host                         | Internal Local/BYOK/Managed implementation inventory; not a second public Desktop under the current founder decision           | Workflow can build macOS and Linux x64; manual workflow adds Windows x64                                                                                                                                                                                  | Source is 0.0.1. `release-desktop.yml` is disabled; the only GitHub release on 2026-11-11 is a draft E10 verification candidate.     |
-| CLI                    | `apps/cli`; Rust 2021 binary `agi`                                                                               | Host Developer domain; Local, BYOK, and admitted Managed modes                                                                 | macOS arm64/x64, Linux arm64/x64 (glibc), Windows arm64/x64; signed GitHub Release from `release-cli.yml`, installed by `install.sh`, `agi update --install`, the Desktop bundle and VS Code; no npm, Homebrew or WinGet (`docs/runbooks/cli-release.md`) | Source is 0.0.1. `gh release list` showed no CLI release on 2026-11-11, and `release-cli.yml` has not completed a run.               |
+| CLI                    | `apps/cli`; Rust 2021 binary `agi`                                                                               | Host Developer domain; Local, BYOK, and admitted Managed modes                                                                 | macOS arm64/x64, Linux arm64/x64 (glibc), Windows arm64/x64; signed GitHub Release from `release-cli.yml`, installed by `install.sh`, `agi update --install`, the Desktop bundle and VS Code; no npm, Homebrew or WinGet (`docs/runbooks/cli-release.md`) | Source is 0.0.1. `gh release list` showed no CLI release on 2026-11-11, and `release-cli.yml` had not completed a run.               |
 | Chrome extension       | `apps/extension`; Manifest V3 TypeScript/Vite service worker and side panel                                      | Eligible Account Cloud chat plus browser-scoped page/task state and an authenticated native bridge                             | Chrome Web Store workflow                                                                                                                                                                                                                                 | Workflow exists but had no GitHub runs or matching release; store publication was not independently proven                           |
 | VS Code extension      | `apps/extension-vscode`; TypeScript/Node extension and webviews, VS Code `^1.100.0`                              | Host Developer domain through the shared CLI/app-server runtime, with editor-native adapters                                   | VS Code Marketplace workflow                                                                                                                                                                                                                              | Workflow exists but had no GitHub runs or matching release; marketplace publication was not independently proven                     |
 
@@ -83,11 +94,24 @@ workflows define paths, runtimes, dependency edges, targets, and intended
 distribution. `gh workflow list --all` shows Deploy Production Surfaces, Deploy
 Staging Web and the Tauri Release Desktop workflow disabled; the Mobile,
 Electron Desktop, Chrome and VS Code release workflows are active but have no
-runs, and `release-cli.yml` has no successful run. `gh release list` shows one
-draft release and no published one. The CLI v1.0.0 and Tauri Desktop v1.2.0
+runs, and on 2026-11-11 `release-cli.yml` had no successful run; that changed
+on 2026-11-21 (below). `gh release list` showed one draft release and no
+published one on 2026-11-11. The CLI v1.0.0 and Tauri Desktop v1.2.0
 release pages observed on 2026-09-22 were deleted by the founder on 2026-09-26
 and never described the current 0.0.1 source. App-store and marketplace
 availability remains unverified.
+
+The deployment column above was not rechecked on 2026-12-05. Since 2026-11-11 the release labels
+changed: `SURFACE_STATUS` in `apps/web/lib/surface-status.ts` (lines 6 to 13, read 2026-12-05)
+marks Web, CLI, VS Code and Chrome "Available now" and Desktop and Mobile "Coming soon", and
+D-2026-12-01-11 released the CLI. `release-cli.yml` published `v-cli-0.0.1` on 2026-11-21 (run
+44937288716, six signed archives), as recorded in
+`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`. That blocker still bars
+announcing the CLI and the VS Code extension that installs it, because 0.0.1 carries a never-run
+check defect fixed only on a branch; `audit/blockers/35-chrome-web-store-release-blockers.md`
+bars Chrome until a tagged Store ZIP passes every check. A label is the release claim, not proof
+that a store listing, release asset or download exists; recheck the release API and stores
+before citing availability.
 
 Primary TypeScript owners reused across these implementations are
 `@agiworkforce/types`, `cloud-contracts`, `client-runtime`, `routing`,

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 Decisions the lead settled during the founder's Free launch operation
 (`docs/work/engineering-org/README.md`) from research, the leaders' documented practice and
@@ -109,3 +109,45 @@ identifiers.
     - The cap is a per-chat feature limit, not a usage amount, so it does not touch D-2026-12-02-05,
       which keeps Free's usage above Basic's until 2027-01-01. Upgrade sells longer chats as a
       feature, as ChatGPT's card does.
+
+## E39 Whole-repository agent-context indexes are rendered, not committed
+
+- **Decision.** `docs/agent-context/generated/` (contract registry, dependency graph, module
+  summaries and the knowledge graph over every tracked file) is gitignored and rendered on
+  demand. `scripts/lib/agent-context-graph.mjs` records in each render's manifest the HEAD, the
+  index, the unstaged diff and the untracked entries under `apps`, `crates`, `packages` and
+  `services` it rests on; `evidence:affected`, `evidence:record` and
+  `scripts/query-knowledge-graph.mjs` render again when that key no longer matches, and a
+  checkout from before this decision uses its committed copy. A tracked file deleted without
+  `git rm` is a record marked `missing`, not a failed render. `check:agent-context-indexes` no
+  longer compares with committed output: it renders in memory and fails when the generator
+  breaks, a tracked path is in no shard record or folded count, a record names an untracked
+  path, no import resolves, the manifest disagrees with the render, or any of the render is
+  tracked again. The canonical graph named by the 2026-11-28 founder decisions is now this
+  generator's output.
+- **Why.** The render changes with any tracked file, so every update-branch and every merge
+  queue group made the committed copy stale and turned CI red until someone regenerated locally
+  and reran the 40-minute pre-push hook (#653, 2026-12-05). A committed copy of an index that
+  every change invalidates can only be right by coordination, and every reader is a local script
+  that can render it itself.
+- **Alternatives.** A bot that commits the regeneration: it adds a commit, and a CI rerun, to
+  every pull request and queue group, needs a write token in CI, and still races the next
+  update. Excluding the check on `merge_group`: the queue would merge a stale copy into main,
+  where the next pull request inherits the red.
+- **Stays committed.** Input-scoped renders whose guard compares with a fresh render of their own
+  inputs: `docs/product/surface-feature-matrix.{json,md}`, `audit/registers/ui-gaps.md`,
+  `audit/plan/waves.md` with `audit/{missing,partial,live-check}/`, the model catalog, the
+  protocol types and `docs/generated/`. They change only when a pull request changes their
+  inputs, which then conflict visibly. The three with totals (the matrix, `ui-gaps.md`,
+  `waves.md`) can still merge clean and stale when two pull requests change their inputs and
+  make the same edit to a total; that rarer case is fixed by regenerating, as before.
+- **Consequences.** A fresh clone or cloud session has no graph until a reader first needs it,
+  and that reader pays for the render (8 seconds warm on 2026-12-05, about 100 seconds on the
+  first run after an install). The render needs `pnpm install` and `cargo` in the checkout it
+  describes, so the three readers fail in a checkout without them, including
+  `evidence:record --tested-checkout` pointed at a worktree that was never installed, where the
+  committed copy used to answer. `evidence:affected` is no longer write-free: it writes the
+  ignored directory, and read-only agent briefs say so. Open pull requests that carry edits under the directory
+  hit a modify/delete conflict once and resolve it with `git rm -r --cached`. Model-ID masking
+  of the graph in `check:model-id-literals` and the directory's exclusion in
+  `check:developer-paths` are removed, since neither guard scans ignored files.

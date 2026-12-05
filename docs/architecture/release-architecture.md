@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-11
+Last updated: 2026-12-05
 
 What is deployable, in what order, from what artifact, with what credential, and
 what happens when a release is wrong. The policy behind the web gate is
@@ -15,35 +15,61 @@ workflows use. Where a surface has no path for something, the row says so.
 
 ## Current state
 
-The `Deploy Production Surfaces` (`deploy-production.yml`) and `Deploy Staging
-Web` (`deploy-staging.yml`) workflows exist and are disabled in GitHub, and
+Read on 2026-12-05 with `gh workflow list --all`: `Deploy Production Surfaces`
+(`deploy-production.yml`), `Deploy Staging Web` (`deploy-staging.yml`), `Release
+Desktop` (`release-desktop.yml`, the retained Tauri build) and `Build & Upload
+Windows Installer` are `disabled_manually`. Every other workflow this file names
+is active, including `Release Desktop Cloud Shell` (`release-desktop-cloud.yml`,
+which has not run), `Release CLI`, `Deploy Signaling Server` and `Rollback Drill`.
 `vercel.json` sets `git.deploymentEnabled` to false, so neither a merge nor a
-push deploys. Production web is deployed manually with the pinned Vercel CLI
-from a clean worktree, and `/api/version` on the production origin reports the
-commit and the migration state it serves. The Tauri `Release Desktop` workflow
-(`release-desktop.yml`) is disabled. The Electron `Release Desktop Cloud Shell`
-workflow (`release-desktop-cloud.yml`) is active and has not run. `Deploy
-Signaling Server` is active. Sections 1 to 4, 8 and 9 describe the contract the web
-workflows enforce when enabled, not the path production takes today; the
-`production-drift` alarm is a job in `deploy-production.yml` and does not run
-while that workflow is disabled.
+push deploys. Production web is deployed by hand with the pinned Vercel CLI from
+a clean worktree (section 12), and `/api/version` on the production origin
+reports the commit and the migration state it serves.
+
+Production's database is migrated through 0463. A read-only status on
+2026-12-05 showed 463 applied, 0 pending and 0 drift, and the record is
+`scripts/config/production-migrations-applied.json` (`appliedThrough` 463,
+`recordedAt` 2026-12-05, ledger commit `62483efb1b`; recorded by commit
+`9b3dd9d8b0`). Evidence level: applied to production and recorded; the check is
+not a CI job.
+
+`Deploy Signaling Server` is active but has deployed nothing recently. Its
+`deploy-railway` job also requires the repository variable `RAILWAY_PUBLIC_URL`
+to be non-empty (`.github/workflows/deploy-signaling-server.yml:236-241`). Read
+on 2026-12-05 with `gh variable list`, the repository has no such variable
+(only `FLY_PUBLIC_URL`), and the ten most recent successful runs, 2026-12-03 to 2026-12-05 (for example run
+47510305087), ran the test and build jobs and skipped `Deploy to Railway`,
+`Deploy to Fly.io` and the relay record. Railway is therefore configured in the
+workflow and skipped in practice; environment-level variables were not read, so
+the cause is the likely one, not a confirmed one. Evidence level: read from the
+live repository settings and one run.
+
+`main` merges through GitHub's merge queue, approved by the founder on
+2026-12-04 and present in the live `main-protection` ruleset since 2026-12-05
+(read with `gh api repos/.../rulesets`; `merge_method` `MERGE`, 180-minute check
+timeout). Section 11 below and `docs/development/ci-and-deploys.md` ("Merge
+queue") describe what that changes.
+
+Sections 1 to 4, 8 and 9 describe the contract the web workflows enforce when
+enabled, not the path production takes today; the `production-drift` alarm is a
+job in `deploy-production.yml` and does not run while that workflow is disabled.
 `docs/development/ci-and-deploys.md` carries the same statement.
 
 ## 1. Deployable components
 
-| Component          | Released by                                                             | Trigger                                    | Artifact                                                       |
-| ------------------ | ----------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
-| Web application    | `.github/workflows/deploy-production.yml` (disabled; deployed manually) | Green CI on `main` when enabled            | A Vercel deployment of one commit                              |
-| Artifact sandbox   | The same workflow, as a separate surface                                | Green CI on `main`                         | A second Vercel deployment                                     |
-| Staging web        | `.github/workflows/deploy-staging.yml` (disabled)                       | Green CI on `main`                         | The same artifact, promoted first                              |
-| CLI                | `.github/workflows/release-cli.yml`                                     | Tag `v-cli-*`                              | Signed release archives                                        |
-| Public Desktop     | `.github/workflows/release-desktop-cloud.yml`                           | Tag `v-cloud-desktop-*` or manual dispatch | Signed/notarized Electron macOS installers and update archives |
-| Retained Tauri     | `.github/workflows/release-desktop.yml` (disabled)                      | Tag `v-desktop-*`                          | Signed Tauri bundles; retained internal scope                  |
-| Mobile             | `.github/workflows/release-mobile.yml`                                  | Tag `v-mobile-*`                           | Store builds through Expo                                      |
-| VS Code extension  | `.github/workflows/release-vscode-extension.yml`                        | Tag `v-vscode-*`                           | A vsix                                                         |
-| Chrome extension   | `.github/workflows/release-chrome-extension.yml`                        | Tag `v-ext-*`                              | A packaged extension                                           |
-| Signaling server   | `.github/workflows/deploy-signaling-server.yml`                         | Its own workflow                           | A Fly.io deployment                                            |
-| Background workers | Deployed with the web application                                       | Green CI on `main`                         | Cron routes inside the one Next.js service                     |
+| Component          | Released by                                                             | Trigger                                             | Artifact                                                                                                                                        |
+| ------------------ | ----------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web application    | `.github/workflows/deploy-production.yml` (disabled; deployed manually) | Green CI on `main` when enabled                     | A Vercel deployment of one commit                                                                                                               |
+| Artifact sandbox   | The same workflow, as a separate surface                                | Green CI on `main`                                  | A second Vercel deployment                                                                                                                      |
+| Staging web        | `.github/workflows/deploy-staging.yml` (disabled)                       | Green CI on `main`                                  | A preview-environment build of the same commit, not the production artifact                                                                     |
+| CLI                | `.github/workflows/release-cli.yml`                                     | Tag `v-cli-*`                                       | Signed release archives                                                                                                                         |
+| Public Desktop     | `.github/workflows/release-desktop-cloud.yml`                           | Tag `v-cloud-desktop-*` or manual dispatch          | Signed/notarized Electron macOS installers and update archives                                                                                  |
+| Retained Tauri     | `.github/workflows/release-desktop.yml` (disabled)                      | Tag `v-desktop-*`                                   | Signed Tauri bundles; retained internal scope                                                                                                   |
+| Mobile             | `.github/workflows/release-mobile.yml`                                  | Tag `v-mobile-*`                                    | Store builds through Expo                                                                                                                       |
+| VS Code extension  | `.github/workflows/release-vscode-extension.yml`                        | Tag `v-vscode-*`                                    | A vsix                                                                                                                                          |
+| Chrome extension   | `.github/workflows/release-chrome-extension.yml`                        | Tag `v-ext-*`                                       | A packaged extension                                                                                                                            |
+| Signaling server   | `.github/workflows/deploy-signaling-server.yml`                         | Green CI on `main` (Railway); manual dispatch (Fly) | A Railway deployment from the service Dockerfile (`railway up`), skipped while the `RAILWAY_PUBLIC_URL` variable is unset; Fly only by dispatch |
+| Background workers | Deployed with the web application                                       | Green CI on `main`                                  | Cron routes inside the one Next.js service                                                                                                      |
 
 The public Electron shell uses the hosted Web renderer by default. Its signed
 installers and its arm64 and x64 zip update archives have a separate tag and
@@ -57,6 +83,17 @@ release envelope. A workflow definition does not establish a published
 candidate or applied GitHub environment protection. The retained Tauri workflow
 can publish release artifacts; that does not make it a second public Desktop
 product.
+
+### Where each surface stands on 2026-12-05
+
+| Surface        | State                                                                                                                                                       | Evidence level and source                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web            | Deployed by hand; migrations through 0463                                                                                                                   | Deployed; `scripts/config/production-migrations-applied.json`                                                                              |
+| CLI            | `v-cli-0.0.1` published 2026-11-21 (six archives, signed manifest). `apps/cli/Cargo.toml` is at 0.0.11 with no tag; 0.0.11 is the next release (section 13) | Published, seen as GitHub release "Latest"; `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`; `docs/runbooks/cli-release.md` |
+| VS Code        | Recorded as public on the Marketplace as a 0.0.1 Preview; the clean-profile install check has no evidence record                                            | `audit/decisions/founder-actions.md` (checked 2026-12-04); not re-read from the Marketplace                                                |
+| Chrome         | `SURFACE_STATUS.chrome` says "Available now" while blocker 35 (the release evidence for the tagged ZIP) is open; the store's live state is unknown          | `apps/web/lib/surface-status.ts`; `audit/blockers/35-chrome-web-store-release-blockers.md`                                                 |
+| Public Desktop | Never released; Coming soon. The tag run builds, verifies and publishes with no gate between, so the candidate is built without a tag first                 | `audit/blockers/38-desktop-public-release.md`                                                                                              |
+| Mobile         | Coming soon; no store release is recorded in the repository                                                                                                 | `apps/web/lib/surface-status.ts`; `docs/runbooks/mobile-store-first-release.md`                                                            |
 
 Background workers are the one that surprises people. Every scheduled job is a
 cron route inside the web service rather than a standalone deployable, and
@@ -78,8 +115,11 @@ contract, or a version with no changelog entry.
 Staging is not decorative. `deploy-staging.yml` takes the same commit under the
 same exact-SHA CI gate, applies the pending migrations to a persistent staging
 database, probes the staging origin, and publishes a `staging-web` commit
-status. `deploy-production.yml` waits for that status, so an artifact reaches
-production only after the identical artifact served staging. Staging has no
+status. `deploy-production.yml` waits for that status, so a commit reaches
+production only after the same commit served staging. The two builds are not
+one artifact: staging builds with Vercel's preview environment and production
+builds its own artifact from the same source commit
+(`docs/development/ci-and-deploys.md`, "Staging tier"). Staging has no
 affected-surface filter, because a staging deploy a scope filter skipped would
 be a commit production could never promote.
 
@@ -94,6 +134,20 @@ be a commit production could never promote.
    deployment serves.
 4. Client surfaces are released independently, by tag. They are not ordered
    against the web deploy, which is why section 5 matters.
+
+This is the order the workflows enforce when enabled. Today production is run by
+hand (section 12), and the hand path differs from it in these ways:
+
+- There is no staging step: no staging migration, staging deploy or `staging-web`
+  status gates the promotion.
+- The workflow never applies a migration to production; the hand path applies
+  them, after the candidate is uploaded and before it is promoted (R-03).
+- No `release-gate` job, `production-web` environment approval, automatic
+  rollback on a failed step or `pnpm db:migrate -- record` run takes part; the
+  operator reads the gate list and records the migration number in the watermark
+  file.
+- The workflow verifies the ledger before it builds; the hand path verifies it
+  after the apply and before the promote.
 
 The production concurrency group is `production-surfaces` with
 `cancel-in-progress: false`. Promotions queue rather than cancel, because a
@@ -233,3 +287,99 @@ production rolls forward. A migration whose down file cannot restore the data it
 dropped is a migration that must be split into two releases, with the
 destructive half landing only after the code that stopped reading the column is
 serving.
+
+## 11. What reaches `main` and what a release does not carry
+
+`main` advances only through the merge queue. A pull request with a green `CI
+complete` joins the queue, GitHub builds a `gh-readonly-queue/main/...` group
+branch, `ci.yml` runs on it (`merge_group`), and on success `main` moves to the
+group's merge commit, which then gets its ordinary `push` run. Only `push` runs on
+`main` are lane baselines, release-gate passes or deploy triggers
+(`docs/development/ci-and-deploys.md`, "Merge queue"). Documentation-only pull
+requests start no `CI` run, so they cannot join the queue and merge through the
+break-glass window in `.github/rulesets/README.md`.
+
+The whole-repository agent-context indexes are not part of what merges or
+deploys. Under decision E39 (`docs/decisions/2026-12-04-engineering-decisions.md`)
+`docs/agent-context/generated/` is gitignored and rendered on demand, so a queue
+group or an update-branch can no longer be made stale by another merge and no
+release needs a regeneration commit. `pnpm check:agent-context-indexes` proves
+the render runs and is not tracked.
+
+Before a push, `pnpm remote:verify` mirrors the Linux CI lanes of one commit in
+E2B sandboxes and `scripts/dev/remote-job.sh` runs one heavy command there
+(`docs/development/remote-jobs.md`). It is a mirror run: it replaces no required
+check, produces no baseline and gates no release.
+
+## 12. Production web deploy by hand
+
+Nothing here runs unless the founder asks for the deploy in that request
+(AGENTS.md section 6; R-01 in `docs/decisions/2026-11-28-recorded-founder-instructions.md`).
+The Vercel commands are the ones `deploy-production.yml` runs, with the CLI
+version pinned there (58.4.0 on 2026-12-05). The migration steps are owned by
+`docs/runbooks/release-rollback.md`, "Deploying by hand: migrations first".
+
+1. Start from a clean worktree at a `main` commit whose `CI`, `CodeQL analysis`,
+   `Priority Level 1 tests` and `Security scanning` push runs are green
+   (`scripts/config/deploy-gates.json`).
+2. `vercel pull --yes --environment=production`, then `vercel build --prod`.
+3. Upload the candidate without promoting it:
+   `vercel deploy --prebuilt --prod --skip-domain --archive=tgz`. R-03 puts this
+   before any migration, so no migration is applied for code that does not build.
+4. Apply pending migrations: `pnpm db:migrate -- apply --target production
+--confirm-production`, then `pnpm db:migrate -- verify`. Code that reads a
+   migration's schema must not serve before this step (migration 0453, and 0463
+   for the Free hold cap: `audit/decisions/founder-actions.md`). D-2026-12-03-02
+   replaced the backup-branch step of R-03 and D-2026-12-02-17: no backup or
+   rehearsal branch is created unless the founder asks for one.
+   Record the new number in `scripts/config/production-migrations-applied.json`
+   at this step and commit it (commit `9b3dd9d8b0` is the example for 0463).
+5. Probe the candidate on its own URL, then `vercel promote <url> --yes`, then
+   verify the serving path with `scripts/verify-deployment.mjs` and read
+   `/api/version`.
+   Evidence level of this section: the commands are read from the workflow and the
+   runbook; no run of the hand path is recorded in the repository beyond the
+   migration record above.
+
+## 13. CLI release pipeline
+
+`.github/workflows/release-cli.yml` runs on a `v-cli-<semver>` tag equal to the
+`[package]` version in `apps/cli/Cargo.toml`. It validates the source, builds six
+archives, smokes three of them, signs `SHA256SUMS` twice (a pinned P-256 key and
+Sigstore keyless) and publishes a GitHub release. The signing job and the release
+job each wait for the owner's approval in the `cli-release` environment. A manual
+run builds and smokes only and never signs or publishes. The binaries carry no
+platform code signature; the signed manifest is the integrity check
+(`docs/runbooks/cli-release.md`).
+
+State on 2026-12-05: `v-cli-0.0.1` was published on 2026-11-21 by a green tag run,
+and is the only CLI release (`gh release list`). `apps/cli/Cargo.toml` has been
+at 0.0.11 since commit `e774a52809` (2026-12-04) with no tag, so 0.0.11 is the
+next release. 0.0.1 predates the fix tracked in
+`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md` and should not be
+announced; the Desktop installer compiles the CLI from its own tagged commit, so
+a Desktop release waits on the same CLI fixes. The tag push and the two approvals
+are founder actions.
+
+## 14. Open recovery gaps
+
+Recovery is documented in the runbooks and is not yet proven to a published
+objective. The open gaps are recorded, not covered here:
+
+- `audit/blockers/31-database-backup-restore-open-gaps.md`: no published RPO or
+  RTO; the backup bucket and object versioning are not provisioned; restore
+  replay of erasures is not asserted in CI; only Neon has been rehearsed.
+- `audit/blockers/32-incident-response-open-gaps.md`: no pager vendor, no
+  external uptime monitor, the on-call rotation may be empty.
+- `audit/blockers/33-release-rollback-open-gaps.md`: the rollback target is
+  Vercel's, and the audit write is best effort when the database is the outage.
+  `scripts/config/rollback-floor.json` is `{"web": null}`, so no floor is
+  enforced yet.
+- `audit/blockers/34-business-continuity-open-gaps.md`: no declared RPO or RTO,
+  Neon point-in-time recovery untested, no second region or provider, no 24/7
+  on-call.
+
+Two release-path alarms depend on these: `production-drift` does not run while
+`deploy-production.yml` is disabled, and the weekly `Rollback Drill` fails with a
+NOT RUN line until its read-only audit credential can be created safely
+(`CI-ROLLBACK-DRILL-CONFIG-MISSING-01`; `docs/development/ci-and-deploys.md`).

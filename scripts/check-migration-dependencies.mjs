@@ -21,6 +21,13 @@ const MIGRATION_FILENAME_PATTERN = /^(\d{4})_.+\.sql$/;
 const CREATE_TABLE_PATTERN = /create\s+table\s+(?:if\s+not\s+exists\s+)?public\.(\w+)/gi;
 const ALTER_TABLE_STATEMENT_PATTERN = /alter\s+table\s+public\.(\w+)\s+([\s\S]*?);/gi;
 const ADD_COLUMN_PATTERN = /add\s+column\s+(?:if\s+not\s+exists\s+)?(\w+)/gi;
+// Every definition counts, a create or replace of a name production already has
+// included: a pending migration may drop and recreate a function with a new
+// argument list, so the name existing in production does not prove a call works.
+// An unqualified name lands in public through the default search_path; any
+// other schema is not product code's to call.
+const CREATE_FUNCTION_PATTERN =
+  /create\s+(?:or\s+replace\s+)?function\s+(?:public\s*\.\s*)?(?:"(\w+)"|(\w+))\s*\(/gi;
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
 const SKIP_PATH_SEGMENTS = new Set([
@@ -67,10 +74,18 @@ export function parseDraftMigration(fileName, text) {
     }
   }
 
+  const functions = new Set();
+  CREATE_FUNCTION_PATTERN.lastIndex = 0;
+  let functionMatch;
+  while ((functionMatch = CREATE_FUNCTION_PATTERN.exec(text)) !== null) {
+    functions.add(functionMatch[1] ?? functionMatch[2]);
+  }
+
   return {
     number,
     fileName,
     tables: [...tables].sort(),
+    functions: [...functions].sort(),
     columnsByTable: Object.fromEntries(
       [...columnsByTable.entries()]
         .map(([table, columns]) => [table, [...columns].sort()])
@@ -167,6 +182,18 @@ function tableReferencePattern(table) {
   return new RegExp(`${quoted}|${sqlContext}|${memberAccess}|${objectKey}`, 'im');
 }
 
+// A call names the function and opens its argument list anywhere in the
+// comment-stripped source (a select list, a cross join, a coalesce, a where
+// clause, a regprocedure signature), or names it schema-qualified without one
+// (`to_regproc('public.fn')`). The word boundaries keep log event names and
+// longer identifiers that share a prefix with a function out. A name built at
+// run time cannot be read here.
+function functionCallPattern(fn) {
+  const call = `\\b${fn}"?\\s*\\(`;
+  const qualified = `\\bpublic\\s*\\.\\s*"?${fn}"?(?!\\w)`;
+  return new RegExp(`${call}|${qualified}`, 'i');
+}
+
 export function findMigrationDependencyReferences({ migrations, filePaths, repoRoot = REPO_ROOT }) {
   const references = [];
   for (const filePath of [...new Set(filePaths)].sort()) {
@@ -194,6 +221,9 @@ export function findMigrationDependencyReferences({ migrations, filePaths, repoR
         for (const column of columns) {
           if (identifierPattern(column).test(text)) identifiers.push(`${table}.${column}`);
         }
+      }
+      for (const fn of migration.functions ?? []) {
+        if (functionCallPattern(fn).test(text)) identifiers.push(`${fn}()`);
       }
       if (identifiers.length > 0) {
         references.push({
@@ -260,7 +290,7 @@ function main() {
 
   if (violations.length > 0) {
     console.error(
-      'Non-test code under apps/web references a table or column from a migration that is not ' +
+      'Non-test code under apps/web references a table, column or function from a migration that is not ' +
         `yet applied in production (applied through ${appliedThrough}):\n`,
     );
     for (const violation of violations) {

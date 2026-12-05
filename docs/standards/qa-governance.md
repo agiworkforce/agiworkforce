@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-11-17
+Last updated: 2026-12-05
 
 How quality is decided in this repository: what a test has to be worth, what
 blocks a merge, what a regression obliges, and how a test failure finds its
@@ -54,23 +54,24 @@ code rather than in a plan:
 
 CI is a fan of lanes with one gate at the end: `ci-complete` in
 `.github/workflows/ci.yml` lists every lane in `needs` and fails if any of them
-reports failure or cancelled. There is no lane whose failure is advisory by
+reports failure or cancelled (read from the workflow on 2026-12-05; not a run). There is no lane whose failure is advisory by
 accident; an advisory lane is advisory because it is not in that list.
 
-| Lane                                                                         | What it is defending                                       |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `repo-guards`                                                                | The `scripts/check-*` chain: structure, claims, registries |
-| `database`                                                                   | Migration numbering, dependencies and the ledger           |
-| `js-lint`, `js-typecheck`                                                    | Lint and types                                             |
-| `js-verify`                                                                  | Unit and integration tests, one package group per runner   |
-| `js-build`                                                                   | Deployable builds and release packaging                    |
-| `security`                                                                   | The security guards and scanning                           |
-| `contracts`                                                                  | Generated protocol types and the contract registry         |
-| `rust-desktop-cli`                                                           | The Rust crates and the CLI                                |
-| `desktop-e2e`, `browser-extension-e2e`, `vscode-extension-e2e`, `mobile-e2e` | Each client surface end to end                             |
-| `web-a11y`                                                                   | Accessibility on the web surface                           |
-| `web-renderer-e2e`                                                           | Web renderer fixtures                                      |
-| `clippy-all-features`, `macos-smoke`, `windows-smoke`                        | Platform-specific breakage                                 |
+| Lane                                                                         | What it is defending                                                       |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `scope`                                                                      | Selects which lanes a change needs (`scripts/production-deploy-scope.mjs`) |
+| `repo-guards`                                                                | The `scripts/check-*` chain: structure, claims, registries                 |
+| `database`                                                                   | Migration numbering, dependencies and the ledger                           |
+| `js-lint`, `js-typecheck`                                                    | Lint and types                                                             |
+| `js-verify`                                                                  | Unit and integration tests, one package group per runner                   |
+| `js-build`                                                                   | Deployable builds and release packaging                                    |
+| `security`                                                                   | The security guards and scanning                                           |
+| `contracts`                                                                  | Generated protocol types and the contract registry                         |
+| `rust-desktop-cli`                                                           | The Rust crates and the CLI                                                |
+| `desktop-e2e`, `browser-extension-e2e`, `vscode-extension-e2e`, `mobile-e2e` | Each client surface end to end                                             |
+| `web-a11y`                                                                   | Accessibility on the web surface                                           |
+| `web-renderer-e2e`                                                           | Web renderer fixtures                                                      |
+| `clippy-all-features`, `macos-smoke`, `windows-smoke`, `native-gpui`         | Platform-specific breakage and the native desktop build                    |
 
 ## 4. What a test may not be
 
@@ -161,10 +162,137 @@ to everything.
 
 Said here so nobody looks for it:
 
-- No test plan documents, no manual test scripts and no QA sign-off step. The
-  gate is `ci-complete`.
+- No QA sign-off step and no manual script that gates a merge. The merge gate
+  is `ci-complete`. Human-style test plans do exist, but as the checklist for
+  the person-style runs in section 13, not as a gate
+  (`knowledge-base/70-qa/test-plans/`).
 - No flaky-test quarantine, no flake dashboard and no per-test owner registry.
-- No performance regression gate. Load testing exists as a runbook
-  (`docs/runbooks/capacity-and-load-testing.md`), not as a merge blocker.
+- No performance regression gate. Load scenarios exist in `tools/load-test`
+  and the targets in `docs/runbooks/capacity-and-load-testing.md`; that
+  runbook lists the concurrent-streaming figure as "to be established by a
+  run", so no scale claim has a load run behind it yet.
 - No staffed QA function. This is a one-person operation, which is the reason
   the checks above are executable rather than procedural.
+
+## 10. Test pyramid per surface
+
+Commands are the keys in `docs/agent-context/commands.json` (surfaces
+section); run scoped tests through `scripts/dev/light-job.sh` and full suites
+through `scripts/dev/heavy-job.sh` (AGENTS.md section 12).
+
+| Surface        | Unit and component                                                                                                 | End to end                                                                                                                                                                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web            | `pnpm --filter @agiworkforce/web test` (Vitest, the same major as Desktop and `unified-chat`, newer than the root) | `... web test:e2e` (Playwright, `apps/web/e2e/`, one worker, Chromium only)                                                                                                                                                                                                      |
+| Desktop        | `... desktop test` (Vitest), `cargo test -p agiworkforce-desktop --lib`                                            | `test:e2e` (WebdriverIO against the Tauri build), `test:e2e:dom` (Playwright; the `smoke`, `chat` and `v3-locks` projects run in `e2e-tests.yml`), `test:gpui:*`                                                                                                                 |
+| Mobile         | `... mobile test`: node tests, then `scripts/run-jest-shards.mjs`                                                  | `test:e2e:ios:ci` in the `mobile-e2e` lane                                                                                                                                                                                                                                       |
+| CLI            | `cargo test -p agiworkforce-cli` (unit tests plus the integration tests below)                                     | 11 integration tests in `apps/cli/tests/`, 8 of which spawn the `agi` binary (app server over stdio and WebSocket, JSONL events, broken pipe, trust init); CI runs them in `rust-desktop-cli` (`ci.yml:976`). The binary also runs in the VS Code lane and the person-style runs |
+| Chrome         | `... extension test` (Vitest)                                                                                      | `... extension test:e2e:package` in CI: `apps/extension/e2e/smoke.mjs` against the exact store ZIP (`ci.yml:1147`); `test:e2e` runs the same smoke on a local build                                                                                                              |
+| VS Code        | `... agi-workforce test`, `test:webview`                                                                           | `test:integration:package` in the `vscode-extension-e2e` lane: the exact VSIX in a clean profile with a debug `agi` build (`ci.yml:1196`); `test:integration` locally                                                                                                            |
+| Shared and API | Package Vitest suites; `test:l1` (priority tier) and `test:security`                                               | Contract and conformance suites in the `contracts` lane; no standalone API end-to-end suite                                                                                                                                                                                      |
+
+Layers above those are the guard chain (`pnpm check:llm-operability`, which
+lists all failures at its end, so diagnose one guard at a time) and the
+person-style runs of section 13. Test-quality guards: `check:test-integrity`,
+`check:test-hygiene`, `check:vacuous-e2e`, `check:coverage-floors`; the skipped
+test ratchet is `scripts/config/skipped-test-ratchet.json`, enforced by
+`check-llm-failure-guardrails`, and only shrinks. The web e2e specs and their
+isolation (blank rate-limit credentials) are in `apps/web/e2e/README.md`.
+
+## 11. What runs where
+
+| Moment             | What runs                                                                                                                                                                                                                                                                                                                                                                            | Source                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| Commit             | `lint-staged`, `check:audit-inventory`, `check:executable-docs`, `check:structure-conventions`, `check:llm-failures:staged`; commit message check                                                                                                                                                                                                                                    | `.husky/pre-commit`, `.husky/commit-msg`               |
+| Push               | A clean detached checkout of HEAD: `check:llm-operability`, then `turbo run lint typecheck --affected` against `origin/main`, then `git diff --check`. No product unit or end-to-end test runs; the chain does run the guards' own `node --test` self-tests (`check:script-tests`). `SKIP_PRE_PUSH=1` skips the hook and `AGI_PREPUSH_ON_TREE=1` runs it on the working tree instead | `.husky/pre-push`, `scripts/prepush-clean-worktree.sh` |
+| Pull request, main | The lanes of section 3, scoped by the `scope` job: `pnpm test` or `pnpm test:affected` in `js-verify`, Rust tests, the per-surface end-to-end lanes, `web-a11y`, `web-renderer-e2e`                                                                                                                                                                                                  | `.github/workflows/ci.yml`                             |
+| Pull request, main | Priority level 1 tests, scoped by changed paths                                                                                                                                                                                                                                                                                                                                      | `.github/workflows/test-l1.yml`                        |
+| Pull request, main | Desktop Playwright end to end (`smoke`, `chat`, `v3-locks`) when `apps/desktop/**` changes, plus a weekly run (Monday 02:00 UTC) as a coverage supplement                                                                                                                                                                                                                            | `.github/workflows/e2e-tests.yml`                      |
+| Pull request, main | Evals, when eval, model catalog, provider, routing or prompt paths change: `harness` (offline, no provider call) on pull requests and main; `certification` (new model and route checklist) on pull requests only                                                                                                                                                                    | `.github/workflows/evals.yml`                          |
+| Weekly             | Evals `live-quality` (Monday 05:40 UTC, and on manual dispatch): bills real provider tokens on its schedule with nobody asking; `quality-signal` publishes the staged-release gate status on non-pull-request runs                                                                                                                                                                   | `.github/workflows/evals.yml:73-77,187-189`            |
+
+The push hook proves the tree is guard-clean and type-clean, not that tests
+pass; tests are proved by CI and by the runs in sections 12 and 13. Whether
+`test-l1` is a required check on `main` is a repository setting and is unknown
+here.
+
+## 12. Evidence records
+
+A result that must outlive its session is recorded, not remembered
+(AGENTS.md section 13).
+
+1. Find prior work first: `pnpm evidence:affected [--base <ref>]` lists the
+   tests, ledger items and results a change reaches through imports, a lower
+   bound; recheck HTTP, IPC, SQL and config coupling by hand.
+2. Run the check at the level the change needs. Name the level reached:
+   implemented, statically checked, tested, seen working, deployed.
+3. Record it: `pnpm evidence:record --id <ledger id | test:path> --surface <s>
+--method <runtime|automated|static|provider-api> --outcome
+<pass|fail|partial|blocked|inconclusive> --evidence <path> --by <who>`.
+   The record is appended to `audit/ledger/verification-records.jsonl` with
+   the build, a clean-worktree flag and a fingerprint of what the result rests
+   on; `check:verification-records` guards the file. The status vocabulary and
+   the one-writer-per-wave rule are in the agent-workforce skill.
+4. A later change to a fingerprinted input makes the record stale; recheck
+   before citing it. The Web verification sheet has its own stale tool
+   (`knowledge-base/70-qa/tools/stale-verifications.mjs`).
+5. A passing record on a local build proves the code path, not the released
+   build. Nothing is "seen in production" until it is seen there.
+
+Two ledgers coexist: the JSONL above (from 2026-11-28 on, all six apps) and
+`knowledge-base/70-qa/results/web/verifications.csv` (Web only, older).
+
+## 13. Person-style runs and the visual QA program
+
+The owner's rule (`knowledge-base/70-qa/start-here/rules.md`): a feature works
+when it was used in the real app on localhost and seen working, and it must
+also look right in light and dark at desktop and phone sizes. A green suite is
+"tested", never "seen working".
+
+The visual QA program of 2026-12-05 drives each app's screens at fixed
+viewports across desktop, tablet, phone and landscape phone sizes (six in the
+final web pass) with a capture driver
+against a compiled local build, a seeded Free account and a database clone,
+with non-Anthropic keys blanked so no spend occurs, then reads the frames
+against the first run. Frames and the written record are private
+(the private archive); only the verification records and known-flaws rows are
+tracked.
+
+- Web: done. Final pass 472 captures, 0 failures, on a build that carried
+  uncommitted fixes (so those records name a working tree, not a commit). The
+  results are in the records dated 2026-12-05 (Upgrade dialog, product notice,
+  phone drawer, Free limit notice, settings, cookie banner, help and sign-in).
+  Open: the composer's two controls named Auto
+  (`WEB-COMPOSER-AUTO-COLLISION-01`), the phone drawer shows no chats on open
+  (`WEB-DRAWER-RECENTS-HIDDEN-01`), and secondary text in some settings
+  sections is still 12 px (S4.41 record of 2026-12-05; no known-flaws row yet).
+- Desktop, Mobile, Chrome, CLI, VS Code: pending. Their records dated
+  2026-12-04 and 2026-12-05 are functional Free runs, not the visual program.
+- Known instrument limit: two web browser specs fail on setup in the clone,
+  not on the product (`QA-SPEC-ACCOUNT-SEED-01`).
+
+## 14. What has and has not been run
+
+Read from `audit/ledger/verification-records.jsonl` on 2026-12-05 (178 lines,
+tested 2026-11-28 to 2026-12-05): 134 pass, 40 partial, 3 fail, 1 blocked.
+By surface: Web 80, Desktop 31, CLI 18, Mobile 17, Chrome 16, VS Code 13,
+Platform 3. Most are `runtime` records on local builds. Counts shift with
+every wave: regenerate them from the file rather than trusting this page.
+
+- Not run: nothing is seen working in production on any app
+  (`knowledge-base/70-qa/start-here/free-launch-readiness.md`). The sign-up
+  form and email code, outside-app OAuth, cloud coding sessions and voice with
+  a real microphone were never seen. Memory has no Free record on any app.
+- Failing or blocked records: S10.28 on web (the Free limit notice had no
+  reset time on a local build of the then-released commit; a later record
+  passes it), S72.18 on the CLI (usage meters and an Add credits link shown to
+  Free, against the Upgrade-only decision; the same run was re-graded partial
+  on 2026-12-04 and a 0.0.11 release build was partial again on 2026-12-05,
+  `CLI-FREE-ACCOUNT-CREDIT-METERS-01`, still open), S10.30 on web (a regression since
+  superseded by a pass) and S70.30 on Desktop (blocked: deep-link handling
+  needs a packaged, installed build; nothing the item scores was exercised).
+- Desktop, Mobile, Chrome, CLI and VS Code have local Free records dated
+  2026-12-04 to 2026-12-05 by `tested_on` (Desktop and VS Code on 2026-12-05
+  only), partial in places; read the readiness page for each cell.
+- Load and scale: no run meets a stated workload (section 9).
+
+Do not cite this section as a result; cite the records.
