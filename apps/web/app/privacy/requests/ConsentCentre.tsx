@@ -11,6 +11,7 @@ import {
 } from '@/lib/consent-signals';
 import {
   ANALYTICS_CONSENT_PURPOSE,
+  accountDecisionCoversCookieNotice,
   applyAnalyticsConsentLocally,
 } from '@shared/lib/cookie-consent';
 import { Ledger, Prose, Stack, type LedgerRow } from '@/features/marketing/components/system';
@@ -74,7 +75,15 @@ export function ConsentCentre({ optedOutBySignal: signalledByRequest }: ConsentC
       const analytics = data.consents.find(
         (record) => record.purpose === ANALYTICS_CONSENT_PURPOSE,
       );
-      if (analytics) applyAnalyticsConsentLocally(analytics.granted);
+      // Opening this page is not a decision: a withdrawal always reaches this
+      // browser, but a grant does only when it was given under the current
+      // cookie notice, so a recipient that notice added is asked about first.
+      if (
+        analytics &&
+        (!analytics.granted || accountDecisionCoversCookieNotice(analytics.recordedAt))
+      ) {
+        applyAnalyticsConsentLocally(analytics.granted);
+      }
       setState({ kind: 'ready', data });
     } catch {
       setState({ kind: 'error', message: 'Could not reach the server.' });

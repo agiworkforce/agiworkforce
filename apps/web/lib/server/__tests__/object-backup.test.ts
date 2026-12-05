@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getObjectStore: vi.fn(),
@@ -16,7 +16,10 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 import { MAX_CHAT_ATTACHMENT_BYTES } from '@agiworkforce/cloud-contracts';
-import { createMemoryObjectStore } from '@agiworkforce/object-storage';
+import {
+  createMemoryObjectStore,
+  ObjectStorageEnvironmentMismatchError,
+} from '@agiworkforce/object-storage';
 
 import { uploadObjectKey } from '@/lib/server/upload-keys';
 
@@ -74,6 +77,21 @@ beforeEach(() => {
 });
 
 describe('object backup target', () => {
+  // The backup copy is a production store; only a production deployment may reach it.
+  beforeEach(() => {
+    vi.stubEnv('AGI_DEPLOY_ENV', 'production');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('refuses a remote backup target outside production', () => {
+    vi.stubEnv('AGI_DEPLOY_ENV', 'preview');
+    expect(() => resolveObjectBackupTarget(CONFIGURED)).toThrow(
+      ObjectStorageEnvironmentMismatchError,
+    );
+  });
+
   it('is unconfigured until every backup credential is present', () => {
     expect(isObjectBackupConfigured({})).toBe(false);
     expect(isObjectBackupConfigured({ ...CONFIGURED, [BACKUP_BUCKET_ENV]: undefined })).toBe(false);

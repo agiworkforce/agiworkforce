@@ -217,7 +217,7 @@ this document.
 
 ### Search
 
-- **web**: unverified. Settled by: packages/ui/unified-chat/src/lib/slashCommands.ts exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 32 mapped (19 done, 7 missing, 6 n/a). Verified: partial on 2026-12-04 at e41c8a720b.
+- **web**: unverified. Settled by: packages/ui/unified-chat/src/lib/slashCommands.ts exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 32 mapped (19 done, 7 missing, 6 n/a). Verified: pass on 2026-12-04 at c890d13c38.
 - **desktop**: unverified. Settled by: A desktop entry point that selects the search interaction mode. packages/ui/unified-chat/src/lib/slashCommands.ts is shared, but nothing under apps/desktop/src was found importing it; a desktop composer test that sends work_mode search would settle it. Ledger: 32 mapped (19 done, 7 missing, 6 n/a). Verified: no record.
 - **mobile**: unverified. Settled by: A mobile composer path that sends the search work mode. Nothing under apps/mobile was found naming the mode. Ledger: 32 mapped (14 done, 12 missing, 6 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/tool_search.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 32 mapped (8 done, 17 missing, 7 n/a). Verified: no record.

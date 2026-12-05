@@ -1,4 +1,5 @@
 import {
+  assertObjectStorageEnvironmentIsolation,
   resolveObjectStorageConfig,
   resolveObjectStorageRuntime,
   ObjectStorageConfigError,
@@ -36,8 +37,13 @@ function connectionIdentity(config: ObjectStorageConfig): string {
   ].join('|');
 }
 
+/**
+ * Checked on every acquisition, before the cache, so a store resolved once can
+ * never be handed out after its environment stops entitling this process to it.
+ */
 export function getObjectStore(): ObjectStore {
   const config = objectStorageConfig();
+  assertObjectStorageEnvironmentIsolation(config);
   const identity = connectionIdentity(config);
   if (cached?.identity === identity) return cached.store;
 
