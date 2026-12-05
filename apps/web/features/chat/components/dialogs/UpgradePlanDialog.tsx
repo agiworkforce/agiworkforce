@@ -1,11 +1,10 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   BILLING_PLAN_PRICING,
-  getNextUpgradeTier,
   isBillingPlanTier,
   isEnterprisePlanTier,
   isFreeBillingPlanTier,
@@ -13,6 +12,7 @@ import {
   isPlanSelectableOnSurface,
   isTeamPlanTier,
   subscriptionPlanTierOf,
+  upgradeOfferTiers,
   type SelfServeIndividualPlanTier,
 } from '@agiworkforce/types';
 import {
@@ -147,7 +147,7 @@ function buildPlanCard(
       seats: teamSeatRows(t, plans, interval, undefined),
       body: planTierBody(plan, t),
       lead: null,
-      features: teamPlanFeatures(t),
+      features: teamPlanFeatures(t, 'summary'),
     };
   }
   return {
@@ -161,7 +161,7 @@ function buildPlanCard(
     seats: [],
     body: planTierBody(plan, t),
     lead: planFeatureLead(plan, t),
-    features: individualPlanFeatures(plan, t),
+    features: individualPlanFeatures(plan, t, 'summary'),
   };
 }
 
@@ -296,11 +296,11 @@ function PlanCardView(props: PlanCardViewProps) {
       data-testid={`plan-card-${plan.id}`}
       data-recommended={recommended || undefined}
       className={cn(
-        'relative flex flex-col rounded-2xl border bg-background p-5',
+        'relative flex flex-col rounded-2xl border bg-background p-4 sm:p-5',
         recommended ? 'border-primary/40' : 'border-border/60',
       )}
     >
-      <div className="mb-4">
+      <div className="mb-3">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-h4 text-foreground">{plan.name}</h3>
           {recommended ? (
@@ -312,10 +312,10 @@ function PlanCardView(props: PlanCardViewProps) {
         {plan.price === null ? null : (
           <div className="mt-1 flex flex-wrap items-baseline gap-x-1">
             <span className="text-2xl font-bold text-foreground">{plan.price}</span>
-            <span className="text-xs text-muted-foreground">{plan.priceSub}</span>
+            <span className="text-sm text-muted-foreground">{plan.priceSub}</span>
           </div>
         )}
-        <p className="mt-2 text-xs leading-5 text-muted-foreground">{plan.body}</p>
+        <p className="mt-2 text-sm text-muted-foreground max-sm:hidden">{plan.body}</p>
       </div>
 
       {plan.seats.length > 0 ? (
@@ -326,31 +326,31 @@ function PlanCardView(props: PlanCardViewProps) {
                 <h4 className="text-sm font-medium text-foreground">{seat.name}</h4>
                 <p className="flex flex-wrap items-baseline gap-x-1">
                   <span className="text-xl font-bold text-foreground">{seat.price}</span>
-                  <span className="text-xs text-muted-foreground">{plan.priceSub}</span>
+                  <span className="text-sm text-muted-foreground">{plan.priceSub}</span>
                 </p>
-                <p className="text-xs leading-5 text-muted-foreground">{seat.description}</p>
+                <p className="text-sm text-muted-foreground">{seat.description}</p>
                 {seat.alternate ? (
-                  <p className="text-xs leading-5 text-muted-foreground">{seat.alternate}</p>
+                  <p className="text-sm text-muted-foreground">{seat.alternate}</p>
                 ) : null}
               </li>
             ))}
           </ul>
           {plan.billing ? (
-            <p className="mt-2 text-xs text-muted-foreground">{plan.billing}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{plan.billing}</p>
           ) : null}
         </div>
       ) : null}
 
-      <ul className="mb-5 space-y-2">
+      <div className="mb-3">
+        <PlanCardAction {...props} />
+      </div>
+
+      <ul className="space-y-2">
         {plan.lead ? <li className="text-sm font-medium text-foreground">{plan.lead}</li> : null}
         {plan.features.map((feature) => (
           <FeatureRow key={feature} label={feature} />
         ))}
       </ul>
-
-      <div className="mt-auto">
-        <PlanCardAction {...props} />
-      </div>
     </div>
   );
 }
@@ -370,6 +370,7 @@ export function UpgradePlanDialog({
   const { t } = useTranslation('pricing');
   const [expanded, setExpanded] = useState(false);
   const [audienceChoice, setAudienceChoice] = useState<Audience | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const { localizedPricing, pricingStatus } = useLocalizedPricing(open);
   const plans = localizedPricing?.plans;
 
@@ -406,11 +407,12 @@ export function UpgradePlanDialog({
   );
 
   const cards = PLAN_ORDER.map((plan) => buildPlanCard(plan, t, plans));
-  const currentIdx = tierKnown ? PLAN_ORDER.indexOf(currentTier as PlanCard) : -1;
-  const currentPlan = currentIdx >= 0 ? cards[currentIdx] : cards[0];
-  const focusedPlan = targetTier
-    ? cards.find((plan) => plan.id === targetTier)
-    : cards[Math.min(Math.max(currentIdx, 0) + 1, cards.length - 1)];
+  const currentPlan = cards.find((plan) => plan.id === currentTier);
+  const offerCards = upgradeOfferTiers(tierKnown ? currentTier : null, targetTier).flatMap((tier) =>
+    cards.filter((plan) => plan.id === tier),
+  );
+  const defaultCards =
+    offerCards.length > 0 ? offerCards : currentPlan ? [currentPlan] : cards.slice(0, 1);
 
   const showAll = expanded || !tierKnown;
   const defaultAudience: Audience =
@@ -420,13 +422,10 @@ export function UpgradePlanDialog({
   const audience = audienceChoice ?? defaultAudience;
   const visibleCards = showAll
     ? cards.filter((plan) => isBusinessPlan(plan.id) === (audience === 'business'))
-    : [currentPlan, focusedPlan].filter(
-        (plan, index, list): plan is PlanCardModel =>
-          plan !== undefined && list.findIndex((candidate) => candidate?.id === plan.id) === index,
-      );
+    : defaultCards;
 
   const recommendedTier: string | null =
-    targetTier ?? (tierKnown ? getNextUpgradeTier(currentTier) : null);
+    tierKnown || targetTier ? (offerCards[0]?.id ?? null) : null;
 
   const checkoutBlocked = (plan: PlanCard) =>
     !CHECKOUT_ENABLED ||
@@ -444,26 +443,39 @@ export function UpgradePlanDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         className={cn(
-          // Cap the height so the expanded multi-tier view never grows past the
-          // viewport (which pushed the title off-screen); scroll inside instead.
-          'max-h-[90vh] overflow-hidden border-border/70 bg-background p-0 sm:rounded-2xl',
+          // One height cap for the whole card: the plans scroll and the footer
+          // with the refund and compare links stays inside the viewport.
+          'flex max-h-[min(90dvh,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden border-border/70 bg-background p-0 sm:rounded-2xl',
           showAll ? 'w-[min(98vw,56rem)]' : 'w-[min(94vw,38rem)]',
         )}
         closeLabel="Close upgrade plan dialog"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          headingRef.current?.focus({ preventScroll: true });
+        }}
       >
         <DialogHeader className="sr-only">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{t('compareHeading')}</DialogDescription>
         </DialogHeader>
 
-        <div className="max-h-[90vh] overflow-y-auto p-6 pb-4">
+        <div
+          data-testid="upgrade-dialog-body"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6"
+        >
           {/* pe-10: DialogContent paints its own close control absolutely at
               end-4 with an h-8 w-8 hit area, so it covers the first 3rem of
               this row. Without the reserved gutter the × lands on top of the
               heading. Same reservation DialogHeader makes. */}
-          <div className="mb-6 flex items-start justify-between pe-10">
+          <div className="mb-4 flex items-start justify-between pe-10">
             <div>
-              <h2 className="text-h2 text-foreground">{title}</h2>
+              <h2
+                ref={headingRef}
+                tabIndex={-1}
+                className="text-h2 text-foreground focus-visible:outline-none"
+              >
+                {title}
+              </h2>
               {reason ? <p className="mt-2 text-sm text-muted-foreground">{reason}</p> : null}
             </div>
           </div>
@@ -495,12 +507,11 @@ export function UpgradePlanDialog({
 
           {upgradeAccess === 'waitlist' ? (
             <p className="mb-3 text-sm text-muted-foreground">
-              Paid upgrades are opening in stages: join a plan’s waitlist, or use an access code if
-              you have one.
+              Paid upgrades are opening in stages. Join a waitlist or use an access code.
             </p>
           ) : null}
           {upgradeAccess === 'checkout' ? (
-            <div className="mb-6 flex flex-col gap-2 empty:hidden">
+            <div className="mb-4 flex flex-col gap-2 empty:hidden">
               <ServiceNotices scope="billing" />
             </div>
           ) : null}
@@ -512,7 +523,7 @@ export function UpgradePlanDialog({
 
           <div
             className={cn(
-              'grid gap-4',
+              'grid gap-3 sm:gap-4',
               showAll && audience === 'individual'
                 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
                 : visibleCards.length === 1
@@ -549,12 +560,21 @@ export function UpgradePlanDialog({
               </button>
             </div>
           ) : null}
+
+          <div
+            data-testid="upgrade-dialog-fine-print"
+            className="mt-5 space-y-2 text-sm text-muted-foreground"
+          >
+            <p>{pricingUsageExplainer(t)}</p>
+            <p>{t('pricingFootnote')}</p>
+          </div>
         </div>
 
-        <div className="space-y-1 border-t border-border/60 px-6 py-4 text-center text-caption text-muted-foreground">
-          <p>{pricingUsageExplainer(t)}</p>
-          <p>
-            {t('pricingFootnote')}{' '}
+        <div
+          data-testid="upgrade-dialog-footer"
+          className="shrink-0 border-t border-border/60 px-6 py-3 text-sm text-muted-foreground"
+        >
+          <p className="flex justify-center gap-x-6 whitespace-nowrap">
             <a
               className="underline underline-offset-4"
               href="/refund-policy"
@@ -563,8 +583,6 @@ export function UpgradePlanDialog({
             >
               {t('refundPolicyLink')}
             </a>
-          </p>
-          <p>
             <a
               className="underline underline-offset-4"
               href="/pricing"

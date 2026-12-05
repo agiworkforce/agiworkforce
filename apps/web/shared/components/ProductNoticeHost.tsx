@@ -34,5 +34,5 @@ export function useProductNoticeHost(): HTMLElement | null {
 }
 
 export function ProductNoticeHost() {
-  return <div ref={attachHost} className="contents" />;
+  return <div ref={attachHost} data-product-notice-host="" className="contents" />;
 }

@@ -105,6 +105,7 @@ export * from './model';
 export * from './user';
 
 export * from './billing-catalog';
+export * from './upgrade-offer';
 
 export * from './product-names';
 export * from './account-session-label';

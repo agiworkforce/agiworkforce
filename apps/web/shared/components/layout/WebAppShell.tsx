@@ -630,7 +630,6 @@ export function WebAppShell({
   // container would still leave whatever scrolls into that strip unreachable.
   return (
     <div className="fixed inset-x-0 top-0 bottom-[var(--agi-consent-inset,0px)] flex overflow-hidden bg-[var(--chat-bg)] text-[var(--chat-text-primary)]">
-      <ProductNoticeHost />
       {/* Destructive-action confirm (delete conversation / delete project). */}
       {destructiveConfirmDialog}
       {upgradeDialogs}
@@ -682,6 +681,7 @@ export function WebAppShell({
           </header>
         )}
 
+        <ProductNoticeHost />
         {/* Content area, scrolls inside the shell (the outer wrapper is fixed). */}
         <div
           id="main-content"

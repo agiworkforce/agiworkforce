@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
   "documentCount": 46,
-  "chunkCount": 265,
+  "chunkCount": 266,
   "documents": [
     {
       "id": "account-security",
@@ -2451,7 +2451,7 @@
         "notifications"
       ],
       "description": "The browsers and browser features AGI needs, what we test, phones and tablets, and what works offline.",
-      "updated": "2026-12-01",
+      "updated": "2026-12-05",
       "source": "content/support/system-requirements.md",
       "onPhone": true,
       "chunks": [
@@ -2493,22 +2493,29 @@
         {
           "id": "system-requirements#5",
           "ordinal": 5,
+          "heading": "Allow blocked notifications",
+          "headingPath": "System requirements and supported browsers › Allow blocked notifications",
+          "text": "If you blocked notifications for AGI, the browser will not ask again. Open the\nsite controls beside the address bar (in Safari, Settings, then Websites), set\nNotifications to Allow, and reload the page."
+        },
+        {
+          "id": "system-requirements#6",
+          "ordinal": 6,
           "heading": "Offline",
           "headingPath": "System requirements and supported browsers › Offline",
           "text": "The web app needs a connection to load a page and to send a message. Its\nservice worker handles notifications and caches nothing, so there is no offline\nmode."
         },
         {
-          "id": "system-requirements#6",
-          "ordinal": 6,
-          "heading": "Apps that have shipped",
-          "headingPath": "System requirements and supported browsers › Apps that have shipped",
-          "text": "Three apps have a release: the web app, the VS Code extension and the Chrome\nextension.\n\n- **Web.** Everything on this page.\n- **VS Code extension.** Needs VS Code 1.100 or later. Install it from the\n  [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce).\n- **Chrome extension.** Needs Chrome 132 or later. Add it from the\n  [Chrome Web Store](https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa)."
-        },
-        {
           "id": "system-requirements#7",
           "ordinal": 7,
-          "heading": "Desktop, CLI and phone apps",
-          "headingPath": "System requirements and supported browsers › Desktop, CLI and phone apps",
+          "heading": "Apps that have shipped",
+          "headingPath": "System requirements and supported browsers › Apps that have shipped",
+          "text": "Four apps have a release: the web app, the CLI, the VS Code extension and the\nChrome extension.\n\n- **Web.** Everything on this page.\n- **CLI.** Runs on macOS (Apple silicon and Intel), Windows (x64 and arm64) and\n  Linux (x64 and arm64) with glibc 2.35 or newer. Install it from the\n  [download page](https://agiworkforce.com/download#cli-downloads).\n- **VS Code extension.** Needs VS Code 1.100 or later. Install it from the\n  [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce).\n- **Chrome extension.** Needs Chrome 132 or later. Add it from the\n  [Chrome Web Store](https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa)."
+        },
+        {
+          "id": "system-requirements#8",
+          "ordinal": 8,
+          "heading": "Desktop and phone apps",
+          "headingPath": "System requirements and supported browsers › Desktop and phone apps",
           "text": "The [download page](https://agiworkforce.com/download) shows which clients have\na release. A client with no release has no installer, so we publish no operating\nsystem, memory or disk requirements for it. Each client's requirements belong on\nits own page once there is something to install."
         }
       ]

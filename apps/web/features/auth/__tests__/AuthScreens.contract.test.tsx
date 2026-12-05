@@ -178,6 +178,12 @@ describe('the one screen, for an address no account uses', () => {
     renderScreen();
 
     const agreement = screen.getByTestId('auth-signup-agreement');
+    expect(agreement).toHaveClass('text-sm');
+    expect(agreement).not.toHaveClass('text-xs');
+    for (const link of within(agreement).getAllByRole('link')) {
+      expect(link).toHaveClass('text-text-primary');
+      expect(link).not.toHaveClass('text-accent-text');
+    }
     expect(within(agreement).getByRole('link', { name: 'Terms' })).toHaveAttribute(
       'href',
       CANONICAL_POLICY_ROUTES.terms,
