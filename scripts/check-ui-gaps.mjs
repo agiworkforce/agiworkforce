@@ -25,9 +25,9 @@ function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
-function expectedIds() {
+function expectedIds(sourceRecords) {
   const ids = [];
-  for (let number = 1; number <= 342; number += 1) {
+  for (let number = 1; number <= sourceRecords; number += 1) {
     if (number !== 5) ids.push(`GAP-${String(number).padStart(3, '0')}`);
   }
   return ids;
@@ -78,10 +78,10 @@ function validateTracker(csv, baseline) {
   }
 
   const actualIds = [...ids].sort();
-  const requiredIds = expectedIds().sort();
+  const requiredIds = expectedIds(baseline.sourceRecords).sort();
   if (JSON.stringify(actualIds) !== JSON.stringify(requiredIds)) {
     errors.push(
-      'tracker identities must be GAP-001..GAP-342 with merged duplicate GAP-005 omitted',
+      `tracker identities must be GAP-001..GAP-${String(baseline.sourceRecords).padStart(3, '0')} with merged duplicate GAP-005 omitted`,
     );
   }
   if (parsed.records.find((record) => record.id === 'GAP-004')?.mergedFrom !== 'GAP-005') {
