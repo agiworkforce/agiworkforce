@@ -10,6 +10,7 @@ import {
   DESKTOP_SIGN_IN_PATH,
   hostKeepsSignInInWindow,
 } from '@agiworkforce/local-runtime-contract';
+import { ACCOUNT_SECURITY_VERIFY_PAGE_PATH } from '@agiworkforce/cloud-contracts/account-security';
 import { VSCODE_CONTEXT_HANDOFF_AUTHORITY } from '@agiworkforce/types';
 import {
   isAuthPath,
@@ -18,6 +19,7 @@ import {
   isSignInEntryPath,
 } from '@agiworkforce/types/product-routes';
 import { CLERK_DEVELOPMENT_HOST, CLOUD_APP_ORIGIN } from './config';
+import type { DeepLinkReceiver } from './deepLinkQueue';
 import { NEW_CHAT_ROUTE } from './windowState';
 
 /**
@@ -172,6 +174,16 @@ export function isSignedInProductPage(url: string, appOrigin: string): boolean {
   const parsed = parseUrl(url);
   if (parsed === null || parsed.origin !== appOrigin) return false;
   return isProductPath(parsed.pathname) || isShellAppPath(parsed.pathname);
+}
+
+/** Which deep links the committed page in a window listens for. */
+export function deepLinkReceiverFor(url: string, appOrigin: string): DeepLinkReceiver {
+  if (isSignedInProductPage(url, appOrigin)) return 'product';
+  const parsed = parseUrl(url);
+  if (parsed === null || parsed.origin !== appOrigin) return 'none';
+  return parsed.pathname.replace(/\/+$/u, '') === ACCOUNT_SECURITY_VERIFY_PAGE_PATH
+    ? 'account-security'
+    : 'none';
 }
 
 export function decideCommittedPage(url: string, appOrigin: string): RemoteNavigation {
