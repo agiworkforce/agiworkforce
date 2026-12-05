@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-11-19
+Last updated: 2026-12-04
 
 This is the long-form product requirements document for AGI and AGI Workforce.
 It is the durable product spec for humans and coding agents when the compact
@@ -45,8 +45,8 @@ AGI's core differentiation is:
 - BYOK, meaning Bring Your Own Key.
 - Multi-provider routing.
 - Hosted open-model and local model support.
-- Public-alpha AGI Managed Cloud Free access for signed-in users, with paid
-  upgrades waitlist/access-code gated.
+- AGI Managed Cloud Free for every signed-in account, with no invitation and no
+  end date (D-2026-12-01-01), and paid upgrades waitlist/access-code gated.
 - One unified chat that can handle normal chat, files, reference material,
   images, artifacts, tools, connectors, and developer workflows without splitting
   users into separate chat products.
@@ -106,11 +106,11 @@ focus from Mobile to Desktop.
 
 AGI has three user-visible trust modes:
 
-| User label | Internal meaning                                           | User promise                                                                                                                                                                                                                                                                                 |
-| ---------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local      | Local runtime, local storage, local tools where available. | AGI does not silently send chats, files, tools, or developer sessions to BYOK or managed cloud.                                                                                                                                                                                              |
-| BYOK       | User-owned provider key and direct provider route.         | AGI uses the selected provider/model with visible provider labels and disclosure.                                                                                                                                                                                                            |
-| Cloud      | AGI-managed compute and provider access.                   | Free public alpha is enabled for signed-in users (2026-06-27); paid acquisition remains waitlist/access-code gated. Metering, abuse, retention, deletion, and provider-term controls keep pace with Free usage. `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is an incident-response kill-switch only. |
+| User label | Internal meaning                                           | User promise                                                                                                                                                                                                                                                                                                                                             |
+| ---------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local      | Local runtime, local storage, local tools where available. | AGI does not silently send chats, files, tools, or developer sessions to BYOK or managed cloud.                                                                                                                                                                                                                                                          |
+| BYOK       | User-owned provider key and direct provider route.         | AGI uses the selected provider/model with visible provider labels and disclosure.                                                                                                                                                                                                                                                                        |
+| Cloud      | AGI-managed compute and provider access.                   | Free is open to every signed-in account with no end date (D-2026-12-01-01, which replaced the public alpha of 2026-06-27); paid acquisition remains waitlist/access-code gated. Metering, abuse, retention, deletion, and provider-term controls keep pace with Free usage. `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is an incident-response kill-switch only. |
 
 The original Local thread remains Local forever. Local to BYOK or Cloud is a
 fork/continuation with selected context, secret scan, payload preview, provider
@@ -513,13 +513,14 @@ Cloud mode means:
 - AGI-managed provider access or AGI-managed compute.
 - AGI pays or meters costs.
 - User may need account, invite, billing, and abuse controls.
-- Cloud Free is in public alpha and enabled for signed-in users (founder
-  decision, 2026-06-27). Paid upgrades remain waitlist/access-code gated, and
+- Cloud Free is open to every signed-in account, with no invitation and no end
+  date (D-2026-12-01-01, which replaced the public alpha of 2026-06-27). Paid
+  upgrades remain waitlist/access-code gated, and
   `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is an incident-response kill-switch only.
   Account, metering, and abuse controls keep pace with Free usage; billing and
   commercial readiness gate paid acquisition.
 
-Public UI presents Managed Free as public alpha and available after sign-in.
+Public UI presents Managed Free as the Free plan, available after sign-in.
 Upgrade entry presents the paid waitlist/access-code gate. Capacity-specific
 access requests remain separate. The UI must not over-claim general
 availability or SLA guarantees it cannot yet honor.
@@ -608,7 +609,7 @@ The long-term provider setup should group routes as:
    - Text Generation Inference.
    - MLX/Apple Silicon routes.
 4. AGI Managed Cloud:
-   - Free public alpha is enabled for signed-in users (2026-06-27); paid
+   - Free is open to every signed-in account (D-2026-12-01-01); paid
      acquisition is waitlist/access-code gated.
      `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is a kill-switch only.
 
@@ -807,7 +808,7 @@ Mobile v1 must include:
 - Chat history local to the app.
 - Attachment-ready controls with honest unavailable states.
 - Mic/dictation-ready control with honest unavailable states if not fully live.
-- Cloud sign-in entry (Free public alpha; no waitlist for Free access).
+- Cloud sign-in entry (Free for every account; no waitlist for Free access).
 - No purchase, upgrade, top-up or restore control: Mobile v1 sells nothing in the
   app (`nativePurchases: false` in
   `apps/mobile/src/features/billing/storePurchases.json`, owner deferral
@@ -829,7 +830,7 @@ Mobile v1 should not publicly promise:
 - Full connector/app directory parity.
 
 Mobile BYOK is not part of Mobile v1. The public Mobile path is small on-device
-Local LLM chat plus public-alpha Cloud sign-in. Free Cloud requires a signed-in
+Local LLM chat plus Free Cloud after sign-in. Free Cloud requires a signed-in
 Free entitlement before any hosted request; paid-only capabilities additionally
 require a paid entitlement. Mobile v1 cannot sell one; an entitlement bought on
 the Web resolves on Mobile.
@@ -869,13 +870,14 @@ Acceptance criteria:
 
 #### M-US-002: Cloud Sign-In User
 
-As a user, I can sign in to unlock Cloud without being misled that Cloud is
-anything beyond public alpha.
+As a user, I can sign in to unlock Free Cloud without being misled about what
+it promises.
 
 Acceptance criteria:
 
 - Sign-in entry is visible from the Cloud toggle/model picker.
-- Cloud is labeled public alpha, not general availability.
+- Cloud is presented as the Free plan (D-2026-12-01-01), with no
+  general-availability or service-level claim.
 - Failed sign-in attempts produce a helpful error.
 - A successful sign-in unlocks eligible Free Cloud routes immediately; paid
   capabilities still require an existing paid entitlement or a gated upgrade.
@@ -929,7 +931,7 @@ Acceptance criteria:
 
 - Privacy screen exists.
 - Local data behavior is explained.
-- Cloud sign-in behavior (Free public alpha, no Free waitlist) and the separate
+- Cloud sign-in behavior (Free for every account, no Free waitlist) and the separate
   paid upgrade gate are explained.
 - BYOK behavior, if present, is provider-labeled.
 - Data export/delete/account paths are present or clearly scoped.
@@ -1009,7 +1011,7 @@ dark and light appearance.
 | ----------- | --------------------------------------- | --------------------------------------------------------- |
 | M-CLOUD-001 | Sign-in screen exists.                  | User can sign in to unlock Cloud.                         |
 | M-CLOUD-002 | Sign-in unlocks Free Cloud immediately. | No invite code or waitlist step for eligible Free routes. |
-| M-CLOUD-003 | Cloud is labeled public alpha.          | No general-availability/SLA over-claim.                   |
+| M-CLOUD-003 | Cloud is presented as the Free plan.    | No general-availability/SLA over-claim.                   |
 | M-CLOUD-004 | Cloud access is entitlement-scoped.     | Cloud features remain gated to the account's plan tier.   |
 | M-CLOUD-005 | Cloud cannot hijack Local chats.        | Cloud continuation is a fork/branch.                      |
 
@@ -1120,13 +1122,13 @@ Desktop's role:
 - Browser/computer use approvals.
 - AGI Code workflows.
 - Native bridge for Chrome and other surfaces.
-- Cloud (public alpha) sign-in entry.
+- Cloud sign-in entry (Free for every account).
 
 Desktop must expose:
 
 - Local mode.
 - BYOK mode.
-- Cloud (public alpha) mode.
+- Cloud mode (Free for every account; paid routes gated).
 - Sidebar with search, new chat, projects, artifacts, recents, account.
 - Full settings IA.
 - Model/provider selector with capability metadata.
@@ -1569,15 +1571,17 @@ Plugins requirements:
 
 ## 20. Scheduled Tasks, Dispatch, And Automations
 
-AGI should support recurring and long-running work across the suite. Public
-Free Cloud execution is public alpha and enabled for signed-in users
-(2026-06-27). Paid plans and paid-only execution remain entitlement-gated, and
-new paid acquisition remains waitlist/access-code gated.
+AGI should support recurring and long-running work across the suite. Free
+Cloud chat is open to every signed-in account (D-2026-12-01-01); scheduled
+tasks and AGI Work start at Premium (D-2026-12-01-05; catalog `maxScheduledTasks`
+and `agi_work`).
+Paid plans and paid-only execution remain entitlement-gated, and new paid
+acquisition remains waitlist/access-code gated.
 
 Required concepts:
 
 - Local scheduled task.
-- Cloud routine (public alpha).
+- Cloud routine (Premium and up; Free and Basic have no scheduled tasks).
 - Thread automation.
 - Project automation.
 - Dispatch from mobile/web to Desktop.
@@ -1703,6 +1707,35 @@ For every PRD requirement marked complete, record:
 - Trust mode.
 - Known residual risk.
 
+### 23.4 Free Launch Gate
+
+A surface is part of the Free launch when a Free account can do, on the build
+that is publicly obtainable, everything `docs/product/commercial.md` "Free On
+Each Surface" scopes for it, and each line below that applies to the surface
+has an evidence record for that surface (`audit/ledger/verification-records.jsonl`,
+`configuration.plan` `free`). A local-build record proves the code path; only a
+record on the released build or in production closes a line (AGENTS.md section
+13). The level each line and surface has reached today is in
+`knowledge-base/70-qa/start-here/free-launch-readiness.md`.
+
+| Area                        | Acceptance criterion                                                                                                                                                                                                      | Source                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Register and sign in        | A new person signs up, passes the age check, and lands on Free with no code or waitlist; sign-out and sign-in again work. On Chrome, the Store build signs in with its Store identity; on the CLI, `agi login` completes. | D-2026-12-01-01; blocker 35                |
+| Core journeys               | A Free turn streams an answer and settles as complete on every Cloud surface; Local or own-key turns do the same on the CLI and VS Code.                                                                                  | `commercial.md` Free On Each Surface       |
+| Model selection and routing | Auto answers on the everyday class; the picker offers only Free models and shows every other model locked with the plan that unlocks it; a locked pick sends nothing.                                                     | D-2026-12-01-04                            |
+| Conversations and history   | A Free conversation survives reload and appears on every Cloud surface; a Chrome conversation that ran wholly in Managed Cloud can be continued on the web.                                                               | `definition.md` Continuity                 |
+| Memory and context          | With memory on, a saved fact is recalled in a new chat; with memory off nothing is saved or read.                                                                                                                         | catalog `memory_personalization`           |
+| Projects and files          | Up to five projects; an upload is read by the answer and counted against the daily upload count; the sixth project and the count past the limit are refused with the reason.                                              | E34; D-2026-12-01-05                       |
+| Tools and integrations      | Web search runs and counts; images, Deep Research, connectors and AGI Work open Upgrade and are also refused by the server for Free.                                                                                      | D-2026-12-01-05; owner decision 2026-10-22 |
+| Usage limits                | The usage screen shows Upgrade only (Mobile: the open question in `commercial.md`); at a limit the notice names the reset time and Upgrade is never the only way on; nothing shows plan usage in credits.                 | D-2026-12-02-06; D-2026-12-01-06, 09       |
+| Errors                      | A refusal for a plan reason names the plan that includes it in words; a transient failure keeps the draft and offers retry, not Upgrade.                                                                                  | `definition.md` media offers               |
+| Security and privacy        | Free data paths stay inside their trust boundary; uploads get the basic checks and no page claims malware scanning; analytics load only after consent; the CLI ships with the never-run fix.                              | D-2026-12-01-10; E33; E36                  |
+| Build and release           | The public artifact came from its release pipeline at a recorded commit, and the site's surface status matches what is obtainable.                                                                                        | D-2026-12-01-11; `audit/blockers/`         |
+| Cross-surface consistency   | Free gets the same answer to "can I use this" on every surface, and every surface difference is recorded in `audit/ledger/feature-surface-map.json`.                                                                      | AGENTS.md section 3                        |
+| Testing and monitoring      | A Free journey runs in CI or on a schedule; an outside monitor polls `/api/health`; a tripped Free stop reaches a person.                                                                                                 | D-2026-12-02-08; blockers 31, 32           |
+| Documentation               | Help explains Free and its limits on each surface in the leaders' plain style; this section, `commercial.md` and the readiness page agree.                                                                                | AGENTS.md section 11                       |
+| Known limitations           | Every Free limitation a person can hit is either fixed or stated where people look for it, with a register row behind it.                                                                                                 | `audit/registers/known-flaws.md`           |
+
 ## 24. Agent Operating Rules
 
 Future agents must:
@@ -1727,26 +1760,26 @@ Agents must not:
 - Start next-surface implementation just because another surface is documented.
 - Route Local content to BYOK/Cloud silently.
 - Treat BYOK as equivalent to Local privacy.
-- Claim Managed Cloud is public before gates are met.
+- Claim paid Managed Cloud is open, or a surface released, before its gates are met.
 
 ## 26. Glossary
 
-| Term                    | Meaning                                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| AGI                     | Public product brand.                                                                                                                |
-| AGI Workforce           | Formal platform and repo name.                                                                                                       |
-| Surface                 | One of Mobile, Website, Desktop, CLI, Chrome Extension, VS Code Extension.                                                           |
-| Local                   | Local-first mode with no silent provider/cloud routing.                                                                              |
-| BYOK                    | Bring Your Own Key, direct user-owned provider route.                                                                                |
-| Cloud                   | AGI-managed compute/provider route. Free public alpha is enabled after sign-in; paid acquisition remains waitlist/access-code gated. |
-| Provider route          | Provider plus endpoint class plus model id plus capabilities and privacy/cost metadata.                                              |
-| Native tool             | Tool executed by the model provider's infrastructure/API.                                                                            |
-| AGI local tool          | Tool executed by AGI on local device/host/runtime.                                                                                   |
-| Connector               | Integration that exposes external data/actions, preferably through MCP.                                                              |
-| Artifact                | Generated or editable output shown outside the normal message stream.                                                                |
-| Visual design workspace | Canvas/artboard-based artifact workspace for generated designs, prototypes, slide-like flows, and visual documents.                  |
-| Memory                  | Saved context AGI may use in future conversations.                                                                                   |
-| Dispatch                | Task handoff from one surface, especially Mobile, into Desktop/local or Cloud/private-beta work.                                     |
+| Term                    | Meaning                                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| AGI                     | Public product brand.                                                                                                                 |
+| AGI Workforce           | Formal platform and repo name.                                                                                                        |
+| Surface                 | One of Mobile, Website, Desktop, CLI, Chrome Extension, VS Code Extension.                                                            |
+| Local                   | Local-first mode with no silent provider/cloud routing.                                                                               |
+| BYOK                    | Bring Your Own Key, direct user-owned provider route.                                                                                 |
+| Cloud                   | AGI-managed compute/provider route. Free is open to every account after sign-in; paid acquisition remains waitlist/access-code gated. |
+| Provider route          | Provider plus endpoint class plus model id plus capabilities and privacy/cost metadata.                                               |
+| Native tool             | Tool executed by the model provider's infrastructure/API.                                                                             |
+| AGI local tool          | Tool executed by AGI on local device/host/runtime.                                                                                    |
+| Connector               | Integration that exposes external data/actions, preferably through MCP.                                                               |
+| Artifact                | Generated or editable output shown outside the normal message stream.                                                                 |
+| Visual design workspace | Canvas/artboard-based artifact workspace for generated designs, prototypes, slide-like flows, and visual documents.                   |
+| Memory                  | Saved context AGI may use in future conversations.                                                                                    |
+| Dispatch                | Task handoff from one surface, especially Mobile, into Desktop/local or Cloud/private-beta work.                                      |
 
 ## 27. PRD Maintenance Rule
 

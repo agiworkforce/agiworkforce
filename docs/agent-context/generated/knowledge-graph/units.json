@@ -2437,7 +2437,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 1983,
+      "files": 1984,
       "roles": {
         "asset": 59,
         "config": 22,
@@ -2445,7 +2445,7 @@
         "other": 24,
         "source": 1205,
         "style": 2,
-        "test": 670
+        "test": 671
       }
     },
     {
@@ -2641,17 +2641,17 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9429,
+      "files": 9439,
       "roles": {
         "asset": 51,
         "config": 116,
-        "doc": 67,
+        "doc": 68,
         "generated": 3,
-        "migration": 828,
+        "migration": 830,
         "other": 36,
-        "source": 3875,
+        "source": 3877,
         "style": 40,
-        "test": 4413
+        "test": 4418
       }
     },
     {
@@ -2668,11 +2668,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 370,
+      "files": 371,
       "roles": {
         "asset": 20,
         "config": 40,
-        "doc": 294,
+        "doc": 295,
         "other": 7,
         "source": 6,
         "test": 3
@@ -2743,11 +2743,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 286,
+      "files": 290,
       "roles": {
         "asset": 1,
         "config": 21,
-        "doc": 215,
+        "doc": 219,
         "generated": 48,
         "other": 1
       }
@@ -2818,11 +2818,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 2834,
+      "files": 2835,
       "roles": {
         "asset": 2,
         "config": 553,
-        "doc": 2195,
+        "doc": 2196,
         "other": 44,
         "source": 39,
         "test": 1
@@ -4504,7 +4504,9 @@
       "checks": [
         "pnpm check:boundaries"
       ],
-      "dependsOn": [],
+      "dependsOn": [
+        "packages/platform/utils"
+      ],
       "dependents": [
         "apps/web"
       ],
@@ -4640,7 +4642,9 @@
       ],
       "agentsDoc": "AGENTS.md",
       "checks": [],
-      "dependsOn": [],
+      "dependsOn": [
+        "packages/platform/utils"
+      ],
       "dependents": [
         "apps/web"
       ],
@@ -4698,6 +4702,7 @@
         "./control-receipts",
         "./cron",
         "./crypto",
+        "./deployment-environment",
         "./display-name",
         "./fence",
         "./format",
@@ -4739,14 +4744,16 @@
         "apps/web",
         "packages/client/ide-runtime",
         "packages/guardian/core",
+        "packages/platform/data-layer",
+        "packages/platform/object-storage",
         "packages/ui/unified-chat"
       ],
       "lanes": [],
-      "files": 80,
+      "files": 82,
       "roles": {
         "config": 5,
-        "source": 42,
-        "test": 33
+        "source": 43,
+        "test": 34
       }
     },
     {

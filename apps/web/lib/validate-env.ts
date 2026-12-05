@@ -20,6 +20,7 @@ import {
   describeOptionalFeatureDecisions,
   validateOptionalFeatureConfig,
 } from './config/optional-features';
+import { isProductionRuntime } from './config/runtime-environment';
 import { recordConfigurationState } from './observability/metrics';
 import { DEFAULT_OTEL_SERVICE_NAME } from './observability/otel-config';
 import { totpKeysourceValidationError } from './crypto/totp-keysource';
@@ -205,7 +206,7 @@ function reportProductionFindings(findings: readonly string[]): ValidationResult
 }
 
 export function validateProductionKeyTypes(): ValidationResult {
-  if (resolveRuntimeEnvironment() !== 'production') {
+  if (!isProductionRuntime()) {
     return { valid: true, errors: [], warnings: [] };
   }
 
@@ -355,13 +356,13 @@ export function validateSecurityEscapeHatches(): ValidationResult {
   return { valid: errors.length === 0, errors, warnings };
 }
 
-function isProductionRuntime(): boolean {
-  const vercelEnv = process.env['VERCEL_ENV'];
-  return (
-    process.env['NEXT_PHASE'] !== 'phase-production-build' &&
-    vercelEnv !== 'preview' &&
-    (vercelEnv === 'production' || process.env['NODE_ENV'] === 'production')
-  );
+/**
+ * Boot validation only ever tightens, so it validates as production wherever
+ * production's safeguards apply, including a compiled runtime that declares no
+ * deployment. Access decisions never read this; the data layer decides those.
+ */
+function validationEnvironment(): RuntimeEnvironment {
+  return isProductionRuntime() ? 'production' : resolveRuntimeEnvironment();
 }
 
 export function validateEmailPseudonymPepper(): ValidationResult {
@@ -887,6 +888,15 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     requiredIn: [],
     validate: isUrl,
     description: 'where a browser exception is reported, which the bundle carries by design',
+  }),
+  secret('AGI_UPTIME_HEARTBEAT_URL', {
+    type: 'url',
+    owner: 'observability',
+    defaultValue: null,
+    requiredIn: [],
+    validate: isUrl,
+    description:
+      'the external heartbeat the health probe pings after each measured run; unset, nothing outside the deployment notices the probe going silent',
   }),
   published('AGI_OTEL_SERVICE_NAME', {
     type: 'string',
@@ -1740,10 +1750,10 @@ export function validateConfigKeyRegistry(): ValidationResult {
   const warnings: string[] = [];
   const environmentFindings: string[] = [];
   const sourceFatal = new Set(['secret_exposed_to_client', 'descriptor_incomplete']);
-  const environment = resolveRuntimeEnvironment();
+  const environment = validationEnvironment();
   const deployed = environment === 'preview' || environment === 'production';
 
-  for (const violation of checkConfigKeys(CONFIG_KEY_REGISTRY)) {
+  for (const violation of checkConfigKeys(CONFIG_KEY_REGISTRY, process.env, environment)) {
     if (sourceFatal.has(violation.reason)) {
       errors.push(violation.message);
       continue;
@@ -1772,12 +1782,14 @@ export function validateConfigKeyRegistry(): ValidationResult {
  */
 export function validateDeployedValues(): ValidationResult {
   return reportProductionFindings(
-    deployedValueViolations(CONFIG_KEY_REGISTRY).map((violation) => violation.message),
+    deployedValueViolations(CONFIG_KEY_REGISTRY, process.env, validationEnvironment()).map(
+      (violation) => violation.message,
+    ),
   );
 }
 
 export function validateRateCardPriced(): ValidationResult {
-  const environment = resolveRuntimeEnvironment();
+  const environment = validationEnvironment();
   if (environment !== 'preview' && environment !== 'production') {
     return { valid: true, errors: [], warnings: [] };
   }
@@ -1807,7 +1819,7 @@ const OAUTH_CALLBACK_VARS = ['CONNECTOR_OAUTH_REDIRECT_BASE_URL', 'NEXT_PUBLIC_A
 export function validateOAuthCallbackIsolation(): ValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const environment = resolveRuntimeEnvironment();
+  const environment = validationEnvironment();
   const deployed = environment === 'preview' || environment === 'production';
   const appOrigin = process.env['NEXT_PUBLIC_APP_URL']?.trim();
 

@@ -285,7 +285,11 @@ function scrubContextUrls(value: unknown, depth = 0): unknown {
 }
 
 function scrubSharedEventFields(event: Event): void {
-  if (event.breadcrumbs) event.breadcrumbs = event.breadcrumbs.map(scrubBreadcrumb);
+  if (event.breadcrumbs) {
+    event.breadcrumbs = event.breadcrumbs
+      .map(scrubBreadcrumb)
+      .filter((breadcrumb): breadcrumb is Breadcrumb => breadcrumb !== null);
+  }
   if (event.request) scrubRequest(event.request);
   if (typeof event.transaction === 'string') event.transaction = scrubUrlLike(event.transaction);
   // The server and edge runtimes initialise Sentry per request and cannot read
@@ -304,8 +308,9 @@ function scrubSharedEventFields(event: Event): void {
     if (traceData) event.contexts.trace!.data = scrubSpanAttributes(traceData);
   }
   if (event.tags) {
-    for (const k of Object.keys(event.tags)) {
+    for (const [k, v] of Object.entries(event.tags)) {
       if (SENSITIVE_KEY.test(k)) event.tags[k] = REDACTED;
+      else if (typeof v === 'string') event.tags[k] = maskSecretText(v);
     }
   }
 }
@@ -349,7 +354,17 @@ export function scrubTransactionEvent(
 
 const URL_BEARING_BREADCRUMB_KEYS = ['url', 'href', 'to', 'from', 'location', 'referrer'] as const;
 
-export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
+const CONSOLE_BREADCRUMB_CATEGORY = 'console';
+
+/**
+ * A console breadcrumb repeats whatever the page or server printed, which can
+ * be a prompt, a reply or a file's text; no key or pattern rule can tell those
+ * from a debug line, so the whole category is dropped (returning null is how
+ * Sentry's beforeBreadcrumb discards one). Structured logs go through the
+ * logger's own redaction instead.
+ */
+export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
+  if (breadcrumb.category === CONSOLE_BREADCRUMB_CATEGORY) return null;
   if (breadcrumb.data) {
     const data = redactDeep(breadcrumb.data) as Record<string, unknown>;
     for (const key of URL_BEARING_BREADCRUMB_KEYS) {

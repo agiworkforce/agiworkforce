@@ -39,14 +39,11 @@ describe('deployment facts', () => {
     const env = {
       AGI_DEPLOY_REGION: 'neutral-region',
       VERCEL_REGION: 'platform-region',
-      AGI_DEPLOY_ENV: 'preview',
-      VERCEL_ENV: 'production',
       AGI_DEPLOYMENT_ID: 'neutral-id',
       VERCEL_DEPLOYMENT_ID: 'platform-id',
     };
 
     expect(deployRegion(env)).toBe('neutral-region');
-    expect(deployEnvironment(env)).toBe('preview');
     expect(deploymentId(env)).toBe('neutral-id');
   });
 
@@ -63,11 +60,52 @@ describe('deployment facts', () => {
   });
 
   it('treats blank and unset alike', () => {
-    expect(deployEnvironment({ AGI_DEPLOY_ENV: '   ', VERCEL_ENV: 'production' })).toBe(
-      'production',
-    );
+    expect(deployEnvironment({ AGI_DEPLOY_ENV: '   ' })).toBeUndefined();
     expect(deployRegion({})).toBeUndefined();
     expect(deploymentId({})).toBeUndefined();
+  });
+});
+
+describe('deployEnvironment', () => {
+  it('reports production for a Vercel production runtime, which carries its region', () => {
+    expect(
+      deployEnvironment({
+        VERCEL: '1',
+        VERCEL_ENV: 'production',
+        VERCEL_REGION: 'platform-region',
+        NODE_ENV: 'production',
+      }),
+    ).toBe('production');
+  });
+
+  it('reports nothing for a pulled production env file without the region', () => {
+    expect(
+      deployEnvironment({ VERCEL: '1', VERCEL_ENV: 'production', NODE_ENV: 'production' }),
+    ).toBeUndefined();
+  });
+
+  it('reports a preview deployment as preview', () => {
+    expect(deployEnvironment({ VERCEL: '1', VERCEL_ENV: 'preview', NODE_ENV: 'production' })).toBe(
+      'preview',
+    );
+  });
+
+  it('reports nothing for a compiled build started locally or for NODE_ENV alone', () => {
+    expect(deployEnvironment({ NODE_ENV: 'production', PORT: '3000' })).toBeUndefined();
+    expect(deployEnvironment({ NODE_ENV: 'production' })).toBeUndefined();
+  });
+
+  it('reports what a self-hosted container names itself, and only off Vercel', () => {
+    expect(deployEnvironment({ AGI_DEPLOY_ENV: 'preview', NODE_ENV: 'production' })).toBe(
+      'preview',
+    );
+    expect(deployEnvironment({ AGI_DEPLOY_ENV: 'production', NODE_ENV: 'production' })).toBe(
+      'production',
+    );
+    expect(
+      deployEnvironment({ AGI_DEPLOY_ENV: 'preview', VERCEL_ENV: 'production' }),
+    ).toBeUndefined();
+    expect(deployEnvironment({ AGI_DEPLOY_ENV: 'staging' })).toBeUndefined();
   });
 });
 
