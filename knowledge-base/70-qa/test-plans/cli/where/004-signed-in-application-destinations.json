@@ -353,14 +353,14 @@
     "text": "Show the account's managed allowance from the shared usage ledger."
    }
   ],
-  "needs": "a signed-in account",
-  "note": "Per-window (session, weekly, credits) limits and reset times and recent history were not confirmed in the code read.",
+  "needs": "a seeded Free account and a seeded paid account; run the steps once with each",
+  "note": "Per-window percent used, reset times and recent history were not confirmed in the code read. CLI-FREE-ACCOUNT-CREDIT-METERS-01 records that the CLI still shows credit meters to Free accounts.",
   "reachable": "yes",
   "steps": [
    "In the app, type /usage and press Enter.",
    "Check the token totals, cost and per-model breakdown.",
    "In a terminal run agi usage.",
-   "Check the account allowance against the plan limits and reset times, compared with Expected."
+   "Compare with Expected for this account's plan: Free shows only Upgrade (or the waitlist) and no meters; a paid plan shows percent used and reset time per window, never credits."
   ],
   "where": "In the app, type /usage; in a terminal run agi usage and agi plans"
  },

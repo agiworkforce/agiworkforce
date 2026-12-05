@@ -23,6 +23,17 @@ folder when the operation ends, after moving anything still true to those owners
 | Execution mode | Small waves through the `Workflow` tool (founder charter of 2026-12-04: no Agent Teams; no tool named "Small Workflows" is installed)   |
 | Next           | Deploy main after #652 merges (founder approved, with 0463); release CLI 0.0.11 after this branch merges; W9 from the W7 and W8 reports |
 
+## Delivery time (2026-12-05)
+
+The founder asked why the work was slow. Measured causes, largest first:
+
+| Cause                                                                                                             | Cost                                                                                          | Change                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `main` requires each pull request to pass CI while up to date, so stacked pull requests merge one after another   | about 1 hour of CI per pull request after each merge (#652, #653 and #654 took about 3 hours) | Founder approved the GitHub merge queue (2026-12-05); workflows gain the `merge_group` trigger first |
+| Every push runs the full pre-push hook (235 guards, lint, typecheck) on the 16 GB laptop, one heavy job at a time | about 40 minutes per push, queued behind the waves' builds                                    | Founder approved moving heavy builds and suites to capped E2B sandboxes (2026-12-05)                 |
+| Three pushes failed at the end of the hook on stale generated files                                               | about 2 hours lost                                                                            | Regenerate before pushing (`docs/development/troubleshooting.md`, validation traps)                  |
+| Each wave is build, independent review and fix                                                                    | 2 to 2.5 hours per wave                                                                       | Kept: the review found real defects in every wave; later waves go out as one pull request each       |
+
 ## Founder instructions that govern the operation
 
 - 2026-12-04 charter (pasted twice): native Claude Code Agent Teams as the engineering
@@ -178,6 +189,7 @@ the decision record lands in `docs/decisions/` after PR #644 merges.
 | 2026-12-04 | Waves 3 and 4 run as Opus workflows with Fable reviews                                                                                       | The team tools never loaded in this session; the founder allowed workflows the same day                                                                                  |
 | 2026-12-04 | The Free stop floor stays at its decided value until the founder answers                                                                     | Raising it amends D-2026-12-02-08 and raises worst-case spend; the founder's question timed out, so engineering fixes the root cause first                               |
 | 2026-12-04 | Deploy main once #652 merges green, applying 0463; next CLI release is 0.0.11; Free evidence on local builds only; all six surfaces in scope | Founder answers to the launch questions (the CLI version was his choice over 0.0.2)                                                                                      |
+| 2026-12-05 | GitHub merge queue and capped E2B offload for heavy jobs                                                                                     | Founder answers to the delivery-time question                                                                                                                            |
 | 2026-12-04 | Idle worktrees removed; uncommitted changes saved as patches in the private archive                                                          | Founder asked to clear the cache worktrees and free disk (31 GB to 96 GB free)                                                                                           |
 
 ## Decision records

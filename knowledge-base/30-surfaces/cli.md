@@ -4,12 +4,12 @@ type: "surface"
 title: "cli app"
 basis: "code inspection and project documents"
 second_reader: "not challenged; corrected after the consistency check across pages"
-last_reviewed: "2026-11-24"
+last_reviewed: "2026-12-05"
 revision: "f51d16e747"
 ---
 # cli app
 
-The cli app is "agi", a Rust terminal coding agent (crate agiworkforce-cli, version 0.0.1, proprietary). It runs Local (Ollama, LM Studio), own-key and Managed Cloud modes. Sign-in is a browser device code. Managed Cloud needs Premium (`pro`) or higher; Free and Basic fail closed, while Local and own key need no plan. It also hosts the app-server that VS Code and Desktop use. No signed release is published yet.
+The cli app is "agi", a Rust terminal coding agent (crate agiworkforce-cli, version 0.0.11, proprietary). It runs Local (Ollama, LM Studio), own-key and Managed Cloud modes. Sign-in is a browser device code. Managed Cloud needs Premium (`pro`) or higher; Free and Basic fail closed, while Local and own key need no plan. It also hosts the app-server that VS Code and Desktop use. No signed release is published yet.
 
 ## What it is and who uses it
 
@@ -28,7 +28,7 @@ The cli app is "agi", a Rust terminal coding agent (crate agiworkforce-cli, vers
 | Item | Value | Basis and source |
 |---|---|---|
 | Language | Rust, edition 2021 | [code] (apps/cli/Cargo.toml:6) |
-| Crate / version | `agiworkforce-cli` 0.0.1, `publish = false`, license Proprietary | [code] (apps/cli/Cargo.toml:1-9) |
+| Crate / version | `agiworkforce-cli` 0.0.11, `publish = false`, license Proprietary | [code] (apps/cli/Cargo.toml:1-9) |
 | Binaries | `agi` (src/main.rs), `agiworkforce` (src/bin/agiworkforce.rs); default-run `agi` | [code] (apps/cli/Cargo.toml:13-21) |
 | Library | `agiworkforce_cli` at src/lib.rs (about 11,000 lines; holds the command dispatch) | [code] (apps/cli/Cargo.toml:23-25; apps/cli/src/lib.rs) |
 | Async runtime | tokio multi-thread runtime built in `run_to_exit_code` | [code] (apps/cli/src/lib.rs:8797-8810) |
@@ -109,6 +109,8 @@ The CLI names its three trust boundaries with `PrivacyMode`: `Local`, `Byok`, `M
 | mode:own-key | "selected context may be sent directly to the user's configured provider key". Providers: anthropic, openai, google, xai, deepseek, minimax, perplexity, qwen, moonshot, zhipu, ollama-cloud, openrouter, nvidia, plus brave and tavily for web search (the `API_KEY_PROVIDERS` list, apps/cli/src/auth.rs:1060-1160); user-defined OpenAI-compatible endpoints from `[providers.<name>]` in config.toml are separate | Any user with a key; never gated by plan tier | [code] (session.rs:~272; apps/cli/src/model_catalog.rs:915-935 comment; apps/cli/README.md custom provider section) |
 | mode:cloud (`Managed`) | "selected context may be sent through AGI managed cloud"; requests go to `api:POST /api/llm/v1/chat/completions` with a bearer token, an `Idempotency-Key` header and client-surface headers | Premium (`pro`) or higher: `pro`, `max`, `max_15x`, `team`, `team_premium`, `enterprise`. Free and Basic fail closed | [code] (apps/cli/src/models/streaming.rs:501-551; apps/cli/src/model_catalog.rs:915-945; packages/contracts/types/src/billing-catalog.ts:341, 359) |
 
+**Local provider in the app-server.** An app-server `thread/start` that names a local provider (ollama or lmstudio) without a model keeps the configured model when that provider can run it (without contacting the server, so the start succeeds even while the server is down). Otherwise it asks the server and runs its first installed chat model, passing over embedding models, Ollama cloud models and any model whose details the server cannot read, and fails when the server is down or no model qualifies. Auto with a local provider is refused. A local thread never falls back to Managed Cloud or a provider key. The CLI's own `agi exec --provider ollama` with no server running stops with "ollama at http://localhost:11434 is not available" and sends nothing to the account service. [code; seen working for the CLI path, 2026-12-05] (apps/cli/src/app_server/developer_host.rs `thread_start_model`; apps/cli/src/local_models.rs)
+
 **Free and subscribed users, in one table**
 
 | Plan | Local | Own key | Managed Cloud in the CLI |
@@ -171,7 +173,7 @@ All commands come from `docs/agent-context/commands.json` (cli block, lines 142-
 
 ## Release state
 
-**Implementation status.** The code is broad and connected: the Cargo manifest, command dispatch, auth, managed gateway client, app-server, TUI and REPL are all present (see Folder map). Version is 0.0.1. [code]
+**Implementation status.** The code is broad and connected: the Cargo manifest, command dispatch, auth, managed gateway client, app-server, TUI and REPL are all present (see Folder map). Version is 0.0.11 (commit e774a52809 set it for the next release). [code]
 
 **Release status.** [code] (apps/web/lib/surface-status.ts:6-13) `SURFACE_STATUS` marks only web "Available now"; `cli` is "Coming soon". The public CLI download link is `/download#cli-downloads`. [code] (surface-status.ts:62)
 
@@ -184,7 +186,7 @@ All commands come from `docs/agent-context/commands.json` (cli block, lines 142-
 
 **Install channels.** Only the curl installer is advertised; `agi update --install` self-updates; the VS Code extension and Desktop installer bundle or fetch `agi`. Homebrew, npm, WinGet, apt, native Windows installer: none advertised (Homebrew writes to a private tap). [requirement] (cli-release.md, Install channels)
 
-**Verification status.** No document I read records a real end-to-end run of the CLI against production. The audit register records some Electron-to-CLI acceptance work, but it is isolated and not a CLI release check. [unknown / code-doc] (audit/registers/known-flaws.md line 224)
+**Verification status.** Seen working on 2026-12-05 on a local release build of 0.0.11 (not production) for the Free account: `agi --version` prints `agi 0.0.11`; `agi login` device sign-in, `auth-status` and `logout`; Cloud refused on the default route and with `--provider managed_cloud` ("Your Free plan does not include Cloud in the CLI and VS Code; Premium and higher plans do.") with no chat request reaching the server; an own-key Anthropic turn; `--provider ollama` with no server reporting that Ollama is not available, with no fallback; and the never-run floor refusing `rm -rf /` with `--dangerously-skip-permissions`. Records S72.10, S78.19, S15.28, S78.24, S59.08 and S72.18 (cli) in `audit/ledger/verification-records.jsonl`. Still open: Free `agi usage` shows meters (CLI-FREE-ACCOUNT-CREDIT-METERS-01), and the committed header snapshots embed v0.0.2, so `header_snapshot_120_80_40` fails `cargo test -p agiworkforce-cli` (the release workflow's validate step) until the updated v0.0.11 snapshots are committed; the snapshots embed the package version, so each version bump must update them. No run against production is recorded. [seen working, local]
 
 ## Differences from the unified experience
 
@@ -215,7 +217,7 @@ All commands come from `docs/agent-context/commands.json` (cli block, lines 142-
 | Matrix has unsettled cells | MCP, approval, filesystem effects, cloud tasks and repo shown unverified; remote control wrongly shown absent | [requirement] (surface-feature-matrix.md:387, 397, 427, 477, 527, 567) vs [code] (lib.rs:6659) |
 | Unmaintained Rust dependencies | 17 unmaintained packages plus a yanked one in the maintenance scan | [requirement] (audit/registers/known-flaws.md RUST-DEPENDENCY-ADVISORIES-01) |
 | Installed Electron cutover | Installed Electron builds fall back to command mode against the workspace terminal protocol | [requirement] (audit/registers/known-flaws.md:224) |
-| Run evidence | No recorded real-world run in the documents I read | [unknown] |
+| Run evidence | Local runs only (2026-12-05, release build 0.0.11, Free account); no production run recorded | [seen working, local] (verification records S72.10, S78.19, S59.08 cli) |
 
 ## How to verify
 
@@ -233,7 +235,7 @@ Only read-only checks were done for this page; run nothing below unless you inte
 
 | Fact | Basis | Source |
 |---|---|---|
-| The CLI is a Rust crate named agiworkforce-cli, version 0.0.1, proprietary, not published to crates.io. | read in the code | `apps/cli/Cargo.toml:1-9` |
+| The CLI is a Rust crate named agiworkforce-cli, version 0.0.11, proprietary, not published to crates.io. | read in the code | `apps/cli/Cargo.toml:1-9` |
 | Two binaries: `agi` (primary, default-run) and `agiworkforce` (backward-compatible alias). | read in the code | `apps/cli/Cargo.toml:13-21`; `apps/cli/README.md:60-62` |
 | main.rs only calls agiworkforce_cli::run_to_exit_code(); the real command dispatch lives in src/lib.rs (about 11,000 lines). | read in the code | `apps/cli/src/main.rs:1-3`; `apps/cli/src/lib.rs:8797` |
 | Sign-in to an AGI account uses a browser device code against /api/auth/device/code, /token and /refresh on the web origin. | read in the code | `apps/cli/src/oauth.rs:69-75,133,229`; `apps/cli/src/auth.rs:1016-1018,1044-1051` |

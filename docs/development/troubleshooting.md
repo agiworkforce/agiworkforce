@@ -34,6 +34,16 @@ inside `apps/web`, never the root binary; mixed runs break `.rejects`.
 **`apps/web`'s `tsc --noEmit` dies with SIGABRT.** It exhausts Node's default
 heap; run it with `NODE_OPTIONS=--max-old-space-size=8192`.
 
+**The 40-minute pre-push hook fails at the end on a generated file.** Three
+pushes on 2026-12-04 failed this way after the whole chain had run. Before
+`git push`, regenerate and commit what the change made stale:
+`node scripts/generate-surface-feature-matrix.mjs` after new evidence records,
+`node scripts/generate-agent-context-indexes.mjs` after any file change, the
+README surface table after a version bump (`node scripts/check-readme-facts.mjs`),
+`scripts/config/package-runtimes.json` after a new package export, and
+`scripts/config/config-keys.json` after an environment read moves. Then run
+those guards alone (seconds each) before the hook.
+
 **Tests time out that pass alone.** Long suites time out under concurrent browser
 or build work and report as assertion failures. Check `uptime` and rerun in
 isolation before chasing an intermittent red.

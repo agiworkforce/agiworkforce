@@ -209,14 +209,15 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 ## S4.39 Usage dashboard.
 
-- **Expected:** A usage dashboard shows current usage against plan limits per window (session/weekly/credits), reset times and recent usage history.
-- **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:2295; apps/extension-vscode/src/core/commandSetup.ts:2344
+- **Expected:** Judged by the account's plan. Paid plan: the usage destination shows each plan usage window as the percentage used with its reset time, plus recent usage history; purchased and bonus credits appear only as their own balance, and plan usage is never shown in credits or as an allowance (D-2026-12-01-09). Free plan: the usage screen or widget shows only the Upgrade action (or the paid-plan waitlist while checkout is closed), with no meters, balances, allowances or limit lines (R-05, D-2026-12-02-06); a limit notice still names when usage resets (D-2026-12-01-06). A Free build that sells nothing (Mobile v1) is judged against audit/decisions/open-questions.md item 14 once the founder settles it.
+- **Code:** done. Evidence moved: apps/extension-vscode/src/core/commandSetup.ts:2144 (quoted code not found in the file now); apps/extension-vscode/src/core/commandSetup.ts:2361
 - **Where to find it:** AGI Code header > More > Account & usage; command palette: Code: Account & usage (some labels not found in the code; trust the screen)
-- **Needs:** a paid account to see plan windows (a Free account sees only the Upgrade item)
+- **Needs:** a seeded Free account and a seeded paid account; run the steps once with each
 - **Steps:**
   1. Click "More", then the "Account & usage" item (or run the command).
-  2. Read "Session usage" and the "<plan> plan usage" rows with their reset times.
-  3. Scroll to "Usage history" for recent usage.
+  2. On Free, check that only the Upgrade item shows, with no usage rows, then stop.
+  3. On a paid plan, read "Session usage" and the "<plan> plan usage" rows: percent used and reset time, never credits.
+  4. Scroll to "Usage history" for recent usage and compare with Expected.
 
 ## S4.41 Personal settings.
 
