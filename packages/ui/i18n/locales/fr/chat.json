@@ -572,5 +572,15 @@
       "xhigh": "Bien plus de réflexion ; plus lent.",
       "max": "Réflexion maximale ; le plus lent."
     }
+  },
+  "contextWindowFull": {
+    "full": "Cette discussion est pleine.",
+    "summaryFailed": "Impossible de résumer cette discussion.",
+    "localOrOwnKey": "Cette discussion est pleine. Les discussions contenant des messages locaux ou avec votre propre clé ne peuvent pas être résumées."
+  },
+  "continuedFrom": {
+    "withTitle": "Suite de {{title}}",
+    "earlier": "Suite d'une discussion précédente",
+    "summary": "Résumé"
   }
 }

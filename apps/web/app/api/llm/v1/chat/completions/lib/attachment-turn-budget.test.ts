@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import { modelRegistry, getRoutePricing } from '@agiworkforce/model-registry';
-import { getModelMetadataById } from '@agiworkforce/types';
+import { getModelMetadataById, resolveChatContextBudget } from '@agiworkforce/types';
 import { CHAT_LARGE_FILE_POLICY } from '@/lib/chat-attachment-policy';
 import { OPEN_FILE_TOOL_NAME } from '@/lib/server/tools/file-search-tool';
 import { withdrawnToolMessage } from './tool-turn-governor';
@@ -233,6 +233,31 @@ describe('attachmentTurnTokenLimit', () => {
     expect(attachmentTurnTokenLimit({ contextWindow: window, inputUsdPerMillionTokens: 0.1 })).toBe(
       Math.floor(POLICY.contextShare * window),
     );
+  });
+
+  it("a capped plan's share is a share of its chat budget, not of the model window", () => {
+    const plan = { planTier: 'free', maxOutputTokens: 1_000 };
+    // A catalog route where the plan's share is the bound that decides.
+    const bound = Object.keys(modelRegistry.routes as unknown as Record<string, unknown>)
+      .map((routeId) => {
+        const modelId = (modelRegistry.routes as unknown as Record<string, { modelKey: string }>)[
+          routeId
+        ]!.modelKey;
+        const budget = resolveChatContextBudget({ ...plan, modelId });
+        return { routeId, modelId, budget };
+      })
+      .find(
+        ({ routeId, modelId, budget }) =>
+          budget !== null &&
+          attachmentTurnTokenLimitForRoute(modelId, routeId, undefined, plan) <
+            attachmentTurnTokenLimitForRoute(modelId, routeId),
+      );
+    if (!bound) throw new Error('no catalog route where the Free chat budget binds');
+
+    expect(bound.budget!.limitedBy).not.toBe('model');
+    expect(
+      attachmentTurnTokenLimitForRoute(bound.modelId, bound.routeId, undefined, plan),
+    ).toBeLessThanOrEqual(Math.floor(POLICY.contextShare * bound.budget!.budgetTokens));
   });
 
   it('a route with no price and a model with no window leave the ceiling', () => {

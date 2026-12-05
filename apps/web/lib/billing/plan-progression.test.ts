@@ -15,6 +15,7 @@ import {
   getPlanPriceCents,
   toEntitlement,
   type BillingPlanCapability,
+  type BillingPlanChatContext,
   type BillingPlanLimit,
   type BillingPlanProductLimits,
   type BillingPlanTier,
@@ -58,8 +59,13 @@ const LIMIT_KEYS = Object.keys(
 
 const CAPABILITIES = Object.keys(BILLING_PLAN_CAPABILITY_TIERS) as BillingPlanCapability[];
 
-/** A ceiling as a number the two tiers can be compared by. */
-function comparableLimit(limit: BillingPlanLimit | number): number {
+/** A ceiling as a number the two tiers can be compared by; a chat's context compares by its cap. */
+function comparableLimit(limit: BillingPlanLimit | number | BillingPlanChatContext): number {
+  if (typeof limit === 'object') {
+    return limit.maxInputTokens === 'model-window'
+      ? Number.POSITIVE_INFINITY
+      : limit.maxInputTokens;
+  }
   if (limit === 'unlimited' || limit === 'custom') return Number.POSITIVE_INFINITY;
   return limit;
 }

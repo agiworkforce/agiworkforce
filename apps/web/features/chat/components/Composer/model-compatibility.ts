@@ -1,5 +1,6 @@
 import { estimateTokens } from '@agiworkforce/routing';
 import {
+  contextBudgetTokens,
   getModelMetadataById,
   isAutoModeModelId,
   getProviderOffering,
@@ -7,8 +8,11 @@ import {
 } from '@agiworkforce/types';
 import { freeQuotaChatOffering } from '../../lib/free-model-handoff';
 
-export const CONTEXT_RESERVE_TOKENS = 2_048;
-export const MIN_CONTEXT_BUDGET_TOKENS = 1_024;
+export {
+  CONTEXT_RESERVE_TOKENS,
+  contextBudgetTokens,
+  MIN_CONTEXT_BUDGET_TOKENS,
+} from '@agiworkforce/types';
 export const MULTIMODAL_PART_TOKENS = 800;
 const PER_MESSAGE_OVERHEAD_TOKENS = 4;
 
@@ -37,19 +41,6 @@ export function estimateConversationTokens(
   let total = 0;
   for (const message of messages) total += estimateMessageTokens(message, model);
   return total;
-}
-
-/**
- * How much of a model's window is left for history once the reply and the
- * fixed reserve are set aside. The composer's pre-switch check and the server's
- * trim have to agree, so both read this.
- */
-export function contextBudgetTokens(contextWindow: number, maxOutputTokens: number): number {
-  const replyAllowance = Number.isFinite(maxOutputTokens) ? Math.max(0, maxOutputTokens) : 0;
-  return Math.max(
-    MIN_CONTEXT_BUDGET_TOKENS,
-    contextWindow - replyAllowance - CONTEXT_RESERVE_TOKENS,
-  );
 }
 
 export type ModelCompatibilityCode =

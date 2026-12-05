@@ -572,5 +572,15 @@
       "xhigh": "Molto più ragionamento; più lento.",
       "max": "Il massimo ragionamento; il più lento."
     }
+  },
+  "contextWindowFull": {
+    "full": "Questa chat è piena.",
+    "summaryFailed": "Impossibile riepilogare questa chat.",
+    "localOrOwnKey": "Questa chat è piena. Le chat con messaggi locali o con chiave propria non possono essere riassunte."
+  },
+  "continuedFrom": {
+    "withTitle": "Continuazione di {{title}}",
+    "earlier": "Continuazione di una chat precedente",
+    "summary": "Riepilogo"
   }
 }

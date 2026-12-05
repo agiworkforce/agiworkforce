@@ -145,7 +145,17 @@ type FreeTrialReservationRow = {
 
 type ReserveResult =
   | { ok: true; reservation: FreeTrialReservation }
-  | { ok: false; code: 'budget_reached'; resetAt: string | null }
+  | {
+      ok: false;
+      code: 'budget_reached';
+      resetAt: string | null;
+      /**
+       * Set only when this request id already holds a reservation: a resend,
+       * not the account running out. `in_progress` while its lease is live
+       * and unsettled, `settled` once it settled or the lease lapsed.
+       */
+      repeated?: 'in_progress' | 'settled';
+    }
   | {
       ok: false;
       code: 'program_refused';
@@ -800,14 +810,27 @@ export async function beginFreeTrialRequest(params: {
     );
     if (!lockedUsage) throw new Error('Free-tier usage ledger unavailable');
 
-    const [existingReservation] = await tx.query<FreeTrialReservationRow>(
-      `select window_started_at, reserved_microusd, settled_at
+    const [existingReservation] = await tx.query<
+      FreeTrialReservationRow & { lease_live?: boolean | null }
+    >(
+      `select window_started_at, reserved_microusd, settled_at,
+              lease_expires_at > now() as lease_live
        from public.free_daily_usage_reservations
        where user_id = $1 and request_id = $2
        for update`,
       [params.userId, params.requestId],
     );
-    if (existingReservation) return { ok: false, code: 'budget_reached', resetAt: null };
+    if (existingReservation) {
+      return {
+        ok: false,
+        code: 'budget_reached',
+        resetAt: null,
+        repeated:
+          !existingReservation.settled_at && existingReservation.lease_live === true
+            ? 'in_progress'
+            : 'settled',
+      };
+    }
 
     // Cohort, outside-cohort mode, kill switches and the global budget, all
     // before the free-pool and promotion branch below, which would otherwise

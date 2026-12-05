@@ -174,6 +174,14 @@ export interface ConversationSummary {
    * a regenerate branches or replaces, so it must survive every merge.
    */
   activeLeafMessageId?: string | null;
+  /**
+   * The chat this one continues, as the conversation detail resolves it live.
+   * Both fields are null once the original is deleted or unreadable; absent
+   * means the server has not said, so a list refresh must keep the last value.
+   */
+  continuedFrom?: { conversationId: string | null; title: string | null } | null;
+  /** The summary this chat started from; only the conversation detail carries it. */
+  continuationSummary?: string | null;
 }
 
 export type ConversationGroup = 'Today' | 'Yesterday' | 'This Week' | 'Older';
