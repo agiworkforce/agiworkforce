@@ -41,7 +41,10 @@ test('offers the published VS Code preview from the product and download pages',
     'https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce';
 
   expect((await page.goto('/vscode-extension'))?.status()).toBe(200);
-  await expect(page.getByText('Code for VS Code · Available now', { exact: true })).toBeVisible();
+  // Product names carry the AGI prefix (D-2026-12-02-15) and the extension is released.
+  await expect(
+    page.getByText(`${PRODUCT_NAMES.code} for VS Code · Available now`, { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Get notified', exact: true })).toHaveCount(0);
   const installs = page.getByRole('link', { name: 'Install for VS Code', exact: true });
   await expect(installs).toHaveCount(3);
