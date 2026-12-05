@@ -15,7 +15,7 @@ Web database changes are numbered SQL files in apps/web/db/neon, applied by scri
 
 The Web app (surface:web) keeps its Postgres schema on Neon. Every schema change is a numbered SQL file in `apps/web/db/neon/`. This page says how to write one, check it, apply it, and what is different in production. Desktop (Electron) loads the hosted web app, so it shares this database; the other apps reach it only through web APIs. [code] (AGENTS.md section 5; scripts/lib/neon-migrations.mjs:8)
 
-Implementation status: the runner, guards, CI steps and workflows exist and are wired [code]. Verification status: no document in the repo records a run by me; I ran nothing. Recorded production state is `appliedThrough: 425` dated 2026-11-21 [code] (scripts/config/production-migrations-applied.json:3). The newest file is `0425_adult_eligibility.sql` [code] (directory listing).
+Implementation status: the runner, guards, CI steps and workflows exist and are wired [code]. Verification status: no document in the repo records a run by me; I ran nothing. Recorded production state is `appliedThrough: 463` dated 2026-12-05 [code] (scripts/config/production-migrations-applied.json:3). The newest file is `0463_free_usage_hold_cap_and_account_share.sql` [code] (directory listing).
 
 ## Procedure
 
@@ -113,7 +113,7 @@ Related knowledge pages: [unknown] I have no list of page ids; none cited.
 | The production deploy workflow only runs verify before the build and record after deploy; it never applies a migration to production. | read in the code | `.github/workflows/deploy-production.yml:329,511-512`; `docs/runbooks/release-rollback.md:32-35` |
 | Staging applies pending migrations automatically against a persistent staging database before deploy. | read in the code | `.github/workflows/deploy-staging.yml:145` |
 | CI applies the chain to an empty database twice (idempotence), then verifies and runs RLS and lease probes. | read in the code | `.github/workflows/ci.yml:205-211` |
-| Recorded production watermark is appliedThrough 425, recorded 2026-11-21 at commit 57bf292f5d. | read in the code | `scripts/config/production-migrations-applied.json:3-5` |
+| Recorded production watermark is appliedThrough 463, recorded 2026-12-05 at commit 62483efb1b. | read in the code | `scripts/config/production-migrations-applied.json:3-5` |
 | A destructive statement needs a '-- destructive: <why>' comment; 34 older files are frozen in UNMARKED_DESTRUCTIVE_BASELINE. | read in the code | `scripts/check-neon-migrations.mjs:~296-345` (not found) |
 | Expand/contract is enforced: column or table rename, NOT NULL without default on an existing table, and add+drop column on one table in one file are errors. | read in the code | `scripts/check-neon-migrations.mjs:~385-440` (not found) |
 | Files from 0097 on require a down file that begins with BEGIN, ends with COMMIT, undoes every object, and deletes its ledger row; 329 down files exist. | read in the code | `scripts/check-neon-migrations.mjs:12,140-215`; `apps/web/db/neon/down/README.md` |
