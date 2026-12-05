@@ -1,10 +1,14 @@
-# Provider Capability Matrix
+# Provider routing
 
 Status: Current
 Owner: Provider/platform
-Last updated: 2026-11-30
+Last updated: 2026-12-05
 
-This matrix is the product contract for routing and UI labels. It records what AGI may claim in Local/BYOK/Managed modes. Provider SDK details can change; surfaces must read capability metadata instead of hardcoding provider assumptions.
+This page is the product contract for routing and UI labels. What a model change does on each surface, the plan tiers, the Auto choices and the picker are in [`model-selection.md`](model-selection.md); provider classes for BYOK and local are in [`byok-provider-strategy.md`](byok-provider-strategy.md).
+
+## Provider capability matrix
+
+This matrix records what AGI may claim in Local/BYOK/Managed modes. Provider SDK details can change; surfaces must read capability metadata instead of hardcoding provider assumptions.
 
 Legend: `Yes` means AGI may expose the capability when provider credentials and model metadata allow it. `Partial` means model/endpoint-specific. `Managed only` means the capability must stay behind explicit Managed consent. `No claim` means AGI must not market or imply it without a provider/account contract.
 
@@ -98,8 +102,14 @@ Model Studio is the provider that serves Qwen alongside third-party models.
 Routing order is fixed: workspace policy, commercial status, trust mode,
 harness reachability, lifecycle stage, zero data retention and required
 capabilities admit a route; only then do health, credentials and expected cost
-rank the survivors. An explicit selection rotates through same-model routes
-before any substitution; Auto may change both model and route. Managed traffic
+rank the survivors. The contract (D-2026-11-30-03) is that an explicit selection
+rotates only through routes of the same model and is refused, with the reason,
+when none is left, while Auto may change both model and route. The code does not
+meet it everywhere yet: mobile and Chrome replace a pick that lacks a capability,
+and the server replaces a named promoted model once the promotion does not cover
+the turn ([`model-selection.md`](model-selection.md) gaps 3 and 4). Free's Auto
+stays on the everyday class, and a Qwen slot listed in `pickOnlySlots` serves only
+a person who picked it (D-2026-12-01-04; `routing-policies.json`). Managed traffic
 admits models at lifecycle stage `registered` or later; a discovered upstream
 model stays internal.
 
@@ -114,8 +124,10 @@ Billing follows the model, cost follows the route. A managed settlement debits
 the model's official price, the sheet on its own developer's route
 (`LLMCostCalculator.calculateListCost`), and records the served route's price
 as provider cost on the same ledger event, so a cheaper host is the company's
-saving, never a change in what the user pays. Users see credits
-(`packages/contracts/types/src/credits.ts`), and a usage row is labelled by the model, not the route. On OpenRouter
+saving, never a change in what the user pays. Plan usage is shown as a share of the plan with
+its reset time, never in credits; credits are shown only for credits a user bought or was given
+(D-2026-12-01-09, `packages/contracts/types/src/credits.ts`). A usage row is labelled by the
+model, not the route. On OpenRouter
 a managed request sorts providers by price and carries the registry route's
 price as `max_price`; a zero-retention workspace also sets `zdr`, and a route
 whose retention is conditional is refused for that workspace unless its harness

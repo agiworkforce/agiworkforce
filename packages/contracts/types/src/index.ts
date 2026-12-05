@@ -106,6 +106,7 @@ export * from './user';
 
 export * from './billing-catalog';
 export * from './chat-context-budget';
+export * from './upgrade-offer';
 
 export * from './product-names';
 export * from './account-session-label';

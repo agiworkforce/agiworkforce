@@ -12,6 +12,13 @@ branch could reach any deployment environment's secrets through a
 
 ## Apply the branch ruleset
 
+The ruleset exists on GitHub as `main-protection`, so a change to it is a `PUT`
+to its id, not a new `POST`. GitHub's reference does not say whether a `PUT`
+keeps rules it omits, so send the whole rule list: build the body from the live
+ruleset and change only what the commit changes; the merge queue change
+of 2026-12-04 is the worked example under "Merge queue" below. The first-time
+form, for a repository with no branch ruleset:
+
 ```bash
 gh api --method POST repos/:owner/:repo/rulesets --input .github/rulesets/main.json
 ```
@@ -22,7 +29,7 @@ gh api --method POST repos/:owner/:repo/rulesets --input .github/rulesets/main.j
 pull request approve it, so on a repository with a single maintainer that rule
 blocks every merge and the only way out is the break-glass window below. Until a
 second maintainer exists, apply the same ruleset with the count at zero: the pull
-request, the green `CI complete`, the up-to-date branch, and the resolved review
+request, the green `CI complete`, the merge queue and the resolved review
 threads are all still required, and nothing is bypassable.
 
 ```bash
@@ -119,14 +126,17 @@ its secrets are one `workflow_dispatch` away from any pushable ref.
 
 - Pull request required, review threads resolved, stale approvals dismissed on
   push.
-- `CI complete` must pass and the branch must be up to date with `main` first.
-  That check is the aggregate job in `.github/workflows/ci.yml`; it fails when
+- `CI complete` must pass on the pull request, and again on the merge group
+  that the merge queue builds from it (next section). The branch need not be up
+  to date with `main`: the queue tests it against the newest `main` instead. That
+  check is the aggregate job in `.github/workflows/ci.yml`; it fails when
   any lane fails or is cancelled, so requiring it requires every lane. It is the
   only status check worth requiring: every other job is conditional on the change
   scope, and a required check that does not run leaves the pull request waiting
   forever. A new lane needs no change here: `contracts` was added in `e59e523ac`
   and joined the aggregate by being listed under its `needs`, which is the only
   place a lane has to be registered.
+- Every merge goes through the merge queue, as a merge commit.
 - Force-push and branch deletion denied.
 
 Two contexts that are deliberately NOT required:
@@ -146,30 +156,101 @@ starts `CI`, so `CI complete` never reports and the merge button stays blocked.
 Either that filter goes, or docs-only work merges through the break-glass window
 below. Decide before applying, not after the first blocked documentation change.
 
+## Merge queue
+
+`main` merges through GitHub's merge queue, approved by the founder on
+2026-12-04. Before it, the up-to-date rule made every pull request rerun about
+an hour of CI after each merge ahead of it, so stacked pull requests merged one
+at a time.
+
+How it works. Once a pull request has its own green `CI complete` and resolved
+threads, it can join the queue. GitHub builds a temporary merge group branch
+(`gh-readonly-queue/main/...`) holding `main`, the groups ahead of it and the
+pull request, and fires `merge_group` on `ci.yml`. That run reports `CI complete`
+on the group's head commit. Lane selection measures the group from
+`merge_group.base_sha` as a pull request is measured from its merge base, after
+checking that the checkout is `merge_group.head_sha` and the base its ancestor
+(otherwise every lane runs whole), and it also runs the lanes that run on every
+`main` commit (`production-deploy-scope.mjs`, mode
+`merge_group`). Laptop proofs are never accepted for a group. When the check
+passes, the queue fast-forwards `main` to the group's merge commit, which then
+gets its normal `push` run. Only that push run counts for lane baselines, the
+release gate and deployments; every consumer filters on `event == push`.
+
+| Setting                             | Value      | Why                                                                                     |
+| ----------------------------------- | ---------- | --------------------------------------------------------------------------------------- |
+| `merge_method`                      | `MERGE`    | Policy publication records must reach `main` as merge commits                           |
+| `grouping_strategy`                 | `ALLGREEN` | Every pull request in a group must pass on its own; a failure never rides in on another |
+| `max_entries_to_build`              | 2          | Each group starts the native lanes (macOS, Windows); one maintainer rarely stacks more  |
+| `max_entries_to_merge`              | 2          | Matches the build limit                                                                 |
+| `min_entries_to_merge`              | 1          | A lone pull request merges without waiting for company                                  |
+| `min_entries_to_merge_wait_minutes` | 1          | Short wait                                                                              |
+| `check_response_timeout_minutes`    | 180        | Successful `ci.yml` runs from 2026-11-17 to 2026-12-04: p95 111 minutes, max 119        |
+
+Enqueue a pull request:
+
+```bash
+gh pr merge <number> --auto --merge
+```
+
+With the queue rule active this enqueues the pull request as soon as its own
+checks pass; the web UI's button reads "Merge when ready". Remove a pull request
+from the queue in the web UI.
+
+A failed group. When `CI complete` fails, or has not reported within 180
+minutes, the queue removes that pull request, records the reason on its
+timeline and rebuilds the groups behind it without it. Nothing reaches `main`. Fix the branch
+and enqueue again. A group's run never cancels another (`ci.yml` concurrency).
+
+Documentation-only pull requests still start no `CI` run (`paths-ignore`), so
+they never get the `CI complete` they need to join the queue. They still merge
+only through the break-glass window below.
+
+Applying the queue. Merge the `ci.yml` change that adds the `merge_group`
+trigger first; a queue rule applied before it waits for a check no run reports
+and ejects every pull request at the timeout. Then apply the ruleset from the
+live one, so live-only fields and the review count of zero survive:
+
+```bash
+gh api repos/:owner/:repo/rulesets/<id> \
+  | jq --argjson mq "$(jq '.rules[] | select(.type == "merge_queue")' .github/rulesets/main.json)" \
+      '{name, target, enforcement, conditions, bypass_actors,
+        rules: ([.rules[] | if .type == "required_status_checks"
+                 then .parameters.strict_required_status_checks_policy = false else . end] + [$mq])}' \
+  | gh api --method PUT repos/:owner/:repo/rulesets/<id> --input -
+```
+
 ## Break glass
 
 `bypass_actors` is empty by design, so there is no actor who can quietly merge
 past a red gate. To land an emergency fix, open the window, land the change,
-close the window, and record it:
+close the window, and record it.
+
+The organization is on GitHub's Free plan, and the REST reference reserves
+`enforcement: evaluate` for GitHub Enterprise, so the window is `disabled`:
 
 ```bash
 RULESET_ID=$(gh api repos/:owner/:repo/rulesets --jq '.[] | select(.name=="main-protection") | .id')
-gh api --method PUT "repos/:owner/:repo/rulesets/$RULESET_ID" -f enforcement=evaluate
-# land the change
+gh api --method PUT "repos/:owner/:repo/rulesets/$RULESET_ID" -f enforcement=disabled
+# land the change: gh pr merge <number> --merge
 gh api --method PUT "repos/:owner/:repo/rulesets/$RULESET_ID" -f enforcement=active
+gh api "repos/:owner/:repo/rulesets/$RULESET_ID" --jq '.enforcement, [.rules[].type]'
 ```
 
-The reason is not optional and it is not on the honour system. `evaluate` keeps
-evaluating every rule and records each violation it would have blocked, so every
-change landed through a window is listed here with its actor and commit:
+A disabled ruleset enforces nothing, the merge queue included, so the change
+merges directly instead of joining the queue. The last command confirms the
+ruleset is active again with every rule still present. This window has not been
+exercised since the queue was added.
+
+The reason is not optional. A disabled ruleset records nothing in GitHub's rule
+insights, so the record is the incident log: every window gets an entry naming
+the reason, the pull request, the merge commit and the times the window opened
+and closed. A merge commit on `main` with no merge group run of `CI` and no such
+entry is the thing to go and ask about:
 
 ```bash
-gh api "repos/:owner/:repo/rulesets/rule-suites?ref=refs/heads/main&rule_suite_result=bypass"
-gh api "repos/:owner/:repo/rulesets/rule-suites?ref=refs/heads/main&rule_suite_result=fail"
+gh run list -w ci.yml -e merge_group --json headSha,conclusion --limit 100
 ```
-
-A row in either list without a matching incident-log entry naming the reason and
-the window is the thing to go and ask about.
 
 ## Signed tags
 

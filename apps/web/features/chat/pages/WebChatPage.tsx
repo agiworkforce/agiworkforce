@@ -7682,7 +7682,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       data-voice-mode={voiceModeActive ? 'true' : undefined}
       className="fixed inset-x-0 top-0 bottom-[var(--agi-consent-inset,0px)] flex overflow-hidden bg-[var(--chat-bg)] text-[var(--chat-text-primary)]"
     >
-      <ProductNoticeHost />
       {/* Dialogs lifted from ChatSidebar to the page level */}
       {/* Destructive-action confirm (delete conversation / delete project). One
           instance for the page; `confirmDestructive` fills in the copy. */}
@@ -7742,10 +7741,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
       {/* Main area + artifact workbench */}
       <div
-        className="flex min-h-0 min-w-0 flex-1 overflow-hidden"
+        className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"
         aria-hidden={sidebarUsesOverlay && mobileNavOpen ? true : undefined}
         inert={sidebarUsesOverlay && mobileNavOpen ? true : undefined}
       >
+        <ProductNoticeHost />
         <div
           id="main-content"
           role="main"

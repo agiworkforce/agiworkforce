@@ -9,7 +9,9 @@ import { configureArtifactSandboxOrigin } from '@agiworkforce/unified-chat/artif
 import { getSandboxOrigin } from '@/lib/artifact-sandbox';
 import { useThemeContext } from '@shared/hooks/useThemeContext';
 
-const TOASTS_CLEAR_OF_APP_HEADER = { top: 56 } as const;
+const TOASTS_CLEAR_OF_APP_HEADER = {
+  top: 'max(56px, calc(var(--agi-product-notice-bottom, 0px) + 8px))',
+} as const;
 
 function AppToaster() {
   const { actualTheme } = useThemeContext();

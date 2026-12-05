@@ -8,6 +8,7 @@ import { INSPIRATION, inspirationPath } from './gallery/inspiration';
 import { docsPages } from '@/features/docs/site/docs-site';
 import { documentationIndex } from './docs/doc-index';
 import { supportCollectionIndex } from './help/collections';
+import { USE_CASE_SLUGS } from '@/features/marketing/components/pages/business/use-cases-content';
 
 type ChangeFrequency = 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
 
@@ -81,10 +82,6 @@ const routes: RouteConfig[] = [
   { path: '/beta', priority: 0.5, changeFrequency: 'monthly' },
 
   { path: '/use-cases', priority: 0.75, changeFrequency: 'weekly' },
-  { path: '/use-cases/consulting', priority: 0.65, changeFrequency: 'monthly' },
-  { path: '/use-cases/it-providers', priority: 0.65, changeFrequency: 'monthly' },
-  { path: '/use-cases/sales-teams', priority: 0.65, changeFrequency: 'monthly' },
-  { path: '/use-cases/startups', priority: 0.65, changeFrequency: 'monthly' },
 
   { path: '/help', priority: 0.7, changeFrequency: 'weekly' },
   { path: '/support', priority: 0.6, changeFrequency: 'monthly' },
@@ -134,7 +131,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.5,
     changeFrequency: 'yearly',
   }));
-  const pages = [...routes, ...templates, ...releases].map((route) => ({
+  const useCases: RouteConfig[] = USE_CASE_SLUGS.map((slug) => ({
+    path: `/use-cases/${slug}`,
+    priority: 0.65,
+    changeFrequency: 'monthly',
+  }));
+  const pages = [...routes, ...useCases, ...templates, ...releases].map((route) => ({
     url: `${SITE_URL}${route.path}`,
     changeFrequency: route.changeFrequency,
     priority: route.priority,

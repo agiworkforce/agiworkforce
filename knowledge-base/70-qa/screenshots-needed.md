@@ -7,7 +7,7 @@ revision: "deb9293924"
 ---
 # Reference screenshots needed from ChatGPT and Claude
 
-Leader references for fixing AGI Workforce. Existing captures live in `~/Desktop/ClaudeDesktopScreenshots` (49), `~/Desktop/ChatGPTDesktopScreenshots` (105) and `~/Desktop/competitor_mobile_pics` (229, named `product.area.state`). Numbered contact sheets and number-to-file indexes are in `evidence/references/` (`claude-desktop-sheet-*.jpg`, `chatgpt-desktop-sheet-*.jpg`, `*-index.txt`). Save new captures in the matching product folder and set the row to Available with its path.
+Leader references for fixing AGI Workforce. Existing captures live in `~/agiworkforce-archive/screenshots/ClaudeDesktopScreenshots` (49), `~/agiworkforce-archive/screenshots/ChatGPTDesktopScreenshots` (105) and `~/agiworkforce-archive/screenshots/competitor_mobile_pics` (229, named `product.area.state`). Numbered contact sheets and number-to-file indexes are in `evidence/references/` (`claude-desktop-sheet-*.jpg`, `chatgpt-desktop-sheet-*.jpg`, `*-index.txt`). Save new captures in the matching product folder and set the row to Available with its path.
 
 ## Already available
 

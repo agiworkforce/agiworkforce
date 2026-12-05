@@ -4,8 +4,8 @@ type: "feature"
 title: "Camera, screen, images, picture-in-picture and background"
 aliases: ["Camera, screen, images, picture-in-picture and background", "View images and maps during Voice (S48.25)", "Attach image during Voice (S48.29)", "Camera sharing (S48.30)", "Screen sharing (S48.31)", "Camera switching (S48.32)", "Picture-in-picture (S48.33)", "Background-conversation preference (S48.34)", "Lock-screen controls (S48.35)", "Add photos & files"]
 area: "48 Voice conversation interface"
-available_on: ["web", "desktop", "mobile"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+available_on: []
+implementation: {web: "missing", desktop: "missing", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S48.25", "S48.29", "S48.30", "S48.31", "S48.32", "S48.33", "S48.34", "S48.35"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "provider:openai", "plan:free", "SYS-voice-and-media", "SYS-files-artifacts-and-storage", "SYS-security-and-privacy", "F048-09", "F048-10"]
@@ -26,15 +26,14 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | partly built | not built | n/a |
+| Desktop | partly built | not built | n/a |
+| Mobile | partly built | not built | n/a |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
 | Chrome | does not apply | does not apply | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 
@@ -259,9 +258,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Hands-on test plans**
 
-- Web: [70-qa/test-plans/web/048-voice-conversation-interface.md](../../70-qa/test-plans/web/048-voice-conversation-interface.md)
-- Desktop: [70-qa/test-plans/desktop/048-voice-conversation-interface.md](../../70-qa/test-plans/desktop/048-voice-conversation-interface.md)
-- Mobile: [70-qa/test-plans/mobile/048-voice-conversation-interface.md](../../70-qa/test-plans/mobile/048-voice-conversation-interface.md)
+- none: not built on any app
 
 ## 10. Gaps and dependencies
 
@@ -270,6 +267,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **The brief marks attach image missing on web and Desktop, but it exists** Affects: Documentation. Evidence: apps/web/features/chat/components/Voice/VoiceChatDock.tsx:21; apps/web/features/chat/lib/live-voice-session.ts:709. Work needed: Update S48.29 and S48.25 (images from tools).
 - **iPhone live bar has no attachment control although a founder decision lists photo/file during voice as built** Affects: iPhone live voice users. Evidence: apps/mobile/__tests__/LiveVoiceBar.test.tsx:558; doc: docs/decisions/2026-11-13-founder-decisions.md:27-30. Work needed: Clarify scope (inline turn-based voice only) or add to live bar.
 - **Calls always end in the background** Affects: All live voice users. Evidence: use-voice-session.ts:926; useLiveVoiceSession.ts:486-490. Work needed: Needs a preference and platform audio modes.
+- Not built on: Web, Desktop, Mobile (from the capability ledger).
 
 **Depends on**
 

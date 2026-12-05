@@ -12,7 +12,6 @@ import {
   billingPlanUpgradeHighlights,
   formatCredits,
   getBillingPlanPricing,
-  getNextUpgradeTier,
   getPlanCreditAllowance,
   getPlanPriceUsd,
   isBasicPlanTier,
@@ -20,6 +19,7 @@ import {
   isProPlanTier,
   purchasedCreditLifetimeLine,
   quoteTopUp,
+  upgradeOfferTier,
   type SelfServeIndividualPlanTier,
   type TopUpQuote,
 } from '@agiworkforce/types';
@@ -64,11 +64,11 @@ function formatHighlights(highlights: readonly string[]): string {
 
 /**
  * Free is more generous than the entry plan until the plan numbers are revised
- * (D-2026-12-02-05), so a Free account is told what the next plan adds, never
- * that it carries more usage.
+ * (D-2026-12-02-05), so a Free account is told what the offered plan adds,
+ * never that it carries more usage.
  */
 function FreeUpgradePrompt() {
-  const next = getNextUpgradeTier('free');
+  const next = upgradeOfferTier('free');
   const highlights = next ? billingPlanUpgradeHighlights(next, 'free') : [];
   if (!next || highlights.length === 0) return null;
   return (

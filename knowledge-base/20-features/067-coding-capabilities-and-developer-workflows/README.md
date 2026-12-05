@@ -24,7 +24,7 @@ This area lets a person hand a coding task to the AI agent: read a project, answ
 | [F067-05](F067-05-review-code-changes-pull-requests-and-security.md) | Review code changes, pull requests and security | partly | partly | partly | partly | partly | n/a |
 | [F067-06](F067-06-propose-and-apply-patches.md) | Propose and apply patches | partly | built | built | built | built | n/a |
 | [F067-07](F067-07-git-work-commits-branches-pull-requests.md) | Git work: commits, branches, pull requests | partly | built | no | built | built | n/a |
-| [F067-08](F067-08-work-from-an-issue-or-a-team-mention.md) | Work from an issue or a team mention | partly | no | no | no | no | n/a |
+| [F067-08](F067-08-work-from-an-issue-or-a-team-mention.md) | Work from an issue or a team mention | partly | partly | no | no | no | n/a |
 | [F067-09](F067-09-bounded-goal-loops.md) | Bounded goal loops | partly | n/a | no | built | n/a | n/a |
 | [F067-10](F067-10-repository-memory-instruction-files-and-skills.md) | Repository memory, instruction files and skills | no | built | no | built | built | n/a |
 | [F067-11](F067-11-reports-slides-and-designs-from-the-repository.md) | Reports, slides and designs from the repository | no | no | no | no | no | n/a |

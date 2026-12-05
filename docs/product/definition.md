@@ -2,9 +2,26 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 This is the compact source of truth for what AGI is, what v1 means, where the repo stands today, and how agents should avoid stale-doc hallucination.
+
+## Vision
+
+AGI Workforce builds AGI, one AI application suite on six surfaces (web, desktop, mobile,
+Chrome, VS Code and the command line) that aims to do the work people do in ChatGPT, Claude and
+Gemini as well or better (D-2026-12-02-01, a target, not a measured result). It is the
+application layer, not a model lab: the aim is a harness around the model (tools, planning,
+memory, files, code, browser, connectors, permissions and recovery) that works the same for
+whichever model a person picks (D-2026-12-02-03, `docs/product/suite.md` Thesis). People choose
+the model, the provider and where it runs: on their own device, on their own provider key, or on
+AGI Managed Cloud, and nothing moves between those without their say (D-2026-11-30-01, Trust
+Modes below).
+
+It serves three personas, defined in `docs/product/requirements.md` section 5: P1, the
+privacy-conscious switcher; P2, the developer; and P3, the power user and team. Which of them
+matters most commercially is a founder call (`docs/product/requirements.md` section 25).
+Everyone starts on Free, which is open to every account with no end date (D-2026-12-01-01).
 
 For feature-by-feature, option-by-option implementation detail, use `audit/prior-audits/parity-implementation-matrix.md`.
 
@@ -14,7 +31,7 @@ For the long-form PRD, serial surface order, per-surface release bars, and decis
 
 ## Product Definition
 
-Product and company names come from `packages/contracts/types/src/product-names.ts`: `PRODUCT_BRAND` is AGIWORKFORCE, `PRODUCT_COPYRIGHT_NAME` is AGI, and `COMPANY_SITE_NAME` (the company and the site) is AGI Workforce. Prose here that says "AGI" means the product. The repo, packages and crates use `agiworkforce`.
+Product and company names come from `packages/contracts/types/src/product-names.ts`: `PRODUCT_NAMES` holds the app names (AGI Chat, AGI Code, AGI Desktop, AGI Mobile, AGI CLI, AGI Extension, AGI Work; D-2026-12-02-15), `PRODUCT_COPYRIGHT_NAME` is the family name AGI, `PRODUCT_BRAND` (AGIWORKFORCE) is the website wordmark, and `COMPANY_SITE_NAME` (the company and the site) is AGI Workforce. Prose here that says "AGI" means the product. The repo, packages and crates use `agiworkforce`.
 
 AGI is a leading AI application suite across six first-class surfaces:
 
@@ -56,6 +73,13 @@ continuity checks follow each surface pass. This direction supersedes the
 2026-08-05 shortest-remaining-work-first order and the 2026-08-09 cross-surface
 capability exception.
 
+This serial order is unreconciled with the six-surface Free launch. `SURFACE_STATUS` in
+`apps/web/lib/surface-status.ts` already marks CLI, VS Code and Chrome "Available now" ahead of
+Mobile and Desktop (Launch channels below), and the founder's 2026-12-04 charter runs the work
+until Free is public on all six surfaces (`docs/work/engineering-org/README.md`). No decision
+record settles which governs (`PLAN.md`, Current phase; `docs/product/requirements.md` section
+2.2); the question is open in `docs/product/requirements.md` section 25.
+
 The routing substrate (registry-dated pricing and cache-write billing,
 ExecutionPlan/CPST design, CPST telemetry, and rules-based routing) remains a
 shared prerequisite. Each surface consumes its canonical contracts instead of
@@ -91,6 +115,135 @@ no longer gate Free access:
 - retention and deletion controls,
 - provider terms review,
 - support and audit workflows.
+
+## Company And Go-To-Market Strategy
+
+This section states only what recorded decisions and current code settle. Plan numbers live in
+code (`packages/contracts/types/src/billing-catalog.ts`,
+`packages/contracts/types/src/managed-usage-limits.ts`); business figures, investors and
+partners live only in the private business archive (D-2026-12-02-18). Where a business choice
+is not recorded it is listed under "Open founder questions", not inferred.
+
+### Positioning against the leaders
+
+- ChatGPT, Claude and Gemini are the primary references across the whole stack; AGI is brought
+  to their level, equal or better, from the principle rather than the code (D-2026-12-02-01).
+  Grok, Perplexity and Manus are additional references (`docs/product/competitive-guidance.md`).
+- AGI does not compete on owning a model. It competes on what the leaders do not offer together:
+  free choice of model, provider and gateway (D-2026-11-30-01); Local and own-key paths that are
+  separate trust boundaries (Trust Modes below); one account and one entitlement across six
+  surfaces (`docs/decisions/README.md` decision 24); and one harness for any model
+  (D-2026-12-02-03).
+- Comparisons are like with like: same model, prompt, effort, context and tools
+  (D-2026-11-30-29). No public "better than" claim is made without a record that measured it on
+  the build shown (`docs/marketing/README.md`, Rules for every piece of content).
+- This section owns competitive positioning only. Audiences, messages and the draft positioning
+  line are owned by `docs/marketing/positioning.md`; the lines the product shows are owned by
+  `POSITIONING` in `apps/web/lib/marketing-constants.ts`. Neither is restated here.
+- Current leader evidence: `docs/research/leader-capability-gaps-2026-12-04.md`, with plan
+  detail in `docs/research/chatgpt-plans-observed-2026-12-01.md` and
+  `docs/research/enterprise-plans-2026-11-29.md`.
+
+### Free-first motion
+
+- Free is open to every signed-in account with no invitation and no end date, like ChatGPT Free
+  (D-2026-12-01-01). It stays more generous than Basic until 2027-01-01, because Free exists so
+  people can test the product and stay (D-2026-12-02-05).
+- No subscription is sold before 2027-01-01 (R-07). Until the founder opens purchasing, paid
+  plans are reached only through the upgrade waitlist or an access code (Paid Acquisition Gate
+  in `docs/product/commercial.md`), and a limit notice always says when usage resets
+  (D-2026-12-01-06).
+- Upgrade sells models and features in words, never counts, and shows only the plans above the
+  user's own (D-2026-12-02-05, D-2026-12-03-01).
+- Local and own-key use that costs AGI nothing is never charged for (D-2026-11-30-28), so the
+  product stays useful without paying AGI (`docs/product/commercial.md`, Bootstrap Rule).
+- What Free gets on each surface: `docs/product/commercial.md`, "Free On Each Surface"; what
+  has been seen working: `knowledge-base/70-qa/start-here/free-launch-readiness.md`.
+
+### Launch channels
+
+- Release state per surface is owned by `SURFACE_STATUS` in `apps/web/lib/surface-status.ts`
+  (lines 6 to 13 on 2026-12-05: Web, CLI, VS Code and Chrome read "Available now"; Desktop and
+  Mobile read "Coming soon"). That label is the release claim; it is not evidence that a store
+  listing or download is live.
+- A label does not clear a surface for announcement. Public copy waits until no file in
+  `audit/blockers/` bars it (`docs/marketing/README.md`, The claims gate). On 2026-12-05 blocker
+  14 (`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`) bars announcing the CLI and
+  the VS Code extension that installs it: the only published binary, `v-cli-0.0.1` of
+  2026-11-21, carries a never-run check defect fixed only on a branch. Blocker 35
+  (`audit/blockers/35-chrome-web-store-release-blockers.md`) bars Chrome until a tagged Store
+  ZIP passes every listed check.
+- The website is the acquisition and account owner (Surface Roles below). The extensions are
+  distributed through the Chrome Web Store and the VS Code Marketplace (the store links in
+  `apps/web/lib/surface-status.ts`), the CLI through signed GitHub releases and the install
+  script (`docs/runbooks/cli-release.md`), and Mobile through the App Store and Google Play once
+  released, selling nothing in the app in v1 (`nativePurchases: false`).
+- Content: blog posts are published one at a time after the founder approves each
+  (D-2026-12-02-20). Videos, a Product Hunt listing, the press kit, the one-pager and the
+  enterprise deck are prepared by agents and released only by the founder
+  (`docs/marketing/README.md`, Founder approval list). Search and AI-search visibility:
+  `docs/marketing/seo.md`.
+- 2027-01-01 is the internal, unannounced target for the public Free launch
+  (`docs/runbooks/public-launch.md`, Dates and what they mean; `docs/compliance/compliance-matrix.md`,
+  Priority). No decision record sets it. The same date is the earliest day subscriptions may be
+  sold (R-07), which is recorded. `LAUNCH.publicLabel` in `apps/web/lib/marketing-constants.ts`
+  reads "Release date to be announced", and public copy names no date until it changes.
+
+### Enterprise path
+
+- Team and Enterprise are in the plan catalog (Billing plan lock below); Enterprise terms are
+  set by contract. Default enterprise spending terms are approved as seeded, and each contract
+  may set its own (D-2026-12-02-09); no organization is ever financially unlimited
+  (D-2026-11-30-26).
+- Team and Enterprise content is not used for training by default, enforced through routing,
+  provider configuration and agreements; the public statement waits on the provider-agreement
+  check (D-2026-11-28-25, CAP-091). Model developer, inference operator, gateway, processing
+  location and storage location are separate restrictions an organization can set, and none is
+  advertised until infrastructure, agreements and code support it (D-2026-11-30-05).
+- Enterprise single sign-on needs paid always-on infrastructure, so D-2026-12-01-12 makes it Coming soon on every surface
+  and refused by the server: decided, not implemented (CX-012; `POLICY-SSO-COMING-SOON-01`).
+- No public enterprise claim is made before organization policy, audit logs, support workflow,
+  usage ledger, cost snapshots, managed-credit controls and release-fix traceability exist
+  (`docs/decisions/README.md` decision 13). The full launch list is "Enterprise Path" in
+  `docs/product/commercial.md`; invoice or bank payment and signed order forms are preferred
+  over card top-ups (Payment Guidance there). Readiness: `docs/product/enterprise-readiness.md`.
+
+### How the company runs
+
+- The founder gives direction; agents own the engineering and ask the founder only what
+  `AGENTS.md` section 10 reserves (D-2026-12-02-02).
+- The repository stays public until revenue covers a private move, so no cost or margin figure
+  enters it (D-2026-12-02-18). Hosting stays on Vercel (D-2026-12-02-19).
+- No counsel is retained; legal text follows the leaders' published policies in our own words,
+  the stricter practice winning (D-2026-12-02-24).
+- New paid services, price changes and opening checkout need the founder's approval
+  (D-2026-11-30-30).
+
+### Open founder questions
+
+Business choices no record settles. Until answered, nothing here or in public copy assumes an
+answer. Questions that already have an owner are pointed to, not restated.
+
+1. **Public launch date.** Recording 2027-01-01, or another date, as public is open in
+   `docs/marketing/README.md` (Founder approval list, item 5) and
+   `docs/runbooks/public-launch.md` (section 9, item 3).
+2. **Opening paid plans.** Go-live timing for web checkout is step 1 of "[Billing / Stripe]
+   Live-mode cutover" in `audit/decisions/founder-actions.md`; store purchase stays off in v1 and
+   opens with no waitlist or access code when turned on (`docs/product/commercial.md`, Paid
+   Acquisition Gate; "[Mobile] Selling plans in the app" in founder-actions).
+3. **Plan numbers before checkout.** Item 1 of "[Mobile] Calls left open by the AGI Mobile 0.0.1
+   release work" in `audit/decisions/founder-actions.md` (D-2026-12-02-05; figures stay in code
+   and the private archive).
+4. **Serial order against the six-surface launch.** Open in `docs/product/requirements.md`
+   section 25 (Launch Lock above).
+5. **Enterprise motion.** Who sells Enterprise and Team, through which contact route, and
+   whether any enterprise offer is made before the controls in "Enterprise path" are built.
+   Proposed for `audit/decisions/open-questions.md`.
+6. **Launch spend.** Whether any paid acquisition (ads, sponsorships, paid listings) is
+   approved for launch; none is recorded, so the default is none. Proposed for
+   `audit/decisions/open-questions.md`.
+7. **Cloud in the CLI and VS Code on Free.** Already open as question 18 in
+   `audit/decisions/open-questions.md`.
 
 ## Trust Modes
 
@@ -306,10 +459,11 @@ Free's usage position follows D-2026-12-02-05: Free stays more generous than
 Basic until the plan numbers are revised before checkout opens, and its short window is 24 hours instead of five (D-2026-12-01-02).
 Basic includes image generation, 10 images a day, and Free includes none
 (D-2026-12-01-05). The Free row's Projects and Managed developer surfaces cells
-supersede the 2026-07-18 lock (lead decision 2026-12-04, record pending): Free
-has 5 projects and Chrome Cloud chat, as the billing catalog enforces, because
-the leaders' Free plans have projects and no surface is held back for paid
-plans. The catalog counts Chrome as Cloud chat on every plan (`managed_chat`),
+supersede the 2026-07-18 lock (E34 and E35 in
+`docs/decisions/2026-12-04-engineering-decisions.md`): Free has 5 projects and
+Chrome Cloud chat, as the billing catalog enforces, because the leaders' Free
+plans have projects and no surface is held back for paid plans. What Free gets
+on each surface is `docs/product/commercial.md`, "Free On Each Surface". The catalog counts Chrome as Cloud chat on every plan (`managed_chat`),
 with only the CLI and VS Code behind Premium (`developer_surfaces`). The other
 rows keep the 2026-07-18 lock in those two columns, although the catalog gives
 every paid plan no set project limit and Basic Chrome Cloud chat; which is
@@ -393,8 +547,8 @@ turned on it carries no waitlist or access code (owner decision 2026-10-19,
 `audit/registers/mobile-store-feature-justification.md` O2). Existing paid
 entitlements resolve on Mobile and Desktop, although those clients are not
 publicly obtainable until their verified releases are published. Free and Basic do not include managed-cloud
-CLI or VS Code access, and Free includes Chrome Cloud chat (lead decision
-2026-12-04, record pending; Basic's Chrome access is an open owner question); Local/BYOK developer use remains available
+CLI or VS Code access, and Free includes Chrome Cloud chat (E35; Basic's Chrome
+access is an open owner question); Local/BYOK developer use remains available
 inside its separate trust boundary. Skills and chat tools remain available in
 Free chat, while AGI Work and managed developer surfaces need Premium or a higher plan.
 
@@ -482,8 +636,10 @@ Desktop:
 
 Mobile:
 
-- Mobile is not published. Its code currently prioritizes Local Mode and keeps hosted sends gated unless Cloud access is explicitly unlocked.
-- `apps/mobile/services/remoteChatGate.ts` fails closed when Cloud sends are disabled.
+- Mobile is not published. Its build turns Cloud chat on (`cloudChat: true` in
+  `apps/mobile/lib/v1FeatureFlags.ts`), so a signed-in Free account reaches
+  Managed Free; Local Mode needs no sign-in.
+- `apps/mobile/services/remoteChatGate.ts` fails closed when a build turns Cloud sends off.
 - Mobile v1 has small on-device Local LLM chat plus signed-in Managed Free.
   Web paid upgrades remain gated; Mobile v1 sells nothing in the
   app (`nativePurchases: false`). Mobile BYOK is not a v1 product path.

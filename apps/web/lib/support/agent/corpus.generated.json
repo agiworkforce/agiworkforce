@@ -1,8 +1,8 @@
 {
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
-  "documentCount": 46,
-  "chunkCount": 265,
+  "documentCount": 47,
+  "chunkCount": 279,
   "documents": [
     {
       "id": "account-security",
@@ -311,8 +311,8 @@
         "seats",
         "renewal"
       ],
-      "description": "Where billing lives, and how to upgrade, switch between monthly and yearly billing, cancel and find invoices.",
-      "updated": "2026-11-11",
+      "description": "What the Free plan includes, where billing lives, and how to upgrade, switch between monthly and yearly billing, cancel and find invoices.",
+      "updated": "2026-12-05",
       "source": "content/support/billing-and-plans.md",
       "onPhone": false,
       "chunks": [
@@ -326,55 +326,62 @@
         {
           "id": "billing-and-plans#1",
           "ordinal": 1,
+          "heading": "What Free includes",
+          "headingPath": "Plans, upgrading, and cancelling › What Free includes",
+          "text": "{{PLAN.free}} is open to every account, with no waitlist and no invite code.\n\nIt includes cloud chat, chat tools, projects, memory, skills and voice. On\n{{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.\n\nDeep Research is available on {{PLANS.deep_research}}. Image generation is\navailable on {{PLANS.image_generation}}. Cloud access from the CLI and VS Code is\navailable on {{PLANS.developer_surfaces}}.\n\nA {{PLAN.free}} account also has its own limits: usage over a day, a week and\na month, a daily and weekly count of file uploads and of web searches, and a\ncap on projects and stored knowledge. A refusal at one of them names when it\nresets. The pricing page carries the current numbers, so this article states\nnone."
+        },
+        {
+          "id": "billing-and-plans#2",
+          "ordinal": 2,
           "heading": "Upgrading",
           "headingPath": "Plans, upgrading, and cancelling › Upgrading",
           "text": "**Upgrade plan** lists the plans available to you. On the {{PLAN.free}} plan\nchoosing one goes to checkout when paid upgrades are open to your account; while\nthey are not, it opens the upgrade waitlist instead: join the waitlist, or enter an\naccess code to continue to checkout. Your place on a plan's waitlist is kept with\nyour account, so the website and the desktop app show it wherever you sign in.\nWhen paid upgrades open, everyone on a waitlist gets a notice in Notifications,\nand the confirmation you see after joining says whether we also email you.\nJoining does not start a subscription, and when upgrades open for your account,\nchoosing the plan again takes you to checkout. Once an account has redeemed an\naccess code, choosing a plan opens checkout directly. While upgrades are not\nopen, checkout is refused to an account that has not redeemed a code. On a plan\nyou already pay for the access step does not apply, and an upgrade shows what it\nwill cost and waits for you to confirm before anything is charged.\n\nAn upgrade takes effect straight away and starts a new billing period that day:\nyou pay the new plan's price, minus a credit for the unused time on your current\nplan, and your renewal date moves to the day you upgrade. Adding seats to a\n{{PLAN.team}} plan keeps the renewal date and charges only for the rest of the\ncurrent period.\n\nLocal mode and BYOK are free and need no plan at all. Managed cloud plans differ\nin usage capacity and in which features they include: projects, concurrent\nresponses, sandboxes and scheduled tasks all scale with the plan, as do custom\nMCP connections and connector tools. The pricing page carries the current\nprices and per-plan limits, and adds the connector limits once connectors are\nopen. {{AVAILABILITY.connectors}}"
         },
         {
-          "id": "billing-and-plans#2",
-          "ordinal": 2,
+          "id": "billing-and-plans#3",
+          "ordinal": 3,
           "heading": "Team seat types",
           "headingPath": "Plans, upgrading, and cancelling › Team seat types",
           "text": "A {{PLAN.team}} plan sells two seat types on one subscription, Standard and\nPremium, and one team can hold both. A Premium seat carries the usage limits and\nmodel access of {{PLAN.max}}, which is five times the usage of a Standard seat,\nand keeps every {{PLAN.team}} feature.\n\nSeat types are set in Settings, Team. An owner or admin can assign a Premium\nseat the team already pays for and has not assigned, at no extra charge. Only\nthe workspace owner can make a change that alters the bill. Moving a member to\nPremium when no paid Premium seat is free charges the difference for the rest of\nthe current period straight away and keeps the renewal date. Moving a member\nback to Standard bills the Standard price from the next renewal: the current\nperiod is not refunded, and the member keeps Premium usage until it ends.\n\nEvery plan and seat type is priced in US dollars, before tax. Checkout adds the\ntax your billing address owes and, where Stripe offers it, shows the total in\nyour local currency. The pricing page carries the price of each seat type."
         },
         {
-          "id": "billing-and-plans#3",
-          "ordinal": 3,
+          "id": "billing-and-plans#4",
+          "ordinal": 4,
           "heading": "Monthly and yearly billing",
           "headingPath": "Plans, upgrading, and cancelling › Monthly and yearly billing",
           "text": "{{PLAN.basic}}, {{PLAN.pro}}, {{PLAN.max}} and {{PLAN.max_15x}} are billed\nmonthly only; {{PLAN.team}} can be billed monthly or yearly.\n\nIf you already pay yearly for {{PLAN.pro}}, nothing changes. Your subscription keeps its\nprice and renews yearly until you switch to monthly or cancel. Once you switch\nto monthly, yearly billing is no longer available for that plan.\n\n**Switch to monthly billing** in Settings, Billing makes the switch when your\nyearly term ends. Upgrading to {{PLAN.max}} or {{PLAN.max_15x}} moves you to\nthat plan's monthly price straight away, and the unused part of your year is credited\ntoward future invoices."
         },
         {
-          "id": "billing-and-plans#4",
-          "ordinal": 4,
+          "id": "billing-and-plans#5",
+          "ordinal": 5,
           "heading": "Cancelling",
           "headingPath": "Plans, upgrading, and cancelling › Cancelling",
           "text": "On a plan billed through the web, **Cancel plan** in Settings, Billing opens the\nbilling portal at the cancellation flow. Once cancellation is scheduled the\nperiod row is relabelled and access continues to the date it shows."
         },
         {
-          "id": "billing-and-plans#5",
-          "ordinal": 5,
+          "id": "billing-and-plans#6",
+          "ordinal": 6,
           "heading": "Subscriptions bought in an app store",
           "headingPath": "Plans, upgrading, and cancelling › Subscriptions bought in an app store",
           "text": "If the subscription was bought through Apple or Google, AGI cannot change it.\nThe page says so and points you at the store: \"Change or cancel this\nsubscription with Apple before starting web billing\", and the equivalent for\nGoogle Play. Cancel there first if you want to move to web billing."
         },
         {
-          "id": "billing-and-plans#6",
-          "ordinal": 6,
+          "id": "billing-and-plans#7",
+          "ordinal": 7,
           "heading": "Plans your organization pays for",
           "headingPath": "Plans, upgrading, and cancelling › Plans your organization pays for",
           "text": "On a workspace-managed plan the controls are read-only: \"This plan is managed by\nyour organization. Contact an administrator to change it\", and invoices are\nprovided by the organization rather than shown here."
         },
         {
-          "id": "billing-and-plans#7",
-          "ordinal": 7,
+          "id": "billing-and-plans#8",
+          "ordinal": 8,
           "heading": "Invoices",
           "headingPath": "Plans, upgrading, and cancelling › Invoices",
           "text": "Invoices appear once you are billed on a paid plan. Before the first cycle\ncloses the list says so rather than showing an error."
         },
         {
-          "id": "billing-and-plans#8",
-          "ordinal": 8,
+          "id": "billing-and-plans#9",
+          "ordinal": 9,
           "heading": "When billing will not let you change plans",
           "headingPath": "Plans, upgrading, and cancelling › When billing will not let you change plans",
           "text": "- \"Billing ownership is not verified. Refresh your account before changing\n  plans.\" Reload and sign in again.\n- \"Resolve the current billing status in Manage billing before changing plans.\"\n  A renewal payment failed. Paid features stay off until it succeeds; there is\n  no grace period. In Settings, Billing, pay the open invoice or update your\n  payment method."
@@ -1254,10 +1261,13 @@
         "sign in",
         "new account",
         "onboarding",
-        "install"
+        "install",
+        "free",
+        "surfaces",
+        "first chat"
       ],
-      "description": "How to create an account, start a chat, choose a model route and decide what to set up first.",
-      "updated": "2026-11-16",
+      "description": "How to create an account, start a chat on the surface you have, choose a model route and decide what to set up first.",
+      "updated": "2026-12-05",
       "source": "content/support/getting-started.md",
       "onPhone": true,
       "chunks": [
@@ -1271,27 +1281,55 @@
         {
           "id": "getting-started#1",
           "ordinal": 1,
+          "heading": "Start on the surface you have",
+          "headingPath": "Getting started with AGI › Start on the surface you have",
+          "text": "AGI is one account that works across several surfaces. The web app needs no\ninstallation, so it is the quickest place to begin. Each line below shows the\nrelease state of one surface.\n\n- **Web** is {{STATUS.web}}. Open [AGI Chat](https://agiworkforce.com/chat), sign in and send a message.\n- **Desktop** is {{STATUS.desktop}}. See [Installing the desktop and mobile apps](https://agiworkforce.com/help/install-desktop-and-mobile).\n- **Mobile** is {{STATUS.mobile}}. Until an app is released, open AGI Chat in your phone's browser.\n- **Chrome** is {{STATUS.chrome}}. See [The Chrome extension](https://agiworkforce.com/help/chrome-extension) to add the side panel.\n- **VS Code** is {{STATUS.vscode}}. See [The VS Code extension](https://agiworkforce.com/help/vscode-extension).\n- **CLI** is {{STATUS.cli}}. See [Install and set up the CLI](https://agiworkforce.com/help/install-the-cli)."
+        },
+        {
+          "id": "getting-started#2",
+          "ordinal": 2,
+          "heading": "Your first conversation",
+          "headingPath": "Getting started with AGI › Your first conversation",
+          "text": "[Create an account and send your first message](https://agiworkforce.com/help/signing-up)\ncovers the composer and the model selector. To search your conversations later,\npress Shift+Ctrl+F (Shift+Cmd+F on macOS);\n[Keyboard shortcuts](https://agiworkforce.com/help/keyboard-shortcuts) lists the\nrest."
+        },
+        {
+          "id": "getting-started#3",
+          "ordinal": 3,
           "heading": "Choose a model route",
           "headingPath": "Getting started with AGI › Choose a model route",
           "text": "Check [surface availability](https://agiworkforce.com/get-started) before\ninstalling the CLI or another client.\n\n- **Local** uses a model served by a local runtime. With an installed CLI and\n  local model server, select Ollama or LM Studio. See\n  [Local mode](https://agiworkforce.com/help/local-mode) for setup.\n- **BYOK** means bringing your own provider API key. See\n  [BYOK](https://agiworkforce.com/help/byok-provider-keys) for supported login\n  commands, key storage and custom endpoints. Review your provider's charges and\n  data-use terms before using a key.\n- **Managed cloud** uses your AGI account.\n\nDesktop chat uses Cloud and Desktop does not accept provider keys; its local\ncoding sessions run the CLI, which can use a local model or a provider key you set\nup there."
         },
         {
-          "id": "getting-started#2",
-          "ordinal": 2,
+          "id": "getting-started#4",
+          "ordinal": 4,
           "heading": "Keep model routes separate",
           "headingPath": "Getting started with AGI › Keep model routes separate",
           "text": "The CLI refuses a model request when the session's trust mode and provider route\ndiffer. A reviewed Local continuation requires a matching payload preview and\ncreates a new destination session. Review the selected context and destination\nbefore confirming a continuation."
         },
         {
-          "id": "getting-started#3",
-          "ordinal": 3,
+          "id": "getting-started#5",
+          "ordinal": 5,
           "heading": "What to set up first",
           "headingPath": "Getting started with AGI › What to set up first",
           "text": "1. For local inference, follow the Local mode guide after checking CLI\n   availability.\n2. For a supported provider API key, run `agi login <provider>` and inspect saved\n   credentials with `agi auth-status`.\n3. To use your AGI account in the browser, open\n   [AGI Chat](https://agiworkforce.com/chat)."
         },
         {
-          "id": "getting-started#4",
-          "ordinal": 4,
+          "id": "getting-started#6",
+          "ordinal": 6,
+          "heading": "Look after your account and data",
+          "headingPath": "Getting started with AGI › Look after your account and data",
+          "text": "Turn on two-factor authentication and review your sessions in\n[Account security](https://agiworkforce.com/help/account-security). See\n[Privacy controls](https://agiworkforce.com/help/privacy-controls) for what is\nkept and how to change it, and\n[Temporary chats](https://agiworkforce.com/help/temporary-chats) for chats that\nleave no history. [Export your data](https://agiworkforce.com/help/export-your-data)\nand [Delete your account](https://agiworkforce.com/help/delete-your-account) cover\nleaving."
+        },
+        {
+          "id": "getting-started#7",
+          "ordinal": 7,
+          "heading": "If something goes wrong",
+          "headingPath": "Getting started with AGI › If something goes wrong",
+          "text": "If a message fails, read the notice first, because it names the cause. Then see\n[Troubleshooting](https://agiworkforce.com/help/troubleshooting). To tell us about\na problem, see [Report a problem](https://agiworkforce.com/help/report-a-problem)."
+        },
+        {
+          "id": "getting-started#8",
+          "ordinal": 8,
           "heading": "Where to go next",
           "headingPath": "Getting started with AGI › Where to go next",
           "text": "Browse [Help](https://agiworkforce.com/help) for setup and troubleshooting, or\n[FAQ](https://agiworkforce.com/faq) for product questions."
@@ -1479,7 +1517,7 @@
         "windows"
       ],
       "description": "How to get the CLI binary, run it for the first time and work with sessions and trust boundaries.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-05",
       "source": "content/support/install-the-cli.md",
       "onPhone": true,
       "chunks": [
@@ -1488,47 +1526,54 @@
           "ordinal": 0,
           "heading": "Getting the binary",
           "headingPath": "Install and set up the CLI › Getting the binary",
-          "text": "The CLI is {{STATUS.cli}}; [surface availability](https://agiworkforce.com/get-started)\nlists each client's release state. The [CLI page](https://agiworkforce.com/cli)\nshows the install command once a signed release is published; until then there\nis no install command to run.\n\nThe installer downloads the release archive for your platform, checks the\nrelease's signed checksum manifest with `openssl`, checks the archive's SHA-256\nagainst it, and installs `agi` to `~/.agi/bin`. It refuses anything it cannot\nverify, and says so when no signed release is published yet. On Windows, run\nit in Git Bash or WSL. There is no npm package or Homebrew tap.\n\nEach release carries builds for macOS (Apple silicon and Intel), Windows (x64\nand arm64) and Linux (x64 and arm64) with glibc 2.35 or newer, such as Ubuntu\n22.04 or Debian 12 and later. The installer refuses an older glibc or a\nmusl-based Linux such as Alpine before it downloads anything.\n\nWhen `~/.agi/bin` is not already on your `PATH`, the installer adds it to your\nshell's startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash on Linux, your\nexisting `~/.bash_profile`, `~/.bash_login` or `~/.profile` for bash on macOS,\n`config.fish` for fish) and names the file. Open a new terminal before running\n`agi`, or run the line it prints in the current one. `--no-modify-path` leaves\nyour startup files alone and prints the line to add instead.\n\n`agi update` compares your build with the newest release, and\n`agi update --install` installs that release after verifying its signature with\nthe key built into your `agi`. The Desktop app is built to carry its own copy of\n`agi` for coding sessions on your machine, and the VS Code extension offers\n**Install AGI CLI** when it cannot find one. Desktop is {{STATUS.desktop}}.\nVS Code is {{STATUS.vscode}}.\n\n`agi` is the primary command. `agiworkforce` remains available as a\nbackward-compatible alias."
+          "text": "The CLI is {{STATUS.cli}}; [surface availability](https://agiworkforce.com/get-started)\nlists each client's release state. The [CLI page](https://agiworkforce.com/cli)\nlooks up the newest signed release and shows its version with the install\ncommand. If it finds no signed release, it says so and shows no command; if it\ncannot reach the release channel, it offers **Check again**.\n\nThe installer downloads the release archive for your platform, checks the\nrelease's signed checksum manifest with `openssl`, checks the archive's SHA-256\nagainst it, and installs `agi` to `~/.agi/bin`. It refuses anything it cannot\nverify, and says so when no signed release is published yet. On Windows, run\nit in Git Bash or WSL. There is no npm package or Homebrew tap.\n\nEach release carries builds for macOS (Apple silicon and Intel), Windows (x64\nand arm64) and Linux (x64 and arm64) with glibc 2.35 or newer, such as Ubuntu\n22.04 or Debian 12 and later. The installer refuses an older glibc or a\nmusl-based Linux such as Alpine before it downloads anything."
         },
         {
           "id": "install-the-cli#1",
           "ordinal": 1,
+          "heading": "Your PATH and updates",
+          "headingPath": "Install and set up the CLI › Your PATH and updates",
+          "text": "When `~/.agi/bin` is not already on your `PATH`, the installer adds it to your\nshell's startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash on Linux, your\nexisting `~/.bash_profile`, `~/.bash_login` or `~/.profile` for bash on macOS,\n`config.fish` for fish) and names the file. Open a new terminal before running\n`agi`, or run the line it prints in the current one. `--no-modify-path` leaves\nyour startup files alone and prints the line to add instead.\n\n`agi update` compares your build with the newest release, and\n`agi update --install` installs that release after verifying its signature with\nthe key built into your `agi`. The Desktop app is built to carry its own copy of\n`agi` for coding sessions on your machine, and the VS Code extension offers\n**Install AGI CLI** when it cannot find one. Desktop is {{STATUS.desktop}}.\nVS Code is {{STATUS.vscode}}.\n\n`agi` is the primary command. `agiworkforce` remains available as a\nbackward-compatible alias."
+        },
+        {
+          "id": "install-the-cli#2",
+          "ordinal": 2,
           "heading": "First run",
           "headingPath": "Install and set up the CLI › First run",
           "text": "```\nagi login                # sign in to your AGI account (device code in the browser)\nagi login anthropic      # or use your own provider key (BYOK), pasted when prompted\nagi auth-status    # every configured provider, and how it authenticates\nagi --list-models  # the model catalog, plus the local models it finds\nagi exec \"what files are in this directory?\"\nagi                # the interactive terminal UI\n```\n\n`agi init` creates `~/.agiworkforce/`, and `agi onboarding` walks the first-time\nsetup.\n\nA bare `agi login` never asks for a provider key; [Bring your own provider keys](https://agiworkforce.com/help/byok-provider-keys) covers `agi login <provider>`."
         },
         {
-          "id": "install-the-cli#2",
-          "ordinal": 2,
+          "id": "install-the-cli#3",
+          "ordinal": 3,
           "heading": "Sessions",
           "headingPath": "Install and set up the CLI › Sessions",
           "text": "Sessions are resumable. `agi resume` continues a previous session, `agi fork`\nbranches one, `agi session` inspects them, and `agi history` browses past\nsessions. Local sessions never silently leave your device."
         },
         {
-          "id": "install-the-cli#3",
-          "ordinal": 3,
+          "id": "install-the-cli#4",
+          "ordinal": 4,
           "heading": "Running work",
           "headingPath": "Install and set up the CLI › Running work",
           "text": "`agi exec` runs a one-shot prompt and is the form to use in CI. `agi review`\nreviews changes, `agi apply` applies the latest diff as a git patch, and\n`agi sandbox` runs a command under the operating system's sandbox: Seatbelt on\nmacOS, and bubblewrap on Linux, where the `bubblewrap` package must be\ninstalled. Without that sandbox it refuses to run the command, and `agi doctor`\nsays what to install. Windows has no sandbox, so commands the agent runs there\nhave your full user rights: approve each one, or use the CLI inside WSL.\n\nA fallback chain is a comma-separated model list, tried in order, so a cloud\nmodel can fall back to a local one."
         },
         {
-          "id": "install-the-cli#4",
-          "ordinal": 4,
+          "id": "install-the-cli#5",
+          "ordinal": 5,
           "heading": "Trust boundaries in the terminal",
           "headingPath": "Install and set up the CLI › Trust boundaries in the terminal",
           "text": "In the terminal UI, `/privacy-mode` shows the active trust boundary, and moving\nto BYOK is an explicit `/continue-with-byok` step, never automatic. There is no\n`agi cloud` command: managed runs use the normal model path and fail closed\nwithout an explicit route."
         },
         {
-          "id": "install-the-cli#5",
-          "ordinal": 5,
+          "id": "install-the-cli#6",
+          "ordinal": 6,
           "heading": "Managed cloud from the CLI",
           "headingPath": "Install and set up the CLI › Managed cloud from the CLI",
           "text": "Managed cloud access from the CLI requires one of these plans:\n{{PLANS.developer_surfaces}}. Local mode and BYOK work on any account, whatever\nits plan.\n\nSee [Pricing](https://agiworkforce.com/pricing) for the plans that include\nmanaged cloud in the CLI and VS Code.",
           "phoneText": null
         },
         {
-          "id": "install-the-cli#6",
-          "ordinal": 6,
+          "id": "install-the-cli#7",
+          "ordinal": 7,
           "heading": "When something is wrong",
           "headingPath": "Install and set up the CLI › When something is wrong",
           "text": "`agi auth-status` is the first check: it lists every configured provider, so a\nmissing or expired credential shows up there rather than as a failed run.\n`agi features` and `agi execpolicy` report what this build allows."
@@ -2178,6 +2223,59 @@
       ]
     },
     {
+      "id": "report-a-problem",
+      "title": "Report a problem or send feedback",
+      "path": "/support",
+      "category": "troubleshooting",
+      "tags": [
+        "report a bug",
+        "bug report",
+        "report a problem",
+        "send feedback",
+        "feedback",
+        "feature request",
+        "something is broken",
+        "diagnostics",
+        "screenshot",
+        "contact support",
+        "ticket"
+      ],
+      "description": "How to tell the AGI team something is broken, or what you would like, from each app, and what a report includes.",
+      "updated": "2026-12-04",
+      "source": "content/support/report-a-problem.md",
+      "onPhone": true,
+      "chunks": [
+        {
+          "id": "report-a-problem#0",
+          "ordinal": 0,
+          "heading": "Send a report from the web app or AGI Desktop",
+          "headingPath": "Report a problem or send feedback › Send a report from the web app or AGI Desktop",
+          "text": "Open your account menu, choose **Get help**, then **Send feedback**. In AGI\nDesktop you can also choose **Send Feedback** from the Help menu.\n\nPick **Something is broken**, **Feature request** or **General feedback**, then\ndescribe what happened and what you expected. A good report names what you\nclicked, what you saw, and whether it happens again.\n\nYou can add a screenshot with **Capture screen** or **Upload image**. A\nscreenshot can be PNG, JPEG or WebP and must be under 4 MiB. Blur anything\nprivate first."
+        },
+        {
+          "id": "report-a-problem#1",
+          "ordinal": 1,
+          "heading": "What a bug report includes",
+          "headingPath": "Report a problem or send feedback › What a bug report includes",
+          "text": "Every report includes the AGI release that served it, your browser type, the\nAGI page you were on and, when a conversation is open, that conversation's ID.\nYour prompt and conversation content are not attached.\n\nWhen you choose **Something is broken**, the **Attach diagnostics** switch is on\nby default. Diagnostics add your build, platform, language, time zone, window\nsize, whether you were online and the last few errors this browser recorded.\nTurn the switch off before you send to leave them out. Secrets in recorded\nerrors are redacted before the report is stored.\n\nWhen you are signed in, a bug report is also emailed to the AGI support inbox\nwith your message and any diagnostics you attached; sent while signed out, it\nis only stored."
+        },
+        {
+          "id": "report-a-problem#2",
+          "ordinal": 2,
+          "heading": "Report from other apps",
+          "headingPath": "Report a problem or send feedback › Report from other apps",
+          "text": "- **AGI Mobile:** open Settings, then **Report App Issue**. In Local mode it\n  opens your email app instead.\n- **AGI CLI:** type `/bug` followed by a description, or `/feedback` for\n  anything else.\n- **VS Code extension:** run **Code: Help** from the Command Palette and choose **Send feedback**. Use\n  **Export diagnostics** in the same menu to save a redacted report you can\n  attach to an email.\n- **Chrome extension:** open the extension options and choose **Contact\n  support**. **Export diagnostics** in the options saves a redacted report."
+        },
+        {
+          "id": "report-a-problem#3",
+          "ordinal": 3,
+          "heading": "When you need an answer",
+          "headingPath": "Report a problem or send feedback › When you need an answer",
+          "text": "The team reads feedback in its inbox and may answer with a ticket you can read\nin Settings, Help. To ask for a reply yourself, raise a ticket there or email\n{{CONTACT.email}}. Include\nyour **User ID** from Settings, Account. The support page lists the response\ncommitment for each plan."
+        }
+      ]
+    },
+    {
       "id": "schedules-and-triggers",
       "title": "Schedule a task, or run it on a trigger",
       "path": "/chat/schedules",
@@ -2256,7 +2354,7 @@
         "help search"
       ],
       "description": "How web search, Deep Research and searching your own chats and the help centre work.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-05",
       "source": "content/support/search.md",
       "onPhone": true,
       "chunks": [
@@ -2280,7 +2378,7 @@
           "ordinal": 2,
           "heading": "Finding your own conversations",
           "headingPath": "Search: the web, your chats and the help centre › Finding your own conversations",
-          "text": "Cmd/Ctrl+K opens search across your messages and conversations. It searches\nmessage text as well as titles, filters by date, and marks results that came\nfrom a code session or a project source. Your recent searches are kept; clearing\nthem warns that it cannot be undone."
+          "text": "Shift+Ctrl+F (Shift+Cmd+F on macOS), or **Search** in the sidebar, opens search\nacross your messages and conversations. It searches\nmessage text as well as titles, filters by date, and marks results that came\nfrom a code session or a project source. Your recent searches are kept; clearing\nthem warns that it cannot be undone."
         },
         {
           "id": "search#3",
@@ -2451,7 +2549,7 @@
         "notifications"
       ],
       "description": "The browsers and browser features AGI needs, what we test, phones and tablets, and what works offline.",
-      "updated": "2026-12-01",
+      "updated": "2026-12-05",
       "source": "content/support/system-requirements.md",
       "onPhone": true,
       "chunks": [
@@ -2493,22 +2591,29 @@
         {
           "id": "system-requirements#5",
           "ordinal": 5,
+          "heading": "Allow blocked notifications",
+          "headingPath": "System requirements and supported browsers › Allow blocked notifications",
+          "text": "If you blocked notifications for AGI, the browser will not ask again. Open the\nsite controls beside the address bar (in Safari, Settings, then Websites), set\nNotifications to Allow, and reload the page."
+        },
+        {
+          "id": "system-requirements#6",
+          "ordinal": 6,
           "heading": "Offline",
           "headingPath": "System requirements and supported browsers › Offline",
           "text": "The web app needs a connection to load a page and to send a message. Its\nservice worker handles notifications and caches nothing, so there is no offline\nmode."
         },
         {
-          "id": "system-requirements#6",
-          "ordinal": 6,
-          "heading": "Apps that have shipped",
-          "headingPath": "System requirements and supported browsers › Apps that have shipped",
-          "text": "Three apps have a release: the web app, the VS Code extension and the Chrome\nextension.\n\n- **Web.** Everything on this page.\n- **VS Code extension.** Needs VS Code 1.100 or later. Install it from the\n  [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce).\n- **Chrome extension.** Needs Chrome 132 or later. Add it from the\n  [Chrome Web Store](https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa)."
-        },
-        {
           "id": "system-requirements#7",
           "ordinal": 7,
-          "heading": "Desktop, CLI and phone apps",
-          "headingPath": "System requirements and supported browsers › Desktop, CLI and phone apps",
+          "heading": "Apps that have shipped",
+          "headingPath": "System requirements and supported browsers › Apps that have shipped",
+          "text": "Four apps have a release: the web app, the CLI, the VS Code extension and the\nChrome extension.\n\n- **Web.** Everything on this page.\n- **CLI.** Runs on macOS (Apple silicon and Intel), Windows (x64 and arm64) and\n  Linux (x64 and arm64) with glibc 2.35 or newer. Install it from the\n  [download page](https://agiworkforce.com/download#cli-downloads).\n- **VS Code extension.** Needs VS Code 1.100 or later. Install it from the\n  [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce).\n- **Chrome extension.** Needs Chrome 132 or later. Add it from the\n  [Chrome Web Store](https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa)."
+        },
+        {
+          "id": "system-requirements#8",
+          "ordinal": 8,
+          "heading": "Desktop and phone apps",
+          "headingPath": "System requirements and supported browsers › Desktop and phone apps",
           "text": "The [download page](https://agiworkforce.com/download) shows which clients have\na release. A client with no release has no installer, so we publish no operating\nsystem, memory or disk requirements for it. Each client's requirements belong on\nits own page once there is something to install."
         }
       ]
@@ -2652,7 +2757,7 @@
         "extension"
       ],
       "description": "What to check when a page, chat, message, file, tool, model, voice, search, the CLI or an extension does not work.",
-      "updated": "2026-11-30",
+      "updated": "2026-12-05",
       "source": "content/support/troubleshooting.md",
       "onPhone": true,
       "chunks": [
@@ -2666,84 +2771,105 @@
         {
           "id": "troubleshooting#1",
           "ordinal": 1,
+          "heading": "I cannot finish signing up",
+          "headingPath": "Troubleshooting: when something does not work › I cannot finish signing up",
+          "text": "Follow the steps in\n[Create an account and send your first message](https://agiworkforce.com/help/signing-up).\nThe age confirmation screen comes before chat, and the article lists what to try\nwhen sign-up stalls."
+        },
+        {
+          "id": "troubleshooting#2",
+          "ordinal": 2,
           "heading": "The page says this browser is too old",
           "headingPath": "Troubleshooting: when something does not work › The page says this browser is too old",
           "text": "AGI runs in current versions of Chrome, Edge, Firefox and Safari. A browser too\nold to run it shows a notice at the top of the page naming those browsers, and\na browser with JavaScript turned off shows a notice asking you to turn it on."
         },
         {
-          "id": "troubleshooting#2",
-          "ordinal": 2,
+          "id": "troubleshooting#3",
+          "ordinal": 3,
           "heading": "A chat will not load",
           "headingPath": "Troubleshooting: when something does not work › A chat will not load",
           "text": "\"Chat could not be displayed\" with **Try again** means the conversation failed\nto render, or, when it adds \"Could not reach the server.\", that the request\nfailed on the way. Either way your messages are already saved, so retrying or\nopening another conversation loses nothing. \"You are offline\" means the browser\nlost its connection: reconnect and try again."
         },
         {
-          "id": "troubleshooting#3",
-          "ordinal": 3,
+          "id": "troubleshooting#4",
+          "ordinal": 4,
           "heading": "A message will not send",
           "headingPath": "Troubleshooting: when something does not work › A message will not send",
           "text": "- \"Your previous message was still starting, so this one is back here. Send it\n  again.\" Send it once more; nothing was lost.\n- \"Your queued message was not sent: you switched chats before the reply\n  finished.\" It was saved as a draft in the original chat. Its attachments were\n  not kept, so re-attach them.\n- A plan-limited refusal names the plan, not a fault. Where Settings shows a usage\n  meter, check it for the current allowance and reset time."
         },
         {
-          "id": "troubleshooting#4",
-          "ordinal": 4,
+          "id": "troubleshooting#5",
+          "ordinal": 5,
+          "heading": "A usage limit stopped my message",
+          "headingPath": "Troubleshooting: when something does not work › A usage limit stopped my message",
+          "text": "The notice names the limit and, where it has a reset time, says when use resumes.\nRead it before changing anything. Local mode and BYOK are unaffected by a managed\nlimit."
+        },
+        {
+          "id": "troubleshooting#6",
+          "ordinal": 6,
           "heading": "A file was not attached",
           "headingPath": "Troubleshooting: when something does not work › A file was not attached",
           "text": "The composer refuses a file instead of sending your message without it, and names\nthe file and the reason, such as too large, a type it cannot read, or too many\nfiles. Convert, split, or paste the contents as text."
         },
         {
-          "id": "troubleshooting#5",
-          "ordinal": 5,
+          "id": "troubleshooting#7",
+          "ordinal": 7,
           "heading": "A tool or connector did nothing",
           "headingPath": "Troubleshooting: when something does not work › A tool or connector did nothing",
           "text": "{{AVAILABILITY.connectors}} The connector steps below need a connected connector.\n\nUnder the website's Run actions without asking default, eligible tools run automatically.\nA session still waits before a send or post, a change in a connected app, a tool AGI\ndoes not know, spending money, a delete that cannot be undone, a saved Ask choice,\nor a workspace restriction. Check the approval prompt, the connector's\n**Recent calls** log, and its per-tool permissions: a tool set to\n**Never run this tool** is refused by your own setting."
         },
         {
-          "id": "troubleshooting#6",
-          "ordinal": 6,
+          "id": "troubleshooting#8",
+          "ordinal": 8,
           "heading": "A model is missing from the picker",
           "headingPath": "Troubleshooting: when something does not work › A model is missing from the picker",
           "text": "The badge says which case it is: **Coming soon** (not live yet) or\n**Unavailable right now** (live but not answering).\n\n**Upgrade** means your plan does not include the model.\n\nA workspace model policy can also remove models entirely, in which\ncase they do not appear at all.",
           "phoneText": "The badge says which case it is: **Coming soon** (not live yet) or\n**Unavailable right now** (live but not answering).\n\nA workspace model policy can also remove models entirely, in which\ncase they do not appear at all."
         },
         {
-          "id": "troubleshooting#7",
-          "ordinal": 7,
+          "id": "troubleshooting#9",
+          "ordinal": 9,
           "heading": "A retired model",
           "headingPath": "Troubleshooting: when something does not work › A retired model",
           "text": "A conversation saved with a model that no longer exists says so in place and\ncontinues on a named replacement. Nothing is lost, and you can pick a different\nmodel."
         },
         {
-          "id": "troubleshooting#8",
-          "ordinal": 8,
+          "id": "troubleshooting#10",
+          "ordinal": 10,
           "heading": "Voice will not start",
           "headingPath": "Troubleshooting: when something does not work › Voice will not start",
           "text": "The message names the cause: microphone denied, no microphone available, the\nbrowser cannot open a voice connection, or the connection failed or dropped.\nGrant the microphone permission in site settings, or try again on a network that\nallows the connection."
         },
         {
-          "id": "troubleshooting#9",
-          "ordinal": 9,
+          "id": "troubleshooting#11",
+          "ordinal": 11,
           "heading": "Search did not run",
           "headingPath": "Troubleshooting: when something does not work › Search did not run",
-          "text": "A web search that could not run shows as a failed search step in the reply, and\nthe answer is written without live results. The model is told the search did\nnot run and why, and is instructed to say which parts it could not confirm, so\ncheck the step before relying on anything time-sensitive. If the composer shows\nsearch as off for the model you picked, that model has no search path here, so\npick one that has.\n\nSearching your own conversations with Cmd/Ctrl+K reports a failed request as\n\"Search could not be completed\" with a Retry button and never as no matches; if\nthe search window itself cannot open, it shows \"Search unavailable\" instead, so\nclose it and open it again.\n\nThe help centre's search tells an index that could not be loaded apart from a\nquery that matched nothing, so \"nothing matched\" really means nothing matched."
+          "text": "A web search that could not run shows as a failed search step in the reply, and\nthe answer is written without live results. The model is told the search did\nnot run and why, and is instructed to say which parts it could not confirm, so\ncheck the step before relying on anything time-sensitive. If the composer shows\nsearch as off for the model you picked, that model has no search path here, so\npick one that has.\n\nSearching your own conversations with Shift+Ctrl+F (Shift+Cmd+F on macOS) reports a failed request as\n\"Search could not be completed\" with a Retry button and never as no matches; if\nthe search window itself cannot open, it shows \"Search unavailable\" instead, so\nclose it and open it again.\n\nThe help centre's search tells an index that could not be loaded apart from a\nquery that matched nothing, so \"nothing matched\" really means nothing matched."
         },
         {
-          "id": "troubleshooting#10",
-          "ordinal": 10,
+          "id": "troubleshooting#12",
+          "ordinal": 12,
+          "heading": "An app I want is not released yet",
+          "headingPath": "Troubleshooting: when something does not work › An app I want is not released yet",
+          "text": "Desktop is {{STATUS.desktop}}. Mobile is {{STATUS.mobile}}. A client without a\nrelease has no installer to download, so open\n[AGI Chat](https://agiworkforce.com/chat) in your browser instead.\n[Installing the desktop and mobile apps](https://agiworkforce.com/help/install-desktop-and-mobile)\nshows where to look for the release."
+        },
+        {
+          "id": "troubleshooting#13",
+          "ordinal": 13,
           "heading": "The CLI will not sign in",
           "headingPath": "Troubleshooting: when something does not work › The CLI will not sign in",
           "text": "The CLI is {{STATUS.cli}}, and these steps apply to an installed CLI.\n\n`agi login` with no provider signs in to your AGI account. It shows a link and\na code, opens the link in your browser, and waits while you approve the code\nthere, signed in to the same account. If the wait stops with \"The sign-in code\nexpired.\" or \"Authorization timed out\", the code was not approved in time: run\n`agi login` again for a fresh one.\n\n`agi auth-status` lists every credential the CLI holds and how each one\nauthenticates; \"No authentication configured.\" means nothing is stored yet.\n`agi doctor` runs the local preflight checks. The CLI keeps credentials in the\noperating system's credential store, or in owner-only files on Linux or when the\nkeyring is turned off, and a credentials file that other accounts on the machine\ncan read is refused, with the command that fixes it."
         },
         {
-          "id": "troubleshooting#11",
-          "ordinal": 11,
+          "id": "troubleshooting#14",
+          "ordinal": 14,
           "heading": "An extension will not connect",
           "headingPath": "Troubleshooting: when something does not work › An extension will not connect",
           "text": "The Chrome extension is {{STATUS.chrome}}.\nIf you need to install the Chrome extension, open the\n[Chrome extension page](https://agiworkforce.com/chrome-extension) and choose\n**Add to Chrome**.\n\nThe VS Code extension is {{STATUS.vscode}}. To install it, open the\n[VS Code extension page](https://agiworkforce.com/vscode-extension) and choose\n**Install for VS Code**. If AGI Code cannot find the CLI, run **Install AGI CLI**\nfrom the Command Palette."
         },
         {
-          "id": "troubleshooting#12",
-          "ordinal": 12,
+          "id": "troubleshooting#15",
+          "ordinal": 15,
           "heading": "Still stuck",
           "headingPath": "Troubleshooting: when something does not work › Still stuck",
           "text": "Email {{CONTACT.email}}. Include your **User ID** from Settings, Account,\nand the **Organization ID** too if the problem is workspace-wide. The support\npage lists the available channels and response commitments."
@@ -2771,7 +2897,7 @@
         "out of capacity"
       ],
       "description": "How usage is measured, what happens when an allowance runs out and how credits and concurrency limits work.",
-      "updated": "2026-12-02",
+      "updated": "2026-12-05",
       "source": "content/support/usage-and-credits.md",
       "onPhone": false,
       "chunks": [
@@ -2780,7 +2906,7 @@
           "ordinal": 0,
           "heading": "How usage is measured",
           "headingPath": "Usage limits, credits and top-ups › How usage is measured",
-          "text": "Managed cloud usage is metered. For plans with included allowances, Settings,\nUsage shows each window as the share used and when it resets. Plan usage is\nnever shown in credits: credits appear only for credits you bought or were given.\n\nEnterprise allowances and billing follow the workspace contract. Use **View\nworkspace usage** to see organization consumption; the contract determines the\napplicable allowance rather than a personal-plan percentage bar."
+          "text": "Managed cloud usage is metered. For paid plans with included allowances,\nSettings, Usage shows each window as the share used and when it resets. A\n{{PLAN.free}} account sees an Upgrade prompt there instead of a meter. Plan usage\nis never shown in credits: credits appear only for credits you bought or were\ngiven.\n\nEnterprise allowances and billing follow the workspace contract. Use **View\nworkspace usage** to see organization consumption; the contract determines the\napplicable allowance rather than a personal-plan percentage bar."
         },
         {
           "id": "usage-and-credits#1",

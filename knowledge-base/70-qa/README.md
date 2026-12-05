@@ -2,7 +2,7 @@
 id: 'QA-README'
 type: 'qa'
 title: 'QA: testing the apps like a person'
-last_reviewed: '2026-11-27'
+last_reviewed: '2026-12-05'
 ---
 
 # QA: testing the apps like a person
@@ -67,8 +67,8 @@ How to keep it honest:
 - A defect found by testing becomes a line in the gap register ([80-gaps](../80-gaps/README.md)) on the next build.
 - Results recorded here are copied into the capability ledger by the code session, which updates the verification status shown on every feature page.
 
-## Numbers on 2026-11-24
+## Where the results are now
 
-- Items the code says are built, across six apps: 7,200. Seen working by a person: 149.
-- Test items whose path was confirmed against labels in the code: 5,818. No screen of their own: 518. Not found in the code any more: 602.
-- Web's 19 basics as Free and Subscribed: 1 pass, 30 partial, 2 fail, 5 blocked. Other apps' basics: not run, except 9 of 108 CLI checks.
+Since 2026-11-28 results from every app go to `audit/ledger/verification-records.jsonl` through `pnpm evidence:record`; `results/web/verifications.csv` stays the older Web record. How the two relate, what CI and the hooks run, and the visual QA program of 2026-12-05 (Web done; Desktop, Mobile, Chrome, CLI and VS Code pending) are in `docs/standards/qa-governance.md`, sections 10 to 14. Read the records for counts; this page does not repeat them.
+
+The figures below are from 2026-11-24 and are history: 7,200 plan items across six apps, 149 seen working then; Web's 19 basics as Free and Subscribed 1 pass, 30 partial, 2 fail, 5 blocked; other apps' basics not run except 9 of 108 CLI checks.

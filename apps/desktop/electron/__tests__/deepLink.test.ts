@@ -279,6 +279,27 @@ describe('deep-link delivery', () => {
     expect(webContentsSend).toHaveBeenCalledWith(ELECTRON_IPC_CHANNELS.deepLink, DEEP_LINK);
   });
 
+  it('hands the account-security answer to the open verify page and keeps other links for the product', async () => {
+    const verified = 'agiworkforce-cloud://account-security/verified?handoff=h-1&code=c-1';
+    await bootMain();
+    pageUrl = `${APP}/login/verify?redirectTo=%2Fchat`;
+
+    openUrl(DEEP_LINK);
+    openUrl(verified);
+
+    expect(webContentsSend).toHaveBeenCalledWith(ELECTRON_IPC_CHANNELS.deepLink, verified);
+    expect(webContentsSend).not.toHaveBeenCalledWith(ELECTRON_IPC_CHANNELS.deepLink, DEEP_LINK);
+
+    pageUrl = `${APP}/chat`;
+    pageEvent('did-stop-loading')();
+    expect(webContentsSend).toHaveBeenCalledWith(ELECTRON_IPC_CHANNELS.deepLink, DEEP_LINK);
+    expect(
+      webContentsSend.mock.calls.filter(
+        ([channel, url]) => channel === ELECTRON_IPC_CHANNELS.deepLink && url === verified,
+      ),
+    ).toHaveLength(1);
+  });
+
   it('ignores URLs outside the deep-link scheme', async () => {
     await bootMain();
     warn.mockClear();

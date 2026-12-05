@@ -20,8 +20,10 @@ const STATUS_LABEL: Record<FeedbackTriageStatus, string> = {
 
 const CONTEXT_LABELS: ReadonlyArray<[keyof FeedbackRow['context'], string]> = [
   ['source', 'Source'],
+  ['type', 'Kind'],
   ['platform', 'Surface'],
   ['version', 'Version'],
+  ['server_release', 'Server release'],
   ['feedback_context', 'Report type'],
   ['finish_reason', 'Finish reason'],
   ['conversation_id', 'Conversation'],
@@ -236,6 +238,17 @@ export default function FeedbackInboxPanel() {
               ) : null}
               <p className="mt-2 whitespace-pre-wrap text-sm">{row.message}</p>
               <ReportContext context={row.context} />
+              {row.diagnostics ? (
+                <details className="mt-2 text-sm text-muted-foreground">
+                  <summary className="cursor-pointer">Diagnostics</summary>
+                  <pre
+                    data-testid="feedback-diagnostics"
+                    className="mt-1 whitespace-pre-wrap break-all font-mono"
+                  >
+                    {row.diagnostics}
+                  </pre>
+                </details>
+              ) : null}
               {row.screenshotKey ? <ScreenshotPreview storageKey={row.screenshotKey} /> : null}
               <div className="mt-3 flex flex-wrap gap-2">
                 {FEEDBACK_TRIAGE_STATUSES.filter((status) => status !== row.triageStatus).map(

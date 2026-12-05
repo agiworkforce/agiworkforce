@@ -110,6 +110,9 @@ import {
   EFFORT_LABEL,
   isEntitledSubscriptionStatus,
   getNextUpgradeTier,
+  capabilityUpgradeTier,
+  quotaUpgradeTier,
+  upgradeOfferTier,
   normalizeModelId,
   getProviderDisplayLabel,
   messageKindForAgentEvent,
@@ -122,6 +125,7 @@ import {
   type Effort,
   type InteractiveCard,
   type InteractiveCardResponsePayload,
+  type ManagedQuotaBlockPresentation,
   type ManagedUsageWarning,
   type ModelSpeed,
   type RoutingTaskType,
@@ -769,9 +773,19 @@ function quotaRecoveryLabel(recovery: ManagedQuotaRecovery): string {
 }
 
 function inlineQuotaRecoveryLabel(recovery: ManagedQuotaRecovery): string {
-  if (recovery.action !== 'upgrade' || !managedModelAccess) return quotaRecoveryLabel(recovery);
-  const nextTier = getNextUpgradeTier(managedPlanTier(managedModelAccess));
-  return nextTier ? upgradeToPlanLabel(nextTier) : quotaRecoveryLabel(recovery);
+  return recovery.action === 'upgrade' && recovery.plan
+    ? upgradeToPlanLabel(recovery.plan)
+    : quotaRecoveryLabel(recovery);
+}
+
+function withUpgradePlan(
+  recovery: ManagedQuotaRecovery,
+  block: ManagedQuotaBlockPresentation | null,
+): ManagedQuotaRecovery {
+  if (recovery.action !== 'upgrade' || !managedModelAccess) return recovery;
+  const current = managedPlanTier(managedModelAccess);
+  const plan = block ? quotaUpgradeTier(current, block) : upgradeOfferTier(current);
+  return plan ? { ...recovery, plan } : recovery;
 }
 
 function openQuotaRecovery(recovery: ManagedQuotaRecovery): void {
@@ -6178,7 +6192,12 @@ let composerSkill: string | null = null;
 const videoStarts = new Set<string>();
 const videoPolls = new WeakSet<ChatMessage>();
 const VIDEO_POLL_MAX_FAILURES = 3;
-const VIDEO_UPGRADE_RECOVERY: ManagedQuotaRecovery = { action: 'upgrade', href: '/pricing' };
+const VIDEO_PLAN = capabilityUpgradeTier('video_generation');
+const VIDEO_UPGRADE_RECOVERY: ManagedQuotaRecovery = {
+  action: 'upgrade',
+  href: '/pricing',
+  ...(VIDEO_PLAN ? { plan: VIDEO_PLAN } : {}),
+};
 
 function canCreateVideos(): boolean {
   return (
@@ -9902,7 +9921,10 @@ function handleStreamError(
   dismissPendingSiteGrants();
   void taskSiteGrants.releaseTask(id);
   const quotaPresentation = classifyManagedQuotaErrorCode(quota?.code);
-  const resetLabel = quota && quotaPresentation?.showResetTime ? quotaResetLabel(quota.code) : null;
+  const resetLabel =
+    quota && quotaPresentation?.showResetTime
+      ? (formatUsageResetIn(quota.resetAt) ?? quotaResetLabel(quota.code))
+      : null;
   const errorText = streamFailureText(rawErrorText, {
     ...detail,
     ...(resetLabel ? { resetLabel } : {}),
@@ -9955,7 +9977,14 @@ function handleStreamError(
     existing.cloudApprovalError = errorText.slice(0, 500);
     connectorInputResponses.delete(existing.id);
   } else {
-    applyStreamFailure(_ctx.messages, id, errorText, Date.now(), errorAction, quota?.recovery);
+    applyStreamFailure(
+      _ctx.messages,
+      id,
+      errorText,
+      Date.now(),
+      errorAction,
+      quota?.recovery ? withUpgradePlan(quota.recovery, quotaPresentation) : undefined,
+    );
   }
   const failedTurn = _ctx.messages.find((message) => message.id === id);
   if (failedTurn) {

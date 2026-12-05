@@ -26,8 +26,8 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
-| Desktop | partly built | partly built | not seen by a person |
+| Web | not built | not verified | not seen by a person |
+| Desktop | partly built | not verified | not seen by a person |
 | Mobile | built | built | not seen by a person |
 | CLI | built | built | not seen by a person |
 | VS Code | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |

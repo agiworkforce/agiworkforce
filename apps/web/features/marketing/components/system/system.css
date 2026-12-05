@@ -344,10 +344,9 @@
 }
 
 [data-design='agi'] .agi-ds-field-label {
-  font-family: var(--agi-font-mono);
+  font-family: var(--agi-font);
   font-size: var(--agi-text-label);
   font-weight: 500;
-  letter-spacing: var(--agi-tracking-label);
   color: var(--agi-ink-2);
 }
 
@@ -409,10 +408,9 @@
 
 [data-design='agi'] .agi-ds-fieldset-legend {
   padding: 0 var(--agi-space-1);
-  font-family: var(--agi-font-mono);
+  font-family: var(--agi-font);
   font-size: var(--agi-text-label);
   font-weight: 500;
-  letter-spacing: var(--agi-tracking-label);
   color: var(--agi-ink-2);
 }
 
@@ -479,10 +477,9 @@
 }
 
 [data-design='agi'] .agi-ds-ledger-label {
-  font-family: var(--agi-font-mono);
+  font-family: var(--agi-font);
   font-size: var(--agi-text-label);
   font-weight: 500;
-  letter-spacing: var(--agi-tracking-label);
   font-variant-numeric: tabular-nums;
   color: var(--agi-ink-2);
 }
@@ -3471,9 +3468,14 @@
   font-weight: 500;
   line-height: 1.2;
 }
-[data-design='agi'] .agi-ds-crumb li + li::before {
+[data-design='agi'] .agi-ds-crumb li {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+[data-design='agi'] .agi-ds-crumb li:not(:last-child)::after {
   content: '/';
-  margin-inline-end: 0.125rem;
+  margin-inline-start: 0.125rem;
   color: var(--agi-ink-quiet, var(--agi-ink-3));
 }
 [data-design='agi'] .agi-ds-crumb-link,

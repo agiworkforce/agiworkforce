@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -24,17 +24,36 @@ waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
 
-## [Release] Apply 0463 before the Free hold-cap build serves (2026-12-04)
+## [Free quota] Renew the terms review before 2026-12-31 (2026-12-05)
 
-- The build after `fix/free-stop-hardening` merges reads `free_usage_hold_cap` on every metered Free
-  admission, so serving it before 0463 is applied refuses every metered Free chat, background and
-  sandbox request. The production deploy workflow's `pnpm db:migrate -- verify` refuses to deploy
-  over the pending migration; a deploy outside that workflow would not
-  (CI-MIGRATION-DEPENDENCIES-FUNCTIONS-01).
-- Action: in that release, `pnpm db:migrate -- apply --target production --confirm-production`
-  before promoting the build. To roll back, roll the code back first, then run the 0463 down file.
-- Verify: `pnpm db:migrate -- status --target production` lists nothing pending, and a Free chat on
-  the new build answers. Impact: RELEASE-BLOCKING (the next web deploy).
+- The terms review recorded in `apps/web/config/free-pools.json` (`inventory.termsReview`) ends on
+  2026-12-31, the day before the launch target. When it lapses, every free quota model turns off at
+  once (`docs/runbooks/free-quota-models.md`, "Terms review"; `docs/runbooks/post-launch-maintenance.md`).
+  The reminder cron emails platform admins about 14 days ahead.
+- Action: reread the provider's current terms and ask for the renewal; it is a reviewed code change
+  plus a deploy, so it needs your request.
+- Verify: `termsReview.expiresAtMs` is later than the launch date in the deployed build, and a
+  free quota model still serves. Impact: FEATURE-BLOCKING (free quota models), timed to the launch.
+
+## [Security] Rotate the credentials printed on 2026-12-04 (SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01)
+
+- A worker printed its shell environment into a session transcript on 2026-12-04; the output also
+  reached the model provider's context. Exposed: the GitHub token, the Cloudflare API token (DNS
+  and R2), the Apple app-specific password and a desktop update signing key. The session's
+  encryption keys and cron secret do not match production (hash comparison, 2026-12-04).
+- Action: rotate all four in their consoles, update the places that use them (GitHub secrets,
+  local keychain or env files, Vercel if any), and tell engineering which signing key it was
+  (Tauri updater key or Electron signing credential).
+- Verify: the old tokens are revoked in each console. Impact: RELEASE-BLOCKING (public launch).
+
+## [Privacy] Turn on the deleted-items purge in production (WEB-RECENTLY-DELETED-PURGE-DISABLED-01)
+
+- The purge cron answers "disabled" unless `SOFT_DELETED_RESOURCE_PURGE_ENABLED` (or its console
+  lever) is on, so deleted chats, messages, artifacts and projects stay for good, against the
+  published recovery window (`docs/security/security.md` section 5.4).
+- Action: confirm the setting in Vercel Production, or approve engineering setting it at the next
+  deploy. Verify: one `soft_deleted_resources_purged` log line after the next run. Impact:
+  RELEASE-BLOCKING (published privacy promise).
 
 ## [Models] One paid probe before video comes back (decision 1)
 
@@ -85,18 +104,13 @@ Its undecided calls were answered on 2026-11-28 in
   `docs/runbooks/mobile-store-first-release.md`, in order.
 - The gates the 2026-11-16 work added. The full list is runbook section 2, which also holds the
   minimum age, the first iOS credentials, the review account, export compliance and the sales check:
-  1. Merge pull request 602 once its checks pass. The work is committed there,
-     not on `main`, and the tagged release builds the store binaries from `main`.
-  2. Deploy the web app, and apply migrations 0422, 0423 and 0424 to production with it. What the
-     phone needs from that deploy is listed in section 4.2 of the runbook; nothing on the pull request
-     is deployed, and account deletion does not complete without 0423.
-  3. Run the first store build and check that `apps/mobile/native/ios/AGIFoundationModels.swift`
+  1. Run the first store build and check that `apps/mobile/native/ios/AGIFoundationModels.swift`
      compiles on the store image `macos-tahoe-26.5-xcode-26.6` (`apps/mobile/eas.json`). Every build
      so far was a simulator build made with Xcode 27.1.
-  4. On a real iPhone, check the built-in Apple model in Local, Help and Support opened inside the
+  2. On a real iPhone, check the built-in Apple model in Local, Help and Support opened inside the
      app against production, and that one ordinary tap toggles Reduce sensitive content (runbook
      sections 11.1 and 11.2).
-  5. Decide iPad (runbook D2). The build supports iPad, so App Store Connect requires a 13-inch iPad
+  3. Decide iPad (runbook D2). The build supports iPad, so App Store Connect requires a 13-inch iPad
      screenshot and App Review can test on iPad. A layout pass for iPad was made on 2026-11-17, but
      only the first-run screen has been seen on an iPad: the simulator control needs your access
      grant for the iPad simulator before the prepared iPad round and the iPad screenshots can run.
@@ -425,13 +439,37 @@ Production (`vercel env ls production`, names only, 2026-09-16) has no Sentry
 DSN, OTel exporter endpoint, web push VAPID keys, email provider key or sender,
 `AGI_AUTH_PROVIDERS` or `PAGER_WEBHOOK_URL`. The code ships and silently does
 nothing without them. Decision 26 keeps the support widget out of Web v1 launch
-scope, so its flag is not a launch requirement.
-**Exact action** Create or confirm the vendor accounts and set:
-`NEXT_PUBLIC_SENTRY_DSN` and the Sentry release variables;
+scope, so its flag is not a launch requirement. The founder approved free
+Sentry and Better Stack accounts on 2026-12-04; nothing outside the deployment
+watches production until they exist (Free-launch blocker 2 in
+`docs/work/engineering-org/wave-01-discovery.md`).
+**Exact action, monitoring (free accounts, company login)** Follow
+`docs/runbooks/incident-response.md`, External monitoring, Setup:
+
+1. Sentry organization with US data storage, a Next.js project with "Alert me
+   on every new issue"; set `NEXT_PUBLIC_SENTRY_DSN` in Vercel Production only.
+   Optional for readable stacks: `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`,
+   `SENTRY_PROJECT`.
+2. Better Stack heartbeat `health-probe`, every 1 hour with 15 minutes of grace
+   (10 and 15 only if `AGI_DB_LOW_POWER` is unset); its URL goes into Vercel
+   Production as `AGI_UPTIME_HEARTBEAT_URL`, marked sensitive.
+3. Better Stack monitor "URL becomes unavailable" on
+   `https://agiworkforce.com/privacy`, at the shortest free interval. Not
+   `/api/health`: polling it keeps the database awake (runbook, same section).
+4. Alert contact in Better Stack and Sentry: the founder's monitored address,
+   not on the domain `RESEND_API_KEY` sends from.
+5. Confirm `RESEND_API_KEY`, `AGI_SUPPORT_FROM_EMAIL` and
+   `AGI_SUPPORT_FALLBACK_EMAIL` exist in Production. Leave `PAGER_WEBHOOK_URL`
+   unset: its body carries account IDs and ticket summaries and Better Stack is
+   not a recorded subprocessor.
+6. Order a production deployment (the DSN is inlined at build), then run the
+   founder drill in the same runbook section and record its date here.
+
+**Exact action, everything else** Create or confirm the vendor accounts and set:
 `AGI_OTEL_EXPORTER_ENDPOINT`; `WEB_PUSH_VAPID_PUBLIC_KEY`,
 `WEB_PUSH_VAPID_PRIVATE_KEY`; `RESEND_API_KEY`,
 `AGI_NOTIFICATIONS_FROM_EMAIL`; enable Apple and Microsoft connections in Clerk
-and set `AGI_AUTH_PROVIDERS`; `PAGER_WEBHOOK_URL`. Confirm that mail sent to
+and set `AGI_AUTH_PROVIDERS`. Leave `PAGER_WEBHOOK_URL` unset (step 5). Confirm that mail sent to
 `contact@agiworkforce.com` arrives and name the person who monitors it before
 the Web launch. If signed-in ticket notifications will be relied on, also set
 `AGI_SUPPORT_FROM_EMAIL` and `AGI_SUPPORT_FALLBACK_EMAIL`. In GitHub Actions
@@ -440,8 +478,11 @@ secrets, set `SENTRY_DSN_DESKTOP` (desktop release workflows),
 release); each build reports nothing until its secret exists.
 **Where** Vercel project environment, GitHub Actions secrets, Sentry, the tracing backend, Resend, Clerk.
 **Needed input** Vendor choices and about one hour.
-**How to verify completion** A test exception appears in Sentry with the
-release tag; a notification email arrives; a message sent to
+**How to verify completion** Every step of the founder drill in
+`docs/runbooks/incident-response.md` passes: a heartbeat `/fail` and a monitor
+on a 404 page each reach the founder by email, the next probe run shows as a
+heartbeat ping, and a test exception appears in Sentry with the release tag; a
+notification email arrives; a message sent to
 `contact@agiworkforce.com` receives an owner-confirmed acknowledgement; the
 sign-in page shows Apple and Microsoft.
 **What remains after founder action** Live verification of each channel (agent).
@@ -1099,38 +1140,23 @@ that use.
 
 **Why founder assistance is required**
 Publishing artifacts under the project's signing identity is a release action,
-not an engineering change. The workflows are already correct.
-**Exact action** Cut one CLI release and one desktop release from current
-`main`, so the published assets are produced by the signing workflows, then
-follow the verification transcript on `/download` on each platform.
-**Where** GitHub releases, via `release-cli.yml` and `release-desktop.yml`.
-**Needed input** One release cut per surface, and a pass through the published
-verification steps.
+not an engineering change.
+**Exact action** Push the CLI tag and cut the public desktop release from
+current `main` once their engineering steps are done, then follow the
+verification transcript on `/download` on each platform.
+**Where** GitHub releases, via `release-cli.yml` (`v-cli-<semver>`) and, for the
+public Electron desktop, `release-desktop-cloud.yml` (`v-cloud-desktop-<version>`,
+notarized). The Tauri `release-desktop.yml` is not the public desktop.
 **How to verify completion** `v-cli-<version>` carries `SHA256SUMS` and its
 Sigstore bundle, and `cosign verify-blob` succeeds against the certificate
 identity `release-cli.yml@refs/tags/v-cli-<version>`. The desktop release
-carries a `.sig` beside each artifact and a notarized macOS build, and
-`minisign -Vm` succeeds against the updater public key committed in
-`tauri.conf.json`.
-**What remains after founder action** Nothing. The download controls already
-resolve against the live release API, so they start offering the platforms the
-moment assets exist.
-**The concrete consequence, re-measured 2026-11-11** The CLI has no release
-at all (`gh release list` shows none), so the one documented install route,
-`apps/web/public/install.sh`, stops with "No signed AGI CLI release is
-published yet". `install.sh` also pins no release key yet, so a tag pushed
-today stops at the workflow's pinned-key check before building. Homebrew is not
-a documented route (D-2026-09-15-24) and the tap repository is still private.
-The CLI steps, including a manual build run that proves every platform before
-a key exists, are in `docs/runbooks/cli-release.md`.
-
-**Impact** LAUNCH-BLOCKING (the documented CLI install route has nothing to
-install, and on the verification path a missing file is indistinguishable from
-a tampered one to the user who is checking precisely because they do not trust
-the download)
-**Status** BLOCKED, FOUNDER ACTION REQUIRED
-
-Decided 2026-09-15 (D-2026-09-15-24): public CLI and Electron releases use the signed workflows and no install path is advertised while its assets or signatures are missing; engineering removes the dangling paths from the docs now.
+carries a notarized, stapled `AGI Desktop.app` that passes
+`scripts/release/verify-desktop-mac-release.sh`.
+**State on 2026-12-04** `v-cli-0.0.1` is published; the next CLI release is
+0.0.11 (founder, 2026-12-04) and waits for its pull request to merge and a built
+`agi` check. The desktop has never been released; its ordered steps, including
+an accepted candidate before anything is published, are in
+`audit/blockers/38-desktop-public-release.md`.
 
 ## [QA] Re-grant Accessibility to the process that runs the agents
 
@@ -1262,7 +1288,7 @@ dated and names its recipients.
 **Decided 2026-10-22 (decision 3, DEF-0671)** Counsel rewords the deletion sentence first; set
 `SOFT_DELETED_RESOURCE_PURGE_ENABLED` in production only after a recovery check, because every item
 deleted more than 30 days earlier is then gone for good.
-**Decided 2026-11-11 (CR-049 in `audit/doc-corrections/contradictions-register.md`)** Turn the
+**Decided 2026-11-11 (CX-004 in `audit/registers/contradictions.md`, formerly CR-049)** Turn the
 purge on and keep the privacy text; this replaces rewording first. The recovery check still comes
 first, and the switch reaches production only with a deploy made after it is set
 (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`).
@@ -1631,22 +1657,19 @@ is answered before the App Store submission (runbook sections 8.5, 8.6 and 8.7).
 change the phone build.
 **Status** FOUNDER DECISION REQUIRED
 
-## [Release] Deploy order for migrations 0426 to 0453, and the test-billing wipe (2026-11-30)
+## [Release] Wipe test billing at launch (2026-11-30)
 
 **Why founder assistance is required**
-Only the founder deploys or applies a production migration
+Only the founder runs a production data change
 (`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-01).
-**Exact action** At the next production deploy, follow `docs/runbooks/release-rollback.md`:
-build without promoting, take a Neon backup branch, apply 0426 to 0453 in one run, verify, then
-promote. Migration 0453 (`mandatory_inference_restrictions`) must be applied before the code that
-reads it serves, or every fresh instance refuses all managed inference; code that needs 0436 also
-answers organization members with 503 until 0436 is applied. At launch, after a fresh backup
-branch, run `scripts/ops/wipe-test-billing.mjs` (a dry run is its default; read its report
-before the real run).
-**Where** Vercel, Neon, `scripts/config/production-migrations-applied.json`.
-**Needed input** The go-ahead for the deploy.
-**How to verify completion** `pnpm db:migrate -- verify` passes against production, managed chat
-answers on a fresh instance, and the applied-through number reads 0453 or later.
+**Exact action** At launch, after a fresh backup branch, run `scripts/ops/wipe-test-billing.mjs`
+against production (a dry run is its default; read its report before the real run). Migrations 0426 to 0453, the other half of
+this entry, are applied: production is applied through 0463 (read 2026-12-05,
+`scripts/config/production-migrations-applied.json`).
+**Where** Neon, `scripts/ops/wipe-test-billing.mjs`.
+**Needed input** The go-ahead at launch.
+**How to verify completion** The script's report after the real run shows no test-mode billing
+rows left.
 **What remains after founder action** Nothing in code.
 **Impact** RELEASE-BLOCKING
 **Status** FOUNDER ACTION REQUIRED

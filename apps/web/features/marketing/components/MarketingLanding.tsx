@@ -66,9 +66,9 @@ export function MarketingLanding() {
           items={[
             {
               index: '01',
-              name: 'Desktop',
+              name: PRODUCT_NAMES.desktop,
               tagline: 'Your account on your Mac.',
-              body: 'Desktop for macOS. Your cloud account in a window that stays open, plus approved folders and computer use that asks each session and before each app. The current Desktop accepts no provider keys or local models.',
+              body: `${PRODUCT_NAMES.desktop} for macOS. Your cloud account in a window that stays open, plus approved folders and computer use that asks each session and before each app. The current app accepts no provider keys or local models.`,
               capabilities: [
                 'Cloud chat with visible model labels',
                 'Approved folders and programs',
@@ -83,7 +83,7 @@ export function MarketingLanding() {
             },
             {
               index: '02',
-              name: 'Chat',
+              name: PRODUCT_NAMES.chat,
               tagline: 'Zero install.',
               body: 'Chat in the browser. Projects, artifacts, web search, and shared links. Your account and cloud live here.',
               capabilities: [
@@ -100,7 +100,7 @@ export function MarketingLanding() {
             },
             {
               index: '03',
-              name: 'CLI',
+              name: PRODUCT_NAMES.cli,
               tagline: 'agi, in your terminal.',
               body: 'A Rust agent for the shell. Resume and fork sessions. Review code. Execute in a sandbox. Works offline.',
               capabilities: [
@@ -117,7 +117,7 @@ export function MarketingLanding() {
             },
             {
               index: '04',
-              name: 'Extension',
+              name: PRODUCT_NAMES.extension,
               tagline: 'Context from any page.',
               body: 'A side panel that reads the page when you ask. Answers come back from Cloud. Pairing Desktop adds a local road for selections and captures, not a second place an answer comes from.',
               capabilities: [
@@ -135,7 +135,7 @@ export function MarketingLanding() {
             },
             {
               index: '05',
-              name: 'Code for VS Code',
+              name: `${PRODUCT_NAMES.code} for VS Code`,
               tagline: 'Help where you code.',
               body: 'Chat with @agi in the editor. Workspace context, diff review, slash commands. Handoffs are explicit.',
               capabilities: [
@@ -152,7 +152,7 @@ export function MarketingLanding() {
             },
             {
               index: '06',
-              name: 'Mobile',
+              name: PRODUCT_NAMES.mobile,
               tagline: 'Private by default.',
               body: 'Local Mode is the planned default. Local chats and memory stay on the phone. Cloud is an explicit choice after sign-in.',
               capabilities: [

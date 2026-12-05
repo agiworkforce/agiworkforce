@@ -53,7 +53,11 @@ describe('Marketplace README', () => {
     const prefix = `${PRODUCT_NAMES.code}: `;
     const named = [
       ...new Set(
-        [...rendered.matchAll(/(?<=[`*|]\s?)([A-Z][A-Za-z]*: [^`*|\n]+?)(?=\s*[`*|])/gu)]
+        [
+          ...rendered.matchAll(
+            /(?<=[`*|]\s?)([A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)?: [^`*|\n]+?)(?=\s*[`*|])/gu,
+          ),
+        ]
           .map((match) => match[1] ?? '')
           .filter((label) => label.startsWith(prefix)),
       ),
