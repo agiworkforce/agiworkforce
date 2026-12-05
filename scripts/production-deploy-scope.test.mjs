@@ -1694,6 +1694,120 @@ test('contracts and Priority Level 1 tests run on every main commit, as before l
   );
 });
 
+const mergeGroupEnvironment = {
+  GITHUB_EVENT_NAME: 'merge_group',
+  GITHUB_REF: 'refs/heads/gh-readonly-queue/main/pr-1-' + sha('b'),
+  GITHUB_SHA: sha('c'),
+  MERGE_GROUP_BASE_SHA: sha('b'),
+  MERGE_GROUP_HEAD_SHA: sha('c'),
+};
+
+function selectMergeGroup(
+  environment,
+  { files = ['docs/x.md'], head = sha('c'), ancestor = true } = {},
+) {
+  const asked = { diffs: [], proofs: 0 };
+  return selectCiLanes('ci.yml', environment, {
+    head: () => head,
+    isUsableBaseline: (base) => ancestor && base === sha('b'),
+    changedFiles: (base) => {
+      asked.diffs.push(base);
+      return files;
+    },
+    readLaneProofs: async () => {
+      asked.proofs += 1;
+      return new Map(CI_LANES['ci.yml'].map((entry) => [entry.id, { at: 'now' }]));
+    },
+  }).then((decisions) => ({ decisions, asked }));
+}
+
+test('a merge group measures every lane from its base on main and runs the always-on lanes', async () => {
+  const { decisions, asked } = await selectMergeGroup(mergeGroupEnvironment, {
+    files: ['apps/web/app/page.tsx'],
+  });
+  assert.deepEqual(asked.diffs, [sha('b')]);
+  const running = [...decisions].filter(([, decision]) => decision.run).map(([id]) => id);
+  assert.deepEqual(running, [
+    'database',
+    'js_lint',
+    'js_typecheck',
+    'js_test_web',
+    'js_test_mobile',
+    'js_test_rest',
+    'js_build',
+    'security',
+    'contracts',
+    'web_renderer_e2e',
+    'web_a11y',
+  ]);
+  assert.equal(decisions.get('js_lint').base, sha('b'));
+  // A pull request with the same change runs no lane the group skips.
+  for (const entry of CI_LANES['ci.yml']) {
+    const pullRequest = decideCiLane(entry, 'ci.yml', {
+      mode: 'pull_request',
+      baseline: sha('b'),
+      files: ['apps/web/app/page.tsx'],
+    });
+    if (pullRequest.run) assert.equal(decisions.get(entry.id).run, true, entry.id);
+  }
+});
+
+test('a merge group never accepts a laptop proof', async () => {
+  const { decisions, asked } = await selectMergeGroup(mergeGroupEnvironment, {
+    files: ['apps/web/app/page.tsx'],
+  });
+  assert.equal(asked.proofs, 0);
+  assert.equal(decisions.get('js_test_web').run, true);
+  assert.equal(
+    decideCiLane(lane('ci.yml', 'js_lint'), 'ci.yml', {
+      mode: 'merge_group',
+      baseline: sha('b'),
+      files: ['apps/web/a.ts'],
+      proof: { at: 'now' },
+    }).run,
+    true,
+  );
+});
+
+test('a documentation-only merge group still runs the lanes every main commit runs', async () => {
+  const { decisions } = await selectMergeGroup(mergeGroupEnvironment);
+  const running = [...decisions].filter(([, decision]) => decision.run).map(([id]) => id);
+  assert.deepEqual(running, ['database', 'contracts']);
+  assert.match(decisions.get('security').reason, /no input changed in this merge group/);
+});
+
+test('a merge group whose base or head cannot be proven runs every lane whole', async () => {
+  for (const [label, environment, options, reason] of [
+    [
+      'no base',
+      { ...mergeGroupEnvironment, MERGE_GROUP_BASE_SHA: '' },
+      {},
+      /base or head is unknown/,
+    ],
+    [
+      'short head',
+      { ...mergeGroupEnvironment, MERGE_GROUP_HEAD_SHA: 'abc' },
+      {},
+      /base or head is unknown/,
+    ],
+    [
+      'other sha',
+      { ...mergeGroupEnvironment, GITHUB_SHA: sha('d') },
+      {},
+      /not the merge group head/,
+    ],
+    ['other checkout', mergeGroupEnvironment, { head: sha('d') }, /not the merge group head/],
+    ['base not an ancestor', mergeGroupEnvironment, { ancestor: false }, /not an ancestor/],
+  ]) {
+    const { decisions, asked } = await selectMergeGroup(environment, options);
+    assert.deepEqual(asked.diffs, [], label);
+    for (const [id, decision] of decisions) {
+      assert.deepEqual([id, decision.run, decision.base], [id, true, 'all'], label);
+      assert.match(decision.reason, reason, label);
+    }
+  }
+});
+
 test('the shipped skill catalog selects every web lane and the web deployment', () => {
   for (const file of ['.agents/skills/some-skill/SKILL.md', 'skills-lock.json']) {
     assert.equal(classifyDeployScope([file]).web, true, file);
