@@ -55053,6 +55053,9 @@
     "FetchedClaudeMarketplace": [
       "apps/web/features/plugins/server/directory/official-marketplace.ts"
     ],
+    "FetchedFollowUps": [
+      "apps/mobile/src/features/chat/services/followUps.ts"
+    ],
     "fetchedMarketplace": [
       "apps/web/features/plugins/server/directory/__tests__/fixtures.ts"
     ],
@@ -57616,6 +57619,9 @@
     "foldTurnEvidence": [
       "packages/ui/unified-chat/src/lib/turn-evidence.ts"
     ],
+    "FOLLOW_UP_DECLINED_METADATA_KEY": [
+      "apps/web/app/api/chat/conversations/[id]/messages/lib/generate-follow-ups.ts"
+    ],
     "FOLLOW_UP_GROUNDING_CHARS": [
       "packages/ui/unified-chat/src/lib/research-report.ts"
     ],
@@ -57626,7 +57632,7 @@
       "apps/web/app/api/chat/conversations/[id]/messages/lib/generate-follow-ups.ts"
     ],
     "FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS": [
-      "apps/web/features/chat/lib/follow-up-timing.ts"
+      "packages/ui/unified-chat/src/lib/follow-ups.ts"
     ],
     "FOLLOW_UP_SUGGESTIONS_METADATA_KEY": [
       "apps/web/app/api/chat/conversations/[id]/messages/lib/generate-follow-ups.ts"
@@ -57685,6 +57691,9 @@
       "packages/ui/unified-chat/src/components/FollowUpQueue.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
+    "followUpReplyDeclines": [
+      "apps/web/app/api/chat/conversations/[id]/messages/lib/generate-follow-ups.ts"
+    ],
     "followUpsPath": [
       "apps/mobile/src/features/chat/services/followUps.ts"
     ],
@@ -57698,6 +57707,9 @@
     ],
     "FollowUpSuggestionsProps": [
       "apps/web/features/chat/components/FollowUpSuggestions.tsx"
+    ],
+    "FollowUpSuggestionsResult": [
+      "apps/web/app/api/chat/conversations/[id]/messages/lib/generate-follow-ups.ts"
     ],
     "FollowUpTurn": [
       "packages/ui/unified-chat/src/lib/follow-ups.ts"
@@ -58374,6 +58386,9 @@
       "apps/web/features/code/code-surface.ts",
       "apps/web/features/code/simulator-pane.ts"
     ],
+    "formatElapsedDuration": [
+      "packages/ui/unified-chat/src/lib/thinking-duration.ts"
+    ],
     "formatEpochMs": [
       "apps/web/features/admin/lib/operator-format.ts"
     ],
@@ -58771,6 +58786,9 @@
     "formatVoiceCallTime": [
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/voice/voice-session-machine.ts"
+    ],
+    "formatWaitingLabel": [
+      "packages/ui/unified-chat/src/lib/thinking-duration.ts"
     ],
     "formatWebSearchResultForModel": [
       "apps/web/lib/web-search/web-search-tool.ts"
@@ -73082,6 +73100,9 @@
     "isAnalyticsLockedByOptOutSignal": [
       "apps/web/shared/lib/cookie-consent.ts"
     ],
+    "isAnswerOnlyActivity": [
+      "apps/mobile/src/features/chat/utils/agentActivity.ts"
+    ],
     "isAnswerSurfaceLanguage": [
       "packages/ui/unified-chat/src/components/markdown/answerSurfaces.ts"
     ],
@@ -80371,6 +80392,9 @@
     ],
     "LIVE_ARTIFACTS_PAGE_PATH": [
       "apps/web/app/chat/live-artifacts/live-artifact-contract.ts"
+    ],
+    "LIVE_COUNTER_AFTER_MS": [
+      "packages/ui/unified-chat/src/lib/thinking-duration.ts"
     ],
     "LIVE_DEFAULT_VOICE": [
       "apps/web/features/chat/lib/live-voices.ts",
@@ -93030,6 +93054,9 @@
     ],
     "MIN_ALERT_THRESHOLD_PCT": [
       "apps/web/lib/spend-limit-bounds.ts"
+    ],
+    "MIN_ANSWER_WORDS_FOR_FOLLOW_UPS": [
+      "apps/web/app/api/chat/conversations/[id]/messages/lib/generate-follow-ups.ts"
     ],
     "MIN_CHAT_COLUMN_WIDTH": [
       "apps/web/features/chat/components/useRoomToDock.ts"
@@ -166341,6 +166368,9 @@
     ],
     "waiting": [
       "apps/desktop/src-tauri/src/sys/commands/hooks.rs"
+    ],
+    "WAITING_ACTIVITY_LABEL": [
+      "packages/ui/unified-chat/src/lib/thinking-duration.ts"
     ],
     "waiting_for_pause": [
       "apps/desktop/gpui/src/code_composer_drafts.rs"

@@ -6,7 +6,7 @@ import type { ChatMessage } from '@agiworkforce/unified-chat';
 import { getSelectableModels } from '@agiworkforce/types';
 import { LOCAL_MODEL_SERVERS, localModelId } from '@agiworkforce/local-runtime-contract';
 import { pickStandardModel } from '@/features/chat/lib/eligible-model';
-import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@/features/chat/lib/follow-up-timing';
+import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@agiworkforce/unified-chat/follow-ups';
 
 const ttsMock = vi.hoisted(() => {
   const state = { isSpeaking: false };
@@ -326,13 +326,7 @@ describe('ChatMessageList rendering', () => {
       }),
     ];
 
-    render(
-      <ChatMessageList
-        messages={messagesWithSuggestions}
-        onSendMessage={vi.fn()}
-        enableFollowUpSuggestions
-      />,
-    );
+    render(<ChatMessageList messages={messagesWithSuggestions} onSendMessage={vi.fn()} />);
 
     expect(screen.queryByTestId('follow-up-suggestions-shell')).toBeNull();
     await act(async () => {
@@ -348,6 +342,51 @@ describe('ChatMessageList rendering', () => {
       'px-gutter-compact',
     );
   });
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])(
+    'when the server says the answer raised nothing to ask (declined: %s), shows a stand-in chip: %s',
+    async (declined, chipShown) => {
+      vi.useFakeTimers();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => ({
+          ok: true,
+          json: async () =>
+            String(url).includes('/follow-ups')
+              ? { suggestions: [], cached: false, ...(declined ? { declined } : {}) }
+              : { token: 'csrf-token', expiresIn: 3_600_000 },
+        })),
+      );
+      render(
+        <ChatMessageList
+          conversationId="c1"
+          messages={[
+            makeMessage({ id: 'u1', role: 'user', content: 'Hello' }),
+            makeMessage({
+              id: 'a1',
+              role: 'assistant',
+              content: 'Happy to help with your plan or roadmap whenever you are ready.',
+            }),
+          ]}
+          onSendMessage={vi.fn()}
+        />,
+      );
+
+      await passFollowUpIdleDelay();
+      await act(async () => {
+        await vi.runOnlyPendingTimersAsync();
+      });
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      await waitFor(() =>
+        expect(screen.getByTestId('follow-up-suggestions-shell')).toBeInTheDocument(),
+      );
+      expect(screen.queryByText('What are the potential risks?') !== null).toBe(chipShown);
+    },
+  );
 
   it('does not suggest another web search after the last turn could not search', async () => {
     vi.useFakeTimers();
@@ -389,7 +428,6 @@ describe('ChatMessageList rendering', () => {
           }),
         ]}
         onSendMessage={vi.fn()}
-        enableFollowUpSuggestions
       />,
     );
 

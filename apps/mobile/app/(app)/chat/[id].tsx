@@ -2581,11 +2581,12 @@ export default function ChatScreen() {
                   : undefined
               }
               footer={
-                followUpTarget && id && !composerHasText ? (
+                followUpTarget && id ? (
                   <FollowUpSuggestions
                     conversationId={id}
                     messageId={followUpTarget}
                     onSelect={handleFollowUp}
+                    typing={composerHasText}
                     cached={storedFollowUps}
                     onFetched={handleFollowUpsFetched}
                     fallbackTurn={followUpFallbackTurn}

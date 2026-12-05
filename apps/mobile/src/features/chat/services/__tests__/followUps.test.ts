@@ -12,10 +12,10 @@ describe('follow-up suggestions service', () => {
     mockPost.mockResolvedValue({ suggestions: ['What does it cost?', ' ', 7, 'Who makes it?'] });
     const signal = new AbortController().signal;
 
-    await expect(fetchFollowUpSuggestions('c-1', 'm-9', signal)).resolves.toEqual([
-      'What does it cost?',
-      'Who makes it?',
-    ]);
+    await expect(fetchFollowUpSuggestions('c-1', 'm-9', signal)).resolves.toEqual({
+      suggestions: ['What does it cost?', 'Who makes it?'],
+      declined: false,
+    });
     expect(mockPost).toHaveBeenCalledWith(
       '/api/chat/conversations/c-1/messages/m-9/follow-ups',
       undefined,
@@ -27,7 +27,14 @@ describe('follow-up suggestions service', () => {
     mockPost.mockResolvedValue(null);
     await expect(
       fetchFollowUpSuggestions('c-1', 'm-9', new AbortController().signal),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual({ suggestions: [], declined: false });
+  });
+
+  it('passes on the server declining an answer that raised nothing to ask', async () => {
+    mockPost.mockResolvedValue({ suggestions: [], cached: false, declined: true });
+    await expect(
+      fetchFollowUpSuggestions('c-1', 'm-9', new AbortController().signal),
+    ).resolves.toEqual({ suggestions: [], declined: true });
   });
 
   it('encodes both identifiers into the path', () => {

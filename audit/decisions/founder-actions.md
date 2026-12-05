@@ -64,6 +64,18 @@ Its undecided calls were answered on 2026-11-28 in
 - Action: approve one paid probe (3 s, 720p, text only, about $0.30, local Google key); engineering then
   moves the slot with the probe as its gate evidence. Impact: FEATURE-BLOCKING (video generation).
 
+## [Models] Replace the production Anthropic key
+
+- Every Claude model fails in production: Anthropic answers `401 invalid x-api-key` to the managed key
+  (`ANTHROPIC_API_KEY`, last changed in Vercel on 2026-10-10). Seen on AGI Mobile on 2026-12-04, trace
+  `6682c2fc32c509399a70a2eabdaea1fe`; a picked Claude model shows "temporarily unavailable because of a service
+  configuration problem". Auto is not blocked in code: managed failover skips every route on a rejected key and moves
+  to the plan's next provider, and the shared credential breaker keeps later turns off it (`managed-failover.ts`,
+  `route-breaker.ts`, tested in `managed-failover.test.ts`; not yet seen in production logs).
+- Action: create a key in the company Anthropic console, set it as `ANTHROPIC_API_KEY` for Production and Preview
+  in the Vercel project, then redeploy (an environment change reaches only new deployments). Impact: FEATURE-BLOCKING
+  (Claude models on every surface).
+
 ## [Billing] Switch on usage promotions (decision 25)
 
 - Built in `5daa5cb754` and its review fixes: banked limit resets and time-boxed limit uplifts as runtime

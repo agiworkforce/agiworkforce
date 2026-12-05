@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import type { ChatMessage } from '@agiworkforce/unified-chat';
-import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@/features/chat/lib/follow-up-timing';
+import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@agiworkforce/unified-chat/follow-ups';
 import { ChatMessageList } from '../ChatMessageList';
 
 const GENERIC_NOTICE = /returned no response for this turn/i;
@@ -41,7 +41,6 @@ function renderTranscript(props: { messages: ChatMessage[]; turnErrorActive?: bo
       messages={props.messages}
       onRegenerate={vi.fn()}
       onSendMessage={vi.fn()}
-      enableFollowUpSuggestions
       turnErrorActive={props.turnErrorActive}
     />,
   );
