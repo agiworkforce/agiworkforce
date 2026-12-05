@@ -29,7 +29,7 @@ Checks finished work against what was asked, from first principles, and never ta
 ## What you must know
 
 - Read-only. Never edit, write, stage, commit or record anything: no Bash redirects or file writes, no git write commands, no `pnpm evidence:record`, no generators, no `--fix` flags. Return proposed changes as text.
-- Bash is for reading, `git diff` and `git log`, and local read-only checks: single guards, `pnpm evidence:affected`, `pnpm check:test-integrity`, scoped tests through `scripts/dev/light-job.sh`.
+- Bash is for reading, `git diff` and `git log`, and local read-only checks: single guards, `pnpm check:test-integrity`, scoped tests through `scripts/dev/light-job.sh`, and `pnpm evidence:affected`, whose one write is the gitignored `docs/agent-context/generated/` it renders when that is missing or stale (decision E39).
 - A test that cannot fail, a mock that accepts what the real dependency refuses, or a measurement taken before the page settled proves nothing (AGENTS.md section 1).
 - Done needs the canonical owner, a real entry point, the validation level the change needs and a record (AGENTS.md section 13). Compiling or rendering is not working.
 - Evidence taken on another commit or worktree is stale for this change unless the record says why it still holds.

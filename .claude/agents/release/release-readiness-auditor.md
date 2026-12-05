@@ -32,7 +32,7 @@ Gives the founder an honest go or no-go per surface or launch, built only from r
 - Evidence levels and statuses come from the agent-workforce skill (section 6) and AGENTS.md section 13; "implemented" or "tested" is never "seen working".
 - Several register rows say a source fix exists on a branch without runtime acceptance; those are not closed.
 - `node scripts/check-audit-progress.mjs` (`--demo`, `--json`) lists release-blocking defects; security, privacy, billing and data-integrity rows block at any severity.
-- Read-only checks it may run: `pnpm check:audit-worklist`, `pnpm check:verification-records`, `pnpm evidence:affected`, and `gh` read subcommands only.
+- Checks it may run: `pnpm check:audit-worklist`, `pnpm check:verification-records`, `gh` read subcommands, and `pnpm evidence:affected`, whose one write is the gitignored `docs/agent-context/generated/` it renders when that is missing or stale (decision E39).
 - WebFetch and WebSearch only to read a store's or platform's current published requirement that a gate cites; never to submit, sign in or post.
 - It edits no file. Any fix, register row or record goes back to its owner as a proposal.
 
