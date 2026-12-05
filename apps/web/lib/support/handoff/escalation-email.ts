@@ -1,11 +1,14 @@
 import 'server-only';
 
 import { escapeHtml } from '@/lib/html-escape';
+import { logger } from '@/lib/logger';
 import { redactAuditedSecrets } from '@/lib/security/secrets-audit';
 import { SITE_URL } from '@/lib/seo/site';
 import {
   STAFF_QUEUE_PATH,
+  describeDiagnostics,
   severityForPriority,
+  type SupportDiagnostics,
   type SupportTicket,
   type HandoffReason,
 } from '@agiworkforce/cloud-contracts/support';
@@ -202,6 +205,88 @@ export async function sendTicketOpenedEmail(
     html: content.html,
     idempotencyKey: `support-ticket-opened-${input.ticket.id}`,
   });
+}
+
+export const FEEDBACK_INBOX_PATH = '/admin#feedback';
+
+export interface BugReportEmailInput {
+  userId: string;
+  source: string;
+  subject: string;
+  message: string;
+  appVersion: string;
+  serverRelease: string | null;
+  pagePath: string | null;
+  conversationId: string | null;
+  screenshotAttached: boolean;
+  diagnostics: SupportDiagnostics | null;
+}
+
+export function buildBugReportEmail(input: BugReportEmailInput): SupportInboxEmailContent {
+  const subjectLine = singleLine(redactAuditedSecrets(input.subject));
+  const inboxUrl = `${SITE_URL}${FEEDBACK_INBOX_PATH}`;
+
+  const text = [
+    'A signed-in user reported a bug from the in-product feedback form.',
+    '',
+    `Subject: ${subjectLine}`,
+    `Source: ${input.source}`,
+    `App version: ${input.appVersion}`,
+    `Server release: ${input.serverRelease ?? 'unknown'}`,
+    `Page: ${input.pagePath ?? 'not given'}`,
+    `Conversation: ${input.conversationId ?? 'not given'}`,
+    `Screenshot: ${input.screenshotAttached ? 'attached, open it in the inbox' : 'none'}`,
+    `Account: ${input.userId}`,
+    `Triage it: ${inboxUrl}`,
+    '',
+    'MESSAGE (credentials redacted)',
+    redactAuditedSecrets(input.message),
+    '',
+    input.diagnostics
+      ? `DIAGNOSTICS (attached with the reporter's consent)\n${redactAuditedSecrets(describeDiagnostics(input.diagnostics))}`
+      : 'DIAGNOSTICS: not attached',
+  ].join('\n');
+
+  const html = [
+    '<div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5">',
+    `<h2 style="font-family:system-ui,sans-serif">${escapeHtml(subjectLine)}</h2>`,
+    `<p><a href="${escapeHtml(inboxUrl)}">Open the feedback inbox</a></p>`,
+    `<pre style="white-space:pre-wrap;word-break:break-word">${escapeHtml(text)}</pre>`,
+    '</div>',
+  ].join('');
+
+  return {
+    subject: `[AGI Support] Bug report · ${singleLine(input.source)} · ${subjectLine}`,
+    text,
+    html,
+  };
+}
+
+/**
+ * Best effort: the report is already stored and triageable in the inbox, so a
+ * mail that cannot be sent is logged and never fails the report.
+ */
+export async function notifyTeamOfBugReport(input: BugReportEmailInput): Promise<boolean> {
+  try {
+    const content = buildBugReportEmail(input);
+    const sent = await sendSupportEmail({
+      to: getHandoffConfig().fallbackEmail,
+      subject: content.subject,
+      text: content.text,
+      html: content.html,
+    });
+    if (sent.delivered) return true;
+    logger.warn(
+      { userId: input.userId, source: input.source, reason: sent.reason },
+      '[feedback] support team was not emailed about a bug report',
+    );
+  } catch (error) {
+    logger.warn(
+      { userId: input.userId, source: input.source, error },
+      '[feedback] support team was not emailed about a bug report',
+    );
+  }
+  return false;
 }
 
 export interface CustomerTicketEmailInput {
