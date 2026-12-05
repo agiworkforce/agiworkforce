@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-11-24
+Last updated: 2026-12-04
 
 ## Thesis
 
@@ -15,8 +15,8 @@ AGI does not try to be the next frontier-model lab. It tries to be the applicati
 - Local-first privacy: local chats do not silently leave the device.
 - Explicit BYOK: user-owned provider keys are a separate trust boundary.
 - Multi-provider routing: AGI-owned provider adapters, not one model family.
-- Privacy-controlled managed compute: Free public alpha is enabled for signed-in
-  users (founder decision 2026-06-27). Paid upgrades on Web remain
+- Privacy-controlled managed compute: Free is open to every signed-in account
+  with no end date (D-2026-12-01-01). Paid upgrades on Web remain
   waitlist/access-code gated. Mobile v1 sells nothing in the app
   (`nativePurchases: false`); when store purchase is turned on it has no
   waitlist or access code (owner decision 2026-10-19). Billing, fraud, refund, chargeback, quota, and
@@ -43,18 +43,18 @@ Every surface must expose the same product contract even when the native impleme
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Web     | Synced app chats, projects, artifacts, account/admin, Neon-backed subscription/entitlement state, generated-file preview/download.                                                            | Expose BYOK/free env-key chat or pretend Local compute is available in-browser without a connected host.                                        |
 | Desktop | Managed-cloud chat, the CLI/VS Code-compatible local developer-session host, approved local files, generated-file manifests, computer/voice-use approvals, and explicit cross-domain handoff. | Merge Cloud chats with local developer sessions implicitly, sync local secrets, or maintain a private copy of shared sessions/tools/auth/files. |
-| Mobile  | Small Local LLM default, public-alpha Cloud (sign-in gated), preview/share generated files received from Desktop or managed compute, clear privacy labels.                                    | Expose Mobile BYOK in v1 or make heavy PDF/PPTX/DOCX generation the first local mobile compute battle.                                          |
+| Mobile  | Small Local LLM default, Free Cloud after sign-in, preview/share generated files received from Desktop or managed compute, clear privacy labels.                                              | Expose Mobile BYOK in v1 or make heavy PDF/PPTX/DOCX generation the first local mobile compute battle.                                          |
 | CLI     | Developer sessions, workspace-scoped tools, MCP/skills/hooks/plugins/subagents, privacy-mode commands, reproducible session/fork/replay contracts.                                            | Sync developer work into app chats without explicit handoff.                                                                                    |
 | VS Code | IDE chat participant/sidebar, workspace context, provider labels, tier/usage source, Desktop bridge, safe command execution.                                                                  | Trust workspace settings for tier/API endpoint/security-sensitive config.                                                                       |
 | Chrome  | Browser context assistant, page-action approvals, native-host bridge, connector import, explicit page data boundary, and automatic mirroring of eligible Managed Cloud conversations.         | Sync browser task state or unknown/Local/BYOK content into the account conversation store.                                                      |
 
 ## Trust Modes
 
-| Mode    | Meaning                                             | Rule                                                                                                                                                                    |
-| ------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local   | Runs on local device/local host.                    | Never silently routes to BYOK or managed cloud.                                                                                                                         |
-| BYOK    | Uses the user's provider key directly.              | Requires explicit provider label, consent, and payload preview when crossing from Local.                                                                                |
-| Cloud   | Uses AGI-managed provider access or hosted compute. | Free public alpha is enabled (2026-06-27); paid acquisition is waitlist/access-code gated. `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is an incident-response kill-switch only. |
+| Mode  | Meaning                                             | Rule                                                                                                                                                                                    |
+| ----- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local | Runs on local device/local host.                    | Never silently routes to BYOK or managed cloud.                                                                                                                                         |
+| BYOK  | Uses the user's provider key directly.              | Requires explicit provider label, consent, and payload preview when crossing from Local.                                                                                                |
+| Cloud | Uses AGI-managed provider access or hosted compute. | Free is open to every signed-in account (D-2026-12-01-01); paid acquisition is waitlist/access-code gated. `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is an incident-response kill-switch only. |
 
 Surface UI must source trust-boundary labels and descriptions from `@agiworkforce/types`
 suite contracts instead of hardcoding new Local/BYOK/Cloud wording.
@@ -82,7 +82,7 @@ explicitly hands off selected, redacted context into a synced app chat.
 
 - Build Anthropic/OpenAI application parity as the starting point.
 - Keep local and BYOK useful without requiring users to pay AGI.
-- Managed Free is public alpha and enabled (2026-06-27); paid upgrades remain
+- Managed Free is open to every account (D-2026-12-01-01); paid upgrades remain
   waitlist/access-code gated until the founder opens acquisition. Ledgering and
   abuse controls keep pace with Free usage; billing readiness gates paid launch.
 - Chat, projects, memory, files/artifacts, search, connected apps, privacy
