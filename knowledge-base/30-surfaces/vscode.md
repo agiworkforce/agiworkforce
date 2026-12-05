@@ -104,6 +104,8 @@ The harness catalog marks `vscode/local-chat` and `vscode/byok-chat` as `unwired
 
 **Free users.** Free can use Local and own-key. Managed models are refused for Free (the test names this) and Auto is kept off Free. Cloud-backed utilities such as inline completions need an account and a model the cloud picker offers. [code] (src/features/model-picker/modelConstants.ts:67-109; src/__tests__/modelPickerTierGate.test.ts:36-60)
 
+**Own key after signing in to Free or Basic.** The plan gate alone would refuse every non-local model on a plan without `developer_surfaces`, so signing in to Free used to take the own key away: the picker filed the user's Anthropic models under "Upgrade" and the send was refused before the CLI was asked. The sidebar and **Code: Select Model** now also read the CLI's per-model verdict (`hostModels` from the local model listing): on a plan without managed editor models, a model the CLI reports reachable on the user's key or a local runtime is offered under "Your providers", without a plan label, and sent. Auto stays off Free. A model the CLI could only send to managed cloud is still refused with the upgrade path. The picker names the plan that unlocks managed models in the editor (Premium or above), not the web minimum. Paid plans keep the plan gate, because the CLI sends an in-plan model to managed cloud before the user's key. The published CLI 0.0.1 already reports these verdicts, so the fix needs no CLI release. The sidebar picker lists models without the active thread's route, because a sidebar turn on another provider starts a new session; **Code: Select Model** still applies the route and locks other providers' rows as "Add your X key" even when that key is present (pre-existing). [code] (src/features/model-picker/modelConstants.ts `hostRunnableOffPlan`, `managedModelUnlockText`; src/features/sidebar-webview/ChatStateManager.ts; src/__tests__/chatStateManager.test.ts "own provider key on a plan without managed editor models")
+
 **Unresolved tier.** With no known tier the extension treats the account as `byok`, which admits the whole catalog for provider admission by the app-server. [code] (src/integrations/tierResolver.ts:197-221; src/__tests__/modelPickerTierGate.test.ts)
 
 **Tier source.** `GET /api/me?surface=vscode` returns the tier and a capability document. The tier is cached for 300 seconds, matching the CLI's own cache. Plan ids the extension accepts include local, byok, free, basic, pro (Premium), max, max_15x (Ultra), team, team_premium, enterprise. [code] (src/utils/api.ts:324, 1409; src/integrations/tierResolver.ts:14-39, 56; packages/contracts/types/src/billing-catalog.ts:181-227)
@@ -156,6 +158,20 @@ Commands come from `docs/agent-context/commands.json` (key `vscodeExtension`) an
 
 **Marketplace verification.** On 2026-11-30, version 0.0.1 was installed from the Marketplace in a clean VS Code 1.131.0 profile. With the signed AGI CLI and a local model, AGI Code answered a chat prompt and reopened the workspace session. Cloud and BYOK chat were outside that run. [executed]
 
+**Free journey on a local build (2026-12-04).** The 0.0.2 VSIX packaged from source, with the CLI 0.0.2 built from the same commit, in an isolated VS Code 1.131.0 profile against a local compiled web app and the seeded `free` account. Sign-in, the Free Auto refusal with a key present, the cloud utility, the own-key turn, the picker with an own-key thread live and sign-out were re-run on the final VSIX after review (records S3.01, S86.09, S78.19, S78.07, S15.28, S109.22, surface vscode); the signed-out row comes from the first run. [executed]
+
+| Step | Result |
+| --- | --- |
+| Signed out, model left on Auto, first send | Refused before any request: "Sign in to AGI to run this model on your plan" with a Sign in button. |
+| Sign in (device approval through the CLI) | Works: browser approval page names the Free account, the editor says "Signed in to AGI Cloud". Needs a local database migrated to the branch head; on a database 71 migrations behind, `/api/me` returned 503 and the editor said "The CLI signed in, but the editor could not confirm that session." |
+| Free, Auto send (with no key, and again with the Anthropic key present) | Refused in the editor with "This model is not available for your current plan or provider setup" and **Upgrade your plan**, which opens `/pricing`. No request reached the server in either case. |
+| Free, managed cloud utility (Suggest Terminal Command) | Server refuses with 403; the notification says the plan does not include Cloud in the CLI and VS Code, names the plans, and offers Compare plans, Upgrade and Manage billing. |
+| Free with an Anthropic key in the CLI, Sonnet picked under "Your providers" and in **Code: Select Model** | Answered; the CLI connected to the provider directly and the local server saw no completion request. Before the fix in this page's "Own key after signing in" paragraph, the same step was refused. The key reached the CLI through its environment; **Code: Sign In to a Provider** was not exercised. |
+| Picker with the own-key thread live | Same editor list as before the thread: Anthropic rows usable under "Your providers", managed rows under "Upgrade to Premium or above", Auto locked with its own line, Ollama and LM Studio shown as not running. |
+| Code Review | Not run: its palette entry appears only with editor text focus. |
+| Local mode | Not run: no Ollama or LM Studio runtime is installed on the test machine. The picker says both are not running. |
+| Sign out | Works: server logout 200, the CLI reports no authentication afterwards. |
+
 ## Release state
 
 **Implementation status.** Code is present and wired: the manifest, activation, sign-in, runtime pool, model picker, tree views and a release workflow all exist. [code] (package.json; src/extension.ts; .github/workflows/release-vscode-extension.yml)
@@ -165,6 +181,28 @@ Commands come from `docs/agent-context/commands.json` (key `vscodeExtension`) an
 **Release pipeline.** On a tag push or manual dispatch: typecheck, lint, tests, webview tests, release-guard self test, production package, `verify:package`, SHA-256, secret and dev-endpoint scan of the unpacked VSIX, install of the exact VSIX in a clean VS Code profile under xvfb, upload. Publish job (protected environment `vscode-marketplace`) logs in to Microsoft Entra by GitHub OIDC and runs `vsce publish`. An optional Open VSX job (for VS Code forks) stays off until the variable `OPEN_VSX_PUBLISH` is `true`. [code] (release-vscode-extension.yml)
 
 **Marketplace.** Preview version 0.0.1 was publicly available on 2026-11-30. [Visual Studio Marketplace listing](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce). The website release registry supplies that listing as the install action. [code] (apps/web/lib/surface-status.ts)
+
+### From hand upload to pipeline release
+
+Preview 0.0.1 was uploaded by hand. The canonical procedure is `docs/runbooks/vscode-marketplace-publish.md`; this is what remains of it, as read on 2026-12-04.
+
+Already in place: publisher `agiworkforce` (it holds the 0.0.1 listing); environments `vscode-marketplace` and `open-vsx` with required reviewers and a custom deployment policy; an active `release-tags` ruleset; the repository's OIDC subject prefix `repo:agiworkforce@335345721/agiworkforce@1087257707`; the `v-vscode-0.0.1` run of the release workflow on 2026-11-21, whose package job passed and whose two publish jobs were cancelled.
+
+Engineering steps:
+
+1. Make `node scripts/release/check-release-environments.mjs` print `OK`. On 2026-12-04 it fails on other surfaces' settings (no `public-repos` environment; no tag ruleset for `v-cloud-desktop-*`, `v-desktop-*`, `v-mobile-*`), and the runbook sets publish variables only after it passes.
+2. Set `VSCODE_MARKETPLACE_AZURE_CLIENT_ID` and `VSCODE_MARKETPLACE_AZURE_TENANT_ID` on the `vscode-marketplace` environment once the founder has the identity (none is set on 2026-12-04; the publish job refuses to run without them).
+3. Set the release version above 0.0.1 in `apps/extension-vscode/package.json` and keep the README, `CHANGELOG.md` and listing claims in step with it.
+4. Run the surface checks and the native host test on the packaged VSIX (`test:integration:package`), then record the run.
+5. For Open VSX, add the pinned `ovsx` development dependency first (runbook, Open VSX step 1); until then the Open VSX job must stay off.
+
+Founder steps:
+
+1. Create the Microsoft Entra publish identity with a federated credential whose subject is the prefix above plus `:environment:vscode-marketplace`, no secret and no subscription role, and add it to the `agiworkforce` publisher as Contributor.
+2. Choose the release version and channel (stable tag `v-vscode-X.Y.Z`, or `v-vscode-X.Y.Z-<channel>.N` for pre-release) and push the tag.
+3. Approve the publish job after comparing the artifact's VSIX name and SHA-256 with the tag.
+4. Optional: claim the Open VSX namespace, register the trusted publisher, then set `OPEN_VSX_PUBLISH`.
+5. Announce only after a signed CLI release that carries the open CLI fixes installs cleanly (`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`): the extension accepts CLI 0.0.1 or newer, so a Marketplace user installs the published 0.0.1 CLI today.
 
 **CLI requirement.** Extension chat needs the AGI CLI. Run `Code: Install AGI CLI` in VS Code, or install the signed CLI through the [installer](https://agiworkforce.com/install.sh). [code] (apps/extension-vscode/README.md; src/integrations/cliInstaller.ts)
 
@@ -191,6 +229,9 @@ The product goal is one consistent experience across six apps. The extension dif
 | --- | --- |
 | Audit defects (2026-09, may be fixed since): the `/` menu runs only six built-ins; unsaved edits dropped; attachment removal fails for odd filenames; memory off switch does not stop the runtime; no per-answer copy or feedback; ordered lists show bullets; Enter sends mid-IME composition. | [requirement] audit/overview.md:72, 398-403, 436-438. Not re-checked in code here: [unknown] |
 | Free and Basic users cannot use Cloud models in the editor; Free sees only the upgrade path. | [code] billing-catalog.ts:341, 359 |
+| The session pill reads "Your key · Anthropic" after a refused signed-out Auto send, when no provider key is configured. The label comes from the thread the CLI started; the CLI side is not yet traced. | [executed] local Free journey 2026-12-04 |
+| On a paid plan, a model above the plan that the user's own key could run stays locked behind the upgrade; the picker has no per-row trust label to offer it truthfully. | [code] src/features/model-picker/modelConstants.ts `isModelReachableForTier` |
+| The sidebar's plan refusal says "not available for your current plan or provider setup" without naming the plan that unlocks it; the picker and the cloud-utility notification do name it. | [executed] local Free journey 2026-12-04 |
 | Several features are absent: image, video, research, voice recording, skills, plugins, browser and desktop driving. | [requirement] surface-feature-matrix.md |
 | Cloud-only utilities (code review, terminal suggestion, inline completions) cannot run on a Local model. | [code] src/core/cloudModelBoundary.ts:12-40 |
 | Inline completions send code to AGI Cloud, so no fully local completion path exists. | [code] README.md Privacy |
@@ -246,7 +287,7 @@ The product goal is one consistent experience across six apps. The extension dif
 - Are the declared dependencies i18n, observability and utils actually used? No direct import was found in src.
 - Product choice: should Basic and Free get any Cloud model access in the editor, or only Local and own-key? Code gates on developer_surfaces (Pro and up).
 - The identity provider behind the device-approval page (for example Clerk) is not visible from this folder.
-- Whether the 0.0.2 manifest version and the only tag v-vscode-0.0.1 indicate an intended release is undecided.
+- Which version the first pipeline release uses (0.0.2 is in the manifest; 0.0.1 is taken on the Marketplace, so any release must be above it) is the owner's call; see "From hand upload to pipeline release".
 
 ## Project documents found out of date
 

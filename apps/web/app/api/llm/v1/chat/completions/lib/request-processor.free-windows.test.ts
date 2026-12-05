@@ -227,4 +227,22 @@ describe('processRequest on the Free usage windows', () => {
     expect(response.status).toBe(429);
     expect(error['resets_at']).toBe(resetAt);
   });
+
+  it('names no reset when a hold cut to the per-hold cap cannot cover the first step', async () => {
+    mocks.beginFree.mockImplementation(async ({ requestId }: { requestId: string }) => ({
+      ok: true,
+      reservation: { ...RESERVATION, requestId, heldAtCap: true },
+    }));
+    mocks.fitFree.mockReturnValue({ ok: false, code: 'budget_reached' });
+    mocks.freeResetAt.mockResolvedValue(new Date(Date.now() + 600_000).toISOString());
+
+    const { response, error } = await refusal(await freeTurn('free-window-5'));
+
+    expect(mocks.settleFree).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'failed' }));
+    expect(mocks.freeResetAt).not.toHaveBeenCalled();
+    expect(response.status).toBe(429);
+    expect(error['code']).toBe('free_trial_token_budget_reached');
+    expect(error).not.toHaveProperty('resets_at');
+    expect(response.headers.has('Retry-After')).toBe(false);
+  });
 });

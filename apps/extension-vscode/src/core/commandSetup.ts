@@ -218,6 +218,7 @@ import { isEntitledSubscriptionStatus, isFreeBillingPlanTier } from '@agiworkfor
 import {
   normalizeConfiguredModelId,
   buildGroupedQuickPickItems,
+  hostRunnableOffPlan,
   describeModelSwitchLosses,
   modelDisplayLabel,
   modelLockHeading,
@@ -1312,7 +1313,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         (options as { refresh?: unknown }).refresh === true;
       const hostModels = await readHostModels(localRuntimes, refresh);
       const allItems: ReachableQuickPickItem[] = buildReachabilityQuickPickItems({
-        items: buildGroupedQuickPickItems(pickerTier, route),
+        items: buildGroupedQuickPickItems(pickerTier, route, hostRunnableOffPlan(hostModels)),
         ...(hostModels === undefined ? {} : { hostModels }),
         ...(route?.trustMode === undefined ? {} : { privacyMode: route.trustMode }),
       }).map((item) => ({

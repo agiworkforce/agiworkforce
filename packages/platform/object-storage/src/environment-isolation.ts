@@ -15,33 +15,20 @@
  * memory provider are always allowed, because nothing else can share them.
  */
 
+import {
+  asDeploymentEnvironment,
+  DEPLOYMENT_ENVIRONMENTS,
+  resolveDeploymentEnvironment,
+  type DeploymentEnvironment,
+} from '@agiworkforce/utils/deployment-environment';
+
 import type { ObjectStorageConfig, ObjectStorageEnvironment } from './config';
 import { ObjectStorageConfigError } from './types';
 
-export type StorageDeployment = 'production' | 'preview' | 'development' | 'test';
+export type StorageDeployment = DeploymentEnvironment;
 
-export const OBJECT_STORAGE_DEPLOYMENTS: readonly StorageDeployment[] = [
-  'production',
-  'preview',
-  'development',
-  'test',
-];
+export const OBJECT_STORAGE_DEPLOYMENTS: readonly StorageDeployment[] = DEPLOYMENT_ENVIRONMENTS;
 
-/**
- * Only a platform declaration makes a runtime production. `NODE_ENV=production`
- * is also what a locally started compiled build sets, which is the shape of the
- * incident this guard exists for, so it never grants production here.
- */
-const SELF_HOSTED_DEPLOYMENT_ENV = 'AGI_DEPLOY_ENV';
-const VERCEL_DEPLOYMENT_ENV = 'VERCEL_ENV';
-/**
- * `vercel pull` writes `VERCEL_ENV=production` into a file on the developer's
- * disk next to the deployed storage keys. The platform documents its region
- * variable as set at runtime only, so a pulled file cannot carry it; a
- * production claim from `VERCEL_ENV` without it is a copied file, not Vercel.
- */
-const VERCEL_RUNTIME_ONLY_ENV = 'VERCEL_REGION';
-const NODE_ENVIRONMENT_ENV = 'NODE_ENV';
 const INVALID_MARKER = 'invalid';
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
@@ -54,25 +41,22 @@ function processEnvironment(): ObjectStorageEnvironment {
 }
 
 export function asStorageDeployment(raw: string | undefined): StorageDeployment | undefined {
-  const value = raw?.trim().toLowerCase();
-  if (!value) return undefined;
-  return OBJECT_STORAGE_DEPLOYMENTS.find((candidate) => candidate === value);
+  return asDeploymentEnvironment(raw);
 }
 
 /**
- * Which deployment this process is, for the purpose of storage only. It reads
- * the process environment, never a storage environment handed to the factory,
+ * Which deployment this process is, from the one shared resolver: only a
+ * platform declaration makes it production, a Vercel production claim needs the
+ * runtime-only region a pulled env file cannot carry, and `NODE_ENV=production`,
+ * which a locally started compiled build also sets, never does. It reads the
+ * process environment, never a storage environment handed to the factory,
  * because a backup target is described by a constructed environment that says
  * nothing about where the process runs.
  */
 export function resolveStorageDeployment(
   env: ObjectStorageEnvironment = processEnvironment(),
 ): StorageDeployment {
-  const selfHosted = asStorageDeployment(env[SELF_HOSTED_DEPLOYMENT_ENV]);
-  if (selfHosted) return selfHosted;
-  const vercel = asStorageDeployment(env[VERCEL_DEPLOYMENT_ENV]);
-  if (vercel && (vercel !== 'production' || env[VERCEL_RUNTIME_ONLY_ENV]?.trim())) return vercel;
-  return env[NODE_ENVIRONMENT_ENV]?.trim().toLowerCase() === 'test' ? 'test' : 'development';
+  return resolveDeploymentEnvironment(env);
 }
 
 export function isLoopbackObjectStorageEndpoint(endpoint: string | undefined): boolean {
@@ -151,7 +135,8 @@ export function assertObjectStorageEnvironmentIsolation(
       `production's, where every upload would sit among real users' files. Give ${deployment} a ` +
       `store of its own and set AGI_STORAGE_ENVIRONMENT=${deployment}, point AGI_STORAGE_ENDPOINT ` +
       'at a loopback S3-compatible server, or remove the storage credentials. Production is ' +
-      'decided by AGI_DEPLOY_ENV, or by VERCEL_ENV on a Vercel runtime, never by NODE_ENV.',
+      'decided by VERCEL_ENV beside the runtime-only VERCEL_REGION, or by AGI_DEPLOY_ENV off ' +
+      'Vercel, never by NODE_ENV.',
     deployment,
     marker,
   );

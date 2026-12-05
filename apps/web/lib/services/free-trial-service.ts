@@ -86,6 +86,13 @@ export type FreeTrialReservation = {
   disabledFeatures?: readonly FreeUsageFeature[];
   /** The chat the turn served, carried onto its cost row. A call with no chat has none. */
   conversationId?: string;
+  /**
+   * The hold was cut to 0463's per-hold cap while the account's windows and
+   * the shared stop both had more room, so running out of it says nothing
+   * about when the account can go on: it is never answered with the
+   * account's reset time.
+   */
+  heldAtCap?: true;
 };
 
 type FreeTrialSettlementOutcome = 'completed' | 'failed' | 'cancelled';
@@ -123,6 +130,10 @@ type FreeTrialUsageSnapshotRow = {
   five_hour_oldest_at: string | Date | null;
   weekly_oldest_at: string | Date | null;
   account_period_end: string | Date;
+};
+
+type FreeAdmissionSnapshotRow = FreeTrialUsageSnapshotRow & {
+  hold_cap_microusd: number | string | null;
 };
 
 type FreeTrialReservationRow = {
@@ -218,6 +229,17 @@ const FREE_USAGE_SNAPSHOT_SQL = `
   from account_period
   left join relevant_usage on true
   group by account_period.period_start, account_period.period_end`;
+
+/**
+ * The admission snapshot of a turn a budget line meters: the account's
+ * windows and, in the same statement, the most one hold may take
+ * (`free_usage_hold_cap`, 0463, NULL when no line caps it). One round trip,
+ * because admission runs it while holding the class's counter locks; $5 and
+ * $6 are the funding class and the provider.
+ */
+const FREE_ADMISSION_SNAPSHOT_SQL = `
+  select snapshot.*, public.free_usage_hold_cap($5, $6) as hold_cap_microusd
+  from (${FREE_USAGE_SNAPSHOT_SQL}) as snapshot`;
 
 type FreeTrialBudgetResult =
   | { ok: true; maxOutputTokens: number }
@@ -658,6 +680,30 @@ export async function freeTrialResetAt(userId: string): Promise<string | null> {
   }
 }
 
+async function readFreeAdmissionSnapshot(
+  tx: DatabaseAdapter,
+  userId: string,
+  line: { fundingClass: FreeFundingClass; provider: string },
+): Promise<FreeAdmissionSnapshotRow | undefined> {
+  const { fiveHourWindowHours, weeklyWindowHours } = FREE_TRIAL_INTERNAL_USAGE_POLICY;
+  const [snapshot] = await tx.query<FreeAdmissionSnapshotRow>(FREE_ADMISSION_SNAPSHOT_SQL, [
+    userId,
+    fiveHourWindowHours,
+    weeklyWindowHours,
+    true,
+    line.fundingClass,
+    line.provider,
+  ]);
+  return snapshot;
+}
+
+function holdCapFrom(
+  snapshot: FreeTrialUsageSnapshotRow | FreeAdmissionSnapshotRow,
+): number | null {
+  const value = 'hold_cap_microusd' in snapshot ? snapshot.hold_cap_microusd : null;
+  return value === null || value === undefined ? null : toNonNegativeInteger(value);
+}
+
 async function insertFreeReservation(
   tx: DatabaseAdapter,
   params: {
@@ -793,26 +839,49 @@ export async function beginFreeTrialRequest(params: {
         : {}),
     };
 
-    const snapshot = await readFreeUsageSnapshot(tx, params.userId, true);
+    // Only a turn a budget line meters has a ceiling, and only such a turn
+    // reads 0463's per-hold cap.
+    const snapshot =
+      admission.ceilingMicrousd === null
+        ? await readFreeUsageSnapshot(tx, params.userId, true)
+        : await readFreeAdmissionSnapshot(tx, params.userId, {
+            fundingClass,
+            provider: params.provider,
+          });
     if (!snapshot) throw new Error('Free-tier usage snapshot unavailable');
 
-    const remainingMicrousd = Math.min(
-      remainingFromSnapshot(snapshot, windows),
+    const accountRemaining = remainingFromSnapshot(snapshot, windows);
+    const roomMicrousd = Math.min(
+      accountRemaining,
       admission.ceilingMicrousd ?? Number.MAX_SAFE_INTEGER,
     );
+    // One hold may take only a share of the shared stop (0463), kept apart
+    // from the stop's room: a turn too large for the cap is refused as too
+    // large for Free, never recorded as a trip of the stop.
+    const holdCapMicrousd = holdCapFrom(snapshot);
+    const remainingMicrousd = Math.min(roomMicrousd, holdCapMicrousd ?? Number.MAX_SAFE_INTEGER);
     const requestedMicrousd =
       params.estimatedMicrousd === undefined
         ? remainingMicrousd
         : Math.max(1, chargeMicrousdForProviderCost(params.estimatedMicrousd));
+    const leastMicrousd =
+      params.minimumMicrousd === undefined
+        ? requestedMicrousd
+        : Math.max(1, chargeMicrousdForProviderCost(params.minimumMicrousd));
     const reserveMicrousd =
       params.minimumMicrousd !== undefined &&
       requestedMicrousd > remainingMicrousd &&
-      remainingMicrousd >= Math.max(1, chargeMicrousdForProviderCost(params.minimumMicrousd))
+      remainingMicrousd >= leastMicrousd
         ? remainingMicrousd
         : requestedMicrousd;
     if (remainingMicrousd === 0 || reserveMicrousd > remainingMicrousd) {
       if (params.freePoolRoute !== true && !params.promotion) {
-        const accountRemaining = remainingFromSnapshot(snapshot, windows);
+        if (holdCapMicrousd !== null && holdCapMicrousd < leastMicrousd) {
+          // Too large for one Free hold whatever the stop and the windows
+          // hold, so no reset would admit it: plain Free-limit wording, no
+          // reset time, and no trip recorded.
+          return { ok: false, code: 'budget_reached', resetAt: null };
+        }
         if (
           admission.ceilingMicrousd !== null &&
           admission.ceilingMicrousd < Math.min(reserveMicrousd, accountRemaining)
@@ -847,6 +916,14 @@ export async function beginFreeTrialRequest(params: {
 
     await insertFreeReservation(tx, reservationParams, reserveMicrousd);
 
+    // Cut by the cap alone: the turn asked for more, and the windows and the
+    // stop would have held more.
+    const heldAtCap =
+      holdCapMicrousd !== null &&
+      reserveMicrousd === holdCapMicrousd &&
+      holdCapMicrousd < roomMicrousd &&
+      (params.estimatedMicrousd === undefined || requestedMicrousd > holdCapMicrousd);
+
     return {
       ok: true,
       reservation: {
@@ -858,6 +935,7 @@ export async function beginFreeTrialRequest(params: {
         ...promotion,
         ...funded,
         ...(params.conversationId ? { conversationId: params.conversationId } : {}),
+        ...(heldAtCap ? { heldAtCap: true as const } : {}),
       },
     };
   });

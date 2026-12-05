@@ -214,6 +214,10 @@ export default defineConfig(async ({ mode }: ConfigEnv) => {
           __dirname,
           '../../packages/contracts/cloud-contracts/src/support.ts',
         ),
+        '@agiworkforce/cloud-contracts/account-security': path.resolve(
+          __dirname,
+          '../../packages/contracts/cloud-contracts/src/account-security.ts',
+        ),
         '@agiworkforce/cloud-contracts': path.resolve(
           __dirname,
           '../../packages/contracts/cloud-contracts/src/index.ts',

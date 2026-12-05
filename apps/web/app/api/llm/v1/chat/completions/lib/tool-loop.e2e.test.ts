@@ -10,6 +10,7 @@ import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 type ScanModule0 = typeof import('@/lib/server/container-files');
 type ScanModule1 = typeof import('@/lib/services/managed-usage-request-service');
 type ToolResultStoreModule = typeof import('./tool-result-store');
+type FreeTrialServiceModule = typeof import('@/lib/services/free-trial-service');
 
 function requireCatalogModelId(predicate: (model: ModelMetadata) => boolean): string {
   const model = listCanonicalModels().find(predicate);
@@ -83,6 +84,12 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
       mockReserveManagedUsageProviderStep(...args),
   };
 });
+
+const mockFreeTrialResetAt = vi.hoisted(() => vi.fn<(userId: string) => Promise<string | null>>());
+vi.mock('@/lib/services/free-trial-service', async (importOriginal) => ({
+  ...(await importOriginal<FreeTrialServiceModule>()),
+  freeTrialResetAt: mockFreeTrialResetAt,
+}));
 
 import { runToolLoop, type ToolLoopProviderExecutor } from './tool-loop';
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
@@ -174,6 +181,8 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     mockPersistGeneratedFileBytes.mockReset();
     mockPersistGeneratedFiles.mockReset();
     mockReserveManagedUsageProviderStep.mockReset();
+    mockFreeTrialResetAt.mockReset();
+    mockFreeTrialResetAt.mockResolvedValue(null);
     vi.stubEnv('AGI_E2B_EXECUTION', '1');
   });
 
@@ -924,7 +933,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     expect(secondMax).toBeLessThan(firstMax ?? 0);
   });
 
-  it('stops a Free tool loop before a provider turn that cannot fit', async () => {
+  function exhaustingFreeTurn(heldAtCap: boolean) {
     const processed = makeProcessed();
     processed.chatRequest.model = BILLED_OPENAI_MODEL;
     processed.llmRequest.model = BILLED_OPENAI_MODEL;
@@ -940,6 +949,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       userId: 'free-user',
       requestId: 'free-exhausted',
       reservedMicrousd,
+      ...(heldAtCap ? { heldAtCap: true as const } : {}),
     };
 
     const providerExecutor = vi.fn<ToolLoopProviderExecutor>(async (input) => ({
@@ -961,6 +971,13 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
         reasoningTokens: 0,
       },
     }));
+    return { processed, providerExecutor, reservedMicrousd };
+  }
+
+  it('stops a Free tool loop before a provider turn that cannot fit, with the account reset time', async () => {
+    const resetAt = new Date(Date.now() + 3 * 3_600_000).toISOString();
+    mockFreeTrialResetAt.mockResolvedValueOnce(resetAt);
+    const { processed, providerExecutor, reservedMicrousd } = exhaustingFreeTurn(false);
 
     const output = await drain(
       runToolLoop(processed, {
@@ -973,8 +990,30 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     expect(providerExecutor).toHaveBeenCalledOnce();
     expect(output).toContain('free_trial_token_budget_reached');
+    expect(mockFreeTrialResetAt).toHaveBeenCalledWith('free-user');
+    expect(output).toMatch(/"retryAfterSeconds":\d+/);
     expect(output).not.toMatch(/microusd|reservedMicrousd/i);
     expect(output).not.toContain(String(reservedMicrousd));
+    expect(output).toContain('data: [DONE]');
+  });
+
+  it('gives no retry time when the hold that ran out was cut to the per-hold cap', async () => {
+    mockFreeTrialResetAt.mockResolvedValue(new Date(Date.now() + 3 * 3_600_000).toISOString());
+    const { processed, providerExecutor } = exhaustingFreeTurn(true);
+
+    const output = await drain(
+      runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+        providerExecutor,
+        toolExecutor: vi.fn().mockResolvedValue({ content: 'ok', isError: false }),
+      }),
+    );
+
+    expect(providerExecutor).toHaveBeenCalledOnce();
+    expect(output).toContain('free_trial_token_budget_reached');
+    expect(mockFreeTrialResetAt).not.toHaveBeenCalled();
+    expect(output).not.toContain('retryAfterSeconds');
     expect(output).toContain('data: [DONE]');
   });
 
