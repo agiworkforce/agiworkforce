@@ -137,6 +137,8 @@ export interface ManagedQuotaRecovery {
 export interface ManagedQuotaBlock {
   code: string;
   recovery?: ManagedQuotaRecovery;
+  /** When the refusing server says the limit lifts (its `resets_at`). */
+  resetAt?: string;
 }
 
 export type ManagedQuotaWarningScope = 'billing_period' | 'rolling_five_hour' | 'rolling_weekly';
@@ -984,7 +986,9 @@ function gatewayFailure(
         : 'server_error',
     ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
     ...(typeof requestId === 'string' && requestId ? { requestId } : {}),
-    ...(block ? { quota: quotaBlock(providerCode, record?.['recovery']) } : {}),
+    ...(block
+      ? { quota: quotaBlock(providerCode, record?.['recovery'], record?.['resets_at']) }
+      : {}),
   };
 }
 
@@ -1018,9 +1022,19 @@ function readQuotaRecovery(value: unknown): ManagedQuotaRecovery | undefined {
   return { action: action as ManagedQuotaRecoveryAction, href };
 }
 
-function quotaBlock(code: string, recovery: unknown): ManagedQuotaBlock {
+function readResetAt(value: unknown): string | undefined {
+  const at = normalizeAccessString(value, 64);
+  return at && Number.isFinite(Date.parse(at)) ? at : undefined;
+}
+
+function quotaBlock(code: string, recovery: unknown, resetAt?: unknown): ManagedQuotaBlock {
   const link = readQuotaRecovery(recovery);
-  return { code: code.trim().toLowerCase(), ...(link ? { recovery: link } : {}) };
+  const reset = readResetAt(resetAt);
+  return {
+    code: code.trim().toLowerCase(),
+    ...(link ? { recovery: link } : {}),
+    ...(reset ? { resetAt: reset } : {}),
+  };
 }
 
 interface GatewayErrorBody {
@@ -1028,6 +1042,7 @@ interface GatewayErrorBody {
   message?: string;
   recoveryPath?: string;
   recovery?: unknown;
+  resetAt?: unknown;
 }
 
 function isGatewayPath(path: string): boolean {
@@ -1063,6 +1078,7 @@ function readGatewayErrorBody(body: string): GatewayErrorBody {
     ...(message ? { message } : {}),
     ...(recoveryPath && isGatewayPath(recoveryPath) ? { recoveryPath } : {}),
     recovery: record['recovery'],
+    resetAt: record['resets_at'],
   };
 }
 
@@ -1317,7 +1333,7 @@ function accountRefusal(
       message:
         gatewayError.message ??
         (code === 'quota_exceeded' ? QUOTA_EXHAUSTED_MESSAGE : block.reason),
-      quota: quotaBlock(gatewayError.code, gatewayError.recovery),
+      quota: quotaBlock(gatewayError.code, gatewayError.recovery, gatewayError.resetAt),
     };
   }
   if (status === 402 || bodyIndicatesFreeQuota(body)) {

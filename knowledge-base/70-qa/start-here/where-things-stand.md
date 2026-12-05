@@ -49,9 +49,13 @@ Regenerate with `node knowledge-base/70-qa/tools/stale-verifications.mjs --count
 - Timing caveat: the Browser pane paints nothing while it is hidden, so a splash or skeleton that lasted 15 to 50 seconds after a reload, a slow progress counter or a frozen timer seen in rounds G to K is not a product result unless a screenshot taken in front shows it too; the notes of those rows say when the pane was hidden.
 - Image generation rounds are paused until a GPT image family slot can be pinned.
 
+## Free launch
+
+The Free plan on all six apps, line by line against the launch gate, with the level each line has reached and what a Free user can hit today: [free-launch-readiness.md](free-launch-readiness.md) (2026-12-04). Free-plan results from 2026-12-04 on are in `audit/ledger/verification-records.jsonl`, not in `verifications.csv`.
+
 ## Other apps
 
-Desktop 0 of 14 basics, Mobile 0 of 56, VS Code 0 of 24, Chrome 0 of 14, CLI 9 of 108 (6 partial, 3 fail), from the runs of 2026-11-24 on an older base. The 7,200 plan items and the code reading for each feature page ([20-features](../../20-features/README.md)) are unchanged. All gaps: [80-gaps](../../80-gaps/README.md).
+From the runs of 2026-11-24 on an older base: Desktop 0 of 14 basics, Mobile 0 of 56, VS Code 0 of 24, Chrome 0 of 14, CLI 9 of 108 (6 partial, 3 fail). Since then, Free-plan records exist for Chrome and the CLI on local builds (2026-12-04), none for Desktop, Mobile or VS Code; see the Free launch page. The 7,200 plan items and the code reading for each feature page ([20-features](../../20-features/README.md)) are unchanged. All gaps: [80-gaps](../../80-gaps/README.md).
 
 ## Waiting on the owner
 

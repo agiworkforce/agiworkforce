@@ -171,6 +171,9 @@ vi.mock('@/lib/support/handoff/escalation-email', () => ({
   sendEscalationEmail: vi.fn(),
   sendTicketOpenedEmail: vi.fn(),
   sendCustomerTicketEmail: vi.fn(),
+  FEEDBACK_INBOX_PATH: '/admin#feedback',
+  buildBugReportEmail: vi.fn(),
+  notifyTeamOfBugReport: vi.fn(),
 }));
 vi.mock('@/lib/auth/account-status', () => ({
   ACCOUNT_DENIAL_NOTICE: vi.fn(),
