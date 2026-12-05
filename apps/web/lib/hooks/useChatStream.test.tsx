@@ -695,6 +695,59 @@ describe('useChatStream', () => {
       expect(assistant?.content).toBe('Half an answer');
       expect(assistant?.metadata?.paywall).toMatchObject({ keepsPartialAnswer: true });
     });
+
+    it('raises the Free limit with its reset time to the composer when Continue is refused', async () => {
+      const assistantMessageId = '0190a000-0000-7000-8000-0000000000fc';
+      const resetsAt = '2099-01-01T00:00:00.000Z';
+      useChatStore.setState({
+        activeConversationId: conversation.id,
+        conversations: [conversation],
+        messages: [
+          {
+            id: 'user-1',
+            role: 'user',
+            content: 'Hello',
+            createdAt: '2026-10-02T00:00:00.000Z',
+          },
+          {
+            id: assistantMessageId,
+            role: 'assistant',
+            content: 'Half an answer',
+            createdAt: '2026-10-02T00:00:01.000Z',
+            model: fallbackKey,
+            metadata: { finishReason: 'usage_limit' },
+          },
+        ],
+      });
+      vi.mocked(fetch).mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'free_trial_token_budget_reached',
+              message: 'You have reached the current free usage limit.',
+              resets_at: resetsAt,
+            },
+          }),
+          { status: 429 },
+        ),
+      );
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.continueGeneration(assistantMessageId);
+      });
+
+      expect(useFreeTrialStore.getState().limitReached).toBe(true);
+      expect(useChatStore.getState().accountUsageBlock).toMatchObject({
+        feature: 'token_cap',
+        showResetTime: true,
+        resetAt: resetsAt,
+      });
+      const assistant = useChatStore
+        .getState()
+        .messagesByConversation[conversation.id]?.find((entry) => entry.id === assistantMessageId);
+      expect(assistant?.content).toBe('Half an answer');
+    });
   });
 
   it('shows the free limit card, without reading the free catalogue, when Free Auto is refused', async () => {

@@ -721,6 +721,10 @@ export interface ComposerPlusMenuProps {
   researchDisabled: boolean;
   researchTitle?: string;
   onToggleResearch: () => void;
+  /** Set when the plan lacks Deep Research: the row then offers Upgrade instead of toggling. */
+  onResearchUpgrade?: () => void;
+  /** Set when the plan could not be verified: the row then retries the check instead of toggling. */
+  onResearchRetryPlan?: () => void;
 
   codeExecutionEnabled: boolean;
   codeExecutionDisabled: boolean;
@@ -828,6 +832,49 @@ function RecordSkillRow({ props, role }: { props: MenuProps; role?: string }) {
       <span className="flex-1 text-start">{ROW_LABEL_RECORD_SKILL}</span>
       {recordSkill.recording && <RowBadge badge={{ label: BADGE_RECORDING, upgrade: false }} />}
     </button>
+  );
+}
+
+function ResearchRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+  const action = props.onResearchRetryPlan
+    ? {
+        onSelect: props.onResearchRetryPlan,
+        title: PLAN_UNVERIFIED_TITLE,
+        badge: { label: BADGE_RETRY, upgrade: false },
+      }
+    : props.onResearchUpgrade
+      ? {
+          onSelect: props.onResearchUpgrade,
+          title: undefined,
+          badge: { label: BADGE_UPGRADE, upgrade: true },
+        }
+      : null;
+  if (action) {
+    return (
+      <button
+        type="button"
+        role={role}
+        onClick={action.onSelect}
+        title={action.title}
+        className={cn(ROW_CLASS, ROW_HOVER_CLASS)}
+      >
+        <Telescope className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
+        <span className="flex-1 text-start">{ROW_LABEL_RESEARCH}</span>
+        <RowBadge badge={action.badge} />
+      </button>
+    );
+  }
+  return (
+    <MenuToggleRow
+      icon={Telescope}
+      label={ROW_LABEL_RESEARCH}
+      checked={props.researchEnabled}
+      onToggle={props.onToggleResearch}
+      disabled={props.researchDisabled}
+      title={props.researchTitle}
+      {...(props.researchDisabled && props.researchTitle ? { reason: props.researchTitle } : {})}
+      {...(role ? { role } : {})}
+    />
   );
 }
 
@@ -1477,14 +1524,7 @@ function ChatMenu(props: MenuProps) {
         </div>
       )}
 
-      <MenuToggleRow
-        icon={Telescope}
-        label={ROW_LABEL_RESEARCH}
-        checked={props.researchEnabled}
-        onToggle={props.onToggleResearch}
-        disabled={props.researchDisabled}
-        title={props.researchTitle}
-      />
+      <ResearchRow props={props} />
 
       {props.runAsTask && <RunAsTaskRow props={props} />}
 
@@ -1765,18 +1805,7 @@ function WorkPalette(props: MenuProps) {
     props.showWorkingFolderRow && matches(ROW_LABEL_FOLDER, props.folderName ?? undefined) && (
       <WorkingFolderRow key="folder" props={props} role="menuitem" />
     ),
-    matches(ROW_LABEL_RESEARCH) && (
-      <MenuToggleRow
-        key="research"
-        role="menuitem"
-        icon={Telescope}
-        label={ROW_LABEL_RESEARCH}
-        checked={props.researchEnabled}
-        onToggle={props.onToggleResearch}
-        disabled={props.researchDisabled}
-        title={props.researchTitle}
-      />
-    ),
+    matches(ROW_LABEL_RESEARCH) && <ResearchRow key="research" props={props} role="menuitem" />,
     props.runAsTask && matches(ROW_LABEL_RUN_AS_TASK) && (
       <RunAsTaskRow key="run-as-task" props={props} role="menuitem" />
     ),

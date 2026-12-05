@@ -11,6 +11,10 @@ import {
   type ObjectStorageEnvironment,
 } from './config';
 import {
+  assertObjectStorageEnvironmentIsolation,
+  type StorageDeployment,
+} from './environment-isolation';
+import {
   createRetryingObjectStore,
   resolveObjectStorageRetryPolicy,
   type RetryingObjectStoreOptions,
@@ -29,12 +33,18 @@ export interface ResolveObjectStorageRuntimeOptions {
   client?: S3ObjectStoreOptions['client'];
   memory?: MemoryObjectStoreOptions;
   retry?: RetryingObjectStoreOptions;
+  /**
+   * The deployment this process is. Left out, it is read from the process
+   * environment rather than from `env`, which may describe a different store.
+   */
+  deployment?: StorageDeployment;
 }
 
 /**
  * The one place a storage provider is chosen. Everything above this reads the
  * port, so moving the bytes to another host is an endpoint and a bucket in the
- * environment rather than an edit at each call site.
+ * environment rather than an edit at each call site. A remote store is
+ * refused here when it was not declared for this deployment.
  */
 export function resolveObjectStorageRuntime(
   options: ResolveObjectStorageRuntimeOptions = {},
@@ -43,12 +53,13 @@ export function resolveObjectStorageRuntime(
 
   switch (config.provider) {
     case 's3': {
+      assertObjectStorageEnvironmentIsolation(config, options.deployment);
       if (!options.timeouts) {
         throw new ObjectStorageConfigError(
           'The s3 provider needs connection and request deadlines; pass them to the runtime.',
         );
       }
-      const client = options.client ?? createS3Client(config, options.timeouts);
+      const client = options.client ?? createS3Client(config, options.timeouts, options.deployment);
       const store = createS3ObjectStore({
         client,
         requestTimeoutMs: options.timeouts.requestTimeoutMs,

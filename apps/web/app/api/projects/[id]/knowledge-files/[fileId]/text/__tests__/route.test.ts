@@ -46,6 +46,7 @@ vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: mocks.getUserScopedDb,
 }));
 vi.mock('@/lib/server/object-storage', () => ({
+  assertObjectStorageEnvironment: vi.fn(),
   createPrivateObjectWriter: vi.fn(),
   createObjectCleanupPlan: vi.fn(),
   ObjectStorageTimeoutError: class ObjectStorageTimeoutError extends Error {},
