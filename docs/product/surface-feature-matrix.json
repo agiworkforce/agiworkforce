@@ -2018,11 +2018,11 @@
             "unverified": 0
           },
           "verification": {
-            "records": 22,
+            "records": 31,
             "latest": {
               "outcome": "pass",
               "testedOn": "2026-12-05",
-              "buildTested": "62483efb1b32975c1e0a6efaff427b2ceb182146"
+              "buildTested": "a2d2a2858c759a28fd97b055dcede2dc5e0d7dcc"
             }
           }
         },
