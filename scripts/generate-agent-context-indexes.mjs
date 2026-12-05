@@ -7,9 +7,10 @@ import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { buildKnowledgeGraph, renderKnowledgeGraph } from './knowledge-graph.mjs';
+import { GENERATED_DIR, renderKey, writeRender } from './lib/agent-context-graph.mjs';
 
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const outDir = path.join(repoRoot, 'docs', 'agent-context', 'generated');
+export const outDir = path.join(repoRoot, GENERATED_DIR);
 
 function readJsonFile(absPath) {
   return JSON.parse(fs.readFileSync(absPath, 'utf8'));
@@ -274,7 +275,7 @@ export function buildContractRegistry() {
 }
 
 const DO_NOT_EDIT =
-  'GENERATED FILE, do not edit. Run `node scripts/generate-agent-context-indexes.mjs`; `pnpm check:agent-context-indexes` byte-compares this against a fresh render.';
+  'GENERATED FILE, not committed (decision E39). Rendered on demand by `node scripts/generate-agent-context-indexes.mjs`; the scripts that read it render it again when HEAD or the working tree has moved.';
 
 function marked(value) {
   return { $generated: DO_NOT_EDIT, ...value };
@@ -307,22 +308,21 @@ export async function renderKnowledgeGraphIndexes(indexes) {
   return renderKnowledgeGraph(graph, { isOpaquePath: await modelIdBearingPathTest() });
 }
 
+/** The key is taken before rendering, so a tree that changes meanwhile reads as stale. */
 async function main() {
+  const key = renderKey(repoRoot);
   const indexes = renderIndexes();
-  fs.mkdirSync(outDir, { recursive: true });
-  for (const [fileName, value] of Object.entries(indexes)) {
-    fs.writeFileSync(path.join(outDir, fileName), serialize(value));
-  }
-
   const graphFiles = await renderKnowledgeGraphIndexes(indexes);
-  const graphDir = path.join(outDir, 'knowledge-graph');
-  fs.rmSync(graphDir, { recursive: true, force: true });
-  for (const [relative, content] of Object.entries(graphFiles)) {
-    const target = path.join(outDir, relative);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, content);
-  }
-
+  writeRender(
+    repoRoot,
+    {
+      ...Object.fromEntries(
+        Object.entries(indexes).map(([name, value]) => [name, serialize(value)]),
+      ),
+      ...graphFiles,
+    },
+    key,
+  );
   console.log(
     `Wrote ${Object.keys(indexes).length} generated indexes and ${Object.keys(graphFiles).length} knowledge graph files to ${path.relative(repoRoot, outDir)}`,
   );

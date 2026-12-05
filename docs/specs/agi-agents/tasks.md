@@ -28,8 +28,8 @@ text with their directory.
   proposes 0454: whichever lands second renumbers. Later migrations take the next free number at
   merge time. Each ships with its file under `apps/web/db/neon/down`, a live migration test beside
   it, and any entry `scripts/config/migration-dependency-allowlist.json` needs.
-- Deploy dependency: production is applied through 0425. Phase 1 needs 0426 to 0453 applied first,
-  0427 and 0428 (per-run chats) in particular. Nothing here deploys; the founder decides deploys.
+- Deploy dependency: met. Production is applied through 0463 (2026-12-05), which includes 0426 to
+  0453 and the per-run chats in 0427 and 0428.
 
 ## Phase 1: what all five offer
 
