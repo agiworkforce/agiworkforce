@@ -85,12 +85,17 @@ function requestUrl(input: RequestInfo | URL): string {
   return input.url;
 }
 
+function isPostHogRequest(url: string): boolean {
+  if (!URL.canParse(url)) return false;
+  return new URL(url).origin === new URL(POSTHOG_HOST).origin;
+}
+
 function stubNetwork(): void {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = requestUrl(input);
-      if (url.startsWith(POSTHOG_HOST)) {
+      if (isPostHogRequest(url)) {
         posthogRequests.push({ url, body: await bodyText(url, init?.body) });
         return new Response(JSON.stringify({ status: 1 }), { status: posthogStatus });
       }
@@ -246,7 +251,7 @@ describe('PostHog through the product-analytics path', () => {
       toolName: 'web_search',
       $pathname: '/chat/[sessionId]',
     });
-    expect(posthogRequests.every((request) => request.url.startsWith(POSTHOG_HOST))).toBe(true);
+    expect(posthogRequests.every((request) => isPostHogRequest(request.url))).toBe(true);
     expect(postHogStorageKeys().length).toBeGreaterThan(0);
   });
 
@@ -484,8 +489,7 @@ describe('PostHog through the product-analytics path', () => {
     consent.writeCookiePreferences(consent.ALL_ACCEPTED_PREFERENCES);
     analytics.trackProductEvent('response_regenerated');
     await analytics.flushProductEvents();
-    await settle();
-    expect(posthogRequests).toHaveLength(1);
+    await vi.waitFor(() => expect(posthogRequests).toHaveLength(1), { timeout: 5000 });
 
     consent.writeCookiePreferences(consent.NECESSARY_ONLY_PREFERENCES);
     posthogStatus = 200;
