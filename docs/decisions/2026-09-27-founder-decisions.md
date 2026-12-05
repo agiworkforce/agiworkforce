@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder, recorded by the billing program
-Last updated: 2026-11-29
+Last updated: 2026-12-05
 
 The founder's billing decisions of 2026-09-27, in the shape of
 `2026-09-15-founder-decisions.md`.
@@ -15,10 +15,11 @@ The founder's billing decisions of 2026-09-27, in the shape of
 - Why: the founder's call. The recorded economics agree with it. A plan's
   worst-case month of usage may cost at most half of what the plan charges for
   that month (`packages/contracts/types/src/__tests__/managed-usage-limits.test.ts`
-  now holds yearly prices to the same ceiling). Yearly Pro works out at $16.67 a
-  month against a $10 worst case, a 39.5% worst-case margin in
-  `docs/research/unit-economics-2026-09-27.md`, while yearly Team at $20 a seat
-  a month meets the ceiling exactly.
+  now holds yearly prices to the same ceiling). Yearly Pro, at $16.67 a month,
+  broke that ceiling in the dated unit-economics model of 2026-09-27 (its
+  worst-case month cost more than half its price), while yearly Team at $20 a
+  seat a month stayed within it. That model is held
+  privately, without figures in this repository, under D-2026-12-02-18.
 - Existing subscribers: a legacy yearly Pro subscription keeps renewing yearly
   at its price, with Pro's allowances, until the customer changes or cancels
   it. Nobody is moved, so no customer's price changes and the 30-day notice in
