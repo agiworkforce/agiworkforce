@@ -2219,7 +2219,7 @@
           "ordinal": 2,
           "heading": "Report from other apps",
           "headingPath": "Report a problem or send feedback › Report from other apps",
-          "text": "- **AGI Mobile:** open Settings, then **Report App Issue**. In Local mode it\n  opens your email app instead.\n- **AGI CLI:** type `/bug` followed by a description, or `/feedback` for\n  anything else.\n- **VS Code extension:** run **Code: Help** from the Command Palette and choose **Send feedback**. Use\n  **Export diagnostics** in the same menu to save a redacted report you can\n  attach to an email.\n- **Chrome extension:** open the extension options and choose **Contact\n  support**. **Export diagnostics** in the options saves a redacted report."
+          "text": "- **AGI Mobile:** open Settings, tap the info button at the top, then\n  **Report App Issue**. In an older app version it is a row of Settings. In\n  Local mode it opens your email app instead.\n- **AGI CLI:** type `/bug` followed by a description, or `/feedback` for\n  anything else.\n- **VS Code extension:** run **Code: Help** from the Command Palette and choose **Send feedback**. Use\n  **Export diagnostics** in the same menu to save a redacted report you can\n  attach to an email.\n- **Chrome extension:** open the extension options and choose **Contact\n  support**. **Export diagnostics** in the options saves a redacted report."
         },
         {
           "id": "report-a-problem#3",
