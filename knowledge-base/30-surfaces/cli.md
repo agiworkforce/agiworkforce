@@ -175,7 +175,7 @@ All commands come from `docs/agent-context/commands.json` (cli block, lines 142-
 
 **Implementation status.** The code is broad and connected: the Cargo manifest, command dispatch, auth, managed gateway client, app-server, TUI and REPL are all present (see Folder map). Version is 0.0.11 (commit e774a52809 set it for the next release). [code]
 
-**Release status.** [code] (apps/web/lib/surface-status.ts:6-13) `SURFACE_STATUS` marks only web "Available now"; `cli` is "Coming soon". The public CLI download link is `/download#cli-downloads`. [code] (surface-status.ts:62)
+**Release status.** [code] (apps/web/lib/surface-status.ts:6-13) `SURFACE_STATUS` marks the CLI "Available now", as the founder decided on 2026-12-01. v0.0.1 was published as the GitHub release `v-cli-0.0.1` on 2026-11-21 [observed] (`gh release list`, 2026-12-05); 0.0.11 is the next release. The public CLI download link is `/download#cli-downloads`. [code] (surface-status.ts:62)
 
 **Pipeline exists, first release unconfirmed.**
 
@@ -207,7 +207,7 @@ All commands come from `docs/agent-context/commands.json` (cli block, lines 142-
 
 | Gap | Detail | Basis |
 |---|---|---|
-| No published release | Surface marked Coming soon; installer reports no signed release; first run of the pipeline is not shown in the tree | [code] (surface-status.ts:8-9; install.sh:133); [requirement] (surface-feature-matrix.md:26) |
+| Next release not yet published | v0.0.1 is the published release; 0.0.11 (`apps/cli/Cargo.toml`) waits for its `v-cli-0.0.11` tag, which the founder confirms | [observed] (`gh release list`, 2026-12-05); [code] (apps/cli/Cargo.toml) |
 | No platform code signing | No Apple notarization or Windows Authenticode; Gatekeeper and SmartScreen warn on browser downloads | [requirement] (cli-release.md) |
 | Free and Basic cannot use Cloud | A Free user can run only Local or own key. If product wants Free cloud in the CLI, the capability table and picker gate must change | [code] (model_catalog.rs:915-945); [inferred] |
 | No Windows sandbox | Hooks, MCP servers and commands run with full user rights; sandboxed command execution is unsupported | [code-doc] (README) |
@@ -246,7 +246,7 @@ Only read-only checks were done for this page; run nothing below unless you inte
 | Managed chat requests go to /api/llm/v1/chat/completions on a trusted AGI HTTPS host with a bearer token and an Idempotency-Key header. | read in the code | `apps/cli/src/models/streaming.rs:501-551` |
 | Plan tier is read from GET /api/me and cached in ~/.agiworkforce/cache/tier.toml for 5 minutes with a 3-second timeout. | read in the code | `apps/cli/src/app_server/account.rs:264-275`; `apps/cli/src/tier_cache.rs:36-50` |
 | Account commands (usage, library, projects, invite and others) run only in Managed mode and refuse in Local and own-key mode before any request. | read in the code | `apps/cli/src/cloud/mod.rs:4,212,900-968`; `apps/cli/README.md Subcommands section` |
-| The web release-status table marks the CLI 'Coming soon'; only web is 'Available now'. | read in the code | `apps/web/lib/surface-status.ts:6-13` |
+| The web release-status table marks the CLI 'Available now'. | read in the code | `apps/web/lib/surface-status.ts:6-13` |
 | A release workflow exists (tags v-cli-*, six archives, signed SHA256SUMS), but the installer says 'No signed AGI CLI release is published yet' on a 404, and the matrix says whether the workflow ever ran is not in the tree. | read in the code | `.github/workflows/release-cli.yml:1-30`; `apps/web/public/install.sh:133`; `docs/product/surface-feature-matrix.md:26`; `docs/runbooks/cli-release.md:7-30` |
 | Binaries carry no Apple notarization or Windows Authenticode signature; integrity relies on a signed checksum manifest. | stated requirement | `docs/runbooks/cli-release.md:32-42` |
 | Build and test commands: cargo check/test -p agiworkforce-cli --lib, cargo build --release -p agiworkforce-cli. | read in the code | `docs/agent-context/commands.json:142-148` |
@@ -265,7 +265,6 @@ Only read-only checks were done for this page; run nothing below unless you inte
 
 ## Open questions
 
-- Has any signed CLI release ever been published? The tree does not say; the installer reports none and the surface status is Coming soon.
 - Can Local mode start with no AGI account at all? README says Local and own key need no plan, but I did not find the single code check for the no-account case.
 - May a fallback chain cross from Local to own key or Managed without a consent step? AGENTS.md requires explicit consent for such moves; apps/cli/src/routing/fallback.rs was not read.
 - Product choice: should Free and Basic users get any managed model in the CLI? Code excludes them; billing-catalog sets developer_surfaces to PRO_TIERS.

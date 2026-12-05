@@ -16,12 +16,12 @@ folder when the operation ends, after moving anything still true to those owners
 | Field          | Value                                                                                                                                                                                                            |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Phase          | 4: foundation remediation (Phases 0-2 done; W1 report `wave-01-discovery.md`)                                                                                                                                    |
-| Wave           | W15 done (whole-repo graph no longer committed, E39); W9, W11 and W14 combined on `fix/launch-combined`; W12 (plan context window) and W13b (web visual fixes) running                                           |
+| Wave           | W15 done (whole-repo graph no longer committed, E39); W9, W11, W13 and W14 combined on `fix/launch-combined`; W12b (context window runtime QA) running                                                           |
 | Code base      | `origin/main` has W7 and W8 (#655) and the merge-queue trigger with the E2B runner (#656); production serves `62483efb1b` with migrations applied through 0463 (read-only status 2026-12-05: 0 pending, 0 drift) |
 | Worktrees      | `~/.cache/agi-audit/worktrees/eng-org-w9`, `-w11` (merged into the combined branch), `-w12`, `-w13`, `-w14` (combined branch), `-w15`                                                                            |
 | Launch status  | Web deployed; no surface production-verified for a Free user (W1 readiness table)                                                                                                                                |
 | Execution mode | Small waves through the `Workflow` tool (founder charter of 2026-12-04: no Agent Teams; no tool named "Small Workflows" is installed)                                                                            |
-| Next           | Land the W15 pull request; add W13b to the combined branch and open one launch pull request (supersedes #653); CLI 0.0.11 tag after it merges, with the founder's confirmation                                   |
+| Next           | Land the W15 pull request; push the combined branch as one launch pull request (supersedes #653); CLI 0.0.11 tag after it merges, with the founder's confirmation                                                |
 
 ## Delivery time (2026-12-05)
 
@@ -156,15 +156,15 @@ holding the stop shut, but two accounts spending their own windows still close a
 
 ## Waves 9 to 15
 
-| Wave | Objective                                                                                                                             | State                                                      |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| W9   | AGI product names from the registry on every surface; CLI local-provider fix and version header; desktop verify return link           | Committed; in `fix/launch-combined` with #653's CLI work   |
-| W10  | Merge-queue trigger, ruleset and capped E2B runner                                                                                    | Merged (#656); queue rule applied 2026-12-05               |
-| W11  | Company foundation: docs index, contradiction register, compliance matrix, enterprise readiness, SEO, marketing, model selection      | Committed; in `fix/launch-combined`                        |
-| W12  | Per-plan context window with a "Context window full" card (new chat with summary, or Upgrade); E38, migration 0464                    | Running                                                    |
-| W13  | Screenshot QA of every web screen and state, with fixes                                                                               | Round 2 (W13b) running; other five surfaces still to shoot |
-| W14  | Findings recovered from earlier audits: managed-compute fail-closed, bug-report email, UI-gap baseline, economics files moved private | Committed; in `fix/launch-combined`                        |
-| W15  | Stop committing the whole-repo agent-context graph (E39); record production migrations through 0463                                   | Pull request open with auto-merge                          |
+| Wave | Objective                                                                                                                             | State                                                                                                    |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| W9   | AGI product names from the registry on every surface; CLI local-provider fix and version header; desktop verify return link           | Committed; in `fix/launch-combined` with #653's CLI work                                                 |
+| W10  | Merge-queue trigger, ruleset and capped E2B runner                                                                                    | Merged (#656); queue rule applied 2026-12-05                                                             |
+| W11  | Company foundation: docs index, contradiction register, compliance matrix, enterprise readiness, SEO, marketing, model selection      | Committed; in `fix/launch-combined`                                                                      |
+| W12  | Per-plan context window with a "Context window full" card (new chat with summary, or Upgrade); E38, migration 0464                    | Built, reviewed and fixed with mocks; runtime QA, fix and recheck (W12b) running                         |
+| W13  | Screenshot QA of every web screen and state, with fixes                                                                               | Two fix rounds, review and fixes committed; in `fix/launch-combined`; other five surfaces still to shoot |
+| W14  | Findings recovered from earlier audits: managed-compute fail-closed, bug-report email, UI-gap baseline, economics files moved private | Committed; in `fix/launch-combined`                                                                      |
+| W15  | Stop committing the whole-repo agent-context graph (E39); record production migrations through 0463                                   | Pull request open with auto-merge                                                                        |
 
 ## Founder decisions open
 
