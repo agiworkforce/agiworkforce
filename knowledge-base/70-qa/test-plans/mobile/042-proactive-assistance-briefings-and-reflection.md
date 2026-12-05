@@ -53,10 +53,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** During quiet hours the product holds proactive notifications and nudges.
 - **Code:** done. Evidence moved: apps/web/lib/services/push-notification-service.ts:190 (quoted code not found in the file now); apps/web/lib/services/quiet-hours-service.ts:77; apps/web/lib/jobs/job-handlers.ts:93 (quoted code not found in the file now)
-- **Where to find it:** Side menu > Settings > Time and focus > Quiet hours > Enable quiet hours (labels found in the code)
+- **Where to find it:** Side menu > Settings > General > Time and focus > Quiet hours > Enable quiet hours (labels found in the code)
 - **Needs:** None for the setting. Holding push notifications needs a second device or push delivery, which the tester cannot see from the app.
 - **Steps:**
-  1. Open Settings, tap Time and focus.
+  1. Open Settings, tap General, then tap Time and focus.
   2. Turn on Enable quiet hours, then set the Days, Start time and End time so the current time falls inside the window.
   3. Return to the app or switch away and back during that window.
   4. Look for the alert 'Quiet hours are active' with the text 'This is a reminder, not a lock.' Compare with Expected: quiet hours are active on the device.
@@ -77,10 +77,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see a reflection on how they use the product.
 - **Code:** done. Evidence present: apps/mobile/app/(app)/settings/reflect.tsx:83; apps/mobile/src/features/reflect/service.ts:39; apps/web/app/api/reflect/route.ts:32
-- **Where to find it:** Side menu > Settings > Reflect (shows the page titled Reflect, with range choices 30 days, 3 months, 6 months, 1 year) (labels found in the code)
+- **Where to find it:** Side menu > Settings > Customize > Reflect (shows the page titled Reflect, with range choices 30 days, 3 months, 6 months, 1 year) (labels found in the code)
 - **Needs:** A signed-in AGI Cloud account. Reflect may ask for memory to be on (ReflectMemoryRequiredError).
 - **Steps:**
-  1. Open Settings and tap Reflect. Sign in if asked.
+  1. Open Settings, tap Customize, then tap Reflect. Sign in if asked.
   2. Wait for 'Building your recap…' to finish.
   3. Read the headline, the period label and the stats (Conversations, Active days, Most active day, Peak start time).
   4. Compare with Expected: a reflection on how the user uses the product is shown.
@@ -89,10 +89,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see a recap of their past year.
 - **Code:** done. Evidence present: apps/mobile/src/features/reflect/service.ts:17; apps/mobile/app/(app)/settings/reflect.tsx:83; apps/mobile/src/features/reflect/service.ts:39; apps/web/app/api/reflect/route.ts:32
-- **Where to find it:** Side menu > Settings > Reflect > 1 year (labels found in the code)
+- **Where to find it:** Side menu > Settings > Customize > Reflect > 1 year (labels found in the code)
 - **Needs:** A signed-in AGI Cloud account with enough chat history for the past year.
 - **Steps:**
-  1. Open Settings and tap Reflect.
+  1. Open Settings, tap Customize, then tap Reflect.
   2. Tap the range choice 1 year (accessibility label 'Show the past 1 year').
   3. Wait for the recap to load and read its period label, headline and stats.
   4. Compare with Expected: a recap of the past year is shown.
@@ -101,10 +101,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The product reminds the user to take a break after a chosen amount of use.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/notifications/TimeFocusReminder.tsx:55; apps/mobile/app/(app)/(tabs)/_layout.tsx:7
-- **Where to find it:** Side menu > Settings > Time and focus > Break reminders (labels found in the code)
+- **Where to find it:** Side menu > Settings > General > Time and focus > Break reminders (labels found in the code)
 - **Needs:** None. Use the app for the full chosen time, or pick 30 minutes to shorten the test.
 - **Steps:**
-  1. Open Settings, tap Time and focus, then tap the Break reminders row.
+  1. Open Settings, tap General, tap Time and focus, then tap the Break reminders row.
   2. Choose a time, such as 30 minutes, from the menu. The row then reads 'After 30 min'.
   3. Keep using the app until about that much time has passed in one day.
   4. Look for the alert 'Time for a break?' with 'You have spent about 30 minutes in AGI today.' Compare with Expected.
@@ -113,10 +113,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A Time & focus settings page holds break reminders and quiet hours.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/notifications/TimeFocusReminder.tsx:36; apps/mobile/src/features/settings/notifications/TimeFocusReminder.tsx:66; apps/web/lib/services/push-notification-service.ts:190 (quoted code not found in the file now)
-- **Where to find it:** Side menu > Settings > Time and focus (labels found in the code)
+- **Where to find it:** Side menu > Settings > General > Time and focus (labels found in the code)
 - **Needs:** None.
 - **Steps:**
-  1. Open the side menu, tap Settings, then tap Time and focus.
+  1. Open the side menu, tap Settings, then tap General, then tap Time and focus.
   2. Look for the section Break reminders with its row, and the section Quiet hours with Enable quiet hours.
   3. Change one value, go back, and open the page again.
   4. Compare with Expected: the page holds break reminders and quiet hours, and the change is kept.

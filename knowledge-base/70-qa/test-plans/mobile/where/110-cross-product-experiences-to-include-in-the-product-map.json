@@ -95,13 +95,13 @@
   "note": "The send control's visible label was not found and the desktop's approval rules are applied on the computer; the settings page says Remote Control comes with paid plans (apps/mobile/app/(app)/settings/remote-control.tsx).",
   "reachable": "yes",
   "steps": [
-   "Make sure a computer is paired and connected (Settings > Remote control > Connections).",
+   "Make sure a computer is paired and connected (Settings > AGI Code > Remote control).",
    "Open the side menu and tap AGI Code, then open the paired computer.",
    "In the Start on Desktop box, type a request in the field that says What should Desktop work on?.",
    "Tap the send control and wait.",
    "Look under Recent Dispatch tasks for the task and expand its result to check it matches Expected."
   ],
-  "where": "Side menu > AGI Code (or Settings > Remote control > Connections) > the paired computer > Start on Desktop"
+  "where": "Side menu > AGI Code (or Settings > AGI Code > Remote control) > the paired computer > Start on Desktop"
  },
  "S110.24": {
   "labels": [

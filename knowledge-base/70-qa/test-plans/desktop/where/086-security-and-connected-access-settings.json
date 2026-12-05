@@ -14,13 +14,13 @@
   "note": "Settings opening path from sign-in was not traced; the Security nav label is from settings.json.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Security.",
+   "Open Settings and choose Account > Security.",
    "Find the Sign-in methods section.",
    "Check the Password row shows Set or Not set with a Change or Add button.",
    "Check the Passkeys row and the list of linked sign-in accounts, each with a Remove button.",
    "Compare with Expected: every sign-in way is shown and can be added or removed."
   ],
-  "where": "Settings > Security > Sign-in methods"
+  "where": "Settings > Account > Security > Sign-in methods"
  },
  "S86.02": {
   "labels": [
@@ -37,13 +37,13 @@
   "note": "The reset link is on the signed-out sign-in page, not in Settings; the email step itself was not traced.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Security.",
+   "Open Settings > Account > Security.",
    "In Sign-in methods, click Change on the Password row (or Add if none is set).",
    "Look for the Current Password, New Password and Confirm Password fields and the Change Password button.",
    "Compare with Expected: a password can be changed with the current password.",
    "Sign out, then on the sign-in page click Forgot password? and compare with Expected: a forgotten password can be reset."
   ],
-  "where": "Settings > Security > Sign-in methods > Password (Change or Add)"
+  "where": "Settings > Account > Security > Sign-in methods > Password (Change or Add)"
  },
  "S86.03": {
   "labels": [
@@ -64,13 +64,13 @@
   "note": "The rename button label was not confirmed as a literal string; the rename handler exists in PasskeysPanel.tsx.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Security.",
+   "Open Settings > Account > Security.",
    "Find the Passkeys section (the Passkeys row in Sign-in methods lists the count).",
    "Click Add a passkey to add one, then check it appears in the list with its created and last-used dates.",
    "Click Rename on a passkey, change the name, and save.",
    "Click Remove on a passkey and confirm; compare with Expected: each action works."
   ],
-  "where": "Settings > Security > Passkeys"
+  "where": "Settings > Account > Security > Passkeys"
  },
  "S86.04": {
   "labels": [
@@ -87,13 +87,13 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Security and find the Authenticator app section.",
+   "Open Settings > Account > Security and find the Authenticator app section.",
    "Click Enable two-factor and confirm the prompt.",
    "Enter the code from your authenticator app and check that two-factor shows On.",
    "Sign out and sign in again: a code from the authenticator app is asked for.",
    "Return to Authenticator app and click Turn off two-factor to compare with Expected: it can be turned off."
   ],
-  "where": "Settings > Security > Authenticator app"
+  "where": "Settings > Account > Security > Authenticator app"
  },
  "S86.05": {
   "labels": [
@@ -114,13 +114,13 @@
   "note": "No view or download control for existing codes was found in the searched file.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Security > Authenticator app.",
+   "Open Settings > Account > Security > Authenticator app.",
    "Click Generate new backup codes (or Replace backup codes if codes exist) and confirm.",
    "Read the new codes shown, tick I have saved these backup codes somewhere safe, and continue.",
    "Compare with Expected: codes are shown once and the old codes stop working.",
    "Check whether the codes can be viewed or downloaded again; this was not confirmed in the code."
   ],
-  "where": "Settings > Security > Authenticator app > Replace backup codes or Generate new backup codes"
+  "where": "Settings > Account > Security > Authenticator app > Replace backup codes or Generate new backup codes"
  },
  "S86.06": {
   "labels": [
@@ -137,12 +137,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Security and click the Active sessions row.",
+   "Open Settings > Account > Security and click the Active sessions row.",
    "On the Account page, read each session row: device, place and last active.",
    "Click Revoke on a session other than the current one and confirm Revoke session.",
    "Compare with Expected: the chosen session is ended and removed from the list."
   ],
-  "where": "Settings > Security > Active sessions (opens Settings > Account session list)"
+  "where": "Settings > Account > Security > Active sessions (opens Settings > Account session list)"
  },
  "S86.07": {
   "labels": [
@@ -208,7 +208,7 @@
   "note": "The app menu or other sign-out entry points were not searched.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Security and click Active sessions to reach the Account session list.",
+   "Open Settings > Account > Security and click Active sessions to reach the Account session list.",
    "Find the row marked as this device (current session).",
    "Click Log out on that row and confirm Log out this session?.",
    "Compare with Expected: this device or app is signed out."
@@ -230,13 +230,13 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Security.",
+   "Open Settings > Account > Security.",
    "Find the row Log out of all devices and click its Log out button.",
    "Read the prompt Log out of all devices? and click Log out everywhere.",
    "Compare with Expected: every browser and app is signed out, including this one.",
    "On another device, check that its session has ended."
   ],
-  "where": "Settings > Security > Log out of all devices"
+  "where": "Settings > Account > Security > Log out of all devices"
  },
  "S86.11": {
   "labels": [
@@ -474,12 +474,12 @@
   "note": "The exact effects of hardened mode were not traced beyond the panel.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Security and find the Advanced Account Security section.",
+   "Open Settings > Account > Security and find the Advanced Account Security section.",
    "Click Turn on Advanced Account Security.",
    "Confirm with one of your passkeys or security keys when asked.",
    "Check the on state and the notice that a link turns it off within the undo window.",
    "Compare with Expected: the stronger settings apply to the account."
   ],
-  "where": "Settings > Security > Advanced Account Security > Turn on Advanced Account Security"
+  "where": "Settings > Account > Security > Advanced Account Security > Turn on Advanced Account Security"
  }
 }

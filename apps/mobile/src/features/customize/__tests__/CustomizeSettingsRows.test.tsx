@@ -117,41 +117,81 @@ jest.mock('@/src/features/chat/hooks/useAppModeSwitch', () => ({
   }),
 }));
 
-import SettingsTabScreen from '@/src/features/settings';
+import { CustomizeSettingsRows } from '@/src/features/customize/CustomizeSettingsRows';
 import { useTierStore } from '@/src/features/billing/store';
 import { useChatViewStore } from '@/stores/chat/chatViewStore';
 
-function rowKeys(screen: ReturnType<typeof render>): string[] {
+function rowLabels(screen: ReturnType<typeof render>): string[] {
   return screen
-    .getAllByTestId(/^settings-row-label-/)
-    .map((node) => String(node.props.testID).replace('settings-row-label-', ''));
+    .getAllByRole('button')
+    .map((node) => String(node.props.accessibilityLabel))
+    .filter(Boolean);
 }
 
-describe('settings root Media and Time and focus rows', () => {
+describe('settings that live inside Customize', () => {
   beforeEach(() => {
     mockPush.mockClear();
     mockFeatures.imageGen = true;
+    mockFeatures.connectors = true;
     act(() => {
       useChatViewStore.getState().setFeature('imageGen', true);
       useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] } as never);
     });
   });
 
-  it('lists Media under Assistant while image generation is on, and opens the Media page', () => {
-    const screen = render(<SettingsTabScreen />);
-    const keys = rowKeys(screen);
+  it('lists Personalization, Memory, Capabilities, Device Integrations, Media and, in Cloud, Reflect', () => {
+    const screen = render(<CustomizeSettingsRows isCloud />);
 
-    expect(keys.indexOf('media')).toBeGreaterThan(keys.indexOf('personalization'));
-    expect(keys.indexOf('media')).toBeLessThan(keys.indexOf('data-controls'));
-    fireEvent.press(screen.getByLabelText('Media'));
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/media');
+    expect(rowLabels(screen)).toEqual([
+      'Personalization',
+      'Memory',
+      'Capabilities',
+      'Device Integrations',
+      'Media',
+      'Reflect',
+    ]);
+  });
+
+  it('leaves Reflect out in Local, where it needs an account', () => {
+    const screen = render(<CustomizeSettingsRows isCloud={false} />);
+
+    expect(rowLabels(screen)).toEqual([
+      'Personalization',
+      'Memory',
+      'Capabilities',
+      'Device Integrations',
+      'Media',
+    ]);
+  });
+
+  it('opens every row at the page its Settings row used to open', () => {
+    const screen = render(<CustomizeSettingsRows isCloud />);
+
+    for (const [label, route] of [
+      ['Personalization', '/(app)/settings/personalization'],
+      ['Memory', '/(app)/settings/memory'],
+      ['Capabilities', '/(app)/settings/capabilities'],
+      ['Device Integrations', '/(app)/settings/integrations'],
+      ['Media', '/(app)/settings/media'],
+      ['Reflect', '/(app)/settings/reflect'],
+    ] as const) {
+      mockPush.mockClear();
+      fireEvent.press(screen.getByLabelText(label));
+      expect(mockPush).toHaveBeenCalledWith(route);
+    }
+  });
+
+  it('hides Device Integrations in a build without Connectors', () => {
+    mockFeatures.connectors = false;
+    const screen = render(<CustomizeSettingsRows isCloud />);
+
+    expect(rowLabels(screen)).not.toContain('Device Integrations');
   });
 
   it('hides Media while image generation is off', () => {
     mockFeatures.imageGen = false;
-    const screen = render(<SettingsTabScreen />);
+    const screen = render(<CustomizeSettingsRows isCloud />);
 
-    expect(rowKeys(screen)).not.toContain('media');
     expect(screen.queryByLabelText('Media')).toBeNull();
   });
 
@@ -159,37 +199,17 @@ describe('settings root Media and Time and focus rows', () => {
     act(() => {
       useTierStore.setState({ tier: 'free', grantedCapabilities: [] } as never);
     });
-    const screen = render(<SettingsTabScreen />);
+    const screen = render(<CustomizeSettingsRows isCloud />);
 
-    expect(rowKeys(screen)).not.toContain('media');
-    fireEvent.changeText(screen.getByLabelText('Search settings'), 'media');
-    expect(screen.queryByText('Media')).toBeNull();
+    expect(screen.queryByLabelText('Media')).toBeNull();
   });
 
   it('hides Media after the person switches image creation off in Capabilities', () => {
     act(() => {
       useChatViewStore.getState().setFeature('imageGen', false);
     });
-    const screen = render(<SettingsTabScreen />);
+    const screen = render(<CustomizeSettingsRows isCloud />);
 
-    expect(rowKeys(screen)).not.toContain('media');
-  });
-
-  it('lists Time and focus right under Notifications in Device and opens its page', () => {
-    const screen = render(<SettingsTabScreen />);
-    const keys = rowKeys(screen);
-
-    expect(keys[keys.indexOf('notifications') + 1]).toBe('time-and-focus');
-    fireEvent.press(screen.getByLabelText('Time and focus'));
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/time-and-focus');
-  });
-
-  it('finds both pages by search', () => {
-    const screen = render(<SettingsTabScreen />);
-
-    fireEvent.changeText(screen.getByLabelText('Search settings'), 'time and');
-    expect(screen.getByText('Time and focus')).toBeTruthy();
-    fireEvent.changeText(screen.getByLabelText('Search settings'), 'media');
-    expect(screen.getByText('Media')).toBeTruthy();
+    expect(screen.queryByLabelText('Media')).toBeNull();
   });
 });

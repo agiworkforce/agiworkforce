@@ -17,6 +17,7 @@ import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
 import { SITE_NAME } from '@/lib/seo/site';
 import { toUserMessage } from '@/lib/user-error-message';
 import { SettingsPageLink } from '../components/SettingsSectionLink';
+import { SettingsSectionTitle } from '../components/SettingsPart';
 
 type ReferralOverview = ReferralOverviewResponse;
 type ReferralProgram = ReferralOverview['program'];
@@ -163,7 +164,9 @@ export function ReferralsSection() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-h1 text-foreground max-md:font-medium">Referrals</h1>
+        <SettingsSectionTitle className="text-h1 text-foreground max-md:font-medium">
+          Referrals
+        </SettingsSectionTitle>
         <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
           {program
             ? `Friends get ${program.friendTrialDays} days of ${BILLING_PLAN_PRICING.pro.label} free. You each get ${wholeCredits(program.rewardCredits)} after their first payment.`

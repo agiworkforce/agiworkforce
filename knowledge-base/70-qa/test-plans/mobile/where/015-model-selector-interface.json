@@ -64,7 +64,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx",
-    "text": "Search models\u2026"
+    "text": "Search models…"
    }
   ],
   "needs": "none",
@@ -72,11 +72,11 @@
   "reachable": "yes",
   "steps": [
    "Tap the model name in the composer bar.",
-   "Tap the field that says Search models\u2026.",
+   "Tap the field that says Search models….",
    "Type part of a model name, such as a few letters.",
    "Check that the list shrinks to the models whose names match."
   ],
-  "where": "Chat screen > tap the model name in the composer > Models sheet > Search models\u2026"
+  "where": "Chat screen > tap the model name in the composer > Models sheet > Search models…"
  },
  "S15.05": {
   "labels": [

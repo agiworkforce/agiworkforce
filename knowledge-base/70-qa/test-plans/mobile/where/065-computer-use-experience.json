@@ -23,7 +23,7 @@
    "Make the paired computer unreachable (for example, quit AGI Desktop on it or turn its network off) and wait about 90 seconds.",
    "Look for the red \"Desktop unreachable\" banner with \"Reconnecting automatically.\" and the Reconnect button, or the \"Offline\" status line with \"Make sure ... is running on this computer.\" Compare with Expected: the app should say the computer is offline and either wait or stop clearly."
   ],
-  "where": "Settings > Remote control > Connections (the computer status shows at the top of that screen; the status line reads \"Offline\" and the banner reads \"Desktop unreachable\")"
+  "where": "Settings > AGI Code > Remote control (the computer status shows at the top of that screen; the status line reads \"Offline\" and the banner reads \"Desktop unreachable\")"
  },
  "S65.29": {
   "labels": [
@@ -49,6 +49,6 @@
    "With the computer connected, find the \"Start on Desktop\" card and type a short task in the box \"What should Desktop work on?\".",
    "Tap Send (accessibility label \"Send task to Desktop\"). Look for the task under \"Recent Dispatch tasks\" and check whether the other computer starts working on it and replies. Compare with Expected: the user directs work on their own permitted computer from this phone."
   ],
-  "where": "Settings > Remote control > Connections, then the \"Start on Desktop\" card on the Remote screen (open once a computer is connected)"
+  "where": "Settings > AGI Code > Remote control, then the \"Start on Desktop\" card on the Remote screen (open once a computer is connected)"
  }
 }

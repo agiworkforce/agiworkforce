@@ -1,12 +1,19 @@
-import { Keyboard, Mic, Palette, UserRoundPen } from 'lucide-react';
+import { Palette, UserRoundPen } from 'lucide-react';
 import {
-  SETTINGS_NAV_GROUPS_WEB,
+  SETTINGS_NAV_GROUPS_WEB_RAIL,
   SETTINGS_NAV_GROUP_CUSTOMIZE,
   SETTINGS_NAV_GROUP_DESKTOP_APP,
+  SETTINGS_NAV_GROUP_ID_CUSTOMIZE,
+  SETTINGS_NAV_GROUP_SETTINGS,
 } from '@agiworkforce/ui';
 import type { SettingsNavGroupResolved, SettingsNavItem, SettingsNavKey } from '@agiworkforce/ui';
 import { featureDefinition, featureMaturityLabel } from '@agiworkforce/types';
-import { canonicalWebSettingsSection, isWebSettingsSection } from '../lib/web-settings-sections';
+import {
+  canonicalWebSettingsSection,
+  isWebSettingsPart,
+  isWebSettingsSection,
+  type WebSettingsPart,
+} from '../lib/web-settings-sections';
 
 const APPEARANCE_NAV_ITEM: SettingsNavItem = {
   key: 'appearance',
@@ -33,20 +40,6 @@ const PERSONALIZATION_NAV_ITEM: SettingsNavItem = {
     'tone',
     'characteristics',
   ],
-};
-
-const VOICE_NAV_ITEM: SettingsNavItem = {
-  key: 'voice',
-  label: 'Voice',
-  icon: Mic,
-  keywords: ['speech', 'tts', 'microphone', 'audio', 'dictation'],
-};
-
-const KEYBOARD_NAV_ITEM: SettingsNavItem = {
-  key: 'keyboard',
-  label: 'Keyboard',
-  icon: Keyboard,
-  keywords: ['shortcuts', 'keyboard shortcuts', 'keybindings', 'hotkeys', 'key combination'],
 };
 
 type SettingsNavFields = NonNullable<SettingsNavItem['fields']>;
@@ -98,7 +91,6 @@ export const WEB_SETTINGS_NAV_FIELDS: Partial<Record<SettingsNavKey, SettingsNav
     { label: 'Include sensitive topics in memory' },
     { label: 'Allow memory generation from tool-assisted chats' },
   ],
-  voice: [{ label: 'Dictation' }, { label: 'Dictation language' }],
 };
 
 export const HOSTED_SETTINGS_NAV_FIELDS: Partial<Record<SettingsNavKey, SettingsNavFields>> = {
@@ -163,8 +155,6 @@ interface WebSettingsNavPlacement {
 export const WEB_SETTINGS_NAV_PLACEMENTS: readonly WebSettingsNavPlacement[] = [
   { item: APPEARANCE_NAV_ITEM, after: 'general' },
   { item: PERSONALIZATION_NAV_ITEM, after: 'notifications' },
-  { item: VOICE_NAV_ITEM, after: 'personalization' },
-  { item: KEYBOARD_NAV_ITEM, after: 'voice' },
 ];
 
 export const WEB_SETTINGS_NAV_KEYWORDS: Partial<Record<SettingsNavKey, string[]>> = {
@@ -186,7 +176,7 @@ function placeWebItems(items: SettingsNavItem[]): SettingsNavItem[] {
   }, items);
 }
 
-export const WEB_SETTINGS_NAV_GROUPS: SettingsNavGroupResolved[] = SETTINGS_NAV_GROUPS_WEB.map(
+export const WEB_SETTINGS_NAV_GROUPS: SettingsNavGroupResolved[] = SETTINGS_NAV_GROUPS_WEB_RAIL.map(
   (group) => ({
     ...group,
     items: withMaturityLabels(
@@ -196,13 +186,20 @@ export const WEB_SETTINGS_NAV_GROUPS: SettingsNavGroupResolved[] = SETTINGS_NAV_
 );
 
 /**
- * The shell's own settings sit between Settings and Customize, and only when
- * there is a shell: a browser has nothing behind that group to configure.
+ * Inside the desktop shell the rail keeps its labels. The shell's own group
+ * sits beside the web one, with a General of its own, so the groups have to be
+ * told apart by name: the chat prompt sends people to "General under
+ * Settings". The web groups merge into Settings, and Customize stays apart.
  */
+const hostedItems = (customize: boolean) =>
+  WEB_SETTINGS_NAV_GROUPS.filter(
+    (group) => (group.id === SETTINGS_NAV_GROUP_ID_CUSTOMIZE) === customize,
+  ).flatMap((group) => group.items);
+
 export const HOSTED_SETTINGS_NAV_GROUPS: SettingsNavGroupResolved[] = [
-  ...WEB_SETTINGS_NAV_GROUPS.filter((group) => group.label !== SETTINGS_NAV_GROUP_CUSTOMIZE),
+  { label: SETTINGS_NAV_GROUP_SETTINGS, items: hostedItems(false) },
   SETTINGS_NAV_GROUP_DESKTOP_APP,
-  ...WEB_SETTINGS_NAV_GROUPS.filter((group) => group.label === SETTINGS_NAV_GROUP_CUSTOMIZE),
+  { label: SETTINGS_NAV_GROUP_CUSTOMIZE, items: hostedItems(true) },
 ].map((group) => ({
   ...group,
   items: withMaturityLabels(withFields(group.items, HOSTED_SETTINGS_NAV_FIELDS)),
@@ -213,6 +210,12 @@ const SECTION_PATH_ALIASES: ReadonlyArray<readonly [prefix: string, section: str
   ['/skills', 'skills'],
   ['/apps', 'plugins'],
 ];
+
+/** The part of a pane's page a `/settings/<part>` address names, if it names one. */
+export function settingsPartFromPath(pathname: string | null): WebSettingsPart | null {
+  const segment = pathname ? /^\/settings\/([^/]+)/.exec(pathname)?.[1] : undefined;
+  return segment && isWebSettingsPart(segment) ? segment : null;
+}
 
 export function settingsSectionFromPath(pathname: string | null): string | null {
   if (!pathname) return null;

@@ -402,17 +402,17 @@
   "note": "The import icon has no visible word (its label is Import memories in apps/mobile/app/(app)/settings/memory.tsx:720), and the import button text is a translation key that was not checked in the locale files.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and tap Memory. Memory must be turned on for the import icon to show.",
+   "Open Settings, tap Customize, then tap Memory. Memory must be turned on for the import icon to show.",
    "Tap the import icon at the top right of the Memory screen.",
    "Pick a source (ChatGPT, Claude, Gemini, Copilot or Other), then paste memories or tap Choose a text or JSON file.",
    "Tap Preview, then the import button, and look for the Added memories message and Done. Compare with Expected."
   ],
-  "where": "Settings > Memory > Import memories icon (top right of the Memory screen)"
+  "where": "Settings > Customize > Memory > Import memories icon (top right of the Memory screen)"
  },
  "S3.31": {
   "labels": [],
   "needs": "a desktop app signed in to Managed Cloud, and a phone",
-  "note": "The pairing screen sits under Settings > Remote control > Connections, but FEATURES.companion is false (apps/mobile/lib/v1FeatureFlags.ts:16), so the row is hidden and the Remote screen shows FeatureUnavailable (apps/mobile/app/(app)/companion/index.tsx:183); the pairing screen cannot be reached in this build.",
+  "note": "The pairing screen sits under Settings > AGI Code > Remote control, but FEATURES.companion is false (apps/mobile/lib/v1FeatureFlags.ts:16), so the row is hidden and the Remote screen shows FeatureUnavailable (apps/mobile/app/(app)/companion/index.tsx:183); the pairing screen cannot be reached in this build.",
   "reachable": "unsure",
   "steps": [],
   "where": ""
@@ -483,10 +483,10 @@
   "steps": [
    "On a fresh install, skip sign-in at the device step with Continue without downloading, then send a message in Local mode.",
    "Check that the chat works without an account, and that local chats stay on the device.",
-   "Later, sign in (S3.01), then open Settings and tap Data Controls.",
+   "Later, sign in (S3.01), then open Settings and tap Data controls.",
    "Under Sync to AGI Cloud, tap Sync Local Chats to Cloud, read the summary, and confirm.",
    "Compare with Expected: the chosen chat text is copied and the local originals stay on the device."
   ],
-  "where": "First launch > Continue without downloading > chat in Local mode; later Settings > Data Controls > Sync to AGI Cloud > Sync Local Chats to Cloud"
+  "where": "First launch > Continue without downloading > chat in Local mode; later Settings > Data controls > Sync to AGI Cloud > Sync Local Chats to Cloud"
  }
 }

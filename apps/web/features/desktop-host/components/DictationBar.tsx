@@ -11,7 +11,8 @@ import { useDesktopVoiceHotkey } from '../hooks/use-desktop-voice-hotkey';
 export const DICTATION_BAR_COPY = {
   label: 'Dictation',
   outsideShell: 'This bar opens from Desktop, over the app you dictate into.',
-  dictationOff: 'Dictation is off. Turn it on in Settings > Voice, then press the shortcut again.',
+  dictationOff:
+    'Dictation is off. Turn it on in Settings > General > Voice, then press the shortcut again.',
   notTyped: 'What you said could not be typed.',
 } as const;
 

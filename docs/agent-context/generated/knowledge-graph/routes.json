@@ -707,6 +707,17 @@
     {
       "surface": "mobile",
       "kind": "page",
+      "url": "/settings/account",
+      "file": "apps/mobile/app/(app)/settings/account.tsx",
+      "segments": [
+        "(app)",
+        "settings",
+        "account"
+      ]
+    },
+    {
+      "surface": "mobile",
+      "kind": "page",
       "url": "/settings/age",
       "file": "apps/mobile/app/(app)/settings/age.tsx",
       "segments": [

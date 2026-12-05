@@ -132,7 +132,7 @@ test.describe('settings search', () => {
     await expectRevealed(chatFont);
 
     await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('');
-    await dialog.getByRole('button', { name: 'Time and focus', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Wellbeing', exact: true }).click();
     await expect(quietHours).toBeEnabled({ timeout: 20_000 });
     await expect(quietHours).toBeChecked({ checked: stored });
   });

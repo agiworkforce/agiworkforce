@@ -234,7 +234,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `packages/contracts/types/src/__tests__/time-focus.test.ts`: Window maths, weekday and overnight rules, normalization.
 - `apps/mobile/__tests__/TimeFocusScreen.test.tsx`: Break dropdown, quiet-hours controls, Local mode text, save error.
 - `apps/mobile/__tests__/TimeFocusSyncOwnership.test.tsx`: Sync ownership across accounts.
-- `apps/mobile/src/features/settings/__tests__/SettingsMediaTimeFocusRows.test.tsx`: Settings rows.
+- `apps/mobile/__tests__/SettingsGeneralBrowserAndMaps.test.tsx`: Time and focus row under Settings, General.
 - `apps/desktop/src/features/settings/__tests__/CloudAccountSections.test.tsx`: Desktop cloud sections including Time and focus.
 
 **Test scenarios**

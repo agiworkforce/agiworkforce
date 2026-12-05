@@ -1,35 +1,25 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
-import { EyeOff, Fingerprint, KeyRound, Shield, Smartphone } from 'lucide-react-native';
+import { EyeOff, Fingerprint, Shield } from 'lucide-react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useBiometricFlag } from '@/lib/biometricFlagStore';
 import { isMinorMode } from '@/src/features/auth/services/ageGate';
 import { appLockWording } from '@/src/features/auth/services/appLockWording';
-import { useAuthStore } from '@/src/features/auth/store';
-import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import {
   SettingsGroup,
   SettingsInfo,
-  SettingsRow,
   SettingsScreenShell,
   SettingsSwitchRow,
 } from '@/src/features/settings/Common';
-import { useOpenCloudRoute } from '@/src/features/settings/useOpenCloudRoute';
-import { SECURITY_LOGIN_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
+import { SAFETY_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
 import { HelpArticleLink } from '@/src/features/support/HelpArticleLink';
-import { useRouter } from 'expo-router';
 
 export default function SafetySecurityScreen() {
-  const router = useRouter();
   const biometricEnabled = useBiometricFlag((s) => s.enabled);
   const setBiometricEnabled = useBiometricFlag((s) => s.setEnabled);
   const reduceSensitiveContent = useSettingsStore((s) => s.reduceSensitiveContent);
   const setReduceSensitiveContent = useSettingsStore((s) => s.setReduceSensitiveContent);
-  const isCloud = useChatAppModeStore((s) => s.appMode === 'cloud');
-  const isClerkLoaded = useAuthStore((s) => s.isClerkLoaded);
-  const isClerkSignedIn = useAuthStore((s) => s.isClerkSignedIn);
-  const openCloudRoute = useOpenCloudRoute();
   const minorMode = isMinorMode();
   const strictContentFilterEnabled = minorMode || reduceSensitiveContent;
   const [saving, setSaving] = useState(false);
@@ -72,7 +62,7 @@ export default function SafetySecurityScreen() {
   };
 
   return (
-    <SettingsScreenShell title="Safety & Security">
+    <SettingsScreenShell title={SAFETY_SCREEN_TITLE}>
       <SettingsInfo
         title="Content safeguards"
         body="Stricter filtering, separate from device lock and permissions."
@@ -107,24 +97,8 @@ export default function SafetySecurityScreen() {
           value={biometricEnabled}
           onValueChange={handleBiometric}
           disabled={saving}
+          isLast
         />
-        <SettingsRow
-          label="Permissions"
-          icon={Smartphone}
-          isLast={!isCloud}
-          onPress={() =>
-            router.push('/(app)/settings/permissions' as Parameters<typeof router.push>[0])
-          }
-        />
-        {isCloud ? (
-          <SettingsRow
-            label={SECURITY_LOGIN_SCREEN_TITLE}
-            icon={KeyRound}
-            value={!isClerkLoaded ? 'Checking…' : isClerkSignedIn ? undefined : 'Sign in'}
-            isLast
-            onPress={openCloudRoute('/(app)/settings/account-security')}
-          />
-        ) : null}
       </SettingsGroup>
     </SettingsScreenShell>
   );

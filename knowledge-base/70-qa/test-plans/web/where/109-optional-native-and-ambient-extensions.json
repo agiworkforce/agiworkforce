@@ -19,11 +19,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in to the web app and open Settings.",
-   "Under Customize, click \"Slack app\".",
+   "Click Connectors > \"Slack app\".",
    "In the \"Slack workspaces you added\" card, click \"Add to Slack\". Slack's install page opens in the browser.",
    "Approve the app in Slack. Come back to Settings and look for the message \"AGI was added to Slack. Send it a message there to start.\"",
    "In Slack, send AGI a direct message or mention it in a channel after /invite-ing it. Click the link it sends to connect your Slack account, then check that \"Your Slack accounts\" in Settings lists your account and that AGI answers in the thread."
   ],
-  "where": "Settings > Customize > Slack app > \"Add to Slack\" (then message AGI in Slack)"
+  "where": "Settings > Connectors > Slack app > \"Add to Slack\" (then message AGI in Slack)"
  }
 }

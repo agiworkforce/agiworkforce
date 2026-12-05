@@ -53,10 +53,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** During quiet hours the product holds proactive notifications and nudges.
 - **Code:** done. Evidence moved: apps/web/lib/services/push-notification-service.ts:190 (quoted code not found in the file now); apps/web/lib/services/quiet-hours-service.ts:77; apps/web/lib/jobs/job-handlers.ts:93 (quoted code not found in the file now)
-- **Where to find it:** Settings > Time and focus > Quiet hours (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Time and focus > Quiet hours (labels found in the code)
 - **Needs:** a notification channel turned on (for example mobile push) to see the effect
 - **Steps:**
-  1. Open "Settings" from the account menu, then click "Time and focus".
+  1. Open "Settings" from the account menu, then click "Wellbeing". "Time and focus" is the first part of the page.
   2. Turn on the "Quiet hours" switch, pick days, set the start and end times.
   3. Click "Save changes".
   4. Check the saved times stay after reload. Whether proactive notifications are held during those hours needs a phone or push check and was not verified in the code.
@@ -77,10 +77,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see a reflection on how they use the product.
 - **Code:** done. Evidence moved: apps/web/features/settings/components/WebSettingsModal.tsx:209 (quoted code not found in the file now); apps/web/features/settings/sections/ReflectSection.tsx:65 (quoted code not found in the file now); apps/web/app/api/reflect/route.ts:32
-- **Where to find it:** Settings > Reflect (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Reflect (labels found in the code)
 - **Needs:** some conversation history; the page may ask for memory to be on
 - **Steps:**
-  1. Open "Settings" from the account menu, then click "Reflect".
+  1. Open "Settings" from the account menu, click "Wellbeing", then scroll to "Reflect".
   2. Look at the heading "Reflect" and the activity chart below it.
   3. Change the range in the "Reflect range" dropdown, for example "Past 30 days" to "Past 3 months".
   4. Check the recap updates for that range. Compare with Expected.
@@ -89,10 +89,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see a recap of their past year.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/ReflectSection.tsx:15; apps/web/features/settings/sections/ReflectSection.tsx:65 (quoted code not found in the file now); apps/web/app/api/reflect/route.ts:32
-- **Where to find it:** Settings > Reflect > range "Past year" (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Reflect > range "Past year" (labels found in the code)
 - **Needs:** conversation history spanning the past year, ideally
 - **Steps:**
-  1. Open "Settings" from the account menu, then click "Reflect".
+  1. Open "Settings" from the account menu, click "Wellbeing", then scroll to "Reflect".
   2. Open the "Reflect range" dropdown and choose "Past year".
   3. Look at the recap and activity chart, which should cover the last 365 days.
   4. Compare with Expected: a recap of the past year.
@@ -101,10 +101,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The product reminds the user to take a break after a chosen amount of use.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TimeFocusSection.tsx:187; apps/web/features/time-focus/TimeFocusReminder.tsx:197; apps/web/features/chat/pages/WebChatPage.tsx:7987
-- **Where to find it:** Settings > Time and focus > Break reminder (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Time and focus > Break reminder (labels found in the code)
 - **Needs:** a few minutes of active use
 - **Steps:**
-  1. Open "Settings" from the account menu, then click "Time and focus".
+  1. Open "Settings" from the account menu, then click "Wellbeing". "Time and focus" is the first part of the page.
   2. Open the "Break reminder" dropdown and choose an interval such as "30 minutes".
   3. Click "Save changes", then keep using the app until the interval has passed.
   4. Look for a break reminder to appear in the app. Compare with Expected. The exact reminder wording was not confirmed.
@@ -113,9 +113,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A Time & focus settings page holds break reminders and quiet hours.
 - **Code:** done. Evidence present: apps/web/features/settings/components/WebSettingsModal.tsx:299; apps/web/features/settings/sections/TimeFocusSection.tsx:114
-- **Where to find it:** Settings > Time and focus (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Time and focus (labels found in the code)
 - **Steps:**
-  1. Open "Settings" from the account menu, then click "Time and focus".
+  1. Open "Settings" from the account menu, then click "Wellbeing". "Time and focus" is the first part of the page.
   2. Look for the "Break reminder" dropdown and the "Quiet hours" section with its switch.
   3. Change a value, then click "Save changes".
   4. Close and reopen Settings and check the values stayed. Compare with Expected.

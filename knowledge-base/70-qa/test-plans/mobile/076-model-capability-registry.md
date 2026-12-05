@@ -234,10 +234,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry records provider/route data retention and routing honours zero-retention requirements.
 - **Code:** done. Evidence moved: apps/mobile/src/features/model-picker/components/ModelRow.tsx:166 (quoted code not found in the file now); apps/mobile/services/streaming.ts:402; packages/ai/routing/src/auto.ts:1099
-- **Where to find it:** Settings > Privacy > Chat privacy (labels found in the code)
+- **Where to find it:** Settings > Data controls > Privacy > Chat privacy (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open Settings and tap Privacy.
+  1. Open Settings, tap Data controls, then tap Privacy.
   2. Tap Chat privacy.
   3. Read the footnote about cloud chat retention.
   4. Compare with Expected.

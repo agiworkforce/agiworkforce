@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can choose light, dark or system theme and it applies and persists.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/appearance/index.tsx:14; apps/mobile/src/features/settings/appearance/index.tsx:24
-- **Where to find it:** Settings > Device > Appearance (open Settings from the side menu, then tap Appearance) (labels found in the code)
+- **Where to find it:** Settings > General > Appearance (open Settings from the side menu, then tap Appearance) (labels found in the code)
 - **Steps:**
   1. Open the side menu and tap Settings.
   2. Under Device, tap Appearance.
@@ -29,7 +29,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Where offered, the user can pick an accent colour that recolours the interface.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/index.tsx:470 (quoted code not found in the file now); apps/mobile/src/features/settings/accent-color/index.tsx:31
-- **Where to find it:** Settings > Device > Accent Color (open Settings from the side menu, then tap Accent Color) (labels found in the code)
+- **Where to find it:** Settings > General > Accent color (open Settings from the side menu, then tap Accent Color) (labels found in the code)
 - **Steps:**
   1. Open the side menu and tap Settings.
   2. Under Device, tap Accent Color.
@@ -41,7 +41,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set a default model that new conversations start with.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/models.tsx:244; apps/mobile/app/(app)/models.tsx:100 (quoted code not found in the file now)
-- **Where to find it:** Settings > Device > General > Models (then tap a model name) (labels found in the code)
+- **Where to find it:** Settings > General > Models (then tap a model name) (labels found in the code)
 - **Needs:** a Free account can pick free models; a paid account is needed for paid models
 - **Steps:**
   1. Open the side menu and tap Settings.
@@ -54,7 +54,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set a default reasoning effort used for new turns.
 - **Code:** done. Evidence present: apps/mobile/stores/agentControlStore.ts:50; apps/mobile/src/features/model-picker/components/EffortSlider.tsx:58
-- **Where to find it:** Settings > Device > General > Default effort (slider) (labels found in the code)
+- **Where to find it:** Settings > General > Default effort (slider) (labels found in the code)
 - **Needs:** a model that offers effort levels
 - **Steps:**
   1. Open the side menu and tap Settings.
@@ -73,7 +73,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** On devices with haptics, the user can turn haptic feedback on or off.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/general/index.tsx:143; apps/mobile/src/features/settings/general/index.tsx:58
-- **Where to find it:** Settings > Device > General > Haptic Feedback (switch) (labels found in the code)
+- **Where to find it:** Settings > General > Haptic Feedback (switch) (labels found in the code)
 - **Needs:** a real phone with haptics (a simulator will not vibrate)
 - **Steps:**
   1. Open the side menu and tap Settings.
@@ -86,7 +86,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can choose which channels (push, email, in-app/browser) deliver each notification category.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/notifications/NotificationCategoryDetailScreen.tsx:108; apps/mobile/services/pushPreferenceSync.ts:29
-- **Where to find it:** Settings > Device > Notifications > Notification Types > Chat replies > Push notifications (switch) (labels found in the code)
+- **Where to find it:** Settings > Notifications > Notification Types > Chat replies > Push notifications (switch) (labels found in the code)
 - **Needs:** none; a device that has allowed notifications for push
 - **Steps:**
   1. Open the side menu and tap Settings.
@@ -99,7 +99,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set quiet hours during which notifications are held.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/notifications/index.tsx:186 (quoted code not found in the file now); apps/mobile/src/features/settings/notifications/index.tsx:370 (quoted code not found in the file now)
-- **Where to find it:** Settings > Device > Time and focus > Enable quiet hours (or Settings > Device > Notifications > Quiet hours row, which opens Time and focus) (labels found in the code)
+- **Where to find it:** Settings > General > Time and focus > Enable quiet hours (or Settings > Notifications > Quiet hours row, which opens Time and focus) (labels found in the code)
 - **Steps:**
   1. Open the side menu and tap Settings.
   2. Under Device, tap Time and focus.

@@ -155,10 +155,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An invite dialog takes an email and role, sends the invitation, and lists pending invites to revoke or renew.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TeamSection.tsx:976; apps/web/features/settings/sections/TeamSection.tsx:1119; apps/web/app/api/settings/team/invitations/route.ts:92; apps/web/app/api/settings/team/invitations/[invitationId]/route.ts:130
-- **Where to find it:** Settings > Workspace > Invite teammate (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Invite teammate (labels found in the code)
 - **Needs:** a workspace owner or admin account with a free seat
 - **Steps:**
-  1. Open Settings and click Workspace.
+  1. Open Settings and click Account > Workspace.
   2. In Invite teammate, type an email in Invitee email and pick a role.
   3. Click Create invitation.
   4. Check the Pending invitations list shows the email.
@@ -168,10 +168,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A role dialog changes a member's role after confirmation, and the server enforces the new role.
 - **Code:** done. Evidence moved: apps/web/features/workspace-console/components/WorkspaceRoles.tsx:239; apps/web/features/settings/sections/TeamSection.tsx:1651; apps/web/app/api/settings/team/[memberId]/route.ts:22; apps/web/app/api/settings/team/[memberId]/route.ts:236 (quoted code not found in the file now)
-- **Where to find it:** Settings > Workspace > change a member's role (role on the member row) (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > change a member's role (role on the member row) (labels found in the code)
 - **Needs:** an admin account and a second test member
 - **Steps:**
-  1. Open Settings > Workspace as an owner or admin.
+  1. Open Settings > Account > Workspace as an owner or admin.
   2. Find another member and open the role choice on their row.
   3. Pick a different role.
   4. Read the dialog Change member role? and click Change role.
@@ -181,10 +181,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The owner picks another member and confirms, and ownership moves to them.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TeamSection.tsx:1407; apps/web/features/settings/sections/TeamSection.tsx:1495; apps/web/app/api/settings/organization/transfer-ownership/route.ts:43
-- **Where to find it:** Settings > Workspace > Transfer ownership (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Transfer ownership (labels found in the code)
 - **Needs:** an owner account and a second test member
 - **Steps:**
-  1. Open Settings > Workspace as the owner.
+  1. Open Settings > Account > Workspace as the owner.
   2. Find the card with the text Hand the owner role to another member while keeping your own seat.
   3. Pick another member and click Transfer ownership.
   4. Read the dialog Transfer ownership? and confirm only with a test member.
@@ -391,10 +391,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Before a sensitive account action, a dialog asks the user to prove it is them (code or passkey) and only then proceeds.
 - **Code:** done. Evidence moved: apps/web/features/auth/StepUpDialog.tsx:434; apps/web/features/auth/StepUpDialog.tsx:43 (quoted code not found in the file now); apps/web/features/settings/hooks/useStepUp.tsx:158; apps/web/features/settings/hooks/use-settings-queries.ts:307
-- **Where to find it:** Settings > Security > (a sensitive action in the advanced account security panel) (labels found in the code)
+- **Where to find it:** Settings > Account > Security > (a sensitive action in the advanced account security panel) (labels found in the code)
 - **Needs:** a second factor or passkey set up on the account
 - **Steps:**
-  1. Open Settings, then Security
+  1. Open Settings, then Account > Security
   2. Start a sensitive action in the advanced account security panel
   3. When asked, read the dialog titled 'Confirm it is you'
   4. Choose a sign-in method (code, passkey or password) and check that the action only continues after the check passes

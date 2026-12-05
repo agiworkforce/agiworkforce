@@ -297,7 +297,7 @@ after an assessment, so add it before the first submission.
 
 The same Slack app is also the assistant people message in Slack, the way
 Claude in Slack is one Claude app: installed once per Slack workspace from
-Settings > Slack, each person links their own account, and it answers direct
+Settings > Connectors > Slack app, each person links their own account, and it answers direct
 messages and mentions in the thread as the app. Add to the app above:
 
 1. App Home: turn on the Messages Tab and allow users to send messages from it,
@@ -315,7 +315,7 @@ messages and mentions in the thread as the app. Add to the app above:
    `message.channels` or `reaction_added`, need those events subscribed too.
 4. Basic Information: copy the signing secret into `SLACK_SIGNING_SECRET` and
    the client ID and client secret into `SLACK_APP_CLIENT_ID` and
-   `SLACK_APP_CLIENT_SECRET`. Until all three are set, Settings > Slack says the
+   `SLACK_APP_CLIENT_SECRET`. Until all three are set, Settings > Connectors > Slack app says the
    app is not set up and nothing is answered.
 
 ## 4. GitHub

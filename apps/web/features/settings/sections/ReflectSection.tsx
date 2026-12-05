@@ -7,6 +7,7 @@ import { RefreshCw } from 'lucide-react';
 import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSectionLink';
 import { useReflectRecap } from '../hooks/use-reflect-recap';
 import { conversationHref } from '@/shared/components/layout/sidebar-session-actions';
+import { SettingsSectionTitle } from '../components/SettingsPart';
 
 const RANGE_OPTIONS: ReadonlyArray<{ value: ManagedCloudReflectRange; label: string }> = [
   { value: '30d', label: 'Past 30 days' },
@@ -86,7 +87,9 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
     <div className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 text-foreground max-md:font-medium">Reflect</h1>
+          <SettingsSectionTitle className="text-h1 text-foreground max-md:font-medium">
+            Reflect
+          </SettingsSectionTitle>
           <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
             Patterns in how you use AGI, without scores. Built only when you open this page.
           </p>

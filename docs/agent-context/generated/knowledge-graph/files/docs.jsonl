@@ -111,6 +111,7 @@
 {"path":"docs/decisions/2026-12-02-engineering-decisions.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/2026-12-02-founder-decisions.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/2026-12-04-engineering-decisions.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/decisions/2026-12-04-founder-decisions.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/wire-or-cut.md","unit":"docs","role":"doc","unparsed":"oversize"}
 {"path":"docs/development/add-a-gateway.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
@@ -197,6 +198,7 @@
 {"path":"docs/research/mobile-layout-2026-11-12/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/mobile-layout-2026-11-12/screen-map.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/mobile-layout-2026-11-12/screens.jsonl","unit":"docs","role":"config","unparsed":"notCode"}
+{"path":"docs/research/mobile-layout-2026-11-12/update-2026-12-04.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/omniroute-learnings-2026-09-05.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/privacy-disclosure-placement-2026-09-25.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/provider-and-leader-page-checks-2026-10-03.md","unit":"docs","role":"doc","unparsed":"notCode"}

@@ -931,6 +931,9 @@
       "packages/platform/object-storage/src/index.ts",
       "packages/platform/object-storage/src/lifecycle.ts"
     ],
+    "ABOUT_LABEL": [
+      "apps/mobile/src/features/settings/settingsInfoMenu.ts"
+    ],
     "AboutPage": [
       "apps/web/app/about/page.tsx"
     ],
@@ -995,6 +998,9 @@
     ],
     "accent_color": [
       ".agents/skills/document-creation/scripts/docx_helpers.py"
+    ],
+    "ACCENT_COLOR_SCREEN_TITLE": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
     ],
     "ACCENT_COLORS": [
       "apps/web/shared/stores/web-settings-store.ts"
@@ -1400,6 +1406,9 @@
     "account_restore_access_token": [
       "apps/desktop/src-tauri/src/sys/account/mod.rs"
     ],
+    "ACCOUNT_SCREEN_TITLE": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
+    ],
     "ACCOUNT_SECURITY_CREDENTIAL_NAME_MAX_LENGTH": [
       "packages/contracts/cloud-contracts/src/account-security.ts"
     ],
@@ -1778,6 +1787,9 @@
     "AccountOperation": [
       "apps/desktop/gpui/src/account.rs"
     ],
+    "AccountPane": [
+      "apps/web/features/settings/sections/AccountPane.tsx"
+    ],
     "AccountPanel": [
       "apps/desktop/gpui/src/account.rs"
     ],
@@ -1823,6 +1835,9 @@
     ],
     "accountScopedUiStateKey": [
       "apps/mobile/src/features/auth/services/accountScopedUiState.ts"
+    ],
+    "AccountScreen": [
+      "apps/mobile/src/features/settings/account/index.tsx"
     ],
     "AccountSection": [
       "apps/web/features/settings/sections/AccountSection.tsx"
@@ -38417,6 +38432,9 @@
     "CUSTOMIZE_PLUGIN_LABEL": [
       "packages/ui/ui/src/directory/constants.ts"
     ],
+    "CUSTOMIZE_SCREEN_TITLE": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
+    ],
     "CUSTOMIZE_SEARCH_GROUP_ORDER": [
       "apps/mobile/src/features/customize/customizeSearchModel.ts"
     ],
@@ -38473,6 +38491,15 @@
     ],
     "customizeSearchTerm": [
       "apps/mobile/src/features/customize/customizeSearchModel.ts"
+    ],
+    "CustomizeSettingsRow": [
+      "apps/mobile/src/features/customize/CustomizeSettingsRows.tsx"
+    ],
+    "customizeSettingsRows": [
+      "apps/mobile/src/features/customize/CustomizeSettingsRows.tsx"
+    ],
+    "CustomizeSettingsRows": [
+      "apps/mobile/src/features/customize/CustomizeSettingsRows.tsx"
     ],
     "CustomizeTarget": [
       "apps/web/features/plugins/server/directory/customize.ts"
@@ -38645,6 +38672,9 @@
     "data": [
       "apps/desktop/src-tauri/src/lib.rs",
       "crates/agiworkforce-app-server/src/developer_sessions.rs"
+    ],
+    "DATA_CONTROLS_SCREEN_TITLE": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
     ],
     "data_directory": [
       "apps/desktop/gpui/src/preferences.rs"
@@ -39901,6 +39931,7 @@
       "apps/mobile/app/(app)/settings/_layout.tsx",
       "apps/mobile/app/(app)/settings/accent-color.tsx",
       "apps/mobile/app/(app)/settings/account-security.tsx",
+      "apps/mobile/app/(app)/settings/account.tsx",
       "apps/mobile/app/(app)/settings/age.tsx",
       "apps/mobile/app/(app)/settings/app-language.tsx",
       "apps/mobile/app/(app)/settings/appearance.tsx",
@@ -39988,6 +40019,7 @@
       "apps/mobile/src/features/reminders/index.tsx",
       "apps/mobile/src/features/settings/accent-color/index.tsx",
       "apps/mobile/src/features/settings/account-security/index.tsx",
+      "apps/mobile/src/features/settings/account/index.tsx",
       "apps/mobile/src/features/settings/age/index.tsx",
       "apps/mobile/src/features/settings/appearance/index.tsx",
       "apps/mobile/src/features/settings/capabilities/index.tsx",
@@ -53511,6 +53543,9 @@
       "apps/cli/src/repl/mod.rs",
       "apps/cli/src/repl/registry.rs"
     ],
+    "EXPORT_DIAGNOSTICS_LABEL": [
+      "apps/mobile/src/features/settings/settingsInfoMenu.ts"
+    ],
     "export_to_json": [
       "apps/desktop/src-tauri/src/core/agi/memory_manager.rs"
     ],
@@ -58177,6 +58212,9 @@
     "format_with_separators": [
       "crates/agiworkforce-protocol/src/num_format.rs"
     ],
+    "formatAccentColor": [
+      "apps/mobile/src/features/settings/settingsValueFormat.ts"
+    ],
     "formatActiveProjectPrelude": [
       "apps/extension-vscode/src/features/projects/activeProject.ts",
       "apps/extension-vscode/src/features/projects/index.ts"
@@ -58696,6 +58734,9 @@
     ],
     "FormatTest": [
       ".agents/skills/spreadsheet-creation/scripts/test_sheetkit.py"
+    ],
+    "formatThemeMode": [
+      "apps/mobile/src/features/settings/settingsValueFormat.ts"
     ],
     "formatThinkingDuration": [
       "packages/platform/utils/src/index.ts",
@@ -60651,8 +60692,14 @@
       "packages/ai/providers/google/src/index.ts",
       "packages/ai/providers/google/src/types.ts"
     ],
+    "GENERAL_SCREEN_TITLE": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
+    ],
     "GENERALLY_AVAILABLE": [
       "scripts/check-feature-maturity.mjs"
+    ],
+    "GeneralPane": [
+      "apps/web/features/settings/sections/GeneralPane.tsx"
     ],
     "GeneralSection": [
       "apps/web/features/settings/sections/GeneralSection.tsx"
@@ -67238,6 +67285,12 @@
     "heldSubjects": [
       "apps/web/lib/services/legal-hold-gate.ts",
       "apps/web/lib/services/retention-service.ts"
+    ],
+    "HELP_CENTER_LABEL": [
+      "apps/mobile/src/features/settings/settingsInfoMenu.ts"
+    ],
+    "HELP_CENTER_PATH": [
+      "apps/mobile/src/features/settings/settingsInfoMenu.ts"
     ],
     "HELP_CENTRE_PATH": [
       "apps/web/lib/support/help-entry-points.ts"
@@ -76474,6 +76527,9 @@
       "apps/mobile/src/features/chat/components/WebSearchToolCard.tsx",
       "apps/web/features/chat/components/messages/ToolTimeline.tsx",
       "apps/web/lib/web-search/web-search-tool.ts"
+    ],
+    "isWebSettingsPart": [
+      "apps/web/features/settings/lib/web-settings-sections.ts"
     ],
     "isWebSettingsSection": [
       "apps/web/features/settings/lib/web-settings-sections.ts"
@@ -111069,6 +111125,9 @@
     "PRIVACY_ARTICLES": [
       "apps/mobile/src/features/settings/cloud-privacy/PrivacyArticleCards.tsx"
     ],
+    "PRIVACY_CENTER_LABEL": [
+      "apps/mobile/src/features/settings/settingsInfoMenu.ts"
+    ],
     "PRIVACY_CENTER_ROUTE": [
       "apps/mobile/src/features/settings/cloud-privacy/ChatPrivacyScreen.tsx"
     ],
@@ -111097,11 +111156,20 @@
     "PRIVACY_NAMESPACE": [
       "apps/mobile/src/features/settings/cloud-privacy/trainingPreferences.ts"
     ],
+    "PRIVACY_POLICY_LABEL": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
+    ],
+    "PRIVACY_POLICY_PATH": [
+      "apps/mobile/src/features/settings/settingsInfoMenu.ts"
+    ],
     "PRIVACY_POLICY_URL": [
       "apps/mobile/src/features/onboarding/components/FirstRunDisclosureModal.tsx"
     ],
     "PRIVACY_PREFERENCES_NAMESPACE": [
       "apps/web/lib/server/provider-training-opt-out.ts"
+    ],
+    "PRIVACY_SCREEN_TITLE": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
     ],
     "PrivacyApproachCards": [
       "apps/mobile/src/features/settings/cloud-privacy/PrivacyApproachCards.tsx"
@@ -111776,6 +111844,9 @@
     "PROFILE_IDS": [
       "apps/cli/src/routing/profile.rs"
     ],
+    "PROFILE_SCREEN_TITLE": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
+    ],
     "profileAdmits": [
       "packages/contracts/types/src/browser-permission-profile.ts",
       "packages/contracts/types/src/index.ts"
@@ -111789,6 +111860,9 @@
     "profileForTaskFamily": [
       "packages/ai/routing/src/index.ts",
       "packages/ai/routing/src/profiles/index.ts"
+    ],
+    "ProfileIdentity": [
+      "apps/mobile/src/features/settings/cloud-account/useProfileIdentity.ts"
     ],
     "profileIsLive": [
       "packages/contracts/types/src/browser-permission-profile.ts",
@@ -132698,6 +132772,9 @@
     "safety_patterns": [
       "apps/desktop/src-tauri/src/automation/mod.rs"
     ],
+    "SAFETY_SCREEN_TITLE": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
+    ],
     "safetyCheckUnavailable": [
       "apps/web/lib/moderation/image-request-classifier.ts"
     ],
@@ -139731,6 +139808,9 @@
     "settings_hide": [
       "apps/desktop/gpui/src/ui/ext_settings.rs"
     ],
+    "SETTINGS_INFO_MENU_TITLE": [
+      "apps/mobile/src/features/settings/settingsInfoMenu.ts"
+    ],
     "settings_install": [
       "apps/desktop/gpui/src/ui/ext_settings.rs"
     ],
@@ -139777,6 +139857,22 @@
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/settings-nav.ts"
     ],
+    "SETTINGS_NAV_GROUP_ID_ACCOUNT": [
+      "packages/ui/ui/src/index.ts",
+      "packages/ui/ui/src/settings-nav.ts"
+    ],
+    "SETTINGS_NAV_GROUP_ID_CUSTOMIZE": [
+      "packages/ui/ui/src/index.ts",
+      "packages/ui/ui/src/settings-nav.ts"
+    ],
+    "SETTINGS_NAV_GROUP_ID_HELP": [
+      "packages/ui/ui/src/index.ts",
+      "packages/ui/ui/src/settings-nav.ts"
+    ],
+    "SETTINGS_NAV_GROUP_ID_PREFERENCES": [
+      "packages/ui/ui/src/index.ts",
+      "packages/ui/ui/src/settings-nav.ts"
+    ],
     "SETTINGS_NAV_GROUP_SETTINGS": [
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/settings-nav.ts"
@@ -139789,12 +139885,19 @@
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/settings-nav.ts"
     ],
+    "SETTINGS_NAV_GROUPS_WEB_RAIL": [
+      "packages/ui/ui/src/index.ts",
+      "packages/ui/ui/src/settings-nav.ts"
+    ],
     "SETTINGS_NAV_KEYWORDS": [
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/settings-nav.ts"
     ],
     "settings_observe": [
       "apps/desktop/gpui/src/ui/ext_settings.rs"
+    ],
+    "SETTINGS_PANE_ID": [
+      "apps/web/features/settings/hooks/useScrollToSettingsPart.ts"
     ],
     "SETTINGS_PANEL_SETTING_KEYS": [
       "apps/extension-vscode/src/platform/config.ts"
@@ -139907,6 +140010,12 @@
     "SettingsInfo": [
       "apps/mobile/src/features/settings/Common.tsx"
     ],
+    "settingsInfoMenuActions": [
+      "apps/mobile/src/features/settings/settingsInfoMenu.ts"
+    ],
+    "SettingsInfoMenuHandlers": [
+      "apps/mobile/src/features/settings/settingsInfoMenu.ts"
+    ],
     "SettingsLayout": [
       "apps/mobile/app/(app)/settings/_layout.tsx",
       "apps/web/app/settings/layout.tsx"
@@ -139972,6 +140081,10 @@
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/settings-nav.ts"
     ],
+    "SettingsNavPart": [
+      "packages/ui/ui/src/index.ts",
+      "packages/ui/ui/src/settings-nav.ts"
+    ],
     "SettingsPage": [
       "apps/desktop/e2e/page-objects/SettingsPage.ts"
     ],
@@ -139989,6 +140102,18 @@
     "SettingsPanelState": [
       "apps/extension-vscode/src/features/settings/index.ts",
       "apps/extension-vscode/src/features/settings/settingsProtocol.ts"
+    ],
+    "SettingsPart": [
+      "apps/web/features/settings/components/SettingsPart.tsx"
+    ],
+    "settingsPartFromPath": [
+      "apps/web/features/settings/components/web-settings-navigation.ts"
+    ],
+    "settingsPartId": [
+      "apps/web/features/settings/lib/web-settings-sections.ts"
+    ],
+    "SettingsPartRequest": [
+      "apps/web/features/settings/hooks/useScrollToSettingsPart.ts"
     ],
     "SettingsPlanUsage": [
       "apps/extension-vscode/src/features/settings/settingsProtocol.ts"
@@ -140065,6 +140190,9 @@
     ],
     "settingsSectionPath": [
       "apps/web/features/settings/lib/web-settings-sections.ts"
+    ],
+    "SettingsSectionTitle": [
+      "apps/web/features/settings/components/SettingsPart.tsx"
     ],
     "SettingsServerVersionSchema": [
       "packages/contracts/cloud-contracts/src/sync.ts"
@@ -150157,6 +150285,9 @@
       "packages/ui/ui/src/primitives/index.ts",
       "packages/ui/ui/src/primitives/Switch.tsx"
     ],
+    "SWITCH_ACCOUNT_SCREEN_TITLE": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
+    ],
     "switch_managed_model": [
       "apps/cli/src/agent/mod.rs"
     ],
@@ -152200,6 +152331,12 @@
     "TERMS_NOTICE_HEADER": [
       "apps/mobile/services/termsNotice.ts",
       "apps/web/lib/server/terms.ts"
+    ],
+    "TERMS_OF_SERVICE_LABEL": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
+    ],
+    "TERMS_OF_SERVICE_PATH": [
+      "apps/mobile/src/features/settings/settingsInfoMenu.ts"
     ],
     "TERMS_OF_USE_URL": [
       "apps/mobile/src/features/onboarding/components/FirstRunDisclosureModal.tsx"
@@ -160617,6 +160754,9 @@
     "USAGE_RESET_SAVE_FAILED": [
       "apps/mobile/src/features/settings/notifications/useCloudReminders.ts"
     ],
+    "USAGE_SCREEN_TITLE": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
+    ],
     "usage_summary": [
       "apps/cli/src/lib.rs"
     ],
@@ -162415,6 +162555,9 @@
     "useProductNoticeHost": [
       "apps/web/shared/components/ProductNoticeHost.tsx"
     ],
+    "useProfileIdentity": [
+      "apps/mobile/src/features/settings/cloud-account/useProfileIdentity.ts"
+    ],
     "useProjectActions": [
       "apps/mobile/src/features/projects/useProjectActions.ts"
     ],
@@ -162975,6 +163118,9 @@
     ],
     "useScrollEdges": [
       "packages/ui/unified-chat/src/components/ScrollEdgeCue.tsx"
+    ],
+    "useScrollToSettingsPart": [
+      "apps/web/features/settings/hooks/useScrollToSettingsPart.ts"
     ],
     "useSearchAllowance": [
       "apps/web/features/chat/hooks/use-search-allowance.ts"
@@ -166913,6 +167059,9 @@
     "WEB_SETTINGS_NAV_PLACEMENTS": [
       "apps/web/features/settings/components/web-settings-navigation.ts"
     ],
+    "WEB_SETTINGS_PARTS": [
+      "apps/web/features/settings/lib/web-settings-sections.ts"
+    ],
     "WEB_SETTINGS_SECTION_ALIASES": [
       "apps/web/features/settings/lib/web-settings-sections.ts"
     ],
@@ -167334,6 +167483,9 @@
     "WebSearchUserLocationType": [
       "crates/agiworkforce-protocol/src/config_types.rs"
     ],
+    "WebSettingsBuiltInSection": [
+      "apps/web/features/settings/lib/web-settings-sections.ts"
+    ],
     "WebSettingsContentSection": [
       "apps/web/features/settings/lib/web-settings-sections.ts"
     ],
@@ -167347,6 +167499,12 @@
       "apps/web/features/settings/components/WebSettingsModal.tsx"
     ],
     "WebSettingsPane": [
+      "apps/web/features/settings/lib/web-settings-sections.ts"
+    ],
+    "WebSettingsPart": [
+      "apps/web/features/settings/lib/web-settings-sections.ts"
+    ],
+    "webSettingsPartFromHash": [
       "apps/web/features/settings/lib/web-settings-sections.ts"
     ],
     "webSignInHref": [
@@ -167428,6 +167586,9 @@
     ],
     "welcomeStyles": [
       "apps/extension/src/features/onboarding/welcome-styles.ts"
+    ],
+    "WellbeingPane": [
+      "apps/web/features/settings/sections/WellbeingPane.tsx"
     ],
     "wheel_motion": [
       "apps/desktop/src-tauri/src/automation/computer_use/action_executor.rs"
@@ -169306,6 +169467,9 @@
     ],
     "WORKSPACE_SCOPED_CONTENT_TABLES": [
       "apps/web/lib/server/workspace-scope/index.ts"
+    ],
+    "WORKSPACE_SCREEN_TITLE": [
+      "apps/mobile/src/features/settings/screenTitles.ts"
     ],
     "WORKSPACE_SEALED_STORES": [
       "apps/web/lib/crypto/connector-secret-reseal.ts"

@@ -66,7 +66,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A privacy-first profile keeps requests on local models or zero-retention routes.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/capabilities/index.tsx:102; apps/mobile/src/features/model-picker/service.ts:37
-- **Where to find it:** not found in the code. No privacy-first profile control found in apps/mobile. Searched for zero retention, retention and privacy profile. Nearest controls: the Local / Cloud switch in the drawer (ModeToggle, accessibility label Local Mode, apps/mobile/src/features/chat/components/ModeToggle.tsx) and Settings > Privacy > Data retention (apps/mobile/src/features/settings/cloud-privacy/index.tsx).
+- **Where to find it:** not found in the code. No privacy-first profile control found in apps/mobile. Searched for zero retention, retention and privacy profile. Nearest controls: the Local / Cloud switch in the drawer (ModeToggle, accessibility label Local Mode, apps/mobile/src/features/chat/components/ModeToggle.tsx) and Settings > Data controls > Privacy > Data retention (apps/mobile/src/features/settings/cloud-privacy/index.tsx).
 
 ## S79.09 Classification of task intent.
 

@@ -79,10 +79,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can read a summary of the ongoing work or projects the assistant knows they are pursuing.
 - **Code:** done. Evidence present: apps/web/lib/services/reflect-service.ts:97; apps/web/features/settings/sections/ReflectSection.tsx:293
-- **Where to find it:** Settings > Reflect > Work in progress (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Reflect > Work in progress (labels found in the code)
 - **Needs:** a signed-in account with chats about ongoing work
 - **Steps:**
-  1. Open Settings, then click Reflect.
+  1. Open Settings, then click Wellbeing > Reflect.
   2. Look for the section headed "Work in progress".
   3. Compare the listed items with the projects or work you are pursuing in your chats.
 

@@ -1830,7 +1830,7 @@
           "state": "present",
           "via": "import",
           "entry": "apps/web/features/settings/sections/GeneralSection.tsx",
-          "mount": "apps/web/features/settings/components/WebSettingsModal.tsx",
+          "mount": "apps/web/features/settings/sections/GeneralPane.tsx",
           "ledger": {
             "items": 1,
             "done": 1,

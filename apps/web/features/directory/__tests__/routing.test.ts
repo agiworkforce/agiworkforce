@@ -67,8 +67,13 @@ describe('parseSettingsHash', () => {
       entryId: null,
       custom: false,
     });
+    expect(parseSettingsHash('#settings/wellbeing')).toEqual({
+      section: 'wellbeing',
+      entryId: null,
+      custom: false,
+    });
     expect(parseSettingsHash('#settings/time-focus')).toEqual({
-      section: 'time-focus',
+      section: 'wellbeing',
       entryId: null,
       custom: false,
     });

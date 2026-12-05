@@ -223,7 +223,7 @@ export function linkedMessage(settingsUrl: string): SlackOutgoingMessage {
         elements: [
           {
             type: 'mrkdwn',
-            text: `Manage or disconnect it in <${escapeMrkdwn(settingsUrl)}|Settings → Slack>.`,
+            text: `Manage or disconnect it in <${escapeMrkdwn(settingsUrl)}|Settings → Connectors → Slack app>.`,
           },
         ],
       },

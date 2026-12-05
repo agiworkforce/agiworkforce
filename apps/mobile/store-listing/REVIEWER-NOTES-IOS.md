@@ -44,17 +44,17 @@ Local Mode, no account:
 AGI Cloud:
 4. Tap "Sign in to use Cloud" on that screen, or later tap Cloud in the Local/Cloud switch in the side menu or Settings.
 5. Enter the demo email, tap Continue, then the password. If "Review the Terms for AGI Cloud" appears, accept it. Sign in with Apple is offered wherever Google or GitHub sign-in is.
-6. The app asks "Share with AI providers?" and names them. Allow opens AGI Cloud; Not now keeps Local Mode. To withdraw: Settings > Privacy > Share with AI providers, off.
+6. The app asks "Share with AI providers?" and names them. Allow opens AGI Cloud; Not now keeps Local Mode. To withdraw: Settings > Data controls > Privacy > Share with AI providers, off.
 7. Web search is on by default (+ > Web search); + also attaches photos and files.
 8. Voice: the waveform button beside the message field (Start voice mode). In AGI Cloud it starts live voice; in Local Mode speech is transcribed on the device.
 
 Also in the build: share sheet > AGI Mobile (Save for AGI Review, then Add to chat in the app); an AGI Mobile widget and an Open AGI Mobile control; Siri and Shortcuts actions such as Ask AGI, Summarize and Scan. Ask AGI answers without opening the app and needs Settings > Security and login > Ask from Siri on, in AGI Cloud.
 
-Purchases: none. Version 1 sells nothing: no in-app purchases, no prices, no purchase or upgrade control, and no plan or credit can be bought in this app, on the web or anywhere else. The demo account is on the Free plan, which every account gets: Settings > Plan shows Free. A feature outside that plan says "isn’t included in your plan" or "Not on your plan", with no upgrade or purchase option.
+Purchases: none. Version 1 sells nothing: no in-app purchases, no prices, no purchase or upgrade control, and no plan or credit can be bought in this app, on the web or anywhere else. The demo account is on the Free plan, which every account gets: Settings > Account > Plan shows Free. A feature outside that plan says "isn’t included in your plan" or "Not on your plan", with no upgrade or purchase option.
 
-Safety: AGI Cloud screens each message before any model runs and refuses requests that break the usage policy. Settings > Safety & Security > Reduce sensitive content adds a stricter filter in both modes. Report: tap the three-dot button under an answer (or long-press it), then Report. Generated images, research reports, artifacts and items shared by other people have their own Report; shared items also have "Hide <name>".
+Safety: AGI Cloud screens each message before any model runs and refuses requests that break the usage policy. Settings > Safety > Reduce sensitive content adds a stricter filter in both modes. Report: tap the three-dot button under an answer (or long-press it), then Report. Generated images, research reports, artifacts and items shared by other people have their own Report; shared items also have "Hide <name>".
 
-Account deletion (please use the deletion test account): Settings > Email (under Account) > Danger Zone > Delete Account, or Settings > Data Controls > Delete account. It asks for the password, then schedules deletion with a 24-hour window; signing back in before it ends offers Cancel Account Deletion. In Local Mode, tap Check deletion status first.
+Account deletion (please use the deletion test account): Settings > Account > Email > Danger Zone > Delete Account, or Settings > Data controls > Delete account. It asks for the password, then schedules deletion with a 24-hour window; signing back in before it ends offers Cancel Account Deletion. In Local Mode, tap Check deletion status first.
 
 Not in this version: Remote Control and Send to Desktop; the app shows no control for them. Calendar answers need calendar access and events on the device. Permissions are asked only on first use: camera, microphone, speech recognition, photos, calendar, reminders and Face ID. Declining one leaves the rest working.
 
@@ -155,7 +155,7 @@ age under 18. Only erasing AGI’s data on this device resets it.") on every
 path, Local Mode included, with **Export this device’s data** and **Erase
 this device’s data**, and, when signed in, **Sign out** and **Account data
 and deletion** (`src/features/auth/components/AgeRefused.tsx`). There is no
-minor-safe mode and no Parental Controls screen; Settings → **Age** shows
+minor-safe mode and no Parental Controls screen; Settings → **Account** → **Age** shows
 only whether this device met the age.
 
 For a signed-in account the app reads the server's decision on every launch
@@ -205,7 +205,7 @@ transcription, embeddings and device sign-in tokens
    (`services/llmGate.ts`,
    `src/features/chat/actions/mediaGenerationConsent.ts`,
    `src/features/voice/services/liveVoiceSession.ts`).
-4. **Withdrawing it.** Settings → **Privacy** → **Share with AI providers**,
+4. **Withdrawing it.** Settings → **Data controls** → **Privacy** → **Share with AI providers**,
    captioned "AGI Cloud needs this. Off keeps Local Mode." The switch shows in
    AGI Cloud, and in Local Mode while the account's permission is on. Turning
    it off withdraws the permission at once: the app returns to Local Mode and
@@ -222,12 +222,12 @@ user action**, never on launch and never on screen mount
 (`src/features/settings/permissions/registry.ts`). Notification permission is
 requested only when the user taps **Turn on notifications** in Settings →
 Notifications (`services/notifications.ts` → `enablePushNotifications`) or
-**Allow Notifications** in Settings → Permissions → Notifications. Signing in to
+**Allow Notifications** in Settings → General → Permissions → Notifications. Signing in to
 AGI Cloud registers the device for push only when notifications are already
 allowed, and never shows the prompt (`app/_layout.tsx`,
 `services/notifications.ts` → `registerForPushNotifications`).
 Declining any one of them leaves the rest of the app fully usable. Settings →
-Permissions shows the current status of Microphone, Speech Recognition, Camera,
+General → Permissions shows the current status of Microphone, Speech Recognition, Camera,
 Photos & Files, Notifications, Calendar, Reminders and, on a device with Face
 ID, Face ID (`src/features/settings/permissions/registry.ts`).
 
@@ -238,7 +238,7 @@ ID, Face ID (`src/features/settings/permissions/registry.ts`).
 | Speech Recognition (`NSSpeechRecognitionUsageDescription`) | Transcribing that voice input. Uses the on-device iOS Speech framework via `expo-speech-recognition` (`src/features/voice/services/voiceInput.ts`).                                                                                                                                                                                                                                                                                                                                                                   |
 | Photo Library (`NSPhotoLibraryUsageDescription`)           | Choosing an existing image to attach to a chat.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Photo Library Add (`NSPhotoLibraryAddUsageDescription`)    | Saving an image the user chooses to save into the photo library (`services/fileCreation.ts`).                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Face ID (`NSFaceIDUsageDescription`)                       | Optional app lock, opt-in from Settings → Safety & Security (`src/features/auth/hooks/useBiometricGate.ts`). Off by default.                                                                                                                                                                                                                                                                                                                                                                                          |
+| Face ID (`NSFaceIDUsageDescription`)                       | Optional app lock, opt-in from Settings → Safety (`src/features/auth/hooks/useBiometricGate.ts`). Off by default.                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Calendar / Reminders                                       | Optional. Calendar is read when the user asks about their schedule in a Cloud chat, and the events read (titles, times, places, notes) go to AGI Cloud and the model provider (`src/features/integrations/services/phoneDeviceSteps.ts`); an event is added only after the user confirms it in a chat. Reminders are only written, when the user creates or confirms one (`src/features/reminders/service.ts`); they are never read.                                                                                  |
 | Translation (no permission prompt)                         | On-device translation through Apple's Translation framework (`native/ios/AGITranslate.swift`). No text is sent to a server.                                                                                                                                                                                                                                                                                                                                                                                           |
 | Notifications                                              | Optional. A notice when a reply finishes while the app is in the background (`services/replyReadyNotice.ts`), and pushes from AGI Cloud about the account's replies, scheduled tasks and agent runs (`apps/web/lib/services/push-notification-service.ts`).                                                                                                                                                                                                                                                           |
@@ -273,7 +273,7 @@ false:
   `apps/web/lib/server/mobile-iap-catalog.ts`) stay off unless the deployment
   sets `MOBILE_IAP_ENABLED`. This version never calls them either way.
 
-What you will see under **Settings → Plan**: a screen titled **Plan**
+What you will see under **Settings → Account → Plan**: a screen titled **Plan**
 (`src/features/settings/cloud-billing/index.tsx`, the
 `if (!NATIVE_PURCHASES_AVAILABLE)` branch) with:
 
@@ -307,7 +307,7 @@ neither sells nor advertises plans, names no price, and has no link to a
 purchase.
 
 The demo account is on the Free plan, which every account gets, so
-**Settings → Plan** shows **Current plan** Free and no **Billing** row.
+**Settings → Account → Plan** shows **Current plan** Free and no **Billing** row.
 It needs no purchase setup: there are no sandbox purchases to make, no products
 to load and nothing to restore.
 
@@ -351,9 +351,9 @@ so read them again before review).
 `openWebContentPage`: the sign-in and account-creation flows open Terms,
 Privacy, data-use and acceptable-use pages on `agiworkforce.com`; the account
 Terms confirmation also links to Terms and Privacy (`app/(auth)/login.tsx`,
-`src/features/auth/components/MobileSignUp.tsx`). Settings → Privacy links to
+`src/features/auth/components/MobileSignUp.tsx`). Settings → Data controls → Privacy links to
 Privacy, Data rights requests and Terms
-(`src/features/settings/cloud-privacy/index.tsx`). Settings → Personalization links its
+(`src/features/settings/cloud-privacy/index.tsx`). Settings → Customize → Personalization links its
 custom-instructions helper to the acceptable-use page
 (`src/features/settings/personalization/index.tsx`). The updated Terms notice
 opens `/terms` (`services/termsNotice.ts`). The desktop-pairing safety
@@ -368,10 +368,10 @@ appeal page (`services/api.ts`).
 
 **C. Opened in an in-app Safari sheet, not the browser.** The sheet is
 `SFSafariViewController` presented as a page sheet (`lib/safeOpenURL.ts`), so
-the person never leaves the app. Through `openWebContentPage`: Settings →
+the person never leaves the app. Through `openWebContentPage`: the Settings header's help menu →
 About opens `/privacy`, `/terms`, `/acceptable-use`, `/help` and `/status`
-(`app/(app)/about.tsx`); Settings opens the Help Center
-(`src/features/settings/index.tsx`); Settings → Permissions opens a help article
+(`app/(app)/about.tsx`); the same menu opens the Help Center, Terms of Use and
+Privacy Policy (`src/features/settings/index.tsx`); Settings → General → Permissions opens a help article
 (`src/features/settings/permissions/index.tsx`); the first-run disclosure opens
 `/privacy`, `/terms` and the India notice at `/privacy/india`
 (`src/features/onboarding/components/FirstRunDisclosureModal.tsx`); the cloud
@@ -386,7 +386,7 @@ auto-followed; a non-`http(s)` scheme requires a confirmation alert first
 artifact the person has published opens its public page through
 `openExternalUrl` (`src/features/chat/components/ArtifactFullScreen.tsx`).
 
-**D. Not `agiworkforce.com`, or not a web page.** Settings → Connectors
+**D. Not `agiworkforce.com`, or not a web page.** Settings → Customize → Connectors
 authorizes a connector in an in-app authentication session
 (`services/connectors.ts`, `authorizeConnectorInApp`). The Connect GitHub
 button in the new cloud code session sheet runs the GitHub App install from the
@@ -422,7 +422,7 @@ renders while `NATIVE_PURCHASES_AVAILABLE` is `false`:
   alert), **Help with a purchase** (`agiworkforce.com/help`), the Terms and
   Privacy links under the purchase list, and the Stripe billing-portal link,
   which is also dead behind `FEATURES.billing === false`. All of them are on the
-  purchase screen, which this version never draws: Settings → Plan
+  purchase screen, which this version never draws: Settings → Account → Plan
   returns the no-purchase screen described above first.
 - `src/features/chat/components/PaywallBottomSheet.tsx`: **Contact Sales**
   (`agiworkforce.com/contact-sales`). The sheet draws no upgrade, plan or sales
@@ -444,10 +444,10 @@ the demo account has to survive for any later review round. The identity check
 asks a password account for its password again
 (`src/features/auth/components/StepUpModal.tsx`).
 
-In Cloud mode: Settings → **Email** (under Account) → **Danger Zone** →
+In Cloud mode: Settings → **Account** → **Email** → **Danger Zone** →
 **Delete Account** → confirmation alert → identity check →
 `DELETE /api/user/delete-account`. From either mode, Settings → **Data
-Controls** → **Delete account** opens the same screen (after sign-in, if
+controls** → **Delete account** opens the same screen (after sign-in, if
 signed out; if the app then asks **Share with AI providers?**, either answer
 leads to the same screen). In Local Mode the **Danger Zone** shows **Check
 deletion status**; tapping it asks AGI Cloud for the account's deletion status
@@ -473,7 +473,7 @@ What the request does:
   kept after deletion (https://agiworkforce.com/privacy), are kept. The
   confirmation says so before the person confirms.
 - On-device Local Mode data is not touched. It is cleared separately from
-  Settings → Data Controls, which also offers a full local export (chats,
+  Settings → Data controls, which also offers a full local export (chats,
   memory, settings, installed models) that runs entirely on the device.
 
 A Free-plan account is scheduled straight away. A paid plan does not stop the
@@ -533,7 +533,7 @@ reason:
   support tickets and feedback the user writes (Customer Support) and the
   diagnostics a support ticket attaches unless the person turns that off (Other
   Diagnostic Data), all for app functionality; and product interaction, for
-  analytics, governed by the **Product analytics** switch in Settings → Privacy
+  analytics, governed by the **Product analytics** switch in Settings → Data controls → Privacy
   (`src/features/settings/cloud-privacy/ProductAnalyticsConsentGroup.tsx`).
 - Besides AGI's hosts, the device talks to Clerk for sign-in, Apple's push
   service, Expo for update checks, and, in live voice, the voice provider
@@ -564,7 +564,7 @@ Three separate mechanisms, described exactly so you can check each one:
   person's name (`src/features/chat/components/ProvenanceFooter.tsx`, rendered
   from `getProvenance` in `src/features/chat/components/MessageBubble.tsx`). The
   footer names the system rather than printing the literal words "AI-generated".
-- **The Data Controls export** (Settings → Data Controls → Export Local Data)
+- **The Data controls export** (Settings → Data controls → Export Local Data)
   wraps each conversation transcript in a machine-readable Article 50(2)
   provenance marker naming the provider and model
   (`buildMarkedTranscript` in `services/dsarExport.ts`). The ordinary conversation export and share
@@ -588,8 +588,7 @@ in `apps/web/lib/moderation/index.ts`, called from
 `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`); image
 requests and generated images have their own checks
 (`apps/web/lib/moderation/image-request-classifier.ts`,
-`apps/web/lib/moderation/output-moderation.ts`). Settings → **Safety &
-Security** → **Reduce sensitive content** adds a stricter filter, "Filters
+`apps/web/lib/moderation/output-moderation.ts`). Settings → **Safety** → **Reduce sensitive content** adds a stricter filter, "Filters
 clearly explicit and harmful requests in Local and Cloud chats."
 (`src/features/settings/safety-security/index.tsx`).
 

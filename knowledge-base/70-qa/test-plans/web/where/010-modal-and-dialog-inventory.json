@@ -162,7 +162,7 @@
   "labels": [
    {
     "file": "apps/web/features/chat/components/ConversationTitleMenu.tsx",
-    "text": "Share\u2026"
+    "text": "Share…"
    },
    {
     "file": "apps/web/features/chat/components/share/ShareConversationDialog.tsx",
@@ -173,13 +173,13 @@
   "note": "The earlier app check of this item created no link. Creating one is a real public action.",
   "reachable": "yes",
   "steps": [
-   "Open a chat and click Conversation options, then Share\u2026.",
+   "Open a chat and click Conversation options, then Share….",
    "Read the dialog text: read-only snapshot, who can open it, and the expiry choices.",
    "Check the Link expires after choices (1, 7 or 30 days).",
    "Click Create public link only if you accept that a real public link is created, then copy it.",
    "Check the dialog states that anyone with the link can read the snapshot."
   ],
-  "where": "Chat header > Conversation options > Share\u2026  (also sidebar row > More options > Share)"
+  "where": "Chat header > Conversation options > Share…  (also sidebar row > More options > Share)"
  },
  "S10.10": {
   "labels": [
@@ -244,7 +244,7 @@
    "Read the confirm dialog Revoke this public link? and click cancel first.",
    "Confirm and check the link is gone from the list."
   ],
-  "where": "Settings > Shared links > Revoke (also chat > Conversation options > Share\u2026 > Revoke share)"
+  "where": "Settings > Shared links > Revoke (also chat > Conversation options > Share… > Revoke share)"
  },
  "S10.13": {
   "labels": [
@@ -265,13 +265,13 @@
   "note": "The Members page at Workspace console > People > Members also exists (apps/web/features/workspace-console/components/WorkspaceConsoleNav.tsx).",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Workspace.",
+   "Open Settings and click Account > Workspace.",
    "In Invite teammate, type an email in Invitee email and pick a role.",
    "Click Create invitation.",
    "Check the Pending invitations list shows the email.",
    "Click Renew invitation or Revoke on a test invite."
   ],
-  "where": "Settings > Workspace > Invite teammate"
+  "where": "Settings > Account > Workspace > Invite teammate"
  },
  "S10.14": {
   "labels": [
@@ -288,13 +288,13 @@
   "note": "Server enforcement was not checked here. The Members page has a separate role editor in WorkspaceRoles.tsx.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Workspace as an owner or admin.",
+   "Open Settings > Account > Workspace as an owner or admin.",
    "Find another member and open the role choice on their row.",
    "Pick a different role.",
    "Read the dialog Change member role? and click Change role.",
    "Check that the role label on the row changed."
   ],
-  "where": "Settings > Workspace > change a member's role (role on the member row)"
+  "where": "Settings > Account > Workspace > change a member's role (role on the member row)"
  },
  "S10.15": {
   "labels": [
@@ -311,13 +311,13 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Workspace as the owner.",
+   "Open Settings > Account > Workspace as the owner.",
    "Find the card with the text Hand the owner role to another member while keeping your own seat.",
    "Pick another member and click Transfer ownership.",
    "Read the dialog Transfer ownership? and confirm only with a test member.",
    "Check that the owner label moved to that member."
   ],
-  "where": "Settings > Workspace > Transfer ownership"
+  "where": "Settings > Account > Workspace > Transfer ownership"
  },
  "S10.16": {
   "labels": [
@@ -656,12 +656,12 @@
   "note": "The dialog is opened by the step-up hook used by the security panel (apps/web/features/account-security/components/AdvancedAccountSecurityPanel.tsx); the exact action in that panel that triggers it was not identified.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then Security",
+   "Open Settings, then Account > Security",
    "Start a sensitive action in the advanced account security panel",
    "When asked, read the dialog titled 'Confirm it is you'",
    "Choose a sign-in method (code, passkey or password) and check that the action only continues after the check passes"
   ],
-  "where": "Settings > Security > (a sensitive action in the advanced account security panel)"
+  "where": "Settings > Account > Security > (a sensitive action in the advanced account security panel)"
  },
  "S10.34": {
   "labels": [],
@@ -776,7 +776,7 @@
   "labels": [
    {
     "file": "apps/web/features/chat/components/ConversationTitleMenu.tsx",
-    "text": "Export\u2026"
+    "text": "Export…"
    },
    {
     "file": "apps/web/features/chat/components/dialogs/EnhancedExportDialog.tsx",
@@ -788,11 +788,11 @@
   "reachable": "yes",
   "steps": [
    "Open a conversation that has messages",
-   "Open its title menu and choose Export\u2026",
+   "Open its title menu and choose Export…",
    "In 'Export Chat History', pick a format (Markdown, PDF, Word Document, HTML or JSON)",
    "Click Export Markdown (or the chosen format name) and check the file downloads with the conversation in it"
   ],
-  "where": "Conversation title menu > Export\u2026, then the 'Export Chat History' dialog"
+  "where": "Conversation title menu > Export…, then the 'Export Chat History' dialog"
  },
  "S10.44": {
   "labels": [
@@ -812,7 +812,7 @@
    "Send a message and wait for the answer",
    "Open the menu on that answer",
    "Choose Report this response",
-   "Check the item changes to Reported (or Reporting\u2026 while sending) and that the report is recorded"
+   "Check the item changes to Reported (or Reporting… while sending) and that the report is recorded"
   ],
   "where": "Open the menu on an assistant answer > Report this response"
  },
@@ -877,7 +877,7 @@
   "steps": [
    "Open Settings, then Privacy",
    "Find the row 'Export data' with 'Download a copy of your account data and files.'",
-   "Click Export data (it shows Preparing\u2026 while it works)",
+   "Click Export data (it shows Preparing… while it works)",
    "Check a file downloads and that it contains your account data"
   ],
   "where": "Settings > Privacy > Export data"

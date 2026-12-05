@@ -27,7 +27,7 @@ checks the caller's own role in the named workspace and the caller's own plan
 (`apps/web/lib/server/sso/sso-route-guard.ts`,
 `apps/web/app/api/admin/directory-sync/directory-sync-access.ts`), never the
 operator allowlist. The `/admin` pages are the operator console; the customer
-reaches the same panels from Settings, Workspace and from the workspace
+reaches the same panels from Settings, Account, Workspace and from the workspace
 console's Identity page (`apps/web/app/workspace/identity/page.tsx`).
 
 | Area       | Surface                                                                   | Who                                               | What the product enforces                                                                                            |

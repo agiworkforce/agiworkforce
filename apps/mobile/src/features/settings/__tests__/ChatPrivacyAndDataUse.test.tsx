@@ -91,7 +91,7 @@ describe('Chat privacy', () => {
     expect(screen.queryByText('Archived chats')).toBeNull();
     expect(screen.queryByText(CLOUD_CHAT_RETENTION)).toBeNull();
 
-    fireEvent.press(screen.getByLabelText('Delete all chats. Data Controls'));
+    fireEvent.press(screen.getByLabelText('Delete all chats. Data controls'));
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/data-controls');
   });
@@ -111,7 +111,7 @@ describe('Chat privacy', () => {
     expect(mockPush).toHaveBeenLastCalledWith(
       beginCloudPostAuthIntentForDestination('/(app)/settings/archived-chats'),
     );
-    fireEvent.press(screen.getByLabelText('Delete all chats. Data Controls'));
+    fireEvent.press(screen.getByLabelText('Delete all chats. Data controls'));
     expect(mockPush).toHaveBeenLastCalledWith('/(app)/settings/data-controls');
   });
 
@@ -131,7 +131,7 @@ describe('Chat privacy', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     render(<ChatPrivacyScreen />);
 
-    fireEvent.press(screen.getByLabelText('Delete all chats. Data Controls'));
+    fireEvent.press(screen.getByLabelText('Delete all chats. Data controls'));
     expect(alert).not.toHaveBeenCalled();
     alert.mockRestore();
   });
@@ -176,7 +176,7 @@ describe('Data use & access', () => {
     }
   });
 
-  it('exports local data with the Data Controls export', () => {
+  it('exports local data with the Data controls export', () => {
     render(<DataUseScreen />);
 
     fireEvent.press(screen.getByLabelText('Export local data'));

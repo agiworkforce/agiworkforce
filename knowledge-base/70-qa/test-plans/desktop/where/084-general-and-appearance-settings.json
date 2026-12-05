@@ -244,12 +244,12 @@
   "note": "The shortcut pane is KeyboardShortcutsDialog.tsx; the desktop shortcut settings (Quick Ask and others) are listed under S84.22 and the Desktop app group.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose General, then find the row labelled Keyboard shortcuts and click View shortcuts (or choose the Keyboard item in the settings list).",
+   "Open Settings and choose General, then find the row labelled Keyboard shortcuts and click View shortcuts (or scroll to the Keyboard part of the General page).",
    "Read the list of shortcuts and search with the field labelled Search shortcuts.",
    "Click the control labelled Change keys for a rebindable shortcut and press a new key combination.",
    "Turn off a shortcut with its on/off switch and look whether the list updates and the key stops working."
   ],
-  "where": "Settings > General > Keyboard shortcuts > View shortcuts, or Settings > Keyboard"
+  "where": "Settings > General > Keyboard shortcuts > View shortcuts, or Settings > General > Keyboard (a part of the General page)"
  },
  "S84.18": {
   "labels": [
@@ -292,12 +292,12 @@
   "note": "Whether notifications are actually held during the window needs a real notification to check; that was not traced.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Time and focus.",
+   "Open Settings and choose Wellbeing. Time and focus is the first part of the page.",
    "Find the row labelled Quiet hours and turn on its switch labelled Enable quiet hours.",
    "Set the start and end time using the fields labelled Quiet hours start and Quiet hours end.",
    "Read the note under the row (it says notifications are held, and approvals and failures still arrive) and compare with Expected."
   ],
-  "where": "Settings > Time and focus > Quiet hours"
+  "where": "Settings > Wellbeing > Time and focus > Quiet hours"
  },
  "S84.21": {
   "labels": [

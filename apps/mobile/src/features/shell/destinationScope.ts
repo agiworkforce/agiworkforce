@@ -23,6 +23,17 @@ export const DESTINATION_SCOPE = {
   '/(app)/settings/code': 'device',
   '/(app)/settings/storage': 'device',
   '/(app)/settings/age': 'device',
+  '/(app)/settings/accent-color': 'device',
+  '/(app)/settings/time-and-focus': 'device',
+  '/(app)/settings/integrations': 'device',
+  '/(app)/settings/media': 'device',
+  '/(app)/settings/permissions': 'device',
+  '/(app)/settings/safety-security': 'device',
+  '/(app)/settings/cloud-privacy': 'device',
+  '/(app)/widget-setup': 'device',
+  '/(app)/feedback': 'device',
+  '/(app)/profile': 'device',
+  '/(app)/customize': 'device',
 
   '/(app)/cloud-code': 'cloud',
   '/(app)/schedules': 'cloud',
@@ -34,7 +45,6 @@ export const DESTINATION_SCOPE = {
   '/(app)/images': 'cloud',
   '/(app)/connectors': 'cloud',
   '/(app)/skills': 'cloud',
-  '/(app)/customize': 'cloud',
   '/(app)/plugins': 'cloud',
   '/(app)/support': 'cloud',
   '/(app)/settings/remote-control': 'cloud',
@@ -44,6 +54,10 @@ export const DESTINATION_SCOPE = {
   '/(app)/settings/workspace': 'cloud',
   '/(app)/settings/cloud-billing': 'cloud',
   '/(app)/settings/cloud-usage': 'cloud',
+  '/(app)/settings/account': 'cloud',
+  '/(app)/settings/cloud-account': 'cloud',
+  '/(app)/settings/cloud-connectors': 'cloud',
+  '/(app)/settings/reflect': 'cloud',
 } as const satisfies Record<string, DestinationScope>;
 
 export function isClassifiedDestination(route: string): boolean {

@@ -176,8 +176,8 @@ export default function PermissionsScreen() {
   );
 
   return (
-    // Reached from Settings → Safety & Security and from Capabilities, so the
-    <SettingsScreenShell title="Permissions" backHref="/(app)/settings/safety-security">
+    // Reached from General and from Capabilities; Back pops to whichever opened it.
+    <SettingsScreenShell title="Permissions" backHref="/(app)/settings/general">
       <View style={{ marginTop: 10, marginBottom: 12 }}>
         <Text
           accessibilityRole="header"

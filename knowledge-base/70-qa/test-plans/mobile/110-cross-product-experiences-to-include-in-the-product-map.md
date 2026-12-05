@@ -64,10 +64,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** From the phone the user sends a new request that runs on their paired computer under that computer's approvals, and sees the result on the phone.
 - **Code:** done. Evidence present: apps/mobile/src/features/companion/components/DispatchTaskComposer.tsx:193
-- **Where to find it:** Side menu > AGI Code (or Settings > Remote control > Connections) > the paired computer > Start on Desktop (labels found in the code)
+- **Where to find it:** Side menu > AGI Code (or Settings > AGI Code > Remote control) > the paired computer > Start on Desktop (labels found in the code)
 - **Needs:** a paired and connected desktop computer, a signed-in account, and Remote Control on the plan
 - **Steps:**
-  1. Make sure a computer is paired and connected (Settings > Remote control > Connections).
+  1. Make sure a computer is paired and connected (Settings > AGI Code > Remote control).
   2. Open the side menu and tap AGI Code, then open the paired computer.
   3. In the Start on Desktop box, type a request in the field that says What should Desktop work on?.
   4. Tap the send control and wait.

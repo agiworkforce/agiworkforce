@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/lib/identity/client';
@@ -24,21 +24,25 @@ import { useConnectorsSettingsAdapter } from '@/features/connectors/hooks/useCon
 import { useSkillsSettingsAdapter } from '@/features/skills/hooks/useSkillsSettingsAdapter';
 import {
   canonicalWebSettingsSection,
+  isWebSettingsPart,
   type WebSettingsHostedSection,
   type WebSettingsPane,
 } from '../lib/web-settings-sections';
+import {
+  useScrollToSettingsPart,
+  type SettingsPartRequest,
+} from '../hooks/useScrollToSettingsPart';
 import { DesktopSettingsSection, useDesktopHost } from '@/features/desktop-host';
 import { ComputerUseSettings } from '@/features/desktop-host/components/ComputerUseSettings';
 import { StorageSettings } from '@/features/desktop-host/components/StorageSettings';
 import { BrowserPaneSettings } from '@/features/desktop-host/components/BrowserPaneSettings';
 import { LocalMcpSettings } from '@/features/desktop-host/components/LocalMcpSettings';
 
-import { GeneralSection } from '../sections/GeneralSection';
+import { GeneralPane } from '../sections/GeneralPane';
 import { AppearanceSection } from '../sections/AppearanceSection';
-import { AccountSection } from '../sections/AccountSection';
-import { TeamSection } from '../sections/TeamSection';
-import { WorkspaceConsolePointer } from '../sections/WorkspaceConsolePointer';
-import { SecuritySection } from '../sections/SecuritySection';
+import { AccountPane } from '../sections/AccountPane';
+import { WellbeingPane } from '../sections/WellbeingPane';
+import { SettingsPart } from './SettingsPart';
 import { SafetySection } from '../sections/SafetySection';
 import { PrivacySection } from '../sections/PrivacySection';
 import { ArchivedChatsSection } from '../sections/ArchivedChatsSection';
@@ -46,17 +50,11 @@ import { DeletedChatsSection } from '../sections/DeletedChatsSection';
 import { SharedLinksSection } from '../sections/SharedLinksSection';
 import { BillingSection } from '../sections/BillingSection';
 import { UsageSection } from '../sections/UsageSection';
-import { ReferralsSection } from '../sections/ReferralsSection';
 import { CapabilitiesSection } from '../sections/CapabilitiesSection';
 import { PersonalizationSection } from '../sections/PersonalizationSection';
 import { NotificationsSection } from '../sections/NotificationsSection';
-import { VoiceSection } from '../sections/VoiceSection';
-import { ReflectSection } from '../sections/ReflectSection';
-import { TimeFocusSection } from '../sections/TimeFocusSection';
 import { HelpSection } from '../sections/HelpSection';
 import { SlackSection } from '../sections/SlackSection';
-import { KeyboardShortcutsPane } from '@/features/chat/components/dialogs/KeyboardShortcutsDialog';
-import { KEYBOARD_SHORTCUT_DOCS } from '@/features/chat/hooks/use-keyboard-shortcuts';
 import { SettingsSectionNavigationProvider } from './SettingsSectionLink';
 import { CapabilityDeniedNotice } from './CapabilityDeniedNotice';
 import { useCapabilityDecision } from '@agiworkforce/unified-chat';
@@ -64,6 +62,7 @@ import { loadOnboardingSeed } from '@/features/onboarding/lib/onboarding-prefere
 import {
   HOSTED_SETTINGS_NAV_GROUPS,
   WEB_SETTINGS_NAV_GROUPS,
+  settingsPartFromPath,
   settingsSectionFromPath,
 } from './web-settings-navigation';
 import { SkillEditorDialog } from '@features/skills/components/SkillEditorDialog';
@@ -161,25 +160,43 @@ export function WebSettingsModal({
   );
 
   const sectionFromPath = settingsSectionFromPath(pathname);
+  const partFromPath = settingsPartFromPath(pathname);
 
   const [activeSection, setActiveSection] = useState<string>(
     sectionFromPath ?? canonicalWebSettingsSection(initialSection),
+  );
+  const partRequests = useRef(0);
+  const requestPart = useCallback((requested: string | null): SettingsPartRequest | null => {
+    if (!requested || !isWebSettingsPart(requested)) return null;
+    partRequests.current += 1;
+    return { part: requested, id: partRequests.current };
+  }, []);
+  const [partRequest, setPartRequest] = useState<SettingsPartRequest | null>(() =>
+    requestPart(partFromPath ?? initialSection),
   );
 
   useEffect(() => {
     if (sectionFromPath) {
       setActiveSection(sectionFromPath);
+      setPartRequest(requestPart(partFromPath));
     } else if (open) {
       setActiveSection(canonicalWebSettingsSection(initialSection));
+      setPartRequest(requestPart(initialSection));
     }
-  }, [open, initialSection, sectionFromPath]);
+  }, [open, initialSection, sectionFromPath, partFromPath, requestPart]);
 
-  const handleSectionChange = useCallback((requested: string) => {
-    const key = canonicalWebSettingsSection(requested);
-    setActiveSection(key);
-    const next = settingsHashForSection(key, window.location.hash);
-    if (next !== null) replaceSettingsHash(next);
-  }, []);
+  useScrollToSettingsPart(open, activeSection, partRequest);
+
+  const handleSectionChange = useCallback(
+    (requested: string) => {
+      const key = canonicalWebSettingsSection(requested);
+      setActiveSection(key);
+      setPartRequest(requestPart(requested));
+      const next = settingsHashForSection(key, window.location.hash);
+      if (next !== null) replaceSettingsHash(next);
+    },
+    [requestPart],
+  );
 
   const handleSectionLink = useCallback(
     (key: string) => confirmNavigation(() => handleSectionChange(key)),
@@ -259,28 +276,9 @@ export function WebSettingsModal({
     ...(pluginsDecision?.allowed === false && pluginsDecision.reason
       ? { plugins: <CapabilityDeniedNotice reason={pluginsDecision.reason} /> }
       : {}),
-    general: <GeneralSection />,
+    general: <GeneralPane />,
     appearance: <AppearanceSection />,
-    account: (
-      <AccountSection
-        emailEditorActive={open && activeSection === 'account'}
-        deletionActionsActive={open && activeSection === 'account'}
-      />
-    ),
-    team: (
-      <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
-        <WorkspaceConsolePointer />
-        <TeamSection active={open && activeSection === 'team'} />
-      </div>
-    ),
-    security: (
-      <SecuritySection
-        deviceSignInActive={open && activeSection === 'security'}
-        twoFactorActive={open && activeSection === 'security'}
-        passwordEditorActive={open}
-        signInMethodsActive={open && activeSection === 'security'}
-      />
-    ),
+    account: <AccountPane open={open} active={open && activeSection === 'account'} />,
     safety: <SafetySection />,
     // Retire privacy intents on close, before the dialog's exit animation ends.
     privacy: open ? <PrivacySection /> : <></>,
@@ -289,18 +287,30 @@ export function WebSettingsModal({
     'shared-links': <SharedLinksSection />,
     billing: <BillingSection />,
     usage: <UsageSection />,
-    referrals: <ReferralsSection />,
     capabilities: <CapabilitiesSection />,
     personalization: <PersonalizationSection />,
     notifications: <NotificationsSection />,
-    voice: <VoiceSection />,
-    keyboard: <KeyboardShortcutsPane shortcuts={KEYBOARD_SHORTCUT_DOCS} />,
-    reflect: <ReflectSection active={open && activeSection === 'reflect'} />,
-    'time-focus': <TimeFocusSection />,
-    slack: <SlackSection active={open && activeSection === 'slack'} />,
+    wellbeing: <WellbeingPane active={open && activeSection === 'wellbeing'} />,
     help: <HelpSection />,
     // connectors / skills / plugins fall through to adapter-driven built-in panels
   };
+
+  // The Slack app is a part of Connectors. The shell builds the directory
+  // itself, so the part goes above it, where the directory's length cannot bury
+  // it. It has its own plan line, so a plan without Connectors still reaches
+  // it; only the custom connector form, which stands in for the whole pane,
+  // hides it.
+  const sectionHeader = customConnectorOpen
+    ? undefined
+    : {
+        [SETTINGS_SECTION_CONNECTORS]: (
+          <div className="mb-8 border-b border-border pb-8">
+            <SettingsPart part="slack" divided={false}>
+              <SlackSection active={open && activeSection === SETTINGS_SECTION_CONNECTORS} />
+            </SettingsPart>
+          </div>
+        ),
+      };
 
   const [workRole, setWorkRole] = useState<string | null>(null);
   useEffect(() => {
@@ -327,6 +337,7 @@ export function WebSettingsModal({
           activeSection={activeSection}
           onSectionChange={handleSectionChange}
           sectionContent={sectionContent}
+          sectionHeader={sectionHeader}
           navGroups={navGroups}
           adapter={adapter}
           directoryAdapter={connectors.directoryAdapter}

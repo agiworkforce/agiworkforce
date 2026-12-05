@@ -226,12 +226,12 @@
   "reachable": "yes",
   "steps": [
    "Sign in, then open Settings.",
-   "Click \"Security\" in the Settings list.",
+   "Click Account > \"Security\" in the Settings list.",
    "Find the \"Passkeys\" heading and click \"Add a passkey\".",
    "Complete the device or browser passkey prompt.",
    "Look for the new passkey listed; click \"Rename\" or \"Remove\" on it to check those controls."
   ],
-  "where": "Settings > Security > \"Passkeys\" > \"Add a passkey\""
+  "where": "Settings > Account > Security > \"Passkeys\" > \"Add a passkey\""
  },
  "S3.12": {
   "labels": [
@@ -274,13 +274,13 @@
   "note": "The confirm dialog says the change may also sign out sessions and revoke linked access.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click \"Security\", find \"Authenticator app\".",
+   "Open Settings, click Account > \"Security\", find \"Authenticator app\".",
    "Click \"Set up authenticator app\" (or \"Enable two-factor\" in the confirm step).",
    "Scan the QR code with an authenticator app, or use \"Copy key\".",
    "Type the 6-digit code in \"Enter the 6-digit code from the app\" and click \"Verify and enable\".",
    "Look for \"Two-factor authentication is now enabled on your account.\" Then sign out and check that sign-in asks for a code."
   ],
-  "where": "Settings > Security > \"Authenticator app\" > \"Set up authenticator app\""
+  "where": "Settings > Account > Security > \"Authenticator app\" > \"Set up authenticator app\""
  },
  "S3.14": {
   "labels": [
@@ -328,13 +328,13 @@
   "note": "Print uses the browser print path; the code shows a fallback message if printing fails.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click \"Security\", find \"Authenticator app\".",
+   "Open Settings, click Account > \"Security\", find \"Authenticator app\".",
    "Click \"Generate new backup codes\" and confirm in \"Replace your backup codes?\".",
    "Look for the \"Save your backup codes\" section with the codes.",
    "Click \"Copy codes\", \"Download codes\" and \"Print codes\" one at a time and check each result.",
    "Look that the codes are shown only once in this view."
   ],
-  "where": "Settings > Security > \"Authenticator app\" > \"Generate new backup codes\" (also shown during \"Set up authenticator app\")"
+  "where": "Settings > Account > Security > \"Authenticator app\" > \"Generate new backup codes\" (also shown during \"Set up authenticator app\")"
  },
  "S3.16": {
   "labels": [
@@ -348,20 +348,20 @@
    },
    {
     "file": "apps/web/features/auth/AuthPasswordStep.tsx",
-    "text": "Can\u2019t reach this email?"
+    "text": "Can’t reach this email?"
    }
   ],
   "needs": "an email address you can be reached at",
   "note": "The page says a person verifies the account, so the restore is handled after the request. Recovery tickets are in apps/web/lib/support/tickets/recovery.ts.",
   "reachable": "yes",
   "steps": [
-   "Reach \"Can\u2019t reach this email?\" from the password screen.",
+   "Reach \"Can’t reach this email?\" from the password screen.",
    "Look for the \"Recover your account\" page and pick the reason shown.",
    "Fill in every field and an email address we can reach you at.",
    "Click \"Request recovery\".",
    "Look for the request-sent confirmation, or the error if a field is missing."
   ],
-  "where": "\"Log in or sign up\" > \"Email address\" > \"Continue\" > \"Enter your password\" > \"Can\u2019t reach this email?\" (or \"Confirm it is you\" > \"Lost the device with your codes?\") > \"Request recovery\""
+  "where": "\"Log in or sign up\" > \"Email address\" > \"Continue\" > \"Enter your password\" > \"Can’t reach this email?\" (or \"Confirm it is you\" > \"Lost the device with your codes?\") > \"Request recovery\""
  },
  "S3.17": {
   "labels": [
@@ -382,13 +382,13 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Sign in, open Settings, click \"Security\".",
+   "Sign in, open Settings, click Account > \"Security\".",
    "Find the \"Sign-in methods\" heading.",
    "Click \"Connect\" next to Google (or GitHub) and finish the provider sign-in.",
    "Look for the row to say \"Connected as\" with your provider email.",
    "Click \"Disconnect\" to see the removal step; do not confirm unless the test needs it."
   ],
-  "where": "Settings > Security > \"Sign-in methods\" > \"Connect\" next to Google or GitHub"
+  "where": "Settings > Account > Security > \"Sign-in methods\" > \"Connect\" next to Google or GitHub"
  },
  "S3.18": {
   "labels": [

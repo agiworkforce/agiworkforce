@@ -36,7 +36,13 @@ import type {
 } from './types';
 import { CUSTOM_MCP_UNVERIFIED_NOTICE, isUnverifiedCustomConnector } from './types';
 import { SETTINGS_NAV_KEYWORDS } from '../settings-nav';
-import type { SettingsNavField, SettingsNavGroupResolved, SettingsNavKey } from '../settings-nav';
+import type {
+  SettingsNavField,
+  SettingsNavGroupResolved,
+  SettingsNavItem,
+  SettingsNavKey,
+  SettingsNavPart,
+} from '../settings-nav';
 import { ConnectorLogo } from './ConnectorLogo';
 import { DirectoryPanel } from '../directory';
 import type { DirectoryAdapter } from '../directory';
@@ -132,6 +138,11 @@ interface NavEntry {
 export const NAV_GROUP_LABEL_TESTID = 'settings-nav-group-label';
 export const NAV_MATCHED_FIELD_TESTID = 'settings-nav-matched-field';
 export const NAV_MATURITY_LABEL_TESTID = 'settings-nav-maturity-label';
+
+/** A search result: a row, or a part of a row's page with the row it belongs to. */
+type NavRow =
+  | { kind: 'item'; item: SettingsNavItem }
+  | { kind: 'part'; part: SettingsNavPart; parent: SettingsNavItem };
 
 interface SearchableNavEntry {
   key: string;
@@ -2039,6 +2050,12 @@ export interface SettingsModalProps {
    * Connectors/Skills/Plugins fall back to built-in adapter-driven panels.
    */
   sectionContent: Partial<Record<string, React.ReactNode>>;
+  /**
+   * Content rendered above a section's pane, for a part that belongs to a
+   * section whose body this shell builds itself (the Connectors directory).
+   * It is left out while a directory entry is open in place of the index.
+   */
+  sectionHeader?: Partial<Record<string, React.ReactNode>>;
   /** Subset of nav keys to show (omit to show all). Ignored when navGroups is set. */
   activeKeys?: string[];
   navGroups?: SettingsNavGroupResolved[];
@@ -2087,6 +2104,7 @@ export function SettingsModal({
   activeSection,
   onSectionChange,
   sectionContent,
+  sectionHeader,
   activeKeys,
   navGroups,
   adapter,
@@ -2110,6 +2128,8 @@ export function SettingsModal({
     afterPrompt: boolean;
   } | null>(null);
   const [customConnectorOpen, setCustomConnectorOpen] = useState(Boolean(openCustomConnector));
+  // The section whose directory has one entry open in place of its index.
+  const [entryOpenIn, setEntryOpenIn] = useState<string | null>(null);
   const paneRef = useRef<HTMLDivElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -2145,9 +2165,16 @@ export function SettingsModal({
     return navGroups
       .map((g) => ({
         label: g.label,
-        items: navFilter ? g.items.filter((i) => matchesNavFilter(i, navFilter)) : g.items,
+        rows: g.items.flatMap((item): NavRow[] => {
+          if (!navFilter) return [{ kind: 'item', item }];
+          const own: NavRow[] = matchesNavFilter(item, navFilter) ? [{ kind: 'item', item }] : [];
+          const parts = (item.parts ?? [])
+            .filter((part) => matchesNavSection(part, navFilter))
+            .map((part): NavRow => ({ kind: 'part', part, parent: item }));
+          return [...own, ...parts];
+        }),
       }))
-      .filter((g) => g.items.length > 0);
+      .filter((g) => g.rows.length > 0);
   }, [navGroups, navFilter]);
 
   // Legacy flat nav (backward compat when navGroups is not provided).
@@ -2172,6 +2199,13 @@ export function SettingsModal({
   useEffect(() => {
     if (navScrollNode) revealCurrentNavItem(navScrollNode);
   }, [activeSection, navScrollNode]);
+
+  // The pane is one element for every section, so a section opens where the
+  // last one was scrolled to unless it is sent back to the top.
+  useEffect(() => {
+    const pane = paneRef.current?.parentElement;
+    if (pane) pane.scrollTop = 0;
+  }, [activeSection]);
 
   useEffect(() => {
     if (!fieldToReveal || fieldToReveal.section !== activeSection) return;
@@ -2249,6 +2283,7 @@ export function SettingsModal({
             section={activeSection}
             adapter={directoryAdapter}
             headerActions={directoryHeaderActions?.[activeSection] ?? customAction}
+            onOpenEntryChange={(entryId) => setEntryOpenIn(entryId === null ? null : activeSection)}
           />
         )
       );
@@ -2379,19 +2414,31 @@ export function SettingsModal({
                         {group.label}
                       </div>
                     )}
-                    {group.items.map((item) => (
-                      <NavButton
-                        key={item.key}
-                        itemKey={item.key}
-                        label={t(`nav.${item.key}`, item.label)}
-                        Icon={item.icon}
-                        isActive={activeSection === item.key}
-                        onClick={selectSection}
-                        badge={navBadges?.[item.key]}
-                        matchedField={navFieldToReveal(item, navFilter)?.label}
-                        maturityLabel={item.maturityLabel}
-                      />
-                    ))}
+                    {group.rows.map((row) =>
+                      row.kind === 'part' ? (
+                        <NavButton
+                          key={`${row.parent.key}/${row.part.key}`}
+                          itemKey={row.part.key}
+                          label={t(`nav.${row.part.key}`, row.part.label)}
+                          Icon={row.parent.icon}
+                          isActive={false}
+                          onClick={selectSection}
+                          matchedField={t(`nav.${row.parent.key}`, row.parent.label)}
+                        />
+                      ) : (
+                        <NavButton
+                          key={row.item.key}
+                          itemKey={row.item.key}
+                          label={t(`nav.${row.item.key}`, row.item.label)}
+                          Icon={row.item.icon}
+                          isActive={activeSection === row.item.key}
+                          onClick={selectSection}
+                          badge={navBadges?.[row.item.key]}
+                          matchedField={navFieldToReveal(row.item, navFilter)?.label}
+                          maturityLabel={row.item.maturityLabel}
+                        />
+                      ),
+                    )}
                   </div>
                 ))}
                 {visibleGroups.length === 0 && (
@@ -2437,6 +2484,7 @@ export function SettingsModal({
               the Cloud shell and 720px in the Local one, and grows unbounded
               with the window. */}
           <div ref={paneRef} className="mx-auto w-full max-w-[672px]">
+            {entryOpenIn === activeSection ? null : sectionHeader?.[activeSection]}
             {renderSection()}
           </div>
         </section>

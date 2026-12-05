@@ -279,12 +279,19 @@ describe('PP-24, the custom-command editor is reachable', () => {
     expect(generalSection).toContain('<CustomCommandsSettings />');
   });
 
-  it('GeneralSection is rendered by the settings modal', () => {
+  it('GeneralSection is rendered by the settings modal, through the General page', () => {
     const modal = readFileSync(
       resolve(ROOT, 'features/settings/components/WebSettingsModal.tsx'),
       'utf8',
     );
-    expect(modal).toContain('<GeneralSection />');
+    const generalPane = readFileSync(
+      resolve(ROOT, 'features/settings/sections/GeneralPane.tsx'),
+      'utf8',
+    );
+    expect(modal).toMatch(/import\s*\{\s*GeneralPane\s*\}/);
+    expect(modal).toContain('general: <GeneralPane />');
+    expect(generalPane).toMatch(/import\s*\{\s*GeneralSection\s*\}/);
+    expect(generalPane).toContain('<GeneralSection />');
   });
 
   it('AppearanceSection is rendered by the settings modal', () => {

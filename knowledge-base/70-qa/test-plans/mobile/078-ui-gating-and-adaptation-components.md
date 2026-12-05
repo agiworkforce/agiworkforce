@@ -53,7 +53,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The reasoning/effort options offered match the selected model, and unsupported levels are not sent.
 - **Code:** done. Evidence present: apps/mobile/src/features/model-picker/components/EffortSlider.tsx:38; apps/mobile/services/streaming.ts:402; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1826
-- **Where to find it:** Chat > model name beside + > model picker > Effort slider; also Settings > Device > General > Default effort. (labels found in the code)
+- **Where to find it:** Chat > model name beside + > model picker > Effort slider; also Settings > General > Default effort. (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account
 - **Steps:**
   1. Tap the model name beside the + button in the composer.
@@ -89,11 +89,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each surface shows how much of the plan allowance remains, read from the server.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-usage/index.tsx:167; apps/mobile/services/usage.ts:89
-- **Where to find it:** Drawer > Settings > Cloud > Usage. (labels found in the code)
+- **Where to find it:** Drawer > Settings > Account > Usage. (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account
 - **Steps:**
   1. Sign in, open the drawer and tap Settings.
-  2. Find the Cloud group and tap Usage.
+  2. Open Account and tap Usage.
   3. Read the Credit balances and Resets sections and the This month section, including the used or remaining figures.
   4. Compare the remaining allowance shown with Expected.
 
@@ -115,7 +115,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** Drawer > Settings > Account > Workspace. (labels found in the code)
 - **Needs:** two accounts in the same workspace: one member, and one owner or admin
 - **Steps:**
-  1. Sign in, open the drawer, tap Settings, then tap Workspace under the Account group.
+  1. Sign in, open the drawer, tap Settings, then tap Account, then tap Workspace.
   2. As a plain member, look at the member list: no Change role button should be shown.
   3. Sign in as a workspace owner or admin, reopen Workspace, and look for Change role on another member.
   4. Open the role dialog as an owner and check for Transfer ownership. Compare with Expected.
@@ -124,7 +124,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Features or routes restricted by region are enforced and the restriction is visible to the user.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-privacy/UsOnlyRoutingGroup.tsx:73; apps/mobile/src/features/settings/cloud-privacy/index.tsx:161 (quoted code not found in the file now)
-- **Where to find it:** Drawer > Settings > Assistant > Privacy > Only use AI providers based in the US. (labels found in the code)
+- **Where to find it:** Drawer > Settings > Data controls > Privacy > Only use AI providers based in the US. (labels found in the code)
 - **Needs:** a Cloud-mode account on a plan that includes the US-only setting
 - **Steps:**
   1. Sign in to Cloud mode, open the drawer and tap Settings.
@@ -219,9 +219,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When a feature needs a permission (microphone, site access, agent autonomy), the surface explains what it is for before or when asking.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/permissions/registry.ts:166; apps/mobile/src/features/settings/permissions/registry.ts:42
-- **Where to find it:** Settings > Device > Permissions. (labels found in the code)
+- **Where to find it:** Settings > General > Permissions. (labels found in the code)
 - **Steps:**
-  1. Open Settings from the drawer and tap Permissions under the Device group.
+  1. Open Settings from the drawer, tap General, then tap Permissions.
   2. Read the rows Microphone, Speech Recognition, Camera and Photos & Files with their one-line descriptions.
   3. Tap Microphone and read what it is used for before any system prompt.
   4. Compare with Expected.

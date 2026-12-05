@@ -18,13 +18,13 @@
   "note": "Search row label comes from the display map; the toggle is hidden when FEATURES.webSearch is off.",
   "reachable": "yes",
   "steps": [
-   "Open the side menu, tap Settings, then tap Assistant > Capabilities.",
+   "Open the side menu, tap Settings, then tap Customize > Capabilities.",
    "Under AGI Cloud, check the Web search row is on (its value reads Cloud).",
    "Go back to a Cloud chat and ask about a recent event or today's news.",
    "Look for a Search the web row in the reply and tap it to expand.",
    "Compare with Expected: the search and its sources (1 source or N sources, with links) should be shown."
   ],
-  "where": "Settings > Assistant > Capabilities > Web search (then a Cloud chat)"
+  "where": "Settings > Customize > Capabilities > Web search (then a Cloud chat)"
  },
  "S57.02": {
   "labels": [
@@ -37,7 +37,7 @@
   "note": "The success label Web Fetch is not a literal in the code; it comes from the readable-name rule in packages/contracts/types/src/tool-display.ts. No separate on/off control for fetch was found.",
   "reachable": "yes",
   "steps": [
-   "Open a Cloud chat (Settings > Assistant > Capabilities shows Cloud mode).",
+   "Open a Cloud chat (Settings > Customize > Capabilities shows Cloud mode).",
    "Paste a full web page address and ask what the page says.",
    "Look for a tool row in the reply; a row named Web Fetch (generated from the tool name web_fetch) should appear.",
    "If the fetch fails, the row reads Failed to fetch: followed by the address; compare with Expected."
@@ -91,12 +91,12 @@
   "note": "Row shows Off when FEATURES.codeExecution is false in this release. Download artifact is an accessibility label, not confirmed as printed text.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Assistant > Capabilities and check Code execution and file creation is not Off.",
+   "Open Settings > Customize > Capabilities and check Code execution and file creation is not Off.",
    "In a Cloud chat, ask for a spreadsheet (for example a three-month budget in Excel format).",
    "When the file card appears in the reply, tap it to open the file.",
    "Tap the download control (Download artifact) and confirm an .xlsx file can be opened or shared, as Expected says."
   ],
-  "where": "Settings > Assistant > Capabilities > Code execution and file creation, then a Cloud chat that asks for a spreadsheet"
+  "where": "Settings > Customize > Capabilities > Code execution and file creation, then a Cloud chat that asks for a spreadsheet"
  },
  "S57.08": {
   "labels": [
@@ -113,12 +113,12 @@
   "note": "Same gate as S57.07. The file type is chosen by the model, not by a phone control.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Assistant > Capabilities and check Code execution and file creation is not Off.",
+   "Open Settings > Customize > Capabilities and check Code execution and file creation is not Off.",
    "In a Cloud chat, ask for a Word document (docx) on a topic.",
    "When the file card appears, tap it to open the document.",
    "Tap the download control (Download artifact) and confirm a .docx file opens or can be shared."
   ],
-  "where": "Settings > Assistant > Capabilities > Code execution and file creation, then a Cloud chat that asks for a Word document"
+  "where": "Settings > Customize > Capabilities > Code execution and file creation, then a Cloud chat that asks for a Word document"
  },
  "S57.09": {
   "labels": [
@@ -135,12 +135,12 @@
   "note": "Same gate as S57.07. The file type is chosen by the model, not by a phone control.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Assistant > Capabilities and check Code execution and file creation is not Off.",
+   "Open Settings > Customize > Capabilities and check Code execution and file creation is not Off.",
    "In a Cloud chat, ask for a short presentation (pptx) on a topic.",
    "When the file card appears, tap it to open the deck.",
    "Tap the download control (Download artifact) and confirm a .pptx file opens or can be shared."
   ],
-  "where": "Settings > Assistant > Capabilities > Code execution and file creation, then a Cloud chat that asks for a slide deck"
+  "where": "Settings > Customize > Capabilities > Code execution and file creation, then a Cloud chat that asks for a slide deck"
  },
  "S57.10": {
   "labels": [
@@ -161,13 +161,13 @@
   "note": "Run again only appears when the tool is terminal and the conversation allows it.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Assistant > Capabilities and check Code execution and file creation is not Off.",
+   "Open Settings > Customize > Capabilities and check Code execution and file creation is not Off.",
    "In a Cloud chat, ask for a short Python program that prints a result (for example the first ten square numbers).",
    "Look for a Run code row in the reply and tap it to expand.",
    "Check the Code heading shows the code and the Output heading shows the printed result.",
    "Optionally tap Run again under the code and compare the new output with Expected."
   ],
-  "where": "Settings > Assistant > Capabilities > Code execution and file creation, then a Cloud chat with a Run code row"
+  "where": "Settings > Customize > Capabilities > Code execution and file creation, then a Cloud chat with a Run code row"
  },
  "S57.12": {
   "labels": [],
@@ -192,12 +192,12 @@
   "note": "The image card is rendered for image.v1 cards in apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Assistant > Capabilities and check the Image generation row is on (its value reads Cloud).",
+   "Open Settings > Customize > Capabilities and check the Image generation row is on (its value reads Cloud).",
    "Go back to a Cloud chat and ask for a picture (for example a lighthouse at dusk).",
    "Look in the reply for the generated image card.",
    "Compare with Expected: the image should appear in the transcript."
   ],
-  "where": "Settings > Assistant > Capabilities > Image generation, then a Cloud chat"
+  "where": "Settings > Customize > Capabilities > Image generation, then a Cloud chat"
  },
  "S57.17": {
   "labels": [],
@@ -226,12 +226,12 @@
   "note": "Memory tool row names (Save Memory, Search Memory, Forget Memory) are generated from save_memory, search_memory and forget_memory (apps/web/lib/server/tools/memory-tools.ts), not literal strings.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Assistant > Memory and note what is listed.",
+   "Open Settings > Customize > Memory and note what is listed.",
    "In a Cloud chat, type: Remember that my favourite colour is green.",
    "Look for a memory tool row in the reply and tap it to expand if it has details.",
-   "Go back to Settings > Assistant > Memory and check the new fact is listed; then ask the chat to forget it and check it is removed."
+   "Go back to Settings > Customize > Memory and check the new fact is listed; then ask the chat to forget it and check it is removed."
   ],
-  "where": "Settings > Assistant > Memory, then a Cloud chat"
+  "where": "Settings > Customize > Memory, then a Cloud chat"
  },
  "S57.22": {
   "labels": [
@@ -248,17 +248,17 @@
   "note": "Expected names a Google Calendar connector, which is not set up (plan says the owner must create the OAuth client); only the phone's own calendar tools (Read your calendar, Check your availability, Add to your calendar) were found.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Device > Permissions and confirm calendar access is allowed for the phone.",
+   "Open Settings > General > Permissions and confirm calendar access is allowed for the phone.",
    "In a chat, ask: What is on my calendar today?",
    "Look for a Read your calendar row in the reply and tap it to expand.",
    "Compare the events shown with your phone Calendar app, as Expected says."
   ],
-  "where": "Settings > Device > Permissions (calendar access), then a chat that asks about your calendar"
+  "where": "Settings > General > Permissions (calendar access), then a chat that asks about your calendar"
  },
  "S57.23": {
   "labels": [],
   "needs": "a connected messaging service",
-  "note": "Searched apps/mobile for Slack and messaging tool names: no match. The Connectors page (Settings > Cloud > Connectors, apps/mobile/src/features/settings/cloud-connectors/index.tsx) exists, but no messaging tool or Slack entry was located in the phone code.",
+  "note": "Searched apps/mobile for Slack and messaging tool names: no match. The Connectors page (Settings > Customize > Connectors, apps/mobile/src/features/settings/cloud-connectors/index.tsx) exists, but no messaging tool or Slack entry was located in the phone code.",
   "reachable": "unsure",
   "steps": [],
   "where": ""
@@ -297,7 +297,7 @@
    },
    {
     "file": "apps/mobile/src/features/chat/components/ClarifyCard.tsx",
-    "text": "Something else\u2026"
+    "text": "Something else…"
    },
    {
     "file": "apps/mobile/src/features/chat/components/ClarifyCard.tsx",
@@ -377,7 +377,7 @@
   "reachable": "yes",
   "steps": [
    "In a Cloud chat with Web search on, ask a question about current events.",
-   "While the search runs, watch the row: it reads the running form (for example Searching the web\u2026) with a shimmer.",
+   "While the search runs, watch the row: it reads the running form (for example Searching the web…) with a shimmer.",
    "When it finishes, the row changes to Searched the web and a duration chip appears.",
    "Compare with Expected: an elapsed-time counter while running is not in the code; only the duration after it finishes."
   ],

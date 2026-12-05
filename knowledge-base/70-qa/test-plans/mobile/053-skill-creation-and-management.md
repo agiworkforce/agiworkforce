@@ -21,7 +21,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** A signed-in AGI Cloud account
 - **Steps:**
   1. Sign in and switch to AGI Cloud (the Cloud chat mode).
-  2. Open the side menu, tap Settings, then tap Customize in the Cloud group.
+  2. Open the side menu, tap Settings, then tap Customize.
   3. Tap Skills in the Customize list. The Skills screen opens with a Search skills field.
   4. Scroll the list. Skills that are not installed show the status Not installed and an Install button, so the catalogue includes them.
   5. Compare with Expected: you can browse skills not yet installed and tap Details on any of them.

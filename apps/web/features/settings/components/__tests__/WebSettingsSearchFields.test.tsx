@@ -214,7 +214,11 @@ describe('web settings search reaches the chat font controls', () => {
   );
 
   it('indexes only controls the General section really renders', () => {
-    render(<GeneralSection />);
+    render(
+      <>
+        <GeneralSection />
+      </>,
+    );
 
     expect(GENERAL_FIELDS.map((field) => field.label)).toEqual(
       expect.arrayContaining(['Reasoning effort']),
@@ -285,7 +289,7 @@ describe('web settings search reaches the chat font controls', () => {
     expect(resultLabels(searchSettings('remo'))).toEqual([]);
     expect(matchedFields(searchSettings('language'))).toEqual({
       Personalization: 'Response language',
-      Voice: 'Dictation language',
+      Voice: 'General',
     });
   });
 

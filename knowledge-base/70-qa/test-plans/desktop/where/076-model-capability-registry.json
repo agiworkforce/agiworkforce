@@ -131,12 +131,12 @@
   "note": "Privacy copy says recordings go to OpenAI for transcription; the choice of transcription model is not shown on screen.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Voice.",
+   "Open Settings and click General > Voice.",
    "Turn on the Dictation switch and check Dictation language.",
    "Close Settings, click the microphone button labelled Start voice input in the composer, and speak.",
    "Compare: the spoken words should be added to the message text after transcription."
   ],
-  "where": "Settings > Voice > Dictation; then the composer microphone button Start voice input"
+  "where": "Settings > General > Voice > Dictation; then the composer microphone button Start voice input"
  },
  "S76.09": {
   "labels": [

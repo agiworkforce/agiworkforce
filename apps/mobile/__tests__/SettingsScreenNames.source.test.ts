@@ -4,6 +4,13 @@ import { join } from 'path';
 import { FEEDBACK_SCREEN_TITLE } from '../src/features/feedback/presentation';
 import { DEVICE_INTEGRATIONS_SCREEN_TITLE } from '../src/features/integrations/presentation';
 import {
+  ACCENT_COLOR_SCREEN_TITLE,
+  ACCOUNT_SCREEN_TITLE,
+  TERMS_OF_SERVICE_LABEL,
+  CUSTOMIZE_SCREEN_TITLE,
+  DATA_CONTROLS_SCREEN_TITLE,
+  SAFETY_SCREEN_TITLE,
+  SWITCH_ACCOUNT_SCREEN_TITLE,
   EMAIL_SCREEN_TITLE,
   NOTIFICATIONS_SCREEN_TITLE,
   SECURITY_LOGIN_SCREEN_TITLE,
@@ -19,12 +26,14 @@ const PAIRS: Array<{
   row: string;
   constant: string;
   value: string;
+  rowIn: { file: string; usage: string };
   screens: Array<{ file: string; usage: string }>;
 }> = [
   {
     row: 'Email',
     constant: 'EMAIL_SCREEN_TITLE',
     value: EMAIL_SCREEN_TITLE,
+    rowIn: { file: 'src/features/settings/account/index.tsx', usage: 'label={EMAIL_SCREEN_TITLE}' },
     screens: [
       {
         file: 'src/features/settings/cloud-account/index.tsx',
@@ -36,6 +45,10 @@ const PAIRS: Array<{
     row: NATIVE_PURCHASES_AVAILABLE ? 'Subscription' : 'Plan',
     constant: 'SUBSCRIPTION_SCREEN_TITLE',
     value: SUBSCRIPTION_SCREEN_TITLE,
+    rowIn: {
+      file: 'src/features/settings/account/index.tsx',
+      usage: 'label={SUBSCRIPTION_SCREEN_TITLE}',
+    },
     screens: [
       {
         file: 'src/features/settings/cloud-billing/index.tsx',
@@ -51,6 +64,10 @@ const PAIRS: Array<{
     row: 'Shared Links',
     constant: 'SHARED_LINKS_SCREEN_TITLE',
     value: SHARED_LINKS_SCREEN_TITLE,
+    rowIn: {
+      file: 'src/features/settings/data-controls/index.tsx',
+      usage: 'label={SHARED_LINKS_SCREEN_TITLE}',
+    },
     screens: [
       { file: 'app/(app)/settings/shared-links.tsx', usage: 'title={SHARED_LINKS_SCREEN_TITLE}' },
     ],
@@ -59,6 +76,7 @@ const PAIRS: Array<{
     row: 'Notifications',
     constant: 'NOTIFICATIONS_SCREEN_TITLE',
     value: NOTIFICATIONS_SCREEN_TITLE,
+    rowIn: { file: 'src/features/settings/index.tsx', usage: 'label: NOTIFICATIONS_SCREEN_TITLE,' },
     screens: [
       {
         file: 'src/features/settings/notifications/index.tsx',
@@ -70,6 +88,10 @@ const PAIRS: Array<{
     row: 'Security and login',
     constant: 'SECURITY_LOGIN_SCREEN_TITLE',
     value: SECURITY_LOGIN_SCREEN_TITLE,
+    rowIn: {
+      file: 'src/features/settings/index.tsx',
+      usage: 'label: SECURITY_LOGIN_SCREEN_TITLE,',
+    },
     screens: [
       {
         file: 'src/features/settings/account-security/index.tsx',
@@ -77,10 +99,6 @@ const PAIRS: Array<{
       },
       {
         file: 'app/(app)/profile/index.tsx',
-        usage: 'label={SECURITY_LOGIN_SCREEN_TITLE}',
-      },
-      {
-        file: 'src/features/settings/safety-security/index.tsx',
         usage: 'label={SECURITY_LOGIN_SCREEN_TITLE}',
       },
       {
@@ -93,6 +111,10 @@ const PAIRS: Array<{
     row: 'Report App Issue',
     constant: 'FEEDBACK_SCREEN_TITLE',
     value: FEEDBACK_SCREEN_TITLE,
+    rowIn: {
+      file: 'src/features/settings/settingsInfoMenu.ts',
+      usage: 'label: FEEDBACK_SCREEN_TITLE,',
+    },
     screens: [
       { file: 'src/features/feedback/index.tsx', usage: ': FEEDBACK_SCREEN_TITLE}' },
       { file: 'app/(app)/about.tsx', usage: 'accessibilityLabel={FEEDBACK_SCREEN_TITLE}' },
@@ -103,6 +125,10 @@ const PAIRS: Array<{
     row: 'Device Integrations',
     constant: 'DEVICE_INTEGRATIONS_SCREEN_TITLE',
     value: DEVICE_INTEGRATIONS_SCREEN_TITLE,
+    rowIn: {
+      file: 'src/features/customize/CustomizeSettingsRows.tsx',
+      usage: 'label: DEVICE_INTEGRATIONS_SCREEN_TITLE,',
+    },
     screens: [
       {
         file: 'app/(app)/settings/integrations.tsx',
@@ -110,17 +136,95 @@ const PAIRS: Array<{
       },
     ],
   },
+  {
+    row: 'Safety',
+    constant: 'SAFETY_SCREEN_TITLE',
+    value: SAFETY_SCREEN_TITLE,
+    rowIn: { file: 'src/features/settings/index.tsx', usage: 'label: SAFETY_SCREEN_TITLE,' },
+    screens: [
+      {
+        file: 'src/features/settings/safety-security/index.tsx',
+        usage: 'title={SAFETY_SCREEN_TITLE}',
+      },
+      { file: 'app/(app)/profile/index.tsx', usage: 'label={SAFETY_SCREEN_TITLE}' },
+    ],
+  },
+  {
+    row: 'Data controls',
+    constant: 'DATA_CONTROLS_SCREEN_TITLE',
+    value: DATA_CONTROLS_SCREEN_TITLE,
+    rowIn: {
+      file: 'src/features/settings/index.tsx',
+      usage: 'label: DATA_CONTROLS_SCREEN_TITLE,',
+    },
+    screens: [
+      {
+        file: 'src/features/settings/data-controls/index.tsx',
+        usage: 'title={DATA_CONTROLS_SCREEN_TITLE}',
+      },
+      { file: 'app/(app)/profile/index.tsx', usage: 'label={DATA_CONTROLS_SCREEN_TITLE}' },
+    ],
+  },
+  {
+    row: 'Accent color',
+    constant: 'ACCENT_COLOR_SCREEN_TITLE',
+    value: ACCENT_COLOR_SCREEN_TITLE,
+    rowIn: {
+      file: 'src/features/settings/general/index.tsx',
+      usage: 'label={ACCENT_COLOR_SCREEN_TITLE}',
+    },
+    screens: [
+      {
+        file: 'src/features/settings/accent-color/index.tsx',
+        usage: 'title={ACCENT_COLOR_SCREEN_TITLE}',
+      },
+    ],
+  },
+  {
+    row: 'Customize',
+    constant: 'CUSTOMIZE_SCREEN_TITLE',
+    value: CUSTOMIZE_SCREEN_TITLE,
+    rowIn: { file: 'src/features/settings/index.tsx', usage: 'label: CUSTOMIZE_SCREEN_TITLE,' },
+    screens: [
+      {
+        file: 'src/features/customize/CustomizeScreen.tsx',
+        usage: 'title={CUSTOMIZE_SCREEN_TITLE}',
+      },
+    ],
+  },
+  {
+    row: 'Account',
+    constant: 'ACCOUNT_SCREEN_TITLE',
+    value: ACCOUNT_SCREEN_TITLE,
+    rowIn: { file: 'src/features/settings/index.tsx', usage: 'label: ACCOUNT_SCREEN_TITLE,' },
+    screens: [
+      { file: 'src/features/settings/account/index.tsx', usage: 'title={ACCOUNT_SCREEN_TITLE}' },
+    ],
+  },
+  {
+    row: 'Switch account',
+    constant: 'SWITCH_ACCOUNT_SCREEN_TITLE',
+    value: SWITCH_ACCOUNT_SCREEN_TITLE,
+    rowIn: {
+      file: 'src/features/settings/index.tsx',
+      usage: 'label: SWITCH_ACCOUNT_SCREEN_TITLE,',
+    },
+    screens: [
+      {
+        file: 'src/features/settings/index.tsx',
+        usage: 'title={SWITCH_ACCOUNT_SCREEN_TITLE}',
+      },
+    ],
+  },
 ];
 
 describe('a settings row and the screen it opens carry one name', () => {
-  const settings = read('src/features/settings/index.tsx');
-
   it.each(PAIRS)('$row is the wording of the row the person tapped', ({ row, value }) => {
     expect(value).toBe(row);
   });
 
-  it.each(PAIRS)('$constant is read by the Settings row', ({ constant }) => {
-    expect(settings).toContain(`label: ${constant},`);
+  it.each(PAIRS)('$constant is read by the row that opens the screen', ({ rowIn }) => {
+    expect(read(rowIn.file)).toContain(rowIn.usage);
   });
 
   it.each(PAIRS.flatMap((pair) => pair.screens.map((screen) => ({ ...pair, ...screen }))))(
@@ -159,5 +263,16 @@ describe('a settings row and the screen it opens carry one name', () => {
     expect(titleWith(false)).toBe('Plan');
     expect(titleWith(true)).toBe('Subscription');
     if (!NATIVE_PURCHASES_AVAILABLE) expect(SUBSCRIPTION_SCREEN_TITLE).toBe('Plan');
+  });
+
+  it('names the terms document once, in the help menu, About and Privacy', () => {
+    expect(TERMS_OF_SERVICE_LABEL).toBe('Terms of Service');
+    expect(read('src/features/settings/settingsInfoMenu.ts')).toContain(
+      'label: TERMS_OF_SERVICE_LABEL',
+    );
+    expect(read('app/(app)/about.tsx')).toContain('label={TERMS_OF_SERVICE_LABEL}');
+    expect(read('src/features/settings/cloud-privacy/index.tsx')).toContain(
+      'label={TERMS_OF_SERVICE_LABEL}',
+    );
   });
 });

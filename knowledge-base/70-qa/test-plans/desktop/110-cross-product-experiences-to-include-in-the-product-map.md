@@ -213,10 +213,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user explicitly shares a resource they own (project, conversation, artifact, skill) into their workspace with an access level, and members then find and open it.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/OrganizationSharingSection.tsx:385; apps/web/features/settings/sections/OrganizationSharingSection.tsx:492; apps/web/app/share/[token]/page.tsx:44
-- **Where to find it:** Settings > Workspace > Share project with organization (sharing page at /workspace/sharing) (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Share project with organization (sharing page at /workspace/sharing) (labels found in the code)
 - **Needs:** a workspace with a second member in the same workspace; sharing rights depend on the member's role
 - **Steps:**
-  1. Open Settings and choose Workspace.
+  1. Open Settings and choose Account > Workspace.
   2. Find the sharing section and click Share project with organization on one of your projects, with an access level if asked.
   3. Sign in as a second member of the same workspace and find the shared item under Shared with your organization.
   4. Open it and check that it opens with the access level you chose.

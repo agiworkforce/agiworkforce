@@ -1,19 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { SETTINGS_NAV, isSettingsNavKey } from '@agiworkforce/ui';
+import { SETTINGS_NAV, SETTINGS_NAV_GROUPS_WEB, isSettingsNavKey } from '@agiworkforce/ui';
 import { featureDefinition, featureMaturityLabel } from '@agiworkforce/types';
 import {
   WEB_SETTINGS_BUILT_IN_SECTIONS,
   WEB_SETTINGS_CONTENT_SECTIONS,
   WEB_SETTINGS_HOSTED_SECTIONS,
+  WEB_SETTINGS_PARTS,
   WEB_SETTINGS_SECTION_ALIASES,
   canonicalWebSettingsSection,
   isWebSettingsSection,
+  resolveWebSettingsSection,
+  webSettingsPartFromHash,
 } from '../../lib/web-settings-sections';
+import { parseSettingsHash } from '@/features/directory/routing';
 import {
   HOSTED_SETTINGS_NAV_GROUPS,
   WEB_SETTINGS_NAV_GROUPS,
   SETTINGS_NAV_FEATURES,
   WEB_SETTINGS_NAV_PLACEMENTS,
+  settingsPartFromPath,
   settingsSectionFromPath,
 } from '../web-settings-navigation';
 
@@ -24,6 +29,7 @@ const CANDIDATES = [
   ...new Set<string>([
     ...SETTINGS_NAV.map((entry) => entry.key),
     ...RENDERED,
+    ...Object.keys(WEB_SETTINGS_SECTION_ALIASES),
     ...WEB_SETTINGS_HOSTED_SECTIONS,
     ...railKeys(HOSTED_SETTINGS_NAV_GROUPS),
   ]),
@@ -112,72 +118,99 @@ describe('web settings answer every address from one section list', () => {
 });
 
 describe('web settings rail order', () => {
-  const groupKeys = (groups: typeof WEB_SETTINGS_NAV_GROUPS, label: string) =>
-    groups.find((group) => group.label === label)?.items.map((item) => item.key);
+  const groupKeys = (groups: typeof WEB_SETTINGS_NAV_GROUPS, id: string) =>
+    groups.find((group) => group.id === id)?.items.map((item) => item.key);
 
-  it('lists the Settings group in the reference order', () => {
-    expect(groupKeys(WEB_SETTINGS_NAV_GROUPS, 'Settings')).toEqual([
-      'general',
-      'appearance',
-      'notifications',
-      'personalization',
-      'voice',
-      'keyboard',
-      'capabilities',
-      'reflect',
-      'privacy',
-      'safety',
-      'security',
+  it('groups the rail as claude.ai does, separated by space and without group labels', () => {
+    expect(WEB_SETTINGS_NAV_GROUPS.map((group) => group.id)).toEqual([
       'account',
-      'billing',
-      'usage',
-      'referrals',
-      'team',
-      'time-focus',
+      'preferences',
+      'customize',
       'help',
+    ]);
+    expect(WEB_SETTINGS_NAV_GROUPS.map((group) => group.label)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
     ]);
   });
 
-  it('keeps Customize after Settings, with Memory moved into Personalization', () => {
-    expect(WEB_SETTINGS_NAV_GROUPS.map((group) => group.label)).toEqual(['Settings', 'Customize']);
-    expect(groupKeys(WEB_SETTINGS_NAV_GROUPS, 'Customize')).toEqual([
+  it('lists account, billing and usage first', () => {
+    expect(groupKeys(WEB_SETTINGS_NAV_GROUPS, 'account')).toEqual(['account', 'billing', 'usage']);
+  });
+
+  it('lists the preferences in the reference order, ending with Wellbeing', () => {
+    expect(groupKeys(WEB_SETTINGS_NAV_GROUPS, 'preferences')).toEqual([
+      'general',
+      'appearance',
+      'capabilities',
+      'notifications',
+      'personalization',
+      'privacy',
+      'safety',
+      'wellbeing',
+    ]);
+  });
+
+  it('lists Skills, Connectors and Plugins together, with Memory inside Personalization', () => {
+    expect(groupKeys(WEB_SETTINGS_NAV_GROUPS, 'customize')).toEqual([
       'skills',
       'connectors',
       'plugins',
-      'slack',
     ]);
     expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).not.toContain('memory');
   });
 
-  it('labels the Personalization row and keeps memory findable in settings search', () => {
-    const item = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
-      (entry) => entry.key === 'personalization',
-    );
-    expect(item?.label).toBe('Personalization');
-    expect(item?.keywords).toEqual(expect.arrayContaining(['memory', 'custom instructions']));
+  it('keeps Help on the rail while the support tickets are only reachable from it', () => {
+    expect(groupKeys(WEB_SETTINGS_NAV_GROUPS, 'help')).toEqual(['help']);
   });
 
-  it('keeps Account, Keyboard, Voice, and Connectors on the public settings rail', () => {
+  it('gives a folded section no row of its own', () => {
+    const rail = railKeys(WEB_SETTINGS_NAV_GROUPS);
+    for (const part of Object.keys(WEB_SETTINGS_PARTS)) expect(rail).not.toContain(part);
+    expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).toHaveLength(15);
+  });
+
+  it('leaves the full section list, one row each, to the desktop cloud modal', () => {
+    const full = railKeys(SETTINGS_NAV_GROUPS_WEB);
+    expect(full).toEqual(expect.arrayContaining(['security', 'team', 'referrals', 'reflect']));
+    expect(full).toEqual(expect.arrayContaining(['time-focus', 'slack', 'help']));
+  });
+
+  it('keeps Account and Connectors on the public settings rail, with Voice and Keyboard inside General', () => {
     const labels = Object.fromEntries(
       WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).map((item) => [item.key, item.label]),
     );
     expect(labels['account']).toBe('Account');
-    expect(labels['keyboard']).toBe('Keyboard');
-    expect(labels['voice']).toBe('Voice');
     expect(labels['connectors']).toBe('Connectors');
+    expect(labels['keyboard']).toBeUndefined();
+    expect(labels['voice']).toBeUndefined();
     expect(settingsSectionFromPath('/settings/account')).toBe('account');
-    expect(settingsSectionFromPath('/settings/keyboard')).toBe('keyboard');
-    expect(settingsSectionFromPath('/settings/voice')).toBe('voice');
+    expect(settingsSectionFromPath('/settings/keyboard')).toBe('general');
+    expect(settingsSectionFromPath('/settings/voice')).toBe('general');
+    expect(settingsPartFromPath('/settings/keyboard')).toBe('keyboard');
+    expect(settingsPartFromPath('/settings/voice')).toBe('voice');
     expect(settingsSectionFromPath('/settings/connectors')).toBe('connectors');
   });
 
-  it('labels the Keyboard row and keeps shortcuts findable in settings search', () => {
-    const item = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
-      (entry) => entry.key === 'keyboard',
+  it('lists every folded section as a part of its parent row, for settings search', () => {
+    const parts = Object.fromEntries(
+      WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).flatMap((item) =>
+        (item.parts ?? []).map((part) => [part.key, [item.key, part.label]]),
+      ),
     );
-    expect(item?.label).toBe('Keyboard');
-    expect(item?.keywords).toEqual(expect.arrayContaining(['shortcuts', 'keybindings']));
-    expect(settingsSectionFromPath('/settings/keyboard')).toBe('keyboard');
+    expect(parts).toEqual({
+      security: ['account', 'Security'],
+      team: ['account', 'Workspace'],
+      referrals: ['account', 'Referrals'],
+      voice: ['general', 'Voice'],
+      keyboard: ['general', 'Keyboard'],
+      'time-focus': ['wellbeing', 'Time and focus'],
+      reflect: ['wellbeing', 'Reflect'],
+      slack: ['connectors', 'Slack app'],
+    });
+    expect(Object.keys(parts).sort()).toEqual(Object.keys(WEB_SETTINGS_PARTS).sort());
   });
 
   it('places every web-only item exactly once, right after its anchor', () => {
@@ -188,10 +221,22 @@ describe('web settings rail order', () => {
     }
   });
 
-  it('keeps the same Settings order when the desktop shell hosts the page', () => {
-    expect(groupKeys(HOSTED_SETTINGS_NAV_GROUPS, 'Settings')).toEqual(
-      groupKeys(WEB_SETTINGS_NAV_GROUPS, 'Settings'),
+  it('keeps the labelled groups inside the desktop shell, so its two General rows are told apart', () => {
+    expect(HOSTED_SETTINGS_NAV_GROUPS.map((group) => group.label)).toEqual([
+      'Settings',
+      'Desktop app',
+      'Customize',
+    ]);
+    const hosted = (label: string) =>
+      HOSTED_SETTINGS_NAV_GROUPS.find((group) => group.label === label)?.items.map(
+        (item) => item.key,
+      );
+    expect(hosted('Settings')).toEqual(
+      ['account', 'preferences', 'help'].flatMap(
+        (id) => groupKeys(WEB_SETTINGS_NAV_GROUPS, id) ?? [],
+      ),
     );
+    expect(hosted('Customize')).toEqual(groupKeys(WEB_SETTINGS_NAV_GROUPS, 'customize'));
   });
 });
 
@@ -232,5 +277,47 @@ describe('web settings rail maturity labels', () => {
     for (const key of ['general', 'skills', 'connectors']) {
       expect(web.find((item) => item.key === key)?.maturityLabel).toBeUndefined();
     }
+  });
+});
+
+describe('a section folded into a part of a page keeps its old address', () => {
+  const parts = Object.entries(WEB_SETTINGS_PARTS);
+
+  it('folds Security, Workspace and Referrals into Account, Reflect and Time and focus into Wellbeing, Slack into Connectors, Voice and Keyboard into General', () => {
+    expect(WEB_SETTINGS_PARTS).toEqual({
+      security: 'account',
+      team: 'account',
+      referrals: 'account',
+      reflect: 'wellbeing',
+      'time-focus': 'wellbeing',
+      slack: 'connectors',
+      voice: 'general',
+      keyboard: 'general',
+    });
+  });
+
+  it.each(parts)('opens the parent for /settings/%s, with the part named', (part, pane) => {
+    expect(isWebSettingsSection(part)).toBe(true);
+    expect(settingsSectionFromPath(`/settings/${part}`)).toBe(pane);
+    expect(settingsPartFromPath(`/settings/${part}`)).toBe(part);
+    expect(settingsPartFromPath(`/settings/${pane}`)).toBeNull();
+  });
+
+  it.each(parts)('opens the parent for #settings/%s, with the part named', (part, pane) => {
+    expect(parseSettingsHash(`#settings/${part}`)?.section).toBe(pane);
+    expect(webSettingsPartFromHash(`#settings/${part}`)).toBe(part);
+    expect(webSettingsPartFromHash(`#settings/${pane}`)).toBeNull();
+    expect(webSettingsPartFromHash('#other/security')).toBeNull();
+  });
+
+  it.each(parts)('hands %s on to the modal as itself, so its part is not lost', (part) => {
+    expect(resolveWebSettingsSection(part)).toBe(part);
+    expect(resolveWebSettingsSection(part, true)).toBe(part);
+  });
+
+  it('still answers null for a name that is no section', () => {
+    expect(settingsPartFromPath('/settings/not-a-section')).toBeNull();
+    expect(webSettingsPartFromHash('#settings/not-a-section')).toBeNull();
+    expect(webSettingsPartFromHash('')).toBeNull();
   });
 });

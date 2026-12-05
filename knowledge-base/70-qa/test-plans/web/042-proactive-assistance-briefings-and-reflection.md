@@ -55,11 +55,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** During quiet hours the product holds proactive notifications and nudges.
 - **Code:** done. Evidence moved: apps/web/lib/services/push-notification-service.ts:190 (quoted code not found in the file now); apps/web/lib/services/quiet-hours-service.ts:77; apps/web/lib/jobs/job-handlers.ts:93 (quoted code not found in the file now)
-- **Where to find it:** Account menu > Settings > Time and focus > Quiet hours (labels found in the code)
+- **Where to find it:** Account menu > Settings > Wellbeing > Time and focus > Quiet hours (labels found in the code)
 - **Needs:** A way to see push notifications (a phone with AGI installed) for the hold to be checked. Web alone only shows the Quiet hours are active banner.
 - **Steps:**
   1. Open the account menu at the bottom of the sidebar and click Settings.
-  2. Click Time and focus.
+  2. Click Wellbeing. Time and focus is the first part of the page.
   3. Turn on Quiet hours and set a start and an end time that differ.
   4. Keep the page open during those hours (or set a window that includes now) and look for the banner Quiet hours are active.
   5. Holding of push notifications happens on the server; check on a phone with push that a non-exempt notification is held, and compare with Expected.
@@ -83,10 +83,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can see a reflection on how they use the product.
 - **Code:** done. Evidence moved: apps/web/features/settings/components/WebSettingsModal.tsx:209 (quoted code not found in the file now); apps/web/features/settings/sections/ReflectSection.tsx:65 (quoted code not found in the file now); apps/web/app/api/reflect/route.ts:32
 - **Earlier check in the running app:** BLOCKED: E028 [BLOCKED; scoped settings observation]: Reflect requires Memory and Generate from past chats, currently off.
-- **Where to find it:** Account menu > Settings > Reflect (labels found in the code)
+- **Where to find it:** Account menu > Settings > Wellbeing > Reflect (labels found in the code)
 - **Needs:** Memory and Save memories from chats turned on, and a paid or signed-in account with past chats. Without them the page is blocked.
 - **Steps:**
-  1. Open the account menu, click Settings, then Reflect.
+  1. Open the account menu, click Settings, click Wellbeing, then scroll to Reflect.
   2. Read the page. If it says Turn on Memory and Save memories from chats to create a recap, turn those two settings on under Personalization and reload.
   3. Choose a range in the Reflect range dropdown (Past 30 days by default).
   4. Look for the usage reflection (topics and times) and compare with Expected.
@@ -96,10 +96,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can see a recap of their past year.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/ReflectSection.tsx:15; apps/web/features/settings/sections/ReflectSection.tsx:65 (quoted code not found in the file now); apps/web/app/api/reflect/route.ts:32
 - **Earlier check in the running app:** BLOCKED: E028 [BLOCKED; scoped settings observation]: Reflect requires Memory and Generate from past chats, currently off.
-- **Where to find it:** Account menu > Settings > Reflect > Reflect range > Past year (labels found in the code)
+- **Where to find it:** Account menu > Settings > Wellbeing > Reflect > Reflect range > Past year (labels found in the code)
 - **Needs:** Memory and Save memories from chats turned on, with a year of chats.
 - **Steps:**
-  1. Open the account menu, click Settings, then Reflect.
+  1. Open the account menu, click Settings, click Wellbeing, then scroll to Reflect.
   2. Open the Reflect range dropdown and choose Past year.
   3. Wait for the recap to reload.
   4. Look at the recap for the last 365 days and compare with Expected (a recap of the past year).
@@ -109,10 +109,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The product reminds the user to take a break after a chosen amount of use.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TimeFocusSection.tsx:187; apps/web/features/time-focus/TimeFocusReminder.tsx:197; apps/web/features/chat/pages/WebChatPage.tsx:7987
 - **Earlier check in the running app:** UI_ONLY: E029 [UI_ONLY; scoped settings observation]: Break reminders and quiet hours controls visible; not enabled.
-- **Where to find it:** Account menu > Settings > Time and focus > Break reminder (labels found in the code)
+- **Where to find it:** Account menu > Settings > Wellbeing > Time and focus > Break reminder (labels found in the code)
 - **Needs:** Patience: the reminder needs the chosen amount of visible time in AGI that day.
 - **Steps:**
-  1. Open the account menu, click Settings, then Time and focus.
+  1. Open the account menu, click Settings, then Wellbeing. Time and focus is the first part of the page.
   2. Set Break reminder to the shortest value offered.
   3. Go back to a chat and keep using AGI in the same tab until the chosen time has passed.
   4. Look for the box Time for a break? and compare with Expected.
@@ -122,11 +122,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A Time & focus settings page holds break reminders and quiet hours.
 - **Code:** done. Evidence present: apps/web/features/settings/components/WebSettingsModal.tsx:299; apps/web/features/settings/sections/TimeFocusSection.tsx:114
 - **Earlier check in the running app:** UI_ONLY: E029 [UI_ONLY; scoped settings observation]: Break reminders and quiet hours controls visible; not enabled.
-- **Where to find it:** Account menu > Settings > Time and focus (labels found in the code)
+- **Where to find it:** Account menu > Settings > Wellbeing > Time and focus (labels found in the code)
 - **Needs:** A signed-in account.
 - **Steps:**
   1. Open the account menu and click Settings.
-  2. Click Time and focus in the settings list.
+  2. Click Wellbeing in the settings list. Time and focus is the first part of the page.
   3. Look for the sections Break reminder and Quiet hours on the page.
   4. Change one of them, look for the save status line, and compare with Expected.
 

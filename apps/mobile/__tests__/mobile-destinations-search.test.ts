@@ -53,8 +53,70 @@ describe('mobile destinations search', () => {
       const inLocal = searchMobileDestinations(destination.title, 'local');
       const inCloud = searchMobileDestinations(destination.title, 'cloud');
       expect(inLocal.map((result) => result.targetId)).not.toContain(destination.route);
+      if (destination.settingsSearchOnly) {
+        expect(inCloud.map((result) => result.targetId)).not.toContain(destination.route);
+        continue;
+      }
       expect(inCloud.map((result) => result.targetId)).toContain(destination.route);
     }
+  });
+
+  it('keeps the pages only Settings search offers out of global search, in both modes', () => {
+    const settingsOnly = MOBILE_DESTINATIONS.filter(
+      (destination) => destination.settingsSearchOnly,
+    );
+
+    expect(settingsOnly.map((destination) => destination.title)).toEqual(
+      expect.arrayContaining([
+        'Account',
+        'Profile',
+        'Email',
+        'Device Integrations',
+        'Media',
+        'Reflect',
+        'Connectors',
+        'Accent color',
+        'Quick Access',
+        'Time and focus',
+        'Permissions',
+        'Safety',
+        'Privacy',
+      ]),
+    );
+    for (const destination of settingsOnly) {
+      expect({ route: destination.route, section: typeof destination.settingsSection }).toEqual({
+        route: destination.route,
+        section: 'string',
+      });
+      for (const mode of ['local', 'cloud'] as const) {
+        expect(
+          searchMobileDestinations(destination.title, mode).map((result) => result.targetId),
+        ).not.toContain(destination.route);
+      }
+    }
+  });
+
+  it('keeps global search results for the Go to screens and older Settings pages as they were', () => {
+    const titles = (query: string) =>
+      searchMobileDestinations(query, 'cloud').map((result) => result.title);
+
+    expect(titles('connectors')).toEqual(['Connectors']);
+    expect(titles('skills')).toEqual(expect.arrayContaining(['Skills']));
+    expect(titles('media')).toEqual([]);
+    expect(titles('permissions')).toEqual([]);
+    expect(titles('accent')).toEqual([]);
+    expect(titles('reflect')).toEqual([]);
+    expect(titles('profile')).toEqual([]);
+  });
+
+  it('offers a screen under Go to once even when Settings also lists it', () => {
+    const results = searchMobileDestinations('connectors', 'cloud').map((result) => result.title);
+
+    expect(results.filter((title) => title === 'Connectors')).toHaveLength(1);
+    expect(searchSettingsPages('connectors', 'cloud').map((page) => page.route)).toEqual([
+      '/(app)/settings/cloud-connectors',
+    ]);
+    expect(searchSettingsPages('connectors', 'local')).toEqual([]);
   });
 
   it('keeps device destinations in both modes', () => {
@@ -103,20 +165,20 @@ describe('mobile destinations search', () => {
     expect(routeOf('security and login')).toEqual(['/(app)/settings/account-security']);
   });
 
-  it('lists a settings page once, with the Settings section it sits in', () => {
+  it('lists a settings page once, with the place it sits in now', () => {
     expect(searchSettingsPages('voice', 'local')).toEqual([
-      { route: '/(app)/settings/voice', title: 'Voice', settingsSection: 'Device' },
+      { route: '/(app)/settings/voice', title: 'Voice', settingsSection: 'Settings' },
       {
         route: '/(app)/settings/voice-language',
         title: 'Voice language',
-        settingsSection: 'Device',
+        settingsSection: 'Settings',
       },
     ]);
     expect(searchSettingsPages('password', 'cloud')).toEqual([
       {
         route: '/(app)/settings/account-security',
         title: 'Security and login',
-        settingsSection: 'Account',
+        settingsSection: 'Settings',
       },
     ]);
   });
@@ -153,7 +215,7 @@ describe('mobile destinations search', () => {
     for (const destination of settingsPages) {
       expect({ route: destination.route, group: destination.settingsSection }).toEqual({
         route: destination.route,
-        group: expect.stringMatching(/^(Account|Device|Assistant|Cloud|Support)$/),
+        group: expect.stringMatching(/^(Settings|Account|Customize|General|Data controls|Help)$/),
       });
     }
   });

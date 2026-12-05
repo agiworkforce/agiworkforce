@@ -245,7 +245,7 @@ Each answer names its authority. Change the authority first, then the answer.
 
 > In Settings, Account, review the session list and revoke any you do not
 > recognise, or use **Log out of all devices**. Change your password from
-> Settings, Security, and regenerate any API key you use. If two-factor
+> Settings, Account, Security, and regenerate any API key you use. If two-factor
 > authentication is off, turn it on there.
 
 **Privacy: "Delete or export my data."** Authority:

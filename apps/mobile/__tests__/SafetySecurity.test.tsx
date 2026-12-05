@@ -116,7 +116,7 @@ import { useAuthStore } from '../src/features/auth/store';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { helpArticleUrl } from '../src/features/support/HelpArticleLink';
 
-describe('Safety & Security settings', () => {
+describe('Safety settings', () => {
   let alertSpy: jest.SpyInstance;
 
   beforeEach(() => {
@@ -269,41 +269,37 @@ describe('Safety & Security settings', () => {
     expect(useBiometricFlag.getState().enabled).toBe(false);
   });
 
-  it('has no Security and login row in Local, where there is no account to secure', () => {
-    const { queryByText } = render(<SafetySecurityScreen />);
+  it('is titled Safety and keeps only the content safeguards and App Lock', () => {
+    const { getByText, queryByText, getAllByRole } = render(<SafetySecurityScreen />);
 
-    expect(queryByText('Security and login')).toBeNull();
+    expect(getByText('Safety')).toBeTruthy();
+    expect(queryByText('Safety & Security')).toBeNull();
+    const switches = getAllByRole('switch').map((node) => node.props.accessibilityLabel);
+    expect(switches).toEqual(['Reduce sensitive content. Off', 'App Lock. Off']);
   });
 
-  it('ends Device boundary with Security and login in Cloud and opens the account security screen', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    const { getByRole, getAllByRole } = render(<SafetySecurityScreen />);
-
-    const labels = getAllByRole('button').map((button) => button.props.accessibilityLabel);
-    expect(labels.indexOf('Security and login')).toBe(labels.indexOf('Permissions') + 1);
-    fireEvent.press(getByRole('button', { name: 'Security and login' }));
-
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/account-security');
-  });
-
-  it('starts sign-in from Security and login when signed out in Cloud', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
+  it('offers App Lock without an account, in Local and in a signed-out Cloud session', () => {
     useAuthStore.setState({ isClerkLoaded: true, isClerkSignedIn: false });
-    const { getByRole } = render(<SafetySecurityScreen />);
+    for (const mode of ['local', 'cloud'] as const) {
+      useChatAppModeStore.setState({ appMode: mode });
+      const { getByRole, unmount } = render(<SafetySecurityScreen />);
 
-    fireEvent.press(getByRole('button', { name: 'Security and login. Sign in' }));
-
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/(auth)/login',
-      params: { postAuthIntent: 'cloud-account-security' },
-    });
+      expect(getByRole('switch', { name: 'App Lock. Off' })).toBeTruthy();
+      unmount();
+    }
   });
 
-  it('says Checking while the sign-in state loads, as the Settings home row does', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    useAuthStore.setState({ isClerkLoaded: false, isClerkSignedIn: false });
-    const { getByRole } = render(<SafetySecurityScreen />);
+  it('links to neither Permissions nor Security and login, which have their own places', () => {
+    for (const mode of ['local', 'cloud'] as const) {
+      useChatAppModeStore.setState({ appMode: mode });
+      const { queryByText, queryAllByRole, unmount } = render(<SafetySecurityScreen />);
 
-    expect(getByRole('button', { name: 'Security and login. Checking…' })).toBeTruthy();
+      expect(queryByText('Permissions')).toBeNull();
+      expect(queryByText(/Security and login/)).toBeNull();
+      expect(queryAllByRole('button').map((node) => node.props.accessibilityLabel)).not.toContain(
+        'Permissions',
+      );
+      unmount();
+    }
   });
 });

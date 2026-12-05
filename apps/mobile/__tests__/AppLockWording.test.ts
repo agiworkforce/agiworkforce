@@ -15,7 +15,6 @@ describe('App Lock wording', () => {
       settingDescription: 'Require Face ID, Touch ID, or passcode to open AGI.',
       setupNeeded:
         'Turn on Face ID, Touch ID, or a device passcode in system settings before enabling AGI app lock.',
-      deviceProtection: 'App Lock uses this device’s Face ID, Touch ID or passcode.',
       offer: 'Use Face ID, Touch ID, or your device passcode when opening AGI.',
     });
   });
@@ -24,7 +23,7 @@ describe('App Lock wording', () => {
     platform = jest.replaceProperty(Platform, 'OS', 'android');
     const wording = Object.values(appLockWording());
 
-    expect(wording).toHaveLength(4);
+    expect(wording).toHaveLength(3);
     for (const text of wording) {
       expect(text).toMatch(/fingerprint, face unlock,? or screen lock/);
       expect(text).not.toMatch(/Face ID|Touch ID|passcode/);

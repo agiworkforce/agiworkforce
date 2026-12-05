@@ -4517,7 +4517,7 @@
       "doc": "account-security",
       "section": "Second factors",
       "kind": "prose",
-      "sentence": "Setting up an authenticator app (TOTP) and replacing backup codes can be switched off for a time: while it is, Settings, Security on the web shows **Temporarily unavailable** where you would set one up or replace your backup codes, the AGI Mobile app leaves out those options, and a workspace cannot start requiring multi-factor authentication until they return.",
+      "sentence": "Setting up an authenticator app (TOTP) and replacing backup codes can be switched off for a time: while it is, Settings, Account, Security on the web shows **Temporarily unavailable** where you would set one up or replace your backup codes, the AGI Mobile app leaves out those options, and a workspace cannot start requiring multi-factor authentication until they return.",
       "implementation": [
         "apps/web/lib/authenticator-enrollment.ts#authenticatorEnrollmentAvailable",
         "apps/web/features/settings/components/Settings/TwoFactorEnrollment.tsx",
@@ -4602,7 +4602,7 @@
       "doc": "account-security",
       "section": "Active sessions",
       "kind": "prose",
-      "sentence": "**Log out of all devices**, in Settings, Security, ends every session including this one, so you will need to sign in again.",
+      "sentence": "**Log out of all devices**, in Settings, Account, Security, ends every session including this one, so you will need to sign in again.",
       "implementation": ["apps/web/app/api/settings/sessions/route.ts"],
       "proof": [
         {
