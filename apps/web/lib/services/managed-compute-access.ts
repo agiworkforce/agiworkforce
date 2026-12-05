@@ -19,11 +19,7 @@ import {
   evaluateActiveWorkspacePolicy,
   type PolicyGateResult,
 } from '@/lib/services/organization-policy-gate';
-import {
-  isPolicyUnavailable,
-  type PolicyAsk,
-  type PolicySurface,
-} from '@/lib/services/organization-policy-evaluator';
+import { type PolicyAsk, type PolicySurface } from '@/lib/services/organization-policy-evaluator';
 import { evaluateSpendLimit } from '@/lib/services/spend-limit-service';
 import {
   resolveSubscriptionAccess,
