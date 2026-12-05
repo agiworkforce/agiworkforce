@@ -14,6 +14,7 @@ import { createError } from '@/lib/errors';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { accountHoldsConversationId } from '@/lib/server/conversation-id-holder';
 import { formatMaintenanceEnd, maintenanceUnderway } from '@/lib/server/service-notices';
 import { toIsoTimestamp, withIsoTimestamps } from '@/lib/server/iso-timestamps';
 import { requireConversationRouteId } from '@/lib/server/conversation-route-id';
@@ -48,8 +49,6 @@ const CONVERSATION_COLUMNS = `id, organization_id, title, model, selected_route_
 type ConversationRow = ManagedCloudConversationWire & {
   continued_from_conversation_id?: string | null;
 };
-
-type TakenIdRow = ConversationRow & { deleted_at: string | Date | null };
 
 interface SourceRow {
   id: string;
@@ -93,43 +92,34 @@ function continuationResponse(
 }
 
 /**
- * Every chat of the caller's that holds the id, deleted or in another
- * workspace included: an id the caller already used is never written again,
- * so a summary is not made for an insert that cannot land.
+ * The live chat this request, or an earlier send of it, made from this source
+ * in the active workspace.
  */
-async function readTakenId(
+async function readContinuation(
   db: DatabaseAdapter,
-  userId: string,
-  id: string,
-): Promise<TakenIdRow | null> {
-  const [row] = await db.query<TakenIdRow>(
-    `select ${CONVERSATION_COLUMNS}, continued_from_conversation_id, deleted_at
+  scope: { userId: string; organizationId: string | null },
+  continuationId: string,
+  source: { id: string },
+): Promise<ConversationRow | null> {
+  const [row] = await db.query<ConversationRow>(
+    `select ${CONVERSATION_COLUMNS}, continued_from_conversation_id
        from web_conversations
       where id = $1
         and user_id = $2
+        and organization_id is not distinct from $3
+        and continued_from_conversation_id = $4
+        and deleted_at is null
       limit 1`,
-    [id, userId],
+    [continuationId, scope.userId, scope.organizationId, source.id],
   );
   return row ?? null;
-}
-
-/** The live chat this request made, or an earlier send of it made, from this source. */
-function continuationOf(
-  row: TakenIdRow | null,
-  scope: { organizationId: string | null },
-  source: { id: string },
-): ConversationRow | null {
-  if (!row || (row.deleted_at ?? null) !== null) return null;
-  if ((row.organization_id ?? null) !== scope.organizationId) return null;
-  if (row.continued_from_conversation_id !== source.id) return null;
-  const { deleted_at: _deletedAt, ...conversation } = row;
-  return conversation;
 }
 
 /**
  * A replay of an id whose chat exists answers with it; one whose chat was
  * never created tells the client to start over with a new id; an id held by
- * any other chat of the caller's, a deleted one included, is a conflict.
+ * any other chat of the caller's, deleted or in another workspace, is a
+ * conflict, so a summary is never written for an insert that cannot land.
  */
 async function answerExisting(
   db: DatabaseAdapter,
@@ -137,13 +127,12 @@ async function answerExisting(
   continuationId: string,
   source: { id: string; title: string | null },
 ): Promise<NextResponse | null> {
-  const taken = await readTakenId(db, scope.userId, continuationId);
-  if (!taken) return null;
-  const existing = continuationOf(taken, scope, source);
-  if (!existing) {
+  const existing = await readContinuation(db, scope, continuationId, source);
+  if (existing) return continuationResponse(existing, source, 200);
+  if (await accountHoldsConversationId(scope.userId, continuationId)) {
     return failure(409, 'idempotency_conflict', 'This id was already used for another chat.');
   }
-  return continuationResponse(existing, source, 200);
+  return null;
 }
 
 interface OriginSignalRow {
@@ -393,16 +382,15 @@ async function handleCreate(request: NextRequest, context: RouteContext): Promis
         draft,
       });
       if (!created) {
-        const taken = await readTakenId(db, userId, continuationId);
         // An earlier attempt that committed and then threw made this chat, so
         // the summary it carries is charged like any other.
-        created = continuationOf(taken, { organizationId }, source);
+        created = await readContinuation(db, { userId, organizationId }, continuationId, source);
         if (created) break;
         // A chat of the caller's took the id while the summary was written
         // (the sync push and chat creation accept a client id), so the caller
         // pays for the summary it asked for. Only an id another account holds,
-        // which no read here can see, leaves it absorbed.
-        if (taken) {
+        // which no read here is keyed to, leaves it absorbed.
+        if (await accountHoldsConversationId(userId, continuationId)) {
           await chargeSummary();
         } else {
           await absorbSummary('continuation_id_taken');
