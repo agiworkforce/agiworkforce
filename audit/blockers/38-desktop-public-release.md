@@ -1,0 +1,87 @@
+# AGI Desktop (Electron) has never been released
+
+Opened 2026-12-04 (wave 7) after the first Free-plan run of the desktop shell on a local build. Delete
+this file when a signed, notarized `v-cloud-desktop-<version>` release is published, installs on a
+Mac that did not build it, passes the Free journey below on that installed build, and
+`SURFACE_STATUS.desktop` in `apps/web/lib/surface-status.ts` says "Available now". The installer compiles the `agi` CLI from
+the tagged commit (`apps/desktop/electron/bundleBinaries.mjs`), so the tag must carry the CLI
+fixes that blocker [14](14-desktop-and-vscode-need-unpublished-cli.md) waits on.
+
+## What is proven (2026-12-04, local builds only)
+
+- **The Free journey works in the unpackaged shell** against a local compiled web build:
+  signed-out screen, Continue in browser, sign-in as the seeded Free account in a separate
+  browser, the `agiworkforce-cloud` sign-in link delivered through the shell's `open-url`
+  handler, a streamed answer from the Free picker's Anthropic model, the chat in Recents and the
+  session intact after a graceful quit and relaunch, the Free limit refusal in plain words with
+  Upgrade only, Settings, Usage with Upgrade only, Log out back to the shell's sign-in screen that
+  survives a relaunch. Records (surface `desktop`, `audit/ledger/verification-records.jsonl`):
+  S17.02, S5.10, S10.28, S4.39 and S86.09 pass; S70.01 and S81.02 partial (the OS never routed
+  the link; no locked model or paid tool was tried); S70.30 blocked (no navigation link or
+  notification click was sent).
+- **Not proven:** a packaged, signed or installed build (fuses, asar integrity, the bundled CLI,
+  OS link routing, the updater), and any production check.
+
+## Engineering steps, in order
+
+1. **Ship the app under its decided name.** D-2026-12-02-15 names it "AGI Desktop", but
+   `PRODUCT_NAMES.desktop` is still "Desktop", so `electron-builder.yml` (held to the registry by
+   `check:product-names`) builds `Desktop.app` (seen in an unsigned package on 2026-12-04), while
+   `scripts/release/verify-desktop-mac-release.sh` and `verify-desktop-candidate.yml` look for
+   `AGI Desktop.app`. The release workflow and the local release script therefore fail at
+   verification. Fix it in the registry and its guard (every surface), not in the release
+   scripts; the data folder stays `AGI Cloud` (`apps/desktop/electron/userDataLocation.ts`).
+2. **Close the release-blocking desktop rows** in `audit/registers/known-flaws.md`:
+   `DESKTOP-VERIFY-DEEP-LINK-RECEIVER-01` (source fix from wave 7; drive the `/login/verify`
+   browser handoff in a built app), and classify the Critical and High `DESKTOP-*` rows whose
+   cited code is the retained Tauri renderer, which the Electron window never shows, in
+   `audit/registers/release-classification.csv`.
+3. **Build the candidate without publishing it.** `release-desktop-cloud.yml` builds, verifies
+   and publishes in one run with no gate between, so a pushed `v-cloud-desktop-<version>` tag is a
+   public release before any acceptance below has run, and a published file is never replaced
+   (`docs/runbooks/desktop-electron-macos-release.md`). Build the candidate on the founder's Mac
+   with `scripts/release/build-desktop-mac-local.sh <version>` from a clean checkout of the commit
+   to be tagged (signing prerequisites: founder step 1); it signs, notarizes and verifies and
+   publishes nothing. The script empties `apps/desktop/release` at start, so copy each build out
+   before the next. Build `<version>-rc.1` first and `<version>` second: the second build's files
+   are the ones accepted and later uploaded. An `-rc.N` tag on the workflow instead is a separate
+   build and a public GitHub prerelease, ignored by the stable feed but not private.
+4. **Accept the packaged builds.** On Apple silicon, install the `<version>-rc.1` app under a
+   temporary folder whose name starts with `agi-`, then run, with `AGI_ACCEPTANCE_OUTPUT_DIR` set:
+
+   ```sh
+   node apps/desktop/electron/__tests__/packaged-acceptance.mjs "<that AGI Desktop.app>" \
+     --update-zip "<the <version> arm64 zip>" --update-version <version>
+   ```
+
+   It checks the signature, Gatekeeper and the notarization ticket, and that the shell
+   downloads, verifies and installs the signed update after a normal quit. Run it once more without the update options on the
+   `<version>` app itself. For Intel, `verify-desktop-candidate.yml` runs the same acceptance on
+   `macos-26-intel` against an x64 zip held in an unpublished draft release and named in
+   `releaseContinuation.intelCandidate` of `audit/ledger/claude-desktop-implementation.json`.
+
+5. **Run the Free journey on the installed candidate** with the wave 7 driver adapted to a
+   packaged build (`--agi-cloud-app-origin=` pointing at a local server; a packaged build ignores
+   the data-folder variable, so use a separate macOS user rather than the founder's own data).
+6. **After publication**, set `SURFACE_STATUS.desktop` to "Available now" with its test, and
+   check `/api/download?platform=mac&app=cloud` and the update feed answer with the new release.
+
+## Founder steps
+
+1. **Choose the signing route.** Local: the Developer ID Application certificate for AGI
+   AUTOMATION LLC is in the login keychain and the notary key file exists with mode 600 (both
+   checked 2026-12-04), so `scripts/release/build-desktop-mac-local.sh <version>` can run on the
+   founder's Mac once engineering step 1 lands. GitHub: create `macos-release` with its five
+   Apple secrets and a `v-cloud-desktop-*` tag policy ("[Release] GitHub environments" in
+   `audit/decisions/founder-actions.md`, steps 3 and 4; `RELEASE-TAG-PROBE-RUNBOOK-CONFLICT-01`
+   is still open).
+2. **Publish.** Create the `v-cloud-desktop-<version>` release on GitHub and upload the files
+   accepted in engineering step 4 with their `SHA256SUMS`; GitHub Releases is the host
+   `/api/download` and the update feed read. Pushing the tag to the workflow instead publishes a
+   fresh build that no acceptance has seen, so then run the runbook's "After a release" checks
+   at once and fix forward with a higher version. In Vercel Production,
+   `DESKTOP_CLOUD_GITHUB_OWNER` and `DESKTOP_CLOUD_GITHUB_REPO` must be unset or name
+   `agiworkforce/agiworkforce`, and `GITHUB_TOKEN` must be a valid token or unset: GitHub answers
+   a rejected token with 401, and every download and update lookup then fails with 503 (seen
+   locally on 2026-12-04 with the token in the local env file).
+3. **Order the production deploy** that marks Desktop available, after engineering step 5.
