@@ -7354,7 +7354,7 @@
     {
       "id": "requirements-unreleased-clients-have-no-installer",
       "doc": "system-requirements",
-      "section": "Desktop, CLI and phone apps",
+      "section": "Desktop and phone apps",
       "kind": "prose",
       "sentence": "A client with no release has no installer, so we publish no operating system, memory or disk requirements for it.",
       "implementation": ["apps/web/lib/surface-status.ts#SURFACE_STATUS"],
@@ -8896,6 +8896,17 @@
       "sentence": "Providers ship and retire models constantly, so the picker in the product is the current source of truth, never a number in a document.",
       "implementation": ["apps/web/lib/catalog-scopes.ts"],
       "why": "editorial-rule"
+    },
+    {
+      "id": "requirements-blocked-notifications-not-asked-again",
+      "doc": "system-requirements",
+      "section": "Allow blocked notifications",
+      "kind": "prose",
+      "sentence": "If you blocked notifications for AGI, the browser will not ask again.",
+      "implementation": [
+        "apps/web/features/notifications/components/BrowserNotificationStatus.tsx"
+      ],
+      "why": "external-fact"
     }
   ]
 }

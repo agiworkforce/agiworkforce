@@ -11,6 +11,7 @@ import {
   isSelfServeIndividualPlanTier,
   managedQuotaResetAt,
   normalizeBillingPlanTier,
+  quotaUpgradeTier,
   type BillingPlanTier,
   type ManagedUsageSummaryResponse,
   type SelfServeIndividualPlanTier,
@@ -178,7 +179,7 @@ export function resolveMediaPaywallSlot(input: {
 
   const quota = classifyManagedQuotaErrorCode(code);
   if (quota) {
-    const nextTier = getNextUpgradeTier(currentTier);
+    const nextTier = quotaUpgradeTier(currentTier, quota);
     const canUpgrade = quota.showUpgradeCta && nextTier !== null;
     const resetAt = refusal.resetAt ?? quotaResetAt(code, usage);
     return {

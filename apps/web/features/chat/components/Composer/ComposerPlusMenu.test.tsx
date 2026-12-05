@@ -146,7 +146,10 @@ function Harness(props: Omit<ComposerPlusMenuProps, 'anchorRef' | 'contentRef'>)
   );
 }
 
-function renderMenu(overrides: Partial<ComposerPlusMenuProps> = {}) {
+function renderMenu(
+  overrides: Partial<ComposerPlusMenuProps> = {},
+  { expandMore = true }: { expandMore?: boolean } = {},
+) {
   const props = { ...baseProps(), ...overrides };
   const instance = createInstance();
   void instance.use(initReactI18next).init({ ...baseInitOptions, lng: 'en' });
@@ -155,6 +158,8 @@ function renderMenu(overrides: Partial<ComposerPlusMenuProps> = {}) {
       <Harness {...props} />
     </I18nextProvider>,
   );
+  const more = screen.queryByRole('button', { name: 'More' });
+  if (expandMore && more?.getAttribute('aria-expanded') === 'false') fireEvent.click(more);
   return { ...utils, props };
 }
 
@@ -221,6 +226,19 @@ describe('ComposerPlusMenu, chat mode', () => {
     expect(row).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(row);
     expect(props.onToggleMemory).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the first level short and opens the rest under More', () => {
+    renderMenu({}, { expandMore: false });
+
+    expect(screen.queryByRole('button', { name: 'Memory' })).toBeNull();
+    const more = screen.getByRole('button', { name: 'More' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('group', { name: 'More' })).toContainElement(
+      screen.getByRole('button', { name: 'Memory' }),
+    );
   });
 
   it('disables the memory row and keeps its reason when the capability is off', () => {

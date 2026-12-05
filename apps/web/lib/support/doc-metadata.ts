@@ -92,7 +92,11 @@ export function publishedMaturity(
     released.length > 0 &&
     (cloudPlansOnly ||
       released.every((platform) => MANAGED_CLOUD_ONLY_PLATFORMS.includes(platform)));
-  if (!managedCloudOnly) return maturity;
+  return managedCloudOnly ? withinManagedCloudMaturity(maturity) : maturity;
+}
+
+/** What runs on Cloud is never labelled more mature than Cloud itself. */
+export function withinManagedCloudMaturity(maturity: DocMaturity): DocMaturity {
   return DOC_MATURITIES.indexOf(maturity) < DOC_MATURITIES.indexOf(MANAGED_CLOUD_MATURITY)
     ? MANAGED_CLOUD_MATURITY
     : maturity;

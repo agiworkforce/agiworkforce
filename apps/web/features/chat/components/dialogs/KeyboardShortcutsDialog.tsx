@@ -322,7 +322,10 @@ export function KeyboardShortcutsPane({
         </section>
       ) : null}
 
-      <div className="sticky bottom-0 z-[var(--z-control)] mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background py-3">
+      <div
+        data-testid="shortcuts-footer"
+        className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border py-3"
+      >
         <span className="text-sm text-muted-foreground" aria-live="polite">
           {summary}
         </span>

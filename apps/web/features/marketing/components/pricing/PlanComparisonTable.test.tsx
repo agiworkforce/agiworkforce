@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PlanComparisonTable } from './PlanComparisonTable';
@@ -136,5 +136,27 @@ describe('PlanComparisonTable', () => {
   it('renders nothing when there are no plans to compare', () => {
     render(<PlanComparisonTable labelledBy="compare-title" plans={[]} groups={GROUPS} />);
     expect(screen.queryByRole('table')).toBeNull();
+  });
+});
+
+describe('PlanComparisonTable on a phone', () => {
+  it('compares one picked plan at a time as a two-column list, with no scroll box', () => {
+    renderTable();
+    const list = screen.getByTestId('plan-comparison-list');
+    const picker = within(list).getByRole('group', { name: 'Compare plans' });
+    const [free, team] = within(picker).getAllByRole('button');
+    expect(free).toHaveAttribute('aria-pressed', 'true');
+    expect(team).toHaveAttribute('aria-pressed', 'false');
+    expect(within(list).getByText('A small allowance')).toBeInTheDocument();
+
+    fireEvent.click(team!);
+    expect(team).toHaveAttribute('aria-pressed', 'true');
+    expect(within(list).getByText('$25 per seat / month, billed monthly')).toBeInTheDocument();
+    expect(within(list).queryByText('A small allowance')).toBeNull();
+    expect(
+      within(list)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual(['Managed usage', 'Fast modelsModel A, Model B', 'Flagship models']);
   });
 });

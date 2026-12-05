@@ -244,6 +244,26 @@ describe('CookieConsent banner drives the gate', () => {
     }
   });
 
+  it('becomes one compact row on a short screen and never clips the policy link', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<CookieConsent />);
+      await act(async () => {
+        vi.advanceTimersByTime(1200);
+      });
+
+      const banner = screen.getByRole('region', { name: 'Cookie consent' });
+      const card = banner.querySelector('[data-cookie-card]');
+      expect(card).toHaveClass('short:flex', 'short:max-w-none', 'short:items-center');
+      expect(banner.querySelector('[data-cookie-actions]')).toHaveClass('short:flex-nowrap');
+      const link = within(banner).getByRole('link', { name: 'Cookie policy' });
+      expect(link.closest('p')?.className).not.toMatch(/line-clamp|truncate/);
+      expect(link.closest('p')?.textContent).toMatch(/opt-in\. We set no advertising cookies\./);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('"Necessary only" records a real decision and keeps analytics off', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
