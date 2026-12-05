@@ -146,7 +146,7 @@ From reading the code. Not a test result.
 **Established requirements**
 
 - The catalogue lists models the user can reach with capabilities, context and price, and lets them pick one or set a default. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S4.38)
-- The usage dashboard shows usage against plan limits per window (session, weekly, credits), reset times and recent history. (source: brief S4.39)
+- On a paid plan the usage screen shows each usage window as percent used with its reset time, plus recent history, and never shows plan usage in credits; on Free it shows only the Upgrade action (or the waitlist), with no meters, and a limit notice says when usage resets. (source: brief S4.39)
 - Billing settings show current plan, renewal, payment method and invoices, and let the user change or cancel the plan. (source: brief S4.40)
 - Personal settings let the signed-in user view and change profile, appearance, personalization and notification preferences and save them. (source: brief S4.41)
 - Free usage screens show only Upgrade, never meters (owner decision, held by the UsageSection test). (source: memory: free-usage-upgrade-only; apps/web/features/settings/sections/__tests__/UsageSection.test.tsx:249)

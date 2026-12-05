@@ -14,7 +14,7 @@ For the long-form PRD, serial surface order, per-surface release bars, and decis
 
 ## Product Definition
 
-Product and company names come from `packages/contracts/types/src/product-names.ts`: `PRODUCT_BRAND` is AGIWORKFORCE, `PRODUCT_COPYRIGHT_NAME` is AGI, and `COMPANY_SITE_NAME` (the company and the site) is AGI Workforce. Prose here that says "AGI" means the product. The repo, packages and crates use `agiworkforce`.
+Product and company names come from `packages/contracts/types/src/product-names.ts`: `PRODUCT_NAMES` holds the app names (AGI Chat, AGI Code, AGI Desktop, AGI Mobile, AGI CLI, AGI Extension, AGI Work; D-2026-12-02-15), `PRODUCT_COPYRIGHT_NAME` is the family name AGI, `PRODUCT_BRAND` (AGIWORKFORCE) is the website wordmark, and `COMPANY_SITE_NAME` (the company and the site) is AGI Workforce. Prose here that says "AGI" means the product. The repo, packages and crates use `agiworkforce`.
 
 AGI is a leading AI application suite across six first-class surfaces:
 

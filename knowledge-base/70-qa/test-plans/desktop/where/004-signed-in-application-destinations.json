@@ -808,13 +808,13 @@
     "text": "Monthly spend limit"
    }
   ],
-  "needs": "a signed-in account with some usage",
+  "needs": "a seeded Free account and a seeded paid account with some usage; run the steps once with each",
   "note": "Plan usage limits heading shows an upgrade title on Free plans instead.",
   "reachable": "yes",
   "steps": [
    "Open the account menu, click Settings, then Usage.",
-   "Read Plan usage limits and Credit balances, and check the Resets section.",
-   "Scroll to Monthly spend limit and check its figure.",
+   "On Free, check that only Upgrade (or the waitlist) shows, with no meters, balances or limit lines, then stop.",
+   "On a paid plan, read Plan usage limits: each window shows percent used and its reset time, never credits.",
    "Scroll to Where your usage went, switch between By day, By week and By month, and compare with Expected."
   ],
   "where": "Account menu > Settings > Usage"

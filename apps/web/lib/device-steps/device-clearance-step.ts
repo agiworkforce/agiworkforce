@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { deviceOperatingSystem } from '@agiworkforce/cloud-contracts';
-import { PRODUCT_COPYRIGHT_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { createAgentEventStreamEmitter } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import { logger } from '@/lib/logger';
 import { appendCloudAgentEvent, getCloudAgentRun } from '@/lib/services/cloud-agent-run-service';
@@ -98,8 +98,8 @@ export async function clearCloudAgentDevice(
 
 export type DeviceClearanceNotice = 'waiting' | 'back' | 'withdrawn';
 
-const MOBILE_APP_NAME = `${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.mobile}`;
-const DESKTOP_APP_NAME = `${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.desktop}`;
+const MOBILE_APP_NAME = PRODUCT_NAMES.mobile;
+const DESKTOP_APP_NAME = PRODUCT_NAMES.desktop;
 
 function wakeInstruction(platform: string): string {
   const os = deviceOperatingSystem(platform);

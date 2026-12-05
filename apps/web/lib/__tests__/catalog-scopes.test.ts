@@ -241,7 +241,7 @@ describe('the pages that print a scope keep the scope and its definition reachab
     const page = pageSource('app/web/page.tsx');
 
     expect(page).toMatch(
-      /const FINAL_CTA_BODY = \[[^\]]*Local and BYOK run in the CLI\.',? CLI_AVAILABILITY_NOTE,? ?\]/,
+      /const FINAL_CTA_BODY = \[[^\]]*Local and BYOK run in the \$\{PRODUCT_NAMES\.cli\}\.`,? CLI_AVAILABILITY_NOTE,? ?\]/,
     );
     expect(page).toMatch(/body=\{FINAL_CTA_BODY\}/);
     expect(page).not.toMatch(/available from the CLI/);
