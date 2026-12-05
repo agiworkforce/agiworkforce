@@ -69,6 +69,7 @@
 {"path":"docs/architecture/desktop.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/architecture/execution-plan-contract.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/architecture/memory-and-context.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/architecture/model-selection.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/architecture/overview.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/architecture/provider-routing.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/architecture/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
@@ -77,6 +78,7 @@
 {"path":"docs/architecture/render-layer.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/architecture/RETENTION_MATRIX.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/architecture/trust-boundaries.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/compliance/compliance-matrix.md","unit":"docs","role":"doc","lanes":["enterprise-admin-surface"],"unparsed":"notCode"}
 {"path":"docs/compliance/directory-sync.md","unit":"docs","role":"doc","lanes":["enterprise-admin-surface"],"unparsed":"notCode"}
 {"path":"docs/compliance/enterprise-commercial-terms.md","unit":"docs","role":"doc","lanes":["enterprise-admin-surface"],"unparsed":"notCode"}
 {"path":"docs/compliance/enterprise-msa-draft.md","unit":"docs","role":"doc","lanes":["enterprise-admin-surface"],"unparsed":"notCode"}
@@ -128,10 +130,16 @@
 {"path":"docs/generated/provider-capability-matrix.md","unit":"docs","role":"generated","unparsed":"notCode"}
 {"path":"docs/generated/README.md","unit":"docs","role":"generated","unparsed":"notCode"}
 {"path":"docs/generated/trust-mode-surface-matrix.md","unit":"docs","role":"generated","unparsed":"notCode"}
+{"path":"docs/marketing/content-calendar.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/marketing/demo-readiness.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/marketing/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/marketing/seo.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/marketing/video-briefs.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/product/commercial.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/product/competitive-guidance.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/product/definition.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/product/demo-journeys.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/product/enterprise-readiness.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/product/experience-contract.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/product/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/product/requirements.md","unit":"docs","role":"doc","unparsed":"notCode"}
@@ -175,6 +183,7 @@
 {"path":"docs/research/infrastructure-unit-costs-2026-09-27.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/intelligent-ui-2026-10-25.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/jev-typesafe-public-evidence-2026-09-21.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/research/leader-capability-gaps-2026-12-04.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/leader-clients-2026-09-14.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/leader-code-surface-2026-09-05.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/leader-mobile-ecosystem-valuations-2026-10-25.md","unit":"docs","role":"doc","unparsed":"notCode"}

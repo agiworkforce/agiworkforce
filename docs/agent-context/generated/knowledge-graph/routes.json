@@ -12189,6 +12189,16 @@
     },
     {
       "surface": "web",
+      "kind": "layout",
+      "url": "/connect/:deviceType",
+      "file": "apps/web/app/connect/[deviceType]/layout.tsx",
+      "segments": [
+        "connect",
+        "[deviceType]"
+      ]
+    },
+    {
+      "surface": "web",
       "kind": "page",
       "url": "/connect/:deviceType",
       "file": "apps/web/app/connect/[deviceType]/page.tsx",
@@ -12632,15 +12642,6 @@
       "file": "apps/web/app/enterprise/page.tsx",
       "segments": [
         "enterprise"
-      ]
-    },
-    {
-      "surface": "web",
-      "kind": "layout",
-      "url": "/faq",
-      "file": "apps/web/app/faq/layout.tsx",
-      "segments": [
-        "faq"
       ]
     },
     {
@@ -13961,6 +13962,16 @@
       "file": "apps/web/app/sla/page.tsx",
       "segments": [
         "sla"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "layout",
+      "url": "/slack/link",
+      "file": "apps/web/app/slack/link/layout.tsx",
+      "segments": [
+        "slack",
+        "link"
       ]
     },
     {
