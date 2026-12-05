@@ -18748,6 +18748,9 @@
     "cargoRuntimeClosure": [
       "scripts/lib/third-party-notices.mjs"
     ],
+    "cargoTargetDir": [
+      "apps/desktop/electron/bundleBinaries.mjs"
+    ],
     "CAROUSEL_GAP": [
       "apps/mobile/src/features/settings/cloud-privacy/PrivacyCenterSection.tsx"
     ],
@@ -23587,6 +23590,9 @@
     ],
     "cliAvailabilityNote": [
       "apps/web/lib/surface-status.ts"
+    ],
+    "cliBuildArgs": [
+      "apps/desktop/electron/bundleBinaries.mjs"
     ],
     "CliCapability": [
       "apps/extension-vscode/src/features/surfaces/cliCapabilities.ts",
@@ -39746,6 +39752,12 @@
     "DeepLinkQueue": [
       "apps/desktop/gpui/src/integration.rs"
     ],
+    "DeepLinkReceiver": [
+      "apps/desktop/electron/deepLinkQueue.ts"
+    ],
+    "deepLinkReceiverFor": [
+      "apps/desktop/electron/windowPolicy.ts"
+    ],
     "DeepLinkRejection": [
       "apps/desktop/gpui/src/integration.rs"
     ],
@@ -41930,6 +41942,9 @@
     ],
     "DeliverableCardProps": [
       "apps/web/features/chat/components/messages/DeliverableCard.tsx"
+    ],
+    "deliverableDeepLinks": [
+      "apps/desktop/electron/deepLinkQueue.ts"
     ],
     "DELIVERABLES_LABEL": [
       "apps/web/features/chat/lib/agi-work.ts"
@@ -68240,6 +68255,9 @@
     "HostModelUnreachable": [
       "apps/extension-vscode/src/features/model-picker/reachability.ts"
     ],
+    "HostModelVerdict": [
+      "apps/extension-vscode/src/features/model-picker/modelConstants.ts"
+    ],
     "hostnameOf": [
       "apps/mobile/src/features/chat/utils/externalUrls.ts",
       "apps/web/lib/connectors/directory/hosts.ts"
@@ -68285,6 +68303,9 @@
     "HostRestartOutcome": [
       "packages/contracts/local-runtime/src/host-bridge.ts",
       "packages/contracts/local-runtime/src/index.ts"
+    ],
+    "hostRunnableOffPlan": [
+      "apps/extension-vscode/src/features/model-picker/modelConstants.ts"
     ],
     "hosts": [
       "apps/cli/src/cloud/devices.rs"
@@ -72933,6 +72954,9 @@
     ],
     "isAccountScopedUiStateOwned": [
       "apps/mobile/src/features/auth/services/accountScopedUiState.ts"
+    ],
+    "isAccountSecurityReturnLink": [
+      "apps/desktop/electron/deepLinkQueue.ts"
     ],
     "isAccountStatus": [
       "apps/web/lib/auth/account-status.ts"
@@ -84592,6 +84616,9 @@
     "ManagedAutoMemoryResult": [
       "apps/web/lib/services/managed-memory-context-service.ts"
     ],
+    "managedAutoUnlockText": [
+      "apps/extension-vscode/src/features/model-picker/modelConstants.ts"
+    ],
     "ManagedChatFileAttachment": [
       "apps/extension/src/features/cloud-bridge/freeTrialClient.ts"
     ],
@@ -86295,6 +86322,9 @@
     ],
     "ManagedModelSwitch": [
       "apps/cli/src/agent/mod.rs"
+    ],
+    "managedModelUnlockText": [
+      "apps/extension-vscode/src/features/model-picker/modelConstants.ts"
     ],
     "ManagedOfficeFileGenerationFailure": [
       "apps/web/lib/services/managed-office-file-service.ts"

@@ -9,7 +9,7 @@ revision: "f51d16e747"
 ---
 # desktop app
 
-The desktop app is a Mac Electron shell that loads the hosted web app (Managed Cloud chat only) and adds device features: approved folders, Code sessions through a bundled CLI, terminal, browser pane, simulator, computer use and dictation. Retained internal Tauri and an opt-in GPUI native host share the folder. A 2026-10-24 decision note says Tauri will ship as a second public app, but the repository still treats it as internal and the code conflicts with the note; its public status is an owner question. The site still labels Desktop "Coming soon". Release workflow exists; no run is recorded.
+The desktop app is a Mac Electron shell that loads the hosted web app (Managed Cloud chat only) and adds device features: approved folders, Code sessions through a bundled CLI, terminal, browser pane, simulator, computer use and dictation. Retained internal Tauri and an opt-in GPUI native host share the folder. A 2026-10-24 decision note says Tauri will ship as a second public app, but the repository still treats it as internal and the code conflicts with the note; its public status is an owner question. The site still labels Desktop "Coming soon". It has never been released: the release workflow has no run, and on 2026-12-04 the Free journey was seen working only in an unpackaged local build (release steps: `audit/blockers/38-desktop-public-release.md`).
 
 ## What it is and who uses it
 
@@ -69,6 +69,10 @@ The web app's own identity provider is Clerk. The main process only allows navig
 
 **Bundled CLI account.** After the shell is signed in, `developerAccountSync.ts` reconciles the bundled CLI's account (`account/*` calls, device-code approval) with the shell identity before a Code thread starts. Sign-out without a running app-server runs `agi logout --account-only`, which forgets only the account grant and keeps provider keys the user saved in the terminal. [code] (apps/desktop/electron/runtime/developerAccountSync.ts; developerSessionService.ts:1203-1222, 1279-1300; cliAccountStore.ts).
 
+**Seen working (2026-12-04, unpackaged local build).** The signed-out screen showed "Sign in to AGIWORKFORCE" and Continue in browser; the browser half signed in the seeded Free account and handed back the `agiworkforce-cloud://sign-in` link; delivered through the shell's `open-url` handler, it landed the window on `/chat` as that account. Log out returned the window to the shell's own sign-in screen, which a relaunch kept. The OS never routed the link in that run (the scheme was not registered for the dev binary). [executed] (verification records S70.01 partial, S86.09 pass, surface desktop; S70.30, links and notification clicks opening the right screen, is blocked: none was sent)
+
+**Account-security check.** While `/login/verify` is open, the main process hands it the `agiworkforce-cloud://account-security/verified` link that answers its browser handoff and keeps other links for the product page (`deepLinkReceiverFor` in `windowPolicy.ts`, `deliverableDeepLinks` in `deepLinkQueue.ts`; wave 7 source fix for DESKTOP-VERIFY-DEEP-LINK-RECEIVER-01, unit tested, not yet driven in a built app). [code]
+
 **Required?** The signed-out screen replaces the site's sign-in pages, so chat needs an account [inferred]. Whether Code on a local folder works fully signed-out is [unknown]; the code comment says a thread started before the CLI is signed in is pinned to the user's own provider keys (developerSessionService.ts:2770).
 
 **Tauri** has its own account module (`src-tauri/src/sys/account`) and refresh-token flow; a known flaw says a lost refresh reply revokes the sign-in family (DESKTOP-REFRESH-LOST-REPLY-01 in audit/registers/known-flaws.md:270).
@@ -117,11 +121,14 @@ Electron test files sit in `electron/__tests__` and beside sources; the retained
 
 ## Release state
 
-- **Implementation status.** A release workflow exists: `.github/workflows/release-desktop-cloud.yml` on tags `v-cloud-desktop-<semver>`. Version comes from the tag. Never attach these assets to `v-desktop-*` releases (Tauri feed). [code] (workflow header).
-- **Platform.** Public platform list for desktop is macOS only: `SURFACE_PLATFORMS.desktop = ['macOS']`. Auto-update is supported only for packaged macOS builds. [code] (apps/web/lib/surface-status.ts:42; apps/desktop/electron/desktopAutoUpdate.ts `autoUpdateSupported`). electron-builder.yml defines only a `mac:` section (dmg and zip) [code].
-- **Updates.** Daily check against `/api/releases/desktop-cloud/update/<arch>/<version>`; first install is `/api/download?platform=mac&app=cloud&arch=<arch>`. [code] (desktopCloudUpdate.ts; desktopAutoUpdate.ts:AUTO_UPDATE_CHECK_INTERVAL_MS).
-- **Public label.** `SURFACE_STATUS.desktop` is `Coming soon`, so the website shows Desktop as not yet available. [code] (apps/web/lib/surface-status.ts:8).
-- **Verification status.** Whether the release workflow has ever run is not in the tree [requirement] (docs/product/surface-feature-matrix.md:24). Some pieces have recorded checks: the simulator service was run in a real Electron process on 2026-11-13, and the installed apps were observed on 2026-11-23 (audit/flows/desktop-code-tab-parity-2026-11-13.md). Signed, notarized builds in users' hands are [unknown].
+- **Never released.** `.github/workflows/release-desktop-cloud.yml` builds, signs, notarizes and verifies on `v-cloud-desktop-<semver>` tags, and `scripts/release/build-desktop-mac-local.sh` does the same on the founder's Mac; the workflow has no run and no `v-cloud-desktop-*` release exists (GitHub API, docs/work/engineering-org/wave-01-discovery.md). Never attach these assets to `v-desktop-*` releases (Tauri feed). [code]
+- **Release blocker: the bundle name.** `productName` is "Desktop" because `check:product-names` holds it to `PRODUCT_NAMES.desktop`, so electron-builder makes `Desktop.app` (unsigned package, 2026-12-04), while `scripts/release/verify-desktop-mac-release.sh` and `verify-desktop-candidate.yml` expect `AGI Desktop.app`. Decision D-2026-12-02-15 names the app "AGI Desktop"; the registry has not followed. The window title, menu name and sign-in screen therefore say "Desktop" and "AGIWORKFORCE". [executed] [requirement]
+- **Signing prerequisites.** On 2026-12-04 the founder's Mac held the Developer ID Application certificate for AGI AUTOMATION LLC and the notary key file (mode 600) that the local release script reads; the GitHub `macos-release` environment does not exist yet (`audit/decisions/founder-actions.md`). [executed]
+- **Packaging.** An unsigned arm64 package of `electron-builder.yml` (binaries skipped) had bundle id `com.agiworkforce.desktop.cloud`, the `agiworkforce-cloud` URL scheme, and fuses as configured: run-as-node, NODE_OPTIONS and inspect arguments off; cookie encryption, embedded asar integrity and asar-only loading on. The installer compiles the `agi` CLI from the tagged commit (`bundleBinaries.mjs`, which now honours `CARGO_TARGET_DIR`). [executed] [code]
+- **Platform.** macOS only: `SURFACE_PLATFORMS.desktop = ['macOS']`, and `electron-builder.yml` defines only a `mac:` section (dmg and zip, arm64 and x64). Auto-update runs only in packaged macOS builds. [code] (apps/web/lib/surface-status.ts; apps/desktop/electron/desktopAutoUpdate.ts)
+- **Updates.** Daily check against `/api/releases/desktop-cloud/update/<arch>/<version>`; first install is `/api/download?platform=mac&app=cloud&arch=<arch>`, both read GitHub Releases of `agiworkforce/agiworkforce`. In the 2026-12-04 local run the shell's update check got a 503 ('Desktop release information is temporarily unavailable') at each launch because GitHub answered the local server's release lookup with 401: the `GITHUB_TOKEN` in the local env file is rejected, and the lookup sends any configured token. A production `GITHUB_TOKEN` that is invalid would fail every download and update lookup the same way; the update route answers 204 when it finds no newer release. [code] [executed] (server log 'GitHub desktop release request failed', status 401; apps/web/lib/releases/github-desktop-releases.ts)
+- **Public label.** `SURFACE_STATUS.desktop` is `Coming soon`. [code] (apps/web/lib/surface-status.ts:8)
+- **Verification status.** Free journey seen working on 2026-12-04 in the unpackaged shell against a local compiled web build (the Free picker's Anthropic model; streamed answer, history and session after relaunch, limit notice and Settings, Usage with Upgrade only, Log out): records S17.02, S5.10, S10.28, S4.39 and S86.09 pass, S70.01 and S81.02 partial, S70.30 blocked, surface desktop. No packaged, signed, installed or production build has been seen working. Older checks: the simulator service in a real Electron process (2026-11-13) and installed apps observed on 2026-11-23 (audit/flows/desktop-code-tab-parity-2026-11-13.md). [executed]
 
 ## Differences from the unified experience
 
@@ -135,7 +142,8 @@ Electron test files sit in `electron/__tests__` and beside sources; the retained
 
 | Gap | Basis and source |
 |---|---|
-| Site still says Desktop is Coming soon; macOS only; no recorded release run | [code] surface-status.ts:8,42; [requirement] matrix line 24 |
+| Site still says Desktop is Coming soon; macOS only; never released | [code] surface-status.ts:8,42; `audit/blockers/38-desktop-public-release.md` |
+| Bundle builds as `Desktop.app`; the release verification expects `AGI Desktop.app` (D-2026-12-02-15 not applied to the name registry) | [executed] unsigned package 2026-12-04; [code] scripts/release/verify-desktop-mac-release.sh |
 | No local or own-key chat in Electron; subscription rules for Free vs paid Code unclear | [code] dispatcher.ts:3244; [unknown] plan gating |
 | Tauri public status: a 2026-10-24 decision says second public app loading the hosted web app, but the README and AGENTS.md say internal and the code shows the Vite renderer; owner question | [requirement] docs/decisions/2026-09-15-founder-decisions.md:78-99 vs apps/desktop/README.md; [unknown] |
 | Installed Electron builds fall back to command mode on the interactive workspace terminal protocol | [requirement] DESKTOP-ELECTRON-WORKSPACE-TERMINAL-WIRE-01 (known-flaws.md:224) |
@@ -158,7 +166,7 @@ Electron test files sit in `electron/__tests__` and beside sources; the retained
 5. Run `pnpm --filter @agiworkforce/desktop typecheck` and `test` (via `scripts/dev/heavy-job.sh` and `light-job.sh`), then the Electron fixture specs. To prove release state, check GitHub for a `v-cloud-desktop-*` tag; the repo cannot show it.
 6. Check `audit/registers/known-flaws.md` rows prefixed DESKTOP- for current defects.
 
-Nothing in this page was executed; it comes from reading files.
+On 2026-12-04 the Free journey was run in the unpackaged shell (Electron dev binary with a QA bootstrap that stubs the system browser, OS link registration, shortcuts, notifications and dialogs; throwaway data folder through `AGI_DESKTOP_USER_DATA_DIR`; local compiled web build). A packaged build ignores both `AGI_CLOUD_APP_ORIGIN` and `AGI_DESKTOP_USER_DATA_DIR`, so never launch one on a Mac whose owner has real data in `AGI Cloud`. Drive the window over a direct page-target CDP connection: Playwright `connectOverCDP` pauses the hidden Quick Ask window the shell creates after sign-in and freezes the run. Everything else on this page comes from reading files.
 
 ## Key facts
 
@@ -177,7 +185,8 @@ Nothing in this page was executed; it comes from reading files.
 | Sign-out without an app-server runs the CLI's logout --account-only, which keeps provider keys saved in the terminal. | read in the code | `apps/desktop/electron/runtime/developerSessionService.ts:1203-1222` |
 | A single bridge object agiHost is exposed by the preload; privileged commands pass through dispatcher.ts, permissionManager.ts and pathGuard.ts. | read in the code | `apps/desktop/electron/preload.ts:201`; `ARCHITECTURE.md:79-91` |
 | Packaging is electron-builder with app id com.agiworkforce.desktop.cloud, mac dmg and zip only, fuses runAsNode off and asar integrity on. | read in the code | `apps/desktop/electron-builder.yml` |
-| Release workflow release-desktop-cloud.yml triggers on tags v-cloud-desktop-*; whether it has ever run is not in the tree. | stated requirement | `.github/workflows/release-desktop-cloud.yml`; `docs/product/surface-feature-matrix.md:24` |
+| Release workflow release-desktop-cloud.yml triggers on tags v-cloud-desktop-*; it has never run and no release exists. | seen in a run | `.github/workflows/release-desktop-cloud.yml`; `docs/work/engineering-org/wave-01-discovery.md` |
+| The Free journey (sign-in through the browser, streamed answer, history and session after relaunch, limit notice with Upgrade only, Log out) works in the unpackaged shell on a local build. | seen in a run | `audit/ledger/verification-records.jsonl` (surface desktop, 2026-12-04) |
 | Auto-update works only in packaged macOS builds, checks daily, and uses /api/releases/desktop-cloud/update/<arch>/<version>. | read in the code | `apps/desktop/electron/desktopAutoUpdate.ts`; `apps/desktop/electron/desktopCloudUpdate.ts` |
 | The Electron shell has no plan or entitlement check in the files read; plan gating is not established for Desktop Code. | unknown | `docs/product/surface-feature-matrix.md:245`; `apps/desktop/electron/runtime/developerSessionService.ts` |
 | Retained Tauri app has AppMode local/cloud and allows local mode only in Tauri (supportsLocalAppMode). | read in the code | `apps/desktop/src/stores/appModeStore.ts:9`; `apps/desktop/src/lib/runtimeEnvironment.ts:21` |
@@ -193,13 +202,13 @@ Nothing in this page was executed; it comes from reading files.
 
 ## Open questions
 
-- Has release-desktop-cloud.yml ever produced a signed, notarized build, and when will web SURFACE_STATUS.desktop change from Coming soon?
+- When will the first `v-cloud-desktop-*` release be cut, and SURFACE_STATUS.desktop change from Coming soon? Steps: `audit/blockers/38-desktop-public-release.md`.
 - Which plans (Free, subscribed) can use Desktop Code through the bundled CLI, and does Code require sign-in to the account? No entitlement check was found in the Electron shell.
 - Is own-key (BYOK) chat intended for the public Electron Desktop, given D-2026-09-15-04 keeps inference Managed Cloud while the product requirement says local inference on desktop is free of any subscription?
 - Is Tauri a second public app? The 2026-10-24 decision note says yes and says it loads the hosted web app; the README and AGENTS.md still call Tauri internal, and the Tauri window shows the Vite renderer. This is an owner question.
 - Will Windows and Linux Electron builds ship? electron-builder.yml has only a mac section.
 - Is the desktop-devices flaw (no heartbeat) still true, since describeDeviceForRegistry exists in dispatcher.ts?
-- What is the shipped product name and bundle name (productName is 'Desktop', app id contains 'cloud')?
+- Product name: answered by D-2026-12-02-15 ("AGI Desktop"), not yet applied to `PRODUCT_NAMES` and so to the bundle; the app id keeps 'cloud'.
 
 ## Project documents found out of date
 
