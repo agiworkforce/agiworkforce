@@ -261,6 +261,31 @@ test('a path alias target substitutes the captured text verbatim, at every star'
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test('a tracked file deleted from the working tree stays a record marked missing', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'knowledge-graph-missing-'));
+  const files = {
+    'package.json': JSON.stringify({ name: 'fixture-root' }),
+    'apps/web/package.json': JSON.stringify({ name: '@agiworkforce/web' }),
+    'apps/web/lib/kept.ts': 'import { gone } from "./gone";\nexport const kept = gone;\n',
+  };
+  for (const [rel, content] of Object.entries(files)) {
+    const dest = path.join(root, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, content);
+  }
+  const graph = buildKnowledgeGraph(root, {
+    trackedFiles: [...Object.keys(files), 'apps/web/lib/gone.ts'],
+    workspaceGlobs: ['apps/*'],
+    cargoMembers: [],
+    dependencyGraph: { typescript: { edges: [] }, rust: { edges: [] } },
+  });
+  const gone = graph.files.find((file) => file.path === 'apps/web/lib/gone.ts');
+  assert.equal(gone.unparsed, 'missing');
+  assert.equal(graph.manifest.unparsed.missing, 1);
+  assert.equal(graph.manifest.fileNodes, 4);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 test('rendering folds opaque paths into one record per directory and keeps the rest', () => {
   const graph = {
     manifest: { schemaVersion: 1 },

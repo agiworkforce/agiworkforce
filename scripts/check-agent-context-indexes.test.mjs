@@ -1,69 +1,129 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 import test from 'node:test';
 
-import { findDrift } from './check-agent-context-indexes.mjs';
-import { serialize } from './generate-agent-context-indexes.mjs';
+import { validateRender } from './check-agent-context-indexes.mjs';
 
-const roots = [];
+const BANNER = { $generated: 'GENERATED FILE' };
+const INDEXES = { 'dependency-graph.json': { ...BANNER, typescript: {} } };
+const SHARD = 'knowledge-graph/files/root.jsonl';
+const MANIFEST = 'knowledge-graph/manifest.json';
 
-const INDEXES = { 'repo-map.json': { units: [1] } };
-const GRAPH = {
-  'knowledge-graph/manifest.json': '{"shards":["knowledge-graph/files/root.jsonl"]}\n',
-  'knowledge-graph/files/root.jsonl': '{"path":"a"}\n',
-};
-
-function write(root, relative, content) {
-  const absolute = path.join(root, relative);
-  mkdirSync(path.dirname(absolute), { recursive: true });
-  writeFileSync(absolute, content);
+function shard(...records) {
+  return `${[BANNER, ...records].map((record) => JSON.stringify(record)).join('\n')}\n`;
 }
 
-function committed(overrides = {}) {
-  const root = mkdtempSync(path.join(tmpdir(), 'agent-context-indexes-'));
-  roots.push(root);
-  write(root, 'repo-map.json', serialize(INDEXES['repo-map.json']));
-  for (const [relative, content] of Object.entries(GRAPH)) write(root, relative, content);
-  for (const [relative, content] of Object.entries(overrides)) write(root, relative, content);
-  return root;
+function render({ manifest = {}, files = {} } = {}) {
+  const graph = {
+    [SHARD]: shard({ path: 'a', imports: ['b'] }, { path: 'tools/runs/', folded: 2 }),
+    'knowledge-graph/units.json': `${JSON.stringify({ ...BANNER, units: [] })}\n`,
+    ...files,
+  };
+  const listed = Object.keys(graph).concat(MANIFEST);
+  graph[MANIFEST] = JSON.stringify({
+    ...BANNER,
+    trackedFiles: 3,
+    shards: [SHARD],
+    files: listed,
+    ...manifest,
+  });
+  return graph;
 }
 
-test.after(() => {
-  for (const root of roots) rmSync(root, { recursive: true, force: true });
+const TRACKED = ['a', 'tools/runs/x.json', 'tools/runs/y.json'];
+
+function problems(graphFiles, extra = {}) {
+  return validateRender({ indexes: INDEXES, graphFiles, tracked: TRACKED, ...extra });
+}
+
+test('a complete render that covers every tracked file is valid', () => {
+  assert.deepEqual(problems(render()), []);
 });
 
-test('a tree that matches a fresh render has no drift', () => {
-  assert.deepEqual(findDrift({ root: committed(), indexes: INDEXES, graphFiles: GRAPH }), []);
+test('a committed copy of the render fails', () => {
+  assert.deepEqual(
+    problems(render(), { committed: [`docs/agent-context/generated/${MANIFEST}`] }),
+    [
+      `docs/agent-context/generated/${MANIFEST} is tracked; the render is not committed (E39): git rm --cached it`,
+    ],
+  );
 });
 
-test('a knowledge graph shard edited by hand is drift', () => {
-  const root = committed({ 'knowledge-graph/files/root.jsonl': '{"path":"b"}\n' });
-  assert.deepEqual(findDrift({ root, indexes: INDEXES, graphFiles: GRAPH }), [
-    'changed knowledge-graph/files/root.jsonl',
+test('a tracked file missing from every shard fails', () => {
+  const graph = render({
+    files: { [SHARD]: shard({ path: 'z', imports: ['b'] }, { path: 'tools/runs/', folded: 2 }) },
+  });
+  assert.deepEqual(problems(graph), [
+    'shard records name paths git does not track: z',
+    'tracked files are in no shard record: a',
   ]);
 });
 
-test('a knowledge graph file missing from the tree is drift', () => {
-  const root = committed();
-  const fresh = { ...GRAPH, 'knowledge-graph/files/apps.jsonl': '{"path":"c"}\n' };
-  assert.deepEqual(findDrift({ root, indexes: INDEXES, graphFiles: fresh }), [
-    'missing knowledge-graph/files/apps.jsonl',
+test('a folded count that disagrees with the files git lists in its directory fails', () => {
+  const graph = render({
+    files: { [SHARD]: shard({ path: 'a', imports: ['b'] }, { path: 'tools/runs/', folded: 3 }) },
+  });
+  assert.deepEqual(problems(graph), [
+    'tools/runs/ folds 3 files, git lists 2 there outside other records',
+  ]);
+  const stray = render({
+    files: {
+      [SHARD]: shard(
+        { path: 'a', imports: ['b'] },
+        { path: 'tools/runs/', folded: 2 },
+        { path: 'gone/', folded: 1 },
+      ),
+    },
+  });
+  assert.deepEqual(problems(stray), ['gone/ folds 1 files, git lists none there']);
+});
+
+test('a render in which no record resolves an import fails', () => {
+  const graph = render({
+    files: { [SHARD]: shard({ path: 'a' }, { path: 'tools/runs/', folded: 2 }) },
+  });
+  assert.deepEqual(problems(graph), [
+    'no shard record resolves an import; the source parser or resolver is broken',
   ]);
 });
 
-test('a knowledge graph file the render no longer produces is drift', () => {
-  const root = committed({ 'knowledge-graph/files/gone.jsonl': '{"path":"d"}\n' });
-  assert.deepEqual(findDrift({ root, indexes: INDEXES, graphFiles: GRAPH }), [
-    'stale knowledge-graph/files/gone.jsonl (no longer generated)',
+test('a manifest whose count disagrees with git fails', () => {
+  assert.deepEqual(problems(render({ manifest: { trackedFiles: 4 } })), [
+    'manifest counts 4 tracked files, git lists 3',
   ]);
 });
 
-test('a top-level index that changed or is stale is still drift', () => {
-  const root = committed({ 'old.json': '{}\n', 'repo-map.json': '{}\n' });
-  assert.deepEqual(findDrift({ root, indexes: INDEXES, graphFiles: GRAPH }), [
-    'stale old.json (no longer generated)',
-    'changed repo-map.json',
+test('a file listed but not rendered, or rendered but not listed, fails', () => {
+  const graph = render();
+  graph[MANIFEST] = JSON.stringify({
+    ...JSON.parse(graph[MANIFEST]),
+    files: [MANIFEST, SHARD, 'knowledge-graph/gone.json'],
+  });
+  assert.deepEqual(problems(graph), [
+    'knowledge-graph/units.json is rendered but the manifest does not list it',
+    'knowledge-graph/gone.json is listed in the manifest but not rendered',
+  ]);
+});
+
+test('a shard line that does not parse, lacks a path or repeats one fails', () => {
+  const graph = render({
+    files: {
+      [SHARD]: `${shard({ path: 'a', imports: ['b'] }, { path: 'a' }, { role: 'x' })}{oops\n`,
+    },
+  });
+  const found = problems(graph);
+  assert.ok(found.includes('a appears in more than one record'));
+  assert.ok(found.includes(`${SHARD} line 4 has no path`));
+  assert.ok(found.some((problem) => problem.startsWith(`${SHARD} line 5 does not parse`)));
+});
+
+test('an index without its banner fails', () => {
+  const found = validateRender({
+    indexes: { 'module-summaries.json': { units: [] } },
+    graphFiles: render(),
+    tracked: TRACKED,
+  });
+  assert.deepEqual(found, [
+    'module-summaries.json has no $generated banner',
+    'module-summaries.json is empty',
   ]);
 });

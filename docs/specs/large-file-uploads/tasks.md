@@ -2,7 +2,7 @@
 
 Status: In progress
 Owner: Chat attachments maintainers
-Last updated: 2026-11-16
+Last updated: 2026-12-05
 
 Work packages for `spec.md`. Each package is one engineer's work and one pull
 request. Rules for the list:
@@ -37,14 +37,11 @@ request. Rules for the list:
   deletes the 0422 entries from the migration dependency allowlist, in one
   commit; `plan.md` step 5 writes the floor deployment into
   `scripts/config/rollback-floor.json` (created empty by `P20`).
-- **Generated indexes.** `docs/agent-context/generated/**` is compared byte
-  for byte with a fresh render by `check:agent-context-indexes`, so most
-  packages drift it. No package regenerates it. The person closing a wave runs
-  `pnpm generate:agent-context-indexes` once, after every package of the wave
-  is in the tree and before the next wave starts, then runs the full
-  `check:llm-operability` chain once for the wave. A package runs its named
-  guards individually (the chain is `&&` and would stop at the drifted
-  indexes), never the chain.
+- **Generated indexes.** `docs/agent-context/generated/**` is no longer
+  committed (decision E39 in `docs/decisions/2026-12-04-engineering-decisions.md`),
+  so no package or wave regenerates it; the scripts that read it render it on
+  demand. A package runs its named guards individually and the person closing
+  a wave runs the full `check:llm-operability` chain once for the wave.
 - A package starts only when every package it depends on has merged. Nothing
   depends on work in flight: gate G0 comes first, and the packages build on
   the working tree as it is.
