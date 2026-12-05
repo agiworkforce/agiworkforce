@@ -33,6 +33,7 @@ vi.mock('@/lib/services/spend-limit-service', () => ({
 
 import {
   buildManagedComputeAccessGateResponse,
+  managedComputeAccessRefusalStatus,
   evaluateManagedComputeAccess,
   evaluateManagedComputeSubscriptionAccess,
   evaluateManagedComputeWorkspaceAccess,
@@ -146,7 +147,9 @@ describe('evaluateManagedComputeSubscriptionAccess', () => {
     expect(dbQuery).not.toHaveBeenCalled();
   });
 
-  it('fails open to entitled, with a log, when the collection state read errors', async () => {
+  // D-2026-11-30-26: the organization spending gate fails closed, as
+  // entitlement-resolution does for the same read.
+  it('refuses with billing_unavailable when the collection state read errors', async () => {
     dbQuery.mockResolvedValue([{ organization_id: 'org-123' }]);
     mocks.readOrganizationCollectionState.mockRejectedValue(new Error('db unavailable'));
 
@@ -156,8 +159,41 @@ describe('evaluateManagedComputeSubscriptionAccess', () => {
       subscription({ plan_tier: 'enterprise', status: 'past_due' }),
     );
 
-    expect(decision.allowed).toBe(true);
+    expect(decision.allowed).toBe(false);
+    expect(decision.code).toBe('billing_unavailable');
     expect(mocks.loggerError).toHaveBeenCalled();
+    expect(buildManagedComputeAccessGateResponse(decision)?.status).toBe(503);
+  });
+
+  it('refuses with billing_unavailable when the funding organization lookup errors', async () => {
+    dbQuery.mockRejectedValue(new Error('lookup down'));
+
+    const decision = await evaluateManagedComputeSubscriptionAccess(
+      db,
+      'user-1',
+      subscription({ plan_tier: 'enterprise', status: 'active' }),
+    );
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.code).toBe('billing_unavailable');
+    expect(mocks.readOrganizationCollectionState).not.toHaveBeenCalled();
+  });
+
+  it('refuses an active enterprise account too when its collection state cannot be read', async () => {
+    dbQuery.mockResolvedValue([{ organization_id: 'org-123' }]);
+    mocks.readOrganizationCollectionState.mockRejectedValue(new Error('db unavailable'));
+
+    const decision = await evaluateManagedComputeAccess(
+      db,
+      'user-1',
+      subscription({ plan_tier: 'enterprise', status: 'active' }),
+      'web',
+      { organizationId: null },
+    );
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.code).toBe('billing_unavailable');
+    expect(mocks.evaluateActiveWorkspacePolicy).not.toHaveBeenCalled();
   });
 });
 
@@ -427,5 +463,14 @@ describe('buildManagedComputeAccessGateResponse', () => {
     const body = (await response?.json()) as { error: { code: string; message: string } };
     expect(body.error.code).toBe('billing_read_only');
     expect(body.error.message).toBe('Ask your billing owner.');
+  });
+});
+
+describe('managedComputeAccessRefusalStatus', () => {
+  it('maps an unreadable billing or policy state to 503 and a refusal to 403', () => {
+    expect(managedComputeAccessRefusalStatus({ code: 'billing_unavailable' })).toBe(503);
+    expect(managedComputeAccessRefusalStatus({ code: 'workspace_policy_unavailable' })).toBe(503);
+    expect(managedComputeAccessRefusalStatus({ code: 'billing_read_only' })).toBe(403);
+    expect(managedComputeAccessRefusalStatus({ code: 'subscription_inactive' })).toBe(403);
   });
 });

@@ -46,6 +46,7 @@ import {
 } from '@/lib/e2b/provider-proxy-usage';
 import {
   evaluateManagedComputeAccess,
+  managedComputeAccessRefusalStatus,
   type ManagedComputeAccessDecision,
 } from '@/lib/services/managed-compute-access';
 import { resolveCloudCodeSessionOwnerOrganizationId } from '@/lib/services/cloud-code-session-service';
@@ -640,7 +641,11 @@ async function handleProxy(
     subscription,
   );
   if (!accessDecision.allowed) {
-    return proxyError(403, accessDecision.code, accessDecision.reason);
+    return proxyError(
+      managedComputeAccessRefusalStatus(accessDecision),
+      accessDecision.code,
+      accessDecision.reason,
+    );
   }
 
   const providerId = verified.providerId;
