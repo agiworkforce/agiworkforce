@@ -36,6 +36,26 @@ Its undecided calls were answered on 2026-11-28 in
 - Verify: `pnpm db:migrate -- status --target production` lists nothing pending, and a Free chat on
   the new build answers. Impact: RELEASE-BLOCKING (the next web deploy).
 
+## [Security] Rotate the credentials printed on 2026-12-04 (SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01)
+
+- A worker printed its shell environment into a session transcript on 2026-12-04; the output also
+  reached the model provider's context. Exposed: the GitHub token, the Cloudflare API token (DNS
+  and R2), the Apple app-specific password and a desktop update signing key. The session's
+  encryption keys and cron secret do not match production (hash comparison, 2026-12-04).
+- Action: rotate all four in their consoles, update the places that use them (GitHub secrets,
+  local keychain or env files, Vercel if any), and tell engineering which signing key it was
+  (Tauri updater key or Electron signing credential).
+- Verify: the old tokens are revoked in each console. Impact: RELEASE-BLOCKING (public launch).
+
+## [Privacy] Turn on the deleted-items purge in production (WEB-RECENTLY-DELETED-PURGE-DISABLED-01)
+
+- The purge cron answers "disabled" unless `SOFT_DELETED_RESOURCE_PURGE_ENABLED` (or its console
+  lever) is on, so deleted chats, messages, artifacts and projects stay for good, against the
+  published recovery window (`docs/security/security.md` section 5.4).
+- Action: confirm the setting in Vercel Production, or approve engineering setting it at the next
+  deploy. Verify: one `soft_deleted_resources_purged` log line after the next run. Impact:
+  RELEASE-BLOCKING (published privacy promise).
+
 ## [Models] One paid probe before video comes back (decision 1)
 
 - You chose `gemini-omni-1.1-flash` for video; its adapter is merged (`0ed375f365`). The `google/veo`
@@ -425,13 +445,37 @@ Production (`vercel env ls production`, names only, 2026-09-16) has no Sentry
 DSN, OTel exporter endpoint, web push VAPID keys, email provider key or sender,
 `AGI_AUTH_PROVIDERS` or `PAGER_WEBHOOK_URL`. The code ships and silently does
 nothing without them. Decision 26 keeps the support widget out of Web v1 launch
-scope, so its flag is not a launch requirement.
-**Exact action** Create or confirm the vendor accounts and set:
-`NEXT_PUBLIC_SENTRY_DSN` and the Sentry release variables;
+scope, so its flag is not a launch requirement. The founder approved free
+Sentry and Better Stack accounts on 2026-12-04; nothing outside the deployment
+watches production until they exist (Free-launch blocker 2 in
+`docs/work/engineering-org/wave-01-discovery.md`).
+**Exact action, monitoring (free accounts, company login)** Follow
+`docs/runbooks/incident-response.md`, External monitoring, Setup:
+
+1. Sentry organization with US data storage, a Next.js project with "Alert me
+   on every new issue"; set `NEXT_PUBLIC_SENTRY_DSN` in Vercel Production only.
+   Optional for readable stacks: `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`,
+   `SENTRY_PROJECT`.
+2. Better Stack heartbeat `health-probe`, every 1 hour with 15 minutes of grace
+   (10 and 15 only if `AGI_DB_LOW_POWER` is unset); its URL goes into Vercel
+   Production as `AGI_UPTIME_HEARTBEAT_URL`, marked sensitive.
+3. Better Stack monitor "URL becomes unavailable" on
+   `https://agiworkforce.com/privacy`, at the shortest free interval. Not
+   `/api/health`: polling it keeps the database awake (runbook, same section).
+4. Alert contact in Better Stack and Sentry: the founder's monitored address,
+   not on the domain `RESEND_API_KEY` sends from.
+5. Confirm `RESEND_API_KEY`, `AGI_SUPPORT_FROM_EMAIL` and
+   `AGI_SUPPORT_FALLBACK_EMAIL` exist in Production. Leave `PAGER_WEBHOOK_URL`
+   unset: its body carries account IDs and ticket summaries and Better Stack is
+   not a recorded subprocessor.
+6. Order a production deployment (the DSN is inlined at build), then run the
+   founder drill in the same runbook section and record its date here.
+
+**Exact action, everything else** Create or confirm the vendor accounts and set:
 `AGI_OTEL_EXPORTER_ENDPOINT`; `WEB_PUSH_VAPID_PUBLIC_KEY`,
 `WEB_PUSH_VAPID_PRIVATE_KEY`; `RESEND_API_KEY`,
 `AGI_NOTIFICATIONS_FROM_EMAIL`; enable Apple and Microsoft connections in Clerk
-and set `AGI_AUTH_PROVIDERS`; `PAGER_WEBHOOK_URL`. Confirm that mail sent to
+and set `AGI_AUTH_PROVIDERS`. Leave `PAGER_WEBHOOK_URL` unset (step 5). Confirm that mail sent to
 `contact@agiworkforce.com` arrives and name the person who monitors it before
 the Web launch. If signed-in ticket notifications will be relied on, also set
 `AGI_SUPPORT_FROM_EMAIL` and `AGI_SUPPORT_FALLBACK_EMAIL`. In GitHub Actions
@@ -440,8 +484,11 @@ secrets, set `SENTRY_DSN_DESKTOP` (desktop release workflows),
 release); each build reports nothing until its secret exists.
 **Where** Vercel project environment, GitHub Actions secrets, Sentry, the tracing backend, Resend, Clerk.
 **Needed input** Vendor choices and about one hour.
-**How to verify completion** A test exception appears in Sentry with the
-release tag; a notification email arrives; a message sent to
+**How to verify completion** Every step of the founder drill in
+`docs/runbooks/incident-response.md` passes: a heartbeat `/fail` and a monitor
+on a 404 page each reach the founder by email, the next probe run shows as a
+heartbeat ping, and a test exception appears in Sentry with the release tag; a
+notification email arrives; a message sent to
 `contact@agiworkforce.com` receives an owner-confirmed acknowledgement; the
 sign-in page shows Apple and Microsoft.
 **What remains after founder action** Live verification of each channel (agent).
