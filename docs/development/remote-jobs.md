@@ -2,10 +2,11 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-02
+Last updated: 2026-12-04
 
 `pnpm remote:verify` runs this repository's Linux CI lanes for one commit in
-parallel E2B sandboxes, before you push. GitHub passes on its first run, and the
+parallel E2B sandboxes, before you push. `scripts/dev/remote-job.sh` runs one
+heavy command of your own there instead ([One command in a sandbox](#one-command-in-a-sandbox)). GitHub passes on its first run, and the
 laptop stays free. GitHub Actions stays the record. This is a mirror run before
 the push and replaces no required check.
 
@@ -172,3 +173,143 @@ at once. The sandbox then checks out the commit and runs `git clean -ffdx`,
 keeping `node_modules`. The working tree, ignored files and `.env*` never
 leave the laptop. The runner warns when the tree is dirty, because uncommitted
 changes are not tested.
+
+## One command in a sandbox
+
+`scripts/dev/remote-job.sh` moves one heavy local job off the laptop. It takes
+the command the way `heavy-job.sh` does, runs it at the repository root of a
+sandbox started from the `agi-remote-ci` template above, streams its output and
+exits with its code. Output arrives in chunks every 5 seconds, the way lane steps do,
+with the command's stderr merged into stdout; the runner's own messages go to
+stderr.
+
+```bash
+scripts/dev/remote-job.sh pnpm typecheck:all
+scripts/dev/remote-job.sh --timeout-minutes 30 -- pnpm check:llm-operability
+scripts/dev/remote-job.sh --dry-run pnpm build   # the plan as JSON; no key, no E2B call
+scripts/dev/remote-job.sh --usage                # this month's use from the local ledger
+scripts/dev/remote-job.sh --cleanup              # kill stray sandboxes this runner tagged
+```
+
+The sandbox receives the worktree's `HEAD` plus its uncommitted changes to
+tracked files. Commits that `origin/main` lacks go up as a `git bundle`, as in
+`remote:verify`. The uncommitted changes go up as one binary patch against
+the planned commit, so a commit another agent makes meanwhile cannot shift its
+base. The sandbox applies it with `git apply --index` after the checkout, so
+staged renames, deletions and additions look the same to `git ls-files` there
+as here. Then, if
+`pnpm-lock.yaml` differs from the template's, the sandbox reinstalls with
+`pnpm install --frozen-lockfile`.
+
+- **What is never sent.** Untracked files are never sent. To include a new
+  file, run `git add -N <file>`. Never sent, even when tracked: `.env` files
+  (except public `*.example` templates), anything under `.vercel` or
+  `node_modules`, `.netrc`, SSH private keys, and `*.pem`, `*.p12`, `*.pfx` and
+  `*.key` files, the credential files `.gitignore` names (`.mcp.json`,
+  `.sentryclirc`, `.neon*`, `.playwright-cli/`, `tauri-signing`), and any path
+  `.gitignore` ignores (asked of `git check-ignore`, so `.gitignore` stays the
+  one list). A changed file of that kind is held back and named in the
+  output. The runner refuses when an object the bundle would carry (every
+  object `git rev-list --objects HEAD ^origin/main` lists, merge commits
+  included) has such a path. It also reads the paths back from the patch
+  headers before upload, with the diff prefixes and quoting pinned against
+  local git config, and refuses a patch whose header it cannot read.
+- **What the command gets.** No environment from the laptop: the sandbox's own
+  `PATH` and toolchains, and no secrets. A command that carries the key, an
+  `E2B_` variable or a `NAME=value` whose name looks like a secret
+  (`KEY`, `TOKEN`, `SECRET`, `PASSWORD`, `CREDENTIAL`, `PRIVATE`) is refused,
+  because the command is written to the usage ledger.
+- **Exit codes.** The command's own code, `124` when the time limit ends it,
+  `125` when the runner refused or failed, `141` when its output was closed
+  (piped into `head`), and `130`, `143` or `129` on SIGINT, SIGTERM or SIGHUP.
+
+### Caps
+
+| Setting                             | Default | Meaning                                                                                                    |
+| ----------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
+| `AGI_REMOTE_JOB_MAX`                | 2       | sandboxes at once, counted on this machine and on the key; it can lower the cap of 2, never raise it       |
+| `AGI_REMOTE_JOB_TIMEOUT_MINUTES`    | 55      | per run, including the checkout and install, capped at 55; the sandbox's own E2B timeout is 3 minutes more |
+| `AGI_REMOTE_JOB_MONTHLY_VCPU_HOURS` | 300     | refuse once this UTC month reached it; `0` disables                                                        |
+
+The runner refuses to start, and does not queue, when a cap is hit. It also
+refuses when the project's running sandboxes would touch the product's reserve
+(`AGI_REMOTE_TEAM_LIMIT` and `AGI_REMOTE_RESERVE` above). Each running job
+holds one slot directory under `~/.cache/agi-remote/jobs/slots`. Because
+`mkdir` is atomic, two runners never share a slot. The slot of a dead runner,
+or of a run past its sandbox timeout, is reclaimed, and a runner frees only a
+slot it still owns. The sandbox is killed when the run ends or fails, on
+SIGINT, SIGTERM and SIGHUP (a signal during creation waits up to 60 seconds for
+the sandbox and kills it, then points to `--cleanup`; a second Ctrl-C does not cut the kill short), when stdout or stderr
+is closed, and on an uncaught error. Its own E2B timeout ends it even if the
+runner is killed with SIGKILL. A kill that fails is reported and recorded at the
+full sandbox timeout. The run's bundle directory is removed when it ends.
+
+The ledger is `~/.cache/agi-remote/jobs/usage.jsonl`, apart from the CI
+mirror's. Each run appends a start line (time, run id, sandbox id, commit,
+command, time limit) as soon as the sandbox exists, and an end line (time,
+result, exit code, seconds, vCPU-seconds, GiB-seconds, and `killFailed` when the
+kill failed). It holds no key and no environment. A run with no
+end line counts at its full sandbox timeout, because E2B bills it until that
+timeout ends it. E2B bills per vCPU-second and per GiB-second of RAM while a
+sandbox runs, so `--usage` reports those units. Prices are on E2B's pricing
+page, not here.
+
+### What to send, what stays local
+
+Send the jobs that load the laptop but need nothing from it:
+
+- `pnpm typecheck:all`, `pnpm build`
+- the full web and mobile suites
+- `cargo test` and `cargo clippy` for crates that build without GTK or WebKit
+- `pnpm check:llm-operability`
+
+The template lacks the desktop's GTK and WebKit stack, as the unsupported CI
+lanes above show, so the Tauri crates stay local.
+
+Keep local:
+
+- **The git pre-push hook.** It always runs on the laptop and is never bypassed
+  or replaced by a remote run. A remote pass is not a CI proof
+  (`pnpm ci:prove`) and not evidence for the pre-push gate.
+- Scoped tests and lint on touched files, through `light-job.sh`.
+- Anything that needs the local database, seeded accounts, `.env` values or
+  other secrets, a dev server or a browser driving the local app, simulators,
+  emulators, and macOS or Windows builds.
+
+### The key: a founder step
+
+The runner reads `E2B_DEV_API_KEY` from the environment and nothing else. It
+never reads `E2B_API_KEY` or any `.env.local`. Until that variable is set,
+every run except `--dry-run` and `--usage` stops and names it. To create the
+key:
+
+1. In the E2B console (console.e2b.dev, Keys tab), choose the project. Per
+   E2B's documentation, every key, sandbox and template belongs to one
+   project, and the plan's concurrency limit covers the whole project.
+   - **The project that holds `agi-remote-ci`** (simplest). It reuses the
+     template, and `AGI_REMOTE_RESERVE` keeps product slots free.
+   - **A separate project in the same workspace.** It keeps the product's
+     concurrency and gets its own spending limit. Build the template there
+     once with `E2B_API_KEY="$E2B_DEV_API_KEY" pnpm remote:template`.
+2. Create a key named for laptop dev jobs.
+3. Export it as `E2B_DEV_API_KEY` from your shell profile or a password
+   manager, never from a file in the repository.
+
+Deleting the key in the console stops new remote jobs without touching the
+product's key. A sandbox already running lives until its own timeout (at most
+58 minutes), and `--cleanup` cannot reach it without the key, so run
+`--cleanup` before deleting the key.
+
+As in `remote:verify`, the key stays in the runner's process. It is passed to
+the SDK as `apiKey` and never placed in a sandbox environment, a command, the
+patch, the ledger or a log.
+
+`scripts/dev/remote-job.test.mjs` covers:
+
+- file selection, the patch and the bundle check, merge commits included
+- the caps, and the slots with six-process races for free and dead slots
+- argument handling, the ledger and the dry run
+- a full run against a stand-in for the E2B SDK: exit codes, one kill on
+  every path, ledger lines, and no key in anything sent
+
+No live sandbox run has been recorded yet, because no dev key exists.
