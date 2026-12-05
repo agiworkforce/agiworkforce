@@ -887,6 +887,9 @@
     "A": [
       "tools/evals/src/chat-prompt.ts"
     ],
+    "a_word_may_start_after": [
+      "apps/cli/src/safety/mod.rs"
+    ],
     "a2a": [
       "apps/cli/src/features/mod.rs",
       "apps/cli/src/lib.rs"
@@ -10540,6 +10543,13 @@
     "assertNoUnrecordedResources": [
       "scripts/public-runtime/cleanup.mjs"
     ],
+    "assertObjectStorageEnvironment": [
+      "apps/web/lib/server/object-storage.ts"
+    ],
+    "assertObjectStorageEnvironmentIsolation": [
+      "packages/platform/object-storage/src/environment-isolation.ts",
+      "packages/platform/object-storage/src/index.ts"
+    ],
     "assertOrganizationIpAllowList": [
       "apps/web/lib/ip-allow-list-gate.ts"
     ],
@@ -10866,6 +10876,9 @@
     ],
     "assistantWindowUrl": [
       "apps/extension/src/features/surface/assistantPanel.ts"
+    ],
+    "asStorageDeployment": [
+      "packages/platform/object-storage/src/environment-isolation.ts"
     ],
     "assumed_in_tests": [
       "apps/desktop/src-tauri/src/core/mcp/config.rs"
@@ -50471,6 +50484,9 @@
     "endRecordingSession": [
       "apps/extension/src/features/background/recordingSessions.ts"
     ],
+    "ends_a_comment": [
+      "apps/cli/src/safety/mod.rs"
+    ],
     "endSessionPastAbsoluteLifetime": [
       "apps/web/lib/auth/session-age.ts"
     ],
@@ -58800,6 +58816,9 @@
     "forwarding_reasoning": [
       "apps/cli/src/models/mod.rs",
       "apps/cli/src/models/streaming.rs"
+    ],
+    "forwardProductEventsToPostHog": [
+      "apps/web/shared/lib/posthog-analytics.ts"
     ],
     "FOUNDATION_TOKENS_PATH": [
       "scripts/check-ui-typography.mjs"
@@ -74538,6 +74557,10 @@
     "isLoopbackHostname": [
       "packages/contracts/types/src/url.ts"
     ],
+    "isLoopbackObjectStorageEndpoint": [
+      "packages/platform/object-storage/src/environment-isolation.ts",
+      "packages/platform/object-storage/src/index.ts"
+    ],
     "isLoopbackOrigin": [
       "apps/extension/src/features/computer-use/accountOrigins.ts"
     ],
@@ -74801,6 +74824,10 @@
     ],
     "isObjectStorageConfigured": [
       "apps/web/lib/server/object-storage.ts"
+    ],
+    "isObjectStorageEnvironmentPermitted": [
+      "packages/platform/object-storage/src/environment-isolation.ts",
+      "packages/platform/object-storage/src/index.ts"
     ],
     "isOcrPageListed": [
       "apps/web/lib/server/chat-file-preparation/index.ts",
@@ -75120,6 +75147,9 @@
     ],
     "isPolicyUnavailable": [
       "apps/web/lib/services/organization-policy-evaluator.ts"
+    ],
+    "isPostHogInCookieNotice": [
+      "apps/web/shared/lib/posthog-analytics.ts"
     ],
     "isPptxFile": [
       "apps/web/features/chat/components/artifacts/presentation/PptxFilePreview.tsx"
@@ -77628,6 +77658,9 @@
     ],
     "last_code_block": [
       "apps/cli/src/claude_parity.rs"
+    ],
+    "LAST_COOKIE_NOTICE_WITHOUT_POSTHOG": [
+      "apps/web/shared/lib/posthog-analytics.ts"
     ],
     "LAST_DAY_EVERY_MONTH_HAS": [
       "apps/desktop/src/stores/schedulerStore.ts"
@@ -98147,6 +98180,10 @@
     "OBJECT_STORAGE_COPY_TIMEOUT_STEP_MS": [
       "apps/web/lib/server/object-storage-timeouts.ts"
     ],
+    "OBJECT_STORAGE_DEPLOYMENTS": [
+      "packages/platform/object-storage/src/environment-isolation.ts",
+      "packages/platform/object-storage/src/index.ts"
+    ],
     "OBJECT_STORAGE_ENCRYPTION_ENV": [
       "packages/platform/object-storage/src/config.ts",
       "packages/platform/object-storage/src/index.ts"
@@ -98156,6 +98193,10 @@
       "packages/platform/object-storage/src/index.ts"
     ],
     "OBJECT_STORAGE_ENDPOINT_ENV": [
+      "packages/platform/object-storage/src/config.ts",
+      "packages/platform/object-storage/src/index.ts"
+    ],
+    "OBJECT_STORAGE_ENVIRONMENT_ENV": [
       "packages/platform/object-storage/src/config.ts",
       "packages/platform/object-storage/src/index.ts"
     ],
@@ -98258,6 +98299,10 @@
     ],
     "ObjectStorageEnvironment": [
       "packages/platform/object-storage/src/config.ts",
+      "packages/platform/object-storage/src/index.ts"
+    ],
+    "ObjectStorageEnvironmentMismatchError": [
+      "packages/platform/object-storage/src/environment-isolation.ts",
       "packages/platform/object-storage/src/index.ts"
     ],
     "ObjectStorageProvider": [
@@ -109853,6 +109898,15 @@
     "posthog": [
       "packages/contracts/cloud-contracts/src/connector-scopes.ts"
     ],
+    "POSTHOG_US_INGEST_ORIGIN": [
+      "apps/web/shared/lib/posthog-host.ts"
+    ],
+    "postHogConfig": [
+      "apps/web/shared/lib/posthog-analytics.ts"
+    ],
+    "PostHogSettings": [
+      "apps/web/shared/lib/posthog-analytics.ts"
+    ],
     "postIssueComment": [
       "apps/web/lib/github-app.ts"
     ],
@@ -117688,6 +117742,9 @@
     ],
     "readPolicyKeys": [
       "scripts/check-concept-registry.mjs"
+    ],
+    "readPostHogSettings": [
+      "apps/web/shared/lib/posthog-analytics.ts"
     ],
     "readPreDebitWindow": [
       "apps/web/app/api/stripe-webhook/lib/india-mandate.ts"
@@ -127499,6 +127556,10 @@
     "resolveStockQuoteProvider": [
       "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
     ],
+    "resolveStorageDeployment": [
+      "packages/platform/object-storage/src/environment-isolation.ts",
+      "packages/platform/object-storage/src/index.ts"
+    ],
     "resolveStripePrice": [
       "apps/web/lib/stripe-price-registry.ts"
     ],
@@ -132920,6 +132981,9 @@
     ],
     "sanitizePageText": [
       "apps/extension/src/background/policy.ts"
+    ],
+    "sanitizePostHogEvent": [
+      "apps/web/shared/lib/posthog-analytics.ts"
     ],
     "sanitizeSlackDisplayName": [
       "apps/web/lib/slack/slack-display-name.ts"
@@ -146946,6 +147010,10 @@
     "StorageCleanupRefused": [
       "apps/desktop/electron/runtime/storageService.ts"
     ],
+    "StorageDeployment": [
+      "packages/platform/object-storage/src/environment-isolation.ts",
+      "packages/platform/object-storage/src/index.ts"
+    ],
     "StorageEnvironment": [
       "apps/desktop/electron/runtime/storageService.ts"
     ],
@@ -150152,6 +150220,9 @@
     ],
     "SyncPayloadLocation": [
       "packages/contracts/types/src/sync/object-semantics.ts"
+    ],
+    "syncPostHogConsent": [
+      "apps/web/shared/lib/posthog-analytics.ts"
     ],
     "SyncProjectRecord": [
       "packages/client/sync/src/projects.ts"
@@ -166345,6 +166416,9 @@
     "watchPasswordFields": [
       "apps/extension/src/features/content/pageElements.ts"
     ],
+    "watchPostHogConsent": [
+      "apps/web/shared/lib/posthog-analytics.ts"
+    ],
     "watchSyncHostSession": [
       "apps/extension/src/features/cloud-bridge/clerkAuth.ts"
     ],
@@ -167991,6 +168065,9 @@
     "withdrawPluginSubmission": [
       "apps/mobile/src/features/plugins/sourcesService.ts",
       "apps/web/features/directory/services/plugins-directory.ts"
+    ],
+    "withdrawPostHog": [
+      "apps/web/shared/lib/posthog-analytics.ts"
     ],
     "withdrawSharingWithProviders": [
       "apps/mobile/src/features/settings/cloud-privacy/CloudProviderSharingGroup.tsx"

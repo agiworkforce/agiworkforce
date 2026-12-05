@@ -2,8 +2,11 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ObjectStorageEnvironmentMismatchError } from '@agiworkforce/object-storage';
 import {
   copyPrivateObjectIfUnchanged,
+  isObjectStorageConfigured,
+  isPrivateObjectStorageConfigured,
   getPresignedPrivateDownloadUrl,
   getPresignedPrivateUploadUrl,
   getBoundedPrivateObject,
@@ -21,6 +24,7 @@ import {
 import { getObjectStore } from '../object-storage-runtime';
 
 const ENV_KEYS = [
+  'AGI_STORAGE_ENVIRONMENT',
   'CLOUDFLARE_R2_ACCOUNT_ID',
   'CLOUDFLARE_R2_ACCESS_KEY_ID',
   'CLOUDFLARE_R2_SECRET_ACCESS_KEY',
@@ -39,6 +43,7 @@ function configureR2(): void {
   process.env['CLOUDFLARE_R2_ACCOUNT_ID'] = 'account';
   process.env['CLOUDFLARE_R2_ACCESS_KEY_ID'] = 'access';
   process.env['CLOUDFLARE_R2_SECRET_ACCESS_KEY'] = 'secret';
+  process.env['AGI_STORAGE_ENVIRONMENT'] = 'test';
   process.env['CLOUDFLARE_R2_BUCKET_NAME'] = 'public-media';
   process.env['CLOUDFLARE_R2_PRIVATE_BUCKET_NAME'] = 'private-media';
   process.env['CLOUDFLARE_R2_PUBLIC_BASE_URL'] = 'https://assets.example.com';
@@ -237,6 +242,63 @@ describe('copy deadline', () => {
     expect(() => objectStorageCopyTimeoutMs(-1)).toThrow(RangeError);
     expect(() => objectStorageCopyTimeoutMs(1.5)).toThrow(RangeError);
     expect(() => objectStorageCopyTimeoutMs(Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe('a store declared for another environment', () => {
+  function asLocalTestRuntimeWith(marker: string): void {
+    vi.stubEnv('AGI_DEPLOY_ENV', '');
+    vi.stubEnv('VERCEL_ENV', '');
+    vi.stubEnv('NODE_ENV', 'test');
+    process.env['AGI_STORAGE_ENVIRONMENT'] = marker;
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('reads as not configured, so features treat it as no store at all', () => {
+    configureR2();
+    asLocalTestRuntimeWith('test');
+    expect(isObjectStorageConfigured()).toBe(true);
+    expect(isPrivateObjectStorageConfigured()).toBe(true);
+
+    asLocalTestRuntimeWith('production');
+    expect(isObjectStorageConfigured()).toBe(false);
+    expect(isPrivateObjectStorageConfigured()).toBe(false);
+
+    asLocalTestRuntimeWith('prod');
+    expect(isPrivateObjectStorageConfigured()).toBe(false);
+  });
+
+  it('is never handed out by the shared store, even after a permitted store was cached', () => {
+    configureR2();
+    asLocalTestRuntimeWith('test');
+    expect(getObjectStore()).toBeDefined();
+
+    asLocalTestRuntimeWith('production');
+    expect(() => getObjectStore()).toThrow(ObjectStorageEnvironmentMismatchError);
+  });
+
+  it('refuses both copy paths before any request reaches the store', async () => {
+    const endpoint = await configureLocalStorage();
+    asLocalTestRuntimeWith('production');
+    // Deferred, because the shared-store path refuses synchronously.
+    const copy = (timeoutMs?: number) =>
+      Promise.resolve().then(() =>
+        copyPrivateObjectIfUnchanged({
+          sourceKey: STAGING_KEY,
+          destinationKey: SEALED_KEY,
+          etag: STAGING_ETAG,
+          ...(timeoutMs === undefined ? {} : { timeoutMs }),
+        }),
+      );
+
+    await expect(copy()).rejects.toBeInstanceOf(ObjectStorageEnvironmentMismatchError);
+    await expect(
+      copy(objectStorageCopyTimeoutMs(OBJECT_STORAGE_COPY_TIMEOUT_STEP_BYTES)),
+    ).rejects.toBeInstanceOf(ObjectStorageEnvironmentMismatchError);
+    expect(endpoint.copies).toEqual([]);
   });
 });
 

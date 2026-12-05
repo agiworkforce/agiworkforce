@@ -1002,7 +1002,7 @@ describe('ChatComposerNew', () => {
     expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
   });
 
-  it('waits for the Free search check before allowing an explicit search turn', async () => {
+  it('holds a send made during the Free search check and sends it once the check allows', async () => {
     let resolveCheck!: (response: Response) => void;
     vi.stubGlobal(
       'fetch',
@@ -1013,19 +1013,22 @@ describe('ChatComposerNew', () => {
       featureFlags: { advanced_model_access: false, generic_web_search: true },
     });
     act(() => useModelStore.getState().setSelectedModelId(getAllowedAutoModesForTier('free')[0]!));
-    render(<ChatComposerNew onSend={vi.fn()} />);
+    const onSend = vi.fn();
+    render(<ChatComposerNew onSend={onSend} />);
     fireEvent.change(screen.getByRole('textbox', { name: /message input/i }), {
       target: { value: 'Search the web for the IANA page.' },
     });
 
     expect(screen.getByText('Checking Free web-search availability…')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(onSend).not.toHaveBeenCalled();
     await act(async () => {
       resolveCheck(
         new Response(JSON.stringify({ status: 'available', used: 19, limit: 20, windowDays: 30 })),
       );
     });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled());
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]?.[0]).toBe('Search the web for the IANA page.');
   });
 
   it('does not strand a Free search draft when the allowance preflight fails', async () => {
@@ -1625,6 +1628,9 @@ describe('ChatComposerNew', () => {
     expect(imageButton).not.toHaveTextContent('Upgrade');
     expect(videoButton).not.toHaveTextContent('Upgrade');
 
+    const research = screen.getByRole('button', { name: /deep research/i });
+    expect(research).not.toHaveTextContent('Upgrade');
+
     await userEvent.click(imageButton);
     expect(onUpgradeRequest).not.toHaveBeenCalled();
     expect(screen.getByText('Checking your plan…')).toBeVisible();
@@ -1659,9 +1665,39 @@ describe('ChatComposerNew', () => {
     expect(imageButton).not.toHaveTextContent('Upgrade');
     expect(videoButton).not.toHaveTextContent('Upgrade');
 
+    const research = screen.getByRole('button', { name: /deep research/i });
+    expect(research).not.toHaveTextContent('Upgrade');
+
     await userEvent.click(imageButton);
     expect(refreshUser).toHaveBeenCalledTimes(1);
     expect(onUpgradeRequest).not.toHaveBeenCalled();
+    expect(screen.getByText("Couldn't verify your plan. Retrying…")).toBeVisible();
+  });
+
+  it('retries a failed plan lookup from Deep Research instead of leaving it checking', async () => {
+    const refreshUser = vi.fn().mockResolvedValue(undefined);
+    useBillingStore.setState({
+      subscription: null,
+      featureFlags: null,
+      initialized: true,
+      isLoading: false,
+      error: '/api/me returned 500',
+      refreshUser,
+    });
+    const onUpgradeRequest = vi.fn();
+
+    render(<ChatComposerNew onSend={vi.fn()} onUpgradeRequest={onUpgradeRequest} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    const research = screen.getByRole('button', { name: /deep research/i });
+    expect(research).toBeEnabled();
+    expect(research).toHaveTextContent('Retry');
+    expect(screen.queryByText('Checking your plan…')).toBeNull();
+
+    await userEvent.click(research);
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+    expect(onUpgradeRequest).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('composer-research-pill')).toBeNull();
     expect(screen.getByText("Couldn't verify your plan. Retrying…")).toBeVisible();
   });
 
@@ -2385,6 +2421,27 @@ describe('ChatComposerNew', () => {
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
 
     expect(screen.getByRole('button', { name: /deep research/i })).toBeEnabled();
+  });
+
+  it('opens Upgrade from Deep Research on Free, as Create image does', () => {
+    useModelStore.getState().setSelectedModelId('auto');
+    const onUpgradeRequest = vi.fn();
+
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        onUpgradeRequest={onUpgradeRequest}
+        freeTrial={{ enabled: true, limitReached: false }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    const research = screen.getByRole('button', { name: /deep research/i });
+    expect(research).toBeEnabled();
+    expect(research).toHaveTextContent('Upgrade');
+
+    fireEvent.click(research);
+    expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('composer-research-pill')).toBeNull();
   });
 
   it('shows Deep research as one removable pill in the composer, with no count badge', () => {

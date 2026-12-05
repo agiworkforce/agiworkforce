@@ -2641,7 +2641,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9422,
+      "files": 9429,
       "roles": {
         "asset": 51,
         "config": 116,
@@ -2649,9 +2649,9 @@
         "generated": 3,
         "migration": 828,
         "other": 36,
-        "source": 3873,
+        "source": 3875,
         "style": 40,
-        "test": 4408
+        "test": 4413
       }
     },
     {
@@ -4645,11 +4645,11 @@
         "apps/web"
       ],
       "lanes": [],
-      "files": 25,
+      "files": 27,
       "roles": {
         "config": 3,
-        "source": 12,
-        "test": 10
+        "source": 13,
+        "test": 11
       }
     },
     {

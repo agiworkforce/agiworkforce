@@ -1726,6 +1726,84 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_line_after_a_comment_asks_in_default_mode() {
+        // A quote or backslash inside a `#` comment is literal, so the newline
+        // that ends the comment starts the next command.
+        let policies = [
+            agiworkforce_execpolicy::Policy::empty(),
+            crate::features::exec::exec_policy::default_policy(),
+        ];
+        for policy in &policies {
+            for command in [
+                "echo ok # it's\nrm -rf src\n#'",
+                "echo ok # \"\nrm -rf src\n#\"",
+                "echo ok # x\\\nrm -rf src",
+                "echo ok \\\n# it's\nrm -rf src\n#'",
+                "echo ok >#'\nrm -rf src\n#'",
+                "echo ok # x\recho '\nrm -rf src\n#'",
+                "echo ok\u{a0}#'\necho x'\nrm -rf src\n#'",
+                "echo ok # it's\r\nrm -rf src\r\n#'",
+                "echo a#b; rm -rf src",
+                "echo \\ #x; rm -rf src",
+                "echo ''#x; rm -rf src",
+                "echo $#; rm -rf src",
+                "echo \"a # b\"; rm -rf src",
+                "echo 'a # b'; rm -rf src",
+            ] {
+                let (deny, calls) = counting_callback(ApprovalDecision::Deny);
+                let refused = approve_command_under_policy(
+                    policy,
+                    "run_command",
+                    command,
+                    Vec::new(),
+                    true,
+                    false,
+                    Some(&deny),
+                )
+                .await
+                .expect("approval")
+                .expect_err("a denied prompt must refuse");
+                assert_eq!(
+                    calls.load(std::sync::atomic::Ordering::SeqCst),
+                    1,
+                    "`{command}` must ask"
+                );
+                assert_eq!(refused.output, "User denied command execution");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn an_apostrophe_in_a_comment_or_a_quoted_string_keeps_a_safe_line_unasked() {
+        for command in [
+            "pwd # don't ask",
+            "ls -la # it's fine",
+            "echo \"it's fine\"",
+            "grep -n \"don't\" README.md",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Safe,
+                "`{command}`"
+            );
+            let (callback, calls) = counting_callback(ApprovalDecision::Deny);
+            let outcome = approve_command_under_policy(
+                &agiworkforce_execpolicy::Policy::empty(),
+                "run_command",
+                command,
+                Vec::new(),
+                true,
+                false,
+                Some(&callback),
+            )
+            .await
+            .expect("approval");
+            assert!(outcome.is_ok(), "`{command}` must run unasked");
+            assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+        }
+    }
+
+    #[tokio::test]
     async fn a_safe_command_without_a_prompt_rule_keeps_running_without_a_request() {
         use agiworkforce_execpolicy::{Decision, Policy};
         for policy in [Policy::empty(), policy_with_pwd(Decision::Allow)] {
