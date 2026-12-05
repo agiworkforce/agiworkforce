@@ -306,10 +306,11 @@ Free's usage position follows D-2026-12-02-05: Free stays more generous than
 Basic until the plan numbers are revised before checkout opens, and its short window is 24 hours instead of five (D-2026-12-01-02).
 Basic includes image generation, 10 images a day, and Free includes none
 (D-2026-12-01-05). The Free row's Projects and Managed developer surfaces cells
-supersede the 2026-07-18 lock (lead decision 2026-12-04, record pending): Free
-has 5 projects and Chrome Cloud chat, as the billing catalog enforces, because
-the leaders' Free plans have projects and no surface is held back for paid
-plans. The catalog counts Chrome as Cloud chat on every plan (`managed_chat`),
+supersede the 2026-07-18 lock (E34 and E35 in
+`docs/decisions/2026-12-04-engineering-decisions.md`): Free has 5 projects and
+Chrome Cloud chat, as the billing catalog enforces, because the leaders' Free
+plans have projects and no surface is held back for paid plans. What Free gets
+on each surface is `docs/product/commercial.md`, "Free On Each Surface". The catalog counts Chrome as Cloud chat on every plan (`managed_chat`),
 with only the CLI and VS Code behind Premium (`developer_surfaces`). The other
 rows keep the 2026-07-18 lock in those two columns, although the catalog gives
 every paid plan no set project limit and Basic Chrome Cloud chat; which is
@@ -393,8 +394,8 @@ turned on it carries no waitlist or access code (owner decision 2026-10-19,
 `audit/registers/mobile-store-feature-justification.md` O2). Existing paid
 entitlements resolve on Mobile and Desktop, although those clients are not
 publicly obtainable until their verified releases are published. Free and Basic do not include managed-cloud
-CLI or VS Code access, and Free includes Chrome Cloud chat (lead decision
-2026-12-04, record pending; Basic's Chrome access is an open owner question); Local/BYOK developer use remains available
+CLI or VS Code access, and Free includes Chrome Cloud chat (E35; Basic's Chrome
+access is an open owner question); Local/BYOK developer use remains available
 inside its separate trust boundary. Skills and chat tools remain available in
 Free chat, while AGI Work and managed developer surfaces need Premium or a higher plan.
 
@@ -482,8 +483,10 @@ Desktop:
 
 Mobile:
 
-- Mobile is not published. Its code currently prioritizes Local Mode and keeps hosted sends gated unless Cloud access is explicitly unlocked.
-- `apps/mobile/services/remoteChatGate.ts` fails closed when Cloud sends are disabled.
+- Mobile is not published. Its build turns Cloud chat on (`cloudChat: true` in
+  `apps/mobile/lib/v1FeatureFlags.ts`), so a signed-in Free account reaches
+  Managed Free; Local Mode needs no sign-in.
+- `apps/mobile/services/remoteChatGate.ts` fails closed when a build turns Cloud sends off.
 - Mobile v1 has small on-device Local LLM chat plus signed-in Managed Free.
   Web paid upgrades remain gated; Mobile v1 sells nothing in the
   app (`nativePurchases: false`). Mobile BYOK is not a v1 product path.
