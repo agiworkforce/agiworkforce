@@ -162,7 +162,7 @@ this document.
 - **mobile**: present. `apps/mobile/app/(app)/chat/[id].tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 184 mapped (131 done, 40 missing, 11 n/a, 2 unverified). Verified: no record.
 - **cli**: present. `apps/cli/src/tui/tui_app.rs`, reached by `apps/cli/src/tui/mod.rs` (module). Ledger: 184 mapped (105 done, 66 missing, 13 n/a). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts`, reached by `apps/extension-vscode/src/providers/chatEditorPanel.ts` (import). Ledger: 184 mapped (94 done, 72 missing, 16 n/a, 2 unverified). Verified: no record.
-- **chrome**: present. `apps/extension/src/features/side-panel/chat-state.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 184 mapped (86 done, 3 partial, 85 missing, 10 n/a). Verified: pass on 2026-12-04 at 1974c9cb73.
+- **chrome**: present. `apps/extension/src/features/side-panel/chat-state.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 184 mapped (86 done, 3 partial, 85 missing, 10 n/a). Verified: pass on 2026-12-05 at 2a321c7b5f.
 - **api**: present. `apps/web/app/api/llm/v1/chat/completions/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 184 mapped (20 done, 164 n/a). Verified: no record.
 
 ### History
@@ -242,7 +242,7 @@ this document.
 - **mobile**: present. `apps/mobile/app/(app)/settings/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 78 mapped (37 done, 14 missing, 27 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/config.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 78 mapped (22 done, 18 missing, 38 n/a). Verified: no record.
 - **vscode**: unverified. Settled by: apps/extension-vscode/src/features/settings is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both. Ledger: 78 mapped (14 done, 22 missing, 42 n/a). Verified: no record.
-- **chrome**: unverified. Settled by: apps/extension/src/options.ts exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 78 mapped (19 done, 27 missing, 30 n/a, 2 unverified). Verified: no record.
+- **chrome**: unverified. Settled by: apps/extension/src/options.ts exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 78 mapped (19 done, 27 missing, 30 n/a, 2 unverified). Verified: pass on 2026-12-05 at 2a321c7b5f.
 - **api**: present. `apps/web/app/api/settings/preferences/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 78 mapped (78 n/a). Verified: no record.
 
 ### Media model preference
