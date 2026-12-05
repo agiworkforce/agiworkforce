@@ -889,7 +889,8 @@ workspace compilation, desktop/types/VS Code typechecks, script lint, formatting
 token checks, development signature/notices and generated context indexes pass.
 The global model-ID guard reports 105 occurrences in the existing knowledge-graph
 `files/tools.jsonl` and launch QA ledger; this slice does not claim that broader
-check passes; it is tracked by `MODEL-ID-DOCUMENTATION-GUARD-01`. The Rust egress
+check passes; that defect (`MODEL-ID-DOCUMENTATION-GUARD-01`) closed on 2026-12-05,
+when E39 stopped tracking the graph and the ledger was gone. The Rust egress
 guard passes with 22 existing transports awaiting migration. The compact picker
 now has the off-screen layout and key-path evidence below;
 on-screen keyboard/IME and accessibility remain NOT_RUN. The runtime fixtures do
@@ -1066,8 +1067,8 @@ desktop/VS Code typechecks, script lint, Rust formatting, CSS/text-role checks,
 generated context indexes pass. The copy guard now treats the generated native notice as verbatim third-party
 legal content, matching the existing CLI-notice exclusion; legal text and
 guard rules were preserved. The current model-ID guard reports 109 occurrences
-in the generated knowledge graph and launch QA ledger, tracked by
-`MODEL-ID-DOCUMENTATION-GUARD-01`. Neither global guard is claimed green.
+in the generated knowledge graph and launch QA ledger, then tracked by
+`MODEL-ID-DOCUMENTATION-GUARD-01` (closed 2026-12-05 under E39). Neither global guard is claimed green.
 
 ## Native presentation verification
 

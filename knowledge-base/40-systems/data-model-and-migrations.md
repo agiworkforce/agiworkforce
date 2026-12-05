@@ -207,7 +207,7 @@ The Electron Desktop reads the CLI home for sessions and measures it as the Stor
 These are proposals unless marked otherwise.
 
 1. **Single source of deployment state.** Keep `production-migrations-applied.json` as the record and consider generating or checking it from the real ledger after each production apply. [proposed]
-2. **Stale draft headers.** 143 migrations carry the text "NOT YET APPLIED : draft only" but the chain is applied through 425. Because headers cannot be edited, record this once in CORRECTIONS.md or in a guard message so readers do not trust the header. [proposed]
+2. **Stale draft headers.** 143 migrations carry the text "NOT YET APPLIED : draft only" but the chain is applied through 463. Because headers cannot be edited, record this once in CORRECTIONS.md or in a guard message so readers do not trust the header. [proposed]
 3. **Mobile SQL chat tables.** Either write chats there or drop the empty tables through a new migration of the local store. Decide before the next mobile schema version. [proposed]
 4. **Mixed transaction control.** The runner opens a transaction around each file; files that carry their own BEGIN/COMMIT are allowed when they are one enclosing block. The guard permits this shape, so the effect on the ledger insert should be confirmed on a real database. [inferred] (neon-migrations.mjs:181-196; check-neon-migrations.mjs:537-570)
 5. **Legacy gateway tables.** Name an owner for `conversations`, `messages` and `chat_messages` or retire them. [proposed]

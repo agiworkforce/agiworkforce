@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-24
+Last updated: 2026-12-05
 
 This folder is the tool-neutral map for coding agents. Codex, Claude Code, Cursor, VS Code agents, opencode, and future agents should read this before deep exploration.
 
@@ -28,7 +28,7 @@ This folder is the tool-neutral map for coding agents. Codex, Claude Code, Curso
 18. `agent-task-templates.md` - standard prompts for exploration, implementation, review, and verification agents.
 19. `llm-failure-taxonomy.json` - failure taxonomy read by `scripts/check-llm-failure-guardrails.mjs`.
 20. `non-md-artifact-status.json` - ledger of every non-Markdown artifact kept active, checked by `scripts/check-non-md-artifacts.mjs`.
-21. `generated/` - contract registry, dependency graph, and module summaries generated from the repository; regenerate with `pnpm generate:agent-context-indexes` (`pnpm check:agent-context-indexes` fails drift).
+21. `generated/` - contract registry, dependency graph, module summaries and knowledge graph rendered from every tracked file. Not committed (decision E39): `pnpm evidence:affected`, `pnpm evidence:record` and `node scripts/query-knowledge-graph.mjs` render it when it is missing or HEAD, the index, the working tree or the untracked entries under `apps`, `crates`, `packages` and `services` have moved; `pnpm generate:agent-context-indexes` renders it by hand, and `pnpm check:agent-context-indexes` proves the render runs and covers every tracked file.
 
 ## Rules
 

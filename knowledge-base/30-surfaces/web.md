@@ -162,7 +162,7 @@ Commands come from `docs/agent-context/commands.json` (surfaces.web) and `apps/w
 
 **Deploy path.** Vercel, with git-triggered deployments disabled in `vercel.json`; the workflow `.github/workflows/deploy-production.yml` runs after CI, has a daily drift alarm comparing production against main, and a rollback input. [code] (vercel.json:9-11; .github/workflows/deploy-production.yml:1-30). The matrix states whether a release workflow has ever run is not recorded in the tree. [requirement] (docs/product/surface-feature-matrix.md:23)
 
-**Database state.** The committed ledger says migrations are applied through 425, recorded 2026-11-21 against ledger commit 57bf292f5d. [code] (scripts/config/production-migrations-applied.json:3-5)
+**Database state.** The committed ledger says migrations are applied through 463, recorded 2026-12-05 against the production deploy commit 62483efb1b. [code] (scripts/config/production-migrations-applied.json:3-5)
 
 **Verification status.** No document in the tree records a real run of the web chat in production for this page; the feature matrix says its 'Present' cells are located, not exercised. [requirement] (docs/product/surface-feature-matrix.md:7-13). Status of what production serves today is [unknown]; `api:GET /api/version` reports the served commit. [code] (apps/web/app/api/version/route.ts exists)
 
@@ -229,7 +229,7 @@ Nothing below was run for this page. [unknown] for outcomes.
 | Only /api/health, /api/download, /api/models, /api/waitlist/public and the OG image are served without identity. | read in the code | `apps/web/proxy.ts:155-161` |
 | Website surface labels mark Web 'Available now' and Desktop, CLI, Mobile, VS Code, Chrome 'Coming soon'. | read in the code | `apps/web/lib/surface-status.ts:6-13` |
 | Hosting is Vercel with git auto-deploy disabled; a container build via apps/web/Dockerfile also exists; deploy workflow runs after CI and has a daily drift alarm and a rollback input. | read in the code | `vercel.json:3,9-11`; `apps/web/Dockerfile`; `.github/workflows/deploy-production.yml:1-30` |
-| Committed migration ledger says production migrations applied through 425 as of 2026-11-21. | read in the code | `scripts/config/production-migrations-applied.json:3-5` |
+| Committed migration ledger says production migrations applied through 463 as of 2026-12-05. | read in the code | `scripts/config/production-migrations-applied.json:3-5` |
 | Chat screen mount chain is app/chat/[sessionId]/page.tsx to WebChatRoot to WebChatPage. | read in the code | `apps/web/app/chat/[sessionId]/page.tsx:2`; `apps/web/features/chat/components/WebChatRoot.tsx` |
 | Public Electron Desktop shows the hosted web app, so apps/desktop/src changes never reach it. | stated requirement | `AGENTS.md section 5`; `ARCHITECTURE.md 'The desktop is two shells'` |
 | Web test commands: pnpm --filter @agiworkforce/web test (Vitest, jsdom), test:e2e (Playwright); typecheck needs 8 GB heap; web uses its own Vitest major. | stated requirement | `docs/agent-context/commands.json:125-135`; `AGENTS.md section 12`; `apps/web/vitest.config.ts` |
