@@ -137,11 +137,13 @@ import {
   type NotificationOptionsLike,
 } from './agentNotifications';
 import {
+  deliverableDeepLinks,
   enqueueDeepLink,
   freshDeepLinks,
   loadDeepLinkQueue,
   mergeDeepLinkQueues,
   saveDeepLinkQueue,
+  type DeepLinkReceiver,
   type QueuedDeepLink,
 } from './deepLinkQueue';
 import {
@@ -252,6 +254,7 @@ import {
   NO_PUBLIC_PAGE_BOUNCE,
   applyRemoteWindowPolicy,
   decideCommittedPage,
+  deepLinkReceiverFor,
   isSignedInProductPage,
   openExternally,
   planPublicPageReturn,
@@ -819,12 +822,17 @@ function rendererReady(): boolean {
 
 /**
  * The sign-in completion page is trusted but has no receiver and is replaced
- * by a full navigation once it finishes, so a link sent to it is lost. Only
- * the signed-in product holds one.
+ * by a full navigation once it finishes, so a link sent to it is lost. The
+ * signed-in product holds a receiver, and so does the account-security check,
+ * for the one link that answers it.
  */
+function deepLinkReceiver(): DeepLinkReceiver {
+  if (!mainWindow || !rendererReady()) return 'none';
+  return deepLinkReceiverFor(mainWindow.webContents.getURL(), CLOUD_APP_ORIGIN);
+}
+
 function deepLinkReceiverReady(): boolean {
-  if (!mainWindow || !rendererReady()) return false;
-  return isSignedInProductPage(mainWindow.webContents.getURL(), CLOUD_APP_ORIGIN);
+  return deepLinkReceiver() !== 'none';
 }
 
 /**
@@ -833,11 +841,12 @@ function deepLinkReceiverReady(): boolean {
  * recent: an approval link from yesterday is not something to act on now.
  */
 function flushDeepLinks(): void {
-  if (!mainWindow || !deepLinkReceiverReady()) return;
-  const due = freshDeepLinks(deepLinkQueue, Date.now());
-  deepLinkQueue = [];
+  const receiver = deepLinkReceiver();
+  if (!mainWindow || receiver === 'none') return;
+  const { send, keep } = deliverableDeepLinks(freshDeepLinks(deepLinkQueue, Date.now()), receiver);
+  deepLinkQueue = keep;
   saveDeepLinkQueue(deepLinkQueuePath(), deepLinkQueue);
-  for (const entry of due) mainWindow.webContents.send(ELECTRON_IPC_CHANNELS.deepLink, entry.url);
+  for (const entry of send) mainWindow.webContents.send(ELECTRON_IPC_CHANNELS.deepLink, entry.url);
 }
 
 function configureSession(targetSession: Electron.Session): void {

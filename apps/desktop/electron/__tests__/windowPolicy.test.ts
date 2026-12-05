@@ -17,6 +17,7 @@ const {
   decideCommittedPage,
   decideRemoteNavigation,
   decideRemoteRedirect,
+  deepLinkReceiverFor,
   isSignedInProductPage,
   planPublicPageReturn,
 } = await import('../windowPolicy');
@@ -374,5 +375,19 @@ describe('applyRemoteWindowPolicy', () => {
     webContents.emit('will-navigate', navigation, 'https://agiworkforce.com/login');
     expect(navigation.preventDefault).toHaveBeenCalledTimes(1);
     expect(openExternal).not.toHaveBeenCalled();
+  });
+});
+
+describe('deep-link receiver', () => {
+  it('lets the account-security check hear links while it is open, and only on our origin', () => {
+    expect(deepLinkReceiverFor(`${PRODUCTION}/chat`, PRODUCTION)).toBe('product');
+    expect(deepLinkReceiverFor(`${PRODUCTION}/login/verify?redirectTo=%2Fchat`, PRODUCTION)).toBe(
+      'account-security',
+    );
+    expect(deepLinkReceiverFor(`${PRODUCTION}/login/verify/`, PRODUCTION)).toBe('account-security');
+    expect(deepLinkReceiverFor(`${DEVELOPMENT}/login/verify`, PRODUCTION)).toBe('none');
+    expect(deepLinkReceiverFor(`${PRODUCTION}/auth/desktop/complete`, PRODUCTION)).toBe('none');
+    expect(deepLinkReceiverFor(`${PRODUCTION}/login`, PRODUCTION)).toBe('none');
+    expect(deepLinkReceiverFor('data:text/html,signed-out', PRODUCTION)).toBe('none');
   });
 });
