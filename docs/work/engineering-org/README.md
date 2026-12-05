@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Team Lead session (Claude Code), reporting to the founder
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 The live dashboard for the founder's 2026-12-04 charter: run the repository as an engineering
 organization, through a native Claude Code Agent Team working in small waves, until the Free
@@ -13,26 +13,26 @@ folder when the operation ends, after moving anything still true to those owners
 
 ## Current state
 
-| Field          | Value                                                                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Phase          | 4: foundation remediation (Phases 0-2 done; W1 report `wave-01-discovery.md`)                                                           |
-| Wave           | W6 done (CLI Free plan paths, saved-allow prompt, migration guard for functions); W7 and W8 running                                     |
-| Code base      | `origin/main` has W3 (PR #649); W4 and W5 in PR #652; W6 and CLI 0.0.11 on `fix/cli-free-plan-paths`                                    |
-| Worktrees      | `~/.cache/agi-audit/worktrees/eng-org-w4` (W6), `eng-org-w7` (W7), `eng-org-w8` (W8)                                                    |
-| Launch status  | Web deployed; no surface production-verified for a Free user (W1 readiness table)                                                       |
-| Execution mode | Small waves through the `Workflow` tool (founder charter of 2026-12-04: no Agent Teams; no tool named "Small Workflows" is installed)   |
-| Next           | Deploy main after #652 merges (founder approved, with 0463); release CLI 0.0.11 after this branch merges; W9 from the W7 and W8 reports |
+| Field          | Value                                                                                                                                                                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Phase          | 4: foundation remediation (Phases 0-2 done; W1 report `wave-01-discovery.md`)                                                                                                                                    |
+| Wave           | W15 done (whole-repo graph no longer committed, E39); W9, W11 and W14 combined on `fix/launch-combined`; W12 (plan context window) and W13b (web visual fixes) running                                           |
+| Code base      | `origin/main` has W7 and W8 (#655) and the merge-queue trigger with the E2B runner (#656); production serves `62483efb1b` with migrations applied through 0463 (read-only status 2026-12-05: 0 pending, 0 drift) |
+| Worktrees      | `~/.cache/agi-audit/worktrees/eng-org-w9`, `-w11` (merged into the combined branch), `-w12`, `-w13`, `-w14` (combined branch), `-w15`                                                                            |
+| Launch status  | Web deployed; no surface production-verified for a Free user (W1 readiness table)                                                                                                                                |
+| Execution mode | Small waves through the `Workflow` tool (founder charter of 2026-12-04: no Agent Teams; no tool named "Small Workflows" is installed)                                                                            |
+| Next           | Land the W15 pull request; add W13b to the combined branch and open one launch pull request (supersedes #653); CLI 0.0.11 tag after it merges, with the founder's confirmation                                   |
 
 ## Delivery time (2026-12-05)
 
 The founder asked why the work was slow. Measured causes, largest first:
 
-| Cause                                                                                                             | Cost                                                                                          | Change                                                                                               |
-| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `main` requires each pull request to pass CI while up to date, so stacked pull requests merge one after another   | about 1 hour of CI per pull request after each merge (#652, #653 and #654 took about 3 hours) | Founder approved the GitHub merge queue (2026-12-05); workflows gain the `merge_group` trigger first |
-| Every push runs the full pre-push hook (235 guards, lint, typecheck) on the 16 GB laptop, one heavy job at a time | about 40 minutes per push, queued behind the waves' builds                                    | Founder approved moving heavy builds and suites to capped E2B sandboxes (2026-12-05)                 |
-| Three pushes failed at the end of the hook on stale generated files                                               | about 2 hours lost                                                                            | Regenerate before pushing (`docs/development/troubleshooting.md`, validation traps)                  |
-| Each wave is build, independent review and fix                                                                    | 2 to 2.5 hours per wave                                                                       | Kept: the review found real defects in every wave; later waves go out as one pull request each       |
+| Cause                                                                                                             | Cost                                                                                          | Change                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `main` requires each pull request to pass CI while up to date, so stacked pull requests merge one after another   | about 1 hour of CI per pull request after each merge (#652, #653 and #654 took about 3 hours) | Merge queue on since 2026-12-05: #656 added the `merge_group` trigger, then the `main-protection` ruleset gained the queue rule |
+| Every push runs the full pre-push hook (235 guards, lint, typecheck) on the 16 GB laptop, one heavy job at a time | about 40 minutes per push, queued behind the waves' builds                                    | Founder approved moving heavy builds and suites to capped E2B sandboxes (2026-12-05)                                            |
+| Three pushes failed at the end of the hook on stale generated files                                               | about 2 hours lost                                                                            | Regenerate before pushing (`docs/development/troubleshooting.md`, validation traps)                                             |
+| Each wave is build, independent review and fix                                                                    | 2 to 2.5 hours per wave                                                                       | Kept: the review found real defects in every wave; later waves go out as one pull request each                                  |
 
 ## Founder instructions that govern the operation
 
@@ -147,12 +147,24 @@ holding the stop shut, but two accounts spending their own windows still close a
 | W6-T2 | A saved allow rule no longer forces a prompt for the whole line                                   | Done; floors, Forbidden and explicit prompt rules unchanged (reviewed)                                                                                                                                                      |
 | W6-T3 | `check:migration-dependencies` tracks functions from unapplied migrations                         | Done: 51 pending functions, 89 allowlisted references, qualified or not                                                                                                                                                     |
 
-## Waves 7 and 8 (running)
+## Waves 7 and 8 (merged in #655)
 
 | Workflow | Surface or area          | Objective                                                                                                                                               |
 | -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | W7       | Desktop, VS Code, mobile | Desktop release candidate and Free journey; VS Code Free journey; mobile launch status (read-only)                                                      |
 | W8       | Chrome, operations       | Chrome release through the pipeline; feedback and bug reports; monitoring readiness; known limitations and the launch checklist; security launch review |
+
+## Waves 9 to 15
+
+| Wave | Objective                                                                                                                             | State                                                      |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| W9   | AGI product names from the registry on every surface; CLI local-provider fix and version header; desktop verify return link           | Committed; in `fix/launch-combined` with #653's CLI work   |
+| W10  | Merge-queue trigger, ruleset and capped E2B runner                                                                                    | Merged (#656); queue rule applied 2026-12-05               |
+| W11  | Company foundation: docs index, contradiction register, compliance matrix, enterprise readiness, SEO, marketing, model selection      | Committed; in `fix/launch-combined`                        |
+| W12  | Per-plan context window with a "Context window full" card (new chat with summary, or Upgrade); E38, migration 0464                    | Running                                                    |
+| W13  | Screenshot QA of every web screen and state, with fixes                                                                               | Round 2 (W13b) running; other five surfaces still to shoot |
+| W14  | Findings recovered from earlier audits: managed-compute fail-closed, bug-report email, UI-gap baseline, economics files moved private | Committed; in `fix/launch-combined`                        |
+| W15  | Stop committing the whole-repo agent-context graph (E39); record production migrations through 0463                                   | Pull request open with auto-merge                          |
 
 ## Founder decisions open
 
@@ -190,13 +202,17 @@ the decision record lands in `docs/decisions/` after PR #644 merges.
 | 2026-12-04 | The Free stop floor stays at its decided value until the founder answers                                                                     | Raising it amends D-2026-12-02-08 and raises worst-case spend; the founder's question timed out, so engineering fixes the root cause first                               |
 | 2026-12-04 | Deploy main once #652 merges green, applying 0463; next CLI release is 0.0.11; Free evidence on local builds only; all six surfaces in scope | Founder answers to the launch questions (the CLI version was his choice over 0.0.2)                                                                                      |
 | 2026-12-05 | GitHub merge queue and capped E2B offload for heavy jobs                                                                                     | Founder answers to the delivery-time question                                                                                                                            |
+| 2026-12-05 | Merge-queue rule applied to `main-protection` after #656 merged                                                                              | Founder approved the queue; the rule body kept every live rule unchanged                                                                                                 |
+| 2026-12-05 | Whole-repo agent-context graph rendered on demand, not committed (E39)                                                                       | Every update-branch and queue group made it stale and turned CI red                                                                                                      |
+| 2026-12-05 | W9, W11, W13 and W14 ship as one launch pull request                                                                                         | Saves a 40-minute pre-push run and a CI cycle per wave                                                                                                                   |
 | 2026-12-04 | Idle worktrees removed; uncommitted changes saved as patches in the private archive                                                          | Founder asked to clear the cache worktrees and free disk (31 GB to 96 GB free)                                                                                           |
 
 ## Decision records
 
 - `docs/decisions/2026-12-04-engineering-decisions.md`: E33 (CLI never-run floor is best-effort
   behind the default sandbox), E34 (Free keeps 5 projects), E35 (Chrome cloud chat stays on Free),
-  E36 (consent-first PostHog analytics), E37 (scheduled checks fail when unmeasured).
+  E36 (consent-first PostHog analytics), E37 (scheduled checks fail when unmeasured), E39
+  (whole-repo agent-context indexes rendered on demand).
 
 ## Continuity
 
