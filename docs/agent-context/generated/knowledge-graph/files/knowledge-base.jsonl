@@ -1567,6 +1567,7 @@
 {"path":"knowledge-base/70-qa/setup/web-local-kit/voice.config.json","unit":"knowledge-base","role":"config","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/setup/web.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/start-here/controlling-apps-on-macos.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/start-here/free-launch-readiness.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/start-here/how-to-test-like-a-human.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/start-here/rules.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/start-here/where-things-stand.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
