@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { Arch } from 'electron-builder';
 
@@ -23,10 +24,19 @@ function run(command, args) {
   }
 }
 
-function bundleCli(target, staging) {
-  run('rustup', ['toolchain', 'install']);
-  run('rustup', ['target', 'add', target]);
-  run('cargo', [
+/**
+ * Where the CLI build goes: a `CARGO_TARGET_DIR` set for the release (a shared
+ * cache on a build machine), resolved from the repository root where cargo
+ * runs, else the repository's own `target`. The build passes it to cargo as
+ * `--target-dir`, so cargo config cannot send the binary anywhere else.
+ */
+export function cargoTargetDir(env = process.env, root = repoRoot) {
+  const configured = env.CARGO_TARGET_DIR?.trim();
+  return configured ? path.resolve(root, configured) : path.join(root, 'target');
+}
+
+export function cliBuildArgs(target, targetDir) {
+  return [
     'build',
     '--release',
     '--locked',
@@ -36,9 +46,18 @@ function bundleCli(target, staging) {
     'agi',
     '--target',
     target,
-  ]);
+    '--target-dir',
+    targetDir,
+  ];
+}
+
+function bundleCli(target, staging) {
+  run('rustup', ['toolchain', 'install']);
+  run('rustup', ['target', 'add', target]);
+  const targetDir = cargoTargetDir();
+  run('cargo', cliBuildArgs(target, targetDir));
   const staged = path.join(staging, 'agi');
-  copyFileSync(path.join(repoRoot, 'target', target, 'release', 'agi'), staged);
+  copyFileSync(path.join(targetDir, target, 'release', 'agi'), staged);
   chmodSync(staged, 0o755);
 }
 

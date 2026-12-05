@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import {
   DEEP_LINK_QUEUE_LIMIT,
   DEEP_LINK_QUEUE_TTL_MS,
+  deliverableDeepLinks,
   enqueueDeepLink,
+  isAccountSecurityReturnLink,
   freshDeepLinks,
   loadDeepLinkQueue,
   mergeDeepLinkQueues,
@@ -96,5 +98,37 @@ describe('deep-link queue', () => {
     saveDeepLinkQueue(file, []);
     expect(existsSync(file)).toBe(false);
     expect(loadDeepLinkQueue(file, 2)).toEqual([]);
+  });
+});
+
+describe('which waiting links the page can take', () => {
+  const VERIFIED = 'agiworkforce-cloud://account-security/verified?handoff=h-1&code=c-1';
+  const queue = [CHAT_A, VERIFIED, CHAT_B].reduce(
+    (waiting, url, index) => enqueueDeepLink(waiting, url, index + 1),
+    enqueueDeepLink([], CHAT_A, 0).slice(0, 0),
+  );
+  const urls = (entries: { url: string }[]) => entries.map((entry) => entry.url);
+
+  it('recognises only the account-security answer by its exact address', () => {
+    expect(isAccountSecurityReturnLink(VERIFIED)).toBe(true);
+    expect(
+      isAccountSecurityReturnLink('agiworkforce-cloud://account-security/verified/extra'),
+    ).toBe(false);
+    expect(isAccountSecurityReturnLink('https://account-security/verified?code=c')).toBe(false);
+    expect(isAccountSecurityReturnLink(CHAT_A)).toBe(false);
+    expect(isAccountSecurityReturnLink('not a link')).toBe(false);
+  });
+
+  it('hands the verify page its answer and keeps every other link for the product', () => {
+    const { send, keep } = deliverableDeepLinks(queue, 'account-security');
+    expect(urls(send)).toEqual([VERIFIED]);
+    expect(urls(keep)).toEqual([CHAT_A, CHAT_B]);
+  });
+
+  it('hands the product everything and a page without a receiver nothing', () => {
+    expect(urls(deliverableDeepLinks(queue, 'product').send)).toEqual([CHAT_A, VERIFIED, CHAT_B]);
+    expect(deliverableDeepLinks(queue, 'product').keep).toEqual([]);
+    expect(deliverableDeepLinks(queue, 'none').send).toEqual([]);
+    expect(urls(deliverableDeepLinks(queue, 'none').keep)).toEqual([CHAT_A, VERIFIED, CHAT_B]);
   });
 });
