@@ -48,10 +48,18 @@ const SUBSCRIPTION_ALLOWED: ManagedComputeAccessDecision = Object.freeze({
   organizationId: null,
 });
 
+const BILLING_UNAVAILABLE_CODE = 'billing_unavailable';
+const BILLING_UNAVAILABLE_REASON = 'Managed usage billing is temporarily unavailable.';
+
+/**
+ * Null when the funding organization or its collection state cannot be read:
+ * the caller refuses rather than entitling an account whose invoices may have
+ * put it past the read-only threshold (D-2026-11-30-26).
+ */
 async function resolveEnterpriseCollectionAccessState(
   db: DatabaseAdapter,
   userId: string,
-): Promise<EnterpriseCollectionAccessState> {
+): Promise<EnterpriseCollectionAccessState | null> {
   try {
     const organizationId = await resolveEnterpriseFundingOrganizationId(db, userId);
     if (!organizationId) return { readOnly: false };
@@ -60,9 +68,9 @@ async function resolveEnterpriseCollectionAccessState(
   } catch (error) {
     logger.error(
       { error, userId },
-      '[managed-compute-access] enterprise collection state read failed; entitlement decided without it',
+      '[managed-compute-access] enterprise collection state read failed; request refused',
     );
-    return { readOnly: false };
+    return null;
   }
 }
 
@@ -76,6 +84,14 @@ export async function evaluateManagedComputeSubscriptionAccess(
   const enterpriseCollection = isEnterprisePlanTier(subscription.plan_tier?.toLowerCase())
     ? await resolveEnterpriseCollectionAccessState(db, userId)
     : undefined;
+  if (enterpriseCollection === null) {
+    return {
+      allowed: false,
+      code: BILLING_UNAVAILABLE_CODE,
+      reason: BILLING_UNAVAILABLE_REASON,
+      organizationId: null,
+    };
+  }
 
   const access = resolveSubscriptionAccess(
     subscription.status,
@@ -105,9 +121,6 @@ function scopedRequestForOrganization(organizationId: string | null): ScopedRequ
     },
   };
 }
-
-const BILLING_UNAVAILABLE_CODE = 'billing_unavailable';
-const BILLING_UNAVAILABLE_REASON = 'Managed usage billing is temporarily unavailable.';
 
 /**
  * The workspaces whose budget binds this request: the selected one and the one
@@ -209,6 +222,14 @@ export async function evaluateManagedComputeAccess(
   return evaluateManagedComputeWorkspaceAccess(db, userId, surface, scope, feature);
 }
 
+/**
+ * The HTTP status for a refused decision: a rule or billing state that could
+ * not be read is a retryable outage (503), anything else a refusal (403).
+ */
+export function managedComputeAccessRefusalStatus(decision: { code: string }): 403 | 503 {
+  return isPolicyUnavailable(decision) || decision.code === BILLING_UNAVAILABLE_CODE ? 503 : 403;
+}
+
 export function buildManagedComputeAccessGateResponse(
   decision: ManagedComputeAccessDecision,
   headers?: HeadersInit,
@@ -222,10 +243,6 @@ export function buildManagedComputeAccessGateResponse(
         code: decision.code,
       },
     },
-    {
-      status:
-        isPolicyUnavailable(decision) || decision.code === BILLING_UNAVAILABLE_CODE ? 503 : 403,
-      headers,
-    },
+    { status: managedComputeAccessRefusalStatus(decision), headers },
   );
 }
