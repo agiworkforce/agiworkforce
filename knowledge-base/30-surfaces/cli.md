@@ -46,7 +46,7 @@ The register holds 101 open rows whose ID starts with `CLI-` (counted 2026-12-05
 | The installer pins a public release key and stops with "No signed AGI CLI release is published yet" when the agiworkforce.com release feed (`/api/releases/cli/latest`) answers 404 or the key is empty. | implemented | apps/web/public/install.sh:29, 36-39, 138, 156 |
 | Only the curl installer is advertised; `agi update --install` self-updates; no Homebrew, npm, WinGet or apt. | implemented | docs/runbooks/cli-release.md, Install channels |
 
-The download page link is `/download#cli-downloads` (apps/web/lib/surface-status.ts:62). WEB-CLI-DISTRIBUTION-STATUS-COPY-01 says the availability labels must be reconciled with the published installer once the founder accepts the demonstration; the CLI README still says the installer stops until a first release exists (apps/cli/README.md:32-34), which is stale now that 0.0.1 is public (proposed change below).
+The download page link is `/download#cli-downloads` (apps/web/lib/surface-status.ts:62). WEB-CLI-DISTRIBUTION-STATUS-COPY-01 now records that the launch branch shows the CLI as Available now (D-2026-12-01-11) while production still shows Coming soon until that build deploys. The CLI README records the 0.0.1 release (corrected 2026-12-05).
 
 ## Free plan paths and the Cloud paywall
 
@@ -188,7 +188,6 @@ Runs on 2026-12-05 used a release build of 0.0.11 from a local worktree, a local
 
 ## Project documents found out of date
 
-- `apps/cli/README.md:32-34` says the installer stops until the first signed release is published; release 0.0.1 is public (proposed change, the README is not part of this lane).
 - `docs/product/surface-feature-matrix.md` lines 413 and 423 mark the cli MCP and approval cells unverified because no import was found, while `apps/cli/src/lib.rs` declares `pub mod mcp` (line 44) and `pub mod safety` (line 63), `pub mod cloud` (22) and `pub mod repo` (62). The remote-control cell now reads present (line 603); the earlier "absent" reading is fixed.
 - `apps/cli/Cargo.toml:7` describes "10+ providers" with a fixed list that differs from the login list in `apps/cli/src/auth.rs` (minimax, nvidia, openrouter and ollama-cloud are accepted).
 - `docs/runbooks/cli-release.md` has a "First release" section (line 96 onward) written before 0.0.1 was published on 2026-11-21; its owner should mark which steps are done.

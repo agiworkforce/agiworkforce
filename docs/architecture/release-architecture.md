@@ -329,9 +329,9 @@ version pinned there (58.4.0 on 2026-12-05). The migration steps are owned by
 4. Apply pending migrations: `pnpm db:migrate -- apply --target production
 --confirm-production`, then `pnpm db:migrate -- verify`. Code that reads a
    migration's schema must not serve before this step (migration 0453, and 0463
-   for the Free hold cap: `audit/decisions/founder-actions.md`). R-03 and
-   D-2026-12-02-17 (`docs/decisions/`) record a Neon backup branch before the
-   apply, and the runbook's step 1 says the same; the rule stands as recorded.
+   for the Free hold cap: `audit/decisions/founder-actions.md`). D-2026-12-03-02
+   replaced the backup-branch step of R-03 and D-2026-12-02-17: no backup or
+   rehearsal branch is created unless the founder asks for one.
    Record the new number in `scripts/config/production-migrations-applied.json`
    at this step and commit it (commit `9b3dd9d8b0` is the example for 0463).
 5. Probe the candidate on its own URL, then `vercel promote <url> --yes`, then

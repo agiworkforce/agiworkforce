@@ -87,11 +87,12 @@ only the map from each CR ID to its CX row or its closure.
 - **Statement B.** `apps/web/lib/surface-status.ts:9`: `cli: AVAILABLE_NOW_LABEL`, set by
   `131d10bdc9` (2026-12-05), which shows the CLI as released on every public page.
 - **Statement C.** `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md:6` to `:7`: the
-  published 0.0.1 carries a never-run defect and should not be announced; the CLI is marked
-  available only after a fixed release, an `install.sh` smoke and recorded runs.
+  published 0.0.1 carries a never-run defect and should not be announced until a fixed release,
+  an `install.sh` smoke and recorded runs. Since 2026-12-05 its Then step leaves the label to
+  D-2026-12-01-11 and holds only the announcement, and its line 8 names the existing records.
 - **Evidence.** _code_ for A, B and C. The only release tag on the remote is `v-cli-0.0.1`
   (`git ls-remote --tags origin`, read 2026-12-05); `apps/cli/Cargo.toml:4` is 0.0.11, so no
-  fixed build is published. `audit/decisions/founder-actions.md:1150` to `:1163` files the tag
+  fixed build is published. `audit/decisions/founder-actions.md:1144` to `:1157` files the tag
   push as a founder action and records 0.0.11 as the next CLI release (founder, 2026-12-04).
   _runtime_: CLI runtime records exist against local builds,
   `audit/ledger/verification-records.jsonl:89` to `:94` and `:97` to `:99` (2026-12-04; `:95`
@@ -135,7 +136,7 @@ only the map from each CR ID to its CX row or its closure.
   whose history stands: the owner chose on 2026-11-11 to turn the purge on rather than change the
   text, and a throwaway local database run that day showed the purge honouring a legal hold.
   Known flaw WEB-RECENTLY-DELETED-PURGE-DISABLED-01; founder action at
-  `audit/decisions/founder-actions.md:50`.
+  `audit/decisions/founder-actions.md:49`.
 - **Impact.** A published privacy commitment that may not hold; release-blocking class (privacy).
 - **Resolution.** The founder turns the lever on after the recovery check the action names; web
   verifies one `soft_deleted_resources_purged` log line. The decision is made; only the action is
@@ -220,14 +221,14 @@ only the map from each CR ID to its CX row or its closure.
   gates on plan and role (`apps/web/lib/server/sso/sso-access.ts:20`). No release state for it
   exists in `packages/contracts/types/src` (`connector-release.ts`, `feature-release.ts` and
   `remote-control-release.ts` do not cover it).
-- **Evidence.** _code_ and _record_. `audit/decisions/founder-actions.md:579` says enterprise
+- **Evidence.** _code_ and _record_. `audit/decisions/founder-actions.md:573` says enterprise
   connections are a paid identity-provider feature, and
   `apps/web/lib/server/sso/clerk-enterprise-connections.ts:139` turns the vendor's 402 or 403
   into `not_entitled`: a passthrough of a vendor error, not a release state or label.
 - **Impact.** Enterprise copy presents as available what the decision says is Coming soon.
 - **Resolution.** Security and web add a release state, label and server refusal like Remote
   Control's (`packages/contracts/types/src/remote-control-release.ts`); no founder decision. The
-  purchase itself is the founder action already filed at `audit/decisions/founder-actions.md:579`.
+  purchase itself is the founder action already filed at `audit/decisions/founder-actions.md:573`.
 
 ### CX-013 Which plans get Remote Control
 
@@ -546,7 +547,7 @@ only the map from each CR ID to its CX row or its closure.
 
 - **Statement A.** `audit/prior-audits/parity-implementation-matrix.md:3` says `Status: Current`
   and `docs/agent-context/doc-status.json:15` lists it as a current source of truth.
-  `SECURITY.md:23` and `PLAN.md:128` speak of six shipping surfaces.
+  `SECURITY.md:23` and `PLAN.md:130` speak of six shipping surfaces.
 - **Statement B.** `audit/README.md:96` lists the matrix as a paused or dated register.
   `apps/web/lib/surface-status.ts:8` and `:10` mark Desktop and Mobile Coming soon.
 - **Evidence.** _code_. Carries the open parts of CR-059.
@@ -569,7 +570,7 @@ is `git show ad4140c127:audit/doc-corrections/contradictions-register.md`.
 | CR-006                                     | The server saves a user message only when the conversation is not temporary (`apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5164`), and search excludes temporary chats (`apps/web/app/api/search/route.ts:328`, `:379`). Statically checked, not run.                                                                                                                                                                                                                                                                                                |
 | CR-009 to CR-020                           | Verdicts on untracked security-scan snapshots; each was already Fixed or Classified against code, and no tracked document repeats the old claim. Two residues are not contradictions and have no owner yet; they are proposed as known flaws: CR-019's queued live cascade check (only `apps/web/lib/server/organization-erasure.test.ts` covers migration `0273`, statically) and CR-020's missing maximum age for `automation_audit_events` and `plugin_registry_lifecycle_events` (classed `audit_trail`, `apps/web/lib/services/deletion-manifest.ts:263` to `:275`). |
 | CR-021                                     | Pasted and attached content now raises the untrusted leg (`apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts:52` onward), and the research loop gates its own calls (`research-loop.ts:2382` onward). Statically checked, not run.                                                                                                                                                                                                                                                                                                                       |
-| CR-027                                     | Known flaw WEB-DESKTOP-DEVICES-NEVER-WRITTEN-01 now says CLI, VS Code and Chrome appear through `device_registrations` and only the Desktop does not.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| CR-027                                     | Known flaw WEB-DESKTOP-DEVICES-NEVER-WRITTEN-01 says CLI, VS Code and Chrome appear through `device_registrations`; since 2026-12-05 it also says the Desktop heartbeat is implemented through the hosted page and never seen in a run, and `desktop_devices` still has no writer.                                                                                                                                                                                                                                                                                        |
 | CR-030, CR-032, CR-033                     | The matrix now defines the api column as the HTTP surface the apps call (`docs/product/surface-feature-matrix.json:28`); Study sends its CSRF token (`apps/web/features/study/components/StudyPage.tsx:11`) and completions read the active study (`request-processor.ts:68`); history cells cite history screens.                                                                                                                                                                                                                                                        |
 | CR-043                                     | The external filled checklist is not in the repository and no tracked file cites it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | CR-044, CR-047                             | Dated snapshots. The enterprise checklist audit's header already says it is superseded and must be re-verified; `audit/README.md:96` lists the mobile release audit as paused. Neither is a current owner.                                                                                                                                                                                                                                                                                                                                                                |

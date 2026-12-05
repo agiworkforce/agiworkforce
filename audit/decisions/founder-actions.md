@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -24,17 +24,16 @@ waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
 
-## [Release] Apply 0463 before the Free hold-cap build serves (2026-12-04)
+## [Free quota] Renew the terms review before 2026-12-31 (2026-12-05)
 
-- The build after `fix/free-stop-hardening` merges reads `free_usage_hold_cap` on every metered Free
-  admission, so serving it before 0463 is applied refuses every metered Free chat, background and
-  sandbox request. The production deploy workflow's `pnpm db:migrate -- verify` refuses to deploy
-  over the pending migration, and `check:migration-dependencies` lists every code call to a
-  function from an unapplied migration.
-- Action: in that release, `pnpm db:migrate -- apply --target production --confirm-production`
-  before promoting the build. To roll back, roll the code back first, then run the 0463 down file.
-- Verify: `pnpm db:migrate -- status --target production` lists nothing pending, and a Free chat on
-  the new build answers. Impact: RELEASE-BLOCKING (the next web deploy).
+- The terms review recorded in `apps/web/config/free-pools.json` (`inventory.termsReview`) ends on
+  2026-12-31, the day before the launch target. When it lapses, every free quota model turns off at
+  once (`docs/runbooks/free-quota-models.md`, "Terms review"; `docs/runbooks/post-launch-maintenance.md`).
+  The reminder cron emails platform admins about 14 days ahead.
+- Action: reread the provider's current terms and ask for the renewal; it is a reviewed code change
+  plus a deploy, so it needs your request.
+- Verify: `termsReview.expiresAtMs` is later than the launch date in the deployed build, and a
+  free quota model still serves. Impact: FEATURE-BLOCKING (free quota models), timed to the launch.
 
 ## [Security] Rotate the credentials printed on 2026-12-04 (SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01)
 
@@ -105,18 +104,13 @@ Its undecided calls were answered on 2026-11-28 in
   `docs/runbooks/mobile-store-first-release.md`, in order.
 - The gates the 2026-11-16 work added. The full list is runbook section 2, which also holds the
   minimum age, the first iOS credentials, the review account, export compliance and the sales check:
-  1. Merge pull request 602 once its checks pass. The work is committed there,
-     not on `main`, and the tagged release builds the store binaries from `main`.
-  2. Deploy the web app, and apply migrations 0422, 0423 and 0424 to production with it. What the
-     phone needs from that deploy is listed in section 4.2 of the runbook; nothing on the pull request
-     is deployed, and account deletion does not complete without 0423.
-  3. Run the first store build and check that `apps/mobile/native/ios/AGIFoundationModels.swift`
+  1. Run the first store build and check that `apps/mobile/native/ios/AGIFoundationModels.swift`
      compiles on the store image `macos-tahoe-26.5-xcode-26.6` (`apps/mobile/eas.json`). Every build
      so far was a simulator build made with Xcode 27.1.
-  4. On a real iPhone, check the built-in Apple model in Local, Help and Support opened inside the
+  2. On a real iPhone, check the built-in Apple model in Local, Help and Support opened inside the
      app against production, and that one ordinary tap toggles Reduce sensitive content (runbook
      sections 11.1 and 11.2).
-  5. Decide iPad (runbook D2). The build supports iPad, so App Store Connect requires a 13-inch iPad
+  3. Decide iPad (runbook D2). The build supports iPad, so App Store Connect requires a 13-inch iPad
      screenshot and App Review can test on iPad. A layout pass for iPad was made on 2026-11-17, but
      only the first-run screen has been seen on an iPad: the simulator control needs your access
      grant for the iPad simulator before the prepared iPad round and the iPad screenshots can run.
@@ -1294,7 +1288,7 @@ dated and names its recipients.
 **Decided 2026-10-22 (decision 3, DEF-0671)** Counsel rewords the deletion sentence first; set
 `SOFT_DELETED_RESOURCE_PURGE_ENABLED` in production only after a recovery check, because every item
 deleted more than 30 days earlier is then gone for good.
-**Decided 2026-11-11 (CR-049 in `audit/doc-corrections/contradictions-register.md`)** Turn the
+**Decided 2026-11-11 (CX-004 in `audit/registers/contradictions.md`, formerly CR-049)** Turn the
 purge on and keep the privacy text; this replaces rewording first. The recovery check still comes
 first, and the switch reaches production only with a deploy made after it is set
 (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`).
@@ -1663,22 +1657,19 @@ is answered before the App Store submission (runbook sections 8.5, 8.6 and 8.7).
 change the phone build.
 **Status** FOUNDER DECISION REQUIRED
 
-## [Release] Deploy order for migrations 0426 to 0453, and the test-billing wipe (2026-11-30)
+## [Release] Wipe test billing at launch (2026-11-30)
 
 **Why founder assistance is required**
-Only the founder deploys or applies a production migration
+Only the founder runs a production data change
 (`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-01).
-**Exact action** At the next production deploy, follow `docs/runbooks/release-rollback.md`:
-build without promoting, take a Neon backup branch, apply 0426 to 0453 in one run, verify, then
-promote. Migration 0453 (`mandatory_inference_restrictions`) must be applied before the code that
-reads it serves, or every fresh instance refuses all managed inference; code that needs 0436 also
-answers organization members with 503 until 0436 is applied. At launch, after a fresh backup
-branch, run `scripts/ops/wipe-test-billing.mjs` (a dry run is its default; read its report
-before the real run).
-**Where** Vercel, Neon, `scripts/config/production-migrations-applied.json`.
-**Needed input** The go-ahead for the deploy.
-**How to verify completion** `pnpm db:migrate -- verify` passes against production, managed chat
-answers on a fresh instance, and the applied-through number reads 0453 or later.
+**Exact action** At launch, after a fresh backup branch, run `scripts/ops/wipe-test-billing.mjs`
+against production (a dry run is its default; read its report before the real run). Migrations 0426 to 0453, the other half of
+this entry, are applied: production is applied through 0463 (read 2026-12-05,
+`scripts/config/production-migrations-applied.json`).
+**Where** Neon, `scripts/ops/wipe-test-billing.mjs`.
+**Needed input** The go-ahead at launch.
+**How to verify completion** The script's report after the real run shows no test-mode billing
+rows left.
 **What remains after founder action** Nothing in code.
 **Impact** RELEASE-BLOCKING
 **Status** FOUNDER ACTION REQUIRED

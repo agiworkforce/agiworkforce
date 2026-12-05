@@ -4,7 +4,8 @@ Status: Current
 Owner: Founder
 Last updated: 2026-12-05
 
-The founder's direction of 2026-12-03 on what the Upgrade surface sells. Plan numbers are owned
+The founder's direction of 2026-12-03 on what the Upgrade surface sells and on production
+database changes. Plan numbers are owned
 by `packages/contracts/types/src/billing-catalog.ts` and
 `packages/contracts/types/src/managed-usage-limits.ts`, not by this record.
 
@@ -23,3 +24,18 @@ by `packages/contracts/types/src/billing-catalog.ts` and
     (`audit/decisions/open-questions.md`).
   - Implemented on web in the 2026-12-05 visual QA wave (the dialog). The `/upgrade` page still
     lists counts: `WEB-UPGRADE-PAGE-COUNTS-01` in `audit/registers/known-flaws.md`.
+
+## Production database
+
+- **D-2026-12-03-02 No Neon backup or rehearsal branch before a production migration.** On
+  2026-12-03 the founder asked why a backup branch is always needed, had every backup and
+  rehearsal branch deleted, and had migrations 0426 to 0462 applied directly with the Neon CLI.
+  - A production migration runs from a connection string read with `neonctl connection-string`
+    into the environment (never printed), then `pnpm db:migrate -- status` and
+    `apply --target production --confirm-production`. No backup or rehearsal branch is created
+    unless the founder asks for one for that change.
+  - Recovery relies on Neon's point-in-time restore window and the restore drill
+    (`docs/runbooks/release-rollback.md`).
+  - Supersedes the backup-branch step of R-03 (`2026-11-28-recorded-founder-instructions.md`)
+    and D-2026-12-02-17; the rest of R-03's order (build the candidate without promoting it,
+    apply, record, then probe and promote) stands.
