@@ -26,4 +26,11 @@ ships, the spec goes away, git keeps it.
 - `large-file-uploads/`: large chat file uploads
 - `semantic-decisions/`: semantic decision audit and Jev evaluation
 - `web-ui-parity/`: web chat rendering
-- `website-launch/`: website launch reference index
+
+## Historical, pending removal
+
+- `website-launch/`: record of the September 2026 website launch preparation, not a feature in
+  progress. It stays until its live citers point elsewhere: `audit/prior-audits/website-launch/`,
+  `audit/README.md`, `docs/README.md`, `.claude/agents/release/launch-operations-manager.md`,
+  `audit/live-check/codex-live-verification-queue.md` and
+  `docs/work/public-readiness-audit-2026-11-22.md`. Its index names the current owners.
