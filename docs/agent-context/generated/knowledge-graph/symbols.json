@@ -10947,6 +10947,9 @@
     "attach_context_files": [
       "apps/cli/src/agent/mod.rs"
     ],
+    "ATTACH_DIAGNOSTICS_CONSENT": [
+      "apps/web/lib/support/diagnostics/collect.ts"
+    ],
     "attach_extensions": [
       "apps/desktop/gpui/src/ui/extensions.rs"
     ],
@@ -14789,6 +14792,9 @@
       "packages/contracts/types/src/browser-selection.ts",
       "packages/contracts/types/src/index.ts"
     ],
+    "BROWSER_SENTRY_DSN_ENV": [
+      "apps/web/lib/observability/sentry-ingest-origin.ts"
+    ],
     "BROWSER_SESSION_CAPABILITIES": [
       "packages/contracts/types/src/browser-session.ts",
       "packages/contracts/types/src/index.ts"
@@ -15459,6 +15465,9 @@
     "buffered_event_count": [
       "apps/desktop/src-tauri/src/automation/audit.rs"
     ],
+    "BugReportEmailInput": [
+      "apps/web/lib/support/handoff/escalation-email.ts"
+    ],
     "build": [
       ".agents/skills/document-creation/scripts/example_agenda.py",
       ".agents/skills/pdf-creation/examples/invoice.py",
@@ -15798,6 +15807,9 @@
     ],
     "buildBubbleWithTools": [
       "apps/extension/src/features/side-panel/bubbles.ts"
+    ],
+    "buildBugReportEmail": [
+      "apps/web/lib/support/handoff/escalation-email.ts"
     ],
     "buildCapabilityHealthSnapshot": [
       "packages/ai/routing/src/capability-health.ts",
@@ -54757,6 +54769,9 @@
     "feedback": [
       "apps/cli/src/cloud/mod.rs"
     ],
+    "FEEDBACK_INBOX_PATH": [
+      "apps/web/lib/support/handoff/escalation-email.ts"
+    ],
     "FEEDBACK_PATH": [
       "packages/contracts/cloud-contracts/src/response-rating.ts"
     ],
@@ -67179,14 +67194,32 @@
     "Heartbeat": [
       "apps/cli/src/device_registry.rs"
     ],
+    "HEARTBEAT_FAILURE_SUFFIX": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
     "HEARTBEAT_RETRY_BASE_MS": [
       "apps/mobile/src/features/device-registry/heartbeat.ts"
     ],
     "heartbeatIntervalMs": [
       "apps/web/lib/support/handoff/config.ts"
     ],
+    "HeartbeatOutcome": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
     "heartbeatRetryDelayMs": [
       "apps/mobile/src/features/device-registry/heartbeat.ts"
+    ],
+    "HeartbeatSignal": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
+    "heartbeatSignalBeforeAlert": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
+    "heartbeatSignalForProbe": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
+    "heartbeatUrl": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
     ],
     "HEIC_MIME_TYPES": [
       "apps/mobile/src/features/media/image-normalization.ts"
@@ -98113,6 +98146,9 @@
     "notifyScheduleCompleted": [
       "apps/web/lib/services/schedule-notification-service.ts"
     ],
+    "notifyTeamOfBugReport": [
+      "apps/web/lib/support/handoff/escalation-email.ts"
+    ],
     "notifyUpgradeWaitlist": [
       "apps/web/lib/services/upgrade-waitlist-notice-service.ts"
     ],
@@ -111245,6 +111281,9 @@
     ],
     "probeEndpoints": [
       "services/signaling-server/src/release.ts"
+    ],
+    "ProbeHeartbeatInput": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
     ],
     "probeMcpServer": [
       "apps/web/lib/connectors/mcp-custom-connections.ts"
@@ -137775,6 +137814,9 @@
     "sendTwoFactorMutation": [
       "apps/web/features/settings/services/two-factor-client.ts"
     ],
+    "sendUptimeHeartbeat": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
+    ],
     "sendUsageResetReminderStep": [
       "apps/web/lib/workflows/steps/send-usage-reset-reminder.ts"
     ],
@@ -137893,6 +137935,9 @@
     "SentryFetchAdapterOptions": [
       "packages/platform/observability/src/adapters/sentryFetchAdapter.ts",
       "packages/platform/observability/src/index.ts"
+    ],
+    "sentryIngestOrigin": [
+      "apps/web/lib/observability/sentry-ingest-origin.ts"
     ],
     "sentryTracesSampleRate": [
       "apps/web/lib/observability/otel-config.ts"
@@ -160458,6 +160503,9 @@
     ],
     "upstreamTileUrl": [
       "apps/web/lib/maps/map-tile-provider.ts"
+    ],
+    "UPTIME_HEARTBEAT_URL_ENV": [
+      "apps/web/lib/observability/uptime-heartbeat.ts"
     ],
     "UrgencyLevel": [
       "packages/contracts/types/src/usage-vocabulary.ts",

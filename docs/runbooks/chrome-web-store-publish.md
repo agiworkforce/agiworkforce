@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 Canonical procedure for creating the store item once and releasing every
 version after it.
@@ -469,6 +469,19 @@ gh workflow run release-chrome-extension.yml \
   -f tag=v-ext-<version> \
   -f publish=false
 ```
+
+To rehearse the package job on a machine before tagging, run its steps in
+order on the candidate tree with the repository's public build values
+(`gh variable get` for `CLERK_PUBLISHABLE_KEY`, `CLERK_FRONTEND_API`,
+`CLERK_SYNC_HOST`, `CHROME_EXTENSION_PUBLIC_KEY`, `CWS_EXTENSION_ID`) and
+`VITE_SENTRY_DSN` empty, through `scripts/dev/heavy-job.sh`. Export
+`VITE_AGI_WEB_API_BASE_URL` for the package step only, as the workflow does:
+the unit tests read it, and eight origin tests fail when it is set. The smoke
+test's Sync Host probe needs the production Clerk host, so a run whose browser
+lookups are confined to loopback
+(`AGI_EXTENSION_E2E_HOST_RESOLVER_RULES='MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'`)
+fails that one check by design. A rehearsal and a Free run on a local build are
+not release evidence; blocker 35 still needs the tagged ZIP.
 
 The publish job requests only the `chromewebstore` OAuth scope, refuses a taken-down/warned item, a different submission still pending review or staged, and a version the store already rejected, uploads the verified ZIP, waits at most 60 seconds for asynchronous processing, and submits with `skipReview=false` and `blockOnWarnings=true`. An earlier submission that was published, rejected or cancelled does not block a higher version.
 

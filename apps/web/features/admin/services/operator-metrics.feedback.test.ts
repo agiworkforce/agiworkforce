@@ -100,6 +100,54 @@ describe('readRecentFeedback', () => {
     expect(bounded?.context).toEqual({ conversation_id: 'c'.repeat(200) });
     expect(noMetadata?.context).toEqual({});
   });
+
+  it('shows the kind and the diagnostics a bug report carried, as support summarises them', async () => {
+    mocks.query.mockResolvedValueOnce([
+      feedbackRow({
+        source: 'web',
+        type: 'bug',
+        diagnostics: {
+          collectedAt: '2026-12-04T10:00:00.000Z',
+          surface: 'web',
+          appVersion: '1.2.3',
+          releaseSha: 'abc1234',
+          deployEnv: 'production',
+          platform: 'Mozilla/5.0',
+          locale: 'en-US',
+          timeZone: 'UTC',
+          viewport: { width: 1440, height: 900 },
+          online: true,
+          pagePath: '/chat',
+          conversationId: null,
+          recentEvents: [
+            {
+              at: '2026-12-04T09:59:00.000Z',
+              kind: 'request_failed',
+              message: 'POST /api/chat 502',
+            },
+          ],
+        },
+      }),
+    ]);
+
+    const [row] = await readRecentFeedback();
+
+    expect(row?.context).toMatchObject({ source: 'web', type: 'bug' });
+    expect(row?.diagnostics).toContain('server release: abc1234');
+    expect(row?.diagnostics).toContain('[request_failed] POST /api/chat 502');
+  });
+
+  it('shows no diagnostics when a row has none or carries a bundle that no longer validates', async () => {
+    mocks.query.mockResolvedValueOnce([
+      feedbackRow({ source: 'web' }),
+      feedbackRow({ source: 'mobile', diagnostics: { surface: 'nowhere' } }),
+    ]);
+
+    const [none, invalid] = await readRecentFeedback();
+
+    expect(none?.diagnostics).toBeNull();
+    expect(invalid?.diagnostics).toBeNull();
+  });
 });
 
 type ImportedModule1 = typeof import('@/lib/server/neon-db');

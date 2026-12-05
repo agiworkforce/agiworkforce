@@ -130,6 +130,10 @@
       "indexed": true
     },
     {
+      "doc": "report-a-problem",
+      "indexed": true
+    },
+    {
       "doc": "schedules-and-triggers",
       "indexed": true
     },
@@ -8609,6 +8613,141 @@
           "kind": "test",
           "file": "apps/web/lib/server/free-quota-catalogue.test.ts",
           "name": "reports a model as exhausted once the shared allowance cannot fit another turn"
+        }
+      ]
+    },
+    {
+      "id": "report-screenshot-types-and-size",
+      "doc": "report-a-problem",
+      "section": "Send a report from the web app or AGI Desktop",
+      "kind": "prose",
+      "sentence": "A screenshot can be PNG, JPEG or WebP and must be under 4 MiB.",
+      "implementation": [
+        "apps/web/app/api/feedback/route.ts#storeScreenshot",
+        "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/web/app/api/feedback/route.ts",
+          "text": "Screenshot must be a PNG, JPEG or WebP data URL"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/app/api/feedback/route.ts",
+          "text": "Screenshot must be under 4 MiB"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx",
+          "text": "Attach a PNG, JPEG or WebP image."
+        }
+      ]
+    },
+    {
+      "id": "report-includes-version-browser-and-page",
+      "doc": "report-a-problem",
+      "section": "What a bug report includes",
+      "kind": "prose",
+      "sentence": "Every report includes the AGI release that served it, your browser type, the AGI page you were on and, when a conversation is open, that conversation's ID.",
+      "implementation": [
+        "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx",
+        "apps/web/app/api/feedback/route.ts#feedbackRow"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/feedback/route.test.ts",
+          "name": "stores web composer feedback with bounded diagnostic metadata"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/feedback/route.test.ts",
+          "name": "stores no diagnostics when the reporter sent none, and still names the deploy that served it"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx",
+          "text": "We include your app version, browser type, and current AGI page so we can diagnose the report."
+        }
+      ]
+    },
+    {
+      "id": "report-attaches-no-conversation-content",
+      "doc": "report-a-problem",
+      "section": "What a bug report includes",
+      "kind": "prose",
+      "sentence": "Your prompt and conversation content are not attached.",
+      "implementation": ["apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx",
+          "name": "submits real web feedback without attaching conversation content"
+        }
+      ]
+    },
+    {
+      "id": "report-diagnostics-switch-on-by-default",
+      "doc": "report-a-problem",
+      "section": "What a bug report includes",
+      "kind": "prose",
+      "sentence": "When you choose **Something is broken**, the **Attach diagnostics** switch is on by default.",
+      "implementation": [
+        "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx",
+        "apps/web/lib/support/diagnostics/collect.ts#ATTACH_DIAGNOSTICS_CONSENT"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx",
+          "name": "attaches the web bundle by default, with the switch and its consent line shown"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx",
+          "name": "sends no bundle when the reporter turns the switch off"
+        }
+      ]
+    },
+    {
+      "id": "report-signed-in-bug-emailed-to-support",
+      "doc": "report-a-problem",
+      "section": "What a bug report includes",
+      "kind": "prose",
+      "sentence": "When you are signed in, a bug report is also emailed to the AGI support inbox with your message and any diagnostics you attached; sent while signed out, it is only stored.",
+      "implementation": [
+        "apps/web/app/api/feedback/route.ts#submitReport",
+        "apps/web/lib/support/handoff/escalation-email.ts#notifyTeamOfBugReport"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/feedback/route.test.ts",
+          "name": "emails the support team about a signed-in bug report once it is stored"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/feedback/route.test.ts",
+          "name": "keeps a signed-out bug report in the inbox without emailing anyone"
+        }
+      ]
+    },
+    {
+      "id": "report-diagnostics-redacted-before-storage",
+      "doc": "report-a-problem",
+      "section": "What a bug report includes",
+      "kind": "prose",
+      "sentence": "Secrets in recorded errors are redacted before the report is stored.",
+      "implementation": [
+        "apps/web/app/api/feedback/route.ts#submitReport",
+        "apps/web/lib/support/diagnostics/schema.ts#normalizeDiagnostics"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/feedback/route.test.ts",
+          "name": "stores the kind and the consented diagnostics, with the server facts and no query string"
         }
       ]
     }

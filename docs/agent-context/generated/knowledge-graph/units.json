@@ -2577,16 +2577,16 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 2554,
+      "files": 2545,
       "roles": {
         "asset": 4,
         "config": 14,
         "doc": 4,
         "generated": 1,
         "other": 51,
-        "source": 1261,
+        "source": 1255,
         "style": 1,
-        "test": 1218
+        "test": 1215
       }
     },
     {
@@ -2641,17 +2641,17 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9440,
+      "files": 9439,
       "roles": {
         "asset": 51,
         "config": 116,
-        "doc": 67,
+        "doc": 68,
         "generated": 3,
         "migration": 830,
         "other": 36,
-        "source": 3880,
+        "source": 3877,
         "style": 40,
-        "test": 4417
+        "test": 4418
       }
     },
     {
@@ -2743,11 +2743,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 292,
+      "files": 290,
       "roles": {
         "asset": 1,
         "config": 21,
-        "doc": 221,
+        "doc": 219,
         "generated": 48,
         "other": 1
       }
@@ -2818,11 +2818,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 2834,
+      "files": 2835,
       "roles": {
         "asset": 2,
         "config": 553,
-        "doc": 2195,
+        "doc": 2196,
         "other": 44,
         "source": 39,
         "test": 1
