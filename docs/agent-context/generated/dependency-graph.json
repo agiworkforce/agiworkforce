@@ -110,6 +110,10 @@
         "to": "@agiworkforce/context"
       },
       {
+        "from": "@agiworkforce/data-layer",
+        "to": "@agiworkforce/utils"
+      },
+      {
         "from": "@agiworkforce/desktop-command-client",
         "to": "@agiworkforce/client-runtime"
       },
@@ -355,6 +359,10 @@
       },
       {
         "from": "@agiworkforce/mobile",
+        "to": "@agiworkforce/utils"
+      },
+      {
+        "from": "@agiworkforce/object-storage",
         "to": "@agiworkforce/utils"
       },
       {
