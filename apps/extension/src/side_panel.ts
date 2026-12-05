@@ -9902,7 +9902,10 @@ function handleStreamError(
   dismissPendingSiteGrants();
   void taskSiteGrants.releaseTask(id);
   const quotaPresentation = classifyManagedQuotaErrorCode(quota?.code);
-  const resetLabel = quota && quotaPresentation?.showResetTime ? quotaResetLabel(quota.code) : null;
+  const resetLabel =
+    quota && quotaPresentation?.showResetTime
+      ? (formatUsageResetIn(quota.resetAt) ?? quotaResetLabel(quota.code))
+      : null;
   const errorText = streamFailureText(rawErrorText, {
     ...detail,
     ...(resetLabel ? { resetLabel } : {}),

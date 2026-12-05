@@ -1,10 +1,28 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { mockAuth, mockOptionalUser, mockNeonQuery } = vi.hoisted(() => ({
-  mockAuth: vi.fn(),
-  mockOptionalUser: vi.fn(async (): Promise<{ userId: string } | null> => null),
-  mockNeonQuery: vi.fn(),
+type NextServerModule = typeof import('next/server');
+type EscalationEmailModule = typeof import('@/lib/support/handoff/escalation-email');
+
+const { mockAuth, mockOptionalUser, mockNeonQuery, mockNotify, mockMailLimit, afterResponse } =
+  vi.hoisted(() => ({
+    mockNotify: vi.fn(async (..._args: unknown[]) => true),
+    mockMailLimit: vi.fn(async (..._args: unknown[]) => ({ success: true })),
+    afterResponse: [] as Array<() => unknown>,
+    mockAuth: vi.fn(),
+    mockOptionalUser: vi.fn(async (): Promise<{ userId: string } | null> => null),
+    mockNeonQuery: vi.fn(),
+  }));
+
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<NextServerModule>()),
+  after: (task: () => unknown) => {
+    afterResponse.push(task);
+  },
 }));
+
+async function runAfterResponse(): Promise<void> {
+  for (const task of afterResponse.splice(0)) await task();
+}
 
 vi.mock('@/lib/api-auth', () => ({
   getSuspendedAccountUser: vi.fn(async () => null),
@@ -16,6 +34,7 @@ vi.mock('@/lib/api-auth', () => ({
 
 vi.mock('@/lib/rate-limit', () => ({
   withRateLimit: vi.fn().mockResolvedValue(null),
+  checkRateLimit: mockMailLimit,
 }));
 
 vi.mock('@/lib/csrf', () => ({
@@ -36,6 +55,11 @@ vi.mock('@/lib/server/neon-db', () => ({
   })),
 }));
 
+vi.mock('@/lib/support/handoff/escalation-email', async (importOriginal) => ({
+  ...(await importOriginal<EscalationEmailModule>()),
+  notifyTeamOfBugReport: mockNotify,
+}));
+
 import { POST } from '../route';
 
 function makeRequest(body: unknown) {
@@ -48,6 +72,7 @@ function makeRequest(body: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  afterResponse.splice(0);
   mockOptionalUser.mockResolvedValue(null);
   mockNeonQuery.mockResolvedValue([]);
 });
@@ -141,6 +166,95 @@ describe('POST /api/mobile/feedback', () => {
 
       expect(res.status).toBe(200);
       expect(storedMetadata()).toEqual({ type: 'bug', source: 'mobile' });
+    });
+  });
+
+  describe('telling the support team', () => {
+    it('emails the team about a signed-in bug report once it is stored', async () => {
+      mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
+
+      await POST(
+        makeRequest({
+          type: 'bug',
+          message: 'It froze',
+          client: {
+            appVersion: '0.0.1',
+            appBuild: '42',
+            platform: 'ios',
+            osVersion: '26.1',
+            deviceClass: 'phone',
+            appMode: 'cloud',
+          },
+        }),
+      );
+      await runAfterResponse();
+
+      expect(mockNeonQuery).toHaveBeenCalledTimes(1);
+      expect(mockMailLimit).toHaveBeenCalledWith(
+        expect.anything(),
+        'bug-report-email',
+        'user:user-1',
+      );
+      expect(mockNotify).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'user-1',
+          source: 'mobile',
+          message: 'It froze',
+          appVersion: '0.0.1',
+        }),
+      );
+    });
+
+    it('emails nobody about a signed-out report, other feedback or a refusal appeal', async () => {
+      await POST(makeRequest({ type: 'bug', message: 'It froze' }));
+
+      mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
+      await POST(makeRequest({ type: 'feature', message: 'Add folders' }));
+      await POST(
+        makeRequest({
+          type: 'bug',
+          message: 'Wrong refusal',
+          context: { kind: 'safety_refusal', messageId: 'message-1' },
+        }),
+      );
+      await runAfterResponse();
+
+      expect(mockNeonQuery).toHaveBeenCalledTimes(3);
+      expect(mockNotify).not.toHaveBeenCalled();
+    });
+
+    it('answers once the report is stored, without waiting for the email', async () => {
+      mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
+      mockNotify.mockImplementationOnce(() => new Promise<boolean>(() => undefined));
+
+      const res = await POST(makeRequest({ type: 'bug', message: 'It froze' }));
+
+      expect(res.status).toBe(200);
+      expect(mockNeonQuery).toHaveBeenCalledTimes(1);
+      expect(afterResponse).toHaveLength(1);
+    });
+
+    it('keeps the report and skips the email when the mail ceiling refuses it', async () => {
+      mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
+      mockMailLimit.mockResolvedValueOnce({ success: false });
+
+      const res = await POST(makeRequest({ type: 'bug', message: 'It froze' }));
+      await runAfterResponse();
+
+      expect(res.status).toBe(200);
+      expect(mockNeonQuery).toHaveBeenCalledTimes(1);
+      expect(mockNotify).not.toHaveBeenCalled();
+    });
+
+    it('emails nobody when the report could not be stored', async () => {
+      mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
+      mockNeonQuery.mockRejectedValueOnce(new Error('database down'));
+
+      const res = await POST(makeRequest({ type: 'bug', message: 'It froze' }));
+      await runAfterResponse();
+
+      expect(res.status).toBe(500);
+      expect(mockNotify).not.toHaveBeenCalled();
     });
   });
 });
