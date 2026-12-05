@@ -2,7 +2,7 @@
 
 Status: Draft working matrix; not legal advice; no counsel has reviewed it
 Owner: Legal/compliance
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 One row per legal regime or obligation family that bears on AGI Workforce, with what the product
 does today, what is missing and what only a qualified professional can settle. It is an index over
@@ -17,11 +17,13 @@ the owners that already hold the detail, not a second copy of them:
   [RETENTION_MATRIX.md](../architecture/RETENTION_MATRIX.md); retention posture and its gaps in
   [security.md section 5](../security/security.md#5-data-retention-erasure-and-legal-hold);
 - recipients of personal data live in [`/subprocessors`](../../apps/web/app/subprocessors/page.tsx);
+- accessibility gates, their coverage and the conformance plan live in
+  [accessibility.md](accessibility.md);
 - what the founder must do, file or decide lives in
   [founder-actions.md](../../audit/decisions/founder-actions.md); open defects in
   `audit/registers/known-flaws.md`.
 
-This matrix adds substance only where those owners are silent: accessibility, consumer and
+This matrix adds substance only where those owners are silent: accessibility law, consumer and
 subscription law, copyright, app-store policy, marketing mail, AI-specific rules and enterprise
 contracts. It claims no compliance, certification, audit or legal sufficiency, and no row is a
 legal conclusion. No counsel is retained (D-2026-12-02-24 in
@@ -36,8 +38,9 @@ row says applicability confirmed: that is a legal conclusion this file leaves to
 
 **Every claim carries one label:**
 
-- `[code: path:line]` verified in code or a repository document in this worktree on the date above,
-  including a line of `audit/ledger/verification-records.jsonl` whose method is not runtime;
+- `[code: path:line]` verified in code or a repository document in this worktree, on the date the
+  review paragraph below gives for that row, including a line of
+  `audit/ledger/verification-records.jsonl` whose method is not runtime;
 - `[runtime: id]` verified at runtime, an id in `audit/ledger/verification-records.jsonl` whose
   method is runtime;
 - `[source: URL, date]` documented by a source opened on that date. A research-ledger read is cited
@@ -53,15 +56,58 @@ row says applicability confirmed: that is a legal conclusion this file leaves to
 **Requirements lines are `[inferred]` summaries** unless they carry their own label. Article and
 section numbers in them come from general knowledge unless a ledger ID is cited. **An unlabelled
 absence in a Gaps or Evidence line** ("no audit", "no memo", "not drilled") means a search of the
-repository on the date above found nothing; it is `[unknown]` whether such a record exists outside
-the repository. EUR-Lex returned
-an empty page to the fetch tool on 2026-12-04, so no EU text was reopened in this review; the EU
-dates below rest on the ledger's full-text reads of 2026-10-04.
+repository on that row's review date found nothing; it is `[unknown]` whether such a record exists outside
+the repository.
 
-**Runtime evidence.** `audit/ledger/verification-records.jsonl` has no record for data export,
-account erasure, the age gate, consent withdrawal, a refund or withdrawal request, or an
-unsubscribe (all 110 record ids read on 2026-12-04). Implementation statements below are code or
-document level, not seen working.
+**Review of 2026-12-05.** The time-bound rows (CM-05, CM-06, CM-07, CM-09, CM-13) were checked
+against official sources opened that day, and CM-13 gained the extension stores. In CM-13 only
+the Chrome Web Store and VS Code requirements rest on opened sources; the Apple App Store and
+Google Play requirements were not checked against those stores' current policies and stay
+`[inferred]`. Repository citations in the other rows are from the 2026-12-04 review and were not
+all reopened. Reopened on 2026-12-05: the counts in CM-04, the runtime paragraph below, CM-09,
+the CM-13 extension citations and every `audit/decisions/founder-actions.md` line range (four
+had drifted and were re-pointed, each now named with its entry title). EUR-Lex returned an empty
+page on 2026-12-04 but served Directive (EU) 2019/882 on 2026-12-05; the AI Act dates now also
+rest on the Commission's AI Act page (CM-07).
+
+**Runtime evidence.** Of the 178 records in `audit/ledger/verification-records.jsonl` (read on
+2026-12-05), the ones this matrix relies on are:
+
+- two adult answers to the mobile age gate: a run that also grants provider-sharing consent
+  `[runtime: S3.01, mobile, 2026-12-05, pass]` and an Android release smoke that entered a
+  synthetic adult age `[runtime: test:apps/mobile/scripts/release/android-smoke.sh, 2026-11-30, pass]`;
+- three web records of the cookie banner's layout and policy link, two of them partial and
+  superseded the same day by a pass `[runtime: S2.01, web, 2026-12-05, pass]`; they check
+  presentation, not what consent is stored;
+- accessible descriptions on three settings fields (CM-09).
+
+None covers data export, account erasure, an under-18 answer, cookie-consent storage, consent
+withdrawal, a refund or withdrawal request, or an unsubscribe. Other implementation statements below are code
+or document level, not seen working.
+
+## Status at a glance
+
+Each row's full entry below holds its evidence. "Code" means implemented and statically cited;
+"tested" means an automated gate has been seen passing; "runtime" means a verification record
+exists.
+
+| Row   | Obligation                       | Status                                                                        | Evidence level                                                    | Launch-blocking gap (P0)                             |
+| ----- | -------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------- |
+| CM-01 | India DPDP                       | potentially applicable; gap identified; requires external professional review | code                                                              | none (commences May 2027)                            |
+| CM-02 | EU GDPR and ePrivacy             | potentially applicable; gap identified; requires external professional review | code                                                              | Article 27 representative decision                   |
+| CM-03 | UK GDPR, PECR, Online Safety Act | potentially applicable; gap identified; requires external professional review | code                                                              | UK representative decision                           |
+| CM-04 | FTC Act section 5 accuracy       | potentially applicable; gap identified                                        | code; static review partial                                       | 28 trust rows go stale on 2026-12-20                 |
+| CM-05 | CCPA and CPRA, Texas, states     | potentially applicable; gap identified; requires external professional review | code                                                              | Texas applicability; sale or share reading           |
+| CM-06 | COPPA, 18 and over               | potentially applicable; gap identified; requires external professional review | code; runtime for the adult path only                             | none                                                 |
+| CM-07 | EU AI Act, other AI rules        | potentially applicable; gap identified; requires external professional review | code                                                              | text marking position; DEF-0736 wording              |
+| CM-08 | Subscriptions and billing        | potentially applicable; gap identified                                        | code                                                              | only if repricing is planned at or before launch     |
+| CM-09 | Accessibility                    | potentially applicable; gap identified                                        | tested on five public routes and sign-in; runtime on three fields | none                                                 |
+| CM-10 | Copyright                        | gap identified                                                                | code                                                              | DMCA designated agent                                |
+| CM-11 | Retention and deletion           | gap identified                                                                | code                                                              | soft-delete purge lever                              |
+| CM-12 | Marketing mail                   | potentially applicable; gap identified                                        | code (unsubscribe route tests)                                    | none                                                 |
+| CM-13 | App and extension stores         | potentially applicable; gap identified; requires external professional review | code and listing documents                                        | label reconciliation and store review before release |
+| CM-14 | Enterprise contracts             | gap identified; requires external professional review                         | code                                                              | none until a first contract                          |
+| CM-15 | Breach notification              | gap identified                                                                | written procedure, not drilled                                    | none                                                 |
 
 **Company facts this file does not hold.** Revenue, users per jurisdiction, headcount, turnover
 and state of formation decide several thresholds below. They are not in the public repository
@@ -161,8 +207,10 @@ Summarised; each line names its owner.
   against a 72-hour clock `[code: apps/web/app/privacy/page.tsx:1410-1417]`; no representative,
   said publicly `[code: apps/web/app/privacy/page.tsx:1605-1610]`; consent-gated analytics with GPC
   `[code: apps/web/app/cookies/page.tsx:393-394]`.
-- **Gaps:** no Article 27 representative while the EEA is open, already put to counsel in the
-  founder actions `[code: audit/decisions/founder-actions.md:1293-1296,1354-1355]`; no record of
+- **Gaps:** no Article 27 representative while the EEA is open, recorded in the founder actions
+  "[Production env] Email sender and purge switch" and put to counsel in "[Legal] Counsel questions
+  from the public website audit", question 1
+  `[code: audit/decisions/founder-actions.md:1278-1281,1339-1340]`; no record of
   processing and no impact assessment under `docs/` (searched for "Article 30", "DPIA", "records
   of processing" and "impact assessment" on 2026-12-04; `audit/prior-audits/` mentions them
   historically) `[unknown whether one exists outside the repository]`; individual breach notice
@@ -189,7 +237,8 @@ Summarised; each line names its owner.
   Access) Act 2025 amends UK GDPR and PECR in stages; commencement of each part was not checked.
 - **Current implementation:** the CM-02 policy set; UK, EU and Swiss complaint rights named
   `[code: apps/web/app/privacy/page.tsx:1534-1536]`.
-- **Gaps:** no UK representative `[code: audit/decisions/founder-actions.md:1293-1296]`; no written
+- **Gaps:** no UK representative, "[Production env] Email sender and purge switch"
+  `[code: audit/decisions/founder-actions.md:1278-1281]`; no written
   child-access assessment; Online Safety Act classification open (R-UK).
 - **Evidence needed:** representative decision; child-access assessment; classification note.
 - **Priority:** P0 for the representative decision; P1 otherwise. **Status:** potentially
@@ -210,7 +259,7 @@ Summarised; each line names its owner.
   2026-12-01, method static, outcome partial, which excludes "the GDPR, CCPA and DPDP legal
   statements beyond their code mechanisms" `[code: audit/ledger/verification-records.jsonl:68]`.
 - **Gaps:** review cadence is 90 days `[code: docs/compliance/trust-claims.json:3]` and 28 of the
-  39 rows still carry `reviewedOn` 2026-09-21 (counted on 2026-12-04, for example
+  39 rows still carry `reviewedOn` 2026-09-21 (counted again on 2026-12-05, for example
   `[code: docs/compliance/trust-claims.json:14]`); the guard compares the current time with that
   date and fails once more than 90 days have passed, that is from 2026-12-20 UTC, before launch
   `[code: scripts/check-trust-claims.mjs:166,178,193]`. The GDPR, CCPA and DPDP legal statements
@@ -230,8 +279,14 @@ Summarised; each line names its owner.
   `[source: USAM-S22, https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.120, ledger verified 2026-10-04]`.
   Company figures `[unknown]` here. Updated regulations, including risk assessments,
   cybersecurity audits and automated decisionmaking, took effect on 2026-01-01
-  `[source: https://cppa.ca.gov/regulations/ccpa_updates.html, opened 2026-12-04]`; that page gives
-  no phase-in dates and secondary sources disagree on the automated-decisionmaking date.
+  `[source: https://cppa.ca.gov/regulations/ccpa_updates.html, opened 2026-12-04]`. The Agency's
+  announcement gives the phase-in: automated-decisionmaking duties for businesses using it to make
+  significant decisions from 2027-01-01; risk assessments from 2026-01-01, with an attestation and
+  summary due to the Agency by 2028-04-01; cybersecurity-audit certifications due from 2028-04-01
+  to 2030-04-01 by revenue tier
+  `[source: https://cppa.ca.gov/announcements/2025/20250923.html, opened 2026-12-05]`. AGI's
+  product makes no decision about a consumer's finances, housing, employment, education or health
+  that the repository shows `[inferred]`, so the 2027-01-01 date is unlikely to bite at launch.
 - **Texas:** the Texas Data Privacy and Security Act reaches a business that conducts business in
   Texas or serves Texans, processes or sells personal data, and is not a small business as the US
   Small Business Administration defines it; a small business still may not sell sensitive data
@@ -271,7 +326,10 @@ Summarised; each line names its owner.
 - **Applicability test:** a service directed to children under 13, or actual knowledge of
   collecting from one; a general-audience service with neutral screening is treated differently
   `[source: FRESH-03, https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions, opened 2026-10-05]`.
-  The FTC amended the COPPA Rule in 2025 `[inferred: compliance date not checked]`.
+  The amended COPPA Rule took effect on 2025-06-23 and regulated entities had until 2026-04-22 to
+  comply, except three safe-harbour provisions
+  `[source: Federal Register final rule of 2025-04-22, https://www.govinfo.gov/content/pkg/FR-2025-04-22/html/2025-05904.htm, opened 2026-12-05]`;
+  the amended rule is therefore in force for the launch.
 - **Product activities and data flows:** the age question after sign-up, mobile age range, the
   eligibility decision record.
 - **Requirements (summary):** no collection from a known child under 13 without verifiable
@@ -282,8 +340,10 @@ Summarised; each line names its owner.
   the tests in `[code: docs/compliance/trust-claims.json:478-499]`.
 - **Gaps:** age is self-declared; API-key calls are not asked
   `[code: apps/web/app/privacy/page.tsx:1670]`; a reported child's data is deleted on email request,
-  not a tracked workflow `[code: apps/web/app/privacy/page.tsx:1627-1629]`; no runtime record of
-  either gate.
+  not a tracked workflow `[code: apps/web/app/privacy/page.tsx:1627-1629]`; the runtime records
+  are both adult answers on mobile `[runtime: S3.01, mobile, 2026-12-05, pass]`
+  `[runtime: test:apps/mobile/scripts/release/android-smoke.sh, 2026-11-30, pass]`, so neither
+  gate has been seen refusing an under-18 answer.
 - **Evidence needed:** recorded runs of the web and mobile gates with an under-18 answer, and of the
   deletion path.
 - **Priority:** P1. **Status:** potentially applicable; gap identified; requires external
@@ -307,7 +367,14 @@ Summarised; each line names its owner.
   marking and added new Article 5 bans from that date; high-risk dates moved to 2027-12-02 and
   2028-08-02 `[source: EUUK-12, https://eur-lex.europa.eu/eli/reg/2026/1744/oj, ledger verified 2026-10-04]`.
   The new bans cover non-consensual intimate imagery and AI child sexual abuse material
-  `[code: docs/research/global-distribution-research-2026-10-05.md:1750]`.
+  `[code: docs/research/global-distribution-research-2026-10-05.md:1750]`. The Commission's AI Act
+  page (last updated 2026-11-27) confirms the timeline: the amending "AI Omnibus" entered into
+  force on 2026-07-27; a ninth prohibition, on non-consensual sexually explicit content including
+  nudification apps, applies from 2026-12-02; the transparency rules from August 2026; Annex III
+  high-risk uses from 2027-12-02 and Annex I products from 2028-08-02
+  `[source: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai, opened 2026-12-05]`.
+  That page does not mention the 2026-12-02 grace date for Article 50(2) marking, which rests on
+  the ledger alone.
 - **Product activities and data flows:** chat on every surface; image and video generation;
   agents acting on web pages and sending mail; shared conversations.
 - **Requirements and current implementation:**
@@ -406,22 +473,37 @@ Summarised; each line names its owner.
 
 - **Jurisdiction:** EU (Directive (EU) 2019/882); United States (ADA Title III; Section 508 for
   federal buyers).
-- **Applicability test:** the Directive applies to e-commerce and certain consumer services from
-  2025-06-28, with an exemption for microenterprises providing services `[inferred: directive not
-opened]`; the test uses headcount and turnover `[unknown]` here. Courts apply ADA Title III to
-  websites without a federal rule for private businesses, with WCAG 2.1 AA the usual benchmark
+- **Applicability test:** the Directive covers "e-commerce services" provided to consumers after
+  2025-06-28 (Article 2(2)(f)), defined as services provided at a distance through websites and
+  mobile apps, by electronic means, at a consumer's request, with a view to concluding a consumer
+  contract (Article 3(30)); "microenterprises providing services shall be exempt" from its
+  accessibility requirements (Article 4(5))
+  `[source: https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32019L0882, opened 2026-12-05]`.
+  Paid-plan checkout fits that definition `[inferred]`; whether AGI is a microenterprise turns on
+  headcount and turnover, which are `[unknown]` here. Courts apply ADA Title III to websites
+  without a federal rule for private businesses, with WCAG 2.1 AA the usual benchmark
   `[inferred]`.
 - **Product activities and data flows:** the web app, marketing site, checkout and the five
   other surfaces.
 - **Requirements (summary):** perceivable, operable, understandable and robust interfaces; an
   accessibility statement; for federal sales, a conformance report.
 - **Current implementation:** `/accessibility` aims at WCAG 2.1 AA and says no full audit and no
-  VPAT exist `[code: apps/web/app/accessibility/page.tsx:23,82]`; an audit script exists
-  `[code: apps/web/scripts/a11y-audit.mjs]`; one runtime record checks accessible descriptions on
-  three settings fields only `[runtime: test:apps/web/e2e/settings-model-accessibility.spec.ts, 2026-11-30, pass]`.
-- **Gaps:** no audit across six surfaces; no conformance report; the statement is not checked
-  against the Directive's annex.
-- **Evidence needed:** a dated audit per surface; a decision on the microenterprise exemption.
+  VPAT exist `[code: apps/web/app/accessibility/page.tsx:23,82]`. Blocking CI gates run an axe
+  audit at WCAG A and AA on the five public routes the scan lists, accessibility checks on web
+  sign-in and sign-up, and an axe audit of the Desktop renderer's sign-in screen; each runs only
+  when its path scope changes, and they were last seen passing in a CI run on `main` on 2026-12-05
+  `[code: docs/compliance/accessibility.md:35-53]`. Evidence level: tested, for those routes only.
+  The Desktop audit renders `apps/desktop/src`, not the hosted web app the public Desktop window
+  shows, so it does not cover what Desktop users see `[code: docs/compliance/accessibility.md:28-30]`.
+  One runtime record checks accessible descriptions on three signed-in settings fields
+  `[runtime: test:apps/web/e2e/settings-model-accessibility.spec.ts, 2026-11-30, pass]`.
+- **Gaps:** no automated audit of any signed-in web route, Mobile, the Chrome or VS Code
+  extension or the CLI, and no recorded screen-reader, keyboard-only or zoom pass on any surface
+  `[code: docs/compliance/accessibility.md:21-33]`; no conformance report; the statement is not
+  checked against the Directive's annex.
+- **Evidence needed:** a dated audit per surface, following the plan in
+  [accessibility.md](accessibility.md); the headcount and turnover facts, held privately,
+  that settle the microenterprise exemption.
 - **Priority:** P1. **Status:** potentially applicable; gap identified.
 - **Counsel questions:** does the exemption apply; which member state's enforcement matters first.
 
@@ -462,8 +544,10 @@ opened]`; the test uses headcount and turnover `[unknown]` here. Courts apply AD
   `[code: apps/web/app/api/cron/purge-soft-deleted-resources/route.ts:21-27]` while D-2026-12-02-16
   decides a 30-day purge in every store "after a recovery check"
   `[code: docs/decisions/2026-12-02-founder-decisions.md:70-71]`; turning it on is an open founder
-  action, known flaw `WEB-RECENTLY-DELETED-PURGE-DISABLED-01`
-  `[code: audit/decisions/founder-actions.md:50-56,1309-1315]`; the production lever value is
+  action, known flaw `WEB-RECENTLY-DELETED-PURGE-DISABLED-01`, in "[Privacy] Turn on the
+  deleted-items purge in production" and the 2026-10-22 and 2026-11-11 decisions of "[Production
+  env] Email sender and purge switch" `[code: audit/decisions/founder-actions.md:50-57,1294-1300]`;
+  the production lever value is
   `[unknown]`; restored backups bring back erased rows until tombstones re-arm
   `[code: docs/security/security.md:1453-1459]`; the backup-object failure count is outside the
   completion predicate (global-distribution ERASURE-01).
@@ -500,10 +584,13 @@ opened]`; the test uses headcount and turnover `[unknown]` here. Courts apply AD
 - **Applicability test:** distributing the mobile app through either mobile store, the Chrome
   extension `[code: apps/extension/manifest.json]` and the VS Code extension
   `[code: apps/extension-vscode/package.json]` through theirs.
-- **Product activities and data flows:** the mobile data flows in the store files; the extension
-  data flows were not assessed.
-- **Requirements (summary):** in-app account deletion, privacy labels and data safety matching
-  real flows, in-app purchase rules, reporting of generated content, an accurate age rating. Texas
+- **Product activities and data flows:** the mobile data flows in the store files; the Chrome
+  extension's flows as its listing document declares them (page text, form contents, screenshots
+  and network metadata on approved sites, opt-in history search); the VS Code extension's opt-in
+  usage events.
+- **Requirements (summary):** Apple App Store and Google Play: in-app account deletion, privacy
+  labels and data safety matching real flows, in-app purchase rules, reporting of generated
+  content, an accurate age rating `[inferred: neither store's current policy opened]`. Texas
   SB 2420 places duties on developers of apps distributed through a mobile app store, effective
   2026-01-01, with good-faith reliance on store data a defence
   `[source: USAM-S10, https://capitol.texas.gov/tlodocs/89R/billtext/html/SB02420F.htm, ledger verified 2026-10-04]`;
@@ -512,19 +599,78 @@ opened]`; the test uses headcount and turnover `[unknown]` here. Courts apply AD
   `[source: USAM-S11, https://www.supremecourt.gov/orders/courtorders/070626zr1_dc8f.pdf and https://www.supremecourt.gov/docket/docketfiles/html/public/25a1390.html, ledger verified 2026-10-04]`.
   Utah and Louisiana have similar laws; their dates conflict between lanes and are not to be relied
   on until the statutes are read `[code: docs/research/global-distribution-research-2026-10-05.md:2788]`.
-- **Current implementation:** data-safety file with a deletion URL and endpoint
-  `[code: apps/mobile/store-listing/android/data-safety.json:3-4]`; iOS manifest with no tracking
-  `[code: apps/mobile/store-listing/ios/PrivacyInfo.xcprivacy:36]`; per-feature justification in
-  `audit/registers/mobile-store-feature-justification.md`.
-- **Gaps:** the data-safety note says some Free providers' terms allow training
-  `[code: apps/mobile/store-listing/android/data-safety.json:7]`, while global-distribution E06
-  records every Free primary route as not training since 2026-11-27 with retries varying by route;
-  recheck before submission. Chrome Web Store, VS Code Marketplace and Microsoft Store policies:
-  not assessed.
+  - Chrome Web Store: a narrow single purpose; the narrowest permissions that implement each
+    feature; full functionality discernible from the submitted code, with remote logic only
+    through documented APIs such as the Debugger API; an accurate privacy policy and, before
+    installation, prominent disclosure and consent for the data handled; 2-Step Verification on the
+    developer account
+    `[source: https://developer.chrome.com/docs/webstore/program-policies/policies, opened 2026-12-05]`.
+    Limited Use: data only for the single purpose, transfers only as needed for it, no
+    advertising, data-broker or lending use, and a public statement of adherence
+    `[source: https://developer.chrome.com/docs/webstore/program-policies/limited-use, opened 2026-12-05]`.
+  - VS Code Marketplace: telemetry must not be sent when `isTelemetryEnabled` is false, even if the
+    extension's own setting is on; an extension's own telemetry setting should carry the
+    `telemetry` and `usesOnlineServices` tags
+    `[source: https://code.visualstudio.com/api/extension-guides/telemetry, opened 2026-12-05]`.
+    The Marketplace Publisher Agreement and the Open VSX publisher terms were not opened
+    `[unknown]`.
+- **Current implementation:**
+  - Mobile: data-safety file with a deletion URL and endpoint
+    `[code: apps/mobile/store-listing/android/data-safety.json:3-4]`; iOS manifest with no tracking
+    `[code: apps/mobile/store-listing/ios/PrivacyInfo.xcprivacy:36]`; per-feature justification in
+    `audit/registers/mobile-store-feature-justification.md`.
+  - Chrome Web Store: a listing source of truth with the single purpose, one justification per
+    permission and host, the remote-code answer, the data-use ticks, the three certifications and
+    the privacy policy address `[code: apps/extension/docs/chrome-web-store-listing.md:15-28,180-311]`;
+    a manifest test freezes the permission list so a new permission fails the build until it is
+    justified `[code: apps/extension/docs/chrome-web-store-listing.md:7-9]`, last recorded passing
+    `[code: audit/ledger/verification-records.jsonl:33]`; the privacy policy states adherence to the
+    User Data Policy and Limited Use `[code: apps/web/app/privacy/page.tsx:307-324]`. On install the
+    extension opens a welcome page `[code: apps/extension/src/background.ts:7718-7724]` that lists
+    each data-handling disclosure in an expandable section
+    `[code: apps/extension/src/features/onboarding/welcome-page.ts:188-189]`; pressing its
+    primary start button records the acknowledgement, with a version derived from the disclosure
+    text, and opens the side panel
+    `[code: apps/extension/src/features/onboarding/welcome-page.ts:91-102]`,
+    `[code: apps/extension/src/welcome.ts:27]`, `[code: apps/extension/src/features/side-panel/onboarding.ts:13-25,57-65]`;
+    until the current version is acknowledged the side panel shows a prompt to review it
+    `[code: apps/extension/src/features/side-panel/onboarding.ts:108-111]`. A test asserts that the
+    source wires both `[code: apps/extension/__tests__/extension-privacy-disclosure.test.ts:277-284]`;
+    it reads source text, so this is code level, not seen working. Four reversible listing and
+    disclosure calls from a 2026-11-12 store-policy review await founder confirmation
+    `[code: audit/decisions/founder-actions.md:1387-1414]`.
+  - VS Code Marketplace: the usage-events setting is off by default and tagged as the guide asks
+    `[code: apps/extension-vscode/package.json:1322-1330]`, and events are sent only when both it
+    and `vscode.env.isTelemetryEnabled` are on
+    `[code: apps/extension-vscode/src/features/analytics/productAnalytics.ts:37]`; the listing is
+    marked preview and free `[code: apps/extension-vscode/package.json:22-23]`.
+- **Gaps:**
+  - The data-safety note says some Free providers' terms allow training
+    `[code: apps/mobile/store-listing/android/data-safety.json:7]`, while global-distribution E06
+    records every Free primary route as not training since 2026-11-27 with retries varying by
+    route; recheck before submission.
+  - Chrome: the content script matches every http and https page, which produces the "read and
+    change all your data on all websites" install warning
+    `[code: apps/extension/manifest.json:43-51]`, `[code: apps/extension/docs/chrome-web-store-listing.md:220]`;
+    with `debugger` and `cookies` also declared `[code: apps/extension/manifest.json:10-24]`, review
+    against the narrowest-permission rule is the likeliest rejection point `[inferred]`. The
+    acknowledgement does not gate page reads: on 2026-12-05 a search of `apps/extension/src` found
+    the acknowledgement keys read only by the side-panel prompt
+    (`apps/extension/src/features/side-panel/onboarding.ts`,
+    `apps/extension/src/features/side-panel/onboardingPrompt.ts`). Whether any page content is
+    read before the user approves a site was not traced `[unknown]`. The disclosure sits in
+    expandable sections, not on the page face, so whether it is "prominent" under the store rule is
+    a reading for the store review `[inferred]`. The store release environment is an open
+    founder action, "[Release] GitHub environments and variables the release workflows read"
+    `[code: audit/decisions/founder-actions.md:264-276]`.
+  - VS Code: the extension ships no `telemetry.json`, which the guide makes optional (none found
+    under `apps/extension-vscode` on 2026-12-05).
+  - Microsoft Store: not assessed.
 - **Evidence needed:** the merits outcome of the Texas appeal; a label reconciliation against
-  the shipped build; a policy review per extension store.
-- **Priority:** P0 before store release. **Status:** potentially applicable; gap identified;
-  requires external professional review; not assessed for the extension stores.
+  the shipped build; a runtime record of the Chrome extension's first-run disclosure and per-site
+  approval before the first page read; the first store review outcome for each extension.
+- **Priority:** P0 before each store release. **Status:** potentially applicable; gap identified;
+  requires external professional review for the Texas Act; not assessed for the Microsoft Store.
 - **Counsel questions:** what the Texas Act requires of a developer whose app is 18 and over.
 
 ## CM-14 Enterprise contractual obligations
@@ -561,8 +707,8 @@ opened]`; the test uses headcount and turnover `[unknown]` here. Courts apply AD
   drill section `[code: docs/runbooks/personal-data-breach.md:321-351]`.
 - **Gaps:** the notice path has not been drilled and nothing notifies a set of affected users
   `[code: docs/runbooks/personal-data-breach.md:233-238]`; the drill with recipients the founder
-  controls is an open founder action (audit row TC07)
-  `[code: audit/decisions/founder-actions.md:1296-1301]`.
+  controls is an open founder action (audit row TC07) in "[Production env] Email sender and purge
+  switch" `[code: audit/decisions/founder-actions.md:1281-1286]`.
 - **Evidence needed:** a completed, logged drill.
 - **Priority:** P1. **Status:** gap identified.
 - **Counsel questions:** which state deadlines are shortest for the likely user base.
@@ -572,8 +718,13 @@ opened]`; the test uses headcount and turnover `[unknown]` here. Courts apply AD
 The founder's open actions already hold most of what this matrix raises; they are not repeated
 here. See [founder-actions.md](../../audit/decisions/founder-actions.md):
 
-- EU and UK representatives, Article 27: the "[Production env] Email sender and purge switch" and
-  "[Legal] Counsel questions from the public website audit" entries (TC06) (CM-02, CM-03).
+- EU and UK representatives, Article 27 (CM-02, CM-03): the "[Production env] Email sender and
+  purge switch" entry records that the owner opened EEA sign-up on 2026-10-07 with no
+  representative, and "[Legal] Counsel questions from the public website audit" asks whether
+  Article 27 applies (TC06) `[code: audit/decisions/founder-actions.md:1274-1281,1339-1340]`;
+  global-distribution DIST-02 and REP-01 hold the same. With no counsel retained, what is left is
+  a business choice for launch: keep sign-up open and accept the risk in writing, pay for a
+  representative service, or close sign-up there until one exists.
 - DMCA designated agent: "[Legal] Register a DMCA designated agent", DEF-0680 and DEF-2376 (CM-10).
 - India Grievance Officer: "[Legal] Counsel review and grievance facts (DPDP)" (CM-01).
 - The soft-delete purge after a recovery check: "[Privacy] Turn on the deleted-items purge in
@@ -585,3 +736,12 @@ One decision no entry holds: D-2026-12-02-24 retains no counsel, while those ent
 "requires external professional review" status above still route questions to counsel. The
 founder either accepts each such question as answered by the leaders' published practice, with
 the risk in writing, or engages counsel for a named subset. Business preference and cost.
+
+Two more that no entry holds, each a business fact or preference only the founder has:
+
+- **Company facts, kept in the private archive, not here:** headcount, annual turnover and
+  whether AGI is a small business under the US Small Business Administration test. They settle
+  the Texas Act (CM-05), the California thresholds (CM-05) and the European Accessibility Act
+  microenterprise exemption (CM-09).
+- **Repricing at or before launch:** yes or no. Yes makes the subscriber-notice sender, README
+  rule 3 and Terms section 10 sequence P0 (CM-08, CM-12).
