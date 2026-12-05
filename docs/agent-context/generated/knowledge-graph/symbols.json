@@ -40786,6 +40786,9 @@
       "apps/desktop/src-tauri/src/features/speech/local_stt.rs",
       "apps/desktop/src-tauri/src/features/speech/local_tts.rs"
     ],
+    "DEFAULT_MONTHLY_VCPU_HOURS": [
+      "scripts/dev/remote-job.mjs"
+    ],
     "DEFAULT_NETWORK_ACCESS": [
       "apps/mobile/src/features/cloud-code/networkAccessOptions.ts",
       "apps/web/features/code/code-surface.ts"
@@ -53098,6 +53101,15 @@
     ],
     "EXIT_INCOGNITO_LABEL": [
       "apps/web/lib/temporary-chat-policy.ts"
+    ],
+    "EXIT_OUTPUT_CLOSED": [
+      "scripts/dev/remote-job.mjs"
+    ],
+    "EXIT_RUNNER": [
+      "scripts/dev/remote-job.mjs"
+    ],
+    "EXIT_TIMEOUT": [
+      "scripts/dev/remote-job.mjs"
     ],
     "exit_with_error": [
       "apps/cli/src/lib.rs"
@@ -68841,6 +68853,9 @@
     "IGNORED_DIRECTORY_NAMES": [
       "scripts/lib/module-graph.mjs"
     ],
+    "ignoredPaths": [
+      "scripts/dev/remote-job.mjs"
+    ],
     "image": [
       ".agents/skills/document-creation/scripts/docx_helpers.py",
       "apps/cli/src/cloud/mod.rs"
@@ -75602,6 +75617,9 @@
     "isSeatCeilingError": [
       "apps/web/lib/services/organization-seat-service.ts"
     ],
+    "isSecretPath": [
+      "scripts/dev/remote-job.mjs"
+    ],
     "isSecureRandomAvailable": [
       "apps/web/lib/secure-random.ts"
     ],
@@ -76612,6 +76630,9 @@
     "JobKind": [
       "apps/web/lib/jobs/job-queues.ts"
     ],
+    "jobLimits": [
+      "scripts/dev/remote-job.mjs"
+    ],
     "JobQueueHealthInput": [
       "apps/web/lib/server/slo/job-health.ts"
     ],
@@ -76979,6 +77000,9 @@
     "KEY_VALUE_REDIS_URL_ENV": [
       "packages/platform/key-value/src/factory.ts",
       "packages/platform/key-value/src/index.ts"
+    ],
+    "KEY_VARIABLE": [
+      "scripts/dev/remote-job.mjs"
     ],
     "KeyAction": [
       "apps/cli/src/tui/widgets/interactive.rs"
@@ -83800,6 +83824,9 @@
       "packages/guardian/core/src/__tests__/helpers.ts",
       "packages/guardian/github/src/__tests__/helpers.ts"
     ],
+    "makePatch": [
+      "scripts/dev/remote-job.mjs"
+    ],
     "makeScannerRun": [
       "packages/guardian/core/src/__tests__/helpers.ts"
     ],
@@ -88703,6 +88730,9 @@
     "MAX_SAME_ROUTE_RETRY_ATTEMPTS": [
       "apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts"
     ],
+    "MAX_SANDBOXES": [
+      "scripts/dev/remote-job.mjs"
+    ],
     "MAX_SCAN_BYTES": [
       "services/upload-scanner/src/server.ts"
     ],
@@ -88854,6 +88884,9 @@
     "MAX_TICKETS_LISTED": [
       "apps/web/lib/support/tickets/service.ts",
       "packages/contracts/cloud-contracts/src/support.ts"
+    ],
+    "MAX_TIMEOUT_MINUTES": [
+      "scripts/dev/remote-job.mjs"
     ],
     "MAX_TITLE_LENGTH": [
       "apps/desktop/src-tauri/src/sys/commands/chat/types.rs"
@@ -103008,6 +103041,7 @@
       "scripts/backfill-google-user-data-mark.mjs",
       "scripts/compliance/collect-soc2-evidence.mjs",
       "scripts/db-restore-drill.mjs",
+      "scripts/dev/remote-job.mjs",
       "scripts/key-rotation-drill.mjs",
       "scripts/ops/wipe-test-billing.mjs",
       "scripts/reseal-connector-secrets.mjs"
@@ -103736,6 +103770,9 @@
     ],
     "parseModelMemoryFacts": [
       "packages/ai/agent-core/src/index.ts"
+    ],
+    "parseNameStatus": [
+      "scripts/dev/remote-job.mjs"
     ],
     "parseNaturalLanguage": [
       "apps/mobile/src/features/schedules/components/QuickSchedule.tsx",
@@ -104676,6 +104713,9 @@
       "apps/web/app/api/triggers/[triggerId]/route.ts",
       "apps/web/app/api/voice/live/sessions/[sessionId]/settings/route.ts"
     ],
+    "PATCH_APPLY_ARGS": [
+      "scripts/dev/remote-job.mjs"
+    ],
     "patch_target_paths_with_cwd": [
       "apps/cli/src/features/exec/tools/file_ops/mod.rs"
     ],
@@ -104713,6 +104753,9 @@
     ],
     "patchMessageGroups": [
       "apps/web/features/chat/components/messages/ChatMessageList.tsx"
+    ],
+    "patchPaths": [
+      "scripts/dev/remote-job.mjs"
     ],
     "patchPreferenceNamespace": [
       "apps/mobile/services/preferences.ts"
@@ -114833,6 +114876,7 @@
       "apps/extension-vscode/src/webview/render.ts"
     ],
     "PURPOSE": [
+      "scripts/dev/remote-job.mjs",
       "scripts/remote-ci/config.mjs"
     ],
     "purpose_key": [
@@ -116822,6 +116866,9 @@
     ],
     "readDevAccountState": [
       "apps/web/scripts/dev-accounts/provision.ts"
+    ],
+    "readDevApiKey": [
+      "scripts/dev/remote-job.mjs"
     ],
     "readDeveloperApiError": [
       "apps/web/features/developers/hooks/use-developer-projects.ts"
@@ -131653,6 +131700,9 @@
     "runRedTeamCase": [
       "apps/web/__tests__/security/red-team/harness.ts"
     ],
+    "runRemote": [
+      "scripts/dev/remote-job.mjs"
+    ],
     "runReplacingSend": [
       "apps/web/features/chat/lib/replacingSend.ts"
     ],
@@ -136673,6 +136723,9 @@
     "selectCategoryCounts": [
       "apps/desktop/src/stores/skillMarketplaceStore.ts"
     ],
+    "selectChanges": [
+      "scripts/dev/remote-job.mjs"
+    ],
     "selectChatProject": [
       "apps/web/lib/server/project-read-access.ts"
     ],
@@ -141041,6 +141094,7 @@
     "shellQuote": [
       "apps/web/features/security-scan/server/workspace.ts",
       "apps/web/lib/device-steps/cloud-host-executor.ts",
+      "scripts/dev/remote-job.mjs",
       "scripts/remote-ci/lanes.mjs"
     ],
     "shellQuoteForCurrentPlatform": [
