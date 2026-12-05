@@ -182,7 +182,7 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
     slug: 'it-providers',
     metaTitle: 'IT service providers: runbooks that actually run',
     metaDescription:
-      'How MSPs and IT shops plan around AGI: triage, runbooks, and scripted operations in a CLI with sandboxed execution and explicit approvals, coming soon.',
+      'How MSPs and IT shops plan around AGI: triage, runbooks, and scripted operations in a CLI with sandboxed execution and explicit approvals.',
     eyebrow: 'Use case · IT service providers',
     title: 'Runbooks that actually run.',
     lede: `Triage, runbooks, and scripted operations with a real CLI. Sandboxed execution, explicit approvals, and a model choice per task, so routine work can go to inexpensive models and the flagship calls are saved for the hard cases. ${CLI_AVAILABILITY_NOTE}`,

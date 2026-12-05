@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { getNextUpgradeTier, isFreeBillingPlanTier, isMax15xPlanTier } from '@agiworkforce/types';
+import { isFreeBillingPlanTier, isMax15xPlanTier, upgradeOfferTier } from '@agiworkforce/types';
 import { Badge, Progress, Spinner } from '@agiworkforce/ui';
 import { useBillingData } from '@features/billing/hooks/use-billing-queries';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
@@ -59,7 +59,7 @@ export function UpgradeChooser() {
     ['past_due', 'unpaid'].includes(billing.status ?? '');
 
   const currentDisplay = getBillingPlanDisplay(currentPlan ?? 'free');
-  const nextTier = ready ? getNextUpgradeTier(currentPlan) : null;
+  const nextTier = ready ? upgradeOfferTier(currentPlan) : null;
   const nextDisplay = nextTier ? getBillingPlanDisplay(nextTier) : null;
   const newFeatures = nextDisplay
     ? nextDisplay.features.filter((feature) => !currentDisplay.features.includes(feature))

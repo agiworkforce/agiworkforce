@@ -1,3 +1,21 @@
+@custom-variant roomy {
+  @media (width >= 64rem), (width >= 48rem) and (height > 31.25rem) {
+    @slot;
+  }
+}
+
+@custom-variant short {
+  @media (width < 64rem) and (height <= 31.25rem) {
+    @slot;
+  }
+}
+
+@custom-variant cramped {
+  @media (width < 48rem), (width < 64rem) and (height <= 31.25rem) {
+    @slot;
+  }
+}
+
 @theme inline {
   --text-display: var(--type-display-size);
   --text-display--line-height: var(--type-display-height);

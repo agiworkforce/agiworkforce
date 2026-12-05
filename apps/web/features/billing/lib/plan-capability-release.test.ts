@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BILLING_PLAN_CAPABILITY_LABELS,
+  BILLING_PLAN_CAPABILITY_TIERS,
   CONNECTORS_COMING_SOON_MESSAGE,
   billingPlanCapabilityPlanLabels,
   PRIVACY_MODE_DISPLAY,
@@ -92,8 +93,10 @@ describe('plan capability copy follows the release state', () => {
     for (const plan of ['free', 'basic', 'pro', 'max', 'max_15x', 'team'] as const) {
       const features = getBillingPlanDisplay(plan).features.join('\n');
       expect(features, plan).not.toMatch(/custom MCP server|connector/i);
-      expect(features, plan).not.toContain(BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces);
       expect(features, plan).not.toContain(BILLING_PLAN_CAPABILITY_LABELS.managed_chat);
+      if (!BILLING_PLAN_CAPABILITY_TIERS.developer_surfaces.includes(plan)) {
+        expect(features, plan).not.toContain(BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces);
+      }
     }
     const released = getBillingPlanDisplay('pro', EVERYTHING_RELEASED).features;
     expect(released).toContain(BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces);
@@ -106,9 +109,7 @@ describe('plan capability copy follows the release state', () => {
 
   it('does not list losing what the account could never use on a downgrade', () => {
     const summary = summarizePlanChange('max', 'basic');
-    expect(summary.lostCapabilities).not.toContain(
-      BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces,
-    );
+    expect(summary.lostCapabilities).toContain(BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces);
     expect(summary.limits.map((row) => row.label)).not.toContain('Custom MCP servers');
     expect(summary.limits.map((row) => row.label)).not.toContain('Connector tools');
 

@@ -59,9 +59,15 @@ describe('one application shell', () => {
     expect(projectNewChatHref('a b')).toBe('/chat?projectId=a%20b');
   });
 
-  it('hosts product notices inside each fixed shell root, under the shell panels and dialogs', () => {
+  it('hosts product notices in the main column, never over the sidebar or rail', () => {
+    expect(appShell).toMatch(
+      /className="relative flex min-h-0 min-w-0 flex-1 flex-col"[\s\S]*?<\/header>\s*\)\}\s*<ProductNoticeHost \/>\s*\{\/\* Content area/,
+    );
+    expect(chatShell).toMatch(
+      /className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"[^>]*>\s*<ProductNoticeHost \/>/,
+    );
     for (const source of [appShell, chatShell]) {
-      expect(source).toMatch(
+      expect(source).not.toMatch(
         /className="fixed inset-x-0 top-0 bottom-\[var\(--agi-consent-inset,0px\)\][^"]*"\s*>\s*<ProductNoticeHost \/>/,
       );
     }

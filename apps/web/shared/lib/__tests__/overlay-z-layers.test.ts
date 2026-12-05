@@ -18,11 +18,12 @@ const RAW_STYLE_LAYER = /\bzIndex\s*:\s*['"`]?-?\d+|z-index\s*:\s*-?\d+/g;
 const LAYER_NAME = /--z-([a-z-]+)/g;
 const POPUP_ROLE_ATTRIBUTE = /role=(?:"|\{\s*')(?:menu|listbox|dialog)/;
 const POPUP_ROLES = new Set(['menu', 'listbox', 'dialog']);
-const RESPONSIVE_VARIANTS = String.raw`(?:(?:sm|md|lg|xl|2xl|max-[\w-]+|min-[\w-]+):)*`;
+const RESPONSIVE_VARIANTS = String.raw`(?:(?:sm|md|lg|xl|2xl|roomy|short|cramped|max-[\w-]+|min-[\w-]+):)*`;
 const STACKING_UTILITIES = String.raw`(?:fixed|sticky|isolate|transform|-?(?:translate|scale|rotate|skew)-\S+|opacity-(?:\d{1,2}|\[[^\]]+\])|(?:backdrop-)?(?:blur|brightness|contrast|grayscale|hue-rotate|invert|saturate|sepia)(?:-\S+)?|drop-shadow(?:-\S+)?|filter|mix-blend-\S+|will-change-(?:transform|opacity|filter|\[[^\]]+\])|contain-(?:layout|paint|strict|content))`;
 const STACKING_CLASS = new RegExp(String.raw`^${RESPONSIVE_VARIANTS}${STACKING_UTILITIES}$`);
 const REVEALED_OPACITY = /(?:^|\s|:)opacity-100(?=\s|$)/;
 const UNLAYERED_CONTEXT = 'auto';
+const NOTICE_WRAPPER = 'notice-wrapper';
 const NOTICE_HOST_TAG = 'ProductNoticeHost';
 
 function declaredLayers(relPath: string): Map<string, number> {
@@ -381,17 +382,49 @@ function formsStackingContext(
     .some((token) => STACKING_CLASS.test(token) && !(revealed && token.startsWith('opacity-')));
 }
 
-function hostsProductNotices(node: ts.JsxElement): boolean {
-  return node.children.some(
-    (child) => ts.isJsxSelfClosingElement(child) && child.tagName.getText() === NOTICE_HOST_TAG,
-  );
+// The walk stops at the nearest element that holds the notice host anywhere
+// below it: from there up, the notices and the panel share every stacking
+// context. Returns the elements between that ancestor and the host, or null.
+function pathToProductNotices(node: ts.JsxElement): ts.JsxElement[] | null {
+  const visit = (child: ts.Node, path: ts.JsxElement[]): ts.JsxElement[] | null => {
+    if (ts.isJsxSelfClosingElement(child) && child.tagName.getText() === NOTICE_HOST_TAG) {
+      return path;
+    }
+    const next = ts.isJsxElement(child) ? [...path, child] : path;
+    let found: ts.JsxElement[] | null = null;
+    ts.forEachChild(child, (grandchild) => {
+      found ??= visit(grandchild, next);
+    });
+    return found;
+  };
+  for (const child of node.children) {
+    const path = visit(child, []);
+    if (path) return path;
+  }
+  return null;
+}
+
+// A rung or stacking context between the shared ancestor and the host would
+// confine the notices to it, so the rung comparison with the panel would no
+// longer hold.
+function noticeWrappers(path: ts.JsxElement[], entry: ParsedSource): LayerSite[] {
+  return path
+    .map((element) => element.openingElement)
+    .filter(
+      (opening) =>
+        rendersHostElement(opening) &&
+        (rungsOf(opening, entry.constants).length > 0 ||
+          formsStackingContext(opening, entry.constants)),
+    )
+    .map((opening) => ({ rung: NOTICE_WRAPPER, at: siteOf(opening, entry) }));
 }
 
 function layersAbove(start: ts.Node, entry: ParsedSource, hops: number) {
   const found: LayerSite[] = [];
   let node: ts.Node = ts.isJsxOpeningElement(start) ? start.parent.parent : start.parent;
   while (node && !ts.isSourceFile(node)) {
-    if (ts.isJsxElement(node) && hostsProductNotices(node)) return found;
+    const noticePath = ts.isJsxElement(node) ? pathToProductNotices(node) : null;
+    if (noticePath) return [...found, ...noticeWrappers(noticePath, entry)];
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
       const opening = ts.isJsxElement(node) ? node.openingElement : node;
       if (isPortalTag(opening, entry)) return found;
@@ -533,11 +566,13 @@ describe('overlay stacking contract', () => {
         .filter((rung) => height(rung) <= banner)
         .map((rung) => `${panel.at} ${panel.role} panel sits on --z-${rung}`),
       ...panel.ancestors
-        .filter(({ rung }) => height(rung) <= banner)
+        .filter(({ rung }) => rung === NOTICE_WRAPPER || height(rung) <= banner)
         .map(({ rung, at }) =>
-          rung === UNLAYERED_CONTEXT
-            ? `${panel.at} ${panel.role} panel is held inside a stacking context with no rung at ${at}`
-            : `${panel.at} ${panel.role} panel is held inside a --z-${rung} layer at ${at}`,
+          rung === NOTICE_WRAPPER
+            ? `${panel.at} ${panel.role} panel shares an ancestor with a notice host wrapped in a layer at ${at}`
+            : rung === UNLAYERED_CONTEXT
+              ? `${panel.at} ${panel.role} panel is held inside a stacking context with no rung at ${at}`
+              : `${panel.at} ${panel.role} panel is held inside a --z-${rung} layer at ${at}`,
         ),
     ]);
     expect(buried, `product notices on --z-banner paint over these panels`).toEqual([]);
