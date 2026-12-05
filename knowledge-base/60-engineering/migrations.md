@@ -27,7 +27,7 @@ Implementation status: the runner, guards, CI steps and workflows exist and are 
 5. Do not use `GRANT ... ON ALL TABLES IN SCHEMA public`; only 0037 may. Grant table by table. [code] (check-neon-migrations.mjs:~440-455)
 6. New tables start with full rights for role `app_rls` (0037 default privileges). The privileges guard requires each new table above the applied watermark to name every privilege `app_rls` ends up with, and to have row-level security plus a policy, or a reason in `scripts/config/migration-table-privileges.json`. [code] (scripts/check-migration-table-privileges.mjs:1-45)
 7. From 0097 on, add `down/<same name>.down.sql`: begin/commit, undo every object the up file touches, and end with `delete from public.schema_migrations where filename = '<up file>'`. [code] (apps/web/db/neon/down/README.md; check-neon-migrations.mjs:12, 140-215)
-8. If web code reads the new table or column, the dependency guard fails until `scripts/config/migration-dependency-allowlist.json` names the file and migration number. [code] (docs/runbooks/release-rollback.md:43-46; scripts/check-migration-dependencies.mjs)
+8. If web code reads the new table or column, or calls a new function (with or without the `public.` prefix), the dependency guard fails until `scripts/config/migration-dependency-allowlist.json` names the file and migration number. [code] (docs/runbooks/release-rollback.md:43-46; scripts/check-migration-dependencies.mjs)
 
 **Check:** run `pnpm check:neon-migrations`, `pnpm check:migration-dependencies`, `pnpm check:migration-table-privileges`, then `pnpm db:migrate -- inventory`.
 
@@ -120,7 +120,7 @@ Related knowledge pages: [unknown] I have no list of page ids; none cited.
 | Only 0182, 0243 and 0281 may commit in stages; all other files must be one atomic block or have no transaction control. | read in the code | `scripts/check-neon-migrations.mjs:522-575` |
 | GRANT ... ON ALL TABLES IN SCHEMA public is forbidden except in 0037; new tables must name every app_rls privilege and have RLS plus a policy. | read in the code | `scripts/check-neon-migrations.mjs:~440-455` (not found); `scripts/check-migration-table-privileges.mjs:1-45` |
 | A second checksum list, applied-migration-checksums.json, lets check:migration-dependencies fail an edited applied file without a database. | read in the code | `scripts/check-migration-dependencies.mjs:95-110` |
-| Web code that reads a table or column from an unapplied migration needs an entry in migration-dependency-allowlist.json (currently empty). | read in the code | `docs/runbooks/release-rollback.md:43-46`; `scripts/config/migration-dependency-allowlist.json` |
+| Web code that reads a table or column, or calls a function, from an unapplied migration needs an entry in migration-dependency-allowlist.json. | read in the code | `docs/runbooks/release-rollback.md:43-46`; `scripts/config/migration-dependency-allowlist.json` |
 | Editing 0087 by comment only in 2026-08 caused drift that blocked a deploy; corrections to applied files go in CORRECTIONS.md. | stated requirement | `apps/web/db/neon/CORRECTIONS.md` |
 | record writes public.schema_migration_deployments, unique per (surface, target, commit_sha), surfaces web and gateway. | read in the code | `scripts/lib/neon-migrations.mjs:335-353,372-417` |
 | baseline needs an empty ledger, --through N, --reason, --evidence, --confirm-baseline, and every table those files create must already exist. | read in the code | `scripts/lib/neon-migrations.mjs:259-275`; `scripts/neon-migrate.mjs:223-233` |

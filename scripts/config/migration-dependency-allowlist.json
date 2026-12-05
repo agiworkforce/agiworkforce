@@ -74,7 +74,7 @@
     {
       "file": "apps/web/lib/services/cogs-ledger-service.ts",
       "migration": 441,
-      "reason": "Cost rows record who funded the spend in provider_cost_events.funding_class. Apply 0441 before this code reaches production; the deploy order applies 0426 onward in one db:migrate apply before code, or every cost-row write fails on the missing column."
+      "reason": "Cost rows record who funded the spend in provider_cost_events.funding_class. Apply 0441 before this code reaches production; the deploy order applies 0426 onward in one db:migrate apply before code, or every cost-row write fails on the missing column. The funding-class breakdown of the cost of goods also calls cogs_funding_class_breakdown(), which 0441 creates; without it the founder cost summary's breakdown fails on the missing function."
     },
     {
       "file": "apps/web/lib/services/free-trial-service.ts",
@@ -204,7 +204,7 @@
     {
       "file": "apps/web/lib/services/spend-limit-service.ts",
       "migration": 458,
-      "reason": "Reads the workspace spend cap from monthly_cap_microusd (with the cents column as fallback) and writes only micro-dollars. Apply 0458 before this code reaches production, or every workspace spend-limit read and governed turn fails on the missing column."
+      "reason": "Reads the workspace spend cap from monthly_cap_microusd (with the cents column as fallback) and writes only micro-dollars. Apply 0458 before this code reaches production, or every workspace spend-limit read and governed turn fails on the missing column. The same read calls organization_spend_ceiling_microusd() as 0458 replaces it to read the micro-dollar cap; before 0458 the 0436 body still answers, so only the column read fails."
     },
     {
       "file": "apps/web/lib/services/workspace-posture-service.ts",
@@ -370,6 +370,81 @@
       "file": "apps/web/lib/early-access/free-program-admin.ts",
       "migration": 439,
       "reason": "The founder console free program control reads and updates free_usage_controls and counts early_access_cohort_members. Apply 0439 before this code reaches production, per the single db:migrate apply for 0426 onward, or the free program panel and its pause action fail on the missing tables."
+    },
+    {
+      "file": "apps/web/lib/early-access/free-usage-program.ts",
+      "migration": 440,
+      "reason": "Free admission calls free_usage_admit(), and the alert and outlier sweeps call free_usage_take_alerts() and free_usage_cost_outliers(), all created by 0440. Apply 0440 before this code reaches production, per the single db:migrate apply for 0426 onward, or every Free turn's admission fails on the missing function and no Free request is served."
+    },
+    {
+      "file": "apps/web/lib/early-access/free-usage-program.ts",
+      "migration": 441,
+      "reason": "The alert sweep reads the paid-path plan breaker's alerts through managed_usage_take_plan_breaker_alerts(), created by 0441. Apply 0441 before this code reaches production, per the single db:migrate apply for 0426 onward, or the sweep fails on the missing function and neither Free nor breaker alerts are raised."
+    },
+    {
+      "file": "apps/web/lib/early-access/free-usage-program.ts",
+      "migration": 462,
+      "reason": "Free admission calls free_usage_admit() as 0462 replaces it (every account admitted, limited per user), records the shared stop through free_usage_record_stop(), and the alert sweep claims and settles alerts through free_usage_take_alerts() and free_usage_settle_alert(), which 0462 drops and recreates or creates. Apply 0462 before this code reaches production, per the single db:migrate apply for 0426 onward, or the stop and alert statements fail on the missing functions and an account outside the cohort is still refused."
+    },
+    {
+      "file": "apps/web/lib/early-access/free-usage-program.ts",
+      "migration": 463,
+      "reason": "Paging a spent Free line and the outlier sweep read each account's share of a budget line through free_usage_account_shares(), created by 0463. Apply 0463 before this code reaches production, per the single db:migrate apply for 0426 onward; until then the read fails, the page says the accounts could not be read, and the line-share outlier rule logs a failure each sweep."
+    },
+    {
+      "file": "apps/web/lib/services/free-trial-service.ts",
+      "migration": 463,
+      "reason": "The Free admission snapshot reads the most one hold may take through free_usage_hold_cap(), created by 0463, in the same statement as the account's windows. Apply 0463 before this code reaches production, per the single db:migrate apply for 0426 onward, or the snapshot statement fails on the missing function and every Free turn a budget line meters fails with it."
+    },
+    {
+      "file": "apps/web/lib/voice/free-voice-program.ts",
+      "migration": 440,
+      "reason": "Free voice counts its provider spend against the global Free budget through free_usage_record_external_spend(), created by 0440. Apply 0440 before this code reaches production, per the single db:migrate apply for 0426 onward; until then the call fails inside its own try, the session's spend is not counted against the Free budget, and an error is logged for every Free voice session."
+    },
+    {
+      "file": "apps/web/lib/services/cogs-ledger-service.ts",
+      "migration": 430,
+      "reason": "The cost-of-goods summary calls cogs_summary(), which 0430 drops and recreates with the same arguments and two more columns. The call works against production's current definition; until 0430 is applied the absorbed and uncollected lines read as missing, so apply it per the single db:migrate apply for 0426 onward."
+    },
+    {
+      "file": "apps/web/lib/services/cogs-ledger-service.ts",
+      "migration": 437,
+      "reason": "The operator organization spend view calls organization_spend_overview() and organization_member_spend_microusd(), created by 0437. Apply 0437 before this code reaches production, per the single db:migrate apply for 0426 onward, or the organization spend view fails on the missing functions."
+    },
+    {
+      "file": "apps/web/lib/services/cogs-ledger-service.ts",
+      "migration": 438,
+      "reason": "The member spend read calls organization_member_spend_microusd() as 0438 replaces it to count charges settled outside a request. The function exists only from 0437, so apply 0437 and 0438 before this code reaches production, per the single db:migrate apply for 0426 onward; with 0437 alone member spend leaves those charges out."
+    },
+    {
+      "file": "apps/web/lib/services/cogs-ledger-service.ts",
+      "migration": 445,
+      "reason": "Task economics calls task_economics(), which 0445 drops and recreates with the same arguments and the stopped_tasks and stopped_cost_cents columns. The call works against production's current definition, whose missing stopped columns read as zero, but stopped work is counted as delivered until 0445 is applied per the single db:migrate apply for 0426 onward."
+    },
+    {
+      "file": "apps/web/lib/services/managed-usage-request-service.ts",
+      "migration": 426,
+      "reason": "False match: reserve_managed_usage_request_with_limits_microusd() and extend_managed_usage_request_provider_step_microusd() exist in production with the argument lists the code binds, and the code passes 0426's trailing p_parent_idempotency_key only after to_regprocedure finds 0429's record_managed_usage_observed_cost_microusd, so it does not depend on 0426."
+    },
+    {
+      "file": "apps/web/lib/services/managed-usage-request-service.ts",
+      "migration": 429,
+      "reason": "The code probes for 0429 with to_regprocedure on record_managed_usage_observed_cost_microusd and calls that function, and passes a parent key to reserve_managed_usage_request_with_limits_microusd(), only when the probe finds it, so it runs against 0425 and 0429 alike. Apply 0429 per the single db:migrate apply for 0426 onward so a turn's rolling windows count what it spent; until then the 0420 admission applies."
+    },
+    {
+      "file": "apps/web/lib/services/managed-usage-request-service.ts",
+      "migration": 444,
+      "reason": "Absorbed provider cost is booked against the turn's cap through book_managed_usage_absorbed_cost_microusd(), created by 0444. Apply 0444 before this code reaches production, per the single db:migrate apply for 0426 onward; until then the call fails inside its own try, the cost is recorded uncapped, and managed_usage_absorbed_cap_unavailable is logged for every absorbed cost."
+    },
+    {
+      "file": "apps/web/lib/services/spend-limit-service.ts",
+      "migration": 436,
+      "reason": "The workspace spend state reads organization_month_spend_microusd() and organization_spend_ceiling_microusd(), created by 0436. Apply 0436 before this code reaches production, per the single db:migrate apply for 0426 onward, or every workspace spend-limit read and governed turn fails on the missing functions."
+    },
+    {
+      "file": "apps/web/lib/services/spend-limit-service.ts",
+      "migration": 438,
+      "reason": "The workspace spend state reads organization_month_spend_microusd() as 0438 replaces it to count charges settled outside a request. The function exists only from 0436, so apply 0436 and 0438 before this code reaches production, per the single db:migrate apply for 0426 onward; with 0436 alone those charges do not count toward the ceiling."
     }
   ]
 }

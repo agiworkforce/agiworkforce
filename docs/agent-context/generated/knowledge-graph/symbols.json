@@ -44042,6 +44042,7 @@
       "apps/cli/src/terminals.rs"
     ],
     "DEVELOPER_SURFACES": [
+      "apps/cli/src/plans.rs",
       "apps/web/features/billing/lib/plan-capability-release.ts"
     ],
     "developer_task_type": [
@@ -57071,6 +57072,9 @@
     "first_billable_token": [
       "apps/cli/src/model_catalog.rs"
     ],
+    "first_chat_model": [
+      "apps/cli/src/local_models.rs"
+    ],
     "FIRST_DRAFT_ARCHIVE_SUFFIX": [
       "apps/extension/scripts/manifest-config.mjs"
     ],
@@ -57881,6 +57885,9 @@
     ],
     "FORGET_MEMORY_TOOL_NAME": [
       "apps/web/lib/server/tools/memory-tools.ts"
+    ],
+    "forget_process_tier_read": [
+      "apps/cli/src/tier_cache.rs"
     ],
     "forget_refused_session": [
       "apps/cli/src/app_server/account.rs"
@@ -71182,6 +71189,9 @@
     "INSTALLED_LABEL": [
       "packages/ui/ui/src/directory/constants.ts"
     ],
+    "installed_models": [
+      "apps/cli/src/local_models.rs"
+    ],
     "installed_plugin_names": [
       "apps/cli/src/lib.rs"
     ],
@@ -82029,6 +82039,10 @@
     "LOCAL_PROVIDER_IDS": [
       "apps/desktop/src/types/provider.ts"
     ],
+    "local_provider_needing_model": [
+      "apps/cli/src/models/mod.rs",
+      "apps/cli/src/models/provider_dispatch.rs"
+    ],
     "LOCAL_PULL_REQUESTS_PATH": [
       "apps/web/features/code/services/local-pull-request-api.ts"
     ],
@@ -83560,6 +83574,9 @@
     "lowered": [
       "apps/cli/src/app_server/threads.rs"
     ],
+    "lowest_plan_with": [
+      "apps/cli/src/plans.rs"
+    ],
     "lowPowerCronSkip": [
       "apps/web/lib/server/cron-low-power.ts"
     ],
@@ -84419,6 +84436,9 @@
     "managed_plan_needed": [
       "apps/cli/src/model_catalog.rs"
     ],
+    "MANAGED_PLAN_REFUSAL_CODES": [
+      "crates/agiworkforce-llm/src/error.rs"
+    ],
     "MANAGED_POLICY_CACHE_FILE": [
       "apps/cli/src/platform/policy/managed.rs"
     ],
@@ -84442,6 +84462,12 @@
     ],
     "MANAGED_SANDBOX_LONGEST_RUN_MS": [
       "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "managed_send_refusal": [
+      "apps/cli/src/models/provider_dispatch.rs"
+    ],
+    "managed_send_refusal_now": [
+      "apps/cli/src/models/provider_dispatch.rs"
     ],
     "MANAGED_SESSION_CWD_MAX_UTF16": [
       "apps/cli/src/platform/runtime/session.rs"
@@ -93936,6 +93962,9 @@
     "MODEL_FLAG_PREFIX": [
       "apps/web/lib/feature-flags/kill-switches.ts"
     ],
+    "model_for_named_local_provider": [
+      "apps/cli/src/local_models.rs"
+    ],
     "model_id": [
       "apps/desktop/src-tauri/src/core/embeddings/generator.rs"
     ],
@@ -102896,6 +102925,9 @@
     "parse_plan": [
       "apps/cli/src/tier_cache.rs"
     ],
+    "parse_plan_refusal_body": [
+      "crates/agiworkforce-llm/src/error.rs"
+    ],
     "parse_plugin_reference": [
       "apps/cli/src/features/plugins/registry.rs"
     ],
@@ -106937,8 +106969,14 @@
     "PLAN_FOCUS_QUESTION": [
       "apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts"
     ],
+    "plan_label": [
+      "apps/cli/src/plans.rs"
+    ],
     "PLAN_LABEL": [
       "packages/contracts/types/src/design-system/user-identity.ts"
+    ],
+    "plan_lacks_capability": [
+      "apps/cli/src/plans.rs"
     ],
     "plan_lists": [
       "apps/cli/src/tier_cache.rs"
@@ -106970,6 +107008,9 @@
     ],
     "PLAN_NOT_RECOGNISED": [
       "apps/cli/src/tier_cache.rs"
+    ],
+    "plan_refusal": [
+      "apps/cli/src/plans.rs"
     ],
     "plan_steps": [
       "apps/cli/src/app_server/threads.rs"
@@ -125009,6 +125050,9 @@
       "packages/platform/data-layer/src/search/rank.ts",
       "packages/platform/data-layer/src/search/types.ts"
     ],
+    "reread_tier_before_refusal": [
+      "apps/cli/src/tier_cache.rs"
+    ],
     "rereadInferenceKillSwitches": [
       "apps/web/lib/feature-flags/inference-kill-switches.ts"
     ],
@@ -137730,6 +137774,9 @@
     ],
     "sendTicketOpenedEmail": [
       "apps/web/lib/support/handoff/escalation-email.ts"
+    ],
+    "SendTier": [
+      "apps/cli/src/tier_cache.rs"
     ],
     "sendTransactionalEmail": [
       "apps/web/lib/support/handoff/resend-client.ts"
@@ -153465,6 +153512,9 @@
     ],
     "TIER_CACHE_TTL_MS": [
       "apps/extension-vscode/src/integrations/tierResolver.ts"
+    ],
+    "tier_for_send": [
+      "apps/cli/src/tier_cache.rs"
     ],
     "TIER_ORDER": [
       "apps/web/lib/server/stripe-plan-change.ts"
