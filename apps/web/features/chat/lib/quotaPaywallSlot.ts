@@ -1,7 +1,7 @@
 import {
   classifyManagedQuotaErrorCode,
-  getNextUpgradeTier,
   isSelfServePaidPlanTier,
+  quotaUpgradeTier,
 } from '@agiworkforce/types';
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import type { PaywallSlot } from '@/features/chat/types/message-metadata';
@@ -80,7 +80,7 @@ export function resolveQuotaPaywallSlot(input: {
   const block = classifyManagedQuotaErrorCode(input.code);
   if (!block) return null;
 
-  const nextTier = getNextUpgradeTier(input.planTier);
+  const nextTier = quotaUpgradeTier(input.planTier, block);
   const canBuyCredits =
     block.clearedByCredits &&
     isSelfServePaidPlanTier(input.planTier) &&

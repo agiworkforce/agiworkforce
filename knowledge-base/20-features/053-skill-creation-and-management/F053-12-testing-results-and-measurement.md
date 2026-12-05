@@ -4,8 +4,8 @@ type: "feature"
 title: "Testing, results and measurement"
 aliases: ["Testing, results and measurement", "Test cases (S53.31)", "Test results (S53.32)", "With-versus-without comparison (S53.33)", "Cost estimate (S53.34)", "Performance history (S53.35)", "Skill install count"]
 area: "53 Skill creation and management"
-available_on: ["web"]
-implementation: {web: "partial", desktop: "missing", mobile: "missing", cli: "missing", vscode: "missing", chrome: "missing"}
+available_on: []
+implementation: {web: "missing", desktop: "missing", mobile: "missing", cli: "missing", vscode: "missing", chrome: "missing"}
 verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S53.31", "S53.32", "S53.33", "S53.34", "S53.35"]
 depends_on: ["SYS-observability-and-operations", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-data-model-and-migrations", "SYS-chat-turn-pipeline", "F053-07"]
@@ -26,7 +26,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | partly built | not built | n/a |
 | Desktop | not built | not built | n/a |
 | Mobile | not built | not built | n/a |
 | CLI | not built | not built | n/a |
@@ -34,7 +34,6 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 
@@ -216,7 +215,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Hands-on test plans**
 
-- Web: [70-qa/test-plans/web/053-skill-creation-and-management.md](../../70-qa/test-plans/web/053-skill-creation-and-management.md)
+- none: not built on any app
 
 ## 10. Gaps and dependencies
 
@@ -224,7 +223,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **No with-versus-without comparison.** Affects: All six apps. Evidence: brief S53.33. Work needed: Run the same prompt twice with the skill tool withheld the second time and show both.
 - **No cost estimate.** Affects: All six apps. Evidence: brief S53.34. Work needed: Estimate from the model catalog and routing rules.
 - **No usage or success history; install total is only a count of installs.** Affects: All six apps. Evidence: brief S53.35; packages/contracts/cloud-contracts/src/skills.ts:70-77. Work needed: Record skill loads and outcomes and show them.
-- Not built on: Desktop, Mobile, CLI, VS Code, Chrome (from the capability ledger).
+- Not built on: Web, Desktop, Mobile, CLI, VS Code, Chrome (from the capability ledger).
 
 **Depends on**
 

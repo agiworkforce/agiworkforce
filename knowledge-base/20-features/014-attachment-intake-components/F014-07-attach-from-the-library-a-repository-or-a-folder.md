@@ -4,8 +4,8 @@ type: "feature"
 title: "Attach from the Library, a repository or a folder"
 aliases: ["Add from library", "Attach from Library", "Files menu (AGI Work bar)", "Select repository", "Attach from local folder", "@folder mention", "S14.10", "S14.11", "S14.12"]
 area: "14 Attachment intake components"
-available_on: ["web", "desktop", "mobile", "cli"]
-implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "missing", chrome: "missing"}
+available_on: ["web", "desktop", "mobile", "cli", "vscode"]
+implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "partial", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S14.10", "S14.11", "S14.12"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "mode:cloud", "mode:local", "api:GET /api/library", "api:GET /api/files/{id}", "api:GET /api/github/repositories", "table:media_assets", "file:apps/web/features/chat/hooks/use-attachments.ts", "F014-09", "F014-11", "SYS-files-artifacts-and-storage", "SYS-subscriptions-entitlements-and-usage", "SYS-execution-boundaries"]
@@ -30,11 +30,10 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Desktop | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
-| VS Code | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
+| VS Code | not built | partly built | not seen by a person |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 
@@ -292,6 +291,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - Desktop: [70-qa/test-plans/desktop/014-attachment-intake-components.md](../../70-qa/test-plans/desktop/014-attachment-intake-components.md)
 - Mobile: [70-qa/test-plans/mobile/014-attachment-intake-components.md](../../70-qa/test-plans/mobile/014-attachment-intake-components.md)
 - CLI: [70-qa/test-plans/cli/014-attachment-intake-components.md](../../70-qa/test-plans/cli/014-attachment-intake-components.md)
+- VS Code: [70-qa/test-plans/vscode/014-attachment-intake-components.md](../../70-qa/test-plans/vscode/014-attachment-intake-components.md)
 
 ## 10. Gaps and dependencies
 
@@ -300,7 +300,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Library submenu in the plus menu cannot search; only the AGI Work popover can.** Affects: Web, desktop. Evidence: apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1016. Work needed: Add a search field or move users to the popover.
 - **Repository attach is missing on the phone and Chrome and not found in the desktop-specific code.** Affects: Phone, Chrome. Evidence: brief S14.11; no code found. Work needed: Decide whether required; a decision record says features the leaders lack are not built.
 - **A Library file on web is downloaded then uploaded again, with possible download-allowance cost.** Affects: Web, desktop. Evidence: ComposerFilesMenu.tsx:164; WebChatPage.tsx:2684. Work needed: Send the existing asset id instead of the bytes.
-- Not built on: VS Code, Chrome (from the capability ledger).
+- Not built on: Chrome (from the capability ledger).
 
 **Depends on**
 

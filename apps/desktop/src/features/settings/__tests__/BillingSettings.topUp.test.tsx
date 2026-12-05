@@ -246,15 +246,16 @@ describe('CreditTopUp upgrade prompt', () => {
     },
   );
 
-  it('tells a free plan what Basic adds, from the catalog, and never that it carries more usage', async () => {
+  // D-2026-12-03-01: Free is offered Premium, never Basic.
+  it('tells a free plan what Premium adds, from the catalog, and never that it carries more usage', async () => {
     const user = userEvent.setup();
     const onComparePlans = vi.fn();
     Object.assign(authState, { plan: 'free' });
 
     render(<CreditTopUp onComparePlans={onComparePlans} />);
 
-    const prompt = screen.getByText(/^Basic adds /);
-    for (const highlight of billingPlanUpgradeHighlights('basic', 'free')) {
+    const prompt = screen.getByText(new RegExp(`^${PLAN_LABEL.pro} adds `));
+    for (const highlight of billingPlanUpgradeHighlights('pro', 'free')) {
       expect(prompt.textContent).toContain(highlight);
     }
     expect(screen.queryByText(/more usage/)).not.toBeInTheDocument();

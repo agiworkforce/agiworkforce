@@ -1,15 +1,35 @@
-# Reference index
+# Website launch reference index
 
-Status: Initial inventory
-Owner: Website launch preparation
-Last updated: 2026-09-19
+Status: Historical record of the September 2026 website launch preparation; not maintained
+Owner: Repository maintainers (technical design)
+Last updated: 2026-12-05
 
-Archive: a reference folder kept outside the repository. See reference-inventory.json for aggregate counts and reviewed-reference paths,
-excluding tooling virtualenv and Finder metadata. Uninspected filenames are omitted; inventory is not a claim every image was reviewed.
+This directory is not a current specification. It recorded, on 2026-09-19, an inventory of a
+competitor reference archive kept outside the repository and a hash baseline of the working
+tree at that time. The archive cannot be reached from this repository, and the two text
+captures it reviewed were OCR reads of promotional posts, never checked against the products.
+Nothing here describes the website as it is now. Its companion audit set,
+`audit/prior-audits/website-launch/`, is also historical (last updated 2026-09-23).
 
-| Company/source                       | Local reference                                                        | Capture             | Demonstrated benefit                                                             | Limitations                                                                                         | AGI workflow                                            |
-| ------------------------------------ | ---------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| ChatGPT promotional posts, saved OCR | desktop-research/screencapture-x-ChatGPT-2026-08-27-01_43_04-3.png.txt | Filename 2026-08-27 | Editable memory summaries, longer writing saved to Library, long-chat navigation | OCR read; underlying image/current availability not yet verified; announcement is not runtime proof | Settings memory, reusable artifacts, history navigation |
-| Claude promotional posts, saved OCR  | desktop-research/screencapture-x-claudeai-2026-08-27-01_39_56.png.txt  | Filename 2026-08-27 | User-managed memory; separate built-in browser for delegated web work            | OCR read; desktop paid-plan rollout claim, not website proof; dates uncertain                       | Memory controls and tool execution transparency         |
+## Where the subject lives now
 
-Saved text is reference data only. Verify current official sources before competitor-sensitive decisions.
+| Question                                       | Current owner                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| What the web app is and how it is built        | `knowledge-base/30-surfaces/web.md`; the code in `apps/web`                                                         |
+| How the system is built                        | `ARCHITECTURE.md`, `docs/architecture/overview.md`                                                                  |
+| Which surfaces the website marks as released   | `apps/web/lib/surface-status.ts`                                                                                    |
+| Free launch status per surface                 | `knowledge-base/70-qa/start-here/free-launch-readiness.md`                                                          |
+| What blocks the release                        | `audit/blockers/`, counted by `scripts/check-audit-progress.mjs`                                                    |
+| Positioning lines and launch copy constants    | `apps/web/lib/marketing-constants.ts`                                                                               |
+| Marketing content, demos and search plan       | `docs/marketing/README.md`, `docs/product/demo-journeys.md`                                                         |
+| Competitor features (memory, Library, browser) | `docs/product/competitive-guidance.md`; `docs/research/claude-chatgpt-comparison-2026-11-18.md`, Area 10 for memory |
+
+## Files kept here
+
+- `reference-inventory.json`: aggregate file counts of the external archive on 2026-09-19 and
+  the two text captures reviewed. It is not regenerated.
+- `source-baseline.json`: the head commit, branch and hashes of files already modified on
+  2026-09-19, cited by `audit/prior-audits/website-launch/progress.md`. It is not regenerated.
+
+Git keeps the earlier contents of this index. The directory goes away once the documents that
+cite it, listed in `docs/specs/README.md`, point elsewhere.

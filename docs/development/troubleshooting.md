@@ -41,6 +41,23 @@ nothing to regenerate before a push. `evidence:affected`, `evidence:record` and
 `scripts/query-knowledge-graph.mjs` render the graph themselves when it is missing or the tree
 has moved; the render needs installed `node_modules` and `cargo` on the path.
 
+**The 40-minute pre-push hook fails at the end on a generated file.** Three
+pushes on 2026-12-04 failed this way after the whole chain had run. Before
+`git push`, regenerate and commit what the change made stale:
+`node scripts/generate-surface-feature-matrix.mjs` after new evidence records, the
+README surface table after a version bump (`node scripts/check-readme-facts.mjs`),
+`scripts/config/package-runtimes.json` after a new package export, and
+`scripts/config/config-keys.json` after an environment read moves. Then run
+those guards alone (seconds each) before the hook.
+
+**CI's Repository guards job fails after a green pre-push hook.** The job runs steps the hook's
+guard chain does not: `check-no-conflict-markers.py`, `check-security-gates.mjs`,
+`check-release-gates.mjs`, `check-no-hardcoded-models.sh`, `check:rust-egress-boundary`,
+`check:web-ui-invariants`, the extension's `check:no-cloud-ipc` and `check:hardcoded-arrays`
+(`.github/workflows/ci.yml`, job Repository guards). On 2026-12-05 PR #658 passed all 235
+hook guards and then failed `check:web-ui-invariants`. Run those steps before pushing a UI
+change.
+
 **Tests time out that pass alone.** Long suites time out under concurrent browser
 or build work and report as assertion failures. Check `uptime` and rerun in
 isolation before chasing an intermittent red.

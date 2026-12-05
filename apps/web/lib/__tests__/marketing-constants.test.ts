@@ -156,14 +156,14 @@ describe('surface availability', () => {
   // signed GitHub release archives under the `v-cli-` tag, resolved at request
   // time by lib/releases/github-cli-releases.ts, and none has been published, so
   // the CLI stays unreleased until the first signed release ships.
-  it('keeps the CLI unreleased until a signed v-cli- release is published', () => {
+  it('marks the CLI released, read from signed v-cli- releases (D-2026-12-01-11)', () => {
     const releases = readFileSync(
       resolve(repoRoot, 'apps/web/lib/releases/github-cli-releases.ts'),
       'utf8',
     );
 
     expect(releases).toContain("CLI_RELEASE_TAG_PREFIX = 'v-cli-'");
-    expect(SURFACE_STATUS.cli).toBe(COMING_SOON_LABEL);
+    expect(SURFACE_STATUS.cli).toBe(AVAILABLE_NOW_LABEL);
   });
 
   it('pins no CLI version in the registry, because the release endpoint owns it', () => {

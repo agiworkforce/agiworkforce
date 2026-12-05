@@ -2758,10 +2758,13 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let requested_provider = params.provider.map(LocalModelProvider::as_str);
         crate::tier_cache::ensure_plan_models_cached().await;
         let account = models::AccountRoute::load();
-        let requested_model = params
-            .model
-            .clone()
-            .unwrap_or_else(|| default_thread_model(&self.config, &account));
+        let requested_model = thread_start_model(
+            &self.config,
+            &account,
+            params.model.as_deref(),
+            requested_provider,
+        )
+        .await?;
         let resolved_model = self.resolve_thread_model(&requested_model).await?;
         let model = resolved_model.provider_model_id.clone();
         let title = clean_title(params.title);
@@ -6583,6 +6586,40 @@ fn writer_summary(identity: &WriterIdentity, lease: WriterLease) -> DeveloperSes
     }
 }
 
+/// The model a new thread asks for. A named local provider keeps the thread on
+/// this machine whatever the account is: the account's Auto default would move
+/// a Local request to Managed Cloud (or to a provider key) without consent, so
+/// it takes the provider's own installed model and fails when there is none.
+async fn thread_start_model(
+    config: &CliConfig,
+    account: &models::AccountRoute,
+    requested_model: Option<&str>,
+    local_provider: Option<&str>,
+) -> Result<String, DeveloperSessionHostError> {
+    let named = requested_model
+        .map(str::trim)
+        .filter(|model| !model.is_empty());
+    let Some(provider) = local_provider else {
+        return Ok(named.map_or_else(|| default_thread_model(config, account), str::to_string));
+    };
+    if let Some(model) = named {
+        if agiworkforce_model_registry::is_auto_routing_selection(model) {
+            return Err(DeveloperSessionHostError::invalid_request(format!(
+                "Auto routing cannot choose among installed local models yet; choose one of {provider}'s models"
+            )));
+        }
+        return Ok(model.to_string());
+    }
+    crate::local_models::installed_model_for_named_local_provider(
+        config,
+        &config.default.model,
+        Some(provider),
+    )
+    .await
+    .map(|installed| installed.unwrap_or_else(|| config.default.model.clone()))
+    .map_err(invalid_request)
+}
+
 /// The catalog default is one provider's model and would ask a signed-in user
 /// for that provider's key.
 fn default_thread_model(config: &CliConfig, account: &models::AccountRoute) -> String {
@@ -8081,6 +8118,193 @@ mod tests {
                 "a {mode} host must not reach the account for memory or skills"
             );
         }
+    }
+
+    fn local_thread_host(
+        ollama_base_url: &str,
+    ) -> (
+        CliDeveloperSessionHost,
+        ManagedSessionStore,
+        tempfile::TempDir,
+        tempfile::TempDir,
+    ) {
+        let workspace = tempdir().expect("workspace");
+        let store_dir = tempdir().expect("store");
+        let store = ManagedSessionStore::new(store_dir.path().to_path_buf());
+        let mut config = CliConfig::default();
+        config.providers.insert(
+            "ollama".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(ollama_base_url.to_string()),
+            },
+        );
+        let host = CliDeveloperSessionHost::new_with_store(
+            config,
+            workspace.path().to_path_buf(),
+            store.clone(),
+            false,
+        )
+        .expect("host");
+        (host, store, workspace, store_dir)
+    }
+
+    fn local_thread_params(
+        workspace: &tempfile::TempDir,
+        model: Option<&str>,
+    ) -> ThreadStartParams {
+        ThreadStartParams {
+            model: model.map(str::to_string),
+            provider: Some(LocalModelProvider::Ollama),
+            cwd: Some(workspace.path().display().to_string()),
+            title: None,
+        }
+    }
+
+    fn vscode_client() -> AppServerClientInfo {
+        AppServerClientInfo {
+            name: "agi_vscode_test".to_string(),
+            title: "VS Code test".to_string(),
+            version: "0.0.0".to_string(),
+        }
+    }
+
+    #[tokio::test]
+    async fn a_local_provider_thread_without_a_model_runs_an_installed_model_on_this_machine() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[
+                ("bge-fixture:latest", &["embedding"]),
+                ("chat-fixture:latest", &["completion", "tools"]),
+            ]),
+        )
+        .await;
+        let (host, store, workspace, _store_dir) = local_thread_host(&base);
+
+        let started = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await;
+        server.abort();
+
+        let thread = started.expect("a local thread starts on an installed model");
+        assert_eq!(thread.model.as_deref(), Some("chat-fixture:latest"));
+        assert_eq!(thread.provider.as_deref(), Some("ollama"));
+        assert_eq!(thread.trust_mode, DeveloperSessionTrustMode::Local);
+        let persisted = store
+            .load(ManagedSessionReference::SessionId(thread.id))
+            .expect("persisted local thread");
+        assert!(
+            persisted.auto_routing.is_none(),
+            "{:?}",
+            persisted.auto_routing
+        );
+    }
+
+    #[tokio::test]
+    async fn a_local_provider_thread_never_starts_on_a_model_whose_details_cannot_be_read() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture_with_unreadable_details(
+                &[
+                    ("a-fixture:7b-cloud", &["completion"]),
+                    ("chat-fixture:latest", &["completion"]),
+                ],
+                &["a-fixture:7b-cloud"],
+            ),
+        )
+        .await;
+        let (host, _store, workspace, _store_dir) = local_thread_host(&base);
+
+        let started = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await;
+        server.abort();
+
+        let thread = started.expect("a local thread starts on the readable model");
+        assert_eq!(thread.model.as_deref(), Some("chat-fixture:latest"));
+        assert_eq!(thread.trust_mode, DeveloperSessionTrustMode::Local);
+    }
+
+    #[tokio::test]
+    async fn a_local_provider_thread_never_lets_auto_choose_another_route() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, store, workspace, _store_dir) = local_thread_host(&base);
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let started = host
+            .start_thread(local_thread_params(&workspace, Some(auto)), vscode_client())
+            .await;
+        server.abort();
+
+        let refused = started.expect_err("Auto cannot pick a model on a local server");
+        assert!(refused.message().contains("local"), "{}", refused.message());
+        assert!(store.list().expect("list threads").is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_local_provider_thread_with_its_server_down_fails_on_this_machine() {
+        let (host, store, workspace, _store_dir) = local_thread_host("http://127.0.0.1:1");
+
+        let refused = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect_err("no local server, no thread");
+
+        assert!(
+            refused.message().contains("is not available"),
+            "{}",
+            refused.message()
+        );
+        assert!(store.list().expect("list threads").is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_signed_in_account_naming_a_local_provider_gets_its_model_not_auto() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let mut config = CliConfig::default();
+        config.providers.insert(
+            "ollama".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(base),
+            },
+        );
+        let signed_in = models::AccountRoute::with(true, None);
+        assert!(agiworkforce_model_registry::is_auto_routing_selection(
+            &default_thread_model(&config, &signed_in)
+        ));
+
+        let chosen = thread_start_model(&config, &signed_in, None, Some("ollama")).await;
+        let blank = thread_start_model(&config, &signed_in, Some("  "), Some("ollama")).await;
+        server.abort();
+
+        assert_eq!(chosen.expect("an installed model"), "chat-fixture:latest");
+        assert_eq!(blank.expect("an installed model"), "chat-fixture:latest");
+    }
+
+    #[tokio::test]
+    async fn a_local_provider_keeps_a_configured_model_it_runs() {
+        let mut config = CliConfig::default();
+        config.default.model = "configured-fixture:7b".to_string();
+        config.providers.insert(
+            "ollama".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some("http://127.0.0.1:1".to_string()),
+            },
+        );
+        let signed_in = models::AccountRoute::with(true, None);
+
+        assert_eq!(
+            thread_start_model(&config, &signed_in, None, Some("ollama"))
+                .await
+                .expect("the configured Ollama model, without a scan"),
+            "configured-fixture:7b"
+        );
     }
 
     #[test]

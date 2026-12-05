@@ -4,8 +4,8 @@ type: "feature"
 title: "Start a task from a goal"
 aliases: ["Start a task from a goal", "AGI Work run", "Work mode (Chat | Work toggle)", "agiwork work_mode", "agi_work_goal", "New task (mobile)", "Start work", "Work-task composer", "Objective, constraints, deliverable"]
 area: "60 Agentic work product"
-available_on: ["web", "desktop", "mobile", "cli", "chrome"]
-implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "missing", chrome: "partial"}
+available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
+implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "partial", chrome: "partial"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S60.01", "S60.03", "S60.04"]
 depends_on: ["SYS-chat-turn-pipeline", "SYS-agents-tools-and-automation", "SYS-subscriptions-entitlements-and-usage", "SYS-model-catalog-and-routing", "SYS-execution-boundaries", "SYS-authentication-and-identity", "SYS-api-and-contracts", "mode:cloud", "plan:pro", "table:cloud_agent_runs", "table:work_plans", "api:POST /api/llm/v1/chat/completions", "F060-04", "F060-05"]
@@ -30,7 +30,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Desktop | built | built | not seen by a person |
 | Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
-| VS Code | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
+| VS Code | not built | partly built | not seen by a person |
 | Chrome | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
@@ -288,6 +288,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - Desktop: [70-qa/test-plans/desktop/060-agentic-work-product.md](../../70-qa/test-plans/desktop/060-agentic-work-product.md)
 - Mobile: [70-qa/test-plans/mobile/060-agentic-work-product.md](../../70-qa/test-plans/mobile/060-agentic-work-product.md)
 - CLI: [70-qa/test-plans/cli/060-agentic-work-product.md](../../70-qa/test-plans/cli/060-agentic-work-product.md)
+- VS Code: [70-qa/test-plans/vscode/060-agentic-work-product.md](../../70-qa/test-plans/vscode/060-agentic-work-product.md)
 - Chrome: [70-qa/test-plans/chrome/060-agentic-work-product.md](../../70-qa/test-plans/chrome/060-agentic-work-product.md)
 
 ## 10. Gaps and dependencies
@@ -297,7 +298,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **No Work start on CLI terminal UI or VS Code.** Affects: CLI and VS Code users. Evidence: No work_mode use in apps/extension-vscode/src or the TUI; doc: docs/product/experience-contract.md:635 says N/A. Work needed: Product decision: keep N/A or add; the brief marks them done, which the code does not support.
 - **Run title rule not shared: mobile cuts the goal to 60 characters, web title source not traced, run row has no title.** Affects: All surfaces. Evidence: startWork.ts:33-36; cloud-agent-run-service.ts:1295-1300. Work needed: Trace the web title source; store one title with the run.
 - **Brief line references drifted (many cited lines no longer match the code), so the brief cannot be used as a code map.** Affects: Engineers and testers. Evidence: apps/desktop/electron/windowPolicy.ts:86 is URL navigation policy, not a Work feature. Work needed: Regenerate the brief against current code.
-- Not built on: VS Code (from the capability ledger).
 
 **Depends on**
 

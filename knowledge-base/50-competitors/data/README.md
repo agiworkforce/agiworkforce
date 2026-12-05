@@ -55,5 +55,5 @@ The same material as a page with filters: https://claude.ai/artifact/T4fnApWapZh
 
 - `docs/product/competitive-guidance.md`: the rules for using the leaders as the reference.
 - `docs/research/`: dated research, including the phone screenshot study `mobile-layout-2026-11-12`.
-- `~/Desktop/competitor_mobile_pics`: 229 named screenshots of the leaders' phone apps.
-- `~/Desktop/reverse-engineer`: notes on the leaders' desktop apps. Leads only; none of their code, text or images may enter the project.
+- `~/agiworkforce-archive/screenshots/competitor_mobile_pics`: 229 named screenshots of the leaders' phone apps.
+- `~/agiworkforce-archive/research/reverse-engineer`: notes on the leaders' desktop apps. Leads only; none of their code, text or images may enter the project.

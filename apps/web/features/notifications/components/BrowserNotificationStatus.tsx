@@ -2,29 +2,22 @@
 
 import { useEffect, useState } from 'react';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
+import { headingAnchor } from '@/lib/support/doc-topics';
+import { helpArticlePath } from '@/lib/support/help-paths';
 import { isWebPushSupported, readBrowserNotificationPermission } from '../lib/web-push-client';
 
 type PermissionState = NotificationPermission | 'checking' | 'unsupported' | 'desktop';
 
-const PERMISSION_COPY: Record<PermissionState, { label: string; detail: string }> = {
-  checking: { label: 'Checking', detail: 'Checking this browser’s notification support.' },
-  default: {
-    label: 'Not allowed yet',
-    detail: 'Browser alerts need notification permission for this site.',
-  },
-  denied: {
-    label: 'Blocked',
-    detail: 'Allow notifications for this site in your browser settings to receive alerts here.',
-  },
-  granted: {
-    label: 'Allowed',
-    detail: 'Permission is allowed. Browser push also needs an active registration.',
-  },
-  unsupported: { label: 'Unavailable', detail: 'This browser cannot display notifications.' },
-  desktop: {
-    label: 'System settings',
-    detail: 'The desktop app uses your operating system’s notification settings.',
-  },
+const ALLOW_NOTIFICATIONS_HEADING = 'Allow blocked notifications';
+const ALLOW_NOTIFICATIONS_HREF = `${helpArticlePath('system-requirements')}#${headingAnchor(ALLOW_NOTIFICATIONS_HEADING)}`;
+
+const PERMISSION_COPY: Record<PermissionState, string> = {
+  checking: 'Checking browser notifications.',
+  default: 'Browser notifications are not allowed yet.',
+  denied: 'Browser notifications are blocked.',
+  granted: 'Browser notifications are allowed.',
+  unsupported: 'This browser can’t show notifications.',
+  desktop: 'Notifications follow your system settings.',
 };
 
 export function BrowserNotificationStatus({ id }: { id: string }) {
@@ -50,25 +43,37 @@ export function BrowserNotificationStatus({ id }: { id: string }) {
     };
   }, []);
 
-  const copy = PERMISSION_COPY[permission];
   return (
     <div
       id={id}
       role="note"
       aria-label="Browser delivery status"
       aria-live="polite"
-      className="rounded-md border border-[var(--settings-border)] p-3 text-xs text-[var(--text-3)] max-md:text-sm"
+      className="text-sm text-[var(--text-3)]"
     >
-      <p className="m-0 font-medium text-[var(--text-1)]">Browser delivery: {copy.label}</p>
-      <p className="mb-0 mt-1">{copy.detail}</p>
-      {permission === 'granted' && !pushSupported ? (
-        <p className="mb-0 mt-1">
-          Browser push is unavailable here; Reply ready can still use browser popups.
-        </p>
-      ) : null}
-      <p className="mb-0 mt-1 text-xs">
+      <p className="m-0">
+        {PERMISSION_COPY[permission]}
+        {permission === 'granted' && !pushSupported ? ' Push is unavailable here.' : null}
+        {permission === 'denied' ? (
+          <>
+            {' '}
+            <a
+              href={ALLOW_NOTIFICATIONS_HREF}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[var(--text-1)] underline underline-offset-4"
+            >
+              How to allow
+            </a>
+          </>
+        ) : null}
+      </p>
+      <p className="sr-only">
         Covers Reply ready, Usage and Agent run updates. Saved channels are kept; email and mobile
         delivery are separate.
+        {permission === 'granted' && !pushSupported
+          ? ' Reply ready can still use browser popups.'
+          : null}
       </p>
     </div>
   );

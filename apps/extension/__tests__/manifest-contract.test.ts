@@ -3,11 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import {
-  PRODUCT_COPYRIGHT_NAME,
-  PRODUCT_NAMES,
-  SITE_POLICY_CAPABILITIES,
-} from '@agiworkforce/types';
+import { PRODUCT_NAMES, SITE_POLICY_CAPABILITIES } from '@agiworkforce/types';
 
 import { GATEWAY_URL_ALLOWLIST_EXACT } from '../src/background/policy';
 import { SLASH_COMMANDS } from '../src/features/side-panel/pageCommands';
@@ -141,7 +137,7 @@ describe('Chrome manifest trust contract', () => {
   });
 
   it('names the store item from the product registry, the same name the toolbar shows', () => {
-    const storeName = `${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.extension}`;
+    const storeName = PRODUCT_NAMES.extension;
     const action = manifest['action'] as { default_title?: unknown };
 
     expect(manifest['name']).toBe(storeName);

@@ -29,7 +29,7 @@ This area is the set of places a signed-in person can go inside the app: the new
 | [F004-10](F004-10-shared-items.md) | Shared items | built | built | no | no | no | no |
 | [F004-11](F004-11-agents-custom-assistants.md) | Agents (custom assistants) | built | built | built | no | no | no |
 | [F004-12](F004-12-skills-plugins-and-connected-accounts.md) | Skills, plugins and connected accounts | built | built | partly | partly | built | no |
-| [F004-13](F004-13-models-usage-billing-and-settings.md) | Models, usage, billing and settings | partly | partly | partly | built | built | built |
+| [F004-13](F004-13-models-usage-billing-and-settings.md) | Models, usage, billing and settings | partly | partly | partly | partly | built | built |
 | [F004-14](F004-14-workspace-admin-developer-console-and-help.md) | Workspace admin, developer console and help | built | built | built | partly | partly | no |
 | [F004-99](F004-99-other-items.md) | Other items in Signed-in application destinations | built | built | built | no | no | no |
 

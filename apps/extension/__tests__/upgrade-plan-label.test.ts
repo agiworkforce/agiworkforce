@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   formatUsdAmount,
   getBillingPlanPricing,
-  getNextUpgradeTier,
   getPlanPriceUsd,
+  upgradeOfferTier,
 } from '@agiworkforce/types';
 import catalog from '../_locales/en/messages.json';
 import { upgradeToPlanLabel } from '../src/features/side-panel/usageWindows';
@@ -30,9 +30,9 @@ beforeAll(() => {
 });
 
 describe('limit upgrade action', () => {
-  it('names the next plan and its monthly price the way the web paywall does', () => {
-    const next = getNextUpgradeTier('free')!;
-    expect(next).toBeTruthy();
+  it('names the plan the general Upgrade offers and its monthly price, as the web does', () => {
+    const next = upgradeOfferTier('free')!;
+    expect(next).toBe('pro');
     const price = getPlanPriceUsd(next, 'monthly');
     expect(price).not.toBeNull();
     expect(upgradeToPlanLabel(next)).toBe(

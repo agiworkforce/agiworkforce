@@ -191,8 +191,8 @@
 - Code: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1578; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:623; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:528; apps/web/features/models/components/ModelCard.tsx:135; apps/web/lib/server/model-catalogue.ts:242; apps/web/features/settings/sections/GeneralSection.tsx:1060; apps/web/features/settings/sections/GeneralSection.tsx:1072; apps/mobile/app/(app)/(tabs)/chat.tsx:880
 
 ## S4.39 Usage dashboard.
-- Should: A usage dashboard shows current usage against plan limits per window (session/weekly/credits), reset times and recent usage history.
-- Status: web done, desktop done, mobile done, cli done, vscode done, chrome done, api done
+- Should: Judged by the account's plan. Paid plan: the usage destination shows each plan usage window as the percentage used with its reset time, plus recent usage history; purchased and bonus credits appear only as their own balance, and plan usage is never shown in credits or as an allowance (D-2026-12-01-09). Free plan: the usage screen or widget shows only the Upgrade action (or the paid-plan waitlist while checkout is closed), with no meters, balances, allowances or limit lines (R-05, D-2026-12-02-06); a limit notice still names when usage resets (D-2026-12-01-06). A Free build that sells nothing (Mobile v1) is judged against audit/decisions/open-questions.md item 14 once the founder settles it.
+- Status: web done, desktop done, mobile done, cli partial, vscode done, chrome done, api done
 - Code: apps/web/app/settings/usage/page.tsx:1; apps/web/features/settings/components/WebSettingsModal.tsx:203; apps/web/features/settings/sections/UsageSection.tsx:397; apps/web/features/settings/sections/UsageSection.tsx:218; apps/mobile/src/features/settings/index.tsx:578; apps/mobile/src/features/settings/cloud-usage/index.tsx:176; apps/mobile/services/usage.ts:45; apps/cli/src/lib.rs:4049
 
 ## S4.40 Billing settings.

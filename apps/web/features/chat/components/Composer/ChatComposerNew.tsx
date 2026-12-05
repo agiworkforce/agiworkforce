@@ -704,8 +704,9 @@ const USAGE_RESET_TICK_MS = 60_000;
 const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 /** Reset times this page saw while they were still ahead, until they lift. */
 const resetsSeenAhead = new Set<string>();
-const FREE_LIMIT_NOTICE = 'Free usage limit reached. Upgrade to continue.';
+const FREE_LIMIT_NOTICE = 'Free limit reached.';
 const FREE_LIMIT_WEEKDAY_SPAN_MS = 6 * 24 * 60 * 60 * 1000;
+const FREE_LIMIT_TIME_ONLY_SPAN_MS = 12 * 60 * 60 * 1000;
 
 /**
  * When a Free limit lifts, on the reader's own clock and formatted as Settings
@@ -717,14 +718,19 @@ function freeLimitResetNotice(resetAt: string, nowMs: number): string | null {
   const resetMs = reset.getTime();
   if (!Number.isFinite(resetMs) || resetMs <= nowMs) return null;
   const time: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
-  if (reset.toDateString() === new Date(nowMs).toDateString()) {
-    return `Free usage limit reached. Resets at ${reset.toLocaleString(undefined, time)}.`;
+  const unbroken = (options: Intl.DateTimeFormatOptions) =>
+    reset.toLocaleString(undefined, options).replace(/\s/g, '\u00a0');
+  if (
+    reset.toDateString() === new Date(nowMs).toDateString() ||
+    resetMs - nowMs < FREE_LIMIT_TIME_ONLY_SPAN_MS
+  ) {
+    return `Limit reached. Resets ${unbroken(time)}`;
   }
   const day: Intl.DateTimeFormatOptions =
     resetMs - nowMs < FREE_LIMIT_WEEKDAY_SPAN_MS
       ? { weekday: 'short' }
       : { weekday: 'short', month: 'short', day: 'numeric' };
-  return `Free usage limit reached. Resets ${reset.toLocaleString(undefined, { ...day, ...time })}.`;
+  return `Limit reached. Resets ${unbroken({ ...day, ...time })}`;
 }
 const RESTORED_DRAFT_NOTICE = "Couldn't send. Restored here so you can try again.";
 const UPLOAD_CANCELED_NOTICE = 'Upload canceled. Your message is back here to edit or send again.';

@@ -5,7 +5,7 @@ import {
   DOC_MATURITY_LABELS,
   DOC_PLATFORM_LABELS,
   RELEASED_DOC_PLATFORMS,
-  publishedMaturity,
+  withinManagedCloudMaturity,
   type DocMaturity,
   type DocPlatform,
 } from '@/lib/support/doc-metadata';
@@ -104,12 +104,18 @@ function surfaceLabels(surfaces: readonly DocPlatform[]): string {
   return surfaces.map((surface) => DOC_PLATFORM_LABELS[surface]).join(', ');
 }
 
+// A release note speaks to every plan, Cloud included, so it is held to the
+// Cloud maturity label whichever surfaces it names.
+export function releaseNoteMaturity(note: ReleaseNote): DocMaturity {
+  return withinManagedCloudMaturity(note.maturity);
+}
+
 export function releaseStateLine(note: ReleaseNote): string {
   const released = note.surfaces.filter(isReleasedSurface);
   const unreleased = note.surfaces.filter((surface) => !isReleasedSurface(surface));
   return [
     released.length > 0
-      ? `${DOC_MATURITY_LABELS[publishedMaturity(note.maturity, note.surfaces)]} · ${surfaceLabels(released)}`
+      ? `${DOC_MATURITY_LABELS[releaseNoteMaturity(note)]} · ${surfaceLabels(released)}`
       : '',
     unreleased.length > 0 ? `Not yet released: ${surfaceLabels(unreleased)}` : '',
   ]
@@ -122,8 +128,6 @@ export function releasedNoteCount(
   notes: readonly ReleaseNote[] = RELEASE_NOTES,
 ): number {
   return notes.filter(
-    (note) =>
-      note.surfaces.some(isReleasedSurface) &&
-      publishedMaturity(note.maturity, note.surfaces) === maturity,
+    (note) => note.surfaces.some(isReleasedSurface) && releaseNoteMaturity(note) === maturity,
   ).length;
 }

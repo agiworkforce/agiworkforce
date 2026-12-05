@@ -86,731 +86,731 @@
     "commands": [
       {
         "command": "agi-workforce.chat",
-        "title": "Code: Open Chat",
+        "title": "AGI Code: Open Chat",
         "icon": "$(comment-discussion)"
       },
       {
         "command": "agi-workforce.openChatInEditor",
-        "title": "Code: Open Chat in Editor",
+        "title": "AGI Code: Open Chat in Editor",
         "icon": "$(comment-discussion)"
       },
       {
         "command": "agi-workforce.retryLastMessage",
-        "title": "Code: Retry Last Message",
+        "title": "AGI Code: Retry Last Message",
         "icon": "$(refresh)"
       },
       {
         "command": "agi-workforce.openSettings",
-        "title": "Code: Open Settings",
+        "title": "AGI Code: Open Settings",
         "icon": "$(settings-gear)"
       },
       {
         "command": "agi-workforce.toggleFocusView",
-        "title": "Code: Toggle Focus View"
+        "title": "AGI Code: Toggle Focus View"
       },
       {
         "command": "agi-workforce.openAgentConfig",
-        "title": "Code: Open Agent Configuration",
+        "title": "AGI Code: Open Agent Configuration",
         "icon": "$(file-code)"
       },
       {
         "command": "agi-workforce.restartLocalRuntime",
-        "title": "Code: Restart Local Runtime",
+        "title": "AGI Code: Restart Local Runtime",
         "icon": "$(debug-restart)"
       },
       {
         "command": "agi-workforce.checkCli",
-        "title": "Code: Check the CLI in This Environment",
+        "title": "AGI Code: Check the CLI in This Environment",
         "icon": "$(pulse)"
       },
       {
         "command": "agi-workforce.installCli",
-        "title": "Code: Install AGI CLI",
+        "title": "AGI Code: Install AGI CLI",
         "icon": "$(cloud-download)"
       },
       {
         "command": "agi-workforce.agentMode",
-        "title": "Code: Choose Agent Mode",
+        "title": "AGI Code: Choose Agent Mode",
         "icon": "$(robot)"
       },
       {
         "command": "agi-workforce.explain",
-        "title": "Code: Explain Selection",
+        "title": "AGI Code: Explain Selection",
         "icon": "$(info)"
       },
       {
         "command": "agi-workforce.fix",
-        "title": "Code: Fix Issue",
+        "title": "AGI Code: Fix Issue",
         "icon": "$(wrench)"
       },
       {
         "command": "agi-workforce.refactor",
-        "title": "Code: Refactor Code",
+        "title": "AGI Code: Refactor Code",
         "icon": "$(symbol-class)"
       },
       {
         "command": "agi-workforce.generateTests",
-        "title": "Code: Generate Tests",
+        "title": "AGI Code: Generate Tests",
         "icon": "$(beaker)"
       },
       {
         "command": "agi-workforce.signIn",
-        "title": "Code: Sign In to AGI Cloud",
+        "title": "AGI Code: Sign In to AGI Cloud",
         "icon": "$(sign-in)"
       },
       {
         "command": "agi-workforce.signOut",
-        "title": "Code: Sign Out of AGI Cloud",
+        "title": "AGI Code: Sign Out of AGI Cloud",
         "icon": "$(sign-out)"
       },
       {
         "command": "agi-workforce.openUpgrade",
-        "title": "Code: Upgrade Your Plan",
+        "title": "AGI Code: Upgrade Your Plan",
         "icon": "$(rocket)"
       },
       {
         "command": "agi-workforce.openReferrals",
-        "title": "Code: Invite Friends",
+        "title": "AGI Code: Invite Friends",
         "icon": "$(gift)"
       },
       {
         "command": "agi-workforce.setApiKey",
-        "title": "Code: Set API Key",
+        "title": "AGI Code: Set API Key",
         "icon": "$(key)"
       },
       {
         "command": "agi-workforce.clearApiKey",
-        "title": "Code: Clear API Key",
+        "title": "AGI Code: Clear API Key",
         "icon": "$(trash)"
       },
       {
         "command": "agi-workforce.selectModel",
-        "title": "Code: Select Model",
+        "title": "AGI Code: Select Model",
         "icon": "$(symbol-misc)"
       },
       {
         "command": "agi-workforce.openConversation",
-        "title": "Code: Open Conversation",
+        "title": "AGI Code: Open Conversation",
         "icon": "$(comment)"
       },
       {
         "command": "agi-workforce.forkConversation",
-        "title": "Code: Fork Conversation",
+        "title": "AGI Code: Fork Conversation",
         "icon": "$(git-branch)"
       },
       {
         "command": "agi-workforce.deleteConversation",
-        "title": "Code: Archive Conversation",
+        "title": "AGI Code: Archive Conversation",
         "icon": "$(archive)"
       },
       {
         "command": "agi-workforce.permanentlyDeleteConversation",
-        "title": "Code: Permanently Delete Conversation"
+        "title": "AGI Code: Permanently Delete Conversation"
       },
       {
         "command": "agi-workforce.refreshConversations",
-        "title": "Code: Refresh Conversations",
+        "title": "AGI Code: Refresh Conversations",
         "icon": "$(refresh)"
       },
       {
         "command": "agi-workforce.showSessionsHistory",
-        "title": "Code: Show Sessions History",
+        "title": "AGI Code: Show Sessions History",
         "icon": "$(history)"
       },
       {
         "command": "agi-workforce.showCheckpoints",
-        "title": "Code: Checkpoints",
+        "title": "AGI Code: Checkpoints",
         "icon": "$(debug-step-back)"
       },
       {
         "command": "agi-workforce.compactConversation",
-        "title": "Code: Summarize Session to Free Context"
+        "title": "AGI Code: Summarize Session to Free Context"
       },
       {
         "command": "agi-workforce.showSessionStatus",
-        "title": "Code: Session Status"
+        "title": "AGI Code: Session Status"
       },
       {
         "command": "agi-workforce.exportConversation",
-        "title": "Code: Export Conversation"
+        "title": "AGI Code: Export Conversation"
       },
       {
         "command": "agi-workforce.addTerminalOutputToChat",
-        "title": "Code: Add Terminal Output to Chat"
+        "title": "AGI Code: Add Terminal Output to Chat"
       },
       {
         "command": "agi-workforce.revisePlanFromDocument",
-        "title": "Code: Revise the Plan with My Notes",
+        "title": "AGI Code: Revise the Plan with My Notes",
         "icon": "$(comment-discussion)"
       },
       {
         "command": "agi-workforce.showSavedApprovals",
-        "title": "Code: Permissions",
+        "title": "AGI Code: Permissions",
         "icon": "$(shield)"
       },
       {
         "command": "agi-workforce.chooseSessionTools",
-        "title": "Code: Choose Tools for This Session",
+        "title": "AGI Code: Choose Tools for This Session",
         "icon": "$(tools)"
       },
       {
         "command": "agi-workforce.manageProviderKeys",
-        "title": "Code: Provider API Keys",
+        "title": "AGI Code: Provider API Keys",
         "icon": "$(key)"
       },
       {
         "command": "agi-workforce.createPullRequest",
-        "title": "Code: Create Pull Request",
+        "title": "AGI Code: Create Pull Request",
         "icon": "$(git-pull-request-create)"
       },
       {
         "command": "agi-workforce.showArchivedSessions",
-        "title": "Code: Archived Sessions",
+        "title": "AGI Code: Archived Sessions",
         "icon": "$(archive)"
       },
       {
         "command": "agi-workforce.remoteControl",
-        "title": "Code: Remote Control",
+        "title": "AGI Code: Remote Control",
         "icon": "$(broadcast)"
       },
       {
         "command": "agi-workforce.stopRemoteControl",
-        "title": "Code: Stop Remote Control"
+        "title": "AGI Code: Stop Remote Control"
       },
       {
         "command": "agi-workforce.copyRemoteControlLink",
-        "title": "Code: Copy Remote Control Pairing Link"
+        "title": "AGI Code: Copy Remote Control Pairing Link"
       },
       {
         "command": "agi.git.status",
-        "title": "Code: Git Status",
+        "title": "AGI Code: Git Status",
         "icon": "$(source-control)"
       },
       {
         "command": "agi.git.diff",
-        "title": "Code: Git Diff",
+        "title": "AGI Code: Git Diff",
         "icon": "$(diff)"
       },
       {
         "command": "agi.git.commit",
-        "title": "Code: Git Commit",
+        "title": "AGI Code: Git Commit",
         "icon": "$(git-commit)"
       },
       {
         "command": "agi.test.run",
-        "title": "Code: Run Tests",
+        "title": "AGI Code: Run Tests",
         "icon": "$(beaker)"
       },
       {
         "command": "agi-workforce.resetTokenCounter",
-        "title": "Code: Reset Token Counter",
+        "title": "AGI Code: Reset Token Counter",
         "icon": "$(clear-all)"
       },
       {
         "command": "agi-workforce.docs",
-        "title": "Code: Generate Docs",
+        "title": "AGI Code: Generate Docs",
         "icon": "$(book)"
       },
       {
         "command": "agi-workforce.codeReview",
-        "title": "Code: Code Review",
+        "title": "AGI Code: Code Review",
         "icon": "$(eye)"
       },
       {
         "command": "agi-workforce.sendFeedback",
-        "title": "Code: Send Feedback",
+        "title": "AGI Code: Send Feedback",
         "icon": "$(feedback)"
       },
       {
         "command": "agi-workforce.runCommand",
-        "title": "Code: Run Terminal Command",
+        "title": "AGI Code: Run Terminal Command",
         "icon": "$(terminal)"
       },
       {
         "command": "agi-workforce.signInProvider",
-        "title": "Code: Sign In to a Provider",
+        "title": "AGI Code: Sign In to a Provider",
         "icon": "$(key)"
       },
       {
         "command": "agi-workforce.explainTerminal",
-        "title": "Code: Explain Terminal Output",
+        "title": "AGI Code: Explain Terminal Output",
         "icon": "$(output)"
       },
       {
         "command": "agi-workforce.suggestCommand",
-        "title": "Code: Suggest Terminal Command",
+        "title": "AGI Code: Suggest Terminal Command",
         "icon": "$(wand)"
       },
       {
         "command": "agi-workforce.explainError",
-        "title": "Code: Explain Error",
+        "title": "AGI Code: Explain Error",
         "icon": "$(error)"
       },
       {
         "command": "agi-workforce.askAboutCode",
-        "title": "Code: Ask About Code",
+        "title": "AGI Code: Ask About Code",
         "icon": "$(question)"
       },
       {
         "command": "agi-workforce.newConversation",
-        "title": "Code: New Conversation",
+        "title": "AGI Code: New Conversation",
         "icon": "$(add)"
       },
       {
         "command": "agi-workforce.modelDashboard",
-        "title": "Code: Model Dashboard",
+        "title": "AGI Code: Model Dashboard",
         "icon": "$(graph)"
       },
       {
         "command": "agi-workforce.showTokenBreakdown",
-        "title": "Code: Show Token Breakdown",
+        "title": "AGI Code: Show Token Breakdown",
         "icon": "$(pulse)"
       },
       {
         "command": "agi-workforce.acceptDiff",
-        "title": "Code: Accept Diff",
+        "title": "AGI Code: Accept Diff",
         "icon": "$(check)"
       },
       {
         "command": "agi-workforce.rejectDiff",
-        "title": "Code: Reject Diff",
+        "title": "AGI Code: Reject Diff",
         "icon": "$(close)"
       },
       {
         "command": "agi-workforce.acceptAllDiffs",
-        "title": "Code: Accept All Diffs in File",
+        "title": "AGI Code: Accept All Diffs in File",
         "icon": "$(check-all)"
       },
       {
         "command": "agi-workforce.rejectAllDiffs",
-        "title": "Code: Reject All Diffs in File",
+        "title": "AGI Code: Reject All Diffs in File",
         "icon": "$(close-all)"
       },
       {
         "command": "agi-workforce.acceptCurrentDiff",
-        "title": "Code: Accept Current Diff",
+        "title": "AGI Code: Accept Current Diff",
         "icon": "$(check)"
       },
       {
         "command": "agi-workforce.rejectCurrentDiff",
-        "title": "Code: Reject Current Diff",
+        "title": "AGI Code: Reject Current Diff",
         "icon": "$(close)"
       },
       {
         "command": "agi-workforce.acceptAllDiffsGlobal",
-        "title": "Code: Accept All Diffs (All Files)",
+        "title": "AGI Code: Accept All Diffs (All Files)",
         "icon": "$(check-all)"
       },
       {
         "command": "agi-workforce.rejectAllDiffsGlobal",
-        "title": "Code: Reject All Diffs (All Files)",
+        "title": "AGI Code: Reject All Diffs (All Files)",
         "icon": "$(close-all)"
       },
       {
         "command": "agi-workforce.acceptBatch",
-        "title": "Code: Accept Entire Patch Batch",
+        "title": "AGI Code: Accept Entire Patch Batch",
         "icon": "$(checklist)"
       },
       {
         "command": "agi-workforce.rejectBatch",
-        "title": "Code: Reject Entire Patch Batch",
+        "title": "AGI Code: Reject Entire Patch Batch",
         "icon": "$(trash)"
       },
       {
         "command": "agi-workforce.restoreRejectedDiffs",
-        "title": "Code: Restore Discarded Changes",
+        "title": "AGI Code: Restore Discarded Changes",
         "icon": "$(discard)"
       },
       {
         "command": "agi-workforce.addToContext",
-        "title": "Code: Add File to Context",
+        "title": "AGI Code: Add File to Context",
         "icon": "$(pin)"
       },
       {
         "command": "agi-workforce.removeFromContext",
-        "title": "Code: Remove from Context",
+        "title": "AGI Code: Remove from Context",
         "icon": "$(pinned-dirty)"
       },
       {
         "command": "agi-workforce.clearContext",
-        "title": "Code: Clear Context",
+        "title": "AGI Code: Clear Context",
         "icon": "$(clear-all)"
       },
       {
         "command": "agi-workforce.refreshContext",
-        "title": "Code: Refresh Context",
+        "title": "AGI Code: Refresh Context",
         "icon": "$(refresh)"
       },
       {
         "command": "agi-workforce.openActionSheet",
-        "title": "Code: Open Actions",
+        "title": "AGI Code: Open Actions",
         "icon": "$(menu)"
       },
       {
         "command": "agi-workforce.mentionFileInChat",
-        "title": "Code: Mention File in Chat",
+        "title": "AGI Code: Mention File in Chat",
         "icon": "$(mention)"
       },
       {
         "command": "agi-workforce.showSubsystemHealth",
-        "title": "Code: Show Subsystem Health"
+        "title": "AGI Code: Show Subsystem Health"
       },
       {
         "command": "agi-workforce.exportDiagnostics",
-        "title": "Code: Export Diagnostics",
+        "title": "AGI Code: Export Diagnostics",
         "icon": "$(save)"
       },
       {
         "command": "agi-workforce.showTierStatus",
-        "title": "Code: Show Tier Status",
+        "title": "AGI Code: Show Tier Status",
         "icon": "$(account)"
       },
       {
         "command": "agi-workforce.setAgentMode",
-        "title": "Code: Set Agent Mode",
+        "title": "AGI Code: Set Agent Mode",
         "icon": "$(robot)"
       },
       {
         "command": "agi-workforce.setAgentEffort",
-        "title": "Code: Set Reasoning Effort",
+        "title": "AGI Code: Set Reasoning Effort",
         "icon": "$(brain)"
       },
       {
         "command": "agi-workforce.memory",
-        "title": "Code: Memory",
+        "title": "AGI Code: Memory",
         "icon": "$(book)"
       },
       {
         "command": "agi-workforce.memory.toggle",
-        "title": "Code: Turn Memory On or Off",
+        "title": "AGI Code: Turn Memory On or Off",
         "icon": "$(circle-slash)"
       },
       {
         "command": "agi-workforce.memory.refresh",
-        "title": "Code: Refresh Memory",
+        "title": "AGI Code: Refresh Memory",
         "icon": "$(refresh)"
       },
       {
         "command": "agi-workforce.memory.create",
-        "title": "Code: Add Memory Fact",
+        "title": "AGI Code: Add Memory Fact",
         "icon": "$(add)"
       },
       {
         "command": "agi-workforce.memory.rememberSelection",
-        "title": "Code: Remember This"
+        "title": "AGI Code: Remember This"
       },
       {
         "command": "agi-workforce.memory.edit",
-        "title": "Code: Edit Memory Fact",
+        "title": "AGI Code: Edit Memory Fact",
         "icon": "$(edit)"
       },
       {
         "command": "agi-workforce.memory.delete",
-        "title": "Code: Delete Memory Fact",
+        "title": "AGI Code: Delete Memory Fact",
         "icon": "$(trash)"
       },
       {
         "command": "agi-workforce.cycleAgentMode",
-        "title": "Code: Cycle Agent Mode",
+        "title": "AGI Code: Cycle Agent Mode",
         "icon": "$(robot)"
       },
       {
         "command": "agi-workforce.showAccountUsage",
-        "title": "Code: Account & Usage",
+        "title": "AGI Code: Account & Usage",
         "icon": "$(account)"
       },
       {
         "command": "agi-workforce.comparePlans",
-        "title": "Code: Compare Plans",
+        "title": "AGI Code: Compare Plans",
         "icon": "$(list-unordered)"
       },
       {
         "command": "agi-workforce.showOnboarding",
-        "title": "Code: Show Getting Started",
+        "title": "AGI Code: Show Getting Started",
         "icon": "$(getting-started)"
       },
       {
         "command": "agi-workforce.showCloudTasks",
-        "title": "Code: Show Cloud Tasks",
+        "title": "AGI Code: Show Cloud Tasks",
         "icon": "$(cloud)"
       },
       {
         "command": "agi-workforce.refreshCloudTasks",
-        "title": "Code: Refresh Cloud Tasks",
+        "title": "AGI Code: Refresh Cloud Tasks",
         "icon": "$(refresh)"
       },
       {
         "command": "agi-workforce.openCloudTasksOnWeb",
-        "title": "Code: Open Cloud Tasks on Web",
+        "title": "AGI Code: Open Cloud Tasks on Web",
         "icon": "$(link-external)"
       },
       {
         "command": "agi-workforce.openCloudTask",
-        "title": "Code: Open Cloud Task"
+        "title": "AGI Code: Open Cloud Task"
       },
       {
         "command": "agi-workforce.approveCloudTask",
-        "title": "Code: Approve Cloud Task",
+        "title": "AGI Code: Approve Cloud Task",
         "icon": "$(check)"
       },
       {
         "command": "agi-workforce.rejectCloudTask",
-        "title": "Code: Reject Cloud Task",
+        "title": "AGI Code: Reject Cloud Task",
         "icon": "$(x)"
       },
       {
         "command": "agi-workforce.pullCloudTaskIntoWorkspace",
-        "title": "Code: Pull Cloud Task Into Workspace",
+        "title": "AGI Code: Pull Cloud Task Into Workspace",
         "icon": "$(cloud-download)"
       },
       {
         "command": "agi-workforce.showHelp",
-        "title": "Code: Help",
+        "title": "AGI Code: Help",
         "icon": "$(question)"
       },
       {
         "command": "agi-workforce.reviewPullRequest",
-        "title": "Code: Review a Pull Request",
+        "title": "AGI Code: Review a Pull Request",
         "icon": "$(git-pull-request)"
       },
       {
         "command": "agi-workforce.securityReview",
-        "title": "Code: Security Review of Pending Changes",
+        "title": "AGI Code: Security Review of Pending Changes",
         "icon": "$(shield)"
       },
       {
         "command": "agi-workforce.showApprovalHistory",
-        "title": "Code: Show Approval History",
+        "title": "AGI Code: Show Approval History",
         "icon": "$(checklist)"
       },
       {
         "command": "agi-workforce.showSessionActivity",
-        "title": "Code: Show Session Activity",
+        "title": "AGI Code: Show Session Activity",
         "icon": "$(history)"
       },
       {
         "command": "agi-workforce.continueInCloud",
-        "title": "Code: Continue in the Cloud",
+        "title": "AGI Code: Continue in the Cloud",
         "icon": "$(cloud-upload)"
       },
       {
         "command": "agi-workforce.openCloudCodeSession",
-        "title": "Code: Open AGI Code Session",
+        "title": "AGI Code: Open AGI Code Session",
         "icon": "$(cloud)"
       },
       {
         "command": "agi-workforce.showSchedules",
-        "title": "Code: Show Schedules",
+        "title": "AGI Code: Show Schedules",
         "icon": "$(watch)"
       },
       {
         "command": "agi-workforce.refreshSchedules",
-        "title": "Code: Refresh Schedules",
+        "title": "AGI Code: Refresh Schedules",
         "icon": "$(refresh)"
       },
       {
         "command": "agi-workforce.openSchedulesOnWeb",
-        "title": "Code: Open Schedules on Web",
+        "title": "AGI Code: Open Schedules on Web",
         "icon": "$(link-external)"
       },
       {
         "command": "agi-workforce.openSchedule",
-        "title": "Code: Open Schedule on Web"
+        "title": "AGI Code: Open Schedule on Web"
       },
       {
         "command": "agi-workforce.pauseSchedule",
-        "title": "Code: Pause Schedule",
+        "title": "AGI Code: Pause Schedule",
         "icon": "$(debug-pause)"
       },
       {
         "command": "agi-workforce.resumeSchedule",
-        "title": "Code: Resume Schedule",
+        "title": "AGI Code: Resume Schedule",
         "icon": "$(debug-start)"
       },
       {
         "command": "agi-workforce.runScheduleNow",
-        "title": "Code: Run Schedule Now",
+        "title": "AGI Code: Run Schedule Now",
         "icon": "$(play-circle)"
       },
       {
         "command": "agi-workforce.showScheduleRuns",
-        "title": "Code: Show Schedule Runs",
+        "title": "AGI Code: Show Schedule Runs",
         "icon": "$(history)"
       },
       {
         "command": "agi-workforce.mentionFileFromProject",
-        "title": "Code: Mention File from Project",
+        "title": "AGI Code: Mention File from Project",
         "icon": "$(mention)"
       },
       {
         "command": "agi-workforce.openPathReference",
-        "title": "Code: Open File Reference"
+        "title": "AGI Code: Open File Reference"
       },
       {
         "command": "agi-workforce.showProjects",
-        "title": "Code: Show Projects",
+        "title": "AGI Code: Show Projects",
         "icon": "$(folder-library)"
       },
       {
         "command": "agi-workforce.refreshProjects",
-        "title": "Code: Refresh Projects",
+        "title": "AGI Code: Refresh Projects",
         "icon": "$(refresh)"
       },
       {
         "command": "agi-workforce.openProjectsOnWeb",
-        "title": "Code: Open Projects on Web",
+        "title": "AGI Code: Open Projects on Web",
         "icon": "$(link-external)"
       },
       {
         "command": "agi-workforce.createProject",
-        "title": "Code: New Project",
+        "title": "AGI Code: New Project",
         "icon": "$(new-folder)"
       },
       {
         "command": "agi-workforce.openProject",
-        "title": "Code: Open Project"
+        "title": "AGI Code: Open Project"
       },
       {
         "command": "agi-workforce.deleteProject",
-        "title": "Code: Delete Project",
+        "title": "AGI Code: Delete Project",
         "icon": "$(trash)"
       },
       {
         "command": "agi-workforce.useProjectInChat",
-        "title": "Code: Use Project in This Chat",
+        "title": "AGI Code: Use Project in This Chat",
         "icon": "$(rocket)"
       },
       {
         "command": "agi-workforce.clearActiveProject",
-        "title": "Code: Stop Using a Project in This Chat",
+        "title": "AGI Code: Stop Using a Project in This Chat",
         "icon": "$(circle-slash)"
       },
       {
         "command": "agi-workforce.showArtifacts",
-        "title": "Code: Show Artifacts",
+        "title": "AGI Code: Show Artifacts",
         "icon": "$(file-code)"
       },
       {
         "command": "agi-workforce.refreshArtifacts",
-        "title": "Code: Refresh Artifacts",
+        "title": "AGI Code: Refresh Artifacts",
         "icon": "$(refresh)"
       },
       {
         "command": "agi-workforce.openArtifactsOnWeb",
-        "title": "Code: Open Artifacts on Web",
+        "title": "AGI Code: Open Artifacts on Web",
         "icon": "$(link-external)"
       },
       {
         "command": "agi-workforce.openArtifact",
-        "title": "Code: Open Artifact"
+        "title": "AGI Code: Open Artifact"
       },
       {
         "command": "agi-workforce.copyArtifact",
-        "title": "Code: Copy Artifact Content",
+        "title": "AGI Code: Copy Artifact Content",
         "icon": "$(copy)"
       },
       {
         "command": "agi-workforce.saveArtifactToWorkspace",
-        "title": "Code: Save Artifact into Workspace",
+        "title": "AGI Code: Save Artifact into Workspace",
         "icon": "$(save)"
       },
       {
         "command": "agi-workforce.openArtifactOnWeb",
-        "title": "Code: Open Published Artifact",
+        "title": "AGI Code: Open Published Artifact",
         "icon": "$(globe)"
       },
       {
         "command": "agi-workforce.showConnectors",
-        "title": "Code: Show Connectors",
+        "title": "AGI Code: Show Connectors",
         "icon": "$(plug)"
       },
       {
         "command": "agi-workforce.refreshConnectors",
-        "title": "Code: Refresh Connectors",
+        "title": "AGI Code: Refresh Connectors",
         "icon": "$(refresh)"
       },
       {
         "command": "agi-workforce.manageConnectors",
-        "title": "Code: Manage Connectors",
+        "title": "AGI Code: Manage Connectors",
         "icon": "$(link-external)"
       },
       {
         "command": "agi-workforce.showWork",
-        "title": "Code: Show Work",
+        "title": "AGI Code: Show Work",
         "icon": "$(cloud)"
       },
       {
         "command": "agi-workforce.showContextFiles",
-        "title": "Code: Show Context Files",
+        "title": "AGI Code: Show Context Files",
         "icon": "$(pin)"
       },
       {
         "command": "agi-workforce.personalize",
-        "title": "Code: Personalization",
+        "title": "AGI Code: Personalization",
         "icon": "$(person)"
       },
       {
         "command": "agi-workforce.showSkills",
-        "title": "Code: Show Skills",
+        "title": "AGI Code: Show Skills",
         "icon": "$(lightbulb)"
       },
       {
         "command": "agi-workforce.newSessionInWorktree",
-        "title": "Code: New Session in a Worktree",
+        "title": "AGI Code: New Session in a Worktree",
         "icon": "$(git-branch)"
       },
       {
         "command": "agi-workforce.manageWorktrees",
-        "title": "Code: Session Worktrees",
+        "title": "AGI Code: Session Worktrees",
         "icon": "$(list-tree)"
       },
       {
         "command": "agi-workforce.rememberForRepository",
-        "title": "Code: Remember for This Repository",
+        "title": "AGI Code: Remember for This Repository",
         "icon": "$(bookmark)"
       },
       {
         "command": "agi-workforce.showPlugins",
-        "title": "Code: Show Plugins",
+        "title": "AGI Code: Show Plugins",
         "icon": "$(extensions)"
       },
       {
         "command": "agi-workforce.browsePluginMarketplace",
-        "title": "Code: Browse AGI Cloud Marketplace",
+        "title": "AGI Code: Browse AGI Cloud Marketplace",
         "icon": "$(globe)"
       },
       {
         "command": "agi-workforce.showMcpServers",
-        "title": "Code: Show MCP Servers",
+        "title": "AGI Code: Show MCP Servers",
         "icon": "$(server)"
       },
       {
         "command": "agi-workforce.showHooks",
-        "title": "Code: Show Hooks",
+        "title": "AGI Code: Show Hooks",
         "icon": "$(symbol-event)"
       },
       {
         "command": "agi-workforce.showInstructions",
-        "title": "Code: Show Instructions",
+        "title": "AGI Code: Show Instructions",
         "icon": "$(law)"
       },
       {
         "command": "agi-workforce.runCliCommand",
-        "title": "Code: Run CLI Command",
+        "title": "AGI Code: Run CLI Command",
         "icon": "$(terminal)"
       },
       {
         "command": "agi-workforce.continueCliSession",
-        "title": "Code: Continue CLI Session Here",
+        "title": "AGI Code: Continue CLI Session Here",
         "icon": "$(arrow-right)"
       },
       {
         "command": "agi-workforce.continueInTerminal",
-        "title": "Code: Continue This Session in the Terminal"
+        "title": "AGI Code: Continue This Session in the Terminal"
       },
       {
         "command": "agi-workforce.sendSelectionToNewSession",
-        "title": "Code: Send Selection to a New Chat"
+        "title": "AGI Code: Send Selection to a New Chat"
       }
     ],
     "walkthroughs": [
@@ -1219,7 +1219,7 @@
         "agiWorkforce.model": {
           "type": "string",
           "default": "auto",
-          "description": "Default LLM model. Run 'Code: Select Model' (cmd+shift+m) to pick from currently available providers."
+          "description": "Default LLM model. Run 'AGI Code: Select Model' (cmd+shift+m) to pick from currently available providers."
         },
         "agiWorkforce.archiveInactiveSessionsDays": {
           "type": "integer",
@@ -1333,7 +1333,7 @@
           "type": "boolean",
           "default": true,
           "scope": "application",
-          "description": "Include the memory facts saved to your AGI account with chat turns. Turn this off to stop sending them without deleting them; Code: Memory keeps showing what is stored. Only your own user settings can change this. To keep memory off in one repository, folder or remote machine, set agiWorkforce.optOut.memory there.",
+          "description": "Include the memory facts saved to your AGI account with chat turns. Turn this off to stop sending them without deleting them; AGI Code: Memory keeps showing what is stored. Only your own user settings can change this. To keep memory off in one repository, folder or remote machine, set agiWorkforce.optOut.memory there.",
           "tags": [
             "usesOnlineServices"
           ]
@@ -1398,7 +1398,7 @@
         "agiWorkforce.agent.planMode": {
           "type": "boolean",
           "default": false,
-          "deprecationMessage": "Use Code: Open Settings and choose Agent mode → Plan instead.",
+          "deprecationMessage": "Use AGI Code: Open Settings and choose Agent mode → Plan instead.",
           "description": "Deprecated, use agiWorkforce.agent.mode instead. When true, maps to agent.mode = 'plan'."
         },
         "agiWorkforce.agent.mode": {
@@ -1461,7 +1461,7 @@
           ],
           "default": "sidebar",
           "scope": "application",
-          "description": "Where Code: Open Chat opens graphical chat. Use terminal takes precedence when enabled."
+          "description": "Where AGI Code: Open Chat opens graphical chat. Use terminal takes precedence when enabled."
         },
         "agiWorkforce.chat.lockEditorGroups": {
           "type": "boolean",
@@ -1472,7 +1472,7 @@
         "agiWorkforce.useTerminal": {
           "type": "boolean",
           "default": false,
-          "description": "Launch the AGI CLI in the integrated terminal instead of the native UI when you run Code: Open Chat."
+          "description": "Launch the AGI CLI in the integrated terminal instead of the native UI when you run AGI Code: Open Chat."
         },
         "agiWorkforce.terminal.usePythonEnvironment": {
           "type": "boolean",

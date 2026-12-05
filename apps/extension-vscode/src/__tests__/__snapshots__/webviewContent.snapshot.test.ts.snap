@@ -12,7 +12,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
              script-src 'nonce-NONCE' vscode-webview://mock;
              img-src vscode-webview://mock;
              font-src vscode-webview://mock;" />
-  <title>Code</title>
+  <title>AGI Code</title>
   <link rel="stylesheet" href="https://mock///mock/extension/out/codicons/codicon.css" />
   <style nonce="NONCE">
     :root {
@@ -2816,7 +2816,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         >
           <span class="codicon codicon-ellipsis" aria-hidden="true"></span>
         </button>
-        <div class="actions-menu" id="actionsMenu" role="menu" aria-label="Code surfaces">
+        <div class="actions-menu" id="actionsMenu" role="menu" aria-label="AGI Code surfaces">
           <button type="button" class="actions-menu-item" role="menuitem" id="openOutputStyles">
             <span class="codicon codicon-symbol-text" aria-hidden="true"></span>
             <span>Output style</span>
@@ -9457,7 +9457,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
              script-src 'nonce-NONCE' vscode-webview://mock;
              img-src vscode-webview://mock;
              font-src vscode-webview://mock;" />
-  <title>Code</title>
+  <title>AGI Code</title>
   <link rel="stylesheet" href="https://mock///mock/extension/out/codicons/codicon.css" />
   <style nonce="NONCE">
     :root {
@@ -12261,7 +12261,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         >
           <span class="codicon codicon-ellipsis" aria-hidden="true"></span>
         </button>
-        <div class="actions-menu" id="actionsMenu" role="menu" aria-label="Code surfaces">
+        <div class="actions-menu" id="actionsMenu" role="menu" aria-label="AGI Code surfaces">
           <button type="button" class="actions-menu-item" role="menuitem" id="openOutputStyles">
             <span class="codicon codicon-symbol-text" aria-hidden="true"></span>
             <span>Output style</span>
@@ -18902,7 +18902,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
              script-src 'nonce-NONCE' vscode-webview://mock;
              img-src vscode-webview://mock;
              font-src vscode-webview://mock;" />
-  <title>Code</title>
+  <title>AGI Code</title>
   <link rel="stylesheet" href="https://mock///mock/extension/out/codicons/codicon.css" />
   <style nonce="NONCE">
     :root {
@@ -21706,7 +21706,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         >
           <span class="codicon codicon-ellipsis" aria-hidden="true"></span>
         </button>
-        <div class="actions-menu" id="actionsMenu" role="menu" aria-label="Code surfaces">
+        <div class="actions-menu" id="actionsMenu" role="menu" aria-label="AGI Code surfaces">
           <button type="button" class="actions-menu-item" role="menuitem" id="openOutputStyles">
             <span class="codicon codicon-symbol-text" aria-hidden="true"></span>
             <span>Output style</span>

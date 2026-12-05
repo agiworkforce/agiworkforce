@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { DESKTOP_SIGN_IN_PATH } from '@agiworkforce/local-runtime-contract';
-import { PRODUCT_BRAND, PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_COPYRIGHT_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
 import { SHELL_STRIP_HTML, escapeHtml, shellBaseCss, shellDataUrl } from './shellPage';
 
 /**
@@ -58,7 +58,7 @@ export function signInScreenView(state: SignInScreenState): SignInScreenView {
     case 'idle':
       return {
         title,
-        line: `Sign in to ${PRODUCT_BRAND}`,
+        line: `Sign in to ${PRODUCT_COPYRIGHT_NAME}`,
         actions: [{ label: 'Continue in browser', action: 'start' }],
       };
     case 'waiting':

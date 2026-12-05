@@ -76,8 +76,9 @@ const CAMERA_PURPOSE =
   'AGI Mobile uses the camera to scan documents and attach photos to your chats.';
 const PHOTOS_PURPOSE = 'AGI Mobile uses the photos you pick to attach them to your chats.';
 const FACE_ID_PURPOSE = 'AGI Mobile uses Face ID to unlock the app.';
-// The name under the icon and in system dialogs matches the store record. `name`
-// below stays the registry's product name, which also names the native target.
+// The name under the icon and in system dialogs: the registry's product name
+// (check:product-names holds it there). `name` below names the generated native
+// workspace, scheme and target, an identifier like the bundle id, so it stays.
 const APP_DISPLAY_NAME = 'AGI Mobile';
 const ALL_INTERFACE_ORIENTATIONS = [
   'UIInterfaceOrientationPortrait',

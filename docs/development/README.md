@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 How to work in this repository: setup, commands, testing, debugging, migrations,
 CI, and the agent and parallel-agent workflows.
@@ -38,9 +38,9 @@ the process, not the rules.
   emulators, `git push`) and for scoped tests or lint. On machines with 24 GB or
   less `.claude/hooks/heavy-job-gate.py` denies an unwrapped heavy command. Root
   `pnpm dev:desktop` runs the Tauri build, not the Electron public Desktop.
-- [`ci-and-deploys.md`](./ci-and-deploys.md), the CI gates, the production and
-  staging deploy contract, which deploy workflows are enabled, and the local
-  pre-push gate.
+- [`ci-and-deploys.md`](./ci-and-deploys.md), the CI gates, the merge queue,
+  the production and staging deploy contract, which deploy workflows are
+  enabled, and the local pre-push gate.
 - [`remote-jobs.md`](./remote-jobs.md), `pnpm remote:verify`: the Linux CI lanes
   of a commit in parallel E2B sandboxes before a push, with its limits and cost
   controls, and `scripts/dev/remote-job.sh`, one heavy local job in a sandbox.

@@ -504,6 +504,27 @@ describe('provider-proxy route', () => {
       vi.unstubAllGlobals();
     });
 
+    it('answers 503 when the gate cannot read billing, so the SDK retries instead of treating it as a refusal', async () => {
+      mockEvaluateManagedComputeAccess.mockResolvedValue({
+        allowed: false,
+        code: 'billing_unavailable',
+        reason: 'Managed usage billing is temporarily unavailable.',
+        organizationId: null,
+      });
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { req, context } = request({ headers: { 'x-api-key': token() } });
+      const response = await POST(req, context);
+
+      expect(response.status).toBe(503);
+      const body = (await response.json()) as { error: { code: string } };
+      expect(body.error.code).toBe('billing_unavailable');
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      vi.unstubAllGlobals();
+    });
+
     it('skips the subscription and gate database reads when a cached allow decision exists', async () => {
       mockReadCachedAccess.mockResolvedValue({ ...ALLOWED_DECISION });
       const fetchMock = vi.fn(async () => new Response('{"ok":true}', { status: 200 }));

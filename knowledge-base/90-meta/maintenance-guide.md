@@ -2,7 +2,7 @@
 id: 'META-maintenance-guide'
 type: 'meta'
 title: 'Maintenance guide'
-last_reviewed: '2026-11-24'
+last_reviewed: '2026-12-05'
 ---
 
 # Maintenance guide
@@ -34,6 +34,8 @@ node tools/06_finalize.mjs                 # model names, home folder paths, lin
 ```
 
 Every script can be re-run at any time. Result sheets keep what testers filled in. Feature identifiers never change once assigned.
+
+**Pages patched by hand on 2026-12-05.** The documentation program of 2026-12-05 corrected built pages directly, without changing the data behind them, so for now these pages are patched, not built: the six surface pages in `30-surfaces/`; `40-systems/data-model-and-migrations.md` and `40-systems/observability-and-operations.md`; `60-engineering/migrations.md`, `recovery.md`, `deployment.md` and `release-procedures.md`; and in `20-features/`, `catalog.json`, `registry.json`, `README.md`, the area READMEs and the feature pages whose cells the existence review settled (its README says which). Steps 2 and 3 above overwrite them from `data/raw/`, and `index.json` and `data/built/key-facts.json` still carry the old facts. Until the data catches up, do not run steps 2 or 3 without re-applying those corrections: diff each page against `git show HEAD:<page>` after the build and carry the corrections into the data first.
 
 ## What to update when something changes
 

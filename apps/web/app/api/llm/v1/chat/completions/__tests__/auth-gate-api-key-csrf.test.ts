@@ -17,10 +17,10 @@ vi.mock('@/lib/rate-limit', () => ({
 
 vi.mock('@/lib/csrf', async (importOriginal) => importOriginal());
 
-const mockResolveEffectiveSubscription = vi.fn();
+const mockResolveEntitlementBundle = vi.fn();
 vi.mock('@/lib/services/effective-subscription-service', async (importOriginal) => ({
   ...(await importOriginal()),
-  resolveEffectiveSubscription: (...args: unknown[]) => mockResolveEffectiveSubscription(...args),
+  resolveEntitlementBundle: (...args: unknown[]) => mockResolveEntitlementBundle(...args),
 }));
 
 const mockAuth = vi.fn();
@@ -257,15 +257,18 @@ function makeCompletionsRequest(bearerToken: string): NextRequest {
 describe('runAuthGate · verified API key clears CSRF + auth (WEB-APIKEY-CSRF-BLOCK-01)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockResolveEffectiveSubscription.mockResolvedValue({
-      id: 'sub-pro',
-      user_id: 'completions-user',
-      plan_tier: 'pro',
-      status: 'active',
-      current_period_start: new Date('2026-07-01T00:00:00Z'),
-      current_period_end: new Date('2026-08-01T00:00:00Z'),
-      stripe_subscription_id: null,
-      stripe_price_id: null,
+    mockResolveEntitlementBundle.mockResolvedValue({
+      entitled: true,
+      subscription: {
+        id: 'sub-pro',
+        user_id: 'completions-user',
+        plan_tier: 'pro',
+        status: 'active',
+        current_period_start: new Date('2026-07-01T00:00:00Z'),
+        current_period_end: new Date('2026-08-01T00:00:00Z'),
+        stripe_subscription_id: null,
+        stripe_price_id: null,
+      },
     });
   });
 
@@ -341,7 +344,7 @@ describe('runAuthGate · verified API key clears CSRF + auth (WEB-APIKEY-CSRF-BL
           const stillUnauthenticated = await runAuthGate(withCsrfProof);
           expect(stillUnauthenticated.ok).toBe(false);
           if (!stillUnauthenticated.ok) expect(stillUnauthenticated.response.status).toBe(401);
-          expect(mockResolveEffectiveSubscription).not.toHaveBeenCalled();
+          expect(mockResolveEntitlementBundle).not.toHaveBeenCalled();
           expect(verify).not.toHaveBeenCalled();
           expect(
             mockNeonExecute.mock.calls.some(([sql]) => String(sql).includes('SET last_used_at')),
@@ -396,7 +399,7 @@ describe('runAuthGate · verified API key clears CSRF + auth (WEB-APIKEY-CSRF-BL
         error: { code: 'insufficient_scope' },
       });
     }
-    expect(mockResolveEffectiveSubscription).not.toHaveBeenCalled();
+    expect(mockResolveEntitlementBundle).not.toHaveBeenCalled();
   });
 
   it('a garbage sk_-shaped bearer is rejected as invalid authentication', async () => {
@@ -411,6 +414,6 @@ describe('runAuthGate · verified API key clears CSRF + auth (WEB-APIKEY-CSRF-BL
     if (!result.ok) {
       expect(result.response.status).toBe(401);
     }
-    expect(mockResolveEffectiveSubscription).not.toHaveBeenCalled();
+    expect(mockResolveEntitlementBundle).not.toHaveBeenCalled();
   });
 });

@@ -28,7 +28,7 @@ import {
   MAX_WORKSPACE_WALK_DEPTH,
   toPosixPath,
 } from '@agiworkforce/ide-runtime/workspace';
-import { PRODUCT_BRAND, PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import {
   assertNotDeniedFile,
   assertWritable,
@@ -626,7 +626,7 @@ function previousVersionName(absolute: string, now: Date): string {
   const base = path.basename(absolute, extension);
   const two = (value: number) => String(value).padStart(2, '0');
   const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}.${two(now.getMinutes())}.${two(now.getSeconds())}`;
-  return `${base} (before ${PRODUCT_BRAND} edit ${stamp})${extension}`;
+  return `${base} (before ${PRODUCT_NAMES.desktop} edit ${stamp})${extension}`;
 }
 
 async function copyPreviousVersion(absolute: string, next: Buffer): Promise<string | null> {
