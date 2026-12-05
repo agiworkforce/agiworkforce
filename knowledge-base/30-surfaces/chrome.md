@@ -76,7 +76,8 @@ Build entries are four: background, side_panel, options, welcome, plus content. 
 - **Fail closed.** If the key or sync host is missing or malformed, sign-in throws. [code] (clerkAuth.ts:60-70)
 - **Stable extension ID.** Production builds need `CHROME_EXTENSION_PUBLIC_KEY` so the ID matches the store item; Clerk sync depends on it. [code] (.env.example; scripts/manifest-config.mjs) [requirement] (docs/runbooks/chrome-web-store-publish.md:33)
 - **Token use.** Chat requests carry the Clerk session token. A development-only bearer token in local storage is honoured only when the build is a Vite dev build. [code] (features/cloud-bridge/freeTrialClient.ts:360-425)
-- **Verification.** Register row EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01 says authenticated sign-in with the Store identity is not yet verified; only the signed-out bridge was answered in Chromium (2026-11-24). [requirement] (audit/registers/known-flaws.md:363)
+- **Overlapping session reads.** Every extension page (side panel, welcome page, Options) asks the service worker for the session, and Log out, the Clerk listener and the web-cookie watcher each force a fresh read. A forced read whose client was replaced by a newer forced read follows that newer client; an unforced read still fails closed. Before this, Log out with a second extension page open ended on "Couldn't check your Cloud access" with the old greeting instead of Sign in (fixed 2026-12-04). [code] (clerkAuth.ts `getFreshClerkAuthContext`; __tests__/clerk-auth.test.ts)
+- **Verification.** On a local build against the Clerk development instance (2026-12-04, Playwright Chromium 156, seeded Free account): signed-out Sign in gate, Sign in through the web tab and the bridge page, Log out to the Sign in gate in 0.5 s with the welcome page and the docked panel open, and sign-in again, all seen working (evidence records S3.01 and S86.09 for chrome). Authenticated sign-in with the Store identity and the production Clerk instance is still not verified (EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01). [observed]
 - **Account changes.** Managed-cloud owner is tracked (`managedCloudAuthority.ts`) so a switch of account does not mix data. [code]
 
 ## Modes: Local, own key, Cloud
@@ -155,7 +156,9 @@ I did not run any of these (read-only task); test status is [unknown] here.
 
 **Pipeline.** `.github/workflows/release-chrome-extension.yml` runs on tags `v-ext-X.Y.Z` or manual dispatch, checks that tag, package and manifest versions agree, builds, verifies one ZIP, and submits only after protected-environment approval when `publish` is true. Publishing uses Chrome Web Store API v2 with workload identity, no stored keys. [code] [requirement] (docs/runbooks/chrome-web-store-publish.md:11-14) The first version must be uploaded by hand in the Developer Dashboard. [requirement] (same, line 14, 46+)
 
-**Verification status.** Real Chromium runs are recorded for many flows in audit/registers/known-flaws.md (for example a local 0.0.6 ZIP on 2026-11-24 answered the signed-out bridge). Authenticated sign-in with the store identity and the tagged release remain unverified. [requirement] (known-flaws.md:363)
+**Verification status.** The Free journey was seen working on a local build on 2026-12-04 (decision E35 keeps cloud chat on Free): sign in from the panel, one streamed turn on the Claude model Free can pick, the chat in the panel Recents and on the web, a web follow-up that the panel showed when reopened, Log out and sign in again. At the Free limit the gate card was one line with the reset time and Upgrade only; the failed turn's own notice was not (S10.28 partial, see Gaps). The docked panel was opened by `chrome.sidePanel.open` and loaded, but the journey was driven in the same page in a tab, and the toolbar button was not pressed (S74.03 partial). Runs, driver and screenshots are in the private wave-8 archive; the records are in audit/ledger/verification-records.jsonl. [observed]
+
+The package job of the release workflow was rehearsed locally on the same tree with the repository's public production values (no tag, no upload): typecheck, lint, 4,635 unit tests, both guards, the release-guard self-test, the permission baseline, the service-worker restart test, packaging, `verify-package.mjs`, the schema-only permission check and the release scan all passed; the packaged key derives `CWS_EXTENSION_ID`. The packaged-byte smoke passed every check except its Sync Host probe, which needs the production Clerk host and was blocked on purpose. Release steps left: audit/blockers/35-chrome-web-store-release-blockers.md. [observed]
 
 ## Differences from the unified experience
 
@@ -176,6 +179,8 @@ All rows are from audit/registers/known-flaws.md unless stated.
 |---|---|---|
 | EXT-UNATTENDED-FAILED-RUN-SUCCESS-01: a failed, timed-out, partial or cancelled unattended run is reported as success, so schedules are marked finished instead of retried (managedChatHandler.ts:~480-502) | High | [requirement] line 372 |
 | EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01: production sign-in with store identity unverified | High | line 363 |
+| EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01: the tagged publish stops on the store's broad-host warning; needs a decision (narrow hosts or accept warnings) | Medium | blocker 35 |
+| Free limit notice in a failed turn: the server's four-sentence copy (it also offers an own key and the waitlist), a Retry button next to Upgrade, and the gate card covering its last lines at 420 px; the gate card itself is one line with the reset time and Upgrade | Low | [observed] 2026-12-04 |
 | EXT-SIGNOUT-DELETES-RECORDINGS-01: source fixed; live two-account run pending | High | line 373 |
 | EXT-TYPED-SECRET-IN-ACTIVITY-01: fixed locally; release validation pending | High | line 375 |
 | CLOUD-UPLOAD-RELAY-AUTH-01: Chrome fixed; Mobile and CLI equivalents untested | High | line 360 |
