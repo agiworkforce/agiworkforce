@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Design system maintainers
-Last updated: 2026-12-01
+Last updated: 2026-12-05
 
 Applies to `apps/web/**`, `packages/ui/**` and any surface that loads
 `packages/ui/design-tokens/src/chat.css`.
@@ -71,6 +71,14 @@ preferences:
   closes on outside-click is claiming a contract it does not honour.
 - `Spinner`: loading affordances. A bare `animate-spin` div announces nothing
   to a screen reader and ignores `prefers-reduced-motion`.
+
+These live in `@agiworkforce/ui` (`packages/ui/ui/src/primitives/`), which the
+web app imports. Mobile, Chrome and VS Code do not import that package: Mobile
+draws text and touch targets through `apps/mobile/components/ui`, enforced by
+`pnpm check:mobile-primitives`, and the two extensions draw their own controls.
+Which surface gets its tokens and primitives from where, and which token
+families exist, is recorded in `docs/product/experience-contract.md` section
+4.4; read it before assuming a token or primitive reaches a surface.
 
 ## Two things a component test cannot see
 
