@@ -25,12 +25,16 @@ const mocks = vi.hoisted(() => ({
   planTier: vi.fn(),
   freeDaily: vi.fn(),
   query: vi.fn(),
+  holdsId: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: (...args: unknown[]) => mocks.getUserScopedDb(...args),
+}));
+vi.mock('@/lib/server/conversation-id-holder', () => ({
+  accountHoldsConversationId: (...args: unknown[]) => mocks.holdsId(...args),
 }));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
   ...(await importOriginal<CsrfModule>()),
@@ -101,7 +105,7 @@ const MESSAGES_NEWEST_FIRST: Array<Record<string, unknown>> = [
 const isSourceRead = (sql: string) => sql.includes('from web_conversations conversation');
 const isOriginRead = (sql: string) => sql.includes('as provider_mode');
 const isPathRead = (sql: string) => sql.includes("metadata->>'errorCode' as error_code");
-const isTakenIdRead = (sql: string) => sql.includes('continued_from_conversation_id, deleted_at');
+const isContinuationRead = (sql: string) => sql.includes('continued_from_conversation_id = $4');
 
 function written(summary = 'They picked Lisbon in May.') {
   return { summary, completed: mocks.completed, absorb: mocks.absorb };
@@ -154,12 +158,21 @@ const MANAGED_SIGNALS: OriginSignals = {
 
 let state: DbState;
 
-function route(sql: string): unknown[] {
+/** The scoped replay read: only the live chat made from this source in this workspace. */
+function continuationRows(params: unknown[] = []): unknown[] {
+  const row = state.existing;
+  const [, , organizationId, sourceId] = params;
+  if (!row || (row.deleted_at ?? null) !== null) return [];
+  if ((row.organization_id ?? null) !== organizationId) return [];
+  return row.continued_from_conversation_id === sourceId ? [row] : [];
+}
+
+function route(sql: string, params?: unknown[]): unknown[] {
   if (/^\s*insert into web_conversations/i.test(sql)) return state.insert();
   if (isSourceRead(sql)) return state.source ? [state.source] : [];
   if (isOriginRead(sql)) return state.signals;
   if (isPathRead(sql)) return MESSAGES_NEWEST_FIRST;
-  if (isTakenIdRead(sql)) return state.existing ? [state.existing] : [];
+  if (isContinuationRead(sql)) return continuationRows(params);
   throw new Error(`unexpected statement: ${sql}`);
 }
 
@@ -179,7 +192,10 @@ describe('POST /api/chat/conversations/[id]/continuations', () => {
       signals: [MANAGED_SIGNALS],
       insert: () => [insertedRow()],
     };
-    mocks.query.mockImplementation(async (sql: string) => route(sql));
+    mocks.query.mockImplementation(async (sql: string, params?: unknown[]) => route(sql, params));
+    // The account-wide probe sees every chat of the caller's, deleted or in
+    // another workspace.
+    mocks.holdsId.mockImplementation(async () => state.existing !== null);
     mocks.getUserScopedDb.mockResolvedValue({
       db: { query: mocks.query },
       userId: 'user-1',
@@ -395,8 +411,20 @@ describe('POST /api/chat/conversations/[id]/continuations', () => {
     expect((await response.json()).error.code).toBe('idempotency_conflict');
     expect(mocks.summarize).not.toHaveBeenCalled();
     expect(mocks.freeDaily).not.toHaveBeenCalled();
-    const read = mocks.query.mock.calls.find(([sql]) => isTakenIdRead(String(sql)));
-    expect(String(read?.[0])).not.toMatch(/deleted_at is null|organization_id is not distinct/);
+    expect(mocks.holdsId).toHaveBeenCalledWith('user-1', NEW_ID);
+  });
+
+  it('reads the replay on the scoped handle and asks the account-wide probe only for a flag', async () => {
+    state.existing = insertedRow();
+
+    await POST(request({ id: NEW_ID }), context);
+
+    const read = mocks.query.mock.calls.find(([sql]) => isContinuationRead(String(sql)));
+    expect(String(read?.[0])).toMatch(/organization_id is not distinct from \$3/);
+    expect(String(read?.[0])).toMatch(/deleted_at is null/);
+    expect(read?.[1]).toEqual([NEW_ID, 'user-1', null, SOURCE_ID]);
+    // A replay found in the active workspace needs no account-wide probe.
+    expect(mocks.holdsId).not.toHaveBeenCalled();
   });
 
   it('refuses an id the caller already used in another workspace', async () => {
@@ -522,7 +550,7 @@ describe('POST /api/chat/conversations/[id]/continuations', () => {
   });
 
   it('charges nothing when a row the caller cannot read already holds the id', async () => {
-    // Another account's chat: row-level security hides it from every read.
+    // Another account's chat: no read here is keyed to it.
     state.insert = () => [];
 
     const response = await POST(request({ id: NEW_ID }), context);
