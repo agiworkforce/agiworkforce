@@ -1,4 +1,8 @@
-import { resolveRuntimeEnvironment, type IsolationEnvironment } from '@agiworkforce/data-layer';
+import { type IsolationEnvironment } from '@agiworkforce/data-layer';
+import {
+  enforcesProductionSafeguards,
+  resolveDeploymentEnvironment,
+} from '@agiworkforce/utils/deployment-environment';
 
 export type DevAccountsRefusalCode =
   | 'deployed_runtime'
@@ -181,11 +185,14 @@ function assertStripe(env: IsolationEnvironment): string {
  * seeded into a shared database lands next to real users.
  */
 export function assertLocalTestEnvironment(env: IsolationEnvironment): LocalTestEnvironment {
-  const runtime = resolveRuntimeEnvironment(env);
-  if (runtime === 'preview' || runtime === 'production') {
+  // Refuses whatever might be deployed, not only what proves it is: a pulled
+  // production file and a compiled runtime that declares nothing count too.
+  const runtime = resolveDeploymentEnvironment(env);
+  if (runtime === 'preview' || runtime === 'production' || enforcesProductionSafeguards(env)) {
+    const claimed = runtime === 'preview' ? 'preview' : 'production';
     throw new DevAccountsRefusal(
       'deployed_runtime',
-      `This environment declares itself ${runtime}. Test accounts are only made on a development machine.`,
+      `This environment may be ${claimed}. Test accounts are only made on a development machine.`,
     );
   }
   const database = assertDatabase(env);

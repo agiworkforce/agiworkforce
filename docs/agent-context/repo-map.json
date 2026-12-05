@@ -95,7 +95,7 @@
       "name": "Services",
       "path": "services",
       "owner": "Backend/data lead",
-      "purpose": "API gateway, signaling server, upload malware scanner, future managed compute services",
+      "purpose": "Signaling server and upload malware scanner; managed compute services when one needs independent scaling",
       "primaryChecks": [
         "pnpm --filter @agiworkforce/signaling-server test",
         "pnpm --filter @agiworkforce/upload-scanner test"

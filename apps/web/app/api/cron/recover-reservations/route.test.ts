@@ -9,7 +9,11 @@ const {
   mockReleaseExpiredFree,
   mockSettleAbandonedVoice,
   mockLogger,
+  mockGetKeyValueStore,
+  mockFlagOutliers,
 } = vi.hoisted(() => ({
+  mockGetKeyValueStore: vi.fn(),
+  mockFlagOutliers: vi.fn(),
   mockVerifyCron: vi.fn(),
   mockGetNeonDb: vi.fn(),
   mockProcessPendingSettlements: vi.fn(),
@@ -27,7 +31,12 @@ vi.mock('@/lib/early-access/free-usage-program', () => ({
   recordFreeBudgetStop: vi.fn(),
   reserveFreeNetworkSpend: vi.fn(),
   raiseFreeUsageAlerts: vi.fn(async () => 2),
-  flagFreeUsageCostOutliers: vi.fn(async () => 1),
+  flagFreeUsageCostOutliers: mockFlagOutliers,
+}));
+vi.mock('@/lib/server/key-value', () => ({
+  getKeyValueStore: mockGetKeyValueStore,
+  getKeyValueRateLimiter: () => null,
+  getKeyValueProvider: () => 'memory',
 }));
 vi.mock('@/lib/services/credit-service', () => ({
   MICROUSD_PER_LEDGER_CENT: 10_000,
@@ -60,6 +69,8 @@ beforeEach(() => {
   mockGetNeonDb.mockReturnValue(SERVICE_DB);
   mockReleaseExpiredFree.mockResolvedValue({ released: 0, absorbedMicrousd: 0 });
   mockSettleAbandonedVoice.mockResolvedValue(0);
+  mockFlagOutliers.mockResolvedValue(1);
+  mockGetKeyValueStore.mockReturnValue(null);
   mockProcessPendingSettlements.mockResolvedValue({
     processed: 3,
     succeeded: 3,
@@ -82,6 +93,26 @@ describe('GET /api/cron/recover-reservations', () => {
       freeAlerts: 2,
       freeOutliers: 1,
     });
+  });
+
+  it('hands the outlier sweep the key-value store, so an account over its share is named once a period', async () => {
+    const store = { set: vi.fn() };
+    mockGetKeyValueStore.mockReturnValue(store);
+
+    await GET(cronRequest());
+
+    expect(mockFlagOutliers).toHaveBeenCalledWith(SERVICE_DB, expect.any(Number), store);
+  });
+
+  it('still runs the outlier sweep, logging every time, when the key-value store cannot be built', async () => {
+    mockGetKeyValueStore.mockImplementation(() => {
+      throw new Error('no key-value configuration');
+    });
+
+    const response = await GET(cronRequest());
+
+    expect(response.status).toBe(200);
+    expect(mockFlagOutliers).toHaveBeenCalledWith(SERVICE_DB, expect.any(Number), null);
   });
 
   it('asks for the whole batch the SQL will allow, not the default of 100', async () => {

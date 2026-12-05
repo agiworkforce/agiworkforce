@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-11-17
+Last updated: 2026-12-04
 
 A compact map of the repository. Depth lives in `docs/architecture/`; rules for
 changing any of it live in `AGENTS.md`.
@@ -13,7 +13,7 @@ Two workspaces in one repository:
 
 - **pnpm + Turborepo** over `apps/*`, `packages/*/*`, `packages/ai/providers/*`,
   `services/*`, `infrastructure/*`.
-- **Cargo** over `apps/desktop/src-tauri`, `apps/cli`, `crates/*`.
+- **Cargo** over `apps/desktop/src-tauri`, `apps/desktop/gpui`, `apps/cli`, `crates/*`.
 
 | Root              | Holds                                                             |
 | ----------------- | ----------------------------------------------------------------- |
