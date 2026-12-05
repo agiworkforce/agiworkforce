@@ -27,7 +27,7 @@ import {
   completeDesktopHandoff,
   completeRecovery,
   fetchAccountSecurityStatus,
-  readDesktopHandoffReturn,
+  readPendingDesktopHandoffReturn,
   startDesktopHandoff,
   startRecovery,
   verifyWithPasskey,
@@ -77,8 +77,8 @@ export function AccountSecurityVerify({ redirectTo }: { redirectTo: string }) {
   useEffect(() => {
     if (!host) return;
     return host.onDeepLink((link) => {
-      const returned = readDesktopHandoffReturn(link);
       const pending = pendingHandoff.current;
+      const returned = readPendingDesktopHandoffReturn(link, pending);
       if (!returned || !pending) return;
       pendingHandoff.current = null;
       setBusy(true);
