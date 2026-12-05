@@ -17,6 +17,7 @@ const DOC_TIERS = new Set([
   'decisions',
   'development',
   'generated',
+  'marketing',
   'product',
   'research',
   'runbooks',
