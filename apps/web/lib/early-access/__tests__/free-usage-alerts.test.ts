@@ -4,12 +4,14 @@ import type { IncidentDispatchResult } from '@/lib/server/incident/dispatch';
 
 vi.mock('server-only', () => ({}));
 
+type LoggerModule = typeof import('@/lib/logger');
+
 const notifyIncident = vi.fn();
 vi.mock('@/lib/server/incident/dispatch', () => ({ notifyIncident }));
 
 const logger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger,
 }));
 
