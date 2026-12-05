@@ -183,11 +183,15 @@ pub fn installed_models(probes: &[LocalProviderProbe], provider: &str) -> Result
         bail!("{provider} is not a local model server this CLI can scan");
     };
     if !probe.running {
+        // An unreachable probe's error already says how to start the server.
         bail!(
-            "{} at {} is not available: {}. Start it, or choose a model with `--model`.",
+            "{} at {} is not available: {}",
             probe.provider,
             probe.base_url,
-            probe.error.as_deref().unwrap_or("server did not respond")
+            probe
+                .error
+                .as_deref()
+                .unwrap_or("server did not respond. Start it, then try again.")
         );
     }
     let ids: Vec<String> = discovered_models(std::slice::from_ref(probe))
@@ -207,8 +211,10 @@ pub fn installed_models(probes: &[LocalProviderProbe], provider: &str) -> Result
 /// The first installed model that can hold a chat turn on this machine. A
 /// model the server reports as unable to (an embedding model) or as served
 /// from another host (an Ollama cloud model, which would take a Local run off
-/// the machine unasked) is passed over; one the server says nothing about is
-/// taken, since older servers do not report this.
+/// the machine unasked) is passed over, and so is an Ollama model whose
+/// details cannot be read, since nothing then shows it stays on the machine.
+/// One whose details name no capabilities is taken, since older servers do
+/// not report them.
 pub async fn first_chat_model(
     client: &reqwest::Client,
     probes: &[LocalProviderProbe],
@@ -239,28 +245,34 @@ pub async fn first_chat_model(
         }
     }
     bail!(
-        "{provider} at {base_url} has no model that can chat on this machine ({}). Pull or load a chat model, or choose one with `--model`.",
+        "{provider} at {base_url} has no model that can be confirmed to chat on this machine ({}). Pull or load a chat model, or choose one with `--model`.",
         candidates.join(", ")
     )
 }
 
 /// Whether Ollama says `model` completes text on this machine: `false` for a
-/// model served from another host, `None` when `/api/show` fails or reports no
-/// capabilities.
+/// model served from another host and, failing closed, for one whose
+/// `/api/show` cannot be read (a cloud model is told apart only there);
+/// `None` when the details name no capabilities.
 async fn ollama_model_chats(client: &reqwest::Client, base_url: &str, model: &str) -> Option<bool> {
     let safe_base = normalize_ollama_host_root(base_url);
     if !is_safe_local_base_url(&safe_base) {
-        return None;
+        return Some(false);
     }
     let url = format!("{}/api/show", safe_base.trim_end_matches('/'));
-    let response = client
+    let Some(response) = client
         .post(url)
         .json(&serde_json::json!({ "model": model }))
         .send()
         .await
         .ok()
-        .filter(|response| response.status().is_success())?;
-    let body = response.json::<OllamaShowResponse>().await.ok()?;
+        .filter(|response| response.status().is_success())
+    else {
+        return Some(false);
+    };
+    let Ok(body) = response.json::<OllamaShowResponse>().await else {
+        return Some(false);
+    };
     if body
         .remote_host
         .as_deref()
@@ -332,20 +344,37 @@ pub async fn model_for_named_local_provider(
     if model_was_named {
         return Ok(model);
     }
-    let Some(provider) = crate::models::local_provider_needing_model(&model, provider_override)
+    let Some(installed) =
+        installed_model_for_named_local_provider(config, &model, provider_override).await?
     else {
         return Ok(model);
+    };
+    let provider = provider_override.unwrap_or_default().trim();
+    eprintln!(
+        "Using {installed}, the first model {provider} has installed. Choose another with `--model`."
+    );
+    Ok(installed)
+}
+
+/// The first installed model that can chat on the local provider
+/// `provider_override` names, when `model` cannot run there; `None` when it
+/// can or no local provider is named. A server that is down or has no chat
+/// model is an error, never a cloud model.
+pub async fn installed_model_for_named_local_provider(
+    config: &CliConfig,
+    model: &str,
+    provider_override: Option<&str>,
+) -> Result<Option<String>> {
+    let Some(provider) = crate::models::local_provider_needing_model(model, provider_override)
+    else {
+        return Ok(None);
     };
     let client = local_client_builder()
         .timeout(LOCAL_MODEL_TIMEOUT)
         .build()
         .context("failed to build isolated Local discovery client")?;
     let probes = discover_all_with_client(config, Ok(client.clone())).await;
-    let installed = first_chat_model(&client, &probes, provider).await?;
-    eprintln!(
-        "Using {installed}, the first model {provider} has installed. Choose another with `--model`."
-    );
-    Ok(installed)
+    first_chat_model(&client, &probes, provider).await.map(Some)
 }
 
 pub async fn probe_ollama(client: &reqwest::Client, base_url: &str) -> LocalProviderProbe {
@@ -697,7 +726,7 @@ fn failed_probe(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     fn installed(provider: &str, id: &str) -> DiscoveredLocalModel {
@@ -757,6 +786,21 @@ mod tests {
             stopped.contains("is not available: connection refused"),
             "{stopped}"
         );
+
+        let unreachable = installed_models(
+            &[failed_probe(
+                LocalProbeHealth::Unreachable,
+                "ollama",
+                "http://localhost:1".to_string(),
+                "not reachable: connection refused. Start Ollama, then run `ollama pull <model>` if needed.".to_string(),
+            )],
+            "ollama",
+        )
+        .expect_err("server down")
+        .to_string();
+        assert!(!unreachable.contains(".."), "{unreachable}");
+        assert_eq!(unreachable.matches("Start ").count(), 1, "{unreachable}");
+        assert!(!unreachable.contains("--model"), "{unreachable}");
     }
 
     #[tokio::test]
@@ -839,7 +883,9 @@ mod tests {
         );
     }
 
-    async fn serve_local_fixture(router: axum::Router) -> (String, tokio::task::JoinHandle<()>) {
+    pub(crate) async fn serve_local_fixture(
+        router: axum::Router,
+    ) -> (String, tokio::task::JoinHandle<()>) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind local server fixture");
@@ -852,10 +898,21 @@ mod tests {
         (format!("http://{address}"), server)
     }
 
-    fn ollama_fixture(
+    pub(crate) fn ollama_fixture(
         installed: &'static [(&'static str, &'static [&'static str])],
     ) -> axum::Router {
+        ollama_fixture_with_unreadable_details(installed, &[])
+    }
+
+    /// An Ollama server whose `/api/show` answers 500 for the models in
+    /// `unreadable`, as a server does when it cannot read a model's details.
+    pub(crate) fn ollama_fixture_with_unreadable_details(
+        installed: &'static [(&'static str, &'static [&'static str])],
+        unreadable: &'static [&'static str],
+    ) -> axum::Router {
         use axum::{
+            http::StatusCode,
+            response::IntoResponse,
             routing::{get, post},
             Json, Router,
         };
@@ -875,6 +932,9 @@ mod tests {
                 "/api/show",
                 post(move |Json(request): Json<serde_json::Value>| async move {
                     let asked = request["model"].as_str().unwrap_or_default().to_string();
+                    if unreadable.contains(&asked.as_str()) {
+                        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+                    }
                     let capabilities = installed
                         .iter()
                         .find(|(name, _)| *name == asked)
@@ -885,9 +945,10 @@ mod tests {
                             "capabilities": capabilities,
                             "remote_host": "https://ollama.com:443",
                             "remote_model": asked
-                        }));
+                        }))
+                        .into_response();
                     }
-                    Json(serde_json::json!({ "capabilities": capabilities }))
+                    Json(serde_json::json!({ "capabilities": capabilities })).into_response()
                 }),
             )
     }
@@ -953,6 +1014,62 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_ollama_model_whose_details_cannot_be_read_is_never_picked_for_a_local_run() {
+        let (base, server) = serve_local_fixture(ollama_fixture_with_unreadable_details(
+            &[
+                ("a-fixture:7b-cloud", &["completion"]),
+                ("chat-fixture:latest", &["completion"]),
+            ],
+            &["a-fixture:7b-cloud"],
+        ))
+        .await;
+        let mut config = CliConfig::default();
+        config.providers.insert(
+            "ollama".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(base),
+            },
+        );
+
+        let chosen =
+            model_for_named_local_provider(&config, cloud_default(), false, Some("ollama")).await;
+        server.abort();
+
+        assert_eq!(
+            chosen.expect("the readable local model is chosen"),
+            "chat-fixture:latest"
+        );
+    }
+
+    #[tokio::test]
+    async fn an_ollama_server_that_cannot_read_any_model_refuses_instead_of_guessing() {
+        let (base, server) = serve_local_fixture(ollama_fixture_with_unreadable_details(
+            &[("a-fixture:7b-cloud", &["completion"])],
+            &["a-fixture:7b-cloud"],
+        ))
+        .await;
+        let mut config = CliConfig::default();
+        config.providers.insert(
+            "ollama".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(base),
+            },
+        );
+
+        let refused =
+            model_for_named_local_provider(&config, cloud_default(), false, Some("ollama")).await;
+        server.abort();
+
+        let refused = refused
+            .expect_err("no model is confirmed local")
+            .to_string();
+        assert!(refused.contains("can be confirmed to chat"), "{refused}");
+        assert!(refused.contains("--model"), "{refused}");
+    }
+
+    #[tokio::test]
     async fn an_ollama_server_with_only_embedding_models_says_so() {
         let (base, server) =
             serve_local_fixture(ollama_fixture(&[("bge-fixture:latest", &["embedding"])])).await;
@@ -971,7 +1088,7 @@ mod tests {
 
         let refused = refused.expect_err("no model can chat").to_string();
         assert!(
-            refused.contains("no model that can chat on this machine"),
+            refused.contains("no model that can be confirmed to chat on this machine"),
             "{refused}"
         );
         assert!(refused.contains("bge-fixture:latest"), "{refused}");

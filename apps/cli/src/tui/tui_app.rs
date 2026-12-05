@@ -2387,6 +2387,9 @@ fn time_ago_label(seconds: i64) -> String {
 /// is paired, and the start screen's extras.
 struct FrameChrome<'a> {
     browser: crate::browser_bridge::BrowserAvailability,
+    /// The version the header names: this build's, or a fixed one in tests so
+    /// a version bump does not rewrite the header snapshots.
+    version: &'a str,
     plan: Option<&'a str>,
     recent: Option<Vec<String>>,
     whats_new: Option<String>,
@@ -2405,6 +2408,7 @@ impl<'a> FrameChrome<'a> {
                 .lock()
                 .map(|state| *state)
                 .unwrap_or(crate::browser_bridge::BrowserAvailability::ShellNotRunning),
+            version: env!("CARGO_PKG_VERSION"),
             plan: start.plan.as_deref(),
             recent: if start_screen {
                 start.recent.lock().ok().and_then(|recent| recent.clone())
@@ -2509,7 +2513,7 @@ fn header_line(ctx: &FrameCtx, with_context: bool, with_path: bool) -> Line<'sta
             Style::default().fg(ui_brand()).add_modifier(Modifier::BOLD),
         ),
         Span::styled(
-            format!(" v{} ", env!("CARGO_PKG_VERSION")),
+            format!(" v{} ", ctx.chrome.version),
             Style::default().fg(ui_muted()),
         ),
         Span::raw(" │ "),
@@ -9155,6 +9159,7 @@ mod tests {
     fn quiet_chrome() -> FrameChrome<'static> {
         FrameChrome {
             browser: crate::browser_bridge::BrowserAvailability::ShellNotRunning,
+            version: "0.0.0",
             plan: None,
             recent: None,
             whats_new: None,

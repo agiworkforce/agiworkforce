@@ -168,7 +168,9 @@ pub fn resolve_selected_provider(model: &str, provider_override: Option<&str>) -
 /// The local provider an explicit `--provider` names when `model` cannot run
 /// on it, so a caller can take that provider's own model instead of failing on
 /// a cloud default the user never chose. `None` for any other provider and for
-/// a model the local provider can run.
+/// a model the local provider can run. An Auto selection never runs on a local
+/// server: Local servers accept any model name, so without this check `auto`
+/// would pass as one of theirs.
 pub fn local_provider_needing_model(
     model: &str,
     provider_override: Option<&str>,
@@ -184,9 +186,9 @@ pub fn local_provider_needing_model(
         } => "lmstudio",
         _ => return None,
     };
-    resolve_selected_provider(model, Some(named))
-        .is_err()
-        .then_some(local)
+    (agiworkforce_model_registry::is_auto_routing_selection(model)
+        || resolve_selected_provider(model, Some(named)).is_err())
+    .then_some(local)
 }
 
 /// Resolve the model an `exec`-style subcommand should use.
@@ -1251,6 +1253,21 @@ mod tests {
         );
         assert_eq!(local_provider_needing_model(&cloud, Some("")), None);
         assert_eq!(local_provider_needing_model(&cloud, None), None);
+    }
+
+    #[test]
+    fn an_auto_selection_is_never_a_model_a_local_provider_runs() {
+        let auto = crate::routing::profile::auto_selection(
+            agiworkforce_protocol::developer_session::DeveloperRoutingProfile::Auto,
+        );
+        assert_eq!(
+            local_provider_needing_model(auto, Some("ollama")),
+            Some("ollama")
+        );
+        assert_eq!(
+            local_provider_needing_model(auto, Some("lmstudio")),
+            Some("lmstudio")
+        );
     }
 
     #[test]
