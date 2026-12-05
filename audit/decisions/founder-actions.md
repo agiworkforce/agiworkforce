@@ -24,6 +24,18 @@ waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
 
+## [Release] Apply 0463 before the Free hold-cap build serves (2026-12-04)
+
+- The build after `fix/free-stop-hardening` merges reads `free_usage_hold_cap` on every metered Free
+  admission, so serving it before 0463 is applied refuses every metered Free chat, background and
+  sandbox request. The production deploy workflow's `pnpm db:migrate -- verify` refuses to deploy
+  over the pending migration; a deploy outside that workflow would not
+  (CI-MIGRATION-DEPENDENCIES-FUNCTIONS-01).
+- Action: in that release, `pnpm db:migrate -- apply --target production --confirm-production`
+  before promoting the build. To roll back, roll the code back first, then run the 0463 down file.
+- Verify: `pnpm db:migrate -- status --target production` lists nothing pending, and a Free chat on
+  the new build answers. Impact: RELEASE-BLOCKING (the next web deploy).
+
 ## [Models] One paid probe before video comes back (decision 1)
 
 - You chose `gemini-omni-1.1-flash` for video; its adapter is merged (`0ed375f365`). The `google/veo`
@@ -1087,38 +1099,23 @@ that use.
 
 **Why founder assistance is required**
 Publishing artifacts under the project's signing identity is a release action,
-not an engineering change. The workflows are already correct.
-**Exact action** Cut one CLI release and one desktop release from current
-`main`, so the published assets are produced by the signing workflows, then
-follow the verification transcript on `/download` on each platform.
-**Where** GitHub releases, via `release-cli.yml` and `release-desktop.yml`.
-**Needed input** One release cut per surface, and a pass through the published
-verification steps.
+not an engineering change.
+**Exact action** Push the CLI tag and cut the public desktop release from
+current `main` once their engineering steps are done, then follow the
+verification transcript on `/download` on each platform.
+**Where** GitHub releases, via `release-cli.yml` (`v-cli-<semver>`) and, for the
+public Electron desktop, `release-desktop-cloud.yml` (`v-cloud-desktop-<version>`,
+notarized). The Tauri `release-desktop.yml` is not the public desktop.
 **How to verify completion** `v-cli-<version>` carries `SHA256SUMS` and its
 Sigstore bundle, and `cosign verify-blob` succeeds against the certificate
 identity `release-cli.yml@refs/tags/v-cli-<version>`. The desktop release
-carries a `.sig` beside each artifact and a notarized macOS build, and
-`minisign -Vm` succeeds against the updater public key committed in
-`tauri.conf.json`.
-**What remains after founder action** Nothing. The download controls already
-resolve against the live release API, so they start offering the platforms the
-moment assets exist.
-**The concrete consequence, re-measured 2026-11-11** The CLI has no release
-at all (`gh release list` shows none), so the one documented install route,
-`apps/web/public/install.sh`, stops with "No signed AGI CLI release is
-published yet". `install.sh` also pins no release key yet, so a tag pushed
-today stops at the workflow's pinned-key check before building. Homebrew is not
-a documented route (D-2026-09-15-24) and the tap repository is still private.
-The CLI steps, including a manual build run that proves every platform before
-a key exists, are in `docs/runbooks/cli-release.md`.
-
-**Impact** LAUNCH-BLOCKING (the documented CLI install route has nothing to
-install, and on the verification path a missing file is indistinguishable from
-a tampered one to the user who is checking precisely because they do not trust
-the download)
-**Status** BLOCKED, FOUNDER ACTION REQUIRED
-
-Decided 2026-09-15 (D-2026-09-15-24): public CLI and Electron releases use the signed workflows and no install path is advertised while its assets or signatures are missing; engineering removes the dangling paths from the docs now.
+carries a notarized, stapled `AGI Desktop.app` that passes
+`scripts/release/verify-desktop-mac-release.sh`.
+**State on 2026-12-04** `v-cli-0.0.1` is published; the next CLI release is
+0.0.11 (founder, 2026-12-04) and waits for its pull request to merge and a built
+`agi` check. The desktop has never been released; its ordered steps, including
+an accepted candidate before anything is published, are in
+`audit/blockers/38-desktop-public-release.md`.
 
 ## [QA] Re-grant Accessibility to the process that runs the agents
 

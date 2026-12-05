@@ -37,6 +37,12 @@ export interface IncidentNotification {
   subject: string;
   text: string;
   source?: string;
+  /**
+   * False keeps the incident off the public status mirror when no channel
+   * carried it: for an incident whose text is internal (amounts, account IDs)
+   * or that is not a service outage. Defaults to true.
+   */
+  publishStatus?: boolean;
 }
 
 export interface IncidentDispatchResult {
@@ -148,7 +154,7 @@ export async function notifyIncident(
       })
     : 'unconfigured';
 
-  if (needsFallback) {
+  if (needsFallback && notification.publishStatus !== false) {
     await publishStatusMirror({
       publishedAt: now.toISOString(),
       status: notification.severity === 'critical' ? 'disrupted' : 'degraded',

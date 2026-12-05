@@ -24,14 +24,17 @@
  * `true` is refused, so the override cannot be reached by reflex.
  */
 
+import {
+  resolveDeployment,
+  resolveDeploymentEnvironment,
+  type DeploymentEnvironment,
+} from '@agiworkforce/utils/deployment-environment';
+
 import { DataLayerConfigError } from './types';
 
-export type RuntimeEnvironment = 'development' | 'test' | 'preview' | 'production';
+export type RuntimeEnvironment = DeploymentEnvironment;
 
 export type IsolationEnvironment = Record<string, string | undefined>;
-
-const DEPLOY_ENVIRONMENT_VARS = ['AGI_DEPLOY_ENV', 'VERCEL_ENV'] as const;
-const NODE_ENVIRONMENT_VAR = 'NODE_ENV';
 
 export const REMOTE_DATABASE_OVERRIDE_VAR = 'AGI_ALLOW_REMOTE_DATABASE';
 export const REMOTE_DATABASE_OVERRIDE_VALUE =
@@ -59,25 +62,16 @@ function readTrimmed(env: IsolationEnvironment, name: string): string | undefine
   return value ? value : undefined;
 }
 
-function asRuntimeEnvironment(raw: string | undefined): RuntimeEnvironment | undefined {
-  if (!raw) return undefined;
-  const lowered = raw.toLowerCase();
-  return RUNTIME_ENVIRONMENTS.find((candidate) => candidate === lowered);
-}
-
 /**
- * The platform's own deployment marker wins over `NODE_ENV`, because a deployed
- * runtime sets both and `NODE_ENV` alone cannot distinguish a preview
- * deployment from a laptop running a production build.
+ * Which deployment this is, from the one shared resolver: a platform
+ * declaration decides, a Vercel production claim needs the runtime-only region,
+ * and `NODE_ENV=production` never grants a deployed environment, so a compiled
+ * build started on a laptop with the web env file is development here.
  */
 export function resolveRuntimeEnvironment(
   env: IsolationEnvironment = process.env,
 ): RuntimeEnvironment {
-  for (const name of DEPLOY_ENVIRONMENT_VARS) {
-    const declared = asRuntimeEnvironment(readTrimmed(env, name));
-    if (declared) return declared;
-  }
-  return asRuntimeEnvironment(readTrimmed(env, NODE_ENVIRONMENT_VAR)) ?? 'development';
+  return resolveDeploymentEnvironment(env);
 }
 
 function normalizeHostname(hostname: string): string {
@@ -99,6 +93,18 @@ export function isLoopbackConnectionString(connectionString: string): boolean {
     hostname.startsWith(LOOPBACK_IPV4_PREFIX) ||
     hostname.endsWith(LOOPBACK_SUFFIX)
   );
+}
+
+/**
+ * `next build` on Vercel runs before any runtime exists, so the region that
+ * verifies a production claim is absent by the platform's design. The build
+ * prerenders for the deployment it names, so a production claim made during
+ * the build is honoured here, by the database guard alone: no runtime, and no
+ * other guard, gains production from it.
+ */
+function isUnverifiableProductionBuild(env: IsolationEnvironment): boolean {
+  const { buildPhase, unverifiedProductionClaim } = resolveDeployment(env);
+  return buildPhase && unverifiedProductionClaim;
 }
 
 function overrideIsSet(env: IsolationEnvironment): boolean {
@@ -126,6 +132,7 @@ export function assertDatabaseEnvironmentIsolation({
 }: DatabaseEnvironmentIsolationOptions): void {
   const environment = resolveRuntimeEnvironment(env);
   if (DEPLOYED_ENVIRONMENTS.has(environment)) return;
+  if (isUnverifiableProductionBuild(env)) return;
   if (isLoopbackConnectionString(connectionString)) return;
   if (overrideIsSet(env)) return;
 
@@ -142,7 +149,8 @@ export function assertDatabaseEnvironmentIsolation({
       'else is shared with real users: its rows are theirs, and its transfer quota is spent ' +
       'on them. Point AGI_DATABASE_URL (or DATABASE_URL) at 127.0.0.1, or, if reaching this ' +
       `host is genuinely intended, set ${REMOTE_DATABASE_OVERRIDE_VAR}=` +
-      `"${REMOTE_DATABASE_OVERRIDE_VALUE}".`,
+      `"${REMOTE_DATABASE_OVERRIDE_VALUE}". A deployed runtime is declared by VERCEL_ENV ` +
+      'beside the runtime-only VERCEL_REGION, or by AGI_DEPLOY_ENV off Vercel, never by NODE_ENV.',
   );
 }
 

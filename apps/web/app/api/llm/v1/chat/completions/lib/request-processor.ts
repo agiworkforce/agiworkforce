@@ -8281,7 +8281,8 @@ async function processAdmittedRequest(
         ? freeModelPromotionLimitResponse()
         : freeTrialBudgetReachedResponse(subscription, {
             model: chatRequest.model,
-            resetsAt: await freeTrialResetAt(userId),
+            // A hold cut to the per-hold cap says nothing about the windows.
+            resetsAt: freeTrial.heldAtCap ? null : await freeTrialResetAt(userId),
           });
     }
     maxTokens = llmRequest.max_tokens;
