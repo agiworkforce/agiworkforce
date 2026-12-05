@@ -4,8 +4,8 @@ type: "engineering"
 title: "Database migrations"
 basis: "code inspection and project documents"
 second_reader: "not challenged"
-last_reviewed: "2026-11-24"
-revision: "f51d16e747"
+last_reviewed: "2026-12-05"
+revision: "a331aff2e6"
 ---
 # Database migrations
 
@@ -33,7 +33,7 @@ Implementation status: the runner, guards, CI steps and workflows exist and are 
 
 **Apply locally:** export `AGI_DATABASE_URL` (or `DATABASE_URL` or `NEON_DATABASE_URL`) for a local database, then `pnpm db:migrate -- apply`. A localhost host infers target `local`. [code] (scripts/neon-migrate.mjs:86-120)
 
-**Apply to production (by hand):** take a Neon backup branch, run `pnpm db:migrate -- apply --target production --confirm-production`, record the new number in `scripts/config/production-migrations-applied.json`, only then build and promote code. [requirement] (docs/runbooks/release-rollback.md:30-48)
+**Apply to production (by hand):** build the candidate without promoting it (R-03), take a Neon backup branch (R-03 and D-2026-12-02-17 record this step), run `pnpm db:migrate -- apply --target production --confirm-production`, record the new number in `scripts/config/production-migrations-applied.json`, then probe and promote the code. [requirement] (docs/runbooks/release-rollback.md:30-48; docs/decisions/2026-11-28-recorded-founder-instructions.md R-03)
 
 **Fix a mistake in an applied file:** never edit it. Add a new migration. Prose corrections go in `apps/web/db/neon/CORRECTIONS.md`. [requirement] (CORRECTIONS.md:1-12)
 
@@ -91,10 +91,8 @@ Related knowledge pages: [unknown] I have no list of page ids; none cited.
 ## Gaps in the documents
 
 - The runner help text and the runbook example list targets `local|ci|branch|production`, but the code also accepts `staging`, and the staging workflow uses it. [code] (neon-migrate.mjs:126 vs neon-migrations.mjs:16)
-- `docs/architecture/overview.md:158` says migration 0422 is unapplied (`appliedThrough` 421), but the recorded watermark is 425. [code] (production-migrations-applied.json)
-- `docs/development/ci-and-deploys.md:61` says the release operator must apply the chain before releasing the 0394 code; 0394 is below the 425 watermark, so this is historical.
 - No document states who may run a production apply, or how the production connection string is held. [unknown]
-- No document in the repo records a real production apply run or its timing. [unknown]
+- The watermark file records that production is at 463 (a read-only status on 2026-12-05 showed 463 applied, 0 pending, 0 drift, recorded by commit 9b3dd9d8b0), but no document records who ran the apply, its timing or the backup branch used. [unknown] (docs/architecture/release-architecture.md, Current state)
 - The backup runbook does not say which retention window production uses; it says the repo does not record it. [requirement] (database-backup-restore.md:22)
 - Whether the watermark file is updated by a script or by hand is only described as a manual step. [requirement] (release-rollback.md:39-40)
 
@@ -102,7 +100,7 @@ Related knowledge pages: [unknown] I have no list of page ids; none cited.
 
 | Fact | Basis | Source |
 |---|---|---|
-| Migrations are plain SQL files in apps/web/db/neon named NNNN_lower_snake_case.sql, contiguous from 0001; the newest is 0425_adult_eligibility.sql. | read in the code | `scripts/lib/neon-migrations.mjs:13,62-70`; `apps/web/db/neon directory listing` |
+| Migrations are plain SQL files in apps/web/db/neon named NNNN_lower_snake_case.sql, contiguous from 0001; the newest is 0463_free_usage_hold_cap_and_account_share.sql. | read in the code | `scripts/lib/neon-migrations.mjs:13,62-70`; `apps/web/db/neon directory listing` |
 | The runner is pnpm db:migrate, which runs scripts/neon-migrate.mjs; commands are inventory, status, apply, verify, baseline, record, deployments. | read in the code | `package.json:206`; `scripts/neon-migrate.mjs:20-28` |
 | Each migration's SHA-256 checksum is stored in public.schema_migrations; any mismatch, renamed file, unknown row or gap is drift and stops apply, verify and record. | read in the code | `scripts/lib/neon-migrations.mjs:74-115,160-164` |
 | Each pending file runs in its own transaction with lock_timeout 10s and statement_timeout 120s, and its ledger row is inserted in that same transaction. | read in the code | `scripts/lib/neon-migrations.mjs:181-200` |
@@ -125,7 +123,7 @@ Related knowledge pages: [unknown] I have no list of page ids; none cited.
 | record writes public.schema_migration_deployments, unique per (surface, target, commit_sha), surfaces web and gateway. | read in the code | `scripts/lib/neon-migrations.mjs:335-353,372-417` |
 | baseline needs an empty ledger, --through N, --reason, --evidence, --confirm-baseline, and every table those files create must already exist. | read in the code | `scripts/lib/neon-migrations.mjs:259-275`; `scripts/neon-migrate.mjs:223-233` |
 | Restore uses Neon point-in-time branches; there is no scheduled pg_dump; after restoring, run migrate status to see gaps. | stated requirement | `docs/runbooks/database-backup-restore.md:7,97-102` |
-| Manual production deploy order: backup branch, apply with --confirm-production, update the watermark file, then build and promote code. | stated requirement | `docs/runbooks/release-rollback.md:30-48` |
+| Manual production deploy order (R-03): build the candidate without promoting, backup branch, apply with --confirm-production, update the watermark file, then probe and promote. | stated requirement | `docs/runbooks/release-rollback.md:30-48` |
 | A rollback of code does not undo a migration. | stated requirement | `docs/runbooks/release-rollback.md:47-48,108` |
 | Real execution of any migration command by this author: none; no run is recorded in the repo for this page. | unknown | `read-only task` (not found) |
 
@@ -140,6 +138,4 @@ Related knowledge pages: [unknown] I have no list of page ids; none cited.
 
 ## Project documents found out of date
 
-- `docs/architecture/overview.md`: Line 158 says migration 0422 is unapplied (appliedThrough 421) as of 2026-11-15. The code says: The recorded production watermark is 425, recorded 2026-11-21. (scripts/config/production-migrations-applied.json:3-4)
 - `scripts/neon-migrate.mjs help text (printHelp)`: Lists targets local|ci|branch|production. The code says: MIGRATION_TARGETS also includes staging, used by the staging workflow. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145)
-- `docs/development/ci-and-deploys.md`: Lines 61-62 present migration 0394 as pending work for the release operator. The code says: 0394 is below the recorded applied watermark of 425, so it is historical. (scripts/config/production-migrations-applied.json:3)
