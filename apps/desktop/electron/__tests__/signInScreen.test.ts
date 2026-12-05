@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { PRODUCT_BRAND, PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_COPYRIGHT_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
 import { readShellTokens } from '../shellTokens.mjs';
 import {
   createSignInScreens,
@@ -72,7 +72,7 @@ describe('the sign-in screen copy', () => {
   it('asks for one thing in one line, named from the product registry', () => {
     expect(signInScreenView('idle')).toEqual({
       title: PRODUCT_NAMES.desktop,
-      line: `Sign in to ${PRODUCT_BRAND}`,
+      line: `Sign in to ${PRODUCT_COPYRIGHT_NAME}`,
       actions: [{ label: 'Continue in browser', action: 'start' }],
     });
     expect(signInScreenView('waiting').line).toBe('Finish signing in in your browser');
@@ -83,6 +83,13 @@ describe('the sign-in screen copy', () => {
     expect(signInScreenView('expired').line).toBe('Sign-in link expired.');
     expect(signInScreenView('expired').actions).toEqual([{ label: 'Try again', action: 'start' }]);
     expect(signInScreenView('unopened').actions).toEqual([{ label: 'Try again', action: 'start' }]);
+  });
+
+  it('names the app and the account by their D-2026-12-02-15 names, not the old wordmark', () => {
+    const html = decode(signInScreenUrl('idle', 'abc', ORIGIN));
+    expect(signInScreenView('idle').title).toBe('AGI Desktop');
+    expect(signInScreenView('idle').line).toBe('Sign in to AGI');
+    expect(html).not.toContain('AGIWORKFORCE');
   });
 
   it('draws a draggable title strip, both appearances from the tokens, and an ink button', () => {
@@ -135,7 +142,7 @@ describe('the sign-in screen state machine', () => {
     const { screens, startBrowserSignIn } = harness();
     const window = fakeWindow();
     screens.request(window.win, `${ORIGIN}/login?redirectTo=%2Fchat`);
-    expect(window.last()).toContain(`Sign in to ${PRODUCT_BRAND}`);
+    expect(window.last()).toContain(`Sign in to ${PRODUCT_COPYRIGHT_NAME}`);
 
     const [start] = buttonHrefs(window.last());
     screens.request(window.win, start!);
@@ -198,7 +205,7 @@ describe('the sign-in screen state machine', () => {
 
     screens.reset();
     screens.show(window.win);
-    expect(window.last()).toContain(`Sign in to ${PRODUCT_BRAND}`);
+    expect(window.last()).toContain(`Sign in to ${PRODUCT_COPYRIGHT_NAME}`);
   });
 
   it('forgets every screen once a sign-in completes, so nothing redraws over it', () => {

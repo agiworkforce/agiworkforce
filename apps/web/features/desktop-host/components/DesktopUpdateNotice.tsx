@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { HostBridge, HostUpdateAvailability } from '@agiworkforce/local-runtime-contract';
 import { getItem, setItem } from '@shared/utils/localStorage';
 import { installUpdate, type UpdateInstallFeedback } from '../lib/update-install';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 const LAST_CHECK_KEY = 'agi-desktop-update-last-check:v1';
 const DISMISSED_VERSION_KEY = 'agi-desktop-update-dismissed-version:v1';
@@ -111,7 +112,7 @@ export function DesktopUpdateNotice({ host }: { host: HostBridge }) {
       >
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">
-            {`Desktop${ready.version ? ` ${ready.version}` : ' update'} is ready to install`}
+            {`${PRODUCT_NAMES.desktop}${ready.version ? ` ${ready.version}` : ' update'} is ready to install`}
           </p>
           <InstallFeedback
             feedback={feedback}
@@ -152,7 +153,9 @@ export function DesktopUpdateNotice({ host }: { host: HostBridge }) {
       className="pointer-events-auto flex items-center gap-3 rounded-xl border border-border bg-background px-4 py-3 text-foreground shadow-lg"
     >
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">Desktop {update.version} is available</p>
+        <p className="text-sm font-medium">
+          {PRODUCT_NAMES.desktop} {update.version} is available
+        </p>
         <InstallFeedback
           feedback={feedback}
           fallback="Download the signed macOS installer when you are ready."

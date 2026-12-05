@@ -413,9 +413,9 @@
       "toolWebSearch": "Веб-поиск и просмотр страниц",
       "toolCodeExecution": "Выполнение кода",
       "palette": {
-        "label": "Инструменты Work",
+        "label": "Инструменты AGI Work",
         "searchPlaceholder": "Поиск плагинов, папок и навыков",
-        "searchLabel": "Поиск по палитре Work",
+        "searchLabel": "Поиск по палитре AGI Work",
         "connectorsHeading": "Подключённые приложения",
         "connectorsLoading": "Загрузка подключённых приложений",
         "skillsHeading": "Навыки",

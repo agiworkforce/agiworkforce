@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-11-26
+Last updated: 2026-12-05
 
 What a deployment must hold before each connector in the directory can be
 connected from the browser, with the exact environment variable names. Values
@@ -80,8 +80,8 @@ Four URLs derive from `CONNECTOR_OAUTH_REDIRECT_BASE_URL`:
   accept one by URL: `<origin>/.well-known/oauth-client-metadata`. It lists only
   the redirect URI above and declares `application_type` `web`.
 - Native client metadata documents, one per app so each consent screen names
-  it: `<origin>/.well-known/oauth-client-metadata/cli` ("CLI") and
-  `<origin>/.well-known/oauth-client-metadata/desktop` ("Desktop"), the names in
+  it: `<origin>/.well-known/oauth-client-metadata/cli` ("AGI CLI") and
+  `<origin>/.well-known/oauth-client-metadata/desktop` ("AGI Desktop"), the names in
   `PRODUCT_NAMES`. Each lists the loopback redirects `http://127.0.0.1/callback` and
   `http://localhost/callback`, which a server must accept on any port, and
   declares `application_type` `native`. Keeping loopback redirects out of the

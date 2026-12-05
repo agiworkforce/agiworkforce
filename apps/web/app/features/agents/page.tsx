@@ -1,5 +1,5 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import { BILLING_PLAN_CAPABILITY_LABELS } from '@agiworkforce/types';
+import { BILLING_PLAN_CAPABILITY_LABELS, PRODUCT_NAMES } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
 import { AgentRunWindow } from '@/features/marketing/components/FeatureScenes';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
@@ -84,8 +84,8 @@ export default function FeaturesAgentsPage() {
                 An agent is a session you named and narrowed.
               </h2>
               <Prose>
-                The preview above shows a tool waiting for approval in Chat. The agent files,
-                subagents, hooks and sandbox described below belong to the agi CLI.{' '}
+                The preview above shows a tool waiting for approval in {PRODUCT_NAMES.chat}. The
+                agent files, subagents, hooks and sandbox described below belong to the agi CLI.{' '}
                 {CLI_AVAILABILITY_NOTE} {AGI_WORK_NOTE}
               </Prose>
             </div>

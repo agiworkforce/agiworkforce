@@ -1282,6 +1282,11 @@
           "digest": "1d99112f2693b501",
           "summary": "Mobile is now for adults: you must be at least 18. The app checks before anything else, Local mode included, using the phone's age range where the operating system offers one and a typed age otherwise, keeps only the outcome and the operating system's answer, never a typed age, and refuses a phone found to be used by someone under 18 except for sign-out, export and erasure. The earlier page allowed accounts from 13 with a parent or guardian's permission.",
           "note": "Substantive. On 2026-11-20 the owner decided AGI is for adults (18 and over) on every consumer surface, superseding the 2026-10-07 rule (13 and over, with a parent or guardian's permission under 18) and decision 30 of 2026-10-22. The Children paragraph follows apps/mobile/src/features/auth/services/ageGate.ts, rootRouting.ts, apps/mobile/src/features/age-assurance/ageAssurance.ts and ageAssuranceRecord.ts and apps/mobile/src/features/auth/components/AgeRefused.tsx as reported finished on 2026-11-20. Dated 2026-11-20, the day the owner decided the rule; under the owner's standing rule that a release carrying policy text moves the date to the ship day, re-date it if it ships later."
+        },
+        {
+          "date": "2026-11-21",
+          "digest": "30bf64f547a2e149",
+          "note": "Editorial, recorded 2026-12-04. Product-name change (D-2026-12-02-15): the app is named AGI Mobile, as PRODUCT_NAMES.mobile in packages/contracts/types/src/product-names.ts now says, and the page reads that name instead of typing Mobile. No term, right or practice changed."
         }
       ]
     },

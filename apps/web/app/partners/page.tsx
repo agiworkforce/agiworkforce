@@ -1,4 +1,5 @@
 import { buildMetadata } from '@/lib/seo/metadata';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
@@ -67,7 +68,7 @@ export default function PartnersPage() {
           eyebrow="Partners"
           title="No program yet. Two open doors."
           em="Two open doors."
-          lede={`There is no partner program yet: no reseller agreement, no tiers, no certification. What exists is the CLI, which implements MCP so that a server built on that protocol works with it, and a community directory where a plugin you build can be listed once it is reviewed. ${CLI_AVAILABILITY_NOTE}`}
+          lede={`There is no partner program yet: no reseller agreement, no tiers, no certification. What exists is the ${PRODUCT_NAMES.cli}, which implements MCP so that a server built on that protocol works with it, and a community directory where a plugin you build can be listed once it is reviewed. ${CLI_AVAILABILITY_NOTE}`}
           ctas={[
             { href: '#apply', label: 'Apply to partner' },
             { href: '/plugins', label: 'Browse the plugin catalogue', variant: 'secondary' },

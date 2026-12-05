@@ -202,11 +202,12 @@ pub enum CliError {
     },
     /// On the plan, but the hosted list withholds the model right now.
     ModelUnavailable { model: String },
-    /// AGI Workforce managed-cloud paywall, user's tier cap reached.
-    ///
-    /// HTTP 429 + `{"kind":"paywall", "feature":..., "requiredTier":..., "reason":...}`
-    /// returned by `api/llm/v1/chat/completions` when the user has consumed
-    /// 150 % of their monthly token quota.  Exit code 78 (EX_CONFIG per
+    /// AGI Workforce managed-cloud paywall. Either the tier cap was reached
+    /// (HTTP 429 + `{"kind":"paywall", "feature":..., "requiredTier":..., "reason":...}`
+    /// from `api/llm/v1/chat/completions`), or the plan does not include a
+    /// capability the request needs, in which case `feature` is that
+    /// billing-catalog capability, such as
+    /// [`crate::plans::DEVELOPER_SURFACES`]. Exit code 78 (EX_CONFIG per
     /// sysexits.h, "configuration error requiring user action").
     Paywall {
         feature: String,
@@ -404,6 +405,17 @@ impl fmt::Display for CliError {
             CliError::ModelUnavailable { model } => {
                 write!(f, "'{}' is unavailable on your plan right now.", model)
             }
+            // A plan that lacks the capability is not a spent quota: the
+            // sentence is the refusal itself, and the remedy is in `hint`.
+            CliError::Paywall {
+                feature, reason, ..
+            } if feature == crate::plans::DEVELOPER_SURFACES => {
+                if reason.trim().is_empty() {
+                    f.write_str(&crate::plans::plan_lacks_capability(None, feature))
+                } else {
+                    f.write_str(&remote_text(reason))
+                }
+            }
             CliError::Paywall {
                 feature,
                 required_tier,
@@ -411,8 +423,8 @@ impl fmt::Display for CliError {
             } => {
                 write!(
                     f,
-                    "Cloud chat requires {} plan. Reason: {}\nPlans and availability: {}?from=cli-paywall&tier={}&feature={}",
-                    remote_text(required_tier),
+                    "Cloud chat requires the {} plan. Reason: {}\nPlans and availability: {}?from=cli-paywall&tier={}&feature={}",
+                    remote_text(&crate::plans::plan_label(required_tier)),
                     remote_text(reason),
                     crate::usage_summary::web_link(crate::usage_summary::PRICING_PATH),
                     urlencoding::encode(required_tier),
@@ -629,10 +641,9 @@ impl CliError {
                 detail,
                 ..
             } => stream_failure_hint(*is_retryable, detail),
-            CliError::AccountSignedOut { .. } => {
-                "Run `agi login` to use your AGI plan, or set the provider's own key."
-                    .to_string()
-            }
+            CliError::AccountSignedOut { .. } => format!(
+                "Run `agi login` to use your AGI plan, set the provider's own key, or {LOCAL_MODE_OFFER}."
+            ),
             CliError::PlanExcludesModel {
                 alternative_model, ..
             } => match alternative_model {
@@ -659,6 +670,13 @@ impl CliError {
                          what is available now."
                     .to_string(),
             },
+            CliError::Paywall { feature, .. } if feature == crate::plans::DEVELOPER_SURFACES => {
+                format!(
+                    "Switch to your own provider key with `--provider <name>`, or \
+                     {LOCAL_MODE_OFFER}. Run `agi plans` to see what each plan includes. {}",
+                    plans_and_availability()
+                )
+            }
             CliError::Paywall { .. } => format!(
                 "Run `agi usage` to see when the limit resets, or switch to your own provider \
                  key with `--provider <name>`. Run `agi plans` to see what each plan includes. \
@@ -933,6 +951,11 @@ impl CliError {
             CliError::AccountSignedOut { .. } => (TurnFailureCode::AccountSignedOut, None),
             CliError::PlanExcludesModel { .. } => (TurnFailureCode::PlanExcludesModel, None),
             CliError::ModelUnavailable { .. } => (TurnFailureCode::ProviderUnavailable, None),
+            // A plan without the capability is a plan question, not a spent
+            // window: the reader's remedy is the plan, never a wait.
+            CliError::Paywall { feature, .. } if feature == crate::plans::DEVELOPER_SURFACES => {
+                (TurnFailureCode::PlanExcludesModel, None)
+            }
             CliError::Paywall { .. } | CliError::UsageLimit { .. } => {
                 (TurnFailureCode::UsageLimitReached, None)
             }
@@ -1020,6 +1043,11 @@ impl CliError {
         }
     }
 }
+
+/// Local mode needs no account and no plan, so every refusal that turns on the
+/// account offers it.
+const LOCAL_MODE_OFFER: &str =
+    "use Local mode with `--provider ollama` or `--provider lmstudio`, no account needed";
 
 /// Whether upgrades are open or staged is decided by the server at run time,
 /// so a compiled-in hint may state neither: it names the page that knows.
@@ -1355,9 +1383,10 @@ mod tests {
         .context("while running the turn");
         let text = terminal_text(&error);
         assert!(text.starts_with("while running the turn: No AGI session"));
-        assert!(
-            text.ends_with("Run `agi login` to use your AGI plan, or set the provider's own key.")
-        );
+        assert!(text.ends_with(
+            "Run `agi login` to use your AGI plan, set the provider's own key, or use Local \
+             mode with `--provider ollama` or `--provider lmstudio`, no account needed."
+        ));
         assert_eq!(terminal_text(&anyhow::anyhow!("plain")), "plain");
     }
 
@@ -1533,6 +1562,7 @@ mod tests {
     fn no_hint_offers_a_self_serve_upgrade() {
         for hint in [
             CliError::paywall("chat", "pro", "quota").hint(),
+            CliError::paywall(crate::plans::DEVELOPER_SURFACES, "pro", "").hint(),
             CliError::PlanExcludesModel {
                 model: "fixture-model".to_string(),
                 tier: "free".to_string(),
@@ -1546,6 +1576,61 @@ mod tests {
             assert!(!hint.to_lowercase().contains("upgrade to"), "{hint}");
             assert!(!hint.contains("Upgrade at"), "{hint}");
         }
+    }
+
+    #[test]
+    fn a_plan_without_cloud_in_the_cli_reads_as_its_plan_not_a_spent_quota() {
+        let server_sentence =
+            "Your plan does not include Cloud in the CLI and VS Code. Upgrade to \
+                               Premium, Max, Ultra, Team, or Enterprise to use it.";
+        let error = CliError::paywall(crate::plans::DEVELOPER_SURFACES, "pro", server_sentence);
+        assert_eq!(error.to_string(), server_sentence);
+        assert_eq!(error.kind(), "paywall");
+        assert_eq!(error.exit_class(), ExitClass::Configuration);
+
+        let failure = error.turn_failure();
+        assert_eq!(failure.code, TurnFailureCode::PlanExcludesModel);
+        assert_eq!(
+            failure.action,
+            agiworkforce_protocol::developer_session::TurnFailureAction::UpgradePlan
+        );
+        assert_eq!(failure.message, server_sentence);
+        assert!(!failure.retryable);
+
+        let hint = error.hint();
+        assert!(hint.contains("--provider ollama"), "{hint}");
+        assert!(hint.contains("own provider key"), "{hint}");
+        assert!(!hint.contains("agi usage"), "{hint}");
+        assert!(!hint.contains("resets"), "{hint}");
+    }
+
+    #[test]
+    fn a_plan_refusal_without_a_sentence_still_says_what_the_plan_lacks() {
+        assert_eq!(
+            CliError::paywall(crate::plans::DEVELOPER_SURFACES, "pro", " ").to_string(),
+            "Your plan does not include Cloud in the CLI and VS Code."
+        );
+    }
+
+    #[test]
+    fn a_spent_quota_names_the_plan_it_needs_by_its_display_name() {
+        let shown = CliError::paywall("chat", "pro", "quota").to_string();
+        assert!(
+            shown.starts_with("Cloud chat requires the Premium plan."),
+            "{shown}"
+        );
+        assert!(shown.contains("tier=pro&feature=chat"), "{shown}");
+    }
+
+    #[test]
+    fn signed_out_offers_local_mode_beside_sign_in_and_a_provider_key() {
+        let hint = CliError::AccountSignedOut {
+            model: "fixture-model".to_string(),
+        }
+        .hint();
+        assert!(hint.contains("agi login"), "{hint}");
+        assert!(hint.contains("Local mode"), "{hint}");
+        assert!(hint.contains("--provider ollama"), "{hint}");
     }
 
     fn open_model() -> String {

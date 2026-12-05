@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getNextUpgradeTier } from '@agiworkforce/types';
+import { PRODUCT_NAMES, getNextUpgradeTier } from '@agiworkforce/types';
 import { formatBillingDateFromSeconds } from '@features/billing/lib/billing-format';
 
 const billingState = vi.hoisted(() => ({
@@ -111,7 +111,7 @@ describe('UpgradeChooser Basic card', () => {
     render(<UpgradeChooser />);
 
     const section = screen.getByTestId(`upgrade-recommended-${getNextUpgradeTier('free')}`);
-    expect(within(section).getByText('Code')).toBeTruthy();
+    expect(within(section).getByText(PRODUCT_NAMES.code)).toBeTruthy();
     expect(within(section).getByText('Image generation')).toBeTruthy();
     // D-2026-12-01-05: Basic has images and no scheduled tasks.
     expect(within(section).queryByText(/scheduled tasks?$/i)).toBeNull();

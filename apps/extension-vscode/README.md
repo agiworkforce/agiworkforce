@@ -25,7 +25,7 @@ driven by the AGI CLI running on your own machine.
 - VS Code 1.100 or newer.
 - **AGI CLI 0.0.1 or newer** available as `agi` on your `PATH`. Chat, agent
   runs, and session history all run through the local `agi app-server`
-  process. Run **Code: Install AGI CLI** to install it, or point
+  process. Run **AGI Code: Install AGI CLI** to install it, or point
   `agiWorkforce.cliPath` at a binary you already have.
 - A trusted workspace. In a restricted workspace, the local `agi app-server`
   process is not started, so chat, agent runs, and session history wait until
@@ -40,24 +40,24 @@ driven by the AGI CLI running on your own machine.
 ## Quick start
 
 1. Install the extension and open a folder you trust.
-2. Make sure `agi` runs from your terminal, or run **Code: Install AGI CLI**.
+2. Make sure `agi` runs from your terminal, or run **AGI Code: Install AGI CLI**.
 3. Click the **AGI Code** icon in the Activity Bar, or press
    `Ctrl+Shift+A` (`Cmd+Shift+A` on macOS).
 4. Ask a question, or type `@agi` in VS Code's own Chat view.
 
-Run **Code: Show Getting Started** at any time to reopen the
+Run **AGI Code: Show Getting Started** at any time to reopen the
 walkthrough.
 
 ## Features
 
 **Chat where you are working.** A sidebar chat view, a full-width
-**Code: Open Chat in Editor** panel, and an `@agi` participant in VS Code's
+**AGI Code: Open Chat in Editor** panel, and an `@agi` participant in VS Code's
 native Chat with `/explain`, `/fix`, `/refactor`, `/tests`, `/docs`, and
 `/model`.
 
 **Repository context you choose.** Mention workspace files with `@` in the
-composer or **Code: Mention File in Chat**, and review what is attached with
-**Code: Show Context Files**. Attachments are validated against path
+composer or **AGI Code: Mention File in Chat**, and review what is attached with
+**AGI Code: Show Context Files**. Attachments are validated against path
 traversal, symlinks, folders, and sensitive filenames before anything is sent,
 and the current editor selection can be included as context.
 
@@ -73,15 +73,15 @@ usual meaning.
 running commands and changing git hooks or MCP settings still ask first.
 `plan` proposes a plan before editing, and `bypass` skips approval prompts only
 after you confirm the risk. Use the composer control or
-**Code: Choose Agent Mode**; normal Tab and Shift+Tab focus traversal is never
+**AGI Code: Choose Agent Mode**; normal Tab and Shift+Tab focus traversal is never
 repurposed to change authority.
 
 **Model selection that reflects what you can actually use.**
-**Code: Select Model** lists the models available to the resolved plan and
+**AGI Code: Select Model** lists the models available to the resolved plan and
 providers; the default `auto` routes each turn by task. The status bar shows
 the active model and non-default agent mode.
 
-**Session history per workspace.** **Code: Show Sessions History** lists the
+**Session history per workspace.** **AGI Code: Show Sessions History** lists the
 developer sessions the local runtime owns for this folder, so you can reopen
 or delete earlier conversations.
 
@@ -90,7 +90,7 @@ generate docs, code review with diagnostics, explain error, terminal command
 suggestion and output explanation, hover actions, CodeLens actions, and a token
 counter. Hover, CodeLens, and inline completions are each opt-in.
 
-**Memory.** When you are signed in to AGI Cloud, **Code: Memory** manages short
+**Memory.** When you are signed in to AGI Cloud, **AGI Code: Memory** manages short
 facts saved to your AGI account, shared with the AGI web app, CLI and mobile
 app. While `agiWorkforce.memory.enabled` is on, those facts are added to your
 turns as bounded, untrusted context; turn it off and nothing saved is sent.
@@ -111,20 +111,20 @@ AGI Cloud returns the transcript to the composer. You can edit it before sending
 Every command is available from the Command Palette under **Code**.
 The most used ones:
 
-| Command                     | Default keybinding                     |
-| --------------------------- | -------------------------------------- |
-| Code: Open Chat             | `Ctrl+Shift+A` / `Cmd+Shift+A`         |
-| Code: Open Chat in Editor   | None                                   |
-| Code: New Conversation      | `Ctrl+Shift+Alt+N` / `Cmd+Shift+Alt+N` |
-| Code: Explain Selection     | `Ctrl+Shift+Alt+E` / `Cmd+Shift+Alt+E` |
-| Code: Ask About Code        | `Ctrl+Shift+Alt+A` / `Cmd+Shift+Alt+A` |
-| Code: Explain Error         | `Ctrl+Shift+Alt+X` / `Cmd+Shift+Alt+X` |
-| Code: Choose Agent Mode     | `Ctrl+Shift+Alt+G` / `Cmd+Shift+Alt+G` |
-| Code: Run Terminal Command  | `Ctrl+Shift+Alt+T` / `Cmd+Shift+Alt+T` |
-| Code: Select Model          | None                                   |
-| Code: Restart Local Runtime | None                                   |
-| Code: Account & Usage       | None                                   |
-| Code: Send Feedback         | None                                   |
+| Command                         | Default keybinding                     |
+| ------------------------------- | -------------------------------------- |
+| AGI Code: Open Chat             | `Ctrl+Shift+A` / `Cmd+Shift+A`         |
+| AGI Code: Open Chat in Editor   | None                                   |
+| AGI Code: New Conversation      | `Ctrl+Shift+Alt+N` / `Cmd+Shift+Alt+N` |
+| AGI Code: Explain Selection     | `Ctrl+Shift+Alt+E` / `Cmd+Shift+Alt+E` |
+| AGI Code: Ask About Code        | `Ctrl+Shift+Alt+A` / `Cmd+Shift+Alt+A` |
+| AGI Code: Explain Error         | `Ctrl+Shift+Alt+X` / `Cmd+Shift+Alt+X` |
+| AGI Code: Choose Agent Mode     | `Ctrl+Shift+Alt+G` / `Cmd+Shift+Alt+G` |
+| AGI Code: Run Terminal Command  | `Ctrl+Shift+Alt+T` / `Cmd+Shift+Alt+T` |
+| AGI Code: Select Model          | None                                   |
+| AGI Code: Restart Local Runtime | None                                   |
+| AGI Code: Account & Usage       | None                                   |
+| AGI Code: Send Feedback         | None                                   |
 
 ## Settings
 
@@ -158,7 +158,7 @@ user settings. A repository, folder, dev container or remote settings file can
 keep one of them off with `agiWorkforce.optOut.memory`,
 `agiWorkforce.optOut.inlineCompletions` or `agiWorkforce.optOut.autoApplyFixes`.
 
-Run **Code: Open Settings** for the full list with inline
+Run **AGI Code: Open Settings** for the full list with inline
 explanations.
 
 ## Privacy
@@ -190,10 +190,10 @@ explanations.
   **Memory** above for when they are sent. Notes an earlier version saved in a
   workspace are copied to your account only while memory is on and after you
   choose to copy them.
-- **Code: Send Feedback** sends what you type, with your VS Code, operating
+- **AGI Code: Send Feedback** sends what you type, with your VS Code, operating
   system and extension versions, to AGI from your signed-in account.
 - Credentials from browser sign-in are stored in VS Code `SecretStorage`.
-  **Code: Sign Out of AGI Cloud** removes them and also signs out the AGI CLI
+  **AGI Code: Sign Out of AGI Cloud** removes them and also signs out the AGI CLI
   on this machine.
 - Privacy policy: <https://agiworkforce.com/privacy>.
 
@@ -209,7 +209,7 @@ names, and nothing is sent for Local or BYOK sessions.
 ## Support
 
 - Documentation: <https://agiworkforce.com/docs>
-- Bug reports and feature requests: run **Code: Send Feedback** while signed
+- Bug reports and feature requests: run **AGI Code: Send Feedback** while signed
   in to AGI Cloud.
 - Questions: use the Marketplace Q&A tab for this extension.
 
