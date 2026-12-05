@@ -267,7 +267,7 @@ this document.
 
 ### Plan status
 
-- **web**: present. `apps/web/app/billing/page.tsx`, reached by `apps/web/app/billing/layout.tsx` (route). Ledger: 61 mapped (58 done, 3 missing). Verified: pass on 2026-12-05 at 62483efb1b.
+- **web**: present. `apps/web/app/billing/page.tsx`, reached by `apps/web/app/billing/layout.tsx` (route). Ledger: 61 mapped (58 done, 3 missing). Verified: pass on 2026-12-05 at a2d2a2858c.
 - **desktop**: unverified. Settled by: A desktop file that shows the plan status and that the surface's shell imports or routes to would settle this, naming both. Ledger: 61 mapped (58 done, 3 missing). Verified: partial on 2026-12-05 at 2a321c7b5f.
 - **mobile**: present. `apps/mobile/app/(app)/settings/cloud-billing.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 61 mapped (35 done, 1 partial, 3 missing, 22 n/a). Verified: partial on 2026-12-05 at 5c375b26c9.
 - **cli**: present. `apps/cli/src/usage_summary.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 61 mapped (20 done, 41 n/a). Verified: no record.
