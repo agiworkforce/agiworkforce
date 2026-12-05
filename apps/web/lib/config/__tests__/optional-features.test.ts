@@ -13,7 +13,8 @@ import { deploymentEnvironment, isProductionRuntime } from '../runtime-environme
 
 const ENV_EXAMPLE = resolve(__dirname, '../../../.env.example');
 
-const PRODUCTION = { VERCEL_ENV: 'production' } as const;
+// A Vercel production function: the environment and, at runtime only, a region.
+const PRODUCTION = { VERCEL_ENV: 'production', VERCEL_REGION: 'platform-region' } as const;
 
 function withProduction(extra: Record<string, string>) {
   return { ...PRODUCTION, ...extra };
@@ -106,8 +107,32 @@ describe('runtime environment', () => {
     expect(isProductionRuntime({ VERCEL_ENV: 'preview', NODE_ENV: 'production' })).toBe(false);
   });
 
-  it('falls back to NODE_ENV where the platform says nothing', () => {
-    expect(deploymentEnvironment({ NODE_ENV: 'production' })).toBe('production');
+  it('never labels a runtime production from NODE_ENV, so a compiled build started locally is development', () => {
+    expect(deploymentEnvironment({ NODE_ENV: 'production' })).toBe('development');
+    expect(deploymentEnvironment({ NODE_ENV: 'test' })).toBe('test');
     expect(deploymentEnvironment({})).toBe('development');
+  });
+
+  it('labels Vercel production only beside the runtime-only region', () => {
+    expect(
+      deploymentEnvironment({
+        VERCEL_ENV: 'production',
+        VERCEL_REGION: 'platform-region',
+        NODE_ENV: 'production',
+      }),
+    ).toBe('production');
+    expect(
+      deploymentEnvironment({ VERCEL: '1', VERCEL_ENV: 'production', NODE_ENV: 'production' }),
+    ).toBe('development');
+  });
+
+  it('keeps production safeguards wherever production cannot be ruled out', () => {
+    expect(isProductionRuntime({ NODE_ENV: 'production', PORT: '3000' })).toBe(true);
+    expect(isProductionRuntime({ VERCEL: '1', VERCEL_ENV: 'production' })).toBe(true);
+    expect(isProductionRuntime({ AGI_DEPLOY_ENV: 'production', NODE_ENV: 'production' })).toBe(
+      true,
+    );
+    expect(isProductionRuntime({ AGI_DEPLOY_ENV: 'preview', NODE_ENV: 'production' })).toBe(false);
+    expect(isProductionRuntime({ NODE_ENV: 'development' })).toBe(false);
   });
 });

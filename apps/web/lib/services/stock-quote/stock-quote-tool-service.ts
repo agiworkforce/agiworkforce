@@ -33,8 +33,9 @@ export const FMP_DISPLAY_LICENSE_ENV = 'AGI_FMP_DISPLAY_LICENSE';
  * Otherwise there is no provider and the tool is not offered.
  */
 /**
- * Made-up prices run only where the environment is named development (AGI_DEPLOY_ENV, or
- * Vercel's VERCEL_ENV). A host that names nothing, or anything else, never gets them.
+ * Made-up prices run only where a platform declares development through the shared
+ * deployment resolver (VERCEL_ENV, or AGI_DEPLOY_ENV off Vercel). A host that declares
+ * nothing, or anything else, never gets them.
  */
 function sampleStockAllowed(env: NodeJS.ProcessEnv): boolean {
   return deployEnvironment(env) === 'development';

@@ -2394,6 +2394,10 @@ importers:
         version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.15.0(@types/node@26.6.5)(typescript@5.9.3))(vite@8.3.5(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/platform/data-layer:
+    dependencies:
+      '@agiworkforce/utils':
+        specifier: workspace:*
+        version: link:../utils
     devDependencies:
       '@clerk/backend':
         specifier: ^3.26.6
@@ -2477,6 +2481,10 @@ importers:
         version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/coverage-v8@4.1.12)(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.15.0(@types/node@26.6.5)(typescript@5.9.3))(vite@8.3.5(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/platform/object-storage:
+    dependencies:
+      '@agiworkforce/utils':
+        specifier: workspace:*
+        version: link:../utils
     devDependencies:
       '@aws-sdk/client-s3':
         specifier: ^3.1161.0

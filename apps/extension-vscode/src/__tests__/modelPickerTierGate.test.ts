@@ -13,7 +13,9 @@ import {
 import {
   buildGroupedQuickPickItems,
   getModelPickerOptionsForTier,
+  hostRunnableOffPlan,
   isModelReachableForTier,
+  managedModelUnlockText,
   modelLockForRoute,
   modelLockHeading,
   modelLockReason,
@@ -59,6 +61,65 @@ describe('isModelReachableForTier', () => {
   it('admits Auto on a paid plan and keeps it off Free', () => {
     expect(isModelReachableForTier('auto', 'pro')).toBe(true);
     expect(isModelReachableForTier('auto', 'free')).toBe(false);
+  });
+});
+
+describe('own provider key and local runtime on plans without managed editor models', () => {
+  it('keeps only models the CLI reports reachable on a key or a local runtime', () => {
+    const runnable = hostRunnableOffPlan([
+      { id: 'own-key-model', reachable: true, trustMode: 'byok' },
+      { id: 'local-model', reachable: true, trustMode: 'local' },
+      { id: 'managed-model', reachable: true, trustMode: 'managed' },
+      { id: 'missing-key-model', reachable: false, trustMode: 'byok' },
+    ]);
+    expect([...runnable].sort()).toEqual(['local-model', 'own-key-model']);
+    expect(hostRunnableOffPlan(undefined).size).toBe(0);
+  });
+
+  it("admits a Free or Basic model the CLI runs on the user's own key", () => {
+    const ownKey = new Set([BASIC_MODEL]);
+    expect(isModelReachableForTier(BASIC_MODEL, 'free', ownKey)).toBe(true);
+    expect(isModelReachableForTier(BASIC_MODEL, 'basic', ownKey)).toBe(true);
+    expect(isModelReachableForTier(CLOUD_MODEL, 'free', ownKey)).toBe(false);
+  });
+
+  it('leaves paid-plan gating to the plan, where the CLI routes in-plan models to managed cloud', () => {
+    expect(isModelReachableForTier(CLOUD_MODEL, 'pro', new Set([CLOUD_MODEL]))).toBe(false);
+  });
+
+  it('keeps Auto off Free even when the CLI holds a key', () => {
+    expect(isModelReachableForTier('auto', 'free', new Set([BASIC_MODEL]))).toBe(false);
+  });
+
+  it('unlocks the own-key row in the grouped picker and leaves the rest behind the upgrade', () => {
+    const items = buildGroupedQuickPickItems('free', undefined, new Set([BASIC_MODEL]));
+    const ownKey = items.find((item) => item.modelId === BASIC_MODEL);
+    expect(ownKey?.disabled).toBeUndefined();
+    expect(ownKey?.description).not.toMatch(/ plan( and up)?\b/u);
+    const other = items.find(
+      (item) =>
+        item.modelId !== undefined &&
+        item.modelId !== BASIC_MODEL &&
+        !isAutoPickerModelId(item.modelId),
+    );
+    expect(other?.lock).toEqual({ kind: 'upgrade' });
+  });
+
+  it('names the plan that unlocks managed models in the editor, not a lower one', () => {
+    const developerTier = (['basic', 'pro', 'max', 'max_15x'] as const).find((tier) =>
+      isModelReachableForTier(BASIC_MODEL, tier),
+    );
+    expect(developerTier).toBeDefined();
+    const label = BILLING_PLAN_PRICING[developerTier!].label;
+    expect(managedModelUnlockText()).toContain(`Upgrade to ${label} or above`);
+    const freeRows = buildGroupedQuickPickItems('free').filter(
+      (item) => item.modelId !== undefined && getMinimumRequiredTier(item.modelId) === 'free',
+    );
+    expect(freeRows.length).toBeGreaterThan(0);
+    for (const row of freeRows) {
+      expect(row.description).not.toMatch(/Free plan and up/u);
+      expect(row.description).toContain(`${label} plan and up`);
+    }
   });
 });
 
@@ -292,7 +353,16 @@ describe('getModelPickerOptionsForTier, webview <select>', () => {
 });
 
 describe('model picker plan labels', () => {
-  it('names a plan only when it is the minimum plan the model needs', () => {
+  // Managed models in the editor also need the developer-surfaces capability,
+  // so the editor's minimum is the later of the model's own minimum and that.
+  const ladder = ['free', 'basic', 'pro', 'max', 'max_15x'] as const;
+  const developerTier = ladder.find(
+    (tier) => tier !== 'free' && isModelReachableForTier(BASIC_MODEL, tier),
+  )!;
+  const editorMinimum = (minimum: (typeof ladder)[number]): (typeof ladder)[number] =>
+    ladder.indexOf(minimum) < ladder.indexOf(developerTier) ? developerTier : minimum;
+
+  it('names a plan only when it is the minimum plan the model needs in the editor', () => {
     const planLabels = Object.values(BILLING_PLAN_PRICING).map((plan) => plan.label);
     const rows = buildGroupedQuickPickItems('pro').filter(
       (item): item is typeof item & { modelId: string } =>
@@ -301,7 +371,8 @@ describe('model picker plan labels', () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       const minimum = getMinimumRequiredTier(row.modelId);
-      const expected = minimum === null ? undefined : BILLING_PLAN_PRICING[minimum].label;
+      const expected =
+        minimum === null ? undefined : BILLING_PLAN_PRICING[editorMinimum(minimum)].label;
       const firstWord = (row.description ?? '').split(' ')[0];
       if (planLabels.includes(firstWord ?? '')) {
         expect(firstWord, row.modelId).toBe(expected);

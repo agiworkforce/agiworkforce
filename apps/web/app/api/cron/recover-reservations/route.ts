@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { lowPowerCronSkip } from '@/lib/server/cron-low-power';
+import { getKeyValueStore } from '@/lib/server/key-value';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { CreditService } from '@/lib/services/credit-service';
 import { releaseExpiredFreeTrialReservations } from '@/lib/services/free-trial-service';
@@ -17,6 +18,16 @@ import { settleAbandonedVoiceSessions } from '@/app/api/voice/live/sessions/lib/
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
+
+/** The store that keeps the sweep from naming an account over its share every hour; null logs each time. */
+function outlierLogStore() {
+  try {
+    return getKeyValueStore();
+  } catch (error) {
+    logger.warn({ error }, 'Free outlier de-duplication store unavailable');
+    return null;
+  }
+}
 
 /**
  * Returns the quota held by a reservation whose turn is gone, at reaper cadence
@@ -75,10 +86,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       logger.error({ error }, 'Free and plan budget alerts could not be raised');
       return 0;
     });
-    const freeOutliers = await flagFreeUsageCostOutliers(db).catch((error: unknown) => {
-      logger.error({ error }, 'Free cost outliers could not be read');
-      return 0;
-    });
+    const freeOutliers = await flagFreeUsageCostOutliers(db, Date.now(), outlierLogStore()).catch(
+      (error: unknown) => {
+        logger.error({ error }, 'Free cost outliers could not be read');
+        return 0;
+      },
+    );
     if (free.released >= RECOVERY_DRAIN_BATCH) {
       logger.warn(
         { event: 'free_usage_reservation_recovery_saturated', ...free },

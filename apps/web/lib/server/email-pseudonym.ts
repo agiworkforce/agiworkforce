@@ -2,6 +2,7 @@ import 'server-only';
 
 import { createHash, createHmac } from 'node:crypto';
 
+import { isProductionRuntime } from '@/lib/config/runtime-environment';
 import { logger } from '@/lib/logger';
 
 export const EMAIL_HASH_PEPPER_ENV = 'EMAIL_HASH_PEPPER';
@@ -26,13 +27,6 @@ function readPepper(): string | null {
 
 function pepperedEmailHmac(pepper: string, email: string): string {
   return createHmac('sha256', pepper).update(normalizeEmailForHashing(email)).digest('hex');
-}
-
-function isProductionRuntime(): boolean {
-  if (process.env['NEXT_PHASE'] === 'phase-production-build') return false;
-  const vercelEnv = process.env['VERCEL_ENV'];
-  if (vercelEnv === 'preview') return false;
-  return vercelEnv === 'production' || process.env['NODE_ENV'] === 'production';
 }
 
 let missingPepperReported = false;
