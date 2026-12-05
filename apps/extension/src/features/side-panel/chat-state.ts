@@ -584,7 +584,12 @@ export function streamFailureText(errorText: string, detail: StreamFailureDetail
   const wait = statedWait(detail.retryAfterSeconds);
   const withWait =
     wait && !/\d/.test(errorText) ? t('spStreamTryAgainIn', [errorText, wait]) : errorText;
-  const withReset = detail.resetLabel ? `${withWait} ${detail.resetLabel}.` : withWait;
+  // A refusal that already names its clock time ("paused until Dec 6, 00:00 UTC")
+  // is not given a second, differently worded one.
+  const withReset =
+    detail.resetLabel && !/\b\d{1,2}:\d{2}\b/.test(withWait)
+      ? `${withWait} ${detail.resetLabel}.`
+      : withWait;
   return detail.requestId ? t('spStreamReference', [withReset, detail.requestId]) : withReset;
 }
 
