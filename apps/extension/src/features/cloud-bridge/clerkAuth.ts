@@ -166,24 +166,59 @@ function resolveSessionOwner(
     : null;
 }
 
+class RetiredClientError extends Error {
+  constructor() {
+    super('Unable to obtain an origin-bound AGI Cloud session. Try again.');
+  }
+}
+
+// How many newer clients a forced read follows before it gives up.
+const MAX_FORCED_READ_HANDOVERS = 2;
+
 export async function getFreshClerkAuthContext(
   forceRefresh = false,
 ): Promise<ClerkAuthContext | null> {
   if (!isClerkExtensionAuthConfigured()) return null;
   if (!isBackgroundServiceWorker()) return requestBackgroundAuthContext(forceRefresh);
 
-  const clientRequest = getNativeClient(forceRefresh);
-  const clerk = await clientRequest;
-  if (nativeClient !== clientRequest) {
-    throw new Error('Unable to obtain an origin-bound AGI Cloud session. Try again.');
+  let clientRequest = getNativeClient(forceRefresh);
+  for (let handovers = 0; ; handovers += 1) {
+    try {
+      return await readClientAuthContext(clientRequest, forceRefresh);
+    } catch (error) {
+      // A forced read asks for the newest Sync Host state. When another forced
+      // read (a second extension page, or the sign-out and cookie listeners of
+      // the same one) replaced the client meanwhile, that newer client is the
+      // fresher answer, so follow it. An unforced read keeps failing closed: it
+      // may hold the account that a forced refresh just retired.
+      const newer = nativeClient;
+      if (
+        !forceRefresh ||
+        !(error instanceof RetiredClientError) ||
+        !newer ||
+        newer === clientRequest ||
+        handovers >= MAX_FORCED_READ_HANDOVERS
+      ) {
+        throw error;
+      }
+      clientRequest = newer;
+    }
   }
+}
+
+async function readClientAuthContext(
+  clientRequest: Promise<ClerkClient>,
+  forceRefresh: boolean,
+): Promise<ClerkAuthContext | null> {
+  const clerk = await clientRequest;
+  if (nativeClient !== clientRequest) throw new RetiredClientError();
   const session = clerk.session;
   if (!session) return null;
   const accountId = clerk.user?.id ?? session.user?.id;
   const sessionId = session.id;
   const assertCurrentSession = (): void => {
+    if (nativeClient !== clientRequest) throw new RetiredClientError();
     if (
-      nativeClient !== clientRequest ||
       clerk.session !== session ||
       (clerk.user?.id ?? session.user?.id) !== accountId ||
       session.id !== sessionId
