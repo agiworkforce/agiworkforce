@@ -540,7 +540,8 @@ describe('BillingSection', () => {
     const block = within(screen.getByRole('region', { name: 'Buy credits' }));
     expect(block.getByText('Credit packs are available on paid plans.')).toBeTruthy();
     expect(block.queryByRole('radio')).toBeNull();
-    expect(block.getByText(new RegExp(`^${PLAN_LABEL.basic} adds `))).toBeTruthy();
+    // D-2026-12-03-01: Free is offered Premium, never the entry plan.
+    expect(block.getByText(new RegExp(`^${PLAN_LABEL.pro} adds `))).toBeTruthy();
     expect(block.queryByText(/more usage/)).toBeNull();
     expect(block.getByRole('link', { name: 'Compare plans' })).toHaveAttribute('href', '/pricing');
   });
