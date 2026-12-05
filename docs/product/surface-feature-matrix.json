@@ -1236,11 +1236,11 @@
             "unverified": 0
           },
           "verification": {
-            "records": 1,
+            "records": 2,
             "latest": {
-              "outcome": "partial",
+              "outcome": "pass",
               "testedOn": "2026-12-04",
-              "buildTested": "e41c8a720b1df9885f5e799c607dc21d65a992ed"
+              "buildTested": "c890d13c38ee8b61d1127f89c232a0a0b02a9ca9"
             }
           }
         },
