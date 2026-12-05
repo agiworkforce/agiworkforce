@@ -131,9 +131,7 @@ describe('ContextWindowFullNotice', () => {
 
   it('offers no New chat on a chat holding own-key messages, says why, and never calls the route', () => {
     renderNotice({ holdsLocalOrOwnKeyMessages: true });
-    expect(screen.getByRole('status').textContent).toBe(
-      "This chat is full. Chats with own-key or local messages can't be summarized.",
-    );
+    expect(screen.getByRole('status').textContent).toBe("Full. This chat can't be summarized.");
     expect(screen.queryByRole('button', { name: 'New chat' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Upgrade' })).toBeTruthy();
     expect(boundary.fetch).not.toHaveBeenCalled();

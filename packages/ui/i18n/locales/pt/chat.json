@@ -576,7 +576,7 @@
   "contextWindowFull": {
     "full": "Este chat está cheio.",
     "summaryFailed": "Não foi possível resumir este chat.",
-    "localOrOwnKey": "Este chat está cheio. Chats com mensagens locais ou de chave própria não podem ser resumidos."
+    "localOrOwnKey": "Cheio. Não dá para resumir."
   },
   "continuedFrom": {
     "withTitle": "Continuação de {{title}}",

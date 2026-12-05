@@ -576,7 +576,7 @@
   "contextWindowFull": {
     "full": "यह चैट भर गई है।",
     "summaryFailed": "इस चैट का सारांश नहीं बन सका।",
-    "localOrOwnKey": "यह चैट भर गई है। अपनी कुंजी या लोकल संदेशों वाली चैट का सारांश नहीं बनाया जा सकता।"
+    "localOrOwnKey": "भर गई। सारांश नहीं बन सकता।"
   },
   "continuedFrom": {
     "withTitle": "{{title}} से जारी",

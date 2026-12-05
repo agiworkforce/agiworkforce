@@ -126,12 +126,13 @@ or any provider call:
   trimmed mechanically. The next turn's admission then applies rules 1 to 5. No new stream frame
   is added.
 
-Copy, each under one line at 390 px (experience contract, principle 13), in our own words. The
+Copy, each under one line at 320 px (experience contract, principle 13), in our own words. The
 buttons name what happens next, so the card's sentence is one short clause for every variant:
 
 | Where                                         | Text                                                                    | Buttons                                  |
 | --------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------- |
 | Card, saved or temporary chat                 | This chat is full.                                                      | New chat, and Upgrade when offered       |
+| Card, chat with a Local or own-key message    | Full. This chat can't be summarized.                                    | Upgrade when offered, no New chat        |
 | `error.message` (read alone by old clients)   | This chat is full. Start a new chat to keep going.                      | none                                     |
 | Continuation header                           | Continued from <original title> (a link)                                | none                                     |
 | Header, original untitled                     | Continued from an earlier chat (the whole line is the link)             | none                                     |
@@ -198,6 +199,22 @@ buttons name what happens next, so the card's sentence is one short clause for e
     2026-12-05 after the wave 12 runtime run: summaries were readable and described the chat, and
     only a detail placed in the oldest message was absent, as the bound implies). Revisit if a
     recheck finds a summary that misses the chat's point.
+  - **Source bound.** A continuation keeps the newest text when the bound cuts, as above. In-place
+    compaction on a paid plan reads the other way: every dropped message is read within the same
+    24,000 characters, so a long span is not summarised from its first few messages alone. Each
+    message gets an equal share, a short message's unused share goes to the longer ones, and a
+    message over its share keeps its start and its end with `[…]` between them, where a
+    request and its conclusion usually sit. Secrets are removed from each message whole before
+    this excerpt is cut (the patterns key on a credential's prefix or closing line, so a fragment
+    cut from the middle would no longer match), and the prior summary is redacted the same way.
+  - **Summary output cap.** The summariser is asked for at most 150 words, and the provider is
+    capped at 800 output tokens and the stored text at 2,000 characters
+    (`MAX_COMPACTION_SUMMARY_CHARS`). A summary the provider stopped at its cap (`length` or
+    `max_tokens`), or one over 2,000 characters, is never stored cut mid-sentence: it is cut back
+    to its last complete sentence (its last whole word when it holds none) and ends with
+    `[Summary shortened to fit.]`, which counts inside the 2,000. The marker tells the reader and
+    the model that the record is partial. A summary left with nothing before the marker is
+    empty, so it is a failed summary (`503 continuation_summary_failed`, nothing charged).
 
 ### R4. API contract
 
@@ -238,6 +255,14 @@ up to MANAGED_CLOUD_MAX_DRAFT_LENGTH }`. The client generates `id` once per clic
   - A replay with no conversation returns `409 continuation_not_created`; the client starts over
     with a new `id`.
   - `409 continuation_in_progress` while the first request is still running.
+  - **Id rules.** The client picks the new chat's id, so the server never writes over a chat the
+    caller already holds under it. A source the caller cannot read, a deleted one included, answers `404`;
+    a temporary source and a Local or BYOK source are refused (`400 continuation_unavailable`).
+    Both come before the id is looked up. After those, the id
+    is read across every chat of the caller's, deleted and other workspaces included: the chat
+    this request made from this source answers `200`; any other chat holding the id answers
+    `409 idempotency_conflict`, so a client can never take over or resurrect a chat by reusing
+    an id it has used.
   - `409 idempotency_conflict` when the same `id` arrives with a different source, or names any
     other chat of the caller's, a deleted one or one in another workspace included. It is checked
     before the summary is written. If a chat of the caller's takes the id while the summary is
@@ -246,7 +271,8 @@ up to MANAGED_CLOUD_MAX_DRAFT_LENGTH }`. The client generates `id` once per clic
     cannot see, leaves it absorbed.
   - An insert that committed and then reported an error is found on the retry and charged as a
     created chat.
-  - `400 continuation_unavailable` for a temporary or deleted source.
+  - `400 continuation_unavailable` for a temporary source, for a source holding a Local or BYOK
+    message, and for a chat with nothing to summarize.
   - `404` for a source the caller cannot read.
   - A Free usage-window refusal comes back unchanged (`free_trial_token_budget_reached`, which
     names the reset).

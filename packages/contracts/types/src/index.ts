@@ -191,6 +191,7 @@ export * from './design-system';
 export * from './on-device-models';
 
 export * from './suite-contracts';
+export * from './provider-mode-for-model';
 
 export * from './lifecycle-status';
 

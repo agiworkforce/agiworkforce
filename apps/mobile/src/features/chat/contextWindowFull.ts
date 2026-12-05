@@ -1,3 +1,4 @@
+import { conversationHoldsLocalOrByokTurn } from '@agiworkforce/artifacts';
 import {
   ContextWindowFullDetailsSchema,
   MANAGED_CLOUD_MAX_DRAFT_LENGTH,
@@ -18,7 +19,7 @@ import { getMessageStreamErrorCode } from './utils/messageStreamError';
 export const CONTEXT_FULL_COPY = {
   full: 'This chat is full.',
   summaryFailed: "Couldn't summarize this chat.",
-  localOrOwnKey: "This chat is full. Chats with own-key or local messages can't be summarized.",
+  localOrOwnKey: "Full. This chat can't be summarized.",
 } as const;
 
 export const CONTINUED_FROM_EARLIER_CHAT = 'Continued from an earlier chat';
@@ -37,19 +38,28 @@ export interface ContextWindowFullState {
 
 /**
  * Whether the thread holds a turn that stayed on the device or ran on the
- * person's own key, read as the continuation route reads its rows.
+ * person's own key. It reads the labels through the same shared function the
+ * continuation route uses (privacy and provider mode, a model id on the
+ * message or in its metadata, and the chat's own model), so New chat is not
+ * offered for a chat the server would refuse.
  */
-export function threadHoldsLocalOrOwnKeyMessages(thread: readonly ChatMessage[]): boolean {
-  return thread.some((message) => {
-    const privacyMode = message.metadata?.['privacyMode'];
-    const providerMode = message.metadata?.['providerMode'];
-    return (
-      privacyMode === 'local' ||
-      privacyMode === 'byok' ||
-      providerMode === 'Local' ||
-      providerMode === 'DirectByok'
-    );
+export function threadHoldsLocalOrOwnKeyMessages(
+  thread: readonly ChatMessage[],
+  conversationModel?: string | null,
+): boolean {
+  return conversationHoldsLocalOrByokTurn({
+    conversationModel,
+    messages: thread.map((message) => ({
+      model: message.model,
+      metadataModel: stringOrNull(message.metadata?.['model']),
+      privacyMode: stringOrNull(message.metadata?.['privacyMode']),
+      providerMode: stringOrNull(message.metadata?.['providerMode']),
+    })),
   });
+}
+
+function stringOrNull(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
 }
 
 /** `error.context_window` from a `context_window_full` refusal body, if well formed. */

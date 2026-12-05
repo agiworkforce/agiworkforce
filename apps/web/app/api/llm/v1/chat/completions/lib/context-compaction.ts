@@ -18,7 +18,7 @@ import {
 } from '@/lib/services/managed-usage-request-service';
 import { reserveBackgroundUsage } from '@/lib/services/background-usage-lease';
 import { drainToLlmResponse } from './adapter-response';
-import { redactAuditedSecrets } from '@/lib/security/secrets-audit';
+import { redactSummaryText } from './summary-redaction';
 import { disableUtilityCallThinking } from '@/lib/server/utility-call-thinking';
 import { completeSummary, excerptEvenly } from './compaction-summary-text';
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
@@ -231,7 +231,7 @@ async function runSummaryCall(params: {
   // key on a credential's prefix or its closing line, so a piece cut from the
   // middle of one no longer matches and would reach the summariser.
   const entries = params.spanMessages
-    .map((message) => redactAuditedSecrets(`${message.role}: ${message.content}`.trim()))
+    .map((message) => redactSummaryText(`${message.role}: ${message.content}`.trim()))
     .filter(Boolean);
   // A continuation reads the newest text (spec plan-context-window R3). A
   // compaction summary is stored as covering the whole dropped span, which on
@@ -241,7 +241,10 @@ async function runSummaryCall(params: {
     params.keep === 'newest'
       ? entries.join('\n\n').slice(-MAX_COMPACTION_SOURCE_CHARS)
       : excerptEvenly(entries, MAX_COMPACTION_SOURCE_CHARS);
-  const priorSummary = params.priorSummary ? redactAuditedSecrets(params.priorSummary) : null;
+  // The prior record is model output too, so it is quoted and escaped like the transcript.
+  const priorSummary = params.priorSummary
+    ? redactSummaryText(params.priorSummary).replaceAll('<', '&lt;')
+    : null;
 
   const systemPrompt = params.priorSummary
     ? COMPACTION_CONTINUATION_SYSTEM_PROMPT
@@ -251,7 +254,7 @@ async function runSummaryCall(params: {
   // the stored summary read "Noted part 11 of the field notes."
   const quoted = `<transcript>\n${transcript.replace(TRANSCRIPT_TAG, '&lt;$1')}\n</transcript>`;
   const userContent = priorSummary
-    ? `Running record so far:\n${priorSummary}\n\nNew messages:\n${quoted}\n\n${SUMMARY_REQUEST}`
+    ? `Running record so far:\n<running_record>\n${priorSummary}\n</running_record>\n\nNew messages:\n${quoted}\n\n${SUMMARY_REQUEST}`
     : `${quoted}\n\n${SUMMARY_REQUEST}`;
 
   const chatRequest = openAIWireRequestToChatRequest({
@@ -339,8 +342,10 @@ async function runSummaryCall(params: {
     );
   }
   // Checked before anything is charged: an empty answer is a failed summary,
-  // which the account does not pay for (spec plan-context-window R4).
-  const summary = completed.summary;
+  // which the account does not pay for (spec plan-context-window R4). The
+  // summary is told to copy keys exactly and is stored, so it is redacted
+  // here, the one place every stored summary passes through.
+  const summary = redactSummaryText(completed.summary);
   if (!summary) {
     await absorb('empty_summary').catch((settleError: unknown) => {
       logger.error(

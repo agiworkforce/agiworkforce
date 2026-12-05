@@ -576,7 +576,7 @@
   "contextWindowFull": {
     "full": "Cette discussion est pleine.",
     "summaryFailed": "Impossible de résumer cette discussion.",
-    "localOrOwnKey": "Cette discussion est pleine. Les discussions contenant des messages locaux ou avec votre propre clé ne peuvent pas être résumées."
+    "localOrOwnKey": "Pleine. Résumé impossible."
   },
   "continuedFrom": {
     "withTitle": "Suite de {{title}}",

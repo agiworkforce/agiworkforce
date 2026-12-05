@@ -576,7 +576,7 @@
   "contextWindowFull": {
     "full": "Questa chat è piena.",
     "summaryFailed": "Impossibile riepilogare questa chat.",
-    "localOrOwnKey": "Questa chat è piena. Le chat con messaggi locali o con chiave propria non possono essere riassunte."
+    "localOrOwnKey": "Piena. Non si può riassumere."
   },
   "continuedFrom": {
     "withTitle": "Continuazione di {{title}}",
