@@ -518,7 +518,7 @@ export const DELETE = withErrorHandler(handle);
 
 // AUDIT-DB-SCOPE-TOKEN-AS-PREDICATE-01 (organization row policy): the policy has
 // to call the permission helper, not carry its name as data or a comment.
-for (const [label, using] of [
+for (const [label, usingClause] of [
   [
     'a comparison of identical string literals',
     "('app_has_org_permission' = 'app_has_org_permission')",
@@ -532,7 +532,7 @@ for (const [label, using] of [
       writeFile(
         root,
         `apps/web/db/neon/0001_${table}.sql`,
-        `create policy ${table}_owner_delete\n  on public.${table} for delete to app_rls\n  using ${using};\n`,
+        `create policy ${table}_owner_delete\n  on public.${table} for delete to app_rls\n  using ${usingClause};\n`,
       );
     }
     const { status, output } = run(root);
