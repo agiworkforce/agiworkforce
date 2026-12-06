@@ -1356,8 +1356,9 @@ const ALLOWLIST = [
       'RFC 8628 approval: the signed-in person types the short `user_code` the CLI displayed, and the row ' +
       'it names has no owner yet (user_id is null until this approval writes it), so the lookup has no ' +
       'owner to constrain by and the code is the capability. It returns only the device id, status and ' +
-      'expiry; the deny and approve writes that follow bind the caller (`user_id = $1`) and re-state ' +
-      "`status = 'pending'` for that device id, and the handler first requires an interactive sign-in " +
+      'expiry; the deny and approve writes that follow set `user_id` to the caller and filter on that ' +
+      "device id with `status = 'pending'` (the expiry update filters on the device id alone), and the " +
+      'handler first requires an interactive sign-in ' +
       '(a developer token is refused), CSRF and the device-link rate limit',
   },
   {
