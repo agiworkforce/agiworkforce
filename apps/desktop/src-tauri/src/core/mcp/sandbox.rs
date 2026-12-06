@@ -1659,8 +1659,10 @@ mod tests {
             String::from_utf8_lossy(&output.stderr)
         );
         let open = String::from_utf8_lossy(&output.stdout);
+        // Its standard output is the pipe this test reads, so a listing that
+        // names no pipe never read the program's own descriptors.
         assert!(
-            open.lines().any(|target| target.starts_with("/dev/")),
+            open.lines().any(|target| target.starts_with("pipe:")),
             "the listing read the program's own descriptors: {open}"
         );
         assert!(
@@ -1730,7 +1732,21 @@ mod tests {
         let project = tempfile::tempdir().unwrap();
         let project = project.path().canonicalize().unwrap();
         std::fs::create_dir(project.join(".claude")).unwrap();
-        let previous = std::env::var_os(crate::core::mcp::config::PROJECT_FOLDER_ENV_VAR);
+        // Every start reads the active project again, as the app's own
+        // restarts do, so it stays set until the last start has been prepared.
+        struct RestoreProjectFolder(Option<std::ffi::OsString>);
+        impl Drop for RestoreProjectFolder {
+            fn drop(&mut self) {
+                let name = crate::core::mcp::config::PROJECT_FOLDER_ENV_VAR;
+                match self.0.take() {
+                    Some(value) => std::env::set_var(name, value),
+                    None => std::env::remove_var(name),
+                }
+            }
+        }
+        let _restore = RestoreProjectFolder(std::env::var_os(
+            crate::core::mcp::config::PROJECT_FOLDER_ENV_VAR,
+        ));
         std::env::set_var(crate::core::mcp::config::PROJECT_FOLDER_ENV_VAR, &project);
         let server = mcp_server_sandbox_launches(
             "/bin/sh".to_string(),
@@ -1741,12 +1757,6 @@ mod tests {
             false,
             HashMap::new(),
         );
-        match previous {
-            Some(value) => {
-                std::env::set_var(crate::core::mcp::config::PROJECT_FOLDER_ENV_VAR, value)
-            }
-            None => std::env::remove_var(crate::core::mcp::config::PROJECT_FOLDER_ENV_VAR),
-        }
         let server = server.expect("sandbox").expect("bubblewrap is installed");
         for start in ["first start", "restart"] {
             let launch = (server.prepare)().expect(start);
@@ -1763,8 +1773,8 @@ mod tests {
             );
             let open = String::from_utf8_lossy(&output.stdout);
             assert!(
-                open.lines().any(|target| target.starts_with("/dev/")),
-                "{open}"
+                open.lines().any(|target| target.starts_with("pipe:")),
+                "{start}: the listing read the server's own descriptors: {open}"
             );
             assert!(
                 open.lines().all(|target| !target.contains(".claude")),
