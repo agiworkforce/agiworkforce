@@ -96,10 +96,14 @@ export function isMemoryStatement(statement) {
   return SQL_VERB.test(statement) && MEMORY_TABLE_REFERENCE.test(statement);
 }
 
-/** A statement that hands memory text back is the one a tenant leak rides out on. */
+/**
+ * A statement that hands memory text back is the one a tenant leak rides out on.
+ * An interpolation is code, not a column: `${memoryContentKeySql('content')}` names
+ * the word content as a helper argument and projects a derived key, not the text.
+ */
 export function returnsMemoryContent(statement) {
   return /\b(select|returning)\b[\s\S]{0,400}?\bcontent\b/i.test(
-    statement.replace(/content\s*=/gi, ''),
+    statement.replace(/\$\{[^}]*\}/g, '${}').replace(/content\s*=/gi, ''),
   );
 }
 
