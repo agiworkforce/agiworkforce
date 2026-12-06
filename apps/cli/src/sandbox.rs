@@ -3341,6 +3341,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn bwrap_deny_args_include_unshare_net() {
         let workspace = tempfile::tempdir().expect("workspace");
@@ -3416,6 +3417,7 @@ mod tests {
         fixture.assert_inputs(&[Input::DeviceIdentity, Input::ManagedSettings]);
     }
 
+    #[cfg(unix)]
     #[test]
     fn bwrap_allow_args_exclude_unshare_net() {
         let workspace = tempfile::tempdir().expect("workspace");

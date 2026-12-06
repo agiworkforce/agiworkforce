@@ -771,7 +771,9 @@ pub(crate) fn configured_git_command_blocking(
 /// [`name_bare_git_dir`] does. A layout planted inside a work tree, which
 /// points `core.worktree` back out, never passes: it is not bare.
 pub fn bare_git_dir(dir: &Path) -> Option<PathBuf> {
-    let canonical = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    // Git for Windows refuses a `\\?\` path as its git directory, so the
+    // canonical form keeps the plain spelling wherever that is exact.
+    let canonical = dunce::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     if canonical
         .ancestors()
         .any(|folder| std::fs::symlink_metadata(folder.join(".git")).is_ok())
@@ -1450,7 +1452,7 @@ mod tests {
         let mirror = root.path().join("mirror.git");
         assert_eq!(
             bare_git_dir(&mirror),
-            Some(std::fs::canonicalize(&mirror).unwrap())
+            Some(dunce::canonicalize(&mirror).unwrap())
         );
         let mut command = configured_git_command_blocking(&mirror).unwrap();
         name_bare_git_dir(&mut command, &mirror);

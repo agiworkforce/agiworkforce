@@ -868,6 +868,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn srt_denies_git_and_the_submodule_map_in_any_case_at_each_root() {
         let root = Path::new("/work/we[ir]d*?/project");
