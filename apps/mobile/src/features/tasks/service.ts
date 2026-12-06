@@ -61,15 +61,24 @@ export function followCloudRun(
   return createMobileCloudAgentRunClient().followRun(runId, options);
 }
 
+/**
+ * Answers every tool call a run is blocked on. An approval carries each call's
+ * `actionHash`, so it counts only for the action the person saw; an agent-bound
+ * run refuses one without it. A denial authorises nothing and carries none.
+ */
 export function resolveCloudRunApproval(
   runId: string,
-  toolCallIds: string[],
+  toolCalls: ReadonlyArray<{ toolCallId: string; actionHash?: string }>,
   decision: ManagedCloudAgentRunApprovalDecision,
   signal?: AbortSignal,
 ): Promise<void> {
   return createMobileCloudAgentRunClient().resumeRun(
     runId,
-    toolCallIds.map((toolCallId) => ({ toolCallId, decision })),
+    toolCalls.map(({ toolCallId, actionHash }) => ({
+      toolCallId,
+      decision,
+      ...(decision === 'approved' && actionHash ? { actionHash } : {}),
+    })),
     { signal },
   );
 }

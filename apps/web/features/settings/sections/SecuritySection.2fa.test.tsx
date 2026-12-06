@@ -15,6 +15,14 @@ vi.mock('@/lib/identity/client', async (original) => ({
   useCurrentUser: () => ({ isLoaded: true, isSignedIn: false, user: null }),
   useSignOut: () => vi.fn(),
 }));
+vi.mock('@/lib/identity/useSessionSnapshot', () => ({
+  useSessionSnapshot: () => () => ({
+    userId: 'user-1',
+    sessionId: 'session-1',
+    isCurrent: () => true,
+    getToken: async () => 'token',
+  }),
+}));
 vi.mock('@shared/stores/authentication-store', async () => ({
   ...(await vi.importActual<AuthenticationStoreModule>('@shared/stores/authentication-store')),
   useAuthStore: () => vi.fn(),

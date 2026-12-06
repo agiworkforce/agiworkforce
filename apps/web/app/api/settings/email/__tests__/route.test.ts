@@ -275,19 +275,74 @@ describe('POST /api/settings/email', () => {
     },
   );
 
-  it('removes only the matching user stale non-primary addresses before adding', async () => {
-    mocks.getUser.mockResolvedValue(
-      providerUser([
-        { ...NEXT, id: 'verified-secondary' },
-        { id: 'stale-unverified', emailAddress: 'stale@example.com', verified: false },
-      ]),
-    );
+  const STALE = { id: 'stale-unverified', emailAddress: 'stale@example.com', verified: false };
+
+  it('removes only the stale non-primary addresses, and only after the add succeeded', async () => {
+    mocks.getUser.mockResolvedValue(providerUser([{ ...NEXT, id: 'verified-secondary' }, STALE]));
+    mocks.addEmailAddress.mockResolvedValue({
+      id: 'email-replacement',
+      emailAddress: 'replacement@example.com',
+      verified: false,
+    });
 
     const response = await POST(request('POST', { emailAddress: 'replacement@example.com' }));
 
     expect(response.status).toBe(201);
-    expect(mocks.removeEmailAddress).toHaveBeenCalledExactlyOnceWith('stale-unverified');
     expect(mocks.addEmailAddress).toHaveBeenCalledWith(SUBJECT, 'replacement@example.com');
+    expect(mocks.removeEmailAddress).toHaveBeenCalledExactlyOnceWith('stale-unverified');
+    expect(mocks.addEmailAddress.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.removeEmailAddress.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('removes nothing when the provider rejects the add', async () => {
+    mocks.getUser.mockResolvedValue(providerUser([STALE]));
+    mocks.addEmailAddress.mockRejectedValue(
+      new IdentityRequestRejectedError('That address is taken', 'form_identifier_exists'),
+    );
+
+    const response = await POST(request('POST', { emailAddress: 'replacement@example.com' }));
+
+    expect(response.status).toBe(400);
+    expect(mocks.addEmailAddress).toHaveBeenCalledOnce();
+    expect(mocks.removeEmailAddress).not.toHaveBeenCalled();
+  });
+
+  it('still returns the new address when cleanup of a stale address fails', async () => {
+    mocks.getUser.mockResolvedValue(providerUser([STALE]));
+    mocks.addEmailAddress.mockResolvedValue({
+      id: 'email-replacement',
+      emailAddress: 'replacement@example.com',
+      verified: false,
+    });
+    mocks.removeEmailAddress.mockRejectedValue(new Error('Provider unavailable'));
+
+    const response = await POST(request('POST', { emailAddress: 'replacement@example.com' }));
+
+    expect(response.status).toBe(201);
+    await expect(response.json()).resolves.toEqual({
+      emailAddressId: 'email-replacement',
+      verified: false,
+    });
+  });
+
+  it('reuses a pending copy of the same address instead of removing it first', async () => {
+    const pending = {
+      id: 'pending-same',
+      emailAddress: 'Replacement@Example.com',
+      verified: false,
+    };
+    mocks.getUser.mockResolvedValue(providerUser([pending, STALE]));
+
+    const response = await POST(request('POST', { emailAddress: 'replacement@example.com' }));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      emailAddressId: 'pending-same',
+      verified: false,
+    });
+    expect(mocks.addEmailAddress).not.toHaveBeenCalled();
+    expect(mocks.removeEmailAddress).toHaveBeenCalledExactlyOnceWith('stale-unverified');
   });
 
   it('reuses only an exactly matching verified address owned by the native user', async () => {

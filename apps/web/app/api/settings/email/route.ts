@@ -83,18 +83,40 @@ async function handleAdd(request: NextRequest) {
   }
 
   const identity = getIdentityProvider();
+  // The provider refuses a second copy of an address, so a pending (unverified)
+  // copy of this exact address is reused rather than removed before the add:
+  // nothing is deleted until the new address is on the account.
+  const pending = user.emailAddresses.find(
+    (address) =>
+      !address.verified &&
+      address.id !== user.primaryEmailAddressId &&
+      address.emailAddress.toLowerCase() === emailAddress.toLowerCase(),
+  );
+  const added =
+    pending ??
+    (await identity.addEmailAddress(sessionIdentity.subject, emailAddress).catch(rejected));
+
+  // Cleanup comes after the add and never fails it: the address is on the
+  // account by now, and a failed removal (refused, or the provider down) only leaves
+  // an old pending address, which cannot sign in and is removed by the next change.
   for (const stale of user.emailAddresses) {
-    if (!stale.verified && stale.id !== user.primaryEmailAddressId) {
-      await identity.removeEmailAddress(stale.id).catch(rejected);
+    if (stale.verified || stale.id === user.primaryEmailAddressId || stale.id === added.id)
+      continue;
+    try {
+      await identity.removeEmailAddress(stale.id);
+    } catch (error) {
+      logger.warn(
+        { userId, code: isIdentityRequestRejected(error) ? error.code : undefined },
+        'Stale pending email address kept after an email change started',
+      );
     }
   }
-
-  const added = await identity
-    .addEmailAddress(sessionIdentity.subject, emailAddress)
-    .catch(rejected);
   logger.info({ userId }, 'Email change started');
 
-  return NextResponse.json({ emailAddressId: added.id, verified: added.verified }, { status: 201 });
+  return NextResponse.json(
+    { emailAddressId: added.id, verified: added.verified },
+    { status: pending ? 200 : 201 },
+  );
 }
 
 async function handleMakePrimary(request: NextRequest) {

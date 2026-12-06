@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   get2FAStatus: vi.fn(),
   settings: { two_factor_enabled: false, session_timeout: 60 },
   user: { id: 'user-1', passwordEnabled: false },
+  captured: true,
+  watching: false,
+  watched: [] as Array<{ current: boolean }>,
+  requestStepUpGrant: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -35,14 +39,27 @@ vi.mock('@clerk/nextjs', async () => {
 });
 
 vi.mock('@/lib/identity/useSessionSnapshot', async (original) => {
-  const session = {
-    userId: 'user-1',
-    sessionId: 'session-1',
-    isCurrent: () => true,
-    getToken: async () => 'token',
+  return {
+    ...(await original<MockedModule0>()),
+    // Each capture is its own session, so a test ends only the one a click captured.
+    useSessionSnapshot: () => () => {
+      if (!mocks.captured) return null;
+      const state = { current: true };
+      if (mocks.watching) mocks.watched.push(state);
+      return {
+        userId: 'user-1',
+        sessionId: 'session-1',
+        isCurrent: () => state.current,
+        getToken: async () => 'token',
+      };
+    },
   };
-  return { ...(await original<MockedModule0>()), useSessionSnapshot: () => () => session };
 });
+
+vi.mock('@/features/auth/step-up-fetch', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/auth/step-up-fetch')>()),
+  requestStepUpGrant: mocks.requestStepUpGrant,
+}));
 
 vi.mock('@shared/stores/authentication-store', () => ({
   useAuthStore: (selector: (state: unknown) => unknown) =>
@@ -100,6 +117,10 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+function endWatchedSessions() {
+  for (const state of mocks.watched) state.current = false;
+}
+
 function stubSessionsDelete(response: () => Response) {
   const requests: Array<{ url: string; method: string }> = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -121,6 +142,9 @@ describe('SecuritySection sessions', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.clearAllMocks();
+    mocks.captured = true;
+    mocks.watching = false;
+    mocks.watched = [];
     mocks.logout.mockResolvedValue(undefined);
     mocks.signOut.mockResolvedValue(undefined);
   });
@@ -190,6 +214,87 @@ describe('SecuritySection sessions', () => {
     expect(failure).toHaveAttribute('role', 'alert');
     expect(mocks.signOut).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Log out of all devices' })).toBeEnabled();
+  });
+
+  it('does not replay the revoke-all request once the confirming session is gone', async () => {
+    const requests = stubSessionsDelete(() =>
+      jsonResponse(
+        {
+          error: {
+            code: 'STEP_UP_REQUIRED',
+            message: 'Confirm it is you.',
+            details: { action: 'session.revoke_all', freshnessSeconds: 300 },
+          },
+        },
+        403,
+      ),
+    );
+    mocks.requestStepUpGrant.mockImplementation(async () => {
+      endWatchedSessions();
+      return { kind: 'granted', token: 'proof-for-the-old-session' };
+    });
+
+    renderSecurity();
+    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
+    mocks.watching = true;
+    fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+
+    await waitFor(() => expect(mocks.requestStepUpGrant).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Log out of all devices' })).toBeEnabled(),
+    );
+    expect(requests.filter((request) => request.method === 'DELETE')).toHaveLength(1);
+    expect(mocks.logout).not.toHaveBeenCalled();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it('still signs out when ending every session also ends the confirming session', async () => {
+    // The route refuses the proofless first send, so the success that ends the
+    // confirming session is always the replay that carries the proof.
+    let sent = 0;
+    stubSessionsDelete(() => {
+      sent += 1;
+      if (sent === 1) {
+        return jsonResponse(
+          {
+            error: {
+              code: 'STEP_UP_REQUIRED',
+              message: 'Confirm it is you.',
+              details: { action: 'session.revoke_all', freshnessSeconds: 300 },
+            },
+          },
+          403,
+        );
+      }
+      endWatchedSessions();
+      return jsonResponse({ message: 'All active sessions revoked', revokedCount: 2 });
+    });
+    mocks.requestStepUpGrant.mockResolvedValue({ kind: 'granted', token: 'proof' });
+
+    renderSecurity();
+    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
+    mocks.watching = true;
+    fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/login' }));
+    expect(sent).toBe(2);
+    expect(mocks.logout).toHaveBeenCalledOnce();
+    expect(mocks.watched.length).toBeGreaterThan(0);
+  });
+
+  it('sends nothing when no confirming session can be captured', async () => {
+    mocks.captured = false;
+    const requests = stubSessionsDelete(() => jsonResponse({}));
+
+    renderSecurity();
+    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+
+    expect(
+      await screen.findByText('You are signed out. Sign in again to continue.'),
+    ).toHaveAttribute('role', 'alert');
+    expect(requests).toEqual([]);
+    expect(mocks.logout).not.toHaveBeenCalled();
   });
 
   it('moves focus to the password form from the sign-in methods row', async () => {
