@@ -9,6 +9,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export const IDE_CORE_DIR = 'packages/client/ide-runtime/src';
@@ -60,12 +62,80 @@ export function importsEditorApi(source) {
   );
 }
 
-/** Settings the adapter reads user-scoped, which is a trust decision in code. */
+function literalKey(node) {
+  return node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
+    ? node.text
+    : null;
+}
+
+function enclosingFunction(node) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isFunctionLike(current)) return current;
+  }
+  return null;
+}
+
+function readsWorkspaceTrust(fn) {
+  let found = false;
+  const visit = (node) => {
+    if (found) return;
+    if (ts.isPropertyAccessExpression(node) && node.name.text === 'isTrusted') found = true;
+    else ts.forEachChild(node, visit);
+  };
+  if (fn?.body) visit(fn.body);
+  return found;
+}
+
+/**
+ * Settings the adapter reads user-scoped, which is a trust decision in code: every
+ * `getUserScoped(key)` call, and every `.inspect(key)` in a function that also reads
+ * `workspace.isTrusted`. Calls are found in the syntax tree, so quote style and explicit or
+ * inferred generic arguments do not change what is seen. A key forwarded through a parameter is
+ * resolved to the literal arguments at that parameter's call sites in the same file.
+ */
 export function trustScopedSettings(source) {
-  return [
-    ...source.matchAll(/getUserScoped<[^>]*>\(\s*'([^']+)'/g),
-    ...source.matchAll(/inspect<[^>]*>\(\s*'([^']+)'\s*\)[\s\S]{0,200}?isTrusted/g),
-  ].map((entry) => entry[1]);
+  const sourceFile = ts.createSourceFile('config.ts', source, ts.ScriptTarget.Latest, true);
+  const keys = [];
+  const forwarded = [];
+  const calls = [];
+  const visit = (node) => {
+    if (ts.isCallExpression(node)) calls.push(node);
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+
+  for (const call of calls) {
+    const callee = call.expression;
+    const isUserScoped = ts.isIdentifier(callee) && callee.text === 'getUserScoped';
+    const isTrustedInspect =
+      ts.isPropertyAccessExpression(callee) &&
+      callee.name.text === 'inspect' &&
+      readsWorkspaceTrust(enclosingFunction(call));
+    if (!isUserScoped && !isTrustedInspect) continue;
+    const [first] = call.arguments;
+    const key = literalKey(first);
+    if (key !== null) {
+      keys.push(key);
+      continue;
+    }
+    const fn = enclosingFunction(call);
+    if (!first || !ts.isIdentifier(first) || !fn || !ts.isFunctionDeclaration(fn) || !fn.name) {
+      continue;
+    }
+    const index = fn.parameters.findIndex(
+      (parameter) => ts.isIdentifier(parameter.name) && parameter.name.text === first.text,
+    );
+    if (index >= 0) forwarded.push({ name: fn.name.text, index });
+  }
+
+  for (const { name, index } of forwarded) {
+    for (const call of calls) {
+      if (!ts.isIdentifier(call.expression) || call.expression.text !== name) continue;
+      const key = literalKey(call.arguments[index]);
+      if (key !== null) keys.push(key);
+    }
+  }
+  return [...new Set(keys)];
 }
 
 export function checkIdeCoreNeutral(repoRoot = REPO_ROOT) {

@@ -1,4 +1,8 @@
+import { SESSION_HEARTBEAT_INTERVAL_MS } from '@agiworkforce/cloud-contracts/account-security';
+
 export const SESSION_ABSOLUTE_LIFETIME_HOURS_ENV = 'SESSION_ABSOLUTE_LIFETIME_HOURS';
+
+const MINUTE_MS = 60 * 1000;
 
 const DEFAULT_ABSOLUTE_LIFETIME_HOURS = 30 * 24;
 const HOUR_MS = 60 * 60 * 1000;
@@ -29,6 +33,28 @@ export function sessionAbsoluteDeadline(createdAt: number | null): number | null
 export function hasOutlivedAbsoluteLifetime(createdAt: number | null, now: number): boolean {
   const deadline = sessionAbsoluteDeadline(createdAt);
   return deadline !== null && deadline <= now;
+}
+
+/**
+ * Added to the limit the person picked before the server ends a session, so a person who is using
+ * the page is never ended by the lag in the record: one heartbeat interval for the throttle on the
+ * page, one for transit and the throttle on the store. The page itself signs out at the exact limit.
+ */
+export const IDLE_ENFORCEMENT_GRACE_MS = 2 * SESSION_HEARTBEAT_INTERVAL_MS;
+
+/**
+ * The sign-out limit a person picked in their security settings: minutes with no activity.
+ * Unlike the provider's own expiry it is the person's choice, so a missing or unknown last
+ * activity never counts as idle, and a limit of zero or less means they chose none.
+ */
+export function hasOutlivedPickedIdleLimit(
+  lastActiveAt: number | null,
+  limitMinutes: number,
+  now: number,
+): boolean {
+  if (!isFiniteSessionTimestamp(lastActiveAt) || lastActiveAt > now) return false;
+  if (!Number.isFinite(limitMinutes) || limitMinutes <= 0) return false;
+  return now - lastActiveAt > limitMinutes * MINUTE_MS + IDLE_ENFORCEMENT_GRACE_MS;
 }
 
 /**

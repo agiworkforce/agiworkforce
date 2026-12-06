@@ -199,3 +199,65 @@ test('a usage binding that drops the summed field is still refused', () => {
     failures.join('\n'),
   );
 });
+
+// AUDIT-VOICE-METER-INERT-SETTLEMENT-CREDIT-01: a field or a settlement that is
+// only a comment writes nothing and settles nothing.
+test('a summed field named only in a comment is refused', () => {
+  const root = tree();
+  write(
+    root,
+    `${APP_DIR}/voice/live/sessions/[sessionId]/close/route.ts`,
+    closeRoute({ carriesBilled: false }).replace(
+      'sessionSeconds,',
+      'sessionSeconds, // billedSeconds',
+    ),
+  );
+  const failures = checkVoiceSessionMetering(root);
+  assert.ok(
+    failures.some((failure) => failure.includes('without billedSeconds')),
+    failures.join('\n'),
+  );
+});
+
+test('settlements that exist only as comments are not counted', () => {
+  const root = tree();
+  const commentOut = (source) => `${source.replace(/^/gm, '// ')}\nexport const POST = null;\n`;
+  write(root, `${APP_DIR}/llm/v1/audio/transcriptions/route.ts`, commentOut(TRANSCRIBE_ROUTE));
+  write(
+    root,
+    `${APP_DIR}/voice/live/sessions/[sessionId]/close/route.ts`,
+    `/*${closeRoute({ carriesBilled: true })}*/\nexport const POST = null;\n`,
+  );
+  write(
+    root,
+    `${APP_DIR}/voice/live/sessions/route.ts`,
+    commentOut(createRoute({ carriesBilled: false })),
+  );
+  assert.deepEqual(readSettlements(`/*${closeRoute({ carriesBilled: true })}*/`), []);
+  const failures = checkVoiceSessionMetering(root);
+  assert.ok(
+    failures.some((failure) => failure.includes('settles transcription')),
+    failures.join('\n'),
+  );
+  assert.ok(
+    failures.some((failure) => failure.includes('settles voice_live_session')),
+    failures.join('\n'),
+  );
+});
+
+test('a refused session that may write the summed field through a spread is refused', () => {
+  const root = tree();
+  write(
+    root,
+    `${APP_DIR}/voice/live/sessions/route.ts`,
+    createRoute({ carriesBilled: false }).replace(
+      'reason }',
+      'reason, ...(late ? { billedSeconds } : {}) }',
+    ),
+  );
+  const failures = checkVoiceSessionMetering(root);
+  assert.ok(
+    failures.some((failure) => failure.includes('a refused session spends the allowance')),
+    failures.join('\n'),
+  );
+});

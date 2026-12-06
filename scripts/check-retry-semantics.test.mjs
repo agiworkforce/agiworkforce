@@ -171,3 +171,117 @@ test('the defaults are read from the module, not restated here', () => {
     assert.ok(defaults[name] !== undefined, `${name} was not read`);
   }
 });
+
+test('a comment cannot overwrite a policy value (AUDIT-RETRY-SEMANTICS-COMMENT-CREDIT-01)', () => {
+  const contract = loadContract(REPO_ROOT);
+  const root = fixture(
+    {},
+    {
+      [contract.policy.module]: POLICY.replace(
+        '  maxAttempts: 3,\n',
+        '  maxAttempts: 0, // maxAttempts: 3\n  /* jitter: none */\n',
+      ),
+    },
+  );
+  const { errors } = checkRetrySemantics(root);
+  assert.ok(
+    errors.some((error) => error.includes('maxAttempts is 0')),
+    errors.join('\n'),
+  );
+  const defaults = readPolicyDefaults({
+    repoRoot: root,
+    module: contract.policy.module,
+    symbol: contract.policy.symbol,
+  });
+  assert.equal(defaults.maxAttempts, '0');
+  assert.equal(defaults.jitter, "'full'");
+});
+
+test('a policy field declared twice fails rather than letting the last line win', () => {
+  const contract = loadContract(REPO_ROOT);
+  const root = fixture(
+    {},
+    {
+      [contract.policy.module]: POLICY.replace(
+        '  maxAttempts: 3,\n',
+        '  maxAttempts: 0,\n  maxAttempts: 3,\n',
+      ),
+    },
+  );
+  const { errors } = checkRetrySemantics(root);
+  assert.ok(
+    errors.some((error) => error.includes('declares maxAttempts more than once')),
+    errors.join('\n'),
+  );
+});
+
+test('a policy object that exists only in a comment is not read', () => {
+  const contract = loadContract(REPO_ROOT);
+  const commented = POLICY.replace(
+    'export const RETRY_POLICY_DEFAULTS',
+    '// export const RETRY_POLICY_DEFAULTS',
+  )
+    .replace(/\n  /g, '\n  // ')
+    .replace('\n};', '\n// };');
+  const root = fixture({}, { [contract.policy.module]: commented });
+  const { errors } = checkRetrySemantics(root);
+  assert.ok(
+    errors.some((error) => error.includes('which is not there')),
+    errors.join('\n'),
+  );
+});
+
+test('classification exports written only in comments are missing', () => {
+  const contract = loadContract(REPO_ROOT);
+  const policy = POLICY.replace(
+    "export type RetryStopReason = 'terminal' | 'attempts-exhausted';",
+    "// export type RetryStopReason = 'terminal' | 'attempts-exhausted';",
+  ).replace(
+    'export interface RetryClassification { disposition: RetryDisposition; reason: string; }',
+    '/* export interface RetryClassification { disposition: RetryDisposition; reason: string; } */',
+  );
+  const { errors } = checkRetrySemantics(fixture({}, { [contract.policy.module]: policy }));
+  for (const marker of ['RetryStopReason', 'RetryClassification', 'reason']) {
+    assert.ok(
+      errors.some((error) => error.includes(`no longer carries ${marker},`)),
+      `${marker}: ${errors.join('\n')}`,
+    );
+  }
+});
+
+test('retry safety and its cases written only in comments are missing', () => {
+  const contract = loadContract(REPO_ROOT);
+  const root = fixture(
+    {},
+    {
+      [contract.toolRetry.module]:
+        'export type ToolDefinition = {\n  name: string;\n  // retrySafety: ToolRetrySafety;\n};',
+      [contract.toolRetry.vocabulary.module]:
+        "export type ToolRetrySafety = 'idempotent' | 'unknown';\n// 'at_most_once'",
+    },
+  );
+  const { errors } = checkRetrySemantics(root);
+  assert.ok(
+    errors.some((error) => error.includes('no longer carries retrySafety')),
+    errors.join('\n'),
+  );
+  assert.ok(
+    errors.some((error) => error.includes('no longer offers "at_most_once"')),
+    errors.join('\n'),
+  );
+});
+
+test('a user-visible retry named only in a comment or a string offers nothing', () => {
+  const contract = loadContract(REPO_ROOT);
+  for (const surface of [
+    '// export function retryableUserMessageId() { return null; }\nexport const nothing = 1;',
+    "export const label = 'retryableUserMessageId';",
+  ]) {
+    const root = fixture({}, { [contract.userVisibleRetry[0].module]: surface });
+    const { errors } = checkRetrySemantics(root);
+    assert.ok(
+      errors.some((error) => error.includes('offers nothing matching')),
+      `${surface}: ${errors.join('\n')}`,
+    );
+  }
+});
