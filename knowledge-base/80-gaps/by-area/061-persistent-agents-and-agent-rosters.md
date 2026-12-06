@@ -398,13 +398,13 @@ revision: "f51d16e747"
 
 ## GAP-F061-03-NOTBUILT
 
-**Agent instructions and agent conversation: not built on Desktop, VS Code, Chrome**
+**Agent instructions and agent conversation: not built on Web, Desktop, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Desktop, VS Code, Chrome
+- Apps: Web, Desktop, VS Code, Chrome
 - Features: [F061-03](../../20-features/061-persistent-agents-and-agent-rosters/F061-03-agent-instructions-and-agent-conversation.md)
 - Requirement items: S61.05, S61.13
-- Detail: Desktop: S61.05, S61.13; VS Code: S61.05, S61.13; Chrome: S61.05, S61.13
+- Detail: Web: S61.05, S61.13; Desktop: S61.05, S61.13; VS Code: S61.05, S61.13; Chrome: S61.05, S61.13
 
 ## GAP-F061-04-01
 
