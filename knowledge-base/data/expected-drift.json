@@ -1,0 +1,4 @@
+{
+  "note": "Committed pages that a full rebuild still changes, and why. tools/rebuild.test.mjs fails on a change that is not listed here and on an entry that no rebuild changes any more, so the list only shrinks: run the build (steps 1 to 6, see 90-meta/maintenance-guide.md), review the diff, commit it and delete the entries it clears. Build stamps (built_on, built_at_commit) are ignored and never listed.",
+  "drift": []
+}

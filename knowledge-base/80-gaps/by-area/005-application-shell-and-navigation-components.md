@@ -125,8 +125,8 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F005-02](../../20-features/005-application-shell-and-navigation-components/F005-02-switch-between-modes-and-workspaces.md)
-- Requirement items: S5.02, S5.03, S5.04
-- Detail: Web: S5.03; Desktop: S5.03; Mobile: S5.03; CLI: S5.03, S5.04; VS Code: S5.03, S5.04; Chrome: S5.02, S5.03, S5.04
+- Requirement items: S5.03, S5.04
+- Detail: Web: S5.03; Desktop: S5.03; Mobile: S5.03; CLI: S5.03, S5.04; VS Code: S5.03, S5.04; Chrome: S5.03, S5.04
 
 ## GAP-F005-03-01
 

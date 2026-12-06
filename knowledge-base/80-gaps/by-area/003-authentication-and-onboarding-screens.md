@@ -947,10 +947,10 @@ revision: "f51d16e747"
 
 ## GAP-F003-12-NOTBUILT
 
-**Guest use, plans and trials: not built on Desktop, Chrome**
+**Guest use, plans and trials: not built on Web, Desktop, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Desktop, Chrome
+- Apps: Web, Desktop, Chrome
 - Features: [F003-12](../../20-features/003-authentication-and-onboarding-screens/F003-12-guest-use-plans-and-trials.md)
 - Requirement items: S3.37
-- Detail: Desktop: S3.37; Chrome: S3.37
+- Detail: Web: S3.37; Desktop: S3.37; Chrome: S3.37

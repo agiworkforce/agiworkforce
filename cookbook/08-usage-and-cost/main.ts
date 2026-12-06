@@ -48,7 +48,14 @@ console.log('Assistant:', completion.choices[0]?.message.content);
 console.log('X-Quota-Warning:', response.headers.get('x-quota-warning') ?? 'none');
 
 // 4. Look up what it settled at. It reads "pending" for a moment, so poll.
-type Settled = { status: string; credits: number | null };
+// `funding` says who paid: `plan` (then credits is 0, and planSharePercent, when present, is the
+// share of the plan's week) or `credits` (then credits is the cost).
+type Settled = {
+  status: string;
+  credits: number | null;
+  funding?: 'plan' | 'credits';
+  planSharePercent?: number;
+};
 let settled = null as Settled | null;
 for (let attempt = 0; attempt < 10; attempt += 1) {
   settled = (await usage.get(`/usage/turns/${idempotencyKey}`)) as Settled;
