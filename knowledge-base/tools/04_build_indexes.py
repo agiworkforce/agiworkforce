@@ -252,7 +252,7 @@ def index_pages():
         if m:
             for line in m.group(1).splitlines():
                 k, _, v = line.partition(": ")
-                meta[k.strip()] = v.strip().strip('"')
+                meta[k.strip()] = v.strip().strip('"\'')
         title = meta.get("title") or (re.search(r"^# (.+)$", text, re.M) or [None, rel])[1]
         did = meta.get("id") or "DOC-" + slugify(rel, 90)
         ids[did] += 1
@@ -358,7 +358,7 @@ def write_coverage(by_area_g, checks, n_links, broken, n_refs, bad_refs, dup, no
     write("90-meta/coverage.md", "\n".join(o))
 
 
-def main():
+def build():
     gaps, ledger_fix = build_gaps()
     kinds, by_area_g = write_gap_register(gaps)
     nodes, edges = build_graph(gaps)
@@ -370,6 +370,14 @@ def main():
     checks, n_links, broken, n_refs, bad_refs, dup = check_pages(docs, ids, nodes, edges, gaps)
     write_codebase_coverage(docs, edges, checks)
     write_coverage(by_area_g, checks, n_links, broken, n_refs, bad_refs, dup, nodes, edges)
+    return gaps, kinds, nodes, edges, docs, checks, n_links, broken, n_refs, bad_refs, dup
+
+
+def main():
+    # The index, the link count and the coverage pages count pages that this run writes after it has measured them, so one pass
+    # reads what the state before it held. A second pass reads the first pass's output: the result no longer depends on that state.
+    build()
+    gaps, kinds, nodes, edges, docs, checks, n_links, broken, n_refs, bad_refs, dup = build()
     print(f"gaps {len(gaps)} {dict(kinds)}\nnodes {len(nodes)} edges {len(edges)} | pages {len(docs)} without metadata {checks['pages_without_metadata']} | links {n_links} broken {len(broken)} | code refs {n_refs} not found {sum(bad_refs.values())} | duplicate ids {len(dup)}")
     for b in broken[:8]: print("  broken:", b)
 

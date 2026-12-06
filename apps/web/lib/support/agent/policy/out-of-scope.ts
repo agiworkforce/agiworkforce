@@ -23,7 +23,7 @@ interface ScopeRule {
 const LANGUAGES =
   '(?:python|javascript|js|typescript|java|c\\+\\+|rust|golang|ruby|php|swift|kotlin|sql|bash|powershell|html|css|react|matlab|haskell|scala|perl)';
 
-const CODE_WORD = '(?<!agi )code(?! (?:tool|execution|interpreter|sandbox|mode))';
+const CODE_WORD = '(?<!agi |vs )code(?! (?:tool|execution|interpreter|sandbox|mode))';
 
 const CODE_ARTIFACT = `(?:${CODE_WORD}|script|function|algorithm|regex|regular expression|sql query|snippet|website|web ?page|landing page|web app|unit tests?|(?:react|vue|angular|svelte) component|linked list|binary (?:search|tree)|bubble sort|quick ?sort|merge sort|fizzbuzz|fibonacci|api endpoint|html|css)`;
 
