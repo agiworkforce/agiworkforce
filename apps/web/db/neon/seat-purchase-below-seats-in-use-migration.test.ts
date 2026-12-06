@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const name = '0466_seat_purchase_below_seats_in_use';
+const name = '0467_seat_purchase_below_seats_in_use';
 const sql = readFileSync(join(__dirname, `${name}.sql`), 'utf8');
 const down = readFileSync(join(__dirname, 'down', `${name}.down.sql`), 'utf8');
 const lifecycle = readFileSync(join(__dirname, '0085_organization_seats_lifecycle.sql'), 'utf8');
@@ -46,7 +46,7 @@ function ceilingBlockOf(definition: string): string {
   return block![0];
 }
 
-describe('0466 seat purchase below the seats in use', () => {
+describe('0467 seat purchase below the seats in use', () => {
   it('drops the seat ceiling CHECK and declares the drop destructive', () => {
     expect(executable).toMatch(
       /alter table public\.organizations\s+drop constraint if exists organizations_seats_within_license;/,

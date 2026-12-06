@@ -3,48 +3,48 @@
   "entries": [
     {
       "file": "apps/web/app/api/connectors/route.ts",
-      "migration": 465,
-      "reason": "Disconnecting GitHub reads github_installations.installation_authority to decide whether the App may be uninstalled. Migration 0465 is applied before this build is promoted."
+      "migration": 466,
+      "reason": "Disconnecting GitHub reads github_installations.installation_authority to decide whether the App may be uninstalled. Migration 0466 is applied before this build is promoted."
     },
     {
       "file": "apps/web/app/api/github/installations/route.ts",
-      "migration": 465,
-      "reason": "Reads github_installations.installation_authority to decide whether a disconnect may uninstall the App. Migration 0465 is applied before this build is promoted."
+      "migration": 466,
+      "reason": "Reads github_installations.installation_authority to decide whether a disconnect may uninstall the App. Migration 0466 is applied before this build is promoted."
     },
     {
       "file": "apps/web/app/api/user/export/route.ts",
-      "migration": 465,
-      "reason": "False match: github_install_authorizations appears only in the export's exclusion notes, verified_repositories is read from github_installations (0188) and verified_at from event_triggers; the export never reads a 0465 column, so it does not depend on 0465."
+      "migration": 466,
+      "reason": "False match: github_install_authorizations appears only in the export's exclusion notes, verified_repositories is read from github_installations (0188) and verified_at from event_triggers; the export never reads a 0466 column, so it does not depend on 0466."
     },
     {
       "file": "apps/web/lib/github-app.ts",
-      "migration": 465,
-      "reason": "Records and reads github_installations.installation_authority. Migration 0465 is applied before this build is promoted."
+      "migration": 466,
+      "reason": "Records and reads github_installations.installation_authority. Migration 0466 is applied before this build is promoted."
     },
     {
       "file": "apps/web/lib/github-install-app-return.ts",
-      "migration": 465,
-      "reason": "Stores and reads GitHub's verified snapshot on github_install_authorizations and the authority on github_installations. Migration 0465 is applied before this build is promoted."
+      "migration": 466,
+      "reason": "Stores and reads GitHub's verified snapshot on github_install_authorizations and the authority on github_installations. Migration 0466 is applied before this build is promoted."
     },
     {
       "file": "apps/web/lib/support/actions/executors/revoke-connector.ts",
-      "migration": 465,
-      "reason": "The support disconnect reads github_installations.installation_authority to decide whether the App may be uninstalled. Migration 0465 is applied before this build is promoted."
+      "migration": 466,
+      "reason": "The support disconnect reads github_installations.installation_authority to decide whether the App may be uninstalled. Migration 0466 is applied before this build is promoted."
     },
     {
       "file": "apps/web/lib/server/desktop-sign-in.ts",
-      "migration": 464,
-      "reason": "Writes and reads desktop_sign_in_grants.origin_session_started_at. Migration 0464 is applied before this build is promoted."
+      "migration": 465,
+      "reason": "Writes and reads desktop_sign_in_grants.origin_session_started_at. Migration 0465 is applied before this build is promoted."
     },
     {
       "file": "apps/web/features/plugins/server/directory/installed-skills.ts",
-      "migration": 467,
-      "reason": "Reads plugin_marketplace_installations.source_commit_sha and skills_content_hash to fetch a marketplace plugin's skills only at the pinned commit. Migration 0467 is applied before this build is promoted."
+      "migration": 468,
+      "reason": "Reads plugin_marketplace_installations.source_commit_sha and skills_content_hash to fetch a marketplace plugin's skills only at the pinned commit. Migration 0468 is applied before this build is promoted."
     },
     {
       "file": "apps/web/lib/services/plugin-marketplace-installation-service.ts",
-      "migration": 467,
-      "reason": "Writes plugin_marketplace_installations.source_commit_sha and skills_content_hash when a marketplace plugin is installed or updated. Migration 0467 is applied before this build is promoted."
+      "migration": 468,
+      "reason": "Writes plugin_marketplace_installations.source_commit_sha and skills_content_hash when a marketplace plugin is installed or updated. Migration 0468 is applied before this build is promoted."
     }
   ]
 }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const name = '0464_desktop_sign_in_grant_origin_session_started_at';
+const name = '0465_desktop_sign_in_grant_origin_session_started_at';
 const sql = readFileSync(join(__dirname, `${name}.sql`), 'utf8');
 const down = readFileSync(join(__dirname, 'down', `${name}.down.sql`), 'utf8');
 const executable = sql
@@ -10,7 +10,7 @@ const executable = sql
   .filter((line) => !line.trimStart().startsWith('--'))
   .join('\n');
 
-describe('0464 desktop sign-in grant origin session start', () => {
+describe('0465 desktop sign-in grant origin session start', () => {
   it('adds one nullable timestamp column so existing grants stay null', () => {
     expect(executable).toMatch(
       /alter table public\.desktop_sign_in_grants\s+add column if not exists origin_session_started_at timestamptz;/,

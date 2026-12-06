@@ -1,4 +1,4 @@
--- Reversal of 0464: a desktop sign-in grant no longer records when the session
+-- Reversal of 0465: a desktop sign-in grant no longer records when the session
 -- that made it began.
 --
 -- WHAT THIS COSTS: the recorded start times of grants are lost, and every grant
@@ -12,6 +12,6 @@ begin;
 alter table public.desktop_sign_in_grants
   drop column if exists origin_session_started_at;
 
-delete from public.schema_migrations where filename = '0464_desktop_sign_in_grant_origin_session_started_at.sql';
+delete from public.schema_migrations where filename = '0465_desktop_sign_in_grant_origin_session_started_at.sql';
 
 commit;

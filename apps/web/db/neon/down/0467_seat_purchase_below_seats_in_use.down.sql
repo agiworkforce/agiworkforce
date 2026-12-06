@@ -1,4 +1,4 @@
--- Reversal of 0466: the seat ceiling is a CHECK on organizations again, and the
+-- Reversal of 0467: the seat ceiling is a CHECK on organizations again, and the
 -- membership and invitation triggers go back to their 0085 bodies.
 --
 -- WHAT THIS COSTS: a Team seat purchase below the seats in use rolls the whole
@@ -7,7 +7,7 @@
 --
 -- IT REFUSES while any organization is over its licence. The CHECK is added
 -- validated, so if seats_consumed exceeds licensed_seats anywhere the whole
--- reversal aborts and 0466 stays in place. Bring those organizations back
+-- reversal aborts and 0467 stays in place. Bring those organizations back
 -- under their licence first (remove members or revoke pending invitations, or
 -- raise the purchase); adding the CHECK unvalidated instead would leave rows on
 -- which every later write, removing a member included, fails.
@@ -103,6 +103,6 @@ comment on function public.sync_organization_invitation_seats() is null;
 alter table public.organizations
   add constraint organizations_seats_within_license check (seats_consumed <= licensed_seats);
 
-delete from public.schema_migrations where filename = '0466_seat_purchase_below_seats_in_use.sql';
+delete from public.schema_migrations where filename = '0467_seat_purchase_below_seats_in_use.sql';
 
 commit;

@@ -243,7 +243,7 @@ export async function persistPurchasedSeatsOnOrganization(
   // The purchased count is written even below the seats in use: entitlement then
   // seats the owner and the earliest members up to it (`SEAT_CANDIDATES_SQL`),
   // and the membership triggers refuse any new seat until the organization is
-  // back under its licence (0466).
+  // back under its licence (0467).
   const updated = await db.query<{ id: string; licensed_seats: number; seats_consumed: number }>(
     `update public.organizations
         set licensed_seats = $1,

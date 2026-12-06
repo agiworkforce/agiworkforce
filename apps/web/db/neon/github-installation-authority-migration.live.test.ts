@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 
 /**
- * 0465 against PostgreSQL: the linking user's authority over a GitHub
+ * 0466 against PostgreSQL: the linking user's authority over a GitHub
  * installation and the verified snapshot on an in-flight install. The fixture
  * database holds the full chain and every case rolls back. Row-level security
  * cases run as app_rls, the role the application connects as.
@@ -76,7 +76,7 @@ const SNAPSHOT = [
 
 // llm-guardrail-allow: requires a local disposable _test database holding the full chain; every case rolls back.
 describe.skipIf(!connectionString)(
-  'a GitHub link records authority and an install its proof (0465)',
+  'a GitHub link records authority and an install its proof (0466)',
   () => {
     it('leaves a link made before the column with a null authority', async () => {
       await rolledBack(async (tx) => {

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0466: a Team seat purchase can lower the licence below the seats in
+-- Migration 0467: a Team seat purchase can lower the licence below the seats in
 -- use, and a new seat past the licence is still refused
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running.

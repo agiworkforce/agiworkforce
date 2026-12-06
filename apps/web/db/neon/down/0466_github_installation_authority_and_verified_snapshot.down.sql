@@ -1,9 +1,9 @@
--- Reversal of 0465: a GitHub link no longer records the linking user's
+-- Reversal of 0466: a GitHub link no longer records the linking user's
 -- authority over the installation, and an in-flight install no longer holds
 -- GitHub's proof.
 --
 -- WHAT THIS COSTS: the recorded authority of every link and the snapshots on
--- in-flight installs (they last ten minutes). Reapplying 0465 leaves every
+-- in-flight installs (they last ten minutes). Reapplying 0466 leaves every
 -- existing link with a null authority, which reads as none, so no link can
 -- uninstall the App at GitHub until its user reconnects GitHub.
 --
@@ -36,6 +36,6 @@ alter table public.github_installations
   drop column if exists installation_authority;
 
 delete from public.schema_migrations
- where filename = '0465_github_installation_authority_and_verified_snapshot.sql';
+ where filename = '0466_github_installation_authority_and_verified_snapshot.sql';
 
 commit;
