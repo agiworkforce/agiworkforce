@@ -201,8 +201,16 @@ function purgeStorageKeys(area: Storage | undefined, patterns: readonly RegExp[]
  * failing to load (a stale chunk hash right after a deploy, a transient
  * network blip) must never skip the rest. A partial failure is strictly better
  * than an all-or-nothing one.
+ *
+ * `isCurrent` lets the caller that owns the sign-out stop it. A sign-out scoped
+ * to one session must not go on clearing the stores a replacement session has
+ * begun to fill. What a stop leaves behind is removed by the replacement
+ * session's next resolution, whatever its outcome (`takeUnfinishedCleanup`);
+ * one for the same account has nothing of the old session to remove. Left out,
+ * the cleanup runs to the end, as for every unscoped sign-out.
  */
-export async function cleanupAllStores(): Promise<void> {
+export async function cleanupAllStores(options: { isCurrent?: () => boolean } = {}): Promise<void> {
+  const isCurrent = options.isCurrent ?? (() => true);
   // This fences publication work across common cleanup, not cookie/session identity.
   const finishPublicationCleanup = beginPublicationCleanup();
   try {
@@ -210,14 +218,16 @@ export async function cleanupAllStores(): Promise<void> {
       USER_SCOPED_STORE_MODULES.map(async ({ label, load }) => {
         try {
           const mod = await load();
-          if (!mod || typeof mod !== 'object') return;
+          if (!isCurrent() || !mod || typeof mod !== 'object') return;
           for (const exported of Object.values(mod as Record<string, unknown>)) {
+            if (!isCurrent()) return;
             const handle = asZustandStore(exported);
             if (!handle) continue;
             resetStoreState(handle);
             if (hasPersistApi(handle)) handle.persist?.clearStorage();
           }
           for (const [exportName, exported] of Object.entries(mod as Record<string, unknown>)) {
+            if (!isCurrent()) return;
             if (MODULE_ACCOUNT_CLEANUP_METHODS.has(exportName) && typeof exported === 'function') {
               (exported as () => void)();
             }
@@ -230,12 +240,14 @@ export async function cleanupAllStores(): Promise<void> {
     );
     const failedCount = results.filter((result) => result.status === 'rejected').length;
 
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && isCurrent()) {
       purgeAppOwnedStorage(window.localStorage);
       purgeAppOwnedStorage(window.sessionStorage);
     }
 
-    if (failedCount === 0) {
+    if (!isCurrent()) {
+      logger.auth('Store cleanup on logout stopped: a replacement session took over');
+    } else if (failedCount === 0) {
       logger.auth('All stores cleaned up on logout');
     } else {
       logger.auth(
@@ -410,6 +422,26 @@ let _lastResolveAttemptAt = 0;
 const SESSION_RETRY_COOLDOWN_MS = 10_000;
 const SESSION_RESOLVE_TIMEOUT_MS = 5000;
 
+/**
+ * A scoped sign-out that a replacement session took over before its cleanup
+ * ended. The data of `accountId` (null when unknown) may still sit in the stores
+ * and in persisted storage, so the next session resolution settles it even when
+ * that resolution fails or times out: `applyCacheScope` alone is skipped then.
+ */
+let _unfinishedCleanup: { accountId: string | null } | null = null;
+
+function markUnfinishedCleanup(accountId: string | null): void {
+  _unfinishedCleanup = { accountId: _unfinishedCleanup ? null : accountId };
+}
+
+/** True when the resolution of `resolvedAccountId` must drop the old account's leftovers. */
+function takeUnfinishedCleanup(resolvedAccountId: string | null): boolean {
+  const pending = _unfinishedCleanup;
+  _unfinishedCleanup = null;
+  if (!pending) return false;
+  return pending.accountId === null || pending.accountId !== resolvedAccountId;
+}
+
 function clearSessionResolution(): void {
   _resolvedFromSessionToken = null;
   _sessionSettled = false;
@@ -495,6 +527,7 @@ export const useAuthStore = create<AuthState>()(
         if (!hasClerkSessionCookie()) {
           _resolvedFromSessionToken = token;
           _sessionSettled = true;
+          if (takeUnfinishedCleanup(null)) await cleanupAllStores();
           useMediaStore.getState().reset();
           set({ user: null, isAuthenticated: false, isLoading: false, initialized: true });
           return;
@@ -508,14 +541,21 @@ export const useAuthStore = create<AuthState>()(
 
           if (error) {
             logger.debug('No existing session:', error);
+            // The replacement session is unknown, so the old account's leftovers
+            // and its user go even when this attempt could not settle.
+            const droppedLeftovers = takeUnfinishedCleanup(null);
+            if (droppedLeftovers) await cleanupAllStores();
             if (settled) {
               clearStaleAuthStorage();
+              set({ user: null, isAuthenticated: false, isLoading: false, initialized: true });
+            } else if (droppedLeftovers) {
               set({ user: null, isAuthenticated: false, isLoading: false, initialized: true });
             } else {
               set((state) => ({ ...state, isLoading: false, initialized: true }));
             }
           } else {
             logger.auth('Restored user session:', user?.email);
+            if (takeUnfinishedCleanup(user?.id ?? null)) await cleanupAllStores();
             await applyCacheScope({ accountId: user?.id ?? null });
             set({ user, isAuthenticated: !!user, isLoading: false, initialized: true });
           }
@@ -532,6 +572,12 @@ export const useAuthStore = create<AuthState>()(
         const superseded = () =>
           scope !== undefined && authService.isSessionSuperseded(scope.sessionId);
         if (superseded()) return;
+        const previousAccountId = get().user?.id ?? null;
+        // A replacement session leaves this account's data to its own resolution.
+        const abandon = () => {
+          markUnfinishedCleanup(previousAccountId);
+          set({ isLoading: false });
+        };
         set({ isLoading: true });
 
         // Before the session goes: the push subscription is bound to this
@@ -541,7 +587,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           const { disableWebPush } = await import('@/features/notifications/lib/web-push-client');
           if (superseded()) {
-            set({ isLoading: false });
+            abandon();
             return;
           }
           await disableWebPush();
@@ -550,7 +596,7 @@ export const useAuthStore = create<AuthState>()(
         }
 
         if (superseded()) {
-          set({ isLoading: false });
+          abandon();
           return;
         }
 
@@ -566,17 +612,18 @@ export const useAuthStore = create<AuthState>()(
         }
 
         if (superseded()) {
-          set({ isLoading: false });
+          abandon();
           return;
         }
 
-        await cleanupAllStores();
+        await cleanupAllStores(scope ? { isCurrent: () => !superseded() } : {});
 
         if (superseded()) {
-          set({ isLoading: false });
+          abandon();
           return;
         }
 
+        _unfinishedCleanup = null;
         clearSessionResolution();
 
         set({
@@ -597,14 +644,18 @@ export const useAuthStore = create<AuthState>()(
         if (error) {
           // A failed refetch (a rate limit, a dropped connection) is not proof
           // the session ended: only replace a previously resolved user with
-          // null when this attempt actually settled one way or the other.
+          // null when this attempt actually settled one way or the other, or
+          // when that user belongs to a sign-out a replacement session cut short.
+          const droppedLeftovers = takeUnfinishedCleanup(null);
+          if (droppedLeftovers) await cleanupAllStores();
           set((state) => ({
-            user: settled ? null : state.user,
-            isAuthenticated: settled ? false : state.isAuthenticated,
+            user: settled || droppedLeftovers ? null : state.user,
+            isAuthenticated: settled || droppedLeftovers ? false : state.isAuthenticated,
             isLoading: false,
             initialized: true,
           }));
         } else {
+          if (takeUnfinishedCleanup(user?.id ?? null)) await cleanupAllStores();
           await applyCacheScope({ accountId: user?.id ?? null });
           set({ user, isAuthenticated: !!user, isLoading: false, initialized: true });
         }
