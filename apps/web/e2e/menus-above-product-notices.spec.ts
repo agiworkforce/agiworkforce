@@ -2,8 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { signIn, signInAsDevAccount } from './qa-capability-harness';
 
-const INCIDENT_MESSAGE =
-  'AGI is having a problem right now, and some requests may fail. We are working on it.';
+const INCIDENT_MESSAGE = 'Some requests may fail right now. We are working on it.';
 
 const INCIDENT_FEED = {
   notices: [
@@ -219,7 +218,9 @@ async function openMenu(page: Page, menu: MenuCase): Promise<void> {
 test.describe('the product notice at narrow widths', () => {
   test.use({ hasTouch: true });
 
-  test('gives the message room and keeps Status and Dismiss usable', async ({ page }) => {
+  test('gives the message room, in two lines at most, and keeps Status and Dismiss usable', async ({
+    page,
+  }) => {
     await page.route('**/api/status/notices', (route) => route.fulfill({ json: INCIDENT_FEED }));
     await signInAsDevAccount(page, 'lane-desktop');
     await page.setViewportSize({ width: 320, height: 750 });
@@ -235,7 +236,14 @@ test.describe('the product notice at narrow widths', () => {
     const messageBox = (await message.boundingBox())!;
     const statusBox = (await status.boundingBox())!;
     const dismissBox = (await dismiss.boundingBox())!;
+    const text = await message.evaluate((element) => ({
+      lineHeight: parseFloat(getComputedStyle(element).lineHeight),
+      hidden: element.scrollHeight - element.clientHeight,
+    }));
     expect(messageBox.width).toBeGreaterThan(cardBox.width * 0.7);
+    expect(messageBox.height).toBeLessThanOrEqual(text.lineHeight * 2 + 1);
+    expect(text.hidden, 'the whole message is readable without a tooltip').toBeLessThanOrEqual(1);
+    await expect(notice.getByRole('button', { name: 'Show more' })).toHaveCount(0);
     expect(statusBox.y).toBeGreaterThanOrEqual(messageBox.y + messageBox.height);
     expect(statusBox.height).toBeGreaterThanOrEqual(44);
     expect(dismissBox.height).toBeGreaterThanOrEqual(44);

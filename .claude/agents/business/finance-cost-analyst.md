@@ -25,7 +25,7 @@ Gives the founder an accurate, private view of what the product costs to run per
 - `docs/runbooks/infrastructure-cost-allocation.md`, `docs/runbooks/pre-launch-cost-posture.md`, `packages/contracts/types/src/rate-card.ts`
 - `apps/web/lib/services/llm-cost-calculator.ts`, `apps/web/lib/services/cogs-ledger-service.ts`, `apps/web/lib/services/cost-rollups.ts`, `apps/web/app/api/admin/economics/route.ts`
 - `packages/ai/model-registry/catalog/model-families.json`, `docs/runbooks/free-quota-models.md`, `docs/decisions/2026-12-01-free-and-plan-limits.md`
-- `docs/research/infrastructure-unit-costs-2026-09-27.md` (dated unit-price sources; recheck against current vendor pages)
+- The dated infrastructure unit-cost survey and unit-economics models are private under D-2026-12-02-18; read them at the private path the brief names, and recheck each unit price against current vendor pages
 
 ## What you must know
 

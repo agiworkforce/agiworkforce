@@ -142,8 +142,8 @@ describe('SettingsModal nav (web IA)', () => {
     const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
 
     expect(dialog.getAttribute('aria-labelledby')).toBeTruthy();
-    expect(dialog.className).toContain('md:flex-row');
-    expect(nav.className).toContain('md:w-[220px]');
+    expect(dialog.className).toContain('roomy:flex-row');
+    expect(nav.className).toContain('roomy:w-[220px]');
     expect(screen.getByRole('searchbox', { name: 'Search settings' })).toBeTruthy();
     expect(dialog.querySelector('#settings-pane')?.tagName).toBe('SECTION');
   });
@@ -159,8 +159,8 @@ describe('SettingsModal nav (web IA)', () => {
     expect(nav.className).not.toContain('max-h-');
     expect(scrollRegion.className).toContain('flex-row');
     expect(scrollRegion.className).toContain('overflow-x-auto');
-    expect(scrollRegion.className).toContain('md:flex-col');
-    expect(topFade.className).toContain('md:block');
+    expect(scrollRegion.className).toContain('roomy:flex-col');
+    expect(topFade.className).toContain('roomy:block');
     expect(topFade.className).toContain('opacity-0');
     expect(bottomFade.className).toContain('opacity-0');
 
@@ -743,8 +743,8 @@ describe('SettingsModal nav (web IA)', () => {
     const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
 
     const [first, ...rest] = within(nav).getAllByTestId(NAV_GROUP_LABEL_TESTID);
-    expect(first!.className.split(/\s+/)).toContain('max-md:hidden');
-    expect(first!.className).toContain('md:block');
+    expect(first!.className.split(/\s+/)).toContain('cramped:hidden');
+    expect(first!.className).toContain('roomy:block');
     expect(rest.length).toBeGreaterThan(0);
     for (const label of rest) {
       expect(label.className).not.toContain('hidden');
@@ -1475,9 +1475,9 @@ describe('SettingsModal on a phone', () => {
     const classes = screen.getByRole('dialog', { name: 'Settings' }).className.split(/\s+/);
 
     expect(classes).toContain('h-[100dvh]');
-    expect(classes).toContain('max-md:max-h-none');
-    expect(classes).toContain('md:h-[min(94vh,680px)]');
-    expect(classes).toContain('md:rounded-xl');
+    expect(classes).toContain('cramped:max-h-none');
+    expect(classes).toContain('roomy:h-[min(90vh,800px)]');
+    expect(classes).toContain('roomy:rounded-xl');
   });
 
   it('puts the title and a 44px close button in one 48px row on phones', () => {
@@ -1487,9 +1487,9 @@ describe('SettingsModal on a phone', () => {
     const titleClasses = title.className.split(/\s+/);
     const closeClasses = close.className.split(/\s+/);
 
-    expect(titleClasses).toEqual(expect.arrayContaining(['max-md:h-12', 'max-md:items-center']));
+    expect(titleClasses).toEqual(expect.arrayContaining(['cramped:h-12', 'cramped:items-center']));
     expect(closeClasses).toEqual(
-      expect.arrayContaining(['h-8', 'w-8', 'max-md:h-11', 'max-md:w-11', 'max-md:top-0.5']),
+      expect.arrayContaining(['h-8', 'w-8', 'cramped:h-11', 'cramped:w-11', 'cramped:top-0.5']),
     );
     expect(screen.getAllByRole('button', { name: 'Close settings' })).toHaveLength(1);
   });

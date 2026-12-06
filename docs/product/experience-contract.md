@@ -2,7 +2,7 @@
 
 Status: Current target; implementation incomplete
 Owner: Product + frontend platform
-Last updated: 2026-11-30
+Last updated: 2026-12-05
 
 This is the canonical frontend architecture and experience contract for AGI across Web, Desktop, Mobile, CLI, VS Code, and Chrome. It converts the current Claude/ChatGPT product evidence into AGI-owned behavior, component boundaries, screen ownership, and completion rules.
 
@@ -175,6 +175,114 @@ Required token families:
 - Filled state is reserved for active selection/status.
 - Minimum pointer hit target is 40 px; native touch targets follow platform guidance.
 
+### 4.4 Implementation status, 2026-12-05
+
+Sections 4.1 to 4.3 are the target. This section records what the code holds,
+read on 2026-12-05. The evidence level is implemented: the files exist and were
+read; nothing here was driven in a running app for this revision. Behaviour
+evidence lives in `audit/ledger/verification-records.jsonl`, colour and
+interaction rules in `docs/standards/ui-colour-and-interaction.md`, and open
+visual gaps in `audit/registers/ui-gaps.md`.
+
+**Token owner.** `packages/ui/design-tokens` publishes three stylesheets and one
+TypeScript module.
+
+- `src/foundation.css`: primitives and semantic roles (surface, text, rule,
+  accent, info, success, warning and danger as fill, text and on-fill, scrim,
+  plate, focus ring), the spacing scale (foundation.css:298), the layer scale
+  (foundation.css:331) and the reduced-motion block (foundation.css:598).
+- `src/chat.css`: the `--chat-*` contract, light and dark (`.dark` at chat.css:169).
+- `src/tailwind.css`: public page roles (`--public-*`) and the Tailwind radius,
+  shadow and easing names.
+- `src/index.ts`: the same values for hosts that cannot import a stylesheet:
+  radii (index.ts:326), corner variables (index.ts:354), motion (index.ts:430),
+  font stacks (index.ts:477), chat frame and model picker geometry
+  (index.ts:485, index.ts:499), the chat type scale (index.ts:511), maps for
+  native apps (index.ts:669, index.ts:726), Chrome (index.ts:983) and VS Code
+  (index.ts:1086), and the terminal palette (index.ts:4).
+
+Token families against section 4.2:
+
+| Family      | Status                    | What the code has                                                                                                                                                 |
+| ----------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Colour      | implemented               | Role tokens split into fill, text and on-fill, checked by `apps/web/shared/components/__tests__/theme-contrast.test.ts`                                           |
+| Typography  | implemented               | `--type-*` roles (display, headings, body, label, metadata, caption, code) and the chat scale; terminal text uses the mono stack, with no separate terminal token |
+| Space       | implemented, other scale  | `--space-1` to `--space-10`, 4 to 128 px, not the 2 to 48 list in section 4.2                                                                                     |
+| Radius      | implemented, other names  | `--corner-*` (detail, compact, control, field, menu, surface, panel, bubble, overlay, hero, pill) and Tailwind `--radius-*`, not the five names in section 4.2    |
+| Elevation   | implemented               | `agiElevation` and `agiShadows` (index.ts:555, index.ts:570)                                                                                                      |
+| Size        | partial                   | Chat frame geometry (sidebar 260, content 768, header 48, composer 52) as constants (index.ts:485) and `--measure-*`; no icon-size or hit-target token            |
+| Layer       | implemented               | `--z-*` from behind to skip link, including modal, popover, tooltip and notification; no layer named for approvals                                                |
+| Motion      | implemented, other names  | `--duration-*` and `--curve-*` with a reduced-motion override; no token named for streaming or progress                                                           |
+| Breakpoints | not implemented as tokens | Only `compactBreakpoint` in the chat frame geometry (index.ts:485)                                                                                                |
+
+**Visual language, target against code.** Four points where section 4.1 or
+4.3 and the shipped tokens or the design skill disagree. They stay recorded
+here until a decision settles each one; the target text above is unchanged.
+
+- Greeting face: section 4.1 asks for an editorial display face. The shipped
+  greeting stack is Geist (`agiTypography.greeting`, index.ts:477), and
+  `.agents/skills/agiworkforce-design/SKILL.md` item 6 rules out oversized serif
+  hero copy on product UI. Newsreader remains as the `display` and `serif` stacks.
+- Foundation colour: section 4.1 says warm or neutral foundations with AGI blue.
+  The founder's 2026-11-07 direction in the same skill (item 3) is black and white
+  with neutral grey on public pages. `agiBrandScale` still carries a terracotta
+  family (`agiBrandScale` at index.ts:84, terracotta at index.ts:96), and the CLI's hand-kept palette repeats it as its Cloud
+  accent (`apps/cli/src/tui/terminal_palette.rs:50`).
+- Icons: section 4.1 asks for one icon family. `scripts/check-ui-icons.mjs:25`
+  allows two sources, `@agiworkforce/icons` (hand-authored, lucide-compatible)
+  and `lucide-react`. Web imports both, the shared packages mostly import
+  `lucide-react`, and Mobile uses `lucide-react-native`
+  (apps/mobile/package.json:133).
+- Hit target: section 4.3 says 40 px. The design skill (item 5) says 44 px on
+  coarse pointers. On Mobile the primitive layer in `apps/mobile/components/ui`
+  carries the 44 point target, and `scripts/check-mobile-primitives.mjs:3-8`
+  keeps screens on that layer by rejecting new raw `Text` and `Pressable`
+  imports; it does not measure target size. WCAG 2.2 criterion 2.5.8 sets 24 px as the AA minimum.
+
+**Primitives, `packages/ui/ui`.** Implemented: Radix-based primitives in
+`src/primitives/` (button, dialog, alert dialog, sheet, drawer, dropdown menu,
+popover, select, tabs, tooltip, switch, checkbox, radio group, slider, inputs,
+search, chip input, segmented control, pagination, progress, skeleton, spinner,
+empty state, alert, badge, card, avatar, scroll area, resize handle, toaster,
+theme toggle, trust and model badges, approval card, confirm and prompt dialogs,
+unsaved changes, section error boundary) and the interaction hooks
+`useConfirmAction` (ConfirmAction.tsx:44), `useMenuKeyboard`
+(useMenuKeyboard.ts:18), `useDialogKeyboard`, `useTablistKeyboard` and
+`useCombobox`. The package also holds composite patterns: the sidebar
+(`src/sidebar/`), the settings modal (`src/settings-modal/`), the connector,
+plugin and skill directory (`src/directory/`) and the sign-in scene
+(`src/auth-scene/`). Whether those composites keep the "must not own" column
+of section 3.1 was not checked in this revision.
+
+**Chat, `packages/ui/unified-chat`.** Implemented: the DOM chat composition in
+`src/components/` (chat interface, message list and bubble, composer, model
+selector, artifact panel and renderer, tool call cards and timeline, thinking
+block, branch navigator, project gallery, usage banners) and headless modules
+published as subpath exports in its `package.json` (markdown fences, tables,
+citations, math, model picker data, continuation and others). These subpaths
+are rendering helpers. The rest of section 3.2's headless layer (event
+reducers, draft state, branch state and the approval state machine) was not
+found among them, and section 14 still lists that extraction as open.
+
+**Per surface.** Presence below was read from imports on 2026-12-05.
+
+| Surface                      | How tokens arrive                                                                                                                                                       | Primitives                                                             | Chat presentation                                                                                                  | Icons                                         | Guards and tests                                                                                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web                          | `apps/web/app/globals.css:2` imports the three stylesheets; `[data-design='agi']` blocks carry the public system                                                        | `@agiworkforce/ui`                                                     | `unified-chat` DOM components and headless modules                                                                 | `@agiworkforce/icons` and `lucide-react`      | `check:css-tokens`, `check:ui-theme-tokens`, `check:ui-typography`, `check:ui-motion`, `check:ui-icons`, `check:ui-buttons`, `check:no-hex-web` |
+| Desktop, public Electron     | Shows the hosted web app. Native windows read values from the token stylesheets at build time (`apps/desktop/electron/shellTokens.mjs:118`)                             | Web's                                                                  | Web's                                                                                                              | Web's                                         | `apps/desktop/electron/__tests__/shellWindowContract.test.ts`                                                                                   |
+| Desktop, retained Tauri code | Internal only (AGENTS.md section 5); `apps/desktop/src` imports `@agiworkforce/ui` and `unified-chat` but never reaches the public window                               | `@agiworkforce/ui`                                                     | `unified-chat`                                                                                                     | `lucide-react`                                | Not a release surface                                                                                                                           |
+| Mobile                       | `apps/mobile/src/ui/theme/tokens.ts:1-8` imports the `agiMobile*` maps; `apps/mobile/tailwind.config.js:1` imports `agiBrandScale` and `agiRadii`                       | Own layer in `apps/mobile/components/ui` (text, button, pressable box) | React Native renderers over `unified-chat` headless modules only                                                   | `lucide-react-native`                         | `check:mobile-primitives`, `check:no-hex-mobile`                                                                                                |
+| Chrome                       | `apps/extension/src/tokens.ts:1` turns `agiExtensionCssVars` into a stylesheet                                                                                          | None shared                                                            | Own DOM in `apps/extension/src/side_panel.ts` and `src/features/side-panel/`, over `unified-chat` headless modules | No shared icon package                        | `check:no-hex` in `apps/extension/package.json`                                                                                                 |
+| VS Code                      | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:23` injects `agiVsCodeCssVars`                                                                    | None shared                                                            | Own webview, over `unified-chat` headless modules                                                                  | No shared icon package                        | `check:vscode-theme-tokens` (rejects hex, rgb and named colours; run by `lint`, `apps/extension-vscode/package.json:1573,1584`)                 |
+| CLI                          | A hand-kept palette in `apps/cli/src/tui/terminal_palette.rs`; no generator links it to `agiTerminalPalette`, and its comment (line 8) names a file that does not exist | `ratatui` widgets in `apps/cli/src/tui/widgets/`                       | Own TUI                                                                                                            | Unicode glyphs in `apps/cli/src/tui/icons.rs` | Snapshot baselines in `apps/cli/src/tui/widgets/snapshots/`                                                                                     |
+
+What is not done, in short: one icon family; breakpoint, icon-size and
+hit-target tokens; a generated CLI palette; shared primitives on Mobile,
+Chrome and VS Code (each draws its own); a decision on the four target
+differences above. The section 12.6 requirement to split the Chrome side
+panel by domain is partly met: `src/features/side-panel/` holds the panels and
+sheets, and `src/side_panel.ts` is still one large module.
+
 ## 5. Layout system
 
 ### 5.1 Canonical layouts
@@ -338,6 +446,120 @@ Surface settings:
 - CLI TUI/theme/keymap/status line/runtime/sandbox.
 
 Shared sections may use one schema, but each surface renders only supported controls.
+
+### 6.7 Screens with a file, 2026-12-05
+
+Sections 6.1 to 6.6 are the target. This is the inventory of screens that have
+a file in the code on 2026-12-05, derived from route and screen files. A file
+means implemented; it does not mean the screen was seen working or that every
+user reaches it. Only `/dev` gating was checked; feature flag and entitlement
+gates were not looked for. Components are not listed here: the shared
+components are in section 4.4, and surface-local components are mapped per app
+in `knowledge-base/30-surfaces/`. Per-screen
+behaviour evidence is in `audit/ledger/verification-records.jsonl`, entry points
+and folder maps are in `knowledge-base/30-surfaces/`, and every known visual or
+interaction gap is a row in `audit/registers/ui-gaps.md` (filter by its
+`agiSurface` column). This section does not copy those rows.
+
+**Web.** Derived from every `page.tsx` under `apps/web/app` (229 files).
+
+- Signed-in product: chat home and conversation (`/chat`, `/chat/[sessionId]`),
+  agents, chats, library, projects and project detail, schedules, sites,
+  study, finance, health, live artifacts, shared-chat import, computer use
+  (`/chat/computer/[agentId]`); Code (`/code`, `/code/[sessionId]`,
+  `/code/computer`, `/code/shared/[token]`); quick ask and its dictation bar
+  (`/quick-ask`, `/quick-ask/dictate`); tasks; connectors and the MCP
+  directory; plugins; skills; models and model comparison; billing, invoices
+  and upgrade; device pairing (`/pair`); public share pages (`/share/[token]`,
+  `/shared-artifact/[token]`).
+- Settings: 22 pages under `/settings`, including account, billing,
+  capabilities, connections, memory, notifications, privacy, safety, security,
+  shared links, team, usage, voice, archived chats and recently deleted chats.
+- Organization administration: 15 pages under `/workspace`. The 6 pages under
+  `/admin` are the platform operator console plus org directory sync
+  (`apps/web/app/admin/layout.tsx:29-34`).
+- Sign-in: `/login`, `/signup`, `/auth/*`, `/recover`, `/session-expired`,
+  `/welcome`, `/get-started`, `/invite`.
+- Public site: landing, features, business and enterprise, pricing, the
+  surface pages (desktop, mobile, cli, chrome-extension, vscode-extension, web,
+  agi-code, agi-work), blog, docs, help, release notes, status, and the legal
+  and trust pages.
+- State pages: `/403`, `/offline`, `/maintenance`, `/region-unavailable`,
+  `/payment-failure`.
+- Not shipped: the nine `/dev/*` pages return not found in production
+  (`apps/web/app/dev/layout.tsx:5`).
+- Redirect only: `/chat/artifacts`, `/chat/code`, `/chat/customize`,
+  `/chat/images`, `/ai-skills`, `/device-auth` and `/settings/profile` hold only
+  a redirect.
+
+**Desktop, public Electron.** The main window loads the hosted web app
+(`apps/desktop/electron/main.ts:1337`), so its screens are the web product
+screens above. The Electron host adds these native windows and screens:
+
+- Quick ask panel (`apps/desktop/electron/quickAsk.ts:53`, loads `/quick-ask`).
+- Dictation bar (`apps/desktop/electron/dictationBar.ts:58`, loads `/quick-ask/dictate`).
+- Preview window (`apps/desktop/electron/previewWindow.ts:70`).
+- Workflow recorder overlay (`apps/desktop/electron/recorderOverlayWindow.ts:80`).
+- Phone pairing window with a QR code (`apps/desktop/electron/remote/pairingWindow.ts:94`).
+- Offline, service unavailable, crash and loading screens
+  (`apps/desktop/electron/shellScreens.ts:37`, `apps/desktop/electron/loadingOverlay.ts`).
+- Sign-in screen (`apps/desktop/electron/signInScreen.ts`).
+- Browser pane (`apps/desktop/electron/browserPane.ts`), about panel, tray and app menu.
+
+The retained Tauri screens in `apps/desktop/src` are internal (section 6.3) and
+are not in this inventory.
+
+**Mobile.** Derived from the Expo Router files under `apps/mobile/app`, layouts
+excluded (117 files).
+
+- Tabs: home, chat and projects (`apps/mobile/app/(app)/(tabs)/`).
+- Chat and history: conversation, chats, search, compare, models, voice,
+  camera, scan, translate, study, images, library, artifacts, shared links,
+  share preview.
+- Projects: detail, notebook, settings and shared project.
+- Work and Code: agents, tasks, schedules (list, create, runs, triggers),
+  Cloud Code sessions, the companion screens for a paired Desktop
+  (`companion/`), continuity.
+- Extensions: connectors (list, detail, OAuth return), plugins (list, detail,
+  installed, sources), skills, sites, GitHub install return.
+- Account: profile, notifications, support and tickets, feedback, reports,
+  customize, widget setup, reminder review, about, licenses.
+- Settings: 44 files under `apps/mobile/app/(app)/settings/`.
+- Sign-in and first run: login, reset password, onboarding, age gate; legal
+  pages under `apps/mobile/app/legal/`; error and not-found screens.
+
+**Chrome.** Entry pages from `apps/extension/manifest.json`:
+
+- Side panel (`manifest.json:83`, `apps/extension/src/side_panel.html`), with its
+  panels and sheets in `apps/extension/src/features/side-panel/` (artifacts,
+  computer use, memory, tasks, schedules, phone, media viewer, command
+  palette, onboarding).
+- Options page (`manifest.json:86`, `apps/extension/src/options.html`), sections
+  in `apps/extension/src/features/options/`.
+- Welcome page (`apps/extension/src/welcome.html`).
+- In-page panel drawn over a site (`apps/extension/src/features/content/in-page-panel/`).
+
+**VS Code.** From `apps/extension-vscode/package.json` `contributes` and the
+panel registrations:
+
+- One activity bar container, AGI Code, with one webview view (registered at
+  `apps/extension-vscode/src/core/chatSetup.ts:62`).
+- Webview panels: chat in an editor tab (`src/providers/chatEditorPanel.ts:69`),
+  AGI Settings (`src/features/settings/SettingsPanel.ts:147`), remote control
+  (`src/features/remote-control/index.ts:170`) and model metrics
+  (`src/features/model-picker/modelMetrics.ts:89`).
+- A participant in the VS Code chat view where the host provides that API
+  (`src/features/chat-participant/chatParticipant.ts:656`).
+- 149 contributed commands. No native tree view is contributed; the providers
+  in `src/features/trees/` are not registered as views.
+
+**CLI TUI.** One full-screen app in `apps/cli/src/tui/tui_app.rs`: header,
+transcript, workspace pane, composer, status bar, mode and fallback banners, and
+an overlay layer (`render_overlay`, tui_app.rs:3850). Overlays live in
+`apps/cli/src/tui/widgets/`: agent, checkpoint, effort, model, session and theme
+pickers; approval, elicitation and question overlays; command and mention
+popups; diff review; memories settings; skills toggle; status line and terminal
+title setup.
 
 ## 7. Composer architecture
 
@@ -822,5 +1044,7 @@ recorded before comparing outputs, so the standard cannot move after a result.
 - `audit/prior-audits/parity-implementation-matrix.md`
 - `docs/architecture/trust-boundaries.md`
 - `audit/registers/known-flaws.md`
+- `audit/registers/ui-gaps.md`
+- `knowledge-base/30-surfaces/`
 - `packages/ai/model-registry/catalog/harnesses.json`
 - `packages/contracts/types/src/sessions/taxonomy.ts`

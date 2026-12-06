@@ -252,10 +252,6 @@ body > [data-state]:has(+ .dx-nav-drawer) {
   align-self: stretch;
 }
 
-[data-design='agi'].dx-search-dialog .agi-ds-field-label {
-  letter-spacing: normal;
-}
-
 [data-design='agi'].dx-search-dialog .agi-ds-eyebrow {
   font-family: var(--agi-font);
   font-size: var(--agi-text-md);

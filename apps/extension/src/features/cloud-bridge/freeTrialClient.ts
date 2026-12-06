@@ -53,6 +53,7 @@ import {
   type InteractiveCard,
   type ManagedQuotaBlockPresentation,
   type ManagedUsageSummaryResponse,
+  type SelfServePaidPlanTier,
 } from '@agiworkforce/types';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import {
@@ -132,6 +133,8 @@ export type ManagedQuotaRecoveryAction = 'top_up' | 'upgrade' | 'view_usage' | '
 export interface ManagedQuotaRecovery {
   action: ManagedQuotaRecoveryAction;
   href: string;
+  /** The plan an Upgrade names, resolved on this device; the server never sends it. */
+  plan?: SelfServePaidPlanTier;
 }
 
 export interface ManagedQuotaBlock {

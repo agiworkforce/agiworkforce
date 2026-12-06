@@ -66,7 +66,7 @@ they are settled lists an extension that cannot do its main job or contradicts
 a published policy.
 
 1. **Owner. Publish the AGI CLI first.** Chat, agent runs and history run
-   through the local `agi` binary, and **Code: Install AGI CLI** installs it from
+   through the local `agi` binary, and **AGI Code: Install AGI CLI** installs it from
    `https://agiworkforce.com/install.sh`, which accepts only a signed release.
    Until the first signed CLI release exists
    (`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`), a

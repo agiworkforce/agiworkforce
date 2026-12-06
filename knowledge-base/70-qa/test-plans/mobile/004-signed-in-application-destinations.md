@@ -330,15 +330,15 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 ## S4.39 Usage dashboard.
 
-- **Expected:** A usage dashboard shows current usage against plan limits per window (session/weekly/credits), reset times and recent usage history.
-- **Code:** done. Evidence moved: apps/mobile/src/features/settings/index.tsx:578 (quoted code not found in the file now); apps/mobile/src/features/settings/cloud-usage/index.tsx:176 (quoted code not found in the file now); apps/mobile/services/usage.ts:89
+- **Expected:** Judged by the account's plan. Paid plan: the usage destination shows each plan usage window as the percentage used with its reset time, plus recent usage history; purchased and bonus credits appear only as their own balance, and plan usage is never shown in credits or as an allowance (D-2026-12-01-09). Free plan: the usage screen or widget shows only the Upgrade action (or the paid-plan waitlist while checkout is closed), with no meters, balances, allowances or limit lines (R-05, D-2026-12-02-06); a limit notice still names when usage resets (D-2026-12-01-06). A Free build that sells nothing (Mobile v1) is judged against audit/decisions/open-questions.md item 14 once the founder settles it.
+- **Code:** done. Evidence moved: apps/mobile/src/features/settings/index.tsx:578 (quoted code not found in the file now); apps/mobile/src/features/settings/cloud-usage/index.tsx:176 (quoted code not found in the file now); apps/mobile/services/usage.ts:95
 - **Where to find it:** Settings > Account > Usage (labels found in the code)
-- **Needs:** a signed-in Managed Cloud account; a paid account to see plan limits
+- **Needs:** a seeded Free account and a seeded paid Managed Cloud account; the Free result waits on open question 14 while this build sells nothing
 - **Steps:**
   1. Tap "Open menu", then "Settings", then "Account", then "Usage".
-  2. Look for the "Plan usage" section with its limit buckets and reset times.
-  3. Check the "Credit balances" card for the included, bonus and purchased credit amounts.
-  4. Scroll to "Where your usage went" and try the day, week and month options, then compare with Expected.
+  2. On a paid plan, look for the "Plan usage" section: each window shows percent used and its reset time, never credits.
+  3. Check that "Credit balances" lists only bonus and purchased credits, not plan usage.
+  4. Scroll to "Where your usage went" and try the day, week and month options, then compare with Expected for this account's plan.
 
 ## S4.40 Billing settings.
 

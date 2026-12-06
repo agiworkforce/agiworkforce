@@ -4,8 +4,8 @@ type: "feature"
 title: "Source guide and refresh"
 aliases: ["Source guide", "Source summary", "Source refresh", "Refresh from Google Drive", "Retry indexing", "S37.12", "S37.36"]
 area: "37 Notebook and knowledge-workspace product"
-available_on: ["web", "desktop", "mobile"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "missing", chrome: "missing"}
+available_on: ["mobile"]
+implementation: {web: "missing", desktop: "missing", mobile: "partial", cli: "missing", vscode: "missing", chrome: "missing"}
 verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S37.12", "S37.36"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "SYS-files-artifacts-and-storage", "SYS-connectors-plugins-and-skills", "SYS-memory-projects-and-context", "SYS-data-model-and-migrations", "table:project_knowledge_files", "table:external_resource_references", "api:POST /api/projects/{id}/knowledge-files/{fileId}/refresh", "api:GET /api/projects/{id}/knowledge-files/origins"]
@@ -26,8 +26,8 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | partly built | not built | n/a |
+| Desktop | partly built | not built | n/a |
 | Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
@@ -270,8 +270,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Hands-on test plans**
 
-- Web: [70-qa/test-plans/web/037-notebook-and-knowledge-workspace-product.md](../../70-qa/test-plans/web/037-notebook-and-knowledge-workspace-product.md)
-- Desktop: [70-qa/test-plans/desktop/037-notebook-and-knowledge-workspace-product.md](../../70-qa/test-plans/desktop/037-notebook-and-knowledge-workspace-product.md)
 - Mobile: [70-qa/test-plans/mobile/037-notebook-and-knowledge-workspace-product.md](../../70-qa/test-plans/mobile/037-notebook-and-knowledge-workspace-product.md)
 
 ## 10. Gaps and dependencies
@@ -280,7 +278,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Refresh only for Google Drive** Affects: Web, Desktop; Mobile has none. Evidence: origins/route.ts:39. Work needed: Add providers as source types are added; add Mobile control.
 - **Brief status words are out of date for refresh** Affects: Documentation of Web and Desktop. Evidence: Notebook.test.tsx:82-104 versus brief S37.36. Work needed: Update the brief and status registers.
 - **Picker settings not confirmed live** Affects: Web, Desktop (Electron). Evidence: brief S37.10 Unfinished. Work needed: Owner sets the two picker settings and live-checks.
-- Not built on: CLI, VS Code, Chrome (from the capability ledger).
+- Not built on: Web, Desktop, CLI, VS Code, Chrome (from the capability ledger).
 
 **Depends on**
 

@@ -48,7 +48,7 @@ Product context: the guards protect the established requirements (model agnostic
 |---|---|---|---|
 | Model catalog `packages/contracts/types/src/models.json` | `packages/ai/model-registry/catalog/models.curation.json` and other catalog files | `pnpm sync:models` (package.json:386) | `pnpm sync:models:check`, `check:model-catalog` |
 | Rust protocol types in `packages/contracts/types/src/generated/protocol` | Rust crate `crates/agiworkforce-protocol` via ts-rs | `pnpm generate:protocol-types` (package.json:420) | `pnpm check:protocol-types` (renders to a staging dir and diffs) |
-| `docs/agent-context/generated/` (contract registry, dependency graph, module summaries, knowledge graph) | repository scan | `pnpm generate:agent-context-indexes` | `pnpm check:agent-context-indexes` |
+| `docs/agent-context/generated/` (contract registry, dependency graph, module summaries, knowledge graph), gitignored since decision E39 | repository scan | `pnpm generate:agent-context-indexes`, or on demand by `evidence:affected`, `evidence:record` and `scripts/query-knowledge-graph.mjs` | `pnpm check:agent-context-indexes` (the render runs, covers every tracked file and is not committed) |
 | `apps/web/AGENTS.md` and `apps/web/CLAUDE.md` | written by `next dev` | commit them | none specific |
 | iOS project in apps/mobile/ios (not found) | Expo prebuild and config plugins | prebuild | gitignored |
 
@@ -209,7 +209,7 @@ Verification here means running commands; none were run for this page [unknown].
 1. Chain size: parse the quoted string in `package.json` `check:llm-operability`; expect 229 steps and no repeats (the runner throws on repeats).
 2. Chain run: `pnpm check:llm-operability` (stage changes first). Expect `Guard chain passed: N guard(s).`
 3. Runner behaviour: `node --test scripts/run-guard-chain.test.mjs`.
-4. Generated files: `pnpm sync:models:check`, `pnpm check:protocol-types`, `pnpm check:agent-context-indexes`.
+4. Generated files: `pnpm sync:models:check`, `pnpm check:protocol-types`, `pnpm check:agent-context-indexes` (the last renders the uncommitted agent-context indexes and validates them; there is nothing to regenerate before a push).
 5. Lanes: `node scripts/check-lane-ownership.mjs --lane <id> --staged`.
 6. Hooks: `pnpm check:hooks` after any change to hooks, commitlint or package scripts.
 7. Docs and structure changes: `pnpm check:llm-operability`, `pnpm check:hooks`, `git diff --check` [requirement] (docs/development/agent-operability.md, Required Checks).

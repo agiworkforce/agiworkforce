@@ -1,5 +1,6 @@
 import './scene-preview.css';
 import type { ReactNode } from 'react';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import {
   AlertCircle,
   BarChart3,
@@ -683,7 +684,7 @@ export function MemoryScenePreview({
   return (
     <SceneShell
       scene={`memory-${view}`}
-      label="Authored example of the Memory settings in Chat"
+      label={`Authored example of the Memory settings in ${PRODUCT_NAMES.chat}`}
       className={className}
       chats={MEMORY_SIDEBAR_CHATS}
       overlay={
@@ -1323,7 +1324,7 @@ export function ComposerScenePreview({
   return (
     <SceneShell
       scene={`composer-${view}`}
-      label="Authored example of the Chat composer"
+      label={`Authored example of the ${PRODUCT_NAMES.chat} composer`}
       className={className}
       chats={COMPOSER_SIDEBAR_CHATS}
     >

@@ -2,13 +2,17 @@
 id: 'DOC-70-qa-start-here-where-things-stand'
 type: 'qa-method'
 title: 'Where things stand'
-last_reviewed: '2026-11-28'
+last_reviewed: '2026-12-05'
 revision: '16bb58ce3b'
 ---
 
 # Where things stand (2026-11-28)
 
 Every line says which build it refers to. This is the single entry point: what has been seen working lives in one tracked record, and a tool says which rows a change has put in doubt.
+
+## Update of 2026-12-05
+
+The counts below are Web-only and dated 2026-11-28. Newer results for all six apps are in `audit/ledger/verification-records.jsonl` (178 lines on 2026-12-05, local builds only; nothing is seen working in production). The visual QA program of 2026-12-05 finished Web; Desktop, Mobile, Chrome, CLI and VS Code are pending. Method, hooks and CI: `docs/standards/qa-governance.md`.
 
 ## Read these, in this order
 

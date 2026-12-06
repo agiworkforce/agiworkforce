@@ -300,9 +300,9 @@ revision: "f51d16e747"
 
 ## S4.39
 
-**Usage dashboard.** A usage dashboard shows current usage against plan limits per window (session/weekly/credits), reset times and recent usage history.
+**Usage dashboard.** Judged by the account's plan. Paid plan: the usage destination shows each plan usage window as the percentage used with its reset time, plus recent usage history; purchased and bonus credits appear only as their own balance, and plan usage is never shown in credits or as an allowance (D-2026-12-01-09). Free plan: the usage screen or widget shows only the Upgrade action (or the paid-plan waitlist while checkout is closed), with no meters, balances, allowances or limit lines (R-05, D-2026-12-02-06); a limit notice still names when usage resets (D-2026-12-01-06). A Free build that sells nothing (Mobile v1) is judged against audit/decisions/open-questions.md item 14 once the founder settles it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI partial, VS Code done, Chrome done
 - Seen in a real run: Web PARTIAL
 - Feature: [F004-13 Models, usage, billing and settings](../../20-features/004-signed-in-application-destinations/F004-13-models-usage-billing-and-settings.md)
 

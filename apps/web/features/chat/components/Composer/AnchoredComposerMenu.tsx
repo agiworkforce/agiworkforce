@@ -90,6 +90,11 @@ export function AnchoredComposerMenu({
 }: AnchoredComposerMenuProps) {
   const internalRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<Position | null>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+  const updateMoreBelow = useCallback(() => {
+    const node = internalRef.current;
+    setMoreBelow(Boolean(node && node.scrollHeight - node.scrollTop - node.clientHeight > 1));
+  }, []);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -236,6 +241,10 @@ export function AnchoredComposerMenu({
     return () => document.removeEventListener('keydown', onKeyDown, true);
   }, [open, mounted, onRequestClose, anchorRef, contentRef, autoFocusFirstItem]);
 
+  useLayoutEffect(() => {
+    if (open && mounted && position) updateMoreBelow();
+  }, [open, mounted, position, updateMoreBelow]);
+
   if (!open || !mounted) return null;
 
   return createPortal(
@@ -253,12 +262,20 @@ export function AnchoredComposerMenu({
         ...(position?.width !== undefined ? { width: position.width } : {}),
         visibility: position ? 'visible' : 'hidden',
       }}
+      onScroll={updateMoreBelow}
       className={cn(
-        'z-[var(--z-popover)] overflow-y-auto overscroll-contain rounded-xl border border-border/60 bg-popover/95 shadow-e3 backdrop-blur-xl',
+        'z-[var(--z-popover)] overflow-y-auto overscroll-contain rounded-xl border border-border/60 bg-popover shadow-e3',
         className,
       )}
     >
       {children}
+      {moreBelow ? (
+        <div
+          aria-hidden="true"
+          data-testid="composer-menu-more-below"
+          className="pointer-events-none sticky bottom-0 -mt-8 h-8 bg-gradient-to-t from-popover to-transparent"
+        />
+      ) : null}
     </div>,
     document.body,
   );

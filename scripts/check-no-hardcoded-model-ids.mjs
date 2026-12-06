@@ -93,7 +93,6 @@ export const MODEL_ID_OWNER_PATHS = Object.freeze([
   'docs/research/provider-free-value-matrix-2026-09-01.md',
   'docs/research/free-inference-tos-workbook-2026-09-01.md',
   'docs/research/global-distribution-research-2026-10-05.md',
-  'docs/research/unit-economics-2026-10-10.md',
   'docs/research/browser-assistants-2026-10-25.md',
   'docs/research/leader-mobile-ecosystem-valuations-2026-10-25.md',
   'docs/research/assistant-comparison-2026-11-11.md',
@@ -528,40 +527,6 @@ function readUtf8Text(filePath) {
   }
 }
 
-function maskIndexedMeasurementPaths(repoRoot, relativePath, text) {
-  if (relativePath !== 'docs/agent-context/generated/knowledge-graph/files/tools.jsonl')
-    return text;
-  return text
-    .split('\n')
-    .map((line) => {
-      let record;
-      try {
-        record = JSON.parse(line);
-      } catch {
-        return line;
-      }
-      if (
-        !record ||
-        typeof record.path !== 'string' ||
-        record.unit !== 'tools/evals' ||
-        record.role !== 'config' ||
-        record.unparsed !== 'notCode' ||
-        Object.keys(record).some((key) => !['path', 'unit', 'role', 'unparsed'].includes(key)) ||
-        !record.path.startsWith('tools/evals/measurements/') ||
-        !isModelIdOwnerPath(repoRoot, path.join(repoRoot, record.path))
-      )
-        return line;
-      try {
-        if (!lstatSync(path.join(repoRoot, record.path)).isFile()) return line;
-      } catch {
-        return line;
-      }
-      const encoded = JSON.stringify(record.path);
-      return line.replace(encoded, ' '.repeat(encoded.length));
-    })
-    .join('\n');
-}
-
 export function scanModelIdFiles({ repoRoot = REPO_ROOT, filePaths, tokens }) {
   const violations = [];
   const skippedFiles = [];
@@ -581,7 +546,6 @@ export function scanModelIdFiles({ repoRoot = REPO_ROOT, filePaths, tokens }) {
     }
 
     const relativePath = toPosixPath(path.relative(repoRoot, filePath));
-    text = maskIndexedMeasurementPaths(repoRoot, relativePath, text);
     const concreteOccurrences = findModelIdOccurrences(text, tokens);
     const occupiedLocations = new Set();
     for (const occurrence of concreteOccurrences) {

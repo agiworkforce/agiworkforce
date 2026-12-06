@@ -2,12 +2,13 @@
 
 From the code audit of `21d4395`. Each flow takes the status of its weakest link. Remove a flow when every link works end to end; delete this file when none are left.
 
-These are the 30 end-to-end journeys from the inventory's cross-product section, traced link by link. This section is single-pass.
+These are the 30 end-to-end journeys from the inventory's cross-product section, traced link by link, plus the Chrome side panel to web continuation added on 2026-12-05 from a runtime record: 31 flows. This section is single-pass. "Working" below means working in code; runtime evidence added on 2026-12-05 from `audit/ledger/verification-records.jsonl` is named where it exists. The per-persona journeys that chain these flows, with an evidence level per step, are in `docs/product/demo-journeys.md`, Persona journeys.
 
 **Working end to end:**
 
-- **Web conversation → mobile continuation.** Works in Cloud mode: the phone gets the full history, and replies sync back. Archive state doesn't reach the phone.
-- **CLI session → desktop continuation** and **desktop session → VS Code continuation.** Both work through the shared local session store, but both ends need the unpublished CLI (§2.8).
+- **Web conversation → mobile continuation.** Works in Cloud mode: the phone gets the full history, and replies sync back. Archive state doesn't reach the phone. No runtime record crosses the two apps.
+- **Chrome side panel → web continuation.** A Managed Cloud conversation from the panel appears in the web history and a web follow-up shows in the panel: seen working on a local, unpacked build with the panel page driven in a tab, not the docked side panel (S18.28 chrome pass, S74.03 chrome partial, 2026-12-05); sign-in on the Store build has never been seen (`audit/blockers/35-chrome-web-store-release-blockers.md`).
+- **CLI session → desktop continuation** and **desktop session → VS Code continuation.** Both work through the shared local session store, but both ends need a CLI release that carries the never-run fix; the published 0.0.1 does not (`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`). No runtime record.
 - **Notebook (project) → main chat.** Works on web and desktop. On mobile, VS Code and Chrome the project's sources don't reach the answer: they get the instructions only, or they miss the first turn.
 
 **Partially working, and where each breaks:**

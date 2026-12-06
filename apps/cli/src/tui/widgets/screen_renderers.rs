@@ -746,6 +746,9 @@ pub struct UsageSummary {
     pub turn_count: u32,
     pub model: String,
     pub account_lines: Vec<String>,
+    /// A Free account sees the plan and Upgrade only: no session credit
+    /// estimate or other figure beside it (D-2026-12-02-06).
+    pub upgrade_only: bool,
 }
 
 pub fn render_usage(usage: &UsageSummary) -> String {
@@ -754,6 +757,9 @@ pub fn render_usage(usage: &UsageSummary) -> String {
         .iter()
         .map(|line| format!("  {line}"))
         .collect();
+    if usage.upgrade_only {
+        return frame("Usage".to_string(), &body, "Esc to close");
+    }
     if !body.is_empty() {
         body.push(String::new());
     }
@@ -1344,6 +1350,39 @@ mod tests {
     // M11, audit-driven parity additions
 
     #[test]
+    fn a_free_usage_screen_is_the_plan_and_upgrade_only() {
+        let usage = UsageSummary {
+            input_tokens: 12_345,
+            output_tokens: 8_910,
+            estimated_cost_usd: 0.2347,
+            turn_count: 15,
+            model: "fixture-render-model".into(),
+            account_lines: vec![
+                "Account usage".into(),
+                "  Plan: Free".into(),
+                "  Upgrade: https://agiworkforce.com/pricing".into(),
+            ],
+            upgrade_only: true,
+            ..UsageSummary::default()
+        };
+        let s = render_usage(&usage);
+        assert!(s.contains("Plan: Free"), "{s}");
+        assert!(
+            s.contains("Upgrade: https://agiworkforce.com/pricing"),
+            "{s}"
+        );
+        for forbidden in [
+            "Session estimate",
+            "Estimated credits",
+            "46.94",
+            "tokens",
+            "Tip:",
+        ] {
+            assert!(!s.contains(forbidden), "{forbidden}: {s}");
+        }
+    }
+
+    #[test]
     fn usage_renders_tokens_cost_and_model() {
         let usage = UsageSummary {
             input_tokens: 12_345,
@@ -1357,14 +1396,15 @@ mod tests {
             account_lines: vec![
                 "Account usage".into(),
                 "  Plan: Max 20x".into(),
-                "  Weekly: 450 of 2,500 credits used, 2,050 left, resets in 1d 12h".into(),
+                "  Weekly: 18% used, resets in 1d 12h".into(),
             ],
+            upgrade_only: false,
         };
         let s = render_usage(&usage);
         assert!(s.contains("Usage"));
         assert!(s.contains("Account usage"));
         assert!(s.contains("Plan: Max 20x"));
-        assert!(s.contains("2,050 left"));
+        assert!(s.contains("18% used"));
         assert!(s.contains("Session estimate"));
         assert!(s.contains("Input tokens:"));
         assert!(s.contains("12,345"));

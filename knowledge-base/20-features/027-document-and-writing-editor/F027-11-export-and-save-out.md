@@ -4,8 +4,8 @@ type: "feature"
 title: "Export and save out"
 aliases: ["Export", "Download as", "Download artifact", "Save as file", "Save to Google Docs / Drive / OneDrive", "agi artifacts show --out", "Save Artifact into Workspace", "S27.35 to S27.38"]
 area: "27 Document and writing editor"
-available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "partial", chrome: "partial"}
+available_on: ["web", "desktop", "mobile", "cli", "vscode"]
+implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "partial", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S27.35", "S27.36", "S27.37", "S27.38"]
 depends_on: ["surface:web", "surface:mobile", "surface:cli", "surface:vscode", "surface:desktop", "mode:local", "mode:cloud", "api:POST /api/artifacts/export/google-docs", "api:POST /api/artifacts/save-to-drive", "api:POST /api/artifacts/save-to-onedrive", "SYS-connectors-plugins-and-skills", "SYS-files-artifacts-and-storage", "SYS-subscriptions-entitlements-and-usage", "file:packages/contracts/types/src/connector-release.ts"]
@@ -31,7 +31,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | built (this page lists unfinished parts) | partly built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
 | VS Code | partly built | partly built | not seen by a person |
-| Chrome | not stated on this page | partly built | not seen by a person |
+| Chrome | not stated on this page | not verified | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
 
@@ -281,7 +281,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - Mobile: [70-qa/test-plans/mobile/027-document-and-writing-editor.md](../../70-qa/test-plans/mobile/027-document-and-writing-editor.md)
 - CLI: [70-qa/test-plans/cli/027-document-and-writing-editor.md](../../70-qa/test-plans/cli/027-document-and-writing-editor.md)
 - VS Code: [70-qa/test-plans/vscode/027-document-and-writing-editor.md](../../70-qa/test-plans/vscode/027-document-and-writing-editor.md)
-- Chrome: [70-qa/test-plans/chrome/027-document-and-writing-editor.md](../../70-qa/test-plans/chrome/027-document-and-writing-editor.md)
 
 ## 10. Gaps and dependencies
 
@@ -290,6 +289,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Tauri desktop panel has only source download; Word and PDF not found.** Affects: Tauri desktop. Evidence: packages/ui/unified-chat/src/components/ArtifactPanel.tsx:513-516. Work needed: Confirm whether the Tauri build is meant to match web.
 - **Decision text for VS Code is behind the code.** Affects: Docs. Evidence: founder-decisions:116-118 vs package.json:704-714. Work needed: Update the decision or the code.
 - **Chrome export unverified.** Affects: Chrome. Evidence: No document export found in apps/extension/src. Work needed: Search and record.
+- Not built on: Chrome (from the capability ledger).
 
 **Depends on**
 

@@ -11,12 +11,12 @@ import {
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   canUseBillingPlanCapability,
   getModelMetadataById,
-  getNextUpgradeTier,
   getProviderOffering,
   isContractPricedPlan,
   isFreeBillingPlanTier,
   isPerSeatBillingPlan,
   normalizeBillingPlanTier,
+  upgradeOfferTier,
   type SelfServeIndividualPlanTier,
 } from '@agiworkforce/types';
 
@@ -99,7 +99,7 @@ export function resolveFreeLimitPaywallSlot(input: {
   const mediaDailyLimit = dailyLimit && isFreeMediaOffering(limit.model);
   const nextTier = mediaDailyLimit
     ? planIncludingFreeOffering(limit.model, input.planTier)
-    : getNextUpgradeTier(input.planTier);
+    : upgradeOfferTier(input.planTier);
   const freePlan = isFreeBillingPlanTier(normalizeBillingPlanTier(input.planTier));
   return {
     feature: FREE_LIMIT_FEATURE,

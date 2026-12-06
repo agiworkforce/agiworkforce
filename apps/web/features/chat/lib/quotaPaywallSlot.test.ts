@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
   MODEL_EXCEEDS_REMAINING_USAGE_CODE,
-  SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   getDefaultModelFor,
   getModelMetadataById,
   getProviderOfferings,
@@ -276,7 +275,8 @@ describe('resolveQuotaPaywallSlot · a reached free limit', () => {
 describe('resolveQuotaPaywallSlot · a reached daily free limit', () => {
   const resetsAt = '2026-10-05T00:00:00.000Z';
 
-  it('offers Free Auto, the reset and the next plan when the daily chat share is used', () => {
+  // D-2026-12-03-01: a spent Free share offers Premium, never the entry plan.
+  it('offers Free Auto, the reset and Premium when the daily chat share is used', () => {
     const chatOffering = Object.entries(getProviderOfferings()).find(
       ([, offering]) => offering.provider === 'qwen' && offering.quotaProbeProtocol === 'chat',
     )![0];
@@ -299,7 +299,7 @@ describe('resolveQuotaPaywallSlot · a reached daily free limit', () => {
     expect(slot).toMatchObject({
       reason: chatMessage,
       showUpgradeCta: true,
-      requiredTier: SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER[0],
+      requiredTier: 'pro',
       showResetTime: true,
       resetAt: resetsAt,
       suggestStandardModel: false,
@@ -326,7 +326,7 @@ describe('resolveQuotaPaywallSlot · a reached daily free limit', () => {
     });
 
     expect(slot?.freeLimit?.reason).toBe('daily_limit_reached');
-    expect(slot?.requiredTier).toBe(SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER[0]);
+    expect(slot?.requiredTier).toBe('pro');
   });
 
   it.each([

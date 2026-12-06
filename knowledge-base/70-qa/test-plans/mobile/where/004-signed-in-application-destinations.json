@@ -585,14 +585,14 @@
     "text": "Where your usage went"
    }
   ],
-  "needs": "a signed-in Managed Cloud account; a paid account to see plan limits",
+  "needs": "a seeded Free account and a seeded paid Managed Cloud account; the Free result waits on open question 14 while this build sells nothing",
   "note": "The session and weekly bucket names come from managedUsageBucketLabel, which I did not open. The Usage screen also shows \"Buy credits\" and \"Use reset\" buttons that change balances, so do not press them in a test.",
   "reachable": "yes",
   "steps": [
    "Tap \"Open menu\", then \"Settings\", then \"Account\", then \"Usage\".",
-   "Look for the \"Plan usage\" section with its limit buckets and reset times.",
-   "Check the \"Credit balances\" card for the included, bonus and purchased credit amounts.",
-   "Scroll to \"Where your usage went\" and try the day, week and month options, then compare with Expected."
+   "On a paid plan, look for the \"Plan usage\" section: each window shows percent used and its reset time, never credits.",
+   "Check that \"Credit balances\" lists only bonus and purchased credits, not plan usage.",
+   "Scroll to \"Where your usage went\" and try the day, week and month options, then compare with Expected for this account's plan."
   ],
   "where": "Settings > Account > Usage"
  },

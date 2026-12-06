@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PRODUCT_COPYRIGHT_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 vi.mock('server-only', () => ({}));
 
@@ -18,7 +18,7 @@ describe('the waiting notice for a sleeping device', () => {
 
     expect(copy.summary).toBe('Waiting for iPhone 17 Pro to come online');
     expect(copy.detail).toBe(
-      `${REASON} Open ${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.mobile} on that device to let the task carry on. If it is still offline after 60 minutes, the task continues without it.`,
+      `${REASON} Open ${PRODUCT_NAMES.mobile} on that device to let the task carry on. If it is still offline after 60 minutes, the task continues without it.`,
     );
     expect(copy.detail).not.toContain(PRODUCT_NAMES.desktop);
     expect(copy.detail).not.toContain('computer');
@@ -33,7 +33,7 @@ describe('the waiting notice for a sleeping device', () => {
     );
 
     expect(copy.detail).toBe(
-      `${REASON} Open ${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.desktop} on that computer to let the task carry on. If it is still offline after 60 minutes, the task continues without it.`,
+      `${REASON} Open ${PRODUCT_NAMES.desktop} on that computer to let the task carry on. If it is still offline after 60 minutes, the task continues without it.`,
     );
   });
 });

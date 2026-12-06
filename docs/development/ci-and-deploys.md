@@ -2,18 +2,26 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 ## Current state
 
-The `Deploy Production Surfaces` and `Deploy Staging Web` workflows exist in
-`.github/workflows/` and are disabled in GitHub (`gh workflow list --all` shows
-`disabled_manually`), so neither runs on a merge. Production web is deployed
-manually with the pinned Vercel CLI from a clean worktree. `/api/version` on the
-production origin reports the commit and migration high-water mark it serves.
-`Deploy Signaling Server` is active. The sections below describe the contract the
-disabled workflows enforce, and what re-enabling them restores; they are not the
-path production takes today.
+Read on 2026-12-05 with `gh workflow list --all`: `Deploy Production Surfaces`,
+`Deploy Staging Web`, `Release Desktop` (retained Tauri) and `Build & Upload Windows
+Installer` are `disabled_manually`, so none runs on a merge. Every other workflow
+named in this file is active, `Deploy Signaling Server` among them. Production web is
+deployed manually with the pinned Vercel CLI from a clean worktree: `vercel pull`,
+`vercel build --prod`, `vercel deploy --prebuilt --prod --skip-domain`, the production
+migrations, then `vercel promote` and verification. The ordered recipe is
+`docs/architecture/release-architecture.md`, section 12; the migration steps are
+`docs/runbooks/release-rollback.md`. `/api/version` on the production origin reports the
+commit and migration high-water mark it serves.
+
+Production's database is migrated through 0463 (`scripts/config/production-migrations-applied.json`,
+recorded 2026-12-05; a read-only status that day showed 0 pending and 0 drift). `main` merges
+through the merge queue (see "Merge queue"). The sections below describe the contract the
+disabled workflows enforce, and what re-enabling them restores; they are not the path
+production takes today.
 
 ## Who may deploy
 
@@ -42,7 +50,10 @@ not sufficient evidence because it can move between validation and deployment.
   production use the explicit workflow paths described here.
 - Signaling production is owned by
   `.github/workflows/deploy-signaling-server.yml`. Its automatic Railway path
-  uses the same successful-`CI` and exact-SHA gate. A manual Railway/Fly run
+  uses the same successful-`CI` and exact-SHA gate, and the `deploy-railway` job also needs
+  the repository variable `RAILWAY_PUBLIC_URL`, which was unset on 2026-12-05, so the ten most recent successful runs
+  skipped the Railway job (Fly runs only by dispatch) (`docs/architecture/release-architecture.md`, "Current state").
+  A manual Railway/Fly run
   first queries GitHub for a successful push-triggered `CI` run on the selected
   SHA and fails closed if no such run exists.
 
@@ -65,9 +76,12 @@ the migration runner rejects pending or drifted migrations. A coordinated source
 dependency in `scripts/config/migration-dependency-allowlist.json` never updates
 the production high-water mark or waives this deployment gate.
 
-The recovery-batch store requires migration 0394. The release operator must review
-and apply the pending migration chain before releasing that code. Migration 0394
-invalidates unacknowledged pending recovery-code batches; existing enrolled
+Production is migrated through 0463 as of 2026-12-05, so nothing is pending today. A later
+migration that code reads (0463 was the Free hold cap, in `audit/decisions/founder-actions.md`)
+is applied before that code is promoted, never after.
+
+The recovery-batch store requires migration 0394, which is below the 463 record and so
+already applied. Migration 0394 invalidates unacknowledged pending recovery-code batches; existing enrolled
 recovery keys survive. A publication carrying `Deployment: hold` leaves the
 production database and serving artifact unchanged while normal CI still runs.
 
@@ -282,8 +296,8 @@ schedule is weekly.
 
 ### Merge queue
 
-`main` merges through GitHub's merge queue (founder approval 2026-12-04; rule and apply command in
-`.github/rulesets/README.md`). `ci.yml` runs on `merge_group` and reports `CI complete` on the
+`main` merges through GitHub's merge queue (founder approval 2026-12-04; live in the `main-protection`
+ruleset since 2026-12-05, read with `gh api`; rule and apply command in `.github/rulesets/README.md`). `ci.yml` runs on `merge_group` and reports `CI complete` on the
 group's head commit; no other workflow produces a required check.
 
 - **How it works:** a pull request with a green `CI complete` joins the queue. GitHub builds a
@@ -303,6 +317,13 @@ group's head commit; no other workflow produces a required check.
 
 Documentation-only pull requests still start no `CI` run, so they get no `CI complete` and cannot
 join the queue; they merge through the break-glass window.
+
+**What the queue does not carry.** The whole-repository agent-context indexes are not committed
+(decision E39, `docs/decisions/2026-12-04-engineering-decisions.md`): `docs/agent-context/generated/`
+is gitignored and rendered on demand, so another merge, an update-branch or a queue group cannot make
+a committed copy stale and no pull request needs a regeneration commit. `pnpm check:agent-context-indexes`
+renders in memory and fails when the generator breaks, a tracked path is uncovered or the render is
+tracked again (`docs/development/troubleshooting.md`).
 
 ### Laptop proofs
 
@@ -565,6 +586,29 @@ it with no protection and no secrets, so step 1 runs before the workflows that n
 Until steps 1 to 3 are done, both jobs fail at their credential step, before measuring anything,
 with the NOT RUN line; the rollback drill stays red after them until step 4 is possible.
 
+## CLI release pipeline
+
+`release-cli.yml` publishes the `agi` CLI on a `v-cli-<semver>` tag equal to the version in
+`apps/cli/Cargo.toml`: it validates, builds six archives, smokes three, signs `SHA256SUMS` twice
+and creates a GitHub release after two approvals in the `cli-release` environment. A manual run
+builds and smokes only. The procedure is `docs/runbooks/cli-release.md`.
+
+State on 2026-12-05: `v-cli-0.0.1` was published on 2026-11-21 and is the only release;
+`apps/cli/Cargo.toml` is at 0.0.11 with no tag, so 0.0.11 is next. Tagging and approving are founder
+actions. The web deploy that serves `install.sh` must match the tagged commit's pinned key before
+the tag is pushed (runbook step 7). Blocker: `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`.
+
+## Open recovery gaps
+
+Recovery is documented, not yet proven to a published objective. The gaps are recorded in
+`audit/blockers/31-database-backup-restore-open-gaps.md`,
+`audit/blockers/32-incident-response-open-gaps.md`,
+`audit/blockers/33-release-rollback-open-gaps.md` and
+`audit/blockers/34-business-continuity-open-gaps.md`; the summary is in
+`docs/architecture/release-architecture.md`, section 14. Most gaps need a founder action or
+a provisioned account; blocker 32 says none of its gaps can be closed by a commit, and
+blocker 31's missing restore-replay assertion in CI is code work.
+
 ## Local fast gate
 
 `.husky/pre-push` delegates to `scripts/prepush-clean-worktree.sh`, which judges
@@ -596,10 +640,18 @@ git diff --check
 git diff --cached --check
 ```
 
-To run the Linux CI lanes themselves before a push, without loading the laptop,
-use `pnpm remote:verify` ([`remote-jobs.md`](./remote-jobs.md)). It runs them
-in E2B sandboxes from the workflow files of the commit, and GitHub stays the
-record.
+### Remote job runner (E2B)
+
+`pnpm remote:verify` runs the Linux CI lanes of one commit in parallel E2B sandboxes before a
+push, and `scripts/dev/remote-job.sh <command>` runs one heavy command of your own there, so the
+laptop stays free ([`remote-jobs.md`](./remote-jobs.md) owns the procedure, limits and key
+handling). The runner reads `ci.yml`, `test-l1.yml` and `repo-operability.yml` from the tested
+commit, so the lanes are the workflows themselves. It is a mirror run: GitHub stays the record, it
+replaces no required check, writes no lane baseline and gates no deploy, and macOS, Windows and
+GUI lanes stay on GitHub (`pnpm remote:list` prints which). Only committed objects reach a sandbox
+(plus, for `remote-job.sh`, uncommitted changes to tracked files); `.env*` and ignored files never
+do. A spend allowance applies: an agent runs it only when its brief names the run
+(`.agents/skills/agent-workforce/SKILL.md`, section 3).
 
 `AGI_PREPUSH_ON_TREE=1` restores the previous behavior, running the same three
 commands directly against the working tree. `SKIP_PRE_PUSH=1` remains an

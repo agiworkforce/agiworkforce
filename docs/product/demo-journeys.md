@@ -2,21 +2,26 @@
 
 Status: Current
 Owner: Product
-Last updated: 2026-11-30
+Last updated: 2026-12-05
 
-The journeys we show to influencers, reviewers, investors and buyers (D-2026-11-28-33, CAP-095).
-Each is built only from capabilities a person has already seen working on the web app
+The journeys we show to influencers, reviewers, investors and buyers (D-2026-11-28-33, CAP-095),
+and, under Persona journeys, the end-to-end path each user segment of `requirements.md` section 5
+takes from sign-up to first value to upgrade or return. The demo journeys J1 to J6 are built only
+from capabilities a person has already seen working on the web app
 (`knowledge-base/70-qa/results/web/coverage.md`, rows cited below), and each
 recording is evidence: record it with `pnpm evidence:record` (method `runtime`) so it is reused, not
 re-shot, until the code, model entry or prompt under it changes. Nothing in a demo is staged: no
 canned answers, no faked progress, no edited timings. A step that fails during a recording is
-fixed in the product, not cut from the video.
+fixed in the product, not cut from the video. Which feature may be shown today, per plan and
+surface, is the claims ledger `docs/marketing/demo-readiness.md`.
 
 ## Common setup
 
 - App: the compiled local web build on `http://localhost:3000` with the local database and seeded
-  accounts (`docs/development/local-test-accounts.md`); use the Max 20x account for paid journeys
-  so a usage window never interrupts a take, and a fresh chat per take.
+  accounts (`docs/development/local-test-accounts.md`); use the seeded `ultra` account (plan id
+  `max_15x`, label Ultra, `packages/contracts/types/src/billing-catalog.ts:198-201`) for paid
+  journeys so a usage window never interrupts a take, the seeded `free` account for Free takes, and
+  a fresh chat per take.
 - Models: one GPT model and one Claude model from the picker, named on screen by the picker itself
   (family slots in `packages/ai/model-registry/catalog/model-families.json`); never type a model
   name into the prompt.
@@ -93,7 +98,8 @@ Audience: privacy-minded buyers and business leads. Verified row 44.
 2. Show that it is absent from Recents and memory after reload.
 
 Expect: the temporary chat never appears in history and the notice fits on one line. Local and
-BYOK journeys follow when the desktop and mobile apps are verified (D-2026-11-28-36).
+own-key demo journeys follow when the desktop and mobile apps are verified (D-2026-11-28-36); their
+steps and current evidence are in Persona journeys, P1 and P2.
 
 ## Gaps found in recordings
 
@@ -134,13 +140,126 @@ BYOK journeys follow when the desktop and mobile apps are verified (D-2026-11-28
   again, first-token timing and the leaders' takes were not done this round. J2, J4, J5 and J6 ran
   on the build with the Word and step-limit fixes; J3's later takes added the Mermaid fix.
 
+## Persona journeys
+
+One journey per user segment of `docs/product/requirements.md` section 5 (5.1 to 5.3), across the
+surfaces that segment uses: sign-up, first value, return, and the upgrade path. Each step carries
+the web workflow it maps to in `docs/product/experience-contract.md` section 16.1 (the W01 to W26 table;
+for a step on another surface, the nearest web workflow, since no other surface has such a list)
+and the highest evidence level it has reached, read on 2026-12-05 from
+`audit/ledger/verification-records.jsonl` (cited `record id, surface, outcome, date`) and
+`knowledge-base/70-qa/`. Levels: **none** (no record), **implemented** (code at its
+owner, never run), **tested** (automated only), **partial (local)** (part of the step seen on a
+local build), **seen working (local)** (a local-build runtime pass), **QA record only** (a manual
+pass in `knowledge-base/70-qa/results/web/coverage.md` with no ledger record), **deployed** (public
+build, says nothing about whether the step works). The 2026-12-05 Mobile records (S3.01, S17.02,
+S5.10, S10.28) ran on the iOS simulator with a development build, the app's own handlers fired by
+the driver and no hardware tap or keyboard (their limits); the wave-8 Chrome records of 2026-12-05 loaded
+the extension unpacked and drove the panel page in a tab, not the docked side panel (S74.03 chrome partial;
+`knowledge-base/30-surfaces/chrome.md`, Wave-8 Free journey). No step of any journey has been seen working in
+production: every runtime record below ran on a local build, as the Free checks required
+(`knowledge-base/70-qa/start-here/free-launch-readiness.md`, Levels). These journeys are the target
+path, not a demo script; a step below "seen working (local)" is not shown in a demo.
+
+The upgrade step is the same for every segment today: the web Upgrade dialog shows the paid plans
+and ends at the waitlist, and nothing is sold before 2027-01-01 (`docs/product/commercial.md:13-16`,
+`:90-91`, `:95`). Mobile sells nothing in the app (`commercial.md:97`).
+
+### P1 Privacy-conscious switcher (5.1)
+
+Wants to run locally, know where data goes, choose the provider and keep a familiar chat. Uses
+Web, Mobile, Desktop and the Chrome panel; the Chrome step is P3 step 8, which ran on a Free
+account.
+
+| #   | Step                                                         | Surfaces             | Contract | Evidence level                                                       | Source                                                                                                                                                                                      |
+| --- | ------------------------------------------------------------ | -------------------- | -------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Lands on the public site and sees which apps are available   | Web                  | W25      | implemented                                                          | `apps/web/lib/surface-status.ts:6-13` (Desktop and Mobile say Coming soon); S2.01 web pass 2026-12-05 covers only the home hero and cookie banner, not the labels                           |
+| 2   | Chats on the phone with an on-device model, no account       | Mobile               | W02      | implemented; layout only seen                                        | S5.37 mobile pass 2026-12-04 (Local mode layout, simulator); no on-device answer recorded; Local is the default mode (`knowledge-base/30-surfaces/mobile.md`, Modes: Local, own key, Cloud) |
+| 3   | Creates an account                                           | Web                  | W01      | none                                                                 | The sign-up form and email code were never seen (`free-launch-readiness.md`, Register row); sign-in by test ticket only (S81.02 web pass 2026-12-04)                                        |
+| 4   | Signs in on the phone and turns Cloud on after consent       | Mobile               | W01      | seen working (local, simulator, driven handlers)                     | S3.01 mobile pass 2026-12-05; Cloud is admitted only with provider-sharing consent (`mobile.md`, Modes, Switch rule)                                                                        |
+| 5   | Gets a first Cloud answer on Free                            | Web, Mobile, Desktop | W02, W03 | seen working (local) on a hand-picked model; Mobile on the simulator | S17.02 web pass 2026-12-04; S17.02 mobile and desktop pass 2026-12-05; Free Auto, the default, was never driven (`docs/marketing/demo-readiness.md`, Free entry gate)                       |
+| 6   | Checks where data goes: a temporary chat and the trust pages | Web                  | W19      | seen working (local) on a paid plan only; trust pages tested         | S41.01 web pass 2026-11-28 (paid, predates later code); `compliance-claim-honesty.test.ts` web record 2026-12-01, partial                                                                   |
+| 7   | Comes back: the chat is still there after reload or relaunch | Web, Mobile, Desktop | W02, W07 | seen working (local); Mobile on the simulator                        | S5.10 web pass 2026-12-04; S5.10 mobile and desktop pass 2026-12-05                                                                                                                         |
+| 8   | Reaches the Free limit and sees when usage resets            | Web, Mobile, Desktop | W20      | seen working (local); Mobile on the simulator                        | S10.28 web pass 2026-12-05 (one line with the reset time, Upgrade only); S10.28 mobile and desktop pass 2026-12-05; the mobile usage screen shows no Upgrade (open question 14)             |
+| 9   | Upgrades                                                     | Web                  | W20      | seen working (local) up to the waitlist                              | S10.30 web pass 2026-12-05 (Premium and Max in words, join actions on screen); no purchase path is open                                                                                     |
+
+Missing for this segment: an own-key or Local turn on Desktop or Web (Web has neither,
+`commercial.md:95`), a Local-to-own-key fork (blocker 30), and any released Mobile or Desktop build.
+
+### P2 Developer (5.2)
+
+Wants local project context in the terminal and editor, own keys and local models, and no silent
+cloud routing. Uses the CLI, VS Code and Desktop AGI Code. Free gets Local and own key there; Cloud
+turns need Premium or above (`commercial.md:99-100`; whether that holds is question 18 in
+`audit/decisions/open-questions.md`).
+
+| #   | Step                                                          | Surfaces              | Contract | Evidence level                                                                            | Source                                                                                                                                                                                                                                                                                                                        |
+| --- | ------------------------------------------------------------- | --------------------- | -------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Installs the CLI                                              | CLI                   | W25      | deployed (0.0.1); not safe to announce                                                    | `v-cli-0.0.1` on GitHub Releases, 2026-11-21, without the never-run fix (blocker 14); 0.0.11 not yet published (`knowledge-base/30-surfaces/cli.md`, Not done or not verified)                                                                                                                                                |
+| 2   | Signs in with the device flow                                 | CLI                   | W01      | seen working (local)                                                                      | S72.10 cli pass 2026-12-05 (release build 0.0.11)                                                                                                                                                                                                                                                                             |
+| 3   | Runs a turn on an own provider key                            | CLI                   | W03      | seen working (local)                                                                      | S15.28 cli pass 2026-12-05                                                                                                                                                                                                                                                                                                    |
+| 4   | Runs a turn on a local model                                  | CLI                   | W03      | partial (local)                                                                           | S78.24 cli partial 2026-12-05: with no local runtime installed it stops and sends nothing; no ledger record of a turn on a real local runtime                                                                                                                                                                                 |
+| 5   | Asks for Cloud on Free and is refused before anything is sent | CLI                   | W03, W20 | seen working (local)                                                                      | S78.19 cli pass 2026-12-05                                                                                                                                                                                                                                                                                                    |
+| 6   | A risky command asks first                                    | CLI                   | W16      | partial (local)                                                                           | S59.08 cli partial 2026-12-05 (scripted model, two of three modes)                                                                                                                                                                                                                                                            |
+| 7   | Signs in from VS Code and runs an own-key and a local turn    | VS Code               | W01, W03 | deployed (Marketplace 0.0.1 Preview); sign-in seen working (local); turns partial (local) | S3.01 vscode pass 2026-12-05 (packaged 0.0.2 VSIX); S15.28 vscode partial (key passed through the environment, not the product); S109.22 vscode partial (not-running state only); a Local chat on Marketplace 0.0.1 on 2026-11-30 is reported in `knowledge-base/30-surfaces/vscode.md` (opening table) with no ledger record |
+| 8   | Opens AGI Code in Desktop on a local model or own key         | Desktop               | W18      | tested (fixture model responses)                                                          | `native-acceptance.mjs` desktop records 2026-11-30; Desktop never released (blocker 38)                                                                                                                                                                                                                                       |
+| 9   | Picks up a CLI session in Desktop or VS Code                  | CLI, Desktop, VS Code | W02      | implemented                                                                               | `audit/flows/cross-product-flows.md` (shared local session store); no record                                                                                                                                                                                                                                                  |
+| 10  | Checks usage and upgrades for Cloud turns                     | CLI, VS Code, Web     | W20      | partial (local)                                                                           | S72.18 cli partial 2026-12-05 (CLI-FREE-ACCOUNT-CREDIT-METERS-01); S78.19 vscode partial 2026-12-05 (the picker names Premium; the sidebar refusal itself names no plan); purchase through the web waitlist only                                                                                                              |
+
+### P3 Power user and team (5.3)
+
+Wants office files, images, Deep Research, projects, memory, shared work, connectors, billing,
+usage limits, admin controls, retention and export or deletion (`requirements.md` 5.3). Uses Web first, then Chrome, Desktop and Mobile. Team acquisition is
+waitlist-gated like every paid plan (`commercial.md:26`).
+
+| #   | Step                                                               | Surfaces    | Contract | Evidence level                                                        | Source                                                                                                                                  |
+| --- | ------------------------------------------------------------------ | ----------- | -------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Creates an account                                                 | Web         | W01      | none                                                                  | As P1 step 3                                                                                                                            |
+| 2   | Creates a project and asks in it                                   | Web         | W05      | seen working (local)                                                  | S4.08 web pass 2026-12-04 (Free, no instruction or file)                                                                                |
+| 3   | Adds an instruction and a file and gets an answer that uses both   | Web         | W04, W05 | seen working (local): upload on Free, instruction plus file paid only | S14.01 web pass 2026-12-04 (Free upload); S4.10, S4.09 web pass 2026-11-28 (paid, predate later code)                                   |
+| 4   | Saves a preference to memory and a new chat recalls it             | Web         | W06      | seen working (local) on a paid plan only                              | S85.05, S39.04 web pass 2026-11-28; S39.11 web pass 2026-11-30; no Free record; memory starts off for a new account                     |
+| 5   | Builds a workbook, deck and Word file that open and survive reload | Web         | W09, W11 | seen working (local) on a paid plan only                              | S29.39, S25.08 web pass 2026-11-28 (Max plan, J2; predate later code); no Free record                                                   |
+| 6   | Generates an image and edits it                                    | Web         | W12      | seen working (local) on a paid plan only                              | S76.14, S76.15 web pass 2026-11-28 (Max plan, J5; predate later code); not on Free; demo waits on approved image spend                  |
+| 7   | Runs Deep Research                                                 | Web         | W08      | QA record only, paid                                                  | Coverage row 45, 2026-11-25 (Team owner; the local stack had no search provider); not on Free                                           |
+| 8   | Continues the same conversation from the Chrome side panel         | Chrome, Web | W02      | seen working (local, unpacked, panel page in a tab)                   | S18.28 chrome pass 2026-12-05; sign-in on the Store build never seen (blocker 35)                                                       |
+| 9   | Connects a work app                                                | Web         | W14      | none (blocked locally); not on Free                                   | Coverage row 29 (OAuth connect needs HTTPS locally); `commercial.md:85-91`                                                              |
+| 10  | Publishes an artifact for colleagues                               | Web         | W10      | QA record only, paid                                                  | Coverage row 33, 2026-11-25 (Publish makes an artifact public in one click without a confirmation)                                      |
+| 11  | Reviews usage and billing                                          | Web         | W20      | seen working (local) on Free; paid QA record only                     | S4.39 web pass 2026-12-04 (Free: Upgrade only); coverage row 40, 2026-11-25 (paid, no purchase path)                                    |
+| 12  | Upgrades to a team plan and sets workspace policy                  | Web         | W22      | QA record only (read-only)                                            | Coverage row 41, 2026-11-25: console opened read-only; the first policy save would turn Cloud off (open owner decision); no invite seen |
+| 13  | Exports data or deletes the account                                | Web         | W21      | none                                                                  | No ledger record (searched 2026-12-05)                                                                                                  |
+
 ## Not yet demo-ready
 
-- Deep Research (row 45) works but the local stack has no search provider, so its sources are
-  thin; demo it only with a configured search provider.
-- Work tasks (row 27): the sandbox holds its whole planned run up front and can refuse a small
+Read against `audit/blockers/` on 2026-12-05.
+
+- **Every J1 to J6 recording is stale or unchecked.** All predate later web code; S22.19 and the J3
+  records have later commits on their declared dependencies, and the rest were not checked
+  (`docs/marketing/demo-readiness.md`, Stale records). Run `pnpm evidence:affected` and take a fresh
+  record before reusing any of them.
+- **The Free entry.** Sign-up has never been seen, and Free Auto, the default selection, has never
+  been driven; no Free record is from production (`demo-readiness.md`, Free entry gate).
+- **Desktop** has never been released; its Free journey was seen only in the unpackaged shell
+  (blocker 38).
+- **Mobile** is Coming soon (`surface-status.ts:10`): no store build has been run, no on-device
+  answer is recorded, and the Play listing has no Android screenshot (blocker 36).
+- **Chrome**: the Store build's sign-in has never been seen, and the tagged publish is held by the
+  Google sign-in binding and the store's broad-host warning (blocker 35).
+- **CLI and VS Code**: the published CLI 0.0.1 lacks the never-run fix and should not be announced;
+  VS Code installs that CLI (blocker 14). No ledger record holds a turn on a real local runtime; a
+  Local chat on VS Code Marketplace 0.0.1 on 2026-11-30 is reported only in
+  `knowledge-base/30-surfaces/vscode.md` (opening table), without a record.
+- **Product gaps** still open from the definition's P0 list, among them the Local-to-own-key fork,
+  connectors with OAuth and custom MCP, and UI verification on all six surfaces (blocker 30).
+- **Deep Research** (row 45) works but the local stack has no search provider, so its sources are
+  thin; demo it only with a configured search provider. Not on Free.
+- **Work tasks** (row 27): the sandbox holds its whole planned run up front and can refuse a small
   task near the end of a usage window.
-- Connectors, Cloud code and voice (rows 29 to 31) are blocked locally.
+- **Connectors, Cloud code and voice** (rows 29 to 31) are blocked locally; voice has never run
+  with a real microphone (S48.02 web partial).
+- **Images** (J5) wait on approved image spend and are not on Free (`demo-readiness.md`).
+- **Live production demos**: backup and restore, incident response, rollback, business continuity
+  and breach response each have open gaps (blockers 31 to 34 and 37), so no demo runs against
+  production.
 
 ## Recordings
 

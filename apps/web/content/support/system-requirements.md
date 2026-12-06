@@ -4,7 +4,7 @@ title: System requirements and supported browsers
 path: /get-started
 category: getting-started
 tags: system requirements, vs code, chrome extension, supported browsers, browser support, minimum requirements, chrome, edge, firefox, safari, javascript, phone browser, mobile browser, tablet, offline, install, operating system, voice, notifications
-updated: 2026-12-01
+updated: 2026-12-05
 description: The browsers and browser features AGI needs, what we test, phones and tablets, and what works offline.
 scope: public
 ---
@@ -51,6 +51,12 @@ released.
 - **Voice mode.** It needs a microphone and your permission to use it.
 - **Notifications.** They need a browser with web push, and your permission.
 
+## Allow blocked notifications
+
+If you blocked notifications for AGI, the browser will not ask again. Open the
+site controls beside the address bar (in Safari, Settings, then Websites), set
+Notifications to Allow, and reload the page.
+
 ## Offline
 
 The web app needs a connection to load a page and to send a message. Its
@@ -59,16 +65,19 @@ mode.
 
 ## Apps that have shipped
 
-Three apps have a release: the web app, the VS Code extension and the Chrome
-extension.
+Four apps have a release: the web app, the CLI, the VS Code extension and the
+Chrome extension.
 
 - **Web.** Everything on this page.
+- **CLI.** Runs on macOS (Apple silicon and Intel), Windows (x64 and arm64) and
+  Linux (x64 and arm64) with glibc 2.35 or newer. Install it from the
+  [download page](https://agiworkforce.com/download#cli-downloads).
 - **VS Code extension.** Needs VS Code 1.100 or later. Install it from the
   [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce).
 - **Chrome extension.** Needs Chrome 132 or later. Add it from the
   [Chrome Web Store](https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa).
 
-## Desktop, CLI and phone apps
+## Desktop and phone apps
 
 The [download page](https://agiworkforce.com/download) shows which clients have
 a release. A client with no release has no installer, so we publish no operating

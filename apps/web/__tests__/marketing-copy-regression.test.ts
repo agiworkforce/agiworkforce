@@ -140,7 +140,7 @@ describe('public marketing copy regressions', () => {
     expect(
       normalizedWaitlist,
       'byok release surface list must be derived from SURFACE_STATUS, not hardcoded',
-    ).toContain('SURFACE_STATUS[surface.id] !== COMING_SOON_LABEL');
+    ).toContain('BYOK_RELEASE_SURFACES.filter((surface) => isReleased(surface.id))');
     expect(normalizedWaitlist).toContain(
       'Use your provider accounts on supported ${BYOK_RELEASE_LABEL} releases with visible labels.',
     );

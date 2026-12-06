@@ -77,8 +77,10 @@ pub enum LlmError {
     /// Context window overflow detected from the provider's error body.
     #[error("Context overflow for model '{model}'")]
     ContextOverflow { model: String },
-    /// AGI Workforce managed-cloud paywall, the user's tier cap was reached.
-    /// HTTP 429 + `{"kind":"paywall", ...}`.
+    /// AGI Workforce managed-cloud paywall: the user's tier cap was reached
+    /// (HTTP 429 + `{"kind":"paywall", ...}`), or the plan does not include
+    /// the capability the request needs (a managed 403 whose code is in
+    /// [`MANAGED_PLAN_REFUSAL_CODES`]; `feature` is then the capability id).
     #[error("Paywall: feature '{feature}' requires the {required_tier} plan: {reason}")]
     Paywall {
         feature: String,
@@ -209,6 +211,45 @@ pub fn parse_paywall_body(body: &str) -> Option<PaywallNotice> {
         .to_string();
     Some(PaywallNotice {
         feature,
+        required_tier,
+        reason,
+    })
+}
+
+/// Managed 403 codes that refuse a request because the account's plan lacks a
+/// capability, paired with that capability's billing-catalog id
+/// (`packages/contracts/types/src/billing-catalog.ts`). The server sends each
+/// from `managedCloudSurfaceRefusal` in
+/// `apps/web/app/api/llm/v1/chat/completions/lib/request-surface.ts`.
+pub const MANAGED_PLAN_REFUSAL_CODES: [(&str, &str); 1] =
+    [("developer_surface_plan_required", "developer_surfaces")];
+
+/// Parse a managed-cloud plan refusal,
+/// `{"error":{"code":"developer_surface_plan_required","message":"...","requiredTier":"pro"}}`,
+/// into the paywall it describes. `None` for any other body, and for a refusal
+/// that names no plan, so the caller keeps its generic handling.
+pub fn parse_plan_refusal_body(body: &str) -> Option<PaywallNotice> {
+    let v: serde_json::Value = serde_json::from_str(body.trim()).ok()?;
+    let error = v.get("error")?;
+    let code = error.get("code")?.as_str()?.trim();
+    let (_, capability) = MANAGED_PLAN_REFUSAL_CODES
+        .iter()
+        .find(|(known, _)| *known == code)?;
+    let required_tier = error
+        .get("requiredTier")
+        .and_then(|t| t.as_str())
+        .map(str::trim)
+        .filter(|t| !t.is_empty())?
+        .to_string();
+    let reason = error
+        .get("message")
+        .and_then(|m| m.as_str())
+        .map(str::trim)
+        .filter(|m| !m.is_empty())
+        .unwrap_or_default()
+        .to_string();
+    Some(PaywallNotice {
+        feature: (*capability).to_string(),
         required_tier,
         reason,
     })
@@ -357,7 +398,8 @@ fn humanize_auth_error_body(body: &str) -> String {
 /// Order of precedence (matching the CLI's historical per-dialect flow):
 /// 1. context-overflow sniffing on the body
 /// 2. provider-specific overrides (Anthropic 529, OpenAI 404, Google 400 key)
-/// 3. 401 and upstream 403 → Auth; managed 403 retains its access refusal
+/// 3. 401 and upstream 403 → Auth; a managed 403 plan refusal → Paywall, any
+///    other managed 403 retains its access refusal
 /// 4. 429 → managed-cloud paywall body, else RateLimited (with `Retry-After`)
 /// 5. everything else → Api with a humanized message
 pub fn classify_error_response(
@@ -376,6 +418,17 @@ pub fn classify_error_response(
             message: limit.message,
             recovery_href: limit.recovery_href,
             retry_after: retry_after.and_then(|s| s.trim().parse::<u64>().ok()),
+        };
+    }
+
+    if status == 403
+        && provider == "managed_cloud"
+        && let Some(refusal) = parse_plan_refusal_body(body)
+    {
+        return LlmError::Paywall {
+            feature: refusal.feature,
+            required_tier: refusal.required_tier,
+            reason: refusal.reason,
         };
     }
 
@@ -450,14 +503,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn managed_forbidden_preserves_access_refusal_without_invalidating_auth() {
-        let body = r#"{"error":{"code":"developer_surface_plan_required","message":"Managed coding requires a plan upgrade.","requiredTier":"pro"}}"#;
+    fn managed_developer_surface_refusal_is_a_paywall_with_its_tier() {
+        let body = r#"{"error":{"code":"developer_surface_plan_required","message":"Your plan does not include Cloud in the CLI and VS Code.","requiredTier":"pro","type":"invalid_request_error"}}"#;
         let error = classify_error_response("managed_cloud", "owned-model", 403, None, body);
         assert!(
-            matches!(&error, LlmError::Api { status: 403, message, .. } if message == "Managed coding requires a plan upgrade."),
+            matches!(
+                &error,
+                LlmError::Paywall { feature, required_tier, reason }
+                    if feature == "developer_surfaces"
+                        && required_tier == "pro"
+                        && reason == "Your plan does not include Cloud in the CLI and VS Code."
+            ),
             "{error}"
         );
         assert!(!error.is_retryable());
+    }
+
+    #[test]
+    fn a_plan_refusal_body_on_401_or_an_upstream_403_stays_an_auth_failure() {
+        let body = r#"{"error":{"code":"developer_surface_plan_required","message":"Managed coding requires a plan upgrade.","requiredTier":"pro"}}"#;
         assert!(matches!(
             classify_error_response("managed_cloud", "owned-model", 401, None, body),
             LlmError::Auth { .. }
@@ -465,6 +529,27 @@ mod tests {
         assert!(matches!(
             classify_error_response("anthropic", "owned-model", 403, None, body),
             LlmError::Auth { .. }
+        ));
+    }
+
+    #[test]
+    fn any_other_managed_forbidden_preserves_its_access_refusal() {
+        let body = r#"{"error":{"code":"managed_cloud_surface_unknown","message":"This credential is not bound to an AGI client."}}"#;
+        let error = classify_error_response("managed_cloud", "owned-model", 403, None, body);
+        assert!(
+            matches!(&error, LlmError::Api { status: 403, message, .. } if message == "This credential is not bound to an AGI client."),
+            "{error}"
+        );
+        assert!(!error.is_retryable());
+    }
+
+    #[test]
+    fn a_plan_refusal_that_names_no_plan_is_not_a_paywall() {
+        let body = r#"{"error":{"code":"developer_surface_plan_required","message":"Upgrade."}}"#;
+        assert!(parse_plan_refusal_body(body).is_none());
+        assert!(matches!(
+            classify_error_response("managed_cloud", "owned-model", 403, None, body),
+            LlmError::Api { status: 403, .. }
         ));
     }
 

@@ -4,8 +4,8 @@ type: "feature"
 title: "Sharing, forking and publishing"
 aliases: ["Sharing, forking and publishing", "Published artifacts", "Put live", "Unpublish", "Save a copy to my chats", "Open in AGI", "Continue a shared chat", "Share with organization", "Shared projects, artifacts, conversations, connectors", "Shared artifact to viewer-authorized connected app (S110.17)", "Published output to versioned update (S110.28)", "Public creation to private fork (S110.29)", "Personal resource to workspace resource (S110.30)"]
 area: "110 Cross-product experiences to include in the product map"
-available_on: ["web", "desktop", "mobile", "chrome"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "missing", chrome: "partial"}
+available_on: ["web", "desktop", "mobile"]
+implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "missing", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S110.17", "S110.28", "S110.29", "S110.30"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "SYS-files-artifacts-and-storage", "SYS-authorization-and-workspaces", "SYS-connectors-plugins-and-skills", "SYS-security-and-privacy", "SYS-data-model-and-migrations", "table:published_artifacts", "table:published_artifact_versions", "table:organization_shared_artifacts", "table:shared_sessions", "api:POST /api/artifacts/publish", "F110-11"]
@@ -31,7 +31,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
-| Chrome | not stated on this page | partly built | not seen by a person |
+| Chrome | not stated on this page | not verified | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
 
@@ -304,7 +304,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - Web: [70-qa/test-plans/web/110-cross-product-experiences-to-include-in-the-product-map.md](../../70-qa/test-plans/web/110-cross-product-experiences-to-include-in-the-product-map.md)
 - Desktop: [70-qa/test-plans/desktop/110-cross-product-experiences-to-include-in-the-product-map.md](../../70-qa/test-plans/desktop/110-cross-product-experiences-to-include-in-the-product-map.md)
 - Mobile: [70-qa/test-plans/mobile/110-cross-product-experiences-to-include-in-the-product-map.md](../../70-qa/test-plans/mobile/110-cross-product-experiences-to-include-in-the-product-map.md)
-- Chrome: [70-qa/test-plans/chrome/110-cross-product-experiences-to-include-in-the-product-map.md](../../70-qa/test-plans/chrome/110-cross-product-experiences-to-include-in-the-product-map.md)
 
 ## 10. Gaps and dependencies
 
@@ -313,7 +312,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Mobile has no fork of shared conversations or artifacts; published-version restore on mobile not found.** Affects: Mobile. Evidence: Brief S110.29; ArtifactFullScreen.tsx:560-563. Work needed: Add fork on mobile and wire the published version list if required.
 - **No versioning, fork or workspace sharing on CLI and VS Code.** Affects: CLI, VS Code. Evidence: Brief S110.28, S110.30; nothing found. Work needed: Likely out of scope per the CLI and VS Code decisions; record it.
 - **Chrome status unverified.** Affects: Chrome. Evidence: Brief; apps/extension/src/background/site-policy-publication.ts is about site policy, not artifacts [inferred from its name]. Work needed: Check the Chrome side panel for artifact publishing.
-- Not built on: CLI, VS Code (from the capability ledger).
+- Not built on: CLI, VS Code, Chrome (from the capability ledger).
 
 **Depends on**
 
