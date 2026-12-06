@@ -4,6 +4,7 @@ import { EditorView } from '@codemirror/view';
 import { ArtifactPreview, type ArtifactData } from './ArtifactPreview';
 import { useArtifactsStore } from '../../stores/artifacts-store';
 
+const ORIGINAL_SOURCE_MARKER = 'ORIGINAL_SOURCE_MARKER_1';
 const ARTIFACT_ID = 'artifact-open-for-editing';
 
 function seedArtifact(overrides: Partial<ArtifactData> = {}) {
@@ -12,7 +13,7 @@ function seedArtifact(overrides: Partial<ArtifactData> = {}) {
     type: 'html',
     title: 'Landing page',
     language: 'html',
-    content: '<p>original</p>',
+    content: `<p>${ORIGINAL_SOURCE_MARKER}</p>`,
     messageId: 'msg-1',
     conversationId: 'conv-1',
     ...overrides,
@@ -56,7 +57,7 @@ describe('ArtifactPreview · opened from a code block Edit button', () => {
     const view = render(<LivePanel />);
 
     const editor = await sourceEditor();
-    expect(editor.state.doc.toString()).toBe('<p>original</p>');
+    expect(editor.state.doc.toString()).toBe(`<p>${ORIGINAL_SOURCE_MARKER}</p>`);
     await waitFor(() => expect(editor.hasFocus).toBe(true));
     expect(screen.getByLabelText('Source')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('artifact-save-source')).toBeTruthy();
@@ -122,7 +123,7 @@ describe('ArtifactPreview · opened from a code block Edit button', () => {
     fireEvent.click(screen.getByLabelText('Preview'));
 
     await waitFor(() => expect(previewFrame().getAttribute('srcdoc')).toContain('saved by hand'));
-    expect(previewFrame().getAttribute('srcdoc')).not.toContain('original');
+    expect(previewFrame().getAttribute('srcdoc')).not.toContain(ORIGINAL_SOURCE_MARKER);
 
     view.unmount();
   });

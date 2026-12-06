@@ -32,6 +32,7 @@ import {
 import type { ProcessedRequest } from './request-processor';
 import { MANAGED_TOOL_INVENTORY_MESSAGE_NAME } from './managed-tool-inventory';
 import { CHAT_SYSTEM_PROMPT_PINNED_VERSION } from '@/lib/prompts/chat-system-prompt';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const CALLER_WRITE_FILE = {
   type: 'function',
@@ -88,6 +89,7 @@ function toolCallStream(name: string, args: Record<string, unknown>) {
 function makeProcessed(callerTools: unknown[]): ProcessedRequest {
   const messages = [{ role: 'user', content: 'Create hello.txt containing hello.' }];
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'cli' as const,
     requestId: 'fixture-client-tools-request',
     chatRequest: { model: 'fixture-model', messages, stream: true, tools: callerTools },

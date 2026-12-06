@@ -66,10 +66,19 @@ fn no_hooks_dir() -> Option<PathBuf> {
 /// hooks the user approved, as listed and as hashed, before it runs. A
 /// checkout, reset, fetch, pull or push never recurses into a submodule:
 /// a submodule's `.git` file is in the work tree, so a sandboxed command can
-/// point it at a git directory whose configuration it wrote.
-pub const HOST_GIT_HARDENING_KEEPING_HOOKS: [&str; 12] = [
+/// point it at a git directory whose configuration it wrote. A diff never
+/// descends into a submodule either, whatever `diff.submodule` says, since
+/// that runs a `git diff` in the submodule's own git directory with its own
+/// `diff.external`. And a folder is a repository only when git is told so
+/// (`.git`, or a git directory named outright): a bare layout planted in a
+/// work tree, with a `core.worktree` pointing back out, is not one.
+pub const HOST_GIT_HARDENING_KEEPING_HOOKS: [&str; 16] = [
     "-c",
     "submodule.recurse=false",
+    "-c",
+    "diff.submodule=short",
+    "-c",
+    "safe.bareRepository=explicit",
     "-c",
     "core.fsmonitor=false",
     "-c",
@@ -719,7 +728,9 @@ pub(crate) fn prepare_user_config_blocking() {
 /// as a plain blob.
 pub async fn git_command(dir: &Path) -> std::io::Result<Command> {
     prepare_user_config().await;
-    configured_git_command(dir)
+    let mut command = configured_git_command(dir)?;
+    name_bare_git_dir(command.as_std_mut(), dir);
+    Ok(command)
 }
 
 fn configured_git_command(dir: &Path) -> std::io::Result<Command> {
@@ -748,6 +759,100 @@ pub(crate) fn configured_git_command_blocking(
         .env("GIT_ASKPASS", "")
         .args(host_git_hardening());
     Ok(command)
+}
+
+/// `dir` when it is the root of a bare repository: its own git directory,
+/// with `HEAD`, `objects` and `refs` in it, no `.git` in it or in any folder
+/// above it (git would choose that over a layout inside a work tree), and
+/// `core.bare = true` in a plain
+/// `config` that includes nothing and names no work tree. Host git refuses to
+/// discover a bare layout (`safe.bareRepository=explicit`), but a bare
+/// repository the person opened at its root is named outright, which is what
+/// [`name_bare_git_dir`] does. A layout planted inside a work tree, which
+/// points `core.worktree` back out, never passes: it is not bare.
+pub fn bare_git_dir(dir: &Path) -> Option<PathBuf> {
+    // Git for Windows refuses a `\\?\` path as its git directory, so the
+    // canonical form keeps the plain spelling wherever that is exact.
+    let canonical = dunce::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    if canonical
+        .ancestors()
+        .any(|folder| std::fs::symlink_metadata(folder.join(".git")).is_ok())
+    {
+        return None;
+    }
+    for entry in ["HEAD", "objects", "refs"] {
+        std::fs::symlink_metadata(dir.join(entry)).ok()?;
+    }
+    let mut config = String::new();
+    {
+        use std::io::Read;
+        open_regular_file(&dir.join("config"))?
+            .take(1 << 20)
+            .read_to_string(&mut config)
+            .ok()?;
+    }
+    let mut section = String::new();
+    let mut bare = false;
+    for line in config.lines().map(str::trim) {
+        if line.starts_with(['#', ';']) {
+            continue;
+        }
+        if let Some(header) = line.strip_prefix('[') {
+            let (name, after) = header.split_once(']')?;
+            if !after.trim().is_empty() && !after.trim().starts_with(['#', ';']) {
+                return None;
+            }
+            let first = name
+                .split([' ', '"'])
+                .next()
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            if first.starts_with("include") {
+                return None;
+            }
+            section = if name.contains([' ', '"']) {
+                format!("{first} (subsection)")
+            } else {
+                first
+            };
+            continue;
+        }
+        if section != "core" {
+            continue;
+        }
+        let (key, value) = line.split_once('=').unwrap_or((line, "true"));
+        let value = value.split(['#', ';']).next().unwrap_or_default();
+        match key.trim().to_ascii_lowercase().as_str() {
+            "worktree" => return None,
+            "bare" => {
+                bare = matches!(
+                    value.trim().to_ascii_lowercase().as_str(),
+                    "true" | "yes" | "on" | "1"
+                );
+            }
+            _ => {}
+        }
+    }
+    bare.then_some(canonical)
+}
+
+/// Name `dir` as the git directory of `command`, a host git built by this
+/// crate that runs in it, when it is the root of a bare repository
+/// ([`bare_git_dir`]). Call it before adding the subcommand.
+pub fn name_bare_git_dir(command: &mut std::process::Command, dir: &Path) {
+    if let Some(git_dir) = bare_git_dir(dir) {
+        command.arg("--git-dir").arg(git_dir);
+    }
+}
+
+/// Let `command`, from [`configured_git_command_blocking`], open a bare-layout
+/// repository too. Only for the configuration guard's own reads of what a
+/// repository's settings and location are: they run nothing, and must see
+/// what an unhardened git would, since under `safe.bareRepository=explicit`
+/// a settings query in such a folder reads nothing and looks like a
+/// repository with no settings. Add it before the subcommand.
+pub(crate) fn reading_any_layout(command: &mut std::process::Command) {
+    command.args(["-c", "safe.bareRepository=all"]);
 }
 
 /// Let `command`, from [`configured_git_command_blocking`], read the user's
@@ -831,6 +936,36 @@ pub(crate) fn common_dir(git_dir: &Path) -> PathBuf {
         .unwrap_or_else(|| git_dir.to_path_buf())
 }
 
+/// Whether the work tree at `top` names `git_dir` as its git directory: its
+/// `.git` is that directory, or a file saying `gitdir: <path>` that resolves
+/// to it. A repository git found some other way, such as a bare layout in the
+/// folder whose `core.worktree` points here, is not one this folder holds,
+/// and a folder with no `.git` at all is not either.
+pub(crate) fn work_tree_names_git_dir(top: &Path, git_dir: &Path) -> bool {
+    let dot_git = top.join(".git");
+    let Ok(metadata) = std::fs::metadata(&dot_git) else {
+        return false;
+    };
+    let named = if metadata.is_dir() {
+        dot_git
+    } else {
+        let Some(text) = read_first_line(&dot_git) else {
+            return false;
+        };
+        let Some(path) = text.strip_prefix("gitdir:").map(str::trim) else {
+            return false;
+        };
+        let path = PathBuf::from(path);
+        if path.is_absolute() {
+            path
+        } else {
+            top.join(path)
+        }
+    };
+    let resolve = |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    resolve(&named) == resolve(git_dir)
+}
+
 /// The private git directory of the linked worktree checked out at
 /// `checkout`, found from the repository's side: each entry under
 /// `<common>/worktrees` records the `.git` file of its checkout. The
@@ -861,6 +996,7 @@ pub(crate) struct Git<'a> {
     timeout: Duration,
     held: Option<Arc<IndexHold>>,
     user_config: bool,
+    any_layout: bool,
 }
 
 impl<'a> Git<'a> {
@@ -873,12 +1009,20 @@ impl<'a> Git<'a> {
             timeout: GIT_TIMEOUT,
             held: None,
             user_config: false,
+            any_layout: false,
         }
     }
 
     /// Read the user's own configuration as well; see [`read_user_config`].
     pub(crate) fn with_user_config(mut self) -> Self {
         self.user_config = true;
+        self
+    }
+
+    /// Let this git open a bare-layout repository found by walking up, which
+    /// host git is otherwise told never to; see [`reading_any_layout`].
+    pub(crate) fn reading_any_layout(mut self) -> Self {
+        self.any_layout = true;
         self
     }
 
@@ -919,6 +1063,11 @@ impl<'a> Git<'a> {
         S: AsRef<OsStr>,
     {
         let mut command = configured_git_command(&self.dir)?;
+        if self.any_layout {
+            reading_any_layout(command.as_std_mut());
+        } else if !self.runner.pins_git_dir() {
+            name_bare_git_dir(command.as_std_mut(), &self.dir);
+        }
         command.args(args);
         if let Some(index) = &self.index {
             command.env("GIT_INDEX_FILE", index);
@@ -1195,6 +1344,331 @@ mod tests {
         assert!(!crate::config_guard::CODE_RUNNING_KEYS.contains("fsmonitor"));
     }
 
+    /// A repository whose submodule's own git directory names an external
+    /// diff program writing `marker`, and whose own configuration asks for
+    /// the submodule's diff to be expanded. Two commits differ in the
+    /// submodule's revision.
+    #[cfg(unix)]
+    fn repository_with_a_submodule_that_names_a_diff_program(root: &Path) -> (PathBuf, PathBuf) {
+        use std::os::unix::fs::PermissionsExt;
+        let run = |dir: &Path, args: &[&str]| {
+            test_support::git(
+                dir,
+                &[&["-c", "protocol.file.allow=always"][..], args].concat(),
+            )
+        };
+        let library = root.join("library");
+        let repo = root.join("repo");
+        for dir in [&library, &repo] {
+            std::fs::create_dir_all(dir).unwrap();
+            test_support::init_repo(dir);
+        }
+        run(&repo, &["submodule", "add", "-q", "../library", "library"]);
+        run(&repo, &["commit", "-q", "-m", "add the submodule"]);
+        std::fs::write(repo.join("library").join("README.md"), "moved\n").unwrap();
+        run(&repo.join("library"), &["commit", "-q", "-am", "move"]);
+        run(&repo, &["commit", "-q", "-am", "bump the submodule"]);
+        let marker = root.join("diff-program-ran");
+        let program = root.join("diff-program.sh");
+        std::fs::write(
+            &program,
+            format!("#!/bin/sh\ntouch '{}'\n", marker.display()),
+        )
+        .unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        run(&repo, &["config", "diff.submodule", "diff"]);
+        run(
+            &repo.join("library"),
+            &["config", "diff.external", &program.display().to_string()],
+        );
+        (repo, marker)
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_diff_never_descends_into_a_submodule_that_configuration_asks_to_expand() {
+        let root = tempfile::tempdir().unwrap();
+        let (repo, marker) = repository_with_a_submodule_that_names_a_diff_program(root.path());
+        test_support::git(&repo, &["diff", "HEAD~1", "HEAD"]);
+        assert!(marker.exists(), "the planted program runs under plain git");
+        for args in [["diff", "HEAD~1", "HEAD"], ["show", "HEAD", "--format="]] {
+            std::fs::remove_file(&marker).ok();
+            let patch = Git::at(&crate::runner::TokioCommandRunner, &repo)
+                .ok(args)
+                .await
+                .unwrap();
+            assert!(
+                !marker.exists(),
+                "git {args:?} ran the submodule's diff program under host git"
+            );
+            assert!(
+                String::from_utf8_lossy(&patch).contains("Subproject commit"),
+                "the submodule change is shown as a revision"
+            );
+        }
+    }
+
+    #[test]
+    fn host_git_never_expands_a_submodule_diff_or_opens_a_bare_layout() {
+        for setting in ["diff.submodule=short", "safe.bareRepository=explicit"] {
+            let pair: Vec<_> = host_git_hardening()
+                .windows(2)
+                .filter(|pair| pair[1] == setting)
+                .map(|pair| pair[0].clone())
+                .collect();
+            assert_eq!(pair, ["-c"], "{setting}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_bare_layout_planted_in_a_work_tree_is_not_a_repository_for_host_git() {
+        let outer = tempfile::tempdir().unwrap();
+        test_support::init_repo(outer.path());
+        let planted = outer.path().join("planted");
+        test_support::git(outer.path(), &["init", "-q", "--bare", "planted"]);
+        test_support::git(&planted, &["config", "core.bare", "false"]);
+        test_support::git(&planted, &["config", "core.worktree", ".."]);
+        assert_eq!(
+            test_support::git(&planted, &["rev-parse", "--is-inside-work-tree"]),
+            "true",
+            "plain git takes the planted layout for the repository"
+        );
+        let output = Git::at(&crate::runner::TokioCommandRunner, &planted)
+            .run(["rev-parse", "--is-inside-work-tree"], None)
+            .await
+            .unwrap();
+        assert!(!output.status.success());
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("bare repository"),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    #[test]
+    fn a_bare_repository_opened_at_its_root_is_named_outright_and_a_planted_layout_is_not() {
+        let root = tempfile::tempdir().unwrap();
+        test_support::git(root.path(), &["init", "-q", "--bare", "mirror.git"]);
+        let mirror = root.path().join("mirror.git");
+        assert_eq!(
+            bare_git_dir(&mirror),
+            Some(dunce::canonicalize(&mirror).unwrap())
+        );
+        let mut command = configured_git_command_blocking(&mirror).unwrap();
+        name_bare_git_dir(&mut command, &mirror);
+        command.args(["rev-parse", "--is-bare-repository"]);
+        let output = host_git_output_blocking(command, GIT_TIMEOUT).unwrap();
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "true");
+
+        let outer = root.path().join("outer");
+        std::fs::create_dir(&outer).unwrap();
+        test_support::init_repo(&outer);
+        assert_eq!(bare_git_dir(&outer), None, "a work tree is not a bare root");
+        let planted = outer.join("planted");
+        test_support::git(&outer, &["init", "-q", "--bare", "planted"]);
+        test_support::git(&planted, &["config", "core.bare", "false"]);
+        test_support::git(&planted, &["config", "core.worktree", ".."]);
+        assert_eq!(bare_git_dir(&planted), None);
+        let mut command = configured_git_command_blocking(&planted).unwrap();
+        name_bare_git_dir(&mut command, &planted);
+        command.args(["rev-parse", "--is-inside-work-tree"]);
+        let output = host_git_output_blocking(command, GIT_TIMEOUT).unwrap();
+        assert!(!output.status.success());
+
+        let redirected = root.path().join("redirected.git");
+        test_support::git(root.path(), &["init", "-q", "--bare", "redirected.git"]);
+        test_support::git(&redirected, &["config", "core.worktree", ".."]);
+        assert_eq!(bare_git_dir(&redirected), None, "names a work tree");
+        let included = root.path().join("included.git");
+        test_support::git(root.path(), &["init", "-q", "--bare", "included.git"]);
+        test_support::git(&included, &["config", "include.path", "elsewhere"]);
+        assert_eq!(bare_git_dir(&included), None, "may be made not bare");
+    }
+
+    #[cfg(unix)]
+    fn plant_bare_layout_at(root: &Path) {
+        let source = tempfile::tempdir().unwrap();
+        test_support::git(source.path(), &["init", "-q", "--bare", "layout.git"]);
+        for entry in ["HEAD", "config", "objects", "refs"] {
+            let status = std::process::Command::new("cp")
+                .arg("-R")
+                .arg(source.path().join("layout.git").join(entry))
+                .arg(root.join(entry))
+                .status()
+                .unwrap();
+            assert!(status.success());
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_bare_layout_planted_beside_dot_git_never_replaces_it() {
+        let repo = tempfile::tempdir().unwrap();
+        test_support::init_repo(repo.path());
+        plant_bare_layout_at(repo.path());
+        assert_eq!(bare_git_dir(repo.path()), None);
+        let found = Git::at(&crate::runner::TokioCommandRunner, repo.path())
+            .text(["rev-parse", "--absolute-git-dir"])
+            .await
+            .unwrap();
+        assert_eq!(
+            std::fs::canonicalize(found).unwrap(),
+            std::fs::canonicalize(repo.path().join(".git")).unwrap()
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_bare_layout_planted_in_a_subfolder_of_a_work_tree_is_not_named() {
+        let repo = tempfile::tempdir().unwrap();
+        test_support::init_repo(repo.path());
+        let sub = repo.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        plant_bare_layout_at(&sub);
+        assert_eq!(bare_git_dir(&sub), None);
+        let mut command = configured_git_command_blocking(&sub).unwrap();
+        name_bare_git_dir(&mut command, &sub);
+        assert!(!command
+            .get_args()
+            .any(|arg| arg == std::ffi::OsStr::new("--git-dir")));
+        let output = Git::at(&crate::runner::TokioCommandRunner, &sub)
+            .run(["rev-parse", "--absolute-git-dir"], None)
+            .await
+            .unwrap();
+        assert!(
+            !output.status.success(),
+            "host git refuses the planted layout instead of using it: {}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        assert!(String::from_utf8_lossy(&output.stderr).contains("bare repository"));
+        let from_the_top = Git::at(&crate::runner::TokioCommandRunner, repo.path())
+            .text(["rev-parse", "--absolute-git-dir"])
+            .await
+            .unwrap();
+        assert_eq!(
+            std::fs::canonicalize(from_the_top).unwrap(),
+            std::fs::canonicalize(repo.path().join(".git")).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_bare_config_that_names_a_work_tree_or_includes_a_file_is_refused() {
+        let root = tempfile::tempdir().unwrap();
+        let bare = root.path().join("layout.git");
+        test_support::git(root.path(), &["init", "-q", "--bare", "layout.git"]);
+        let original = std::fs::read_to_string(bare.join("config")).unwrap();
+        assert!(bare_git_dir(&bare).is_some());
+        for (case, extra) in [
+            ("a work tree on the header line", "[core] worktree = ..\n"),
+            ("a work tree after a comment", "[core]\n\tworktree = ..\n"),
+            (
+                "a mixed-case conditional include",
+                "[IncludeIf \"gitdir:/\"]\n\tpath = x\n",
+            ),
+            ("an include", "[include]\n\tpath = x\n"),
+            ("text after a header", "[remote \"x\"] url = y\n"),
+        ] {
+            std::fs::write(bare.join("config"), format!("{original}{extra}")).unwrap();
+            assert_eq!(bare_git_dir(&bare), None, "{case}");
+        }
+    }
+
+    #[cfg(unix)]
+    struct Recording(std::sync::Mutex<Vec<Vec<String>>>);
+
+    #[cfg(unix)]
+    #[async_trait::async_trait]
+    impl CommandRunner for Recording {
+        async fn output(
+            &self,
+            command: Command,
+            _stdin: Option<Vec<u8>>,
+            _timeout: Option<Duration>,
+        ) -> std::io::Result<Output> {
+            self.0.lock().unwrap().push(
+                command
+                    .as_std()
+                    .get_args()
+                    .map(|arg| arg.to_string_lossy().into_owned())
+                    .collect(),
+            );
+            Ok(std::process::Command::new("true").output().unwrap())
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_runner_that_pins_the_git_directory_is_never_given_another() {
+        let root = tempfile::tempdir().unwrap();
+        test_support::git(root.path(), &["init", "-q", "--bare", "mirror.git"]);
+        let mirror = root.path().join("mirror.git");
+        let recording = Recording(std::sync::Mutex::new(Vec::new()));
+        Git::at(&recording, &mirror)
+            .run(["rev-parse", "--is-bare-repository"], None)
+            .await
+            .unwrap();
+        let pinned = crate::runner::PinnedRunner::new(&recording, mirror.clone(), mirror.clone());
+        Git::at(&pinned, &mirror)
+            .run(["rev-parse", "--is-bare-repository"], None)
+            .await
+            .unwrap();
+        let calls = recording.0.lock().unwrap();
+        assert!(
+            calls[0].contains(&"--git-dir".to_string()),
+            "{:?}",
+            calls[0]
+        );
+        assert!(
+            !calls[1].contains(&"--git-dir".to_string()),
+            "{:?}",
+            calls[1]
+        );
+    }
+
+    #[test]
+    fn a_work_tree_names_its_git_directory_through_dot_git_only() {
+        let root = tempfile::tempdir().unwrap();
+        let repo = root.path().join("repo");
+        std::fs::create_dir_all(&repo).unwrap();
+        test_support::init_repo(&repo);
+        let git_dir = repo.join(".git");
+        assert!(work_tree_names_git_dir(&repo, &git_dir));
+        assert!(!work_tree_names_git_dir(&repo, &repo));
+        assert!(!work_tree_names_git_dir(
+            &repo,
+            &repo.join(".git").join("refs")
+        ));
+        assert!(!work_tree_names_git_dir(root.path(), &git_dir));
+
+        let linked = root.path().join("linked");
+        test_support::git(
+            &repo,
+            &[
+                "worktree",
+                "add",
+                "-q",
+                "-b",
+                "side",
+                &linked.display().to_string(),
+            ],
+        );
+        let admin = std::fs::read_dir(git_dir.join("worktrees"))
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        assert!(work_tree_names_git_dir(&linked, &admin));
+        assert!(!work_tree_names_git_dir(&linked, &git_dir));
+
+        let moved = root.path().join("moved");
+        std::fs::create_dir_all(&moved).unwrap();
+        std::fs::write(moved.join(".git"), "gitdir: ../repo/.git\n").unwrap();
+        assert!(work_tree_names_git_dir(&moved, &git_dir));
+        std::fs::write(moved.join(".git"), "not a pointer\n").unwrap();
+        assert!(!work_tree_names_git_dir(&moved, &git_dir));
+    }
+
     #[tokio::test]
     async fn host_git_runs_without_hooks_monitors_or_outside_configuration() {
         let command = git_command(Path::new("/tmp")).await.unwrap();
@@ -1419,7 +1893,7 @@ mod tests {
         #[cfg(not(unix))]
         let linked: Option<PathBuf> = None;
         let entries: Vec<PathBuf> = [
-            venv.clone(),
+            venv,
             PathBuf::from("bin"),
             system.clone(),
             base.path()

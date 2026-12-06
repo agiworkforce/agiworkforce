@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Spinner, useConfirmAction } from '@agiworkforce/ui';
+import { Spinner, translateUiPlural, useConfirmAction } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
@@ -11,13 +11,18 @@ import {
   formatPaymentAmount,
   paymentFractionDigits,
   refundingStoreOf,
-  type OperatorAccountBilling,
   type OperatorRefundRequestView,
   type OperatorRefundStripeReason,
   type RefundAssessment,
   type RefundableChargeView,
   type RefundingStore,
 } from '@/lib/billing/refund-requests';
+import type {
+  OperatorAccountBillingView,
+  OperatorRefundableChargeView,
+  PendingRefundRequestView,
+  StatutoryRepaymentClock,
+} from '@/lib/services/billing-refund-service';
 import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 
@@ -44,6 +49,9 @@ interface RefundTarget {
   requestId: string | null;
   statutoryCents: number | null;
   minimumCents: number;
+  /** What a 14-day withdrawal is owed; paying less needs an override reason. */
+  owedCents: number | null;
+  repayment: StatutoryRepaymentClock | null;
 }
 
 interface RefundOutcome {
@@ -71,8 +79,26 @@ function toMajorUnits(amount: number, currency: string): string {
   return (amount / 10 ** paymentFractionDigits(currency)).toString();
 }
 
-function requestTarget(request: OperatorRefundRequestView): RefundTarget {
-  const statutory = request.assessment === 'statutory_withdrawal' || request.statutoryWithdrawal;
+function owedOnWithdrawal(request: PendingRefundRequestView): number | null {
+  return request.statutory?.floorCents ?? null;
+}
+
+function describeRepaymentClock(clock: StatutoryRepaymentClock): string {
+  const days = Math.abs(clock.daysRemaining);
+  if (clock.overdue) {
+    return translateUiPlural('settings', 'counts.daysOverdue', days, {
+      one: '{{count}} day overdue',
+      other: '{{count}} days overdue',
+    });
+  }
+  if (clock.daysRemaining === 0) return 'due today';
+  return translateUiPlural('settings', 'counts.daysLeft', days, {
+    one: '{{count}} day left',
+    other: '{{count}} days left',
+  });
+}
+
+function requestTarget(request: PendingRefundRequestView): RefundTarget {
   return {
     charge: {
       id: request.chargeId,
@@ -81,18 +107,22 @@ function requestTarget(request: OperatorRefundRequestView): RefundTarget {
       currency: request.chargeCurrency,
     },
     requestId: request.id,
-    statutoryCents: statutory ? request.assessedRefundCents : null,
+    statutoryCents: request.statutory?.minimumCents ?? null,
     minimumCents:
       request.assessment === 'statutory_withdrawal' ? (request.assessedRefundCents ?? 0) : 0,
+    owedCents: owedOnWithdrawal(request),
+    repayment: request.statutory?.repayment ?? null,
   };
 }
 
-function chargeTarget(charge: RefundableChargeView): RefundTarget {
+function chargeTarget(charge: OperatorRefundableChargeView): RefundTarget {
   return {
     charge,
     requestId: null,
-    statutoryCents: charge.withdrawalEligible ? charge.withdrawalRefundCents : null,
+    statutoryCents: charge.withdrawalEligible ? charge.statutoryOwedCents : null,
     minimumCents: 0,
+    owedCents: null,
+    repayment: null,
   };
 }
 
@@ -102,12 +132,13 @@ function RequestRow({
   onStoreRefund,
   onDecline,
 }: {
-  request: OperatorRefundRequestView;
+  request: PendingRefundRequestView;
   onRefund: (target: RefundTarget) => void;
   onStoreRefund: (request: OperatorRefundRequestView, store: RefundingStore) => void;
-  onDecline: (request: OperatorRefundRequestView) => void;
+  onDecline: (request: PendingRefundRequestView) => void;
 }) {
   const store = refundingStoreOf(request.chargeId);
+  const statutory = request.statutory;
   return (
     <li className="flex flex-col gap-2 py-3 md:flex-row md:items-start md:justify-between">
       <div className="min-w-0 space-y-1 text-sm">
@@ -124,6 +155,24 @@ function RequestRow({
           {request.billingCountry ? ` · billed in ${request.billingCountry}` : ''} · asked{' '}
           {formatDateTime(request.createdAt)}
         </p>
+        {statutory ? (
+          <p className="text-sm" data-overdue={statutory.repayment.overdue ? 'true' : 'false'}>
+            <span className="text-muted-foreground">
+              14-day withdrawal: owed{' '}
+              {statutory.minimumCents !== null
+                ? formatPaymentAmount(statutory.minimumCents, request.chargeCurrency)
+                : 'an amount the records could not work out, so the whole payment unless you record why not'}
+              , refund by {formatDateTime(statutory.repayment.dueAt)} ·{' '}
+            </span>
+            <span
+              className={
+                statutory.repayment.overdue ? 'font-medium text-danger' : 'text-muted-foreground'
+              }
+            >
+              {describeRepaymentClock(statutory.repayment)}
+            </span>
+          </p>
+        ) : null}
         {request.details ? (
           <p className="break-words text-sm text-muted-foreground">“{request.details}”</p>
         ) : null}
@@ -159,10 +208,10 @@ function RequestRow({
 
 export default function RefundOperationsPage() {
   const { confirm, dialog } = useConfirmAction();
-  const [pending, setPending] = useState<OperatorRefundRequestView[]>([]);
+  const [pending, setPending] = useState<PendingRefundRequestView[]>([]);
   const [loadingPending, setLoadingPending] = useState(true);
   const [query, setQuery] = useState('');
-  const [account, setAccount] = useState<OperatorAccountBilling | null>(null);
+  const [account, setAccount] = useState<OperatorAccountBillingView | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [target, setTarget] = useState<RefundTarget | null>(null);
   const [refundKey, setRefundKey] = useState('');
@@ -170,16 +219,18 @@ export default function RefundOperationsPage() {
   const [stripeReason, setStripeReason] =
     useState<OperatorRefundStripeReason>('requested_by_customer');
   const [note, setNote] = useState('');
+  const [overrideReason, setOverrideReason] = useState('');
   const [endPlan, setEndPlan] = useState(true);
-  const [declining, setDeclining] = useState<OperatorRefundRequestView | null>(null);
+  const [declining, setDeclining] = useState<PendingRefundRequestView | null>(null);
   const [declineNote, setDeclineNote] = useState('');
+  const [declineOverride, setDeclineOverride] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadPending = useCallback(async () => {
     setLoadingPending(true);
     try {
-      const body = await requestJson<{ pending: OperatorRefundRequestView[] }>(ENDPOINT);
+      const body = await requestJson<{ pending: PendingRefundRequestView[] }>(ENDPOINT);
       setPending(body.pending);
     } catch (loadError) {
       setError(toUserMessage(loadError, 'The refund queue could not be loaded.'));
@@ -211,7 +262,7 @@ export default function RefundOperationsPage() {
     setLookingUp(true);
     setError(null);
     try {
-      const body = await requestJson<{ account: OperatorAccountBilling }>(
+      const body = await requestJson<{ account: OperatorAccountBillingView }>(
         `${ENDPOINT}?q=${encodeURIComponent(candidate)}`,
       );
       setAccount(body.account);
@@ -236,6 +287,7 @@ export default function RefundOperationsPage() {
     );
     setStripeReason('requested_by_customer');
     setNote('');
+    setOverrideReason('');
     setEndPlan(next.charge.kind === 'plan');
     setNotice(null);
     setError(null);
@@ -272,6 +324,15 @@ export default function RefundOperationsPage() {
       );
       return;
     }
+    const owed =
+      target.owedCents === null ? 0 : Math.min(target.owedCents, target.charge.refundableCents);
+    const statutoryOverride = amountCents < owed ? overrideReason.trim() : '';
+    if (amountCents < owed && !statutoryOverride) {
+      setError(
+        `This 14-day withdrawal is owed ${formatPaymentAmount(owed, target.charge.currency)}. Refund that much, or record why you are paying less.`,
+      );
+      return;
+    }
     const ending = target.charge.kind === 'plan' && endPlan;
     confirm({
       title: `Refund ${formatPaymentAmount(amountCents, target.charge.currency)}?`,
@@ -297,6 +358,7 @@ export default function RefundOperationsPage() {
               stripeReason,
               requestId: target.requestId,
               endPlan: ending,
+              statutoryOverride: statutoryOverride || null,
             },
             refundKey,
           );
@@ -347,6 +409,14 @@ export default function RefundOperationsPage() {
       setError('Say why. The customer sees this reason in their notification.');
       return;
     }
+    const owed = owedOnWithdrawal(declining);
+    const statutoryOverride = owed !== null && owed > 0 ? declineOverride.trim() : '';
+    if (owed !== null && owed > 0 && !statutoryOverride) {
+      setError(
+        'This 14-day withdrawal is owed a refund. Record why it is declined; the reason goes to the audit log.',
+      );
+      return;
+    }
     const request = declining;
     confirm({
       title: 'Decline this refund request?',
@@ -360,12 +430,14 @@ export default function RefundOperationsPage() {
             action: 'decline',
             requestId: request.id,
             note: recordedNote,
+            statutoryOverride: statutoryOverride || null,
           });
           setNotice(
             `The request was declined. ${customerNotified ? 'The customer was told why.' : NOT_NOTIFIED_NOTICE}`,
           );
           setDeclining(null);
           setDeclineNote('');
+          setDeclineOverride('');
           await loadPending();
           if (account) await lookUp(account.userId);
         } catch (declineError) {
@@ -424,6 +496,7 @@ export default function RefundOperationsPage() {
                     onDecline={(next) => {
                       setDeclining(next);
                       setDeclineNote('');
+                      setDeclineOverride('');
                     }}
                   />
                 ))}
@@ -447,6 +520,18 @@ export default function RefundOperationsPage() {
                 className={FIELD_CLASS}
               />
             </label>
+            {(owedOnWithdrawal(declining) ?? 0) > 0 ? (
+              <label className="mt-3 flex flex-col gap-1 text-sm text-muted-foreground">
+                Why this 14-day withdrawal gets nothing, recorded on the audit entry
+                <textarea
+                  value={declineOverride}
+                  onChange={(event) => setDeclineOverride(event.target.value)}
+                  maxLength={1000}
+                  rows={2}
+                  className={FIELD_CLASS}
+                />
+              </label>
+            ) : null}
             <div className="mt-3 flex gap-2">
               <button type="button" className={DESTRUCTIVE_CLASS} onClick={submitDecline}>
                 Decline
@@ -528,8 +613,8 @@ export default function RefundOperationsPage() {
                               : ''}
                             {charge.disputed ? ' · disputed' : ''}
                             {charge.withdrawalEligible
-                              ? charge.withdrawalRefundCents !== null
-                                ? ` · 14-day withdrawal refund ${formatPaymentAmount(charge.withdrawalRefundCents, charge.currency)}${charge.withdrawalProrated ? ', prorated by use' : ', in full: no consent to immediate access'}`
+                              ? charge.statutoryOwedCents !== null
+                                ? ` · 14-day withdrawal owed ${formatPaymentAmount(charge.statutoryOwedCents, charge.currency)}${charge.statutoryOwedProrated ? ', prorated by use' : ', in full: no consent to immediate access'}${charge.withdrawalRefundCents === null ? ', decided by a person' : ''}`
                                 : ' · inside the 14-day withdrawal window'
                               : ''}
                             <span className="ms-2 font-mono text-sm text-muted-foreground">
@@ -602,6 +687,11 @@ export default function RefundOperationsPage() {
               still be refunded.
               {target.statutoryCents !== null
                 ? ` An EU, EEA or UK customer withdrawing within 14 days is owed ${formatPaymentAmount(target.statutoryCents, target.charge.currency)}: prorated by the credits used when they asked for immediate access at purchase, the whole payment otherwise.`
+                : target.owedCents !== null
+                  ? ' This is a 14-day withdrawal the records could not price, so the whole payment is owed unless you record why less is.'
+                  : ''}
+              {target.repayment
+                ? ` Refund it by ${formatDateTime(target.repayment.dueAt)} (${describeRepaymentClock(target.repayment)}).`
                 : ''}
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -639,6 +729,17 @@ export default function RefundOperationsPage() {
                   className={FIELD_CLASS}
                 />
               </label>
+              {target.owedCents !== null ? (
+                <label className="flex flex-col gap-1 text-sm text-muted-foreground sm:col-span-2">
+                  Why you refund less than is owed, if you do, recorded on the audit entry
+                  <input
+                    value={overrideReason}
+                    onChange={(event) => setOverrideReason(event.target.value)}
+                    maxLength={1000}
+                    className={FIELD_CLASS}
+                  />
+                </label>
+              ) : null}
               {target.charge.kind === 'plan' ? (
                 <label className="flex items-center gap-2 text-sm sm:col-span-2">
                   <input

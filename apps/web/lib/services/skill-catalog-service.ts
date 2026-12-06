@@ -37,6 +37,11 @@ import {
 import { logger } from '@/lib/logger';
 import { disabledPluginSkillNames } from './enabled-plugin-ids';
 import {
+  resolvePluginUse,
+  restrictToPermittedPlugins,
+  type PluginUse,
+} from './workspace-plugin-access';
+import {
   findUserSkillByName,
   findUserSkillWithFiles,
   listUserSkillsAsManagedSkills,
@@ -558,10 +563,17 @@ export async function executeManagedSkillToolForPlugins(
   );
 }
 
+/**
+ * The runnable skills of one registry plugin, only when that plugin is among
+ * `permittedPluginIds`: installed, turned on, published and allowed by the
+ * workspace. Drafts and skills turned off in the plugin are left out.
+ */
 export async function listManagedPluginSkillsWithFiles(
+  permittedPluginIds: ReadonlySet<string>,
   pluginId: string,
 ): Promise<SkillWithFileAccess[]> {
-  return (await getManagedSkillDirectory())
+  if (!permittedPluginIds.has(pluginId)) return [];
+  return (await getManagedSkillCatalogForPlugins(permittedPluginIds))
     .filter((skill) => skillPluginOwner(skill) === pluginId)
     .map((skill) => ({ skill, access: managedSkillFileAccess }));
 }
@@ -595,6 +607,8 @@ export function resetManagedSkillCatalogCacheForTests(): void {
 export interface SelectableSkillCatalogParams {
   db: DatabaseAdapter;
   userId: string;
+  /** The request's own workspace; plugin policy is applied for it, never for a stored one. */
+  organizationId: string | null;
   loadEnabledPluginIds: () => Promise<ReadonlySet<string>>;
   loadInstallOverrides: () => Promise<SkillInstallOverrides>;
   includeNetworkBackedDirectorySkills?: boolean;
@@ -603,6 +617,24 @@ export interface SelectableSkillCatalogParams {
 
 const EMPTY_PLUGIN_IDS: ReadonlySet<string> = new Set();
 const NO_SKILLS: readonly Skill[] = [];
+
+function pluginUseLoader(params: {
+  db: DatabaseAdapter;
+  userId: string;
+  organizationId: string | null;
+}): () => Promise<PluginUse> {
+  return memoizeAsync(() =>
+    resolvePluginUse(params.db, { userId: params.userId, organizationId: params.organizationId }),
+  );
+}
+
+async function readPermittedPluginIds(
+  loadEnabledPluginIds: () => Promise<ReadonlySet<string>>,
+  loadPluginUse: () => Promise<PluginUse>,
+): Promise<ReadonlySet<string>> {
+  const [enabledPluginIds, use] = await Promise.all([loadEnabledPluginIds(), loadPluginUse()]);
+  return restrictToPermittedPlugins(enabledPluginIds, use);
+}
 
 async function readOptionalSkillSource<T>(
   source: string,
@@ -620,11 +652,12 @@ async function readOptionalSkillSource<T>(
 export async function loadSelectableSkillCatalog(
   params: SelectableSkillCatalogParams,
 ): Promise<Skill[]> {
+  const loadPluginUse = pluginUseLoader(params);
   const [directory, enabledPluginIds, installOverrides, userSkills, directorySkills] =
     await Promise.all([
       getManagedSkillDirectory(),
       readOptionalSkillSource('enabled-plugin-ids', EMPTY_PLUGIN_IDS, () =>
-        params.loadEnabledPluginIds(),
+        readPermittedPluginIds(params.loadEnabledPluginIds, loadPluginUse),
       ),
       readOptionalSkillSource<SkillInstallOverrides>('skill-install-overrides', null, () =>
         params.loadInstallOverrides(),
@@ -635,11 +668,11 @@ export async function loadSelectableSkillCatalog(
       params.pluginsAllowed === false
         ? Promise.resolve(NO_SKILLS)
         : readOptionalSkillSource('directory-skills', NO_SKILLS, () =>
-            params.includeNetworkBackedDirectorySkills === false
-              ? listInstalledDirectorySkills(params.db, params.userId, undefined, {
-                  cachedOnly: true,
-                })
-              : listInstalledDirectorySkills(params.db, params.userId),
+            loadPluginUse().then((use) =>
+              params.includeNetworkBackedDirectorySkills === false
+                ? listInstalledDirectorySkills(params.db, use, undefined, { cachedOnly: true })
+                : listInstalledDirectorySkills(params.db, use),
+            ),
           ),
     ]);
   const managed = filterSkillsByInstallOverrides(
@@ -652,6 +685,8 @@ export async function loadSelectableSkillCatalog(
 export interface SkillDetailLookupParams {
   db: DatabaseAdapter;
   userId: string;
+  /** The request's own workspace; plugin policy is applied for it, never for a stored one. */
+  organizationId: string | null;
   name: string;
   loadEnabledPluginIds: () => Promise<ReadonlySet<string>>;
   pluginsAllowed?: boolean;
@@ -660,10 +695,11 @@ export interface SkillDetailLookupParams {
 export async function findSelectableSkillByName(
   params: SkillDetailLookupParams,
 ): Promise<Skill | null> {
+  const loadPluginUse = pluginUseLoader(params);
   const enabledPluginIds = await readOptionalSkillSource(
     'enabled-plugin-ids',
     EMPTY_PLUGIN_IDS,
-    () => params.loadEnabledPluginIds(),
+    () => readPermittedPluginIds(params.loadEnabledPluginIds, loadPluginUse),
   );
   const managed = (await getManagedSkillDirectoryForPlugins(enabledPluginIds)).find(
     (skill) => skill.name === params.name,
@@ -673,8 +709,8 @@ export async function findSelectableSkillByName(
   const directorySkills =
     params.pluginsAllowed === false
       ? NO_SKILLS
-      : await readOptionalSkillSource('directory-skills', NO_SKILLS, () =>
-          listInstalledDirectorySkills(params.db, params.userId),
+      : await readOptionalSkillSource('directory-skills', NO_SKILLS, async () =>
+          listInstalledDirectorySkills(params.db, await loadPluginUse()),
         );
   const installed = directorySkills.find((skill) => skill.name === params.name);
   if (installed) return installed;
@@ -692,10 +728,11 @@ export interface SelectableSkillWithFiles extends SkillWithFileAccess {
 export async function findSelectableSkillWithFiles(
   params: SkillDetailLookupParams,
 ): Promise<SelectableSkillWithFiles | null> {
+  const loadPluginUse = pluginUseLoader(params);
   const enabledPluginIds = await readOptionalSkillSource(
     'enabled-plugin-ids',
     EMPTY_PLUGIN_IDS,
-    () => params.loadEnabledPluginIds(),
+    () => readPermittedPluginIds(params.loadEnabledPluginIds, loadPluginUse),
   );
   const managed = (await getManagedSkillDirectoryForPlugins(enabledPluginIds)).find(
     (skill) => skill.name === params.name,
@@ -704,8 +741,8 @@ export async function findSelectableSkillWithFiles(
   const owned =
     (params.pluginsAllowed === false
       ? null
-      : await readOptionalSkillSource('directory-skills', null, () =>
-          findInstalledDirectorySkillWithFiles(params.db, params.userId, params.name),
+      : await readOptionalSkillSource('directory-skills', null, async () =>
+          findInstalledDirectorySkillWithFiles(params.db, await loadPluginUse(), params.name),
         )) ??
     (await readOptionalSkillSource('user-skills', null, () =>
       findUserSkillWithFiles(params.db, params.userId, params.name),

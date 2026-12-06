@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   resolveAutoRoute: vi.fn(),
   reserve: vi.fn(),
   complete: vi.fn(),
+  toolLoop: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -32,7 +33,7 @@ vi.mock('@/lib/services/scheduled-agent-executor', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   buildScheduledToolPlan: mocks.buildPlan,
   runScheduledCompletion: mocks.complete,
-  runScheduledToolLoop: vi.fn(),
+  runScheduledToolLoop: mocks.toolLoop,
   withheldToolsDirective: vi.fn(() => null),
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
@@ -78,7 +79,10 @@ const OPERATOR_TOOL = {
   origin: 'operator',
 };
 
-function slackTurn(channelTools: readonly ('web' | 'code' | 'apps')[] | null) {
+function slackTurn(
+  channelTools: readonly ('web' | 'code' | 'apps')[] | null,
+  channelContext: string | null = null,
+) {
   return runSlackAssistantTurn({
     db: { query: vi.fn(async () => []) } as never,
     userId: 'user-1',
@@ -88,7 +92,7 @@ function slackTurn(channelTools: readonly ('web' | 'code' | 'apps')[] | null) {
     mode: 'answer',
     channelTools,
     conversation: [{ role: 'user', content: 'Summarise the thread.' }],
-    channelContext: null,
+    channelContext,
     timeZone: null,
     signal: new AbortController().signal,
   });
@@ -129,6 +133,15 @@ beforeEach(() => {
     requestHash: 'request-hash',
     leaseToken: 'lease-1',
     estimatedCostMicrousd: 0,
+  });
+  mocks.classify.mockReturnValue({ shouldRun: false, approvalMode: 'auto' });
+  mocks.toolLoop.mockResolvedValue({
+    text: 'An answer.',
+    costMicrousd: 0,
+    promptTokens: 1,
+    completionTokens: 1,
+    totalTokens: 2,
+    toolsUsed: [],
   });
   mocks.complete.mockResolvedValue({
     text: 'An answer.',
@@ -173,5 +186,29 @@ describe('the Slack channel tool allow-list', () => {
 
     expect(planInput()).toMatchObject({ webAllowed: false, codeAllowed: false });
     expect(offeredAppTools()).toEqual([]);
+  });
+});
+
+describe('the Slack channel run and sensitive context', () => {
+  function loopProcessed(): { sensitiveContextPresent?: boolean } {
+    return (
+      mocks.toolLoop.mock.calls[0]![0] as { processed: { sensitiveContextPresent?: boolean } }
+    ).processed;
+  }
+
+  it('marks the run sensitive when channel messages reach the prompt', async () => {
+    mocks.classify.mockReturnValue({ shouldRun: true, approvalMode: 'auto' });
+
+    await slackTurn(null, 'Alex: the Q3 numbers are in the private doc');
+
+    expect(loopProcessed().sensitiveContextPresent).toBe(true);
+  });
+
+  it('leaves the run unmarked when no channel messages reach the prompt', async () => {
+    mocks.classify.mockReturnValue({ shouldRun: true, approvalMode: 'auto' });
+
+    await slackTurn(null, null);
+
+    expect(loopProcessed().sensitiveContextPresent).toBe(false);
   });
 });

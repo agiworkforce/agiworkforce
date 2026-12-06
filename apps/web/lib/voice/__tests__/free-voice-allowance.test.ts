@@ -8,6 +8,7 @@ import {
   freeVoiceAllowanceUsedError,
   grantFreeVoiceSeconds,
   readFreeVoiceSession,
+  settleFreeDictationSeconds,
   settleFreeVoiceSeconds,
 } from '../free-voice-allowance';
 
@@ -181,6 +182,38 @@ describe('the monthly voice allowance of a plan with no paid usage ledger', () =
     await expect(
       settleFreeVoiceSeconds({ db: store.db, userId: USER, sessionId: 'call', usedSeconds: 900 }),
     ).resolves.toBe(2 * MINUTE);
+  });
+
+  it('settles a dictation at its real length past its grant and counts the excess against the month', async () => {
+    const store = usageEventsStore();
+    await grantMinute(store, 'dictation', 1);
+    const settle = () =>
+      settleFreeDictationSeconds({
+        db: store.db,
+        userId: USER,
+        sessionId: 'dictation',
+        usedSeconds: 9.5 * MINUTE,
+      });
+    await expect(settle()).resolves.toBe(9.5 * MINUTE);
+    await expect(settle()).resolves.toBe(9.5 * MINUTE);
+    expect(store.events.filter((event) => event.eventType === SETTLED)).toHaveLength(1);
+    await expect(grantMinute(store, 'next', 1)).resolves.toMatchObject({
+      granted: false,
+      reason: 'allowance_used',
+    });
+  });
+
+  it('settles a dictation it never granted as not funded by the allowance', async () => {
+    const store = usageEventsStore();
+    await expect(
+      settleFreeDictationSeconds({
+        db: store.db,
+        userId: USER,
+        sessionId: 'paid-dictation',
+        usedSeconds: 40,
+      }),
+    ).resolves.toBeNull();
+    expect(store.events).toHaveLength(0);
   });
 
   it('gives nothing new for a stretch it already gave', async () => {

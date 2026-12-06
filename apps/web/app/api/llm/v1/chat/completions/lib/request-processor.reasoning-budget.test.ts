@@ -23,7 +23,8 @@ const mocks = vi.hoisted(() => ({
 
 // A research turn is counted against the plan's runs in the key-value store,
 // which these tests do not run; the count itself is tested on its own.
-vi.mock('@/lib/server/deep-research-count', () => ({
+vi.mock('@/lib/server/deep-research-count', async (importOriginal) => ({
+  ...(await importOriginal<DeepResearchCountModule>()),
   admitDeepResearchRun: async () => ({ release: async () => undefined }),
 }));
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
@@ -72,6 +73,7 @@ import {
 import { URL_FETCH_MAX_CALLS_PER_TURN } from '@/lib/url-fetch/url-fetch-tool';
 import { WEB_SEARCH_MAX_CALLS_PER_TURN } from '@/lib/web-search/web-search-tool';
 import type { AuthGateSuccess } from './auth-gate';
+type DeepResearchCountModule = typeof import('@/lib/server/deep-research-count');
 type LibServerRlsDbModule = typeof import('@/lib/server/rls-db');
 
 const alwaysReasoningModel: ModelMetadata = (() => {

@@ -1,10 +1,18 @@
-import { ARTIFACT_CSP_CONTENT, extractMetaCspContent } from '@agiworkforce/types';
+import {
+  ARTIFACT_CSP_CONTENT,
+  ARTIFACT_WEBRTC_GUARD_SCRIPT,
+  extractMetaCspContent,
+} from '@agiworkforce/types';
 import { REACT_PREVIEW_SCRIPTS } from '@agiworkforce/unified-chat/react-preview-document';
 import {
   buildMermaidPreviewHtml,
   buildSandboxedArtifactHtml,
   parseArtifactPreviewError,
 } from '../src/features/chat/components/sandboxedArtifactHtml';
+
+function firstScriptOpening(html: string): number {
+  return html.search(/<script\b/i);
+}
 
 const EVERY_HOST_RESOURCE_SOURCE =
   /\b(?:img|style|font)-src\b[^;"]*\s(?:https?:(?:\/\/\*)?|\*)(?=[\s;"]|$)/;
@@ -28,6 +36,25 @@ describe('buildSandboxedArtifactHtml', () => {
     const html = buildSandboxedArtifactHtml('<h1>Report</h1><p>body</p>', 'html');
     expect(html).toContain('<h1>Report</h1><p>body</p>');
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
+  });
+
+  it('removes WebRTC before any HTML artifact script runs', () => {
+    const artifactScript = '<script>new RTCPeerConnection()</script>';
+    const html = buildSandboxedArtifactHtml(
+      `<!DOCTYPE html><html><head>${artifactScript}</head><body></body></html>`,
+      'html',
+    );
+    expect(html.split(ARTIFACT_WEBRTC_GUARD_SCRIPT)).toHaveLength(2);
+    expect(firstScriptOpening(html)).toBe(html.indexOf(ARTIFACT_WEBRTC_GUARD_SCRIPT));
+    expect(html.indexOf(ARTIFACT_WEBRTC_GUARD_SCRIPT)).toBeGreaterThan(
+      html.indexOf('http-equiv="Content-Security-Policy"'),
+    );
+    expect(html.indexOf(ARTIFACT_WEBRTC_GUARD_SCRIPT)).toBeLessThan(html.indexOf(artifactScript));
+  });
+
+  it('adds no WebRTC guard to SVG, whose policy runs no script', () => {
+    const html = buildSandboxedArtifactHtml('<svg viewBox="0 0 1 1"></svg>', 'svg');
+    expect(html).not.toContain(ARTIFACT_WEBRTC_GUARD_SCRIPT);
   });
 
   it('wraps SVG content for rendering', () => {
@@ -61,6 +88,15 @@ describe('buildSandboxedArtifactHtml', () => {
       const reporter = html.indexOf("type: 'error'");
       expect(reporter).toBeGreaterThan(-1);
       expect(reporter).toBeLessThan(html.indexOf(REACT_PREVIEW_SCRIPTS[0]!.src));
+    });
+
+    it('removes WebRTC before the pinned scripts and the artifact code run', () => {
+      const html = buildSandboxedArtifactHtml(source, 'react');
+      expect(html.split(ARTIFACT_WEBRTC_GUARD_SCRIPT)).toHaveLength(2);
+      expect(firstScriptOpening(html)).toBe(html.indexOf(ARTIFACT_WEBRTC_GUARD_SCRIPT));
+      expect(html.indexOf(ARTIFACT_WEBRTC_GUARD_SCRIPT)).toBeLessThan(
+        html.indexOf(REACT_PREVIEW_SCRIPTS[0]!.src),
+      );
     });
 
     it('carries the source and cannot be closed early by a script end tag inside it', () => {
@@ -98,6 +134,16 @@ describe('buildMermaidPreviewHtml', () => {
     expect(html).not.toMatch(/https?:\/\//);
     expect(html).not.toContain('<script src=');
     expect(html).toContain("securityLevel: 'strict'");
+  });
+
+  it('removes WebRTC before the renderer runs and blocks it in the diagram policy', () => {
+    const html = buildMermaidPreviewHtml('graph TD; A-->B', RUNTIME);
+    expect(html.split(ARTIFACT_WEBRTC_GUARD_SCRIPT)).toHaveLength(2);
+    expect(firstScriptOpening(html)).toBe(html.indexOf(ARTIFACT_WEBRTC_GUARD_SCRIPT));
+    expect(html.indexOf(ARTIFACT_WEBRTC_GUARD_SCRIPT)).toBeLessThan(
+      html.indexOf(`<script>${RUNTIME}</script>`),
+    );
+    expect(extractMetaCspContent(html)).toContain("webrtc 'block'");
   });
 
   it('reports the drawn height from the body box, which never grows to fill the frame', () => {

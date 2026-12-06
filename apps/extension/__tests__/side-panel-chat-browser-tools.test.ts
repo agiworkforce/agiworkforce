@@ -49,6 +49,7 @@ import {
   buildHistorySearchCard,
   buildSiteGrantCard,
 } from '../src/features/side-panel/bubbles';
+import { APPROVAL_ARMING_DELAY_MS } from '../src/features/side-panel/approvalArming';
 import type { SidePanelChatMessage } from '../src/features/side-panel/chat-state';
 import { formObservationReference } from '../src/features/side-panel/pageObservation';
 
@@ -353,6 +354,12 @@ function grantButton(controls: { cards: HTMLElement }, label: string): HTMLButto
   return button as HTMLButtonElement;
 }
 
+async function approve(controls: { cards: HTMLElement }, label: string): Promise<void> {
+  const button = grantButton(controls, label);
+  await new Promise((resolve) => setTimeout(resolve, APPROVAL_ARMING_DELAY_MS));
+  button.click();
+}
+
 describe('chat turns run browser tools the model chose', () => {
   beforeEach(() => {
     vi.stubGlobal('chrome', { i18n: { getMessage, getUILanguage: () => 'en' } });
@@ -561,7 +568,7 @@ describe('chat turns run browser tools the model chose', () => {
     const done = h.api.handle(handoff(CHAT_READ_PAGE_TOOL));
     await flush();
     expect(h.controls.cards.textContent).toContain('AGI needs access to example.com');
-    grantButton(h.controls, 'Allow for this task').click();
+    await approve(h.controls, 'Allow for this task');
     await done;
     expect(h.requestHost).toHaveBeenCalledOnce();
     expect(h.resolved()!.results[0]!.content).toContain('Second table');
@@ -588,9 +595,9 @@ describe('chat turns run browser tools the model chose', () => {
     const h = harness();
     const done = h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Click Update' }));
     await flush();
-    grantButton(h.controls, 'Start task').click();
+    await approve(h.controls, 'Start task');
     await flush();
-    grantButton(h.controls, 'Always allow on this site').click();
+    await approve(h.controls, 'Always allow on this site');
     await done;
     expect(h.allowlist).toEqual([ORIGIN]);
     expect(h.removeHost).not.toHaveBeenCalled();
@@ -602,7 +609,7 @@ describe('chat turns run browser tools the model chose', () => {
     const h = harness({ deferHostRequest: true });
     const done = h.api.handle(handoff(CHAT_READ_PAGE_TOOL));
     await flush();
-    grantButton(h.controls, 'Allow for this task').click();
+    await approve(h.controls, 'Allow for this task');
     await flush();
     expect(h.recordTransientHostPermission).toHaveBeenCalledOnce();
     h.api.dismissPendingSiteGrants();
@@ -616,7 +623,7 @@ describe('chat turns run browser tools the model chose', () => {
     const h = harness();
     const done = h.api.handle(handoff(CHAT_READ_PAGE_TOOL));
     await flush();
-    grantButton(h.controls, 'Allow for this task').click();
+    await approve(h.controls, 'Allow for this task');
     await done;
     expect(h.recordTransientHostPermission).toHaveBeenCalledWith(
       expect.stringMatching(/^site_once_/),
@@ -633,9 +640,9 @@ describe('chat turns run browser tools the model chose', () => {
     const h = harness();
     const done = h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Click Update' }));
     await flush();
-    grantButton(h.controls, 'Start task').click();
+    await approve(h.controls, 'Start task');
     await flush();
-    grantButton(h.controls, 'Allow for this task').click();
+    await approve(h.controls, 'Allow for this task');
     await done;
     const grant = h.runtimeMessages.find((message) => message['type'] === 'GRANT_SITE_ONCE');
     expect(h.recordTransientHostPermission.mock.calls[0]![0]).toBe(grant!['grantId']);
@@ -698,11 +705,11 @@ describe('chat turns run browser tools the model chose', () => {
     );
     await flush();
     expect(h.startComposerBrowserTask).not.toHaveBeenCalled();
-    grantButton(h.controls, 'Start task').click();
+    await approve(h.controls, 'Start task');
     await flush();
     expect(h.startComposerBrowserTask).not.toHaveBeenCalled();
     expect(h.controls.cards.textContent).toContain("Chrome's debugger");
-    grantButton(h.controls, 'Allow for this task').click();
+    await approve(h.controls, 'Allow for this task');
     await done;
     const grant = h.runtimeMessages.find((message) => message['type'] === 'GRANT_SITE_ONCE');
     expect(grant).toMatchObject({ origin: ORIGIN, hostPermissionAdded: true });
@@ -724,7 +731,7 @@ describe('chat turns run browser tools the model chose', () => {
     const h = harness({ hostPermission: true });
     const done = h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Click Update' }));
     await flush();
-    grantButton(h.controls, 'Start task').click();
+    await approve(h.controls, 'Start task');
     await flush();
     grantButton(h.controls, 'Decline').click();
     await done;
@@ -736,7 +743,7 @@ describe('chat turns run browser tools the model chose', () => {
     const h = harness({ mode: 'auto' });
     const first = h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Select Small' }));
     await flush();
-    grantButton(h.controls, 'Allow for this task').click();
+    await approve(h.controls, 'Allow for this task');
     await first;
     await h.api.handle({
       ...handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Select Large' }),
@@ -764,7 +771,7 @@ describe('chat turns run browser tools the model chose', () => {
     const h = harness({ mode: 'auto' });
     const read = h.api.handle(handoff(CHAT_READ_PAGE_TOOL));
     await flush();
-    grantButton(h.controls, 'Allow for this task').click();
+    await approve(h.controls, 'Allow for this task');
     await read;
     const act = h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Select Large' }));
     await flush();
@@ -780,7 +787,7 @@ describe('chat turns run browser tools the model chose', () => {
     const h = harness({ mode: 'auto' });
     const first = h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Select Small' }));
     await flush();
-    grantButton(h.controls, 'Allow for this task').click();
+    await approve(h.controls, 'Allow for this task');
     await first;
     const original = h.chrome.runtime.sendMessage.getMockImplementation()!;
     h.chrome.runtime.sendMessage.mockImplementation(async (message) => {
@@ -805,7 +812,7 @@ describe('chat turns run browser tools the model chose', () => {
     const h = harness({ mode: 'auto', deferHostRequest: true });
     const pending = h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Select Small' }));
     await flush();
-    grantButton(h.controls, 'Allow for this task').click();
+    await approve(h.controls, 'Allow for this task');
     h.context.managedCloudOwner = { ...OWNER, accountId: 'user-b' };
     h.answerHostRequest(true);
     await pending;
@@ -832,7 +839,7 @@ describe('chat turns run browser tools the model chose', () => {
     const done = h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Click Update' }));
     await flush();
     expect(h.startComposerBrowserTask).not.toHaveBeenCalled();
-    grantButton(h.controls, 'Start task').click();
+    await approve(h.controls, 'Start task');
     await done;
     expect(h.controls.cards.childElementCount).toBe(0);
     expect(h.startComposerBrowserTask).toHaveBeenCalledOnce();
@@ -936,7 +943,7 @@ describe('chat turns search browsing history only when the user allows each sear
     });
     const done = h.api.handle(handoff(CHAT_SEARCH_HISTORY_TOOL, { query: 'flight', days: 7 }));
     await flush();
-    grantButton(h.controls, 'Allow this search').click();
+    await approve(h.controls, 'Allow this search');
     await done;
     expect(h.chromeHistorySearch).toHaveBeenCalledOnce();
     const query = h.chromeHistorySearch.mock.calls[0]![0];
@@ -965,7 +972,7 @@ describe('chat turns search browsing history only when the user allows each sear
     const h = harness({ hostPermission: true, history: true, historyItems: visits });
     const first = h.api.handle(handoff(CHAT_SEARCH_HISTORY_TOOL, { query: 'flight' }));
     await flush();
-    grantButton(h.controls, 'Allow this search').click();
+    await approve(h.controls, 'Allow this search');
     await first;
     const second = h.api.handle(handoff(CHAT_SEARCH_HISTORY_TOOL, { query: 'hotel' }));
     await flush();
@@ -1002,7 +1009,7 @@ describe('a site the user blocked', () => {
     });
     const done = h.api.handle(handoff(CHAT_SEARCH_HISTORY_TOOL, { query: 'page' }));
     await flush();
-    grantButton(h.controls, 'Allow this search').click();
+    await approve(h.controls, 'Allow this search');
     await done;
     const content = h.resolved()!.results[0]!.content;
     expect(content).toContain('Open page');

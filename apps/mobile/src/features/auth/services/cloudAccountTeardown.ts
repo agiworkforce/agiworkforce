@@ -1,5 +1,6 @@
 import { storage, whenMmkvReady } from '@/lib/mmkv';
 import { SET_ASIDE_MARKER } from '@/storage/unreadableFiles';
+import { clearRouteHandoffs } from '@/src/navigation/routeHandoff';
 
 const CLOUD_ACCOUNT_STORE_NAMES = [
   'chat-message-store-cloud',
@@ -286,6 +287,9 @@ function runNowAndOnceStorageIsReady(teardown: () => void): void {
 }
 
 export function clearLocalCloudAccountState(options: ClearCloudAccountOptions = {}): void {
+  // Held in memory only, so one clear is enough; the run repeated once storage
+  // is ready would drop a link the next account staged in between.
+  runTeardownStep('route handoffs', clearRouteHandoffs);
   runNowAndOnceStorageIsReady(() => clearLocalCloudAccountStateNow(options));
 }
 

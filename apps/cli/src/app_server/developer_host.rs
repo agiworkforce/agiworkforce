@@ -1181,6 +1181,16 @@ impl CliDeveloperSessionHost {
                         canonical.display()
                     )));
                 }
+                let credential = crate::path_security::scope_workspace_paths_sync(
+                    self.workspace_root.clone(),
+                    Vec::new(),
+                    || crate::path_security::reads_a_credential_file(raw),
+                );
+                if credential {
+                    return Err(DeveloperSessionHostError::invalid_request(
+                        crate::sensitive_files::sensitive_refusal(raw),
+                    ));
+                }
                 Ok(canonical)
             })
             .collect()
@@ -8631,6 +8641,48 @@ mod tests {
             crate::cli_options::PermissionMode::BypassPermissions
         );
         assert!(agent.skip_permissions);
+    }
+
+    #[tokio::test]
+    async fn a_credential_file_is_refused_as_a_context_file() {
+        let workspace = tempdir().expect("workspace");
+        let store = tempdir().expect("store");
+        std::fs::write(workspace.path().join(".env"), "API_KEY=secret").unwrap();
+        std::fs::write(workspace.path().join("id_ed25519"), "PRIVATE KEY").unwrap();
+        std::fs::write(workspace.path().join("main.rs"), "fn main() {}").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(".env", workspace.path().join("notes.txt")).unwrap();
+        let host = CliDeveloperSessionHost::new_with_store(
+            CliConfig::default(),
+            workspace.path().to_path_buf(),
+            ManagedSessionStore::new(store.path().to_path_buf()),
+            false,
+        )
+        .expect("host");
+
+        let mut credentials = vec![
+            ".env".to_string(),
+            "id_ed25519".to_string(),
+            workspace.path().join(".env").display().to_string(),
+        ];
+        if cfg!(unix) {
+            credentials.push("notes.txt".to_string());
+        }
+        for named in credentials {
+            let refused = host
+                .validate_context_files(&["main.rs".to_string(), named.clone()])
+                .expect_err("a credential file must not reach the model as context");
+            assert!(
+                refused.message().contains("credential-file policy"),
+                "{named}: {refused:?}"
+            );
+        }
+        assert_eq!(
+            host.validate_context_files(&["main.rs".to_string()])
+                .expect("an ordinary file is context")
+                .len(),
+            1
+        );
     }
 
     #[tokio::test]

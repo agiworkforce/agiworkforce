@@ -31,7 +31,10 @@ export function isSlackTokenRevoked(error: unknown): boolean {
 
 type SlackParam = string | number | boolean | readonly unknown[] | Record<string, unknown>;
 
-type SlackAuth = { token: string } | { credentials: SlackAppCredentials };
+type SlackAuth =
+  | { token: string }
+  | { credentials: SlackAppCredentials }
+  | { formCredentials: SlackAppCredentials };
 
 function slackApiUrl(method: string): string {
   if (!SLACK_METHOD_RE.test(method)) throw new Error(`Not a Slack Web API method: ${method}`);
@@ -40,8 +43,9 @@ function slackApiUrl(method: string): string {
   return url.toString();
 }
 
-function authorization(auth: SlackAuth): string {
+function authorization(auth: SlackAuth): string | null {
   if ('token' in auth) return `Bearer ${auth.token}`;
+  if ('formCredentials' in auth) return null;
   const { clientId, clientSecret } = auth.credentials;
   return `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`;
 }
@@ -56,10 +60,15 @@ async function callSlack(
     if (value === undefined) continue;
     body.set(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
   }
+  if ('formCredentials' in auth) {
+    body.set('client_id', auth.formCredentials.clientId);
+    body.set('client_secret', auth.formCredentials.clientSecret);
+  }
+  const header = authorization(auth);
   const response = await fetch(slackApiUrl(method), {
     method: 'POST',
     headers: {
-      authorization: authorization(auth),
+      ...(header ? { authorization: header } : {}),
       'content-type': 'application/x-www-form-urlencoded',
     },
     body,
@@ -160,6 +169,71 @@ export async function exchangeSlackOAuthCode(input: {
     enterpriseId: access.enterprise?.id ?? null,
     enterpriseInstall: access.is_enterprise_install === true,
     authedUserId: access.authed_user?.id ?? null,
+  };
+}
+
+const OpenIdTokenSchema = z.object({ id_token: z.string().min(1) });
+
+const OpenIdClaimsSchema = z.object({
+  iss: z.string(),
+  aud: z.union([z.string(), z.array(z.string())]),
+  exp: z.number(),
+  nonce: z.string(),
+  'https://slack.com/user_id': z.string().regex(/^[A-Z0-9]{2,32}$/),
+  'https://slack.com/team_id': z.string().regex(/^[A-Z0-9]{2,32}$/),
+});
+
+export interface SlackSignedInUser {
+  slackUserId: string;
+  teamId: string;
+}
+
+function readIdTokenClaims(idToken: string): unknown {
+  const parts = idToken.split('.');
+  if (parts.length !== 3 || !parts[1]) return null;
+  try {
+    return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Finishes Sign in with Slack and names the Slack user who signed in. The ID token comes
+ * straight from Slack's token endpoint over TLS in exchange for the client secret, so its
+ * claims are checked (issuer, audience, expiry, the nonce this browser was given) without a
+ * key fetch for the signature. The user token Slack also returns is never kept.
+ */
+export async function exchangeSlackOpenIdCode(input: {
+  credentials: SlackAppCredentials;
+  code: string;
+  redirectUri: string;
+  nonce: string;
+  issuer: string;
+  nowSeconds?: number;
+}): Promise<SlackSignedInUser> {
+  const payload = await callSlack(
+    'openid.connect.token',
+    { formCredentials: input.credentials },
+    { code: input.code, redirect_uri: input.redirectUri, grant_type: 'authorization_code' },
+  );
+  const token = OpenIdTokenSchema.safeParse(payload);
+  if (!token.success) throw new SlackApiError('openid.connect.token', 'unexpected_response');
+  const claims = OpenIdClaimsSchema.safeParse(readIdTokenClaims(token.data.id_token));
+  if (!claims.success) throw new SlackApiError('openid.connect.token', 'invalid_id_token');
+  const audiences = Array.isArray(claims.data.aud) ? claims.data.aud : [claims.data.aud];
+  const now = input.nowSeconds ?? Math.floor(Date.now() / 1000);
+  if (
+    claims.data.iss !== input.issuer ||
+    !audiences.includes(input.credentials.clientId) ||
+    claims.data.exp <= now ||
+    claims.data.nonce !== input.nonce
+  ) {
+    throw new SlackApiError('openid.connect.token', 'invalid_id_token');
+  }
+  return {
+    slackUserId: claims.data['https://slack.com/user_id'],
+    teamId: claims.data['https://slack.com/team_id'],
   };
 }
 
@@ -348,4 +422,49 @@ export async function readSlackUser(token: string, userId: string): Promise<Slac
     user.name?.trim() ||
     user.id;
   return { id: user.id, displayName, timeZone: user.tz?.trim() || null };
+}
+
+const SlackMemberStandingSchema = z.object({
+  id: z.string(),
+  team_id: z.string().optional(),
+  deleted: z.boolean().optional(),
+  is_bot: z.boolean().optional(),
+  is_restricted: z.boolean().optional(),
+  is_ultra_restricted: z.boolean().optional(),
+  is_stranger: z.boolean().optional(),
+});
+
+/**
+ * Whether a Slack user is a full member of the workspace the token belongs to: active, not a
+ * guest, not a bot, and homed in that workspace. A Slack Connect user in a shared channel is not
+ * a stranger but carries another team id, so the team is part of the answer.
+ */
+export async function isFullSlackWorkspaceMember(
+  token: string,
+  input: { userId: string; teamId: string },
+): Promise<boolean> {
+  let payload: Record<string, unknown>;
+  try {
+    payload = await callSlackOnce('users.info', { token }, { user: input.userId });
+  } catch (error) {
+    if (
+      error instanceof SlackApiError &&
+      ['user_not_found', 'user_not_visible'].includes(error.code)
+    ) {
+      return false;
+    }
+    throw error;
+  }
+  const parsed = SlackMemberStandingSchema.safeParse(payload['user']);
+  if (!parsed.success) throw new SlackApiError('users.info', 'unexpected_response');
+  const user = parsed.data;
+  return (
+    user.id === input.userId &&
+    user.team_id === input.teamId &&
+    user.deleted !== true &&
+    user.is_bot !== true &&
+    user.is_restricted !== true &&
+    user.is_ultra_restricted !== true &&
+    user.is_stranger !== true
+  );
 }

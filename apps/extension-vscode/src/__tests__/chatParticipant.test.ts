@@ -872,9 +872,14 @@ describe('chat participant approval lifecycle', () => {
   });
 
   it('interrupts and settles when the runtime rejects an approval response', async () => {
+    contextFixture = await workspaceFileFixture(['src/context.ts']);
+    const contextFile = path.join(contextFixture.root, 'src/context.ts');
+    setContextPanelInstance({
+      getContextFiles: () => [contextFile],
+    } as ContextPanelProvider);
     const listeners = new Set<(event: LocalRuntimeEvent) => void>();
     const runtime = {
-      startThread: vi.fn().mockResolvedValue(threadSummary()),
+      startThread: vi.fn().mockResolvedValue(threadSummary({ cwd: contextFixture.root })),
       startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
       respondToApproval: vi.fn().mockRejectedValue(new Error('approval channel closed')),
       interruptTurn: vi.fn().mockResolvedValue(undefined),
@@ -914,7 +919,7 @@ describe('chat participant approval lifecycle', () => {
       expect.objectContaining({
         agentMode: 'auto',
         reasoningEffort: 'medium',
-        contextFiles: ['/workspace/src/context.ts'],
+        contextFiles: [contextFile],
       }),
     );
     for (const listener of listeners) {
@@ -1719,7 +1724,9 @@ describe('chat participant automatic editor context', () => {
     } as unknown as vscode.TextEditor;
   }
 
-  async function turnInputFor(root: string): Promise<{ input: string; shown: string }> {
+  async function turnInputFor(
+    root: string,
+  ): Promise<{ input: string; shown: string; contextFiles: unknown }> {
     const listeners = new Set<(event: LocalRuntimeEvent) => void>();
     const runtime = {
       startThread: vi.fn().mockResolvedValue(threadSummary({ cwd: root })),
@@ -1758,10 +1765,13 @@ describe('chat participant automatic editor context', () => {
       });
     }
     await response;
-    const call = runtime.startTurn.mock.calls[0] as unknown as [{ input: unknown[] }];
+    const call = runtime.startTurn.mock.calls[0] as unknown as [
+      { input: unknown[]; contextFiles?: unknown },
+    ];
     return {
       input: JSON.stringify(call[0].input),
       shown: markdown.mock.calls.map(([text]) => String(text)).join('\n'),
+      contextFiles: call[0].contextFiles,
     };
   }
 
@@ -1810,6 +1820,16 @@ describe('chat participant automatic editor context', () => {
 
     expect(input).not.toContain(SECRET);
     expect(input).not.toContain('<untrusted_editor_context>');
+  });
+
+  it('an open credential tab is not sent as a context file', async () => {
+    const root = contextFixture!.root;
+    const tabs = ['.env', 'src/app.ts', 'local.settings.json'].map((file) => path.join(root, file));
+    setContextPanelInstance({ getContextFiles: () => tabs } as unknown as ContextPanelProvider);
+
+    const { contextFiles } = await turnInputFor(root);
+
+    expect(contextFiles).toEqual([path.join(root, 'src/app.ts')]);
   });
 
   it('still attaches an ordinary open file', async () => {

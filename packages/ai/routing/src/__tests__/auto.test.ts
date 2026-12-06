@@ -931,3 +931,114 @@ describe('runtimeProfileImplementsTask', () => {
     expect(runtimeProfileImplementsTask('unknown/profile', 'general')).toBe(false);
   });
 });
+
+describe('resolveAutoRoute plan admission for models in no tier-gated slot', () => {
+  const autoPolicy = (
+    modelRegistry as unknown as {
+      policies: {
+        auto: {
+          tierAllowedSlots: Record<string, readonly string[]>;
+          slots: Record<string, { modelKey: string }>;
+        };
+      };
+    }
+  ).policies.auto;
+  const gatedSlotModels = new Set(
+    Object.values(autoPolicy.tierAllowedSlots)
+      .flat()
+      .map((slotId) => autoPolicy.slots[slotId]?.modelKey),
+  );
+  const PLANS = ['free', 'basic', 'pro', 'max'] as const;
+  const TABLE_FLOORS = [
+    { table: 'economy', floor: 'basic' },
+    { table: 'pro_additions', floor: 'pro' },
+    { table: 'flagship_additions', floor: 'max' },
+  ] as const;
+  const slotlessNamedModels = TABLE_FLOORS.flatMap(({ table, floor }) =>
+    getAllowedModelsForTier(table)
+      .filter((modelKey) => !gatedSlotModels.has(modelKey))
+      .filter(
+        (modelKey) =>
+          resolveAutoRoute({
+            selection: modelKey,
+            taskType: 'general',
+            subscriptionTier: 'max',
+            trustMode: 'managed_cloud',
+          }).status === 'selected',
+      )
+      .map((modelKey) => ({ modelKey, floor })),
+  );
+
+  it('has Max-only and Premium-only models outside every tier-gated slot to judge', () => {
+    expect(slotlessNamedModels.some(({ floor }) => floor === 'max')).toBe(true);
+    expect(slotlessNamedModels.some(({ floor }) => floor === 'pro')).toBe(true);
+  });
+
+  it('refuses a tier-table model in no slot below its plan on managed cloud', () => {
+    for (const { modelKey, floor } of slotlessNamedModels) {
+      for (const subscriptionTier of PLANS) {
+        const result = resolveAutoRoute({
+          selection: modelKey,
+          taskType: 'general',
+          subscriptionTier,
+          trustMode: 'managed_cloud',
+        });
+        if (PLANS.indexOf(subscriptionTier) < PLANS.indexOf(floor)) {
+          expect(result, `${modelKey} on ${subscriptionTier}`).toMatchObject({
+            status: 'unavailable',
+            code: 'explicit_model_ineligible',
+          });
+          expect(result.status === 'unavailable' && result.reasons).toContain(
+            `model ${modelKey} is not included in plan ${subscriptionTier} on managed cloud`,
+          );
+        } else {
+          expect(result, `${modelKey} on ${subscriptionTier}`).toMatchObject({
+            status: 'selected',
+            modelKey,
+            reason: 'explicit',
+          });
+        }
+      }
+    }
+  });
+
+  it('keeps a tier-table model in no slot open to every plan on a customer key', () => {
+    for (const { modelKey } of slotlessNamedModels) {
+      const atMax = resolveAutoRoute({
+        selection: modelKey,
+        taskType: 'general',
+        subscriptionTier: 'max',
+        trustMode: 'byok',
+      });
+      if (atMax.status !== 'selected') continue;
+      expect(
+        resolveAutoRoute({
+          selection: modelKey,
+          taskType: 'general',
+          subscriptionTier: 'free',
+          trustMode: 'byok',
+        }),
+        modelKey,
+      ).toMatchObject({ status: 'selected', modelKey, reason: 'explicit' });
+    }
+  });
+
+  it('does not continue a conversation on a tier-table model in no slot below its plan', () => {
+    for (const { modelKey, floor } of slotlessNamedModels) {
+      for (const subscriptionTier of PLANS.slice(0, PLANS.indexOf(floor))) {
+        const result = resolveAutoRoute({
+          selection: 'auto',
+          taskType: 'simple_chat',
+          subscriptionTier,
+          trustMode: 'managed_cloud',
+          currentModelKey: modelKey,
+          previousTaskType: 'simple_chat',
+        });
+        expect(result, `${modelKey} on ${subscriptionTier}`).not.toMatchObject({
+          modelKey,
+          reason: 'continuity',
+        });
+      }
+    }
+  });
+});

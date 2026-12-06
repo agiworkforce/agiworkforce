@@ -10,6 +10,7 @@ import {
 } from '@agiworkforce/types';
 import { useCapability, useCapabilityDecision } from '@agiworkforce/unified-chat';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import {
@@ -1008,6 +1009,7 @@ export function useConnectorsSettingsAdapter({
         // GitHub "connected" state is its App installations; disconnect
         // removes each installation via the real installations endpoint.
         const remaining = [...githubInstallations];
+        const notices = new Set<string>();
         for (const installation of githubInstallations) {
           const res = await fetch('/api/github/installations', {
             method: 'DELETE',
@@ -1026,12 +1028,20 @@ export function useConnectorsSettingsAdapter({
                 'The GitHub App is still installed on that account, so nothing was disconnected.',
             );
           }
+          const body = (await res.json().catch(() => ({}))) as { notice?: unknown };
+          if (typeof body.notice === 'string' && body.notice) notices.add(body.notice);
           remaining.splice(
             remaining.findIndex((row) => row.installation_id === installation.installation_id),
             1,
           );
         }
         setGithubInstallations([]);
+        if (notices.size > 0) {
+          toast.warning([...notices].join(' '), {
+            id: 'connector-vendor-notice-github',
+            duration: Infinity,
+          });
+        }
         return;
       }
       if (id.startsWith(CUSTOM_CONNECTOR_ID_PREFIX)) {

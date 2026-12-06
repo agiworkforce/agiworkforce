@@ -84,7 +84,9 @@ describe('installMarketplaceEntry', () => {
     assertMarketplaceEntryInstallableMock.mockRejectedValue(new Error('scan_missing'));
     const db = database([]);
 
-    await expect(installMarketplaceEntry(db, 'user-1', 'entry-1')).rejects.toThrow('scan_missing');
+    await expect(installMarketplaceEntry(db, 'user-1', 'entry-1', null)).rejects.toThrow(
+      'scan_missing',
+    );
     expect(db.query).not.toHaveBeenCalled();
   });
 
@@ -95,7 +97,7 @@ describe('installMarketplaceEntry', () => {
       .mockResolvedValueOnce([{ id: 'installation-1' }])
       .mockResolvedValueOnce([INSTALLATION_ROW]);
 
-    await installMarketplaceEntry(db, 'user-1', 'entry-1');
+    await installMarketplaceEntry(db, 'user-1', 'entry-1', null);
 
     expect(approveMarketplaceInstallationPermissionsMock).toHaveBeenCalledWith(
       db,
@@ -112,7 +114,7 @@ describe('installMarketplaceEntry', () => {
       .mockResolvedValueOnce([{ id: 'installation-1' }])
       .mockResolvedValueOnce([INSTALLATION_ROW]);
 
-    const installation = await installMarketplaceEntry(db, 'user-1', 'entry-1');
+    const installation = await installMarketplaceEntry(db, 'user-1', 'entry-1', null);
 
     expect(installation).toEqual({
       id: 'installation-1',
@@ -131,14 +133,32 @@ describe('installMarketplaceEntry', () => {
       'entry-1',
       '1.0.0',
       JSON.stringify(['code-review']),
+      null,
+      null,
     ]);
+  });
+
+  it('stores the commit and scanned-skill hash, and an update replaces both', async () => {
+    getMarketplaceEntryForUserMock.mockResolvedValue(entry());
+    const db = database([]);
+    db.query
+      .mockResolvedValueOnce([{ id: 'installation-1' }])
+      .mockResolvedValueOnce([INSTALLATION_ROW]);
+    const pin = { commitSha: 'c'.repeat(40), skillsContentHash: 'd'.repeat(64) };
+
+    await installMarketplaceEntry(db, 'user-1', 'entry-1', pin);
+
+    const [sql, params] = db.query.mock.calls[0] as [string, unknown[]];
+    expect(params.slice(4)).toEqual([pin.commitSha, pin.skillsContentHash]);
+    expect(sql).toContain('source_commit_sha = excluded.source_commit_sha');
+    expect(sql).toContain('skills_content_hash = excluded.skills_content_hash');
   });
 
   it('refuses to install an entry the user does not own', async () => {
     getMarketplaceEntryForUserMock.mockResolvedValue(null);
     const db = database([]);
 
-    const installation = await installMarketplaceEntry(db, 'user-1', 'entry-1');
+    const installation = await installMarketplaceEntry(db, 'user-1', 'entry-1', null);
 
     expect(installation).toBeNull();
     expect(db.query).not.toHaveBeenCalled();

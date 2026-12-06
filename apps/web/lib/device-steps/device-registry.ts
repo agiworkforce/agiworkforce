@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { subjectIsStoredUserId, type IdentityProvider } from '@agiworkforce/identity';
 import {
   DEVICE_HEARTBEAT_INTERVAL_MS,
   advertisedDeviceCapability,
@@ -19,6 +20,8 @@ import {
 import type { PlatformCapability } from '@agiworkforce/types';
 import { enqueueJob } from '@/lib/jobs/job-service';
 import { logger } from '@/lib/logger';
+import { getIdentityProvider } from '@/lib/server/identity';
+import { SESSION_STATUS_ACTIVE } from '@/lib/server/session-status';
 
 /**
  * What the device registry says about the machine a step would be sent to.
@@ -81,21 +84,76 @@ const BY_INSTALL = `
    order by r.last_seen_at desc
    limit 1`;
 
-// A device with no recorded credential family and no identity session never
-// proved which sign-in it is holding, so it is not an authenticated device.
 type CredentialEvidence = Pick<
   RegistrationRow,
   'credential_family_id' | 'identity_session_id' | 'live_credential'
 >;
 
-function isAuthenticated(row: CredentialEvidence): boolean {
+/**
+ * Whether an identity session is still live and still this account's. A
+ * recorded session id proves only that the device once signed in: revoking the
+ * session, signing out everywhere and a compromise response all end it at the
+ * provider without touching the registry. A provider that cannot be read
+ * rejects, which callers hold as unknown rather than as signed out.
+ */
+export type IdentitySessionCheck = (userId: string, sessionId: string) => Promise<boolean>;
+
+/**
+ * One provider read per account and session for the life of the check, so a
+ * batch of pairings naming the same phone asks once. The answer is never kept
+ * beyond the check: a session revoked a minute later must read as revoked.
+ */
+export function identitySessionCheck(
+  identity?: Pick<IdentityProvider, 'name' | 'getSession'>,
+): IdentitySessionCheck {
+  const answers = new Map<string, Promise<boolean>>();
+  return (userId, sessionId) => {
+    const key = JSON.stringify([userId, sessionId]);
+    let answer = answers.get(key);
+    if (!answer) {
+      const provider = identity ?? getIdentityProvider();
+      // Only a provider whose subject is the stored user id can be compared
+      // here; any other ends the pairing rather than guess at its owner.
+      answer = subjectIsStoredUserId(provider.name)
+        ? provider
+            .getSession(sessionId)
+            .then(
+              (session) =>
+                session !== null &&
+                session.id === sessionId &&
+                session.userId === userId &&
+                session.status === SESSION_STATUS_ACTIVE,
+            )
+        : Promise.resolve(false);
+      answers.set(key, answer);
+    }
+    return answer;
+  };
+}
+
+/**
+ * What the row alone settles: a device with no credential family and no
+ * identity session never proved which sign-in it holds, and a family is live
+ * or not in the row itself. Only a session-only device needs the provider.
+ */
+function settledByRow(row: CredentialEvidence): boolean | null {
   if (row.credential_family_id !== null) return row.live_credential === true;
-  return row.identity_session_id !== null;
+  if (row.identity_session_id === null) return false;
+  return null;
+}
+
+async function isAuthenticated(
+  row: CredentialEvidence,
+  userId: string,
+  sessions: IdentitySessionCheck,
+): Promise<boolean> {
+  return settledByRow(row) ?? sessions(userId, row.identity_session_id!);
 }
 
 export async function readRegisteredDevice(
   db: DatabaseAdapter,
   params: { userId: string; surface?: DeviceSurface | null; installId: string; now?: number },
+  sessions: IdentitySessionCheck = identitySessionCheck(),
 ): Promise<RegisteredDevice | null> {
   const rows = await db.query<RegistrationRow>(BY_INSTALL, [
     params.userId,
@@ -118,7 +176,7 @@ export async function readRegisteredDevice(
       localMcp: row.local_mcp_available,
       remoteControl: row.remote_enabled,
     },
-    authenticated: isAuthenticated(row),
+    authenticated: await isAuthenticated(row, params.userId, sessions),
   };
 }
 
@@ -130,22 +188,40 @@ const PAIRED_DEVICES = `
 
 /**
  * Whether every device a pairing names is still this account's and still
- * signed in. Unlinking a device deletes its registration, and signing out
- * everywhere ends every device credential, so either ends a pairing that names
- * the device.
+ * signed in. Unlinking a device deletes its registration; signing out
+ * everywhere ends every device credential and every identity session, so
+ * either ends a pairing that names the device. Every answer the rows settle is
+ * taken before the provider is asked, so one unreadable session never turns a
+ * pairing that has already ended into an unknown one.
  */
 export async function pairedDevicesSignedIn(
   db: DatabaseAdapter,
   userId: string,
   deviceIds: readonly string[],
+  sessions: IdentitySessionCheck = identitySessionCheck(),
 ): Promise<boolean> {
   if (deviceIds.length === 0) return true;
+  const named = [...new Set(deviceIds)];
   const rows = await db.query<CredentialEvidence & { device_id: string }>(PAIRED_DEVICES, [
     userId,
-    [...new Set(deviceIds)],
+    named,
   ]);
-  const signedIn = new Set(rows.filter(isAuthenticated).map((row) => row.device_id));
-  return deviceIds.every((deviceId) => signedIn.has(deviceId));
+  const byId = new Map(rows.map((row) => [row.device_id, row]));
+  const sessionOnly: string[] = [];
+  for (const deviceId of named) {
+    const row = byId.get(deviceId);
+    if (!row) return false;
+    const settled = settledByRow(row);
+    if (settled === false) return false;
+    if (settled === null) sessionOnly.push(row.identity_session_id!);
+  }
+  const answers = await Promise.allSettled(
+    sessionOnly.map((sessionId) => sessions(userId, sessionId)),
+  );
+  if (answers.some((answer) => answer.status === 'fulfilled' && !answer.value)) return false;
+  const unread = answers.find((answer) => answer.status === 'rejected');
+  if (unread) throw unread.reason;
+  return true;
 }
 
 /**

@@ -5,13 +5,14 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule2>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
+const db = vi.hoisted(() => ({ query: vi.fn(async (): Promise<unknown[]> => []) }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule1>()),
-  getNeonDb: () => ({ query: vi.fn(async () => []) }),
+  getNeonDb: () => db,
 }));
 vi.mock('@/lib/support/handoff/escalation-email', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
-  sendCustomerTicketEmail: vi.fn(),
+  sendCustomerTicketEmail: vi.fn(async () => ({ delivered: true })),
 }));
 
 const service = vi.hoisted(() => ({
@@ -23,7 +24,12 @@ const service = vi.hoisted(() => ({
 vi.mock('../service', () => service);
 
 import { APPEAL_TICKET_SUBJECT } from '@agiworkforce/cloud-contracts/support';
-import { readLatestAppeal } from '../appeals';
+import {
+  SIGNED_OUT_APPEAL_NOTICE,
+  readLatestAppeal,
+  submitAccountAppeal,
+  submitSignedOutAppeal,
+} from '../appeals';
 
 const APPEAL = { id: 'appeal-1', subject: APPEAL_TICKET_SUBJECT, status: 'resolved' };
 
@@ -44,6 +50,59 @@ describe('readLatestAppeal', () => {
 
     await expect(readLatestAppeal('user_1')).resolves.toBeNull();
     expect(service.readTicket).not.toHaveBeenCalled();
+  });
+});
+
+const SUSPENDED = { id: 'user_1', email: 'owner@example.com', account_status: 'suspended' };
+const OPEN_APPEAL = { id: 'appeal-1', subject: APPEAL_TICKET_SUBJECT, status: 'open' };
+const MESSAGE = 'Please review my suspension.';
+
+function storedMessage(): string {
+  const reply = service.replyToTicket.mock.calls[0]?.[0] as { message: string } | undefined;
+  const opened = service.openTicket.mock.calls[0]?.[0] as { message: string } | undefined;
+  return (reply ?? opened)?.message ?? '';
+}
+
+describe('appeal authorship', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    db.query.mockResolvedValue([SUSPENDED]);
+    service.readTicket.mockImplementation(async (id: string) => ({
+      ticket: { ...OPEN_APPEAL, id, updatedAt: '2026-12-05T10:00:00.000Z' },
+      replies: [],
+    }));
+    service.replyToTicket.mockImplementation(async ({ ticketId }: { ticketId: string }) => ({
+      ticket: { ...OPEN_APPEAL, id: ticketId, updatedAt: '2026-12-05T10:00:00.000Z' },
+      replies: [],
+    }));
+    service.openTicket.mockResolvedValue({ ticket: { ...OPEN_APPEAL, id: 'appeal-new' } });
+  });
+
+  it('marks a signed-out reply to an open appeal as unverified before the sender text', async () => {
+    service.findLatestTicket.mockResolvedValue(OPEN_APPEAL);
+
+    await submitSignedOutAppeal({ email: 'owner@example.com', message: MESSAGE });
+
+    expect(service.replyToTicket).toHaveBeenCalledTimes(1);
+    expect(storedMessage().split('\n')[0]).toBe(SIGNED_OUT_APPEAL_NOTICE);
+    expect(storedMessage().endsWith(MESSAGE)).toBe(true);
+  });
+
+  it('marks a signed-out appeal that opens a new ticket as unverified', async () => {
+    service.findLatestTicket.mockResolvedValue(null);
+
+    await submitSignedOutAppeal({ email: 'owner@example.com', message: MESSAGE });
+
+    expect(service.openTicket).toHaveBeenCalledTimes(1);
+    expect(storedMessage().split('\n')[0]).toBe(SIGNED_OUT_APPEAL_NOTICE);
+  });
+
+  it('stores a signed-in appeal as the owner wrote it, with no unverified line', async () => {
+    service.findLatestTicket.mockResolvedValue(OPEN_APPEAL);
+
+    await submitAccountAppeal('user_1', MESSAGE);
+
+    expect(storedMessage()).toBe(MESSAGE);
   });
 });
 

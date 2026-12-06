@@ -70,6 +70,7 @@ vi.mock('@/lib/server/claimed-user-scope-db', async (importOriginal) => ({
 }));
 
 import { resolveAutoRoute } from '@agiworkforce/routing';
+import { canAccessModelForSubscriptionTier, getSelectableModels } from '@agiworkforce/types';
 import { providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
 import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { noTrainingChatModelFor } from '@/lib/server/provider-training-opt-out';
@@ -244,5 +245,40 @@ describe('Ask from Siri honours the provider-training opt-out', () => {
       message: expect.stringContaining('keeps your chats out of training'),
     });
     expect(state.reserve).not.toHaveBeenCalled();
+  });
+});
+
+describe('Ask from Siri checks the token model against the plan on every ask', () => {
+  const maxOnlyModel = (() => {
+    const model = getSelectableModels().find(
+      (candidate) =>
+        canAccessModelForSubscriptionTier(candidate.id, 'max') &&
+        !canAccessModelForSubscriptionTier(candidate.id, 'pro'),
+    );
+    if (!model) throw new Error('The catalog has no Max-only model');
+    return model.id;
+  })();
+
+  it('routes a default model above the plan as Auto', async () => {
+    state.reserve.mockRejectedValue(new Error('stop after routing'));
+    await expect(
+      answerMobileIntentAsk({
+        request: new Request('https://example.test/api/mobile/intent/ask'),
+        owner: {
+          tokenId: 'token-1',
+          userId: 'user-1',
+          organizationId: null,
+          installId: 'install-1',
+          defaultModelId: maxOnlyModel,
+        },
+        prompt: 'What is the capital of France?',
+        signal: new AbortController().signal,
+      }),
+    ).rejects.toThrow('stop after routing');
+    const selections = vi
+      .mocked(resolveAutoRoute)
+      .mock.calls.map(([request]) => (request as { selection?: string }).selection);
+    expect(selections).not.toContain(maxOnlyModel);
+    expect(selections).toContain('auto');
   });
 });

@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   } | null,
   states: new Map<string, string>(),
   whileAsking: null as (() => void) | null,
+  order: [] as string[],
 }));
 
 vi.mock('electron', () => ({}));
@@ -34,6 +35,9 @@ vi.mock('../runtime/computerUseService', async (importOriginal) => ({
   applicationInFront: vi.fn(async () => mocks.front),
   applicationAt: vi.fn(async () => mocks.at),
   readFrontWindow: vi.fn(async () => ({ front: null, secureInput: false })),
+  restoreClipboard: vi.fn(async () => {
+    mocks.order.push('restore');
+  }),
 }));
 vi.mock('../runtime/computerUseSession', async (importOriginal) => ({
   ...(await importOriginal<ComputerUseSessionModule>()),
@@ -81,6 +85,31 @@ beforeEach(() => {
   mocks.at = NOTES;
   mocks.states = new Map();
   mocks.whileAsking = null;
+  mocks.order = [];
+});
+
+describe('copying and pasting with the keyboard', () => {
+  it('puts the set-aside clipboard back once the grant is given, before the paste is pressed', async () => {
+    const action = vi.fn(async () => {
+      mocks.order.push('paste');
+      return true;
+    });
+
+    await runScreenAction(null, 'computer_key', { key: 'v', modifiers: ['command'] }, action);
+
+    expect(mocks.order).toEqual(['restore', 'paste']);
+  });
+
+  it('leaves the clipboard set aside for any other key', async () => {
+    await runScreenAction(
+      null,
+      'computer_key',
+      { key: 'a', modifiers: [] },
+      vi.fn(async () => true),
+    );
+
+    expect(mocks.order).toEqual([]);
+  });
 });
 
 describe('application approval at the input boundary', () => {

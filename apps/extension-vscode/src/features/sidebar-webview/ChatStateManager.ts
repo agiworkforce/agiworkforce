@@ -119,7 +119,7 @@ import {
 } from '../../platform/workspaceFolders';
 import { EXTENSION_ID } from '../../platform/version';
 import {
-  getContextPanelProvider,
+  contextFilesForWorkspace,
   validateWorkspaceContextFile,
 } from '../trees/contextPanelProvider';
 import { classifyDeveloperTurn, isAutoRoutingModel } from '../../integrations/routingTask';
@@ -7135,33 +7135,4 @@ function sameTranscript(
         message.turnId === stored[index]?.turnId,
     )
   );
-}
-
-async function contextFilesForWorkspace(
-  cwd: string,
-  editorFiles: readonly string[],
-): Promise<string[]> {
-  let root: string;
-  try {
-    root = await realpath(cwd);
-  } catch {
-    return [];
-  }
-  const selected = new Set([
-    ...(getContextPanelProvider()?.getContextFiles() ?? []),
-    ...editorFiles,
-  ]);
-  const allowed = new Set<string>();
-  for (const filePath of selected) {
-    if (
-      !resolveContained(cwd, filePath, { allowAbsolute: true }).ok &&
-      !resolveContained(root, filePath, { allowAbsolute: true }).ok
-    )
-      continue;
-    const resolved = await validateWorkspaceContextFile(vscode.Uri.file(filePath));
-    if (resolved.ok && resolveContained(root, resolved.uri.fsPath, { allowAbsolute: true }).ok) {
-      allowed.add(resolved.uri.fsPath);
-    }
-  }
-  return [...allowed];
 }

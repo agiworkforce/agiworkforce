@@ -3,6 +3,7 @@ import {
   buildComputerUsePanel,
   type ComputerUsePanelAPI,
 } from '../src/features/side-panel/computerUsePanel';
+import { APPROVAL_ARMING_DELAY_MS } from '../src/features/side-panel/approvalArming';
 import type {
   BrowserUploadBinding,
   BrowserUploadedFileMetadata,
@@ -60,7 +61,7 @@ function skip(): void {
   panel.panelEl.querySelector<HTMLButtonElement>('.sp-cu-approval-deny')!.click();
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   document.body.innerHTML = '';
   inspection.upload.mockReset();
   inspection.upload.mockResolvedValue(metadata);
@@ -92,6 +93,7 @@ beforeEach(() => {
     binding,
     assertCurrent,
   });
+  await new Promise((resolve) => setTimeout(resolve, APPROVAL_ARMING_DELAY_MS));
 });
 
 describe('user-selected browser upload approval', () => {

@@ -33,7 +33,8 @@ pub use notification::McpNotification;
 pub use protocol::{Implementation, RpcError};
 pub use resources::{McpResource, McpResourceContents, McpResourceTemplate};
 pub use transport::stdio::{
-    INHERITED_ENV_ALLOWLIST, WITHHELD_MANIFEST_VARS, manifest_var_is_passed,
+    ConfigureStdioCommand, INHERITED_ENV_ALLOWLIST, PrepareStdioLaunch, StdioLaunch,
+    WITHHELD_MANIFEST_VARS, manifest_var_is_passed,
 };
 
 pub use agiworkforce_protocol::mcp::{CallToolResult, Tool};

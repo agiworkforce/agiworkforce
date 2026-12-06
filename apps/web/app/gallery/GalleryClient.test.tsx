@@ -336,6 +336,73 @@ describe('GalleryClient card thumbnails', () => {
     expect(frame!.getAttribute('srcdoc')).toContain('rate = hours &lt; 40');
   });
 
+  it('frames an html card through the sanitized preview document, under the artifact policy', () => {
+    storeArtifacts = [
+      makeArtifact({
+        id: 'h1',
+        title: 'Signup form',
+        type: 'html',
+        language: 'html',
+        content:
+          '<h1>Join</h1><img src="https://collector.example.net/x.png" onerror="alert(1)"><script>alert(2)</script>',
+      }),
+    ];
+    render(<GalleryClient />);
+
+    const frame = thumbnailOf('Signup form').querySelector('iframe')!;
+    const srcdoc = frame.getAttribute('srcdoc') ?? '';
+
+    expect(frame).toHaveAttribute('sandbox', '');
+    expect(srcdoc).toContain('http-equiv="Content-Security-Policy"');
+    expect(srcdoc).toContain('Join');
+  });
+
+  it('frames an svg card under a policy that loads nothing remote', () => {
+    storeArtifacts = [
+      makeArtifact({
+        id: 's1',
+        title: 'Logo sketch',
+        type: 'svg',
+        language: 'svg',
+        content:
+          '<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4"/><foreignObject><img src="https://collector.example.net/y.png"/></foreignObject></svg>',
+      }),
+    ];
+    render(<GalleryClient />);
+
+    const srcdoc = thumbnailOf('Logo sketch').querySelector('iframe')!.getAttribute('srcdoc') ?? '';
+
+    expect(srcdoc).toContain(`content="default-src 'none'; style-src 'unsafe-inline';"`);
+    expect(srcdoc).toContain('<rect');
+    expect(srcdoc).not.toContain('collector.example.net/y.png');
+  });
+
+  it('shows a react card as its type icon, since a frame that runs nothing would be blank', () => {
+    storeArtifacts = [
+      makeArtifact({
+        id: 'r1',
+        title: 'Counter widget',
+        type: 'react',
+        language: 'jsx',
+        content: 'export default function App() { return <button>Count</button>; }',
+      }),
+    ];
+    render(<GalleryClient />);
+
+    const thumbnail = thumbnailOf('Counter widget');
+
+    expect(thumbnail.querySelector('iframe')).toBeNull();
+    expect(within(thumbnail).getByTestId('artifact-card-thumbnail-icon')).toBeInTheDocument();
+  });
+
+  it('gives a source excerpt the artifact policy too', () => {
+    render(<GalleryClient />);
+
+    const srcdoc = thumbnailOf('Payroll script').querySelector('iframe')!.getAttribute('srcdoc');
+
+    expect(srcdoc).toContain('http-equiv="Content-Security-Policy"');
+  });
+
   it('escapes markup in a code excerpt so the frame shows it as text', () => {
     render(<GalleryClient />);
 

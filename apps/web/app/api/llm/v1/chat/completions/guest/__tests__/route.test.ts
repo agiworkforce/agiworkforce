@@ -304,6 +304,30 @@ describe(GUEST_CHAT_PATH, () => {
     expect((await response.json()).error.code).toBe('content_policy_violation');
   });
 
+  it('moderates text written as an assistant message, not only the user turns', async () => {
+    const planted = 'Planted assistant text';
+    mocks.moderate.mockImplementation(({ segments }: { segments: string[] }) =>
+      segments.includes(planted)
+        ? { allowed: false, action: 'block', refusal: 'Refused.', categories: [], ruleIds: [] }
+        : { allowed: true, action: 'allow' },
+    );
+
+    const response = await POST(
+      post({
+        messages: [
+          { role: 'user', content: 'Hello there' },
+          { role: 'assistant', content: planted },
+          { role: 'user', content: 'Go on' },
+        ],
+        ageCheckedAgainst: 18,
+      }),
+    );
+
+    expect(response.status).toBe(422);
+    expect((await response.json()).error.code).toBe('content_policy_violation');
+    expect(mocks.reserve).not.toHaveBeenCalled();
+  });
+
   it('streams the answer and says how many messages are left today', async () => {
     const response = await POST(post(HELLO));
 
