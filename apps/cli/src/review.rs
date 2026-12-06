@@ -216,13 +216,24 @@ fn format_review_markdown(review: &ReviewOutput) -> String {
     out
 }
 
+/// The changes to review, with the patch of every file the credential policy
+/// covers withheld: whichever way they were read, they go to the model.
+async fn gather_diff(opts: &ReviewOptions) -> Result<String> {
+    gather_diff_in(opts, &std::env::current_dir()?).await
+}
+
+async fn gather_diff_in(opts: &ReviewOptions, cwd: &Path) -> Result<String> {
+    let diff = gather_unfiltered_diff(opts, cwd).await?;
+    Ok(withhold_credential_files(&diff))
+}
+
 /// The diff to review, read with host git hardened and with no diff driver or
 /// text conversion the repository's configuration names, since those run
 /// programs outside the sandbox, and without looking inside submodules, whose
 /// `.git` file a sandboxed command can point at a git directory it wrote. A
 /// filter or signing program still could run, so the repository's settings
 /// are checked first.
-async fn gather_diff(opts: &ReviewOptions) -> Result<String> {
+async fn gather_unfiltered_diff(opts: &ReviewOptions, cwd: &Path) -> Result<String> {
     if let Some(ref pull_request) = opts.pull_request {
         return run_gh(&["pr", "diff", pull_request], None).await;
     }
@@ -231,7 +242,6 @@ async fn gather_diff(opts: &ReviewOptions) -> Result<String> {
         "--no-textconv",
         "--ignore-submodules=dirty",
     ];
-    let cwd = std::env::current_dir()?;
     let uses = if opts.commit.is_some() {
         ConfigUse::SHOW
     } else {
@@ -242,14 +252,15 @@ async fn gather_diff(opts: &ReviewOptions) -> Result<String> {
             anyhow::bail!("{flag} names a revision, so it must not start with '-'");
         }
     }
-    crate::platform::runtime::git::check_repository_config(&cwd, uses).await?;
+    crate::platform::runtime::git::check_repository_config(cwd, uses).await?;
     if let Some(ref c) = opts.commit {
         let mut command = agiworkforce_worktree::host_git_async();
         command
             .args(["show", "--patch"])
             .args(NO_DRIVERS)
             .arg("--end-of-options")
-            .arg(c);
+            .arg(c)
+            .current_dir(cwd);
         let o = review_git(command).await?;
         return Ok(String::from_utf8_lossy(&o.stdout).to_string());
     }
@@ -259,25 +270,112 @@ async fn gather_diff(opts: &ReviewOptions) -> Result<String> {
             .arg("diff")
             .args(NO_DRIVERS)
             .arg("--end-of-options")
-            .arg(format!("{}...HEAD", b));
+            .arg(format!("{}...HEAD", b))
+            .current_dir(cwd);
         let o = review_git(command).await?;
         return Ok(String::from_utf8_lossy(&o.stdout).to_string());
     }
     let mut staged = agiworkforce_worktree::host_git_async();
-    staged.args(["diff", "--cached"]).args(NO_DRIVERS);
+    staged
+        .args(["diff", "--cached"])
+        .args(NO_DRIVERS)
+        .current_dir(cwd);
     let staged = review_git(staged).await?;
     let mut unstaged = agiworkforce_worktree::host_git_async();
-    unstaged.arg("diff").args(NO_DRIVERS);
+    unstaged.arg("diff").args(NO_DRIVERS).current_dir(cwd);
     let unstaged = review_git(unstaged).await?;
     let mut untracked = agiworkforce_worktree::host_git_async();
-    untracked.args(["ls-files", "--others", "--exclude-standard", "-z"]);
+    untracked
+        .args(["ls-files", "--others", "--exclude-standard", "-z"])
+        .current_dir(cwd);
     let untracked = review_git(untracked).await?;
     Ok(format!(
         "{}{}{}",
         String::from_utf8_lossy(&staged.stdout),
         String::from_utf8_lossy(&unstaged.stdout),
-        untracked_as_additions(&cwd, &untracked.stdout)
+        untracked_as_additions(cwd, &untracked.stdout)
     ))
+}
+
+const WITHHELD_FILE_NOTICE: &str =
+    "[contents not sent: the credential-file policy covers this file]\n";
+
+/// `diff` with the body of each file the credential policy covers replaced
+/// by a notice that names the file. A file counts when any path its section
+/// names is covered, so a rename or copy from a credential file is withheld
+/// too: its patch carries the old content.
+fn withhold_credential_files(diff: &str) -> String {
+    let mut out = String::with_capacity(diff.len());
+    let mut section = String::new();
+    for line in diff.split_inclusive('\n') {
+        if diff_header(line).is_some() {
+            flush_diff_section(&mut out, &section);
+            section.clear();
+        }
+        section.push_str(line);
+    }
+    flush_diff_section(&mut out, &section);
+    out
+}
+
+/// What follows `diff --git`, `diff --cc` or `diff --combined` on a line that
+/// opens one file's patch. Patch content always starts with a space, `+` or
+/// `-`, so no content line is taken for one.
+fn diff_header(line: &str) -> Option<&str> {
+    ["diff --git ", "diff --cc ", "diff --combined "]
+        .iter()
+        .find_map(|prefix| line.strip_prefix(prefix))
+}
+
+fn flush_diff_section(out: &mut String, section: &str) {
+    let opens_a_file = section
+        .lines()
+        .next()
+        .is_some_and(|line| diff_header(line).is_some());
+    if opens_a_file && section_names_a_credential_file(section) {
+        let header = section.lines().next().unwrap_or_default();
+        out.push_str(header);
+        out.push('\n');
+        out.push_str(WITHHELD_FILE_NOTICE);
+    } else {
+        out.push_str(section);
+    }
+}
+
+fn section_names_a_credential_file(section: &str) -> bool {
+    let mut paths: Vec<String> = Vec::new();
+    for line in section.lines() {
+        if let Some(header) = diff_header(line) {
+            // The two paths are separated by a space that a name may contain,
+            // so every place the second could start is read as a split.
+            paths.push(header.to_string());
+            for (at, _) in header
+                .match_indices(" b/")
+                .chain(header.match_indices(" \"b/"))
+            {
+                paths.push(header[..at].to_string());
+                paths.push(header[at + 1..].to_string());
+            }
+        } else if line.starts_with("@@") {
+            break;
+        } else if let Some(path) = [
+            "rename from ",
+            "rename to ",
+            "copy from ",
+            "copy to ",
+            "--- ",
+            "+++ ",
+        ]
+        .iter()
+        .find_map(|prefix| line.strip_prefix(prefix))
+        {
+            paths.push(path.to_string());
+        }
+    }
+    paths
+        .iter()
+        .map(|path| path.trim_end_matches('\t').replace('"', ""))
+        .any(|path| crate::sensitive_files::is_sensitive_file(&path))
 }
 
 /// Files git does not track yet, named NUL-separated in `listing` relative to
@@ -659,6 +757,149 @@ mod tests {
             "{credential}"
         );
         assert!(!credential.contains("EXAMPLE-NOT-A-SECRET"), "{credential}");
+    }
+
+    // CLI-REVIEW-STAGED-SECRET-01
+    #[tokio::test]
+    async fn a_staged_credential_file_is_withheld_from_the_diff_the_model_reads() {
+        let repository = tempfile::tempdir().expect("temp dir");
+        let run = |args: &[&str]| {
+            let mut command = agiworkforce_worktree::host_git_async();
+            command.current_dir(repository.path()).args(args);
+            command
+        };
+        review_git(run(&["init", "--quiet"]))
+            .await
+            .expect("git init");
+        std::fs::create_dir(repository.path().join("src")).expect("src");
+        std::fs::write(
+            repository.path().join("src").join("lib.rs"),
+            "pub fn added() {}\n",
+        )
+        .expect("source");
+        std::fs::write(
+            repository.path().join(".env"),
+            "TOKEN=EXAMPLE-NOT-A-SECRET\n",
+        )
+        .expect("env file");
+        std::fs::write(repository.path().join("server.pem"), "EXAMPLE-PEM-BODY\n")
+            .expect("pem file");
+        review_git(run(&[
+            "add",
+            "-f",
+            "--",
+            ".env",
+            "server.pem",
+            "src/lib.rs",
+        ]))
+        .await
+        .expect("git add");
+        let staged = review_git(run(&["diff", "--cached"])).await.expect("diff");
+        let staged = String::from_utf8_lossy(&staged.stdout).to_string();
+        assert!(
+            staged.contains("EXAMPLE-NOT-A-SECRET"),
+            "the fixture stages the secret"
+        );
+
+        let reviewed = withhold_credential_files(&staged);
+
+        assert!(!reviewed.contains("EXAMPLE-NOT-A-SECRET"), "{reviewed}");
+        assert!(!reviewed.contains("EXAMPLE-PEM-BODY"), "{reviewed}");
+        assert!(reviewed.contains("diff --git a/.env b/.env"), "{reviewed}");
+        assert!(reviewed.contains(WITHHELD_FILE_NOTICE), "{reviewed}");
+        assert!(reviewed.contains("+pub fn added() {}"), "{reviewed}");
+    }
+
+    // CLI-REVIEW-STAGED-SECRET-01
+    #[tokio::test]
+    async fn the_diff_a_review_gathers_withholds_a_credential_file_from_every_source() {
+        let repository = tempfile::tempdir().expect("temp dir");
+        let run = |args: &[&str]| {
+            let mut command = agiworkforce_worktree::host_git_async();
+            command.current_dir(repository.path()).args(args);
+            command
+        };
+        let options = |commit: Option<&str>| ReviewOptions {
+            uncommitted: true,
+            base_branch: None,
+            commit: commit.map(str::to_string),
+            pull_request: None,
+            post: false,
+            instructions: None,
+            model: None,
+        };
+        review_git(run(&["init", "--quiet"]))
+            .await
+            .expect("git init");
+        std::fs::write(
+            repository.path().join(".env"),
+            "TOKEN=EXAMPLE-NOT-A-SECRET\n",
+        )
+        .expect("env file");
+        std::fs::write(repository.path().join("lib.rs"), "pub fn added() {}\n").expect("source");
+        review_git(run(&["add", "-f", "--", ".env", "lib.rs"]))
+            .await
+            .expect("git add");
+
+        let staged = gather_diff_in(&options(None), repository.path())
+            .await
+            .expect("the staged diff");
+        assert!(!staged.contains("EXAMPLE-NOT-A-SECRET"), "{staged}");
+        assert!(staged.contains("+pub fn added() {}"), "{staged}");
+
+        review_git(run(&[
+            "-c",
+            "user.name=Review Test",
+            "-c",
+            "user.email=review@example.invalid",
+            "commit",
+            "--quiet",
+            "--no-gpg-sign",
+            "-m",
+            "add the files",
+        ]))
+        .await
+        .expect("git commit");
+        let committed = gather_diff_in(&options(Some("HEAD")), repository.path())
+            .await
+            .expect("the commit diff");
+        assert!(!committed.contains("EXAMPLE-NOT-A-SECRET"), "{committed}");
+        assert!(committed.contains("+pub fn added() {}"), "{committed}");
+    }
+
+    // CLI-REVIEW-STAGED-SECRET-01
+    #[test]
+    fn a_rename_away_from_a_credential_file_does_not_carry_its_content() {
+        let diff = "diff --git a/.env b/notes.txt\nsimilarity index 90%\nrename from .env\n\
+                    rename to notes.txt\nindex 1..2 100644\n--- a/.env\n+++ b/notes.txt\n\
+                    @@ -1 +1 @@\n-TOKEN=EXAMPLE-NOT-A-SECRET\n+TOKEN=changed\n\
+                    diff --git a/src/lib.rs b/src/lib.rs\n--- a/src/lib.rs\n+++ b/src/lib.rs\n\
+                    @@ -1 +1 @@\n-old\n+new\n";
+
+        let reviewed = withhold_credential_files(diff);
+
+        assert!(!reviewed.contains("EXAMPLE-NOT-A-SECRET"), "{reviewed}");
+        assert!(!reviewed.contains("TOKEN=changed"), "{reviewed}");
+        assert!(reviewed.contains("+new"), "{reviewed}");
+    }
+
+    // CLI-REVIEW-STAGED-SECRET-01
+    #[test]
+    fn a_diff_with_no_credential_file_passes_through_unchanged() {
+        let diff = "commit abc\n\n    diff --git in a message\n\ndiff --git a/.env.example b/.env.example\n\
+                    --- a/.env.example\n+++ b/.env.example\n@@ -1 +1 @@\n-A=\n+A=1\n";
+        assert_eq!(withhold_credential_files(diff), diff);
+    }
+
+    // CLI-REVIEW-STAGED-SECRET-01
+    #[test]
+    fn a_merge_commit_combined_diff_of_a_credential_file_is_withheld() {
+        let diff =
+            "commit abc\nMerge: 1 2\n\ndiff --cc .env\nindex 1,2..3\n--- a/.env\n+++ b/.env\n\
+                    @@@ -1,1 -1,1 +1,1 @@@\n  TOKEN=EXAMPLE-NOT-A-SECRET\n";
+        let reviewed = withhold_credential_files(diff);
+        assert!(!reviewed.contains("EXAMPLE-NOT-A-SECRET"), "{reviewed}");
+        assert!(reviewed.contains("diff --cc .env"), "{reviewed}");
     }
 
     #[cfg(unix)]

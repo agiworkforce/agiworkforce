@@ -279,12 +279,14 @@ fn collect_summaries(summaries_dir: &Path) -> Result<BTreeMap<Option<String>, Su
     let mut summaries: BTreeMap<Option<String>, SummariesByOrigin> = BTreeMap::new();
     for entry in &entries {
         if let Ok(content) = fs::read_to_string(entry.path()) {
-            let body = strip_frontmatter(&content);
+            // A summary saved before saves were redacted may hold a credential,
+            // and consolidation sends what it reads to a model.
+            let body = crate::secret_redaction::redact_secrets(strip_frontmatter(&content));
             if !body.trim().is_empty() {
                 summaries
                     .entry(summary_project(&content))
                     .or_default()
-                    .push(summary_origin(&content), body);
+                    .push(summary_origin(&content), &body);
             }
         }
     }
@@ -304,7 +306,8 @@ fn write_consolidated(
         chrono::Utc::now().to_rfc3339(),
         count,
     );
-    let body = cap_consolidated_facts(body, max_facts as usize);
+    let body =
+        crate::secret_redaction::redact_secrets(&cap_consolidated_facts(body, max_facts as usize));
     fs::create_dir_all(dir)?;
     fs::write(dir.join(file), format!("{}{}\n", header, body))?;
     Ok(())
@@ -359,8 +362,11 @@ impl MemoryPipeline {
             return Ok(());
         }
 
-        // Collect recent message text (skip system prompt at index 0)
-        let recent_text = collect_recent_messages(messages);
+        // Collect recent message text (skip system prompt at index 0). It is
+        // redacted before anything reads it, so neither the extraction request
+        // nor the raw fallback can carry a credential a message held.
+        let recent_text =
+            crate::secret_redaction::redact_secrets(&collect_recent_messages(messages));
         if recent_text.trim().is_empty() {
             return Ok(());
         }
@@ -389,6 +395,8 @@ impl MemoryPipeline {
             )
         };
 
+        // What the model returned is redacted too: it may repeat a value.
+        let summary_body = crate::secret_redaction::redact_secrets(&summary_body);
         let project_line = project
             .map(|root| format!("project: {}\n", project_key(root)))
             .unwrap_or_default();
@@ -696,7 +704,10 @@ impl MemoryPipeline {
                     .filter(|content| !content.is_empty())
                     .collect::<Vec<_>>()
                     .join("\n\n");
-                let content = neutralize_memory_tags(&content);
+                // A memory file written before saves were redacted may still
+                // hold a credential; none reaches the prompt.
+                let content =
+                    neutralize_memory_tags(&crate::secret_redaction::redact_tool_output(&content));
                 if content.is_empty() {
                     return None;
                 }
@@ -1662,5 +1673,110 @@ mod tests {
         );
         // The deterministic keyword fallback surfaces the "prefer" line.
         assert!(content.contains("snake_case"));
+    }
+
+    // CLI-MEMORY-SECRET-REDACTION-01
+    #[tokio::test]
+    async fn a_saved_session_summary_carries_no_credential_from_the_conversation() {
+        let home = tempfile::tempdir().unwrap();
+        let messages = vec![
+            Message::text("system", "sys"),
+            Message::text(
+                "user",
+                "I always export the key sk-proj-abcdefghijklmnopqrstuvwxyz0123 before running.",
+            ),
+            Message::text("assistant", "Understood."),
+        ];
+
+        MemoryPipeline::extract_session_summary(
+            home.path(),
+            None,
+            "sess-secret",
+            &messages,
+            &CliConfig::default(),
+            None,
+        )
+        .await
+        .unwrap();
+
+        let saved = fs::read_to_string(
+            home.path()
+                .join("memories/session_summaries/sess-secret.md"),
+        )
+        .unwrap();
+        assert!(
+            !saved.contains("sk-proj-abcdefghijklmnopqrstuvwxyz0123"),
+            "{saved}"
+        );
+        assert!(saved.contains("always export the key"), "{saved}");
+    }
+
+    // CLI-MEMORY-SECRET-REDACTION-01
+    #[test]
+    fn a_summary_saved_before_redaction_reaches_consolidation_without_its_credential() {
+        let home = memories_home();
+        write_summary(
+            home.path(),
+            "legacy.md",
+            Some(PrivacyMode::Local),
+            "- Deploy with the key sk-proj-abcdefghijklmnopqrstuvwxyz0123\n- Prefer strict types",
+        );
+
+        let collected =
+            collect_summaries(&home.path().join("memories").join("session_summaries")).unwrap();
+
+        let text: String = collected
+            .values()
+            .map(|summaries| summaries.local.text.clone())
+            .collect();
+        assert!(
+            !text.contains("sk-proj-abcdefghijklmnopqrstuvwxyz0123"),
+            "{text}"
+        );
+        assert!(text.contains("Prefer strict types"), "{text}");
+    }
+
+    // CLI-MEMORY-SECRET-REDACTION-01
+    #[test]
+    fn a_consolidated_memory_file_is_written_without_a_credential_the_model_repeated() {
+        let dir = tempfile::tempdir().unwrap();
+
+        write_consolidated(
+            dir.path(),
+            "memory.md",
+            "- Deploy with the key sk-proj-abcdefghijklmnopqrstuvwxyz0123\n- Prefer strict types",
+            2,
+            50,
+        )
+        .unwrap();
+
+        let saved = fs::read_to_string(dir.path().join("memory.md")).unwrap();
+        assert!(
+            !saved.contains("sk-proj-abcdefghijklmnopqrstuvwxyz0123"),
+            "{saved}"
+        );
+        assert!(saved.contains("Prefer strict types"), "{saved}");
+    }
+
+    // CLI-MEMORY-SECRET-REDACTION-01
+    #[test]
+    fn a_memory_file_saved_before_redaction_loads_without_its_credential() {
+        let home = tempfile::tempdir().unwrap();
+        let dir = project_memory_dir(home.path(), None);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join(boundary_memory_file(PrivacyMode::Local)),
+            "- Deploy with the key sk-proj-abcdefghijklmnopqrstuvwxyz0123\n- Prefer strict types\n",
+        )
+        .unwrap();
+
+        let loaded =
+            MemoryPipeline::load_persistent_memory(home.path(), None, PrivacyMode::Local, "n");
+
+        assert!(
+            !loaded.contains("sk-proj-abcdefghijklmnopqrstuvwxyz0123"),
+            "{loaded}"
+        );
+        assert!(loaded.contains("Prefer strict types"), "{loaded}");
     }
 }

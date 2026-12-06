@@ -109,8 +109,56 @@ describe('durable video job persistence boundary', () => {
       '22222222-2222-4222-8222-222222222222',
       'user-1',
       '33333333-3333-4333-8333-333333333333',
+      null,
     ]);
     expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it('binds the chat placeholder, the transcript patch and the temporary-chat flag to the admitted workspace', async () => {
+    const WORKSPACE = '44444444-4444-4444-8444-444444444444';
+    const jobRow = {
+      id: '11111111-1111-4111-8111-111111111111',
+      user_id: 'user-1',
+      organization_id: WORKSPACE,
+      provider: 'google',
+      model: 'catalog-video-model',
+      status: 'submitting',
+      next_attempt_at: '2026-09-17T00:00:00.000Z',
+      created_at: '2026-09-17T00:00:00.000Z',
+      updated_at: '2026-09-17T00:00:00.000Z',
+    };
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([{ id: 'user-1' }])
+      .mockResolvedValueOnce([{ id: '33333333-3333-4333-8333-333333333333' }])
+      .mockResolvedValueOnce([jobRow])
+      .mockRejectedValueOnce(new Error('transcript patch reached'));
+    const db = {
+      transaction: (fn: (tx: unknown) => unknown) => fn({ query }),
+    } as never;
+
+    await expect(
+      createVideoGenerationJob(
+        input(db, {
+          organizationId: WORKSPACE,
+          conversationId: '22222222-2222-4222-8222-222222222222',
+          assistantMessageId: '33333333-3333-4333-8333-333333333333',
+        }),
+      ),
+    ).rejects.toThrow('transcript patch reached');
+
+    const [placeholderSql, placeholderParams] = query.mock.calls[1] as [string, unknown[]];
+    expect(placeholderSql).toMatch(/conversation\.organization_id is not distinct from \$4::uuid/i);
+    expect(placeholderParams[3]).toBe(WORKSPACE);
+
+    const [insertSql] = query.mock.calls[2] as [string, unknown[]];
+    expect(insertSql.replace(/\s+/g, ' ')).toMatch(
+      /select 1 from public\.web_conversations c where c\.id = \$4::uuid and c\.user_id = \$2 and c\.organization_id is not distinct from \$3::uuid/i,
+    );
+
+    const [patchSql, patchParams] = query.mock.calls[3] as [string, unknown[]];
+    expect(patchSql).toMatch(/conversation\.organization_id is not distinct from \$7::uuid/i);
+    expect(patchParams[6]).toBe(WORKSPACE);
   });
 
   it('deduplicates signed provider events while only nudging active reconciliation', async () => {
@@ -303,14 +351,18 @@ describe('video settlement feeds the COGS ledger', () => {
       conversation_id: conversation,
     });
     await finalizeVideoGenerationJob({
-      db: { query: vi.fn().mockResolvedValue([withChat(finalizedRow('completed', 'completed'))]) } as never,
+      db: {
+        query: vi.fn().mockResolvedValue([withChat(finalizedRow('completed', 'completed'))]),
+      } as never,
       jobId: 'job-2',
       claimToken: 'claim',
       outcome: 'completed',
       actualCostCents: 90,
     });
     await finalizeVideoGenerationJob({
-      db: { query: vi.fn().mockResolvedValue([withChat(finalizedRow('failed', 'released'))]) } as never,
+      db: {
+        query: vi.fn().mockResolvedValue([withChat(finalizedRow('failed', 'released'))]),
+      } as never,
       jobId: 'job-2',
       claimToken: 'claim',
       outcome: 'failed',

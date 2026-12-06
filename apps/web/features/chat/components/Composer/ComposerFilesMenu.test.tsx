@@ -8,6 +8,7 @@ import {
   COMPOSER_FILES_SEARCH_LABEL,
   COMPOSER_FILES_UPLOAD_LABEL,
   ComposerFilesMenu,
+  LIBRARY_FILE_TOO_LARGE_MESSAGE,
   LIBRARY_PATH,
   libraryFileGlyph,
   LibraryFileError,
@@ -145,6 +146,17 @@ describe('library requests', () => {
     }
   });
 
+  it('names the too-large message on the error a 413 raises, for every composer entry point', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve({ ok: false, status: 413, headers: new Headers() })),
+    );
+    const failure = await libraryItemToFile(item('big')).catch((caught: unknown) => caught);
+    expect(failure).toBeInstanceOf(LibraryFileError);
+    expect(failure).toMatchObject({ status: 413 });
+    expect((failure as Error).message).toBe(LIBRARY_FILE_TOO_LARGE_MESSAGE);
+  });
+
   it('keeps the wait message for a burst limit that names no cap', async () => {
     vi.stubGlobal(
       'fetch',
@@ -238,6 +250,24 @@ describe('ComposerFilesMenu populated', () => {
     expect(await screen.findByText(/Try again in 30 seconds/)).toBeTruthy();
     expect(props.onAttach).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Attach deck.pdf' })).toBeTruthy();
+  });
+
+  it('says a file above the inline limit is too large instead of inviting a retry', async () => {
+    stubLibrary([item('big')]);
+    const original = globalThis.fetch as unknown as (input: string) => Promise<unknown>;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) =>
+        input.startsWith('/api/files')
+          ? Promise.resolve({ ok: false, status: 413, headers: new Headers() })
+          : original(input),
+      ),
+    );
+    const props = renderMenu();
+    fireEvent.click(await screen.findByRole('button', { name: 'Attach big.pdf' }));
+    expect(await screen.findByText(LIBRARY_FILE_TOO_LARGE_MESSAGE)).toBeTruthy();
+    expect(screen.queryByText(/Try again/)).toBeNull();
+    expect(props.onAttach).not.toHaveBeenCalled();
   });
 
   it('clicks the device file input from Upload from device', async () => {

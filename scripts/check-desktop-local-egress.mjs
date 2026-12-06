@@ -19,7 +19,14 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { outboundFetchCalls, sourceFilesUnder } from './lib/url-fetch-egress.mjs';
+import ts from 'typescript';
+
+import {
+  moduleScopeFunctions,
+  outboundFetchCalls,
+  parseModule,
+  sourceFilesUnder,
+} from './lib/url-fetch-egress.mjs';
 
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const RENDERER_DIR = 'apps/desktop/src';
@@ -32,28 +39,88 @@ export const GUARD_MODULE = 'apps/desktop/src/lib/egressGuard.ts';
 export const TRANSPORT = [GUARD_MODULE];
 
 /**
- * A `fetch` member of an interface or of an object that implements one. Those
- * are the name of a capability being declared or defined, not a call: a
- * declaration ends in its return type, a definition opens a body. A real call
- * written as a bare statement ends in neither.
+ * Every call that reaches the global fetch, under its own name, as a member of
+ * `globalThis` or `window`, or through a local alias. A `fetch` member an
+ * interface declares or an object implements is a declaration, not a call, and
+ * the parser never presents it as one.
  */
-export function isFetchMember(source, index) {
-  const lineStart = source.lastIndexOf('\n', index) + 1;
-  const lineEnd = source.indexOf('\n', index);
-  const line = source.slice(lineStart, lineEnd === -1 ? source.length : lineEnd).trimEnd();
-  if (!/^\s*(?:async\s+)?fetch\s*\(/.test(line)) return false;
-  return /\)\s*:\s*[^;]+;$/.test(line) || /\)\s*\{$/.test(line);
-}
-
 export function unguardedCalls(source, relativePath) {
   if (TRANSPORT.includes(relativePath)) return [];
-  return outboundFetchCalls(source)
+  return outboundFetchCalls(source, relativePath)
     .filter((call) => call.callee === 'fetch')
-    .filter((call) => !isFetchMember(source, call.index))
-    .map((call) => ({
-      line: source.slice(0, call.index).split('\n').length,
-      target: call.target,
-    }));
+    .map((call) => ({ line: call.line, target: call.target }));
+}
+
+/** The decisions the chokepoint has to make before its socket opens. */
+const CLASSIFIES = { name: 'isOurCloudHost', from: '@agiworkforce/trust-boundaries' };
+const READS_BOUNDARY = { name: 'isPrivateTrustBoundary' };
+
+function importedNames(sourceFile) {
+  const imported = new Map();
+  for (const statement of sourceFile.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    for (const element of bindings.elements) {
+      imported.set(element.name.text, {
+        original: (element.propertyName ?? element.name).text,
+        from: statement.moduleSpecifier.text,
+      });
+    }
+  }
+  return imported;
+}
+
+/** Names called in `scope` before `index`, by plain identifier. */
+function callsBefore(scope, index) {
+  const names = new Set();
+  const visit = (node) => {
+    if (node.pos >= index) return;
+    if (ts.isCallExpression(node) && node.end <= index && ts.isIdentifier(node.expression)) {
+      names.add(node.expression.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(scope);
+  return names;
+}
+
+/**
+ * Asks of each dial in the chokepoint whether the function making it first
+ * classified the destination and read the workspace's trust boundary, through
+ * the imported helpers or a local function that calls them. A comment that
+ * names a helper, or a helper called after the dial, decides nothing.
+ */
+export function transportFailures(source, relativePath) {
+  const sourceFile = parseModule(source, relativePath);
+  const imported = importedNames(sourceFile);
+  const functions = moduleScopeFunctions(source, relativePath);
+  const importedAs = (name, from) =>
+    [...imported]
+      .filter(([, binding]) => binding.original === name && (!from || binding.from === from))
+      .map(([local]) => local);
+  const classifiers = new Set(importedAs(CLASSIFIES.name, CLASSIFIES.from));
+  const boundaryReaders = new Set(importedAs(READS_BOUNDARY.name));
+  for (const fn of functions) {
+    const called = callsBefore(fn.node, fn.end);
+    if ([...boundaryReaders].some((name) => called.has(name))) boundaryReaders.add(fn.name);
+  }
+
+  const dials = outboundFetchCalls(source, relativePath).filter((call) => call.callee === 'fetch');
+  if (dials.length === 0)
+    return [`${relativePath}: no longer dials anything, so nothing passes it`];
+  const failures = [];
+  for (const dial of dials) {
+    const holder = functions.find((fn) => dial.index >= fn.start && dial.index < fn.end);
+    const called = holder ? callsBefore(holder.node, dial.index) : new Set();
+    if (![...classifiers].some((name) => called.has(name))) {
+      failures.push(`${relativePath}: no longer classifies the destination before dialling it`);
+    }
+    if (![...boundaryReaders].some((name) => called.has(name))) {
+      failures.push(`${relativePath}: no longer reads the workspace's trust boundary`);
+    }
+  }
+  return failures;
 }
 
 export function checkDesktopLocalEgress(repoRoot = REPO_ROOT) {
@@ -74,12 +141,7 @@ export function checkDesktopLocalEgress(repoRoot = REPO_ROOT) {
 
   for (const transport of TRANSPORT) {
     const source = readFileSync(path.join(repoRoot, transport), 'utf8');
-    if (!/isOurCloudHost\(/.test(source)) {
-      failures.push(`${transport}: no longer classifies the destination before dialling it`);
-    }
-    if (!/isLocalMode\(\)|isPrivateTrustBoundary\(/.test(source)) {
-      failures.push(`${transport}: no longer reads the workspace's trust boundary`);
-    }
+    failures.push(...transportFailures(source, transport));
   }
 
   return failures;
