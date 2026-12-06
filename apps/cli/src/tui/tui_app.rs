@@ -3704,10 +3704,9 @@ fn render_status_bar(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
     let access_span = |tier: usize| -> Span<'static> {
         use crate::agent::PrivacyMode;
         use crate::design_system::AccessMode;
-        let name = ctx
-            .plan_without_cloud
-            .as_deref()
-            .unwrap_or_else(|| ctx.access_mode.trust_word());
+        let name = ctx.access_mode.trust_word();
+        // A plan with no runnable cloud route names the plan, not a route it cannot use (E49).
+        let name = ctx.plan_without_cloud.as_deref().unwrap_or(name);
         let dot = if tier >= 2 { "" } else { "◉ " };
         // The session privacy mode governs whether a send is allowed; the access
         // tier only reflects where the active model routes. A Local session with
