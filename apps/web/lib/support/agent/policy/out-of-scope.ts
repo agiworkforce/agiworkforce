@@ -62,7 +62,7 @@ const PRODUCT_NAME_OPENING = new RegExp(
     .map((name) =>
       prepare(normalizeText(name))
         .split(' ')
-        .map((word) => word.replace(/[+]/g, '\\+'))
+        .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
         .join('\\s+'),
     )
     .join('|')})\\b`,
