@@ -518,6 +518,7 @@ export function createChatHandler(
           model: servedModel ?? model,
           inputTokens: event.inputTokens,
           outputTokens: event.outputTokens,
+          ...(threadAuthority === undefined ? {} : { trustMode: threadAuthority.trustMode }),
           ...(event.managedRequestIds === undefined
             ? {}
             : { managedRequestIds: event.managedRequestIds }),

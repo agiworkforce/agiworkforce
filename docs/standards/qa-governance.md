@@ -287,7 +287,8 @@ every wave: regenerate them from the file rather than trusting this page.
   passes it), S72.18 on the CLI (usage meters and an Add credits link shown to
   Free, against the Upgrade-only decision; the same run was re-graded partial
   on 2026-12-04 and a 0.0.11 release build was partial again on 2026-12-05,
-  `CLI-FREE-ACCOUNT-CREDIT-METERS-01`, still open), S10.30 on web (a regression since
+  `CLI-FREE-ACCOUNT-CREDIT-METERS-01`, closed on 2026-12-05 when a local 0.0.11 build showed Free
+  only Plan and Upgrade), S10.30 on web (a regression since
   superseded by a pass) and S70.30 on Desktop (blocked: deep-link handling
   needs a packaged, installed build; nothing the item scores was exercised).
 - Desktop, Mobile, Chrome, CLI and VS Code have local Free records dated

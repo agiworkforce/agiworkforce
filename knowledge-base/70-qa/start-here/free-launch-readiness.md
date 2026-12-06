@@ -62,7 +62,7 @@ In plain words, with the row that tracks each. "On this branch" means fixed in s
 | The Deep Research row is greyed out with its reason only on hover. Fixed on this branch. | Web (production) | S78.07 |
 | A few accounts using Free heavily can pause Free for everyone until the next day, because Free shares one emergency daily stop. Migration 0463, applied in production by 2026-12-05, narrows this but does not close it. | All Cloud apps | BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01 |
 | Free requests queue on one counter, so Free throughput is capped well below the scale target. | All Cloud apps | BILLING-FREE-DAY-COUNTER-SERIALISES-01 |
-| The CLI shows Free accounts usage meters and an Add credits link; a Cloud request ends in a generic "API error (HTTP 403)"; `--provider ollama` without a model fails. | CLI | CLI-FREE-ACCOUNT-CREDIT-METERS-01, CLI-SURFACE-PLAN-REFUSAL-NOT-PAYWALL-01, CLI-LOCAL-PROVIDER-KEEPS-CLOUD-MODEL-01 |
+| (Usage meters for Free: fixed 2026-12-05, CLI-FREE-ACCOUNT-CREDIT-METERS-01 closed.) A Cloud request ends in a generic "API error (HTTP 403)"; `--provider ollama` without a model fails. | CLI | CLI-SURFACE-PLAN-REFUSAL-NOT-PAYWALL-01, CLI-LOCAL-PROVIDER-KEEPS-CLOUD-MODEL-01 |
 | The published CLI 0.0.1 predates the never-run fix; destructive-command matching is best-effort outside the sandbox. | CLI, VS Code | blocker 14, CLI-NEVER-RUN-FLOOR-SPELLINGS-01 |
 | Signing in to the Store build of the Chrome extension has never been seen to work. | Chrome | EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01 |
 | At the Free limit, the Chrome panel's notice on the failed turn shows the server's long text, which offers an own provider key Chrome does not have, plus a Retry button; the card above it is right. | Chrome | S10.28 (chrome, partial) |

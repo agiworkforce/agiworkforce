@@ -113,6 +113,38 @@ impl AccountUsage {
             .unwrap_or(self.plan_tier.as_str())
     }
 
+    /// Whether the plan this account is entitled to is Free. Read from the
+    /// account response's tier, never from a hardcoded plan name. An older
+    /// server states no entitled tier, so a subscription that is not in force
+    /// (the same states `subscription_lines` says run on Free) reads as Free
+    /// there instead of metering a plan the account no longer has.
+    pub fn is_free(&self) -> bool {
+        if tier_cache::parse_tier(self.entitled_plan_tier()) == Some(UserTier::Free) {
+            return true;
+        }
+        self.effective_plan_tier.is_none()
+            && tier_cache::parse_tier(&self.plan_tier).is_some()
+            && self.subscription_is_not_in_force()
+    }
+
+    /// Whether the plan is a recognised paid one. Only those are metered, as
+    /// the web usage ring does; an unrecognised key is never given meters.
+    fn is_metered(&self) -> bool {
+        !self.is_free() && tier_cache::parse_tier(self.entitled_plan_tier()).is_some()
+    }
+
+    fn subscription_is_not_in_force(&self) -> bool {
+        let Some(status) = self
+            .subscription_status
+            .as_deref()
+            .map(|status| status.trim().to_ascii_lowercase())
+            .filter(|status| !status.is_empty() && status != "none")
+        else {
+            return false;
+        };
+        !ENTITLED_SUBSCRIPTION_STATUSES.contains(&status.as_str())
+    }
+
     /// The purchased balance, from `prepaid_credits` or an older server's `credits`.
     pub fn purchased(&self) -> Option<&PurchasedCredits> {
         self.prepaid_credits
@@ -547,56 +579,129 @@ async fn fetch_account_body_for(
     })
 }
 
+/// The account section of a usage screen. A Free account's screen is the plan
+/// and Upgrade only (D-2026-12-02-06), so the caller must not add meters or
+/// credit figures of its own beside it.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct AccountReport {
+    pub lines: Vec<String>,
+    pub upgrade_only: bool,
+}
+
+impl AccountReport {
+    /// A live account screen for a plan that is not Free.
+    fn full(lines: Vec<String>) -> Self {
+        Self {
+            lines,
+            upgrade_only: false,
+        }
+    }
+
+    /// A screen for a lookup that did not happen or failed. A Free account
+    /// still sees only its plan and Upgrade, so the cached tier decides.
+    fn unavailable(lines: Vec<String>) -> Self {
+        let cached = tier_cache::read_tier_cache().map(|cached| cached.tier);
+        Self::unavailable_for(lines, cached.as_ref())
+    }
+
+    fn unavailable_for(mut lines: Vec<String>, cached: Option<&UserTier>) -> Self {
+        let upgrade_only = cached == Some(&UserTier::Free);
+        if upgrade_only {
+            lines.push(format!("  Upgrade: {}", web_link(PRICING_PATH)));
+        }
+        Self {
+            lines,
+            upgrade_only,
+        }
+    }
+}
+
+/// Whether the cached tier says this account is Free. A Free account sees no
+/// credit figure anywhere (D-2026-12-02-06); an absent or expired cache is not
+/// Free, since no figure is hidden on a guess.
+pub fn cached_account_is_free() -> bool {
+    tier_cache::read_tier_cache().map(|cached| cached.tier) == Some(UserTier::Free)
+}
+
 pub async fn account_lines(
     privacy: crate::platform::runtime::session::PrivacyMode,
 ) -> Result<Vec<String>, crate::cloud::CloudError> {
     crate::cloud::CloudClient::admit(privacy)?;
-    Ok(managed_account_lines().await)
+    Ok(managed_account_report().await.lines)
 }
 
-async fn account_lines_or_notice(
+async fn account_report_or_notice(
     privacy: crate::platform::runtime::session::PrivacyMode,
-) -> Vec<String> {
-    account_lines(privacy)
-        .await
-        .unwrap_or_else(|refused| unavailable_lines(&refused.to_string()))
+) -> AccountReport {
+    match crate::cloud::CloudClient::admit(privacy) {
+        Ok(()) => managed_account_report().await,
+        Err(refused) => AccountReport::unavailable(unavailable_lines(&refused.to_string())),
+    }
 }
 
-async fn managed_account_lines() -> Vec<String> {
+async fn managed_account_report() -> AccountReport {
     let jwt = match usage_mode() {
         UsageMode::Managed(jwt) => jwt,
-        UsageMode::LocalOnly(reason) => return unavailable_lines(reason),
+        UsageMode::LocalOnly(reason) => {
+            return AccountReport::unavailable(unavailable_lines(reason))
+        }
     };
     let (usage, history) = tokio::join!(fetch_account_usage(&jwt), fetch_usage_history(&jwt));
-    let mut lines = match usage {
-        Ok(usage) => render_account_usage(&usage, Utc::now()),
-        Err(error) => return unavailable_lines(&error.to_string()),
+    let cached = tier_cache::read_tier_cache().map(|cached| cached.tier);
+    report_from_fetches(usage, history, Utc::now(), cached.as_ref())
+}
+
+/// The report for the two lookups. A failed account lookup falls back to the
+/// cached tier, so a Free account never sees more than its plan and Upgrade.
+fn report_from_fetches(
+    usage: Result<AccountUsage, UsageFetchError>,
+    history: Result<UsageHistory, UsageFetchError>,
+    now: DateTime<Utc>,
+    cached: Option<&UserTier>,
+) -> AccountReport {
+    let usage = match usage {
+        Ok(usage) => usage,
+        Err(error) => {
+            return AccountReport::unavailable_for(unavailable_lines(&error.to_string()), cached)
+        }
     };
+    let mut lines = render_account_usage(&usage, now);
+    if usage.is_free() {
+        return AccountReport {
+            lines,
+            upgrade_only: true,
+        };
+    }
+    if !usage.is_metered() {
+        return AccountReport::full(lines);
+    }
     lines.push(String::new());
     match history {
         Ok(history) => lines.extend(render_usage_history(&history)),
         Err(error) => lines.push(format!("Usage history unavailable: {error}")),
     }
-    lines
+    AccountReport::full(lines)
 }
 
 /// The TUI slash dispatcher is synchronous; an owned current-thread runtime
 /// keeps this off whatever reactor the caller is already on.
-pub fn account_lines_blocking(
+pub fn account_report_blocking(
     privacy: crate::platform::runtime::session::PrivacyMode,
-) -> Vec<String> {
+) -> AccountReport {
     std::thread::spawn(move || {
         let runtime = match tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
         {
             Ok(runtime) => runtime,
-            Err(error) => return unavailable_lines(&error.to_string()),
+            Err(error) => return AccountReport::unavailable(unavailable_lines(&error.to_string())),
         };
-        runtime.block_on(account_lines_or_notice(privacy))
+        runtime.block_on(account_report_or_notice(privacy))
     })
     .join()
-    .unwrap_or_else(|_| unavailable_lines("the usage lookup thread stopped"))
+    .unwrap_or_else(|_| {
+        AccountReport::unavailable(unavailable_lines("the usage lookup thread stopped"))
+    })
 }
 
 fn unavailable_lines(reason: &str) -> Vec<String> {
@@ -613,6 +718,23 @@ pub fn render_account_usage(usage: &AccountUsage, now: DateTime<Utc>) -> Vec<Str
     ];
 
     lines.extend(subscription_lines(usage.subscription_status.as_deref()));
+
+    // Free shows the plan and Upgrade only: no meters, no credit figures, no
+    // history (D-2026-12-02-06), like the web and VS Code Free usage screens.
+    // A limit notice still names when usage resets (D-2026-12-01-06).
+    if usage.is_free() {
+        let pricing = web_link(PRICING_PATH);
+        if !lines.iter().any(|line| line.contains(&pricing)) {
+            lines.push(format!("  Upgrade: {pricing}"));
+        }
+        return lines;
+    }
+
+    // An unrecognised plan key states the plan and no meter: it is never
+    // guessed to be a paid plan.
+    if !usage.is_metered() {
+        return lines;
+    }
 
     if usage.usage_allocation.as_deref() == Some("pending") {
         lines.push("  Allowance: not provisioned yet".to_string());
@@ -936,7 +1058,11 @@ pub async fn render_usage_report(
     privacy: crate::platform::runtime::session::PrivacyMode,
     estimate: &SessionEstimate,
 ) -> String {
-    let mut lines = account_lines_or_notice(privacy).await;
+    let account = account_report_or_notice(privacy).await;
+    let mut lines = account.lines;
+    if account.upgrade_only {
+        return lines.join("\n");
+    }
     lines.push(String::new());
     lines.extend(render_session_estimate(estimate));
     lines.join("\n")
@@ -959,11 +1085,13 @@ mod tests {
             let report = render_usage_report(mode, &SessionEstimate::default()).await;
             assert!(report.contains(&refusal), "{report}");
 
-            let screen = account_lines_blocking(mode);
+            let screen = account_report_blocking(mode);
             assert!(
-                screen.iter().any(|line| line.contains(&refusal)),
-                "{screen:?}"
+                screen.lines.iter().any(|line| line.contains(&refusal)),
+                "the usage screen must carry the refusal"
             );
+            // `upgrade_only` follows the machine's cached tier here, so it is
+            // pinned through `unavailable_for` instead of by this lookup.
         }
     }
 
@@ -1098,10 +1226,231 @@ mod tests {
         assert!(!rendered.contains("0 credits"), "{rendered}");
     }
 
+    fn free_usage(body_patch: impl FnOnce(&mut serde_json::Value)) -> AccountUsage {
+        let mut body: serde_json::Value = serde_json::json!({
+            "plan_tier": "free",
+            "usage_percentage": 40,
+            "usage_reset_at": "2026-09-30T00:00:00.000Z",
+            "has_usage_remaining": true,
+            "session_usage_percentage": 55,
+            "session_reset_at": "2026-09-14T12:00:00.000Z",
+            "weekly_usage_percentage": 20,
+            "weekly_reset_at": "2026-09-15T00:00:00.000Z",
+            "flagship_weekly_usage_percentage": 0,
+            "usage_windows": ["session", "weekly", "period"],
+            "prepaid_credits": {
+                "purchased": { "remaining": 12.5, "overage_enabled": false },
+                "bonus": null,
+                "purchase_expiry": null
+            }
+        });
+        body_patch(&mut body);
+        parse_account_usage(&body.to_string()).expect("free fixture must parse")
+    }
+
+    #[test]
+    fn a_free_account_sees_its_plan_and_upgrade_only() {
+        let usage = free_usage(|_| {});
+        assert!(usage.is_free());
+        let lines = render_account_usage(&usage, fixture_now());
+        assert_eq!(
+            lines,
+            vec![
+                "Account usage".to_string(),
+                "  Plan: Free".to_string(),
+                format!("  Upgrade: {}", web_link(PRICING_PATH)),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_free_account_sees_no_meter_credit_or_allowance_figure() {
+        let usage = free_usage(|body| {
+            body["has_usage_remaining"] = serde_json::json!(false);
+            body["usage_allocation"] = serde_json::json!("pending");
+        });
+        let rendered = render_account_usage(&usage, fixture_now()).join("\n");
+        for forbidden in [
+            "5-hour",
+            "Weekly",
+            "Monthly",
+            "% used",
+            "resets in",
+            "credit",
+            "Credits",
+            "Add credits",
+            "Allowance",
+            "allowance",
+        ] {
+            assert!(!rendered.contains(forbidden), "{forbidden}: {rendered}");
+        }
+    }
+
+    #[test]
+    fn an_account_entitled_to_free_by_a_failed_payment_sees_upgrade_only_with_its_billing_fix() {
+        let usage = free_usage(|body| {
+            body["plan_tier"] = serde_json::json!("pro");
+            body["effective_plan_tier"] = serde_json::json!("free");
+            body["subscription_status"] = serde_json::json!("past_due");
+        });
+        assert!(usage.is_free());
+        let rendered = render_account_usage(&usage, fixture_now()).join("\n");
+        assert!(rendered.contains("Plan: Free"), "{rendered}");
+        assert!(
+            rendered.contains(&format!(
+                "Update your payment method in Settings > Billing: {}",
+                web_link(BILLING_PATH)
+            )),
+            "{rendered}"
+        );
+        assert!(
+            rendered.contains(&format!("Upgrade: {}", web_link(PRICING_PATH))),
+            "{rendered}"
+        );
+        assert!(!rendered.contains("% used"), "{rendered}");
+    }
+
+    #[test]
+    fn an_ended_subscription_names_the_pricing_page_once() {
+        let usage = free_usage(|body| {
+            body["subscription_status"] = serde_json::json!("canceled");
+        });
+        let rendered = render_account_usage(&usage, fixture_now()).join("\n");
+        assert_eq!(
+            rendered.matches(&web_link(PRICING_PATH)).count(),
+            1,
+            "{rendered}"
+        );
+    }
+
+    #[test]
+    fn a_paid_plan_is_metered_and_never_read_as_free() {
+        for tier in ["basic", "pro", "max_15x"] {
+            let usage = free_usage(|body| body["plan_tier"] = serde_json::json!(tier));
+            assert!(!usage.is_free(), "{tier}");
+            let rendered = render_account_usage(&usage, fixture_now()).join("\n");
+            assert!(rendered.contains("Weekly: 20% used"), "{tier}: {rendered}");
+            assert!(!rendered.contains("Upgrade:"), "{tier}: {rendered}");
+        }
+    }
+
+    #[test]
+    fn an_unrecognised_plan_is_neither_free_nor_metered() {
+        let usage = free_usage(|body| body["plan_tier"] = serde_json::json!("not-a-plan"));
+        assert!(!usage.is_free());
+        let lines = render_account_usage(&usage, fixture_now());
+        assert_eq!(
+            lines,
+            vec![
+                "Account usage".to_string(),
+                "  Plan: not-a-plan".to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn an_older_server_ended_subscription_reads_as_free_not_metered() {
+        let usage = free_usage(|body| {
+            body["plan_tier"] = serde_json::json!("pro");
+            body["subscription_status"] = serde_json::json!("canceled");
+        });
+        assert!(usage.effective_plan_tier.is_none());
+        assert!(usage.is_free());
+        let rendered = render_account_usage(&usage, fixture_now()).join("\n");
+        assert!(!rendered.contains("% used"), "{rendered}");
+        assert_eq!(
+            rendered.matches(&web_link(PRICING_PATH)).count(),
+            1,
+            "{rendered}"
+        );
+    }
+
+    #[test]
+    fn an_entitled_subscription_on_an_older_server_stays_metered() {
+        for status in ["active", "trialing", "none"] {
+            let usage = free_usage(|body| {
+                body["plan_tier"] = serde_json::json!("pro");
+                body["subscription_status"] = serde_json::json!(status);
+            });
+            assert!(!usage.is_free(), "{status}");
+            assert!(usage.is_metered(), "{status}");
+        }
+    }
+
+    fn unavailable() -> Result<AccountUsage, UsageFetchError> {
+        Err(UsageFetchError::Other(anyhow::anyhow!("offline")))
+    }
+
+    fn no_history() -> Result<UsageHistory, UsageFetchError> {
+        Err(UsageFetchError::Other(anyhow::anyhow!("offline")))
+    }
+
+    #[test]
+    fn a_live_free_report_is_upgrade_only_and_skips_history() {
+        let report = report_from_fetches(Ok(free_usage(|_| {})), no_history(), fixture_now(), None);
+        assert!(report.upgrade_only);
+        assert_eq!(report.lines.len(), 3, "{report:?}");
+        assert!(!report.lines.join("\n").contains("history"), "{report:?}");
+    }
+
+    #[test]
+    fn a_live_paid_report_is_not_upgrade_only_and_keeps_history() {
+        let usage = free_usage(|body| body["plan_tier"] = serde_json::json!("pro"));
+        let report = report_from_fetches(Ok(usage), no_history(), fixture_now(), None);
+        assert!(!report.upgrade_only);
+        let rendered = report.lines.join("\n");
+        assert!(rendered.contains("Weekly: 20% used"), "{rendered}");
+        assert!(rendered.contains("Usage history unavailable"), "{rendered}");
+    }
+
+    #[test]
+    fn a_failed_lookup_for_a_cached_free_account_is_upgrade_only() {
+        let report = report_from_fetches(
+            unavailable(),
+            no_history(),
+            fixture_now(),
+            Some(&UserTier::Free),
+        );
+        assert!(report.upgrade_only);
+        assert!(
+            report
+                .lines
+                .contains(&format!("  Upgrade: {}", web_link(PRICING_PATH))),
+            "{report:?}"
+        );
+    }
+
+    #[test]
+    fn a_refusal_for_a_non_free_account_is_not_an_upgrade_only_screen() {
+        let refusal = unavailable_lines("Local mode never reads the account");
+        for cached in [None, Some(&UserTier::Max)] {
+            let report = AccountReport::unavailable_for(refusal.clone(), cached);
+            assert!(!report.upgrade_only, "{cached:?}");
+            assert_eq!(report.lines, refusal);
+        }
+    }
+
+    #[test]
+    fn a_failed_lookup_for_a_paid_or_unknown_account_is_not_upgrade_only() {
+        for cached in [None, Some(&UserTier::Pro)] {
+            let report = report_from_fetches(unavailable(), no_history(), fixture_now(), cached);
+            assert!(!report.upgrade_only, "{cached:?}");
+            assert!(!report.lines.join("\n").contains("Upgrade:"), "{report:?}");
+        }
+    }
+
+    #[test]
+    fn a_free_limit_notice_still_names_when_usage_resets() {
+        let usage = free_usage(|_| {});
+        let context =
+            usage_limit_context_from(&usage, "rolling_weekly_limit_reached", fixture_now());
+        assert_eq!(context.resets_in.as_deref(), Some("1d 12h"));
+    }
+
     #[test]
     fn an_exhausted_plan_says_so() {
         let usage = AccountUsage {
-            plan_tier: "free".to_string(),
+            plan_tier: "basic".to_string(),
             effective_plan_tier: None,
             usage_percentage: 100.0,
             has_usage_remaining: false,

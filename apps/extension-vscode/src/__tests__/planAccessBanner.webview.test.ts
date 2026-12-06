@@ -132,11 +132,76 @@ describe('plan access banner in the VS Code meter', () => {
     postUsageMeter(payload);
 
     expect(banner()).toEqual({
-      text: `${BILLING_PLAN_PRICING.basic.label} account · Managed developer access requires ${BILLING_PLAN_PRICING[FIRST_DEVELOPER_PLAN].label} or above`,
+      text: `Cloud coding needs ${BILLING_PLAN_PRICING[FIRST_DEVELOPER_PLAN].label}`,
       action: 'upgrade',
       button: 'Upgrade',
       collapsed: 'Upgrade for Cloud',
     });
+  });
+
+  it('says what Cloud needs in one neutral line and takes the message to the empty state', async () => {
+    const payload = await payloadFor('basic', 'active');
+
+    executeWebviewScript();
+    postUsageMeter(payload);
+
+    const label = BILLING_PLAN_PRICING[FIRST_DEVELOPER_PLAN].label;
+    expect(document.getElementById('usageMeterBanner')?.classList.contains('warn')).toBe(false);
+    expect(document.getElementById('meterReset')?.textContent).toBe('');
+    expect(document.getElementById('emptyStateHeadline')?.textContent).toBe(
+      `Cloud coding needs ${label}`,
+    );
+    expect(document.getElementById('emptyStateCopy')?.textContent).toBe(
+      'Use your own key or a local model, or upgrade.',
+    );
+  });
+
+  it('drops the Cloud gate headline once the user moves to a local model', async () => {
+    const payload = await payloadFor('basic', 'active');
+    executeWebviewScript();
+    postUsageMeter(payload);
+    expect(document.getElementById('emptyStateHeadline')?.textContent).toContain(
+      'Cloud coding needs',
+    );
+
+    postUsageMeter({
+      source: 'unbounded',
+      remaining: null,
+      usageLabel: null,
+      resetsIn: null,
+      showUpgrade: false,
+      collapsed: false,
+      buckets: [],
+      bucketsEmptyLabel: null,
+      credits: null,
+    });
+
+    expect(document.getElementById('emptyStateHeadline')?.textContent).not.toContain(
+      'Cloud coding needs',
+    );
+  });
+
+  it('shows no Cloud gate for a Free or Basic account while an own-key model is active', async () => {
+    vi.mocked(fetchTierInfo).mockResolvedValue(
+      parseTierInfoResponse(usageSummary('basic', 'active')),
+    );
+    const payload = buildUsageMeterPayload(
+      await resolveUsageMeter(SECRETS, CLOUD_MODEL_CONTEXT),
+      false,
+      NOW,
+      true,
+    );
+    expect(payload.ownRoute).toBe(true);
+
+    executeWebviewScript();
+    postUsageMeter(payload);
+
+    expect(document.getElementById('emptyStateHeadline')?.textContent).not.toContain(
+      'Cloud coding needs',
+    );
+    expect(document.getElementById('meterText')?.textContent ?? '').not.toContain(
+      'Cloud coding needs',
+    );
   });
 
   it('sends a paused $200 subscription to billing under its catalog name', async () => {
@@ -153,7 +218,7 @@ describe('plan access banner in the VS Code meter', () => {
     postUsageMeter(payload);
 
     expect(banner()).toEqual({
-      text: `${BILLING_PLAN_PRICING.max_15x.label} subscription needs attention · Managed Cloud paused`,
+      text: `${BILLING_PLAN_PRICING.max_15x.label} subscription needs attention`,
       action: 'billing',
       button: 'Manage billing',
       collapsed: 'Billing needs attention',
