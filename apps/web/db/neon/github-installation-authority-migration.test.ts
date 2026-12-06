@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const name = '0465_github_installation_authority_and_verified_snapshot';
+const name = '0466_github_installation_authority_and_verified_snapshot';
 const sql = readFileSync(join(__dirname, `${name}.sql`), 'utf8');
 const down = readFileSync(join(__dirname, 'down', `${name}.down.sql`), 'utf8');
 const executable = sql
@@ -10,7 +10,7 @@ const executable = sql
   .filter((line) => !line.trimStart().startsWith('--'))
   .join('\n');
 
-describe('0465 GitHub installation authority and verified install snapshot', () => {
+describe('0466 GitHub installation authority and verified install snapshot', () => {
   it('adds installation_authority as a nullable text column so legacy links read as none', () => {
     expect(executable).toMatch(
       /alter table public\.github_installations\s+add column if not exists installation_authority text;/,

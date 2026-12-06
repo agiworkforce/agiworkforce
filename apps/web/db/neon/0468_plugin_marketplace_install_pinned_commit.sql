@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0467: an install from a user's own plugin marketplace is pinned to
+-- Migration 0468: an install from a user's own plugin marketplace is pinned to
 -- the commit whose skills were scanned
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running.
@@ -42,9 +42,9 @@ alter table public.plugin_marketplace_installations
     check (skills_content_hash is null or skills_content_hash ~ '^[0-9a-f]{64}$');
 
 comment on column public.plugin_marketplace_installations.source_commit_sha is
-  'For a plugin from a user-registered marketplace: the git commit its skills were scanned at. Skills are fetched only at this commit, never from the moving branch. Null for the curated catalog and for installs made before 0467.';
+  'For a plugin from a user-registered marketplace: the git commit its skills were scanned at. Skills are fetched only at this commit, never from the moving branch. Null for the curated catalog and for installs made before 0468.';
 
 comment on column public.plugin_marketplace_installations.skills_content_hash is
-  'SHA-256 hex of the skill text scanned at source_commit_sha. Skills fetched at that commit whose bytes do not hash to this value are refused before they are cached or loaded. Null for the curated catalog and for installs made before 0467.';
+  'SHA-256 hex of the skill text scanned at source_commit_sha. Skills fetched at that commit whose bytes do not hash to this value are refused before they are cached or loaded. Null for the curated catalog and for installs made before 0468.';
 
 commit;

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const name = '0467_plugin_marketplace_install_pinned_commit';
+const name = '0468_plugin_marketplace_install_pinned_commit';
 const sql = readFileSync(join(__dirname, `${name}.sql`), 'utf8');
 const down = readFileSync(join(__dirname, 'down', `${name}.down.sql`), 'utf8');
 const executable = sql
@@ -10,7 +10,7 @@ const executable = sql
   .filter((line) => !line.trimStart().startsWith('--'))
   .join('\n');
 
-describe('0467 plugin marketplace install pinned to a commit', () => {
+describe('0468 plugin marketplace install pinned to a commit', () => {
   it('adds a nullable commit SHA limited to a full lowercase 40-character hex SHA', () => {
     expect(executable).toMatch(
       /alter table public\.plugin_marketplace_installations\s+add column if not exists source_commit_sha text\s+check \(source_commit_sha is null or source_commit_sha ~ '\^\[0-9a-f\]\{40\}\$'\);/,

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0465: record who a GitHub link's user is to the installation, and
+-- Migration 0466: record who a GitHub link's user is to the installation, and
 -- hold GitHub's proof on the in-flight install
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running.
