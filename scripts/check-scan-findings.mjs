@@ -41,6 +41,86 @@ function isText(value) {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function optionalArray(value) {
+  return value === undefined || Array.isArray(value);
+}
+
+// The JSON schema Trivy has written since 0.20; the pinned image in
+// .github/workflows/security-scanning.yml still writes it.
+const TRIVY_SCHEMA_VERSION = 2;
+
+/**
+ * Why a document is not a report the named scanner wrote, or nothing when it is.
+ * A document that is not recognisably the scanner's earns no clean credit: an
+ * unrelated object has no findings because it is not a scan, not because the
+ * scan was clean. Trivy omits an empty Results, so its absence alone is not a
+ * failure; the report is recognised by its schema version and artifact instead.
+ */
+export function reportContractFailures(scanner, report) {
+  const failures = [];
+  if (scanner === 'trivy') {
+    if (
+      !isRecord(report) ||
+      report.SchemaVersion !== TRIVY_SCHEMA_VERSION ||
+      !isText(report.ArtifactName) ||
+      !isText(report.ArtifactType)
+    ) {
+      return [
+        `the report is not a Trivy JSON report (it needs SchemaVersion ${TRIVY_SCHEMA_VERSION}, ArtifactName and ArtifactType), so it proves no clean scan.`,
+      ];
+    }
+    if (!optionalArray(report.Results)) {
+      return ['the Trivy report Results is not a list, so its findings cannot be read.'];
+    }
+    (report.Results ?? []).forEach((result, index) => {
+      if (!isRecord(result) || typeof result.Target !== 'string') {
+        failures.push(`the Trivy report Results[${index}] names no Target.`);
+        return;
+      }
+      for (const field of ['Vulnerabilities', 'Misconfigurations', 'Secrets']) {
+        if (!optionalArray(result[field])) {
+          failures.push(`the Trivy report Results[${index}].${field} is not a list.`);
+        }
+      }
+    });
+    return failures;
+  }
+  if (scanner === 'zap') {
+    if (!isRecord(report) || !isText(report['@version']) || !Array.isArray(report.site)) {
+      return [
+        'the report is not a ZAP JSON report (it needs @version and a site list), so it proves no clean scan.',
+      ];
+    }
+    if (report.site.length === 0) {
+      return ['the ZAP report scanned no site; a baseline against a target always names it.'];
+    }
+    report.site.forEach((site, index) => {
+      if (!isRecord(site) || !isText(site['@name']) || !Array.isArray(site.alerts)) {
+        failures.push(`the ZAP report site[${index}] needs an @name and an alerts list.`);
+        return;
+      }
+      site.alerts.forEach((alert, alertIndex) => {
+        if (
+          !isRecord(alert) ||
+          !(isText(alert.alertRef) || isText(alert.pluginid)) ||
+          !isText(String(alert.riskcode ?? '')) ||
+          !optionalArray(alert.instances)
+        ) {
+          failures.push(
+            `the ZAP report site[${index}].alerts[${alertIndex}] needs a plugin id, a risk code and an instances list.`,
+          );
+        }
+      });
+    });
+    return failures;
+  }
+  return [`no report contract is known for ${scanner}.`];
+}
+
 export function normalizeTrivyReport(report) {
   const findings = [];
   for (const result of report?.Results ?? []) {
@@ -310,7 +390,12 @@ function main() {
   if (!allowlistOnly && errors.length === 0) {
     const reportPath = path.resolve(process.cwd(), positional[0] ?? 'scan-results.json');
     const report = readJson(reportPath, `${scanner} report`, fail);
-    if (report) {
+    // readJson has already failed a missing or unparsable file; a file holding
+    // JSON null or a bare value still has to meet the contract.
+    const readable = errors.length === 0;
+    const contract = readable ? reportContractFailures(scanner, report) : [];
+    for (const message of contract) fail(`${scanner} report at ${reportPath}: ${message}`);
+    if (readable && contract.length === 0) {
       const findings =
         scanner === 'trivy' ? normalizeTrivyReport(report) : normalizeZapReport(report);
       const inScope = gateFindings({ findings, allowlist, minSeverity, scanner, fail });

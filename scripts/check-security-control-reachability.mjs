@@ -6,6 +6,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 import {
   collectWorkspacePackageAliases,
   createResolver,
@@ -253,6 +255,165 @@ export function importedBindings(source) {
   return bindings;
 }
 
+function scriptKind(fileName) {
+  if (/\.tsx$/.test(fileName)) return ts.ScriptKind.TSX;
+  if (/\.jsx$/.test(fileName)) return ts.ScriptKind.JSX;
+  if (/\.[cm]?js$/.test(fileName)) return ts.ScriptKind.JS;
+  return ts.ScriptKind.TS;
+}
+
+function walk(node, visit) {
+  visit(node);
+  ts.forEachChild(node, (child) => walk(child, visit));
+}
+
+function specifierText(node) {
+  return node && ts.isStringLiteralLike(node) ? node.text : null;
+}
+
+function isRequireOrImportCall(node) {
+  if (!ts.isCallExpression(node)) return false;
+  if (node.expression.kind === ts.SyntaxKind.ImportKeyword) return true;
+  return ts.isIdentifier(node.expression) && node.expression.text === 'require';
+}
+
+function outerExpression(node) {
+  let current = node;
+  while (
+    current.parent &&
+    (ts.isAwaitExpression(current.parent) ||
+      ts.isParenthesizedExpression(current.parent) ||
+      ts.isAsExpression(current.parent) ||
+      ts.isNonNullExpression(current.parent))
+  ) {
+    current = current.parent;
+  }
+  return current;
+}
+
+/**
+ * What this module actually uses from each specifier, read from its syntax tree.
+ * A named or default import counts only where its local name is referenced
+ * outside the import; a namespace, a dynamic import or a require counts only
+ * for the members it reads (`ns.name`, `ns['name']`, a destructured name that is
+ * referenced). A re-export passes its names on, so it keeps carrying them. A
+ * comment or a string is never a reference.
+ */
+export function usedBindings(source, fileName = 'module.ts') {
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKind(fileName),
+  );
+  const references = new Map();
+  walk(sourceFile, (node) => {
+    if (!ts.isIdentifier(node)) return;
+    if (ts.findAncestor(node, ts.isImportDeclaration)) return;
+    const parent = node.parent;
+    if (ts.isPropertyAccessExpression(parent) && parent.name === node) return;
+    if ((ts.isPropertyAssignment(parent) || ts.isPropertySignature(parent)) && parent.name === node)
+      return;
+    if (ts.isBindingElement(parent) && (parent.name === node || parent.propertyName === node))
+      return;
+    if (ts.isVariableDeclaration(parent) && parent.name === node) return;
+    references.set(node.text, (references.get(node.text) ?? 0) + 1);
+  });
+  const referenced = (name) => (references.get(name) ?? 0) > 0;
+  const memberReads = (local) => {
+    const members = new Set();
+    walk(sourceFile, (node) => {
+      if (
+        ts.isPropertyAccessExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === local
+      ) {
+        members.add(node.name.text);
+      } else if (
+        ts.isElementAccessExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === local &&
+        ts.isStringLiteralLike(node.argumentExpression)
+      ) {
+        members.add(node.argumentExpression.text);
+      }
+    });
+    return members;
+  };
+  const bindingNames = (pattern, add) => {
+    for (const element of pattern.elements) {
+      if (!ts.isIdentifier(element.name)) continue;
+      const imported = element.propertyName
+        ? ts.isIdentifier(element.propertyName) || ts.isStringLiteral(element.propertyName)
+          ? element.propertyName.text
+          : null
+        : element.name.text;
+      if (imported !== null && referenced(element.name.text)) add(imported);
+    }
+  };
+
+  const bindings = new Map();
+  const add = (specifier, name) => {
+    if (!bindings.has(specifier)) bindings.set(specifier, new Set());
+    bindings.get(specifier).add(name);
+  };
+
+  for (const statement of sourceFile.statements) {
+    if (ts.isImportDeclaration(statement)) {
+      const specifier = specifierText(statement.moduleSpecifier);
+      const clause = statement.importClause;
+      if (specifier === null || !clause || clause.isTypeOnly) continue;
+      if (clause.name && referenced(clause.name.text)) add(specifier, 'default');
+      const named = clause.namedBindings;
+      if (named && ts.isNamespaceImport(named)) {
+        for (const member of memberReads(named.name.text)) add(specifier, member);
+      } else if (named) {
+        for (const element of named.elements) {
+          if (element.isTypeOnly || !referenced(element.name.text)) continue;
+          add(specifier, (element.propertyName ?? element.name).text);
+        }
+      }
+    } else if (ts.isExportDeclaration(statement) && statement.moduleSpecifier) {
+      const specifier = specifierText(statement.moduleSpecifier);
+      if (specifier === null || statement.isTypeOnly) continue;
+      const clause = statement.exportClause;
+      if (!clause || ts.isNamespaceExport(clause)) add(specifier, '*');
+      else {
+        for (const element of clause.elements) {
+          if (!element.isTypeOnly) add(specifier, (element.propertyName ?? element.name).text);
+        }
+      }
+    }
+  }
+
+  walk(sourceFile, (node) => {
+    if (!isRequireOrImportCall(node)) return;
+    const specifier = specifierText(node.arguments[0]);
+    if (specifier === null) return;
+    const outer = outerExpression(node);
+    const parent = outer.parent;
+    if (parent && ts.isVariableDeclaration(parent) && parent.initializer === outer) {
+      if (ts.isObjectBindingPattern(parent.name)) {
+        bindingNames(parent.name, (name) => add(specifier, name));
+      } else if (ts.isIdentifier(parent.name)) {
+        for (const member of memberReads(parent.name.text)) add(specifier, member);
+      }
+      return;
+    }
+    if (parent && ts.isPropertyAccessExpression(parent) && parent.expression === outer) {
+      add(specifier, parent.name.text);
+      return;
+    }
+    // Any other shape, such as \`.then((module) => module.name)\`, credits the
+    // member names the file reads, which a comment or a string cannot supply.
+    walk(sourceFile, (inner) => {
+      if (ts.isPropertyAccessExpression(inner)) add(specifier, inner.name.text);
+    });
+  });
+  return bindings;
+}
+
 function webAliases(root) {
   return {
     '@/*': path.join(root, 'apps/web'),
@@ -285,7 +446,7 @@ function buildIndex(root) {
  * Who pulls each name out of each module, split by whether the importer is a
  * test. A test importing a control is exactly the shape this guard is for.
  */
-function importerIndex(index) {
+function importerIndex(index, subjects) {
   const pulls = new Map();
   const record = (target, name, importer, fromTest) => {
     if (!pulls.has(target)) pulls.set(target, new Map());
@@ -302,12 +463,27 @@ function importerIndex(index) {
     } catch {
       continue;
     }
+    // A test only reports that a control is tested, so its import clause is
+    // enough; a production importer is a caller only for what its code uses,
+    // so it is parsed once it is known to import a control module.
+    let used = null;
     for (const [specifier, names] of bindings) {
       const resolved = index.resolve(specifier, file);
       if (resolved === null) continue;
       const target = index.relOf.get(path.resolve(resolved));
       if (target === undefined || target === rel) continue;
-      for (const name of names) record(target, name, rel, fromTest);
+      if (fromTest || !subjects.has(target)) {
+        for (const name of names) record(target, name, rel, fromTest);
+        continue;
+      }
+      if (used === null) {
+        try {
+          used = usedBindings(index.read(file), rel);
+        } catch {
+          used = new Map();
+        }
+      }
+      for (const name of used.get(specifier) ?? []) record(target, name, rel, false);
     }
   }
   return pulls;
@@ -319,7 +495,7 @@ function namesInImporters(index, importers, name) {
   const reference = new RegExp(`\\b${name}\\b`);
   for (const importer of importers) {
     const file = index.byRel.get(importer);
-    if (file !== undefined && reference.test(index.read(file))) return true;
+    if (file !== undefined && reference.test(stripComments(index.read(file)))) return true;
   }
   return false;
 }
@@ -363,26 +539,64 @@ function readBaseline(root) {
   const entries = new Map();
   const failures = [];
   for (const entry of parsed.unreachable ?? []) {
-    if (!entry.control || !entry.owner) {
+    const key = `${entry?.module}::${entry?.name}`;
+    if (!isText(entry?.module) || !isText(entry?.name)) {
+      failures.push(`${BASELINE_PATH} entry ${key} must name its module and export as text.`);
+      continue;
+    }
+    if (!isText(entry.control) || !isText(entry.owner)) {
       failures.push(
-        `${BASELINE_PATH} entry ${entry.module}::${entry.name} needs both the control it ` +
+        `${BASELINE_PATH} entry ${key} needs both the control it ` +
           `promises and the file that owes the call.`,
       );
       continue;
     }
-    entries.set(`${entry.module}::${entry.name}`, entry);
+    const ownerProblem = baselineOwnerProblem(root, entry.owner);
+    if (ownerProblem !== null) {
+      failures.push(
+        `${BASELINE_PATH} entry ${key} names owner ${entry.owner}, which ${ownerProblem}.`,
+      );
+      continue;
+    }
+    entries.set(key, entry);
   }
   return { entries, failures };
 }
 
+function isText(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+/**
+ * The owner is the production file that owes the call: a normalised path under
+ * one of the caller roots this guard reads, not a test, and present on disk.
+ */
+function baselineOwnerProblem(root, owner) {
+  if (
+    path.isAbsolute(owner) ||
+    owner.includes('\\') ||
+    path.posix.normalize(owner) !== owner ||
+    owner.split('/').includes('..')
+  ) {
+    return 'is not a normalised repository-relative path';
+  }
+  if (!CALLER_ROOTS.some((callerRoot) => owner.startsWith(`${callerRoot}/`))) {
+    return `is outside the caller roots (${CALLER_ROOTS.join(', ')})`;
+  }
+  if (isTestPath(owner)) return 'is a test, and a test is not a production caller';
+  const full = path.join(root, owner);
+  if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return 'does not exist';
+  return null;
+}
+
 export function analyse(root) {
   const index = buildIndex(root);
-  const pulls = importerIndex(index);
   const dependencies = gateDependencies(index);
   const subjects = index.files.filter((file) => {
     const rel = index.relOf.get(file);
     return !isTestPath(rel) && isControlModule(rel, dependencies);
   });
+  const pulls = importerIndex(index, new Set(subjects.map((file) => index.relOf.get(file))));
 
   const controls = [];
   for (const file of subjects) {

@@ -226,3 +226,120 @@ test('float money and a reach into the self-serve catalog both fail', () => {
   );
   assert.ok(catalog.some((problem) => /reaches into the self-serve catalog/.test(problem)));
 });
+
+// AUDIT-ENTERPRISE-ROUTE-TEXT-CREDIT-01: every mutating export is enumerated and
+// each one has to run the permission check, the CSRF check and an audited write.
+const routeProblems = (route, overrides = {}) =>
+  checkEnterpriseContracts(repo({ [`${ROUTE_DIR}/route.ts`]: route, ...overrides }));
+
+for (const [label, route] of [
+  [
+    'a comment',
+    `
+export const POST = withErrorHandler(handlePost);
+async function handlePost(request) {
+  // await requireCsrfToken(request); await requireMemberPermission(o, u, 'billing.contracts.manage');
+  // return terminateCommercialAgreement(db, input);
+  return null;
+}
+`,
+  ],
+  [
+    'string data',
+    `
+const MARKERS = "requireCsrfToken( requireMemberPermission( terminateCommercialAgreement(";
+export const POST = withErrorHandler(handlePost);
+async function handlePost(request) {
+  return MARKERS;
+}
+`,
+  ],
+  [
+    'a helper the handler never calls',
+    `
+async function unused(request) {
+  await requireCsrfToken(request);
+  await requireMemberPermission(organizationId, userId, 'billing.contracts.manage', 'no');
+  return terminateCommercialAgreement(db, input);
+}
+export const POST = withErrorHandler(handlePost);
+async function handlePost(request) {
+  return null;
+}
+`,
+  ],
+]) {
+  test(`a POST whose checks appear only in ${label} fails all three`, () => {
+    const problems = routeProblems(route);
+    assert.ok(
+      problems.some((problem) => /POST .*without checking a workspace permission/.test(problem)),
+      problems.join('\n'),
+    );
+    assert.ok(
+      problems.some((problem) => /POST changes a contract with no CSRF check/.test(problem)),
+    );
+    assert.ok(
+      problems.some((problem) =>
+        /POST changes a contract through nothing that writes/.test(problem),
+      ),
+    );
+  });
+}
+
+for (const [label, route] of [
+  [
+    'an exported async function',
+    `
+export async function POST(request) {
+  // requireMemberPermission(organizationId, userId, 'billing.contracts.manage', 'no');
+  return null;
+}
+`,
+  ],
+  [
+    'an export list',
+    `
+async function handlePost(request) {
+  return null;
+}
+export { handlePost as POST };
+`,
+  ],
+]) {
+  test(`a mutating handler exported through ${label} is measured`, () => {
+    const problems = routeProblems(route);
+    assert.ok(
+      problems.some((problem) => /POST changes a contract with no CSRF check/.test(problem)),
+    );
+    assert.ok(
+      problems.some((problem) =>
+        /POST changes a contract through nothing that writes/.test(problem),
+      ),
+    );
+  });
+}
+
+test('an exported function handler that runs every check passes', () => {
+  const problems = routeProblems(`
+export async function POST(request) {
+  const csrfError = await requireCsrfToken(request);
+  await requireMemberPermission(organizationId, userId, 'billing.contracts.manage', 'no');
+  return terminateCommercialAgreement(db, input);
+}
+`);
+  assert.deepEqual(problems, []);
+});
+
+test('a service function that mentions the audit call only in a comment is not audited', () => {
+  const problems = checkEnterpriseContracts(
+    repo({
+      [`${SERVICE_DIR}/agreement-store.ts`]: STORE.replace(
+        'await recordAuditEvent({ organizationId: input.organizationId });',
+        '// recordAuditEvent( happens later',
+      ),
+    }),
+  );
+  assert.ok(
+    problems.some((problem) => /POST changes a contract through nothing that writes/.test(problem)),
+  );
+});

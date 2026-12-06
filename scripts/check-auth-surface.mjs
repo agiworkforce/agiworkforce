@@ -10,6 +10,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+
+import ts from 'typescript';
+
 import { readTableColumns } from './check-resource-metadata.mjs';
 
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -71,23 +74,209 @@ function repositoryFiles(repoRoot) {
   return [...new Set(output.split('\0').filter(Boolean))].sort();
 }
 
-/** The options object of a cookie write, so a clearing write is not judged as a session. */
-export function cookieWrites(source) {
-  const writes = [];
-  for (const match of source.matchAll(/(?:cookieStore|cookies\(\)|\.cookies)\s*\.set\s*\(/g)) {
-    const start = match.index + match[0].length - 1;
-    let depth = 0;
-    let end = start;
-    for (; end < source.length; end += 1) {
-      if (source[end] === '(') depth += 1;
-      if (source[end] === ')') {
-        depth -= 1;
-        if (depth === 0) break;
+function parse(source, relativePath = 'route.ts') {
+  const kind = relativePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  return ts.createSourceFile(relativePath, source, ts.ScriptTarget.Latest, true, kind);
+}
+
+function unwrap(node) {
+  let current = node;
+  while (
+    current &&
+    (ts.isParenthesizedExpression(current) ||
+      ts.isAsExpression(current) ||
+      ts.isSatisfiesExpression(current) ||
+      ts.isAwaitExpression(current) ||
+      ts.isNonNullExpression(current))
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+/** Where an import specifier points inside the repository, without its extension. */
+function importTarget(specifier, fromPath) {
+  if (specifier.startsWith('@/')) return `apps/web/${specifier.slice(2)}`;
+  if (specifier.startsWith('.')) {
+    return path.posix.normalize(path.posix.join(path.posix.dirname(fromPath), specifier));
+  }
+  return specifier;
+}
+
+/** Each locally bound import name, with the name it was exported under and the module it came from. */
+function importBindings(sourceFile, fromPath) {
+  const bindings = new Map();
+  for (const statement of sourceFile.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const named = statement.importClause?.namedBindings;
+    if (!named || !ts.isNamedImports(named)) continue;
+    const from = importTarget(statement.moduleSpecifier.text, fromPath);
+    for (const element of named.elements) {
+      bindings.set(element.name.text, {
+        original: (element.propertyName ?? element.name).text,
+        from,
+      });
+    }
+  }
+  return bindings;
+}
+
+/**
+ * Whether the route calls one of `names`, as imported (from `module` when it
+ * is given). A helper named in a comment, a string, or a local function of the
+ * same name throttles and records nothing.
+ */
+export function callsImported(source, relativePath, names, module = null) {
+  const sourceFile = parse(source, relativePath);
+  const bindings = importBindings(sourceFile, relativePath);
+  const wanted = module === null ? null : module.replace(/\.tsx?$/, '');
+  let found = false;
+  const visit = (node) => {
+    if (found) return;
+    if (ts.isCallExpression(node)) {
+      const callee = unwrap(node.expression);
+      const binding = callee && ts.isIdentifier(callee) ? bindings.get(callee.text) : undefined;
+      if (
+        binding &&
+        names.includes(binding.original) &&
+        (wanted === null || binding.from === wanted)
+      ) {
+        found = true;
+        return;
       }
     }
-    writes.push(source.slice(start, end + 1));
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return found;
+}
+
+function propertyName(name) {
+  if (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) return name.text;
+  return null;
+}
+
+/** The object literal a `const` names, searched outward from where it is used. */
+function objectBinding(identifier) {
+  for (let scope = identifier.parent; scope; scope = scope.parent) {
+    const statements = ts.isSourceFile(scope) || ts.isBlock(scope) ? scope.statements : null;
+    if (!statements) continue;
+    for (const statement of statements) {
+      if (!ts.isVariableStatement(statement)) continue;
+      for (const declaration of statement.declarationList.declarations) {
+        if (!ts.isIdentifier(declaration.name) || declaration.name.text !== identifier.text)
+          continue;
+        const value = unwrap(declaration.initializer);
+        return value && ts.isObjectLiteralExpression(value) ? value : null;
+      }
+    }
   }
+  return null;
+}
+
+/**
+ * The options a cookie write takes effect with: every property the literal and
+ * the literals it spreads assign, the last one winning as it does at runtime.
+ * A spread this check cannot follow makes the result `unreadable`.
+ */
+function effectiveOptions(object, depth = 0) {
+  const options = new Map();
+  let unreadable = false;
+  for (const property of object.properties) {
+    if (ts.isSpreadAssignment(property)) {
+      const spread = unwrap(property.expression);
+      const bound =
+        spread && ts.isObjectLiteralExpression(spread)
+          ? spread
+          : spread && ts.isIdentifier(spread) && depth < 3
+            ? objectBinding(spread)
+            : null;
+      if (!bound) {
+        unreadable = true;
+        continue;
+      }
+      const inner = effectiveOptions(bound, depth + 1);
+      if (inner.unreadable) unreadable = true;
+      for (const [key, value] of inner.options) options.set(key, value);
+      continue;
+    }
+    if (ts.isPropertyAssignment(property)) {
+      const name = propertyName(property.name);
+      if (name === null) unreadable = true;
+      else options.set(name, unwrap(property.initializer));
+    } else if (ts.isShorthandPropertyAssignment(property)) {
+      options.set(property.name.text, property.name);
+    }
+  }
+  return { options, unreadable };
+}
+
+/**
+ * Every cookie write in a module, with the options it takes effect with. The
+ * object form `set({ name, value, ...options })` and the positional form
+ * `set(name, value, options)` are both read; a commented-out write is not one.
+ */
+export function cookieWrites(source, relativePath = 'route.ts') {
+  const sourceFile = parse(source, relativePath);
+  const writes = [];
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+      const callee = node.expression;
+      const receiver = unwrap(callee.expression);
+      const isCookies =
+        callee.name.text === 'set' &&
+        receiver &&
+        ((ts.isIdentifier(receiver) && receiver.text === 'cookieStore') ||
+          (ts.isCallExpression(receiver) &&
+            ts.isIdentifier(receiver.expression) &&
+            receiver.expression.text === 'cookies') ||
+          (ts.isPropertyAccessExpression(receiver) && receiver.name.text === 'cookies'));
+      if (isCookies) {
+        const first = unwrap(node.arguments[0]);
+        const optionsNode =
+          first && ts.isObjectLiteralExpression(first) ? first : unwrap(node.arguments[2]);
+        let effective = { options: new Map(), unreadable: false };
+        if (optionsNode && ts.isObjectLiteralExpression(optionsNode)) {
+          effective = effectiveOptions(optionsNode);
+        } else if (optionsNode && ts.isIdentifier(optionsNode)) {
+          const bound = objectBinding(optionsNode);
+          effective = bound ? effectiveOptions(bound) : { options: new Map(), unreadable: true };
+        } else if (optionsNode) {
+          effective = { options: new Map(), unreadable: true };
+        }
+        writes.push({ text: node.getText(sourceFile), ...effective });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
   return writes;
+}
+
+function isKeyword(node, kind) {
+  return Boolean(node) && node.kind === kind;
+}
+
+/** A value that turns the flag off, or leaves it unset, whatever it is spelled as. */
+function disables(flag, value) {
+  if (value === undefined) return true;
+  if (
+    isKeyword(value, ts.SyntaxKind.FalseKeyword) ||
+    isKeyword(value, ts.SyntaxKind.NullKeyword) ||
+    (ts.isIdentifier(value) && value.text === 'undefined') ||
+    (ts.isNumericLiteral(value) && Number(value.text) === 0) ||
+    (ts.isStringLiteralLike(value) && value.text === '')
+  ) {
+    return true;
+  }
+  return (
+    flag === 'sameSite' && ts.isStringLiteralLike(value) && value.text.toLowerCase() === 'none'
+  );
+}
+
+function isClearing(write) {
+  const maxAge = write.options.get('maxAge');
+  return Boolean(maxAge) && ts.isNumericLiteral(maxAge) && Number(maxAge.text) === 0;
 }
 
 function checkRoutes({ contract, repoRoot, errors, report }) {
@@ -126,15 +315,13 @@ function checkRoutes({ contract, repoRoot, errors, report }) {
     const source = readSource(repoRoot, route);
     if (source === null) continue;
 
-    if (!contract.rateLimit.helpers.some((helper) => new RegExp(`\\b${helper}\\b`).test(source))) {
+    if (!callsImported(source, route, contract.rateLimit.helpers, contract.rateLimit.declaredIn)) {
       errors.push(
         `${route}: decides an identity and throttles nothing. ${contract.rateLimit.why}.`,
       );
     }
 
-    const emits = contract.audit.emitters.some((emitter) =>
-      new RegExp(`\\b${emitter}\\b`).test(source),
-    );
+    const emits = callsImported(source, route, contract.audit.emitters);
     const suffix = route.replace(/^apps\/web\/app\/api\//, '');
     const decided = decisions !== null && decisions.includes(`'${suffix}'`);
     const defect = auditDefects.get(route);
@@ -185,14 +372,22 @@ function checkCookies({ contract, repoRoot, files, errors, report }) {
     if (!SOURCE_EXTENSIONS.has(path.extname(relativePath))) continue;
     if (isTestPath(relativePath)) continue;
     const source = readSource(repoRoot, relativePath);
-    if (source === null) continue;
+    // Every write form below names a cookie store and calls `.set`; a module
+    // with neither is not parsed.
+    if (source === null || !/cookie/i.test(source) || !source.includes('.set')) continue;
 
-    for (const write of cookieWrites(source)) {
-      if (/maxAge\s*:\s*0\b/.test(write)) continue;
+    for (const write of cookieWrites(source, relativePath)) {
+      if (isClearing(write)) continue;
       report.cookies += 1;
-      const missing = contract.cookies.required.filter(
-        (flag) =>
-          !new RegExp(`\\b${flag}\\b`).test(write) && !new RegExp(`\\b${flag}\\b`).test(source),
+      if (write.unreadable) {
+        errors.push(
+          `${relativePath}: writes a cookie with options this check cannot read, so its ` +
+            `${contract.cookies.required.join(', ')} cannot be confirmed. ${contract.cookies.why}.`,
+        );
+        continue;
+      }
+      const missing = contract.cookies.required.filter((flag) =>
+        disables(flag, write.options.get(flag)),
       );
       if (missing.length === 0) continue;
       errors.push(

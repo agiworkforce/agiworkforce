@@ -3370,7 +3370,6 @@
             "BearerAuth": []
           }
         ],
-        "x-agi-api-key-scope": "inference:write",
         "requestBody": {
           "required": true,
           "content": {
@@ -3475,7 +3474,6 @@
             "BearerAuth": []
           }
         ],
-        "x-agi-api-key-scope": "inference:write",
         "parameters": [
           {
             "name": "sessionId",

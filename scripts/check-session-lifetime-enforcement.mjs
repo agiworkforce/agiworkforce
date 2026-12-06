@@ -10,6 +10,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export const ROUTE_GATE = 'apps/web/lib/api-auth.ts';
@@ -22,8 +24,7 @@ const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
 const SKIP_DIRECTORIES = new Set(['node_modules', '.next', 'dist']);
 
 /** A call that turns a presented credential into a principal. */
-const VERIFIER_CALL = /\b(?:[A-Za-z_$][\w$]*\.)?(verify[A-Z]\w*|getRequestIdentity)\s*\(/g;
-const LOCAL_DECLARATION = /\b(?:async\s+)?function\s+(\w+)|\bconst\s+(\w+)\s*=/g;
+const VERIFIER_NAME = /^(?:verify[A-Z]\w*|getRequestIdentity)$/;
 
 /** Names the gate calls that never take a credential from the caller. */
 const NOT_A_CREDENTIAL = new Set(['verifyIdentitySessionToken']);
@@ -125,20 +126,75 @@ function sourceFiles(repoRoot, roots) {
   return found;
 }
 
-/** The credential classes the gate authenticates, read out of the gate. */
-export function credentialVerifiers(gateSource) {
-  const declaredHere = new Set();
-  for (const match of gateSource.matchAll(LOCAL_DECLARATION)) {
-    declaredHere.add(match[1] ?? match[2]);
-  }
+function parse(source, fileName = 'module.ts') {
+  return ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+}
 
+/** Whether `name` is declared in this module, at the top or inside any function. */
+function declaredLocally(sourceFile, name) {
+  let found = false;
+  const visit = (node) => {
+    if (found) return;
+    if (
+      (ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node)) &&
+      node.name &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === name
+    ) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return found;
+}
+
+/**
+ * The credential classes the gate authenticates, read out of the gate's calls.
+ * A bare call to a function the gate declares is the gate's own wrapper, whose
+ * body is read too; a member call such as `external.verifySignedLinkToken()`
+ * is never that wrapper, whatever local name happens to match it.
+ */
+export function credentialVerifiers(gateSource) {
+  const sourceFile = parse(gateSource, 'gate.ts');
   const verifiers = new Set();
-  for (const match of gateSource.matchAll(VERIFIER_CALL)) {
-    const name = match[1];
-    if (declaredHere.has(name) || NOT_A_CREDENTIAL.has(name)) continue;
-    verifiers.add(name);
-  }
+  const visit = (node) => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      if (ts.isIdentifier(callee) && VERIFIER_NAME.test(callee.text)) {
+        if (!declaredLocally(sourceFile, callee.text)) verifiers.add(callee.text);
+      } else if (ts.isPropertyAccessExpression(callee) && VERIFIER_NAME.test(callee.name.text)) {
+        verifiers.add(callee.name.text);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  for (const name of NOT_A_CREDENTIAL) verifiers.delete(name);
   return [...verifiers].sort();
+}
+
+/**
+ * What a module executes, as text a proof can be matched against: each call
+ * it makes, written as `callee(`, and each string it hands to something else,
+ * such as the SQL a query runs. Comments are not in it, so a proof that exists
+ * only as a comment proves nothing; and a function's declaration is not a call
+ * to it.
+ */
+export function executedText(source, fileName = 'module.ts') {
+  const sourceFile = parse(source, fileName);
+  const parts = [];
+  const visit = (node) => {
+    if (ts.isCallExpression(node)) {
+      parts.push(`${node.expression.getText(sourceFile)}(`);
+    } else if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
+      parts.push(node.getText(sourceFile).slice(1, -1));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return parts.join('\n');
 }
 
 export function checkSessionLifetimeEnforcement(repoRoot = REPO_ROOT, options = {}) {
@@ -157,6 +213,7 @@ export function checkSessionLifetimeEnforcement(repoRoot = REPO_ROOT, options = 
   }
 
   const verifiers = credentialVerifiers(gate);
+  const gateExecuted = executedText(gate, gatePath);
   report.verifiers = verifiers.length;
   if (verifiers.length === 0) {
     errors.push(
@@ -176,12 +233,12 @@ export function checkSessionLifetimeEnforcement(repoRoot = REPO_ROOT, options = 
         errors.push(
           `${bound.boundedIn}: names the bound on ${bound.credential} and does not exist.`,
         );
-      } else if (!bound.proves.test(source)) {
+      } else if (!bound.proves.test(executedText(source, bound.boundedIn))) {
         errors.push(
           `${bound.boundedIn}: no longer bounds ${bound.credential}. ${bound.why}, and the statement that did is gone.`,
         );
       }
-      if (bound.calledFromGate && !bound.calledFromGate.test(gate)) {
+      if (bound.calledFromGate && !bound.calledFromGate.test(gateExecuted)) {
         errors.push(
           `${gatePath}: ${bound.credential} is bounded in ${bound.boundedIn} and the gate no longer asks it, ` +
             'so the bound is code nothing runs.',
@@ -224,7 +281,7 @@ export function checkSessionLifetimeEnforcement(repoRoot = REPO_ROOT, options = 
   const policy = read(repoRoot, policyPath);
   if (policy === null) {
     errors.push(`${policyPath}: the session lifetime policy module does not exist.`);
-  } else if (!policy.includes(POLICY_ENV)) {
+  } else if (!executedText(policy, policyPath).includes(POLICY_ENV)) {
     errors.push(`${policyPath}: no longer declares ${POLICY_ENV}.`);
   }
 

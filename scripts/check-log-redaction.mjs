@@ -13,6 +13,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 import { FIELDS_NEVER_LOGGED } from '../apps/web/lib/identity/log-hygiene.ts';
 import {
   deniedValueSurvives,
@@ -43,9 +45,133 @@ const EXCLUDED_DIRECTORY = /^(__tests__|__mocks__|__fixtures__|node_modules|dist
 
 const LOG_CALL = /\b(?:logger|log|console)\s*\.\s*(?:trace|debug|info|warn|error|fatal|log)\s*\(/g;
 
-/** What the redactor keeps: a presence flag, a count, a length or a size. */
-const SURVIVING_EXPRESSION =
-  /^(?:Boolean\(|Number\(|!|true$|false$|\d+$)|(?:\.length|\.size|Count|_count)\b|\?\.length/;
+/** A name that holds a count, a length or a size rather than the value itself. */
+const MEASUREMENT_NAME = /^(?:length|size)$|Count$|_count$/;
+
+const COMPARISON = new Set([
+  ts.SyntaxKind.EqualsEqualsToken,
+  ts.SyntaxKind.EqualsEqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+  ts.SyntaxKind.LessThanToken,
+  ts.SyntaxKind.LessThanEqualsToken,
+  ts.SyntaxKind.GreaterThanToken,
+  ts.SyntaxKind.GreaterThanEqualsToken,
+  ts.SyntaxKind.InstanceOfKeyword,
+  ts.SyntaxKind.InKeyword,
+]);
+
+const EITHER_OPERAND = new Set([
+  ts.SyntaxKind.AmpersandAmpersandToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.QuestionQuestionToken,
+]);
+
+const ARITHMETIC = new Set([
+  ts.SyntaxKind.MinusToken,
+  ts.SyntaxKind.AsteriskToken,
+  ts.SyntaxKind.SlashToken,
+  ts.SyntaxKind.PercentToken,
+  ts.SyntaxKind.PlusToken,
+]);
+
+/**
+ * What the redactor keeps of an expression's value, as the kinds of value it
+ * can be: a presence flag ('boolean') or a count, length or size ('number').
+ * Null when some branch of it can be the raw value: every operand an `&&`,
+ * `||`, `??` or `?:` can return is judged on its own, so `q.length && q` is
+ * the query whenever it is non-empty.
+ */
+export function survivingKinds(expression) {
+  const sourceFile = ts.createSourceFile(
+    'field.ts',
+    `(${expression});`,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const statement = sourceFile.statements[0];
+  if (sourceFile.statements.length !== 1 || !statement || !ts.isExpressionStatement(statement)) {
+    return null;
+  }
+  if (sourceFile.parseDiagnostics?.length) return null;
+  const kinds = new Set();
+  const judge = (node) => {
+    if (
+      ts.isParenthesizedExpression(node) ||
+      ts.isAsExpression(node) ||
+      ts.isNonNullExpression(node)
+    ) {
+      return judge(node.expression);
+    }
+    if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword) {
+      kinds.add('boolean');
+      return true;
+    }
+    if (ts.isNumericLiteral(node)) {
+      kinds.add('number');
+      return true;
+    }
+    if (ts.isPrefixUnaryExpression(node)) {
+      if (node.operator === ts.SyntaxKind.ExclamationToken) {
+        kinds.add('boolean');
+        return true;
+      }
+      if (node.operator === ts.SyntaxKind.MinusToken || node.operator === ts.SyntaxKind.PlusToken) {
+        return judge(node.operand);
+      }
+      return false;
+    }
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      if (node.expression.text === 'Boolean') {
+        kinds.add('boolean');
+        return true;
+      }
+      if (node.expression.text === 'Number') {
+        kinds.add('number');
+        return true;
+      }
+      return false;
+    }
+    if (ts.isPropertyAccessExpression(node)) {
+      if (MEASUREMENT_NAME.test(node.name.text)) {
+        kinds.add('number');
+        return true;
+      }
+      return false;
+    }
+    if (ts.isIdentifier(node)) {
+      if (MEASUREMENT_NAME.test(node.text)) {
+        kinds.add('number');
+        return true;
+      }
+      return false;
+    }
+    if (ts.isConditionalExpression(node)) return judge(node.whenTrue) && judge(node.whenFalse);
+    if (ts.isBinaryExpression(node)) {
+      const operator = node.operatorToken.kind;
+      if (COMPARISON.has(operator)) {
+        kinds.add('boolean');
+        return true;
+      }
+      if (EITHER_OPERAND.has(operator)) return judge(node.left) && judge(node.right);
+      if (ARITHMETIC.has(operator)) {
+        const before = new Set(kinds);
+        const ok = judge(node.left) && judge(node.right);
+        // Arithmetic on counts is a count; `+` with a string would not be, and a
+        // string never judged surviving, so reaching here means both are numbers
+        // or flags.
+        if (ok) {
+          for (const kind of [...kinds]) if (!before.has(kind)) kinds.delete(kind);
+          kinds.add('number');
+        }
+        return ok;
+      }
+      return false;
+    }
+    return false;
+  };
+  return judge(statement.expression) ? kinds : null;
+}
 
 export function productFiles(root) {
   let entries;
@@ -121,10 +247,14 @@ export function classifyField({ name, expression }, neverLogged) {
   if (final !== undefined && PERSONAL_SEGMENTS.includes(final)) return 'personal-data';
   if (!isDeniedFieldName(name, neverLogged)) return null;
   // Probe with what the expression actually produces, so a count under a
-  // credential-shaped name is measured as a count and not as a presence flag.
-  const probe = /^(?:Boolean\(|!|true$|false$)/.test(expression) ? true : 1;
-  if (deniedValueSurvives(name, probe) && SURVIVING_EXPRESSION.test(expression)) return null;
-  return 'redacted-field';
+  // credential-shaped name is measured as a count and not as a presence flag,
+  // and every kind a compound expression can produce has to survive.
+  const kinds = survivingKinds(expression);
+  if (kinds === null || kinds.size === 0) return 'redacted-field';
+  const survives = [...kinds].every((kind) =>
+    deniedValueSurvives(name, kind === 'boolean' ? true : 1),
+  );
+  return survives ? null : 'redacted-field';
 }
 
 export function loadBaseline(repoRoot = REPO_ROOT) {

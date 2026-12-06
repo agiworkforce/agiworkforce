@@ -668,3 +668,74 @@ fn project_upload_selected_file_rejects_identity_swaps_and_linked_or_special_fil
         );
     }
 }
+
+// CLI-FILE-WRITE-TRUNCATES-FIRST-01
+#[cfg(unix)]
+#[test]
+fn an_in_place_save_never_leaves_the_file_empty_between_its_writes() {
+    let temporary = tempfile::tempdir().unwrap();
+    let root = temporary.path().canonicalize().unwrap();
+    let path = root.join("ordinary.txt");
+    std::fs::write(&path, b"owned current bytes").unwrap();
+    let directory = DirectoryAuthority::open(&root).unwrap();
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let observed = seen.clone();
+    let watched = path.clone();
+    // Runs after the first write and before the file is cut to length: the
+    // moment the old code, which emptied the file first, left it with nothing.
+    *directory.hooks.after_in_place_write.lock().unwrap() = Some(Box::new(move || {
+        *observed.lock().unwrap() = Some(std::fs::read(watched).unwrap());
+    }));
+    assert!(directory
+        .replace_file(std::path::Path::new("ordinary.txt"), b"saved", false, 1024)
+        .unwrap());
+    let observed = seen.lock().unwrap().clone().expect("the hook ran");
+    assert!(
+        observed.starts_with(b"saved") && observed.len() > b"saved".len(),
+        "the file held {observed:?}, not the new head over the old bytes"
+    );
+    assert_eq!(std::fs::read(path).unwrap(), b"saved");
+}
+
+// CLI-FILE-WRITE-TRUNCATES-FIRST-01
+#[cfg(unix)]
+#[test]
+fn a_failed_in_place_save_puts_the_previous_bytes_back() {
+    use std::os::unix::fs::MetadataExt;
+    let temporary = tempfile::tempdir().unwrap();
+    let root = temporary.path().canonicalize().unwrap();
+    let path = root.join("ordinary.txt");
+    std::fs::write(&path, b"owned current bytes that are the longer of the two").unwrap();
+    let inode = std::fs::metadata(&path).unwrap().ino();
+    let directory = DirectoryAuthority::open(&root).unwrap();
+    directory
+        .hooks
+        .fail_in_place_write
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(directory
+        .replace_file(std::path::Path::new("ordinary.txt"), b"saved", false, 1024)
+        .is_err());
+    assert_eq!(
+        std::fs::read(&path).unwrap(),
+        b"owned current bytes that are the longer of the two"
+    );
+    assert_eq!(std::fs::metadata(&path).unwrap().ino(), inode);
+}
+
+// CLI-FILE-WRITE-TRUNCATES-FIRST-01
+#[cfg(unix)]
+#[test]
+fn a_shorter_save_cuts_the_old_tail_and_a_longer_one_grows_the_file() {
+    let temporary = tempfile::tempdir().unwrap();
+    let root = temporary.path().canonicalize().unwrap();
+    let path = root.join("ordinary.txt");
+    std::fs::write(&path, b"a long original body").unwrap();
+    let directory = DirectoryAuthority::open(&root).unwrap();
+    let leaf = std::path::Path::new("ordinary.txt");
+    assert!(directory.replace_file(leaf, b"short", false, 1024).unwrap());
+    assert_eq!(std::fs::read(&path).unwrap(), b"short");
+    assert!(directory
+        .replace_file(leaf, b"a much longer replacement", false, 1024)
+        .unwrap());
+    assert_eq!(std::fs::read(&path).unwrap(), b"a much longer replacement");
+}
