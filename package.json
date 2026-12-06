@@ -192,7 +192,7 @@
     "check:surface-reachability": "node --test scripts/module-graph.test.mjs scripts/check-surface-reachability.test.mjs && node scripts/check-surface-reachability.mjs",
     "check:surface-invariants": "node --test scripts/check-surface-invariants.test.mjs && node scripts/check-surface-invariants.mjs",
     "check:structure-conventions": "node scripts/check-structure-conventions.mjs",
-    "check:mobile-hygiene": "node scripts/check-mobile-hygiene.mjs",
+    "check:mobile-hygiene": "node --test scripts/check-mobile-hygiene.test.mjs && node scripts/check-mobile-hygiene.mjs",
     "env:doctor": "node scripts/env-doctor.mjs",
     "check:env-contract": "node scripts/env-doctor.mjs --check-examples",
     "check:no-hex-mobile": "node --test scripts/check-no-hex-colors-mobile.test.mjs && node scripts/check-no-hex-colors-mobile.mjs",

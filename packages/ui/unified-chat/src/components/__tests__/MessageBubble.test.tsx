@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MAX_CHAT_ATTACHMENT_BYTES } from '@agiworkforce/cloud-contracts';
 import { MessageBubble, safeHref } from '../MessageBubble';
 import type { ChatMessage } from '../../lib/types';
 
@@ -295,5 +297,93 @@ describe('MessageBubble long unbroken tokens', () => {
     const html = renderMessage('```text\n' + token + '\n```');
     expect(html).toContain('code-block-container');
     expect(html).not.toMatch(/code-block-body[^>]*wrap-anywhere/);
+  });
+});
+
+describe('user attachment download', () => {
+  const FILE_URL = '/api/files/asset-1';
+
+  function renderWithAttachment(size: number | undefined) {
+    const message: ChatMessage = {
+      id: 'u1',
+      role: 'user',
+      content: 'see attached',
+      createdAt: '2026-05-06T12:00:00.000Z',
+      attachments: [
+        { id: 'asset-1', name: 'big.pdf', type: 'application/pdf', url: FILE_URL, size },
+      ],
+    };
+    render(<MessageBubble message={message} isLast={false} />);
+  }
+
+  function spyOnAnchorClicks() {
+    const clicked: Array<{ href: string; download: string }> = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push({ href: this.getAttribute('href') ?? '', download: this.download });
+    });
+    return clicked;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(URL, 'createObjectURL');
+    Reflect.deleteProperty(URL, 'revokeObjectURL');
+  });
+
+  it('saves a file above the inline limit by navigation, which the files route sends to storage', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const clicked = spyOnAnchorClicks();
+    renderWithAttachment(MAX_CHAT_ATTACHMENT_BYTES + 1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download big.pdf' }));
+
+    await waitFor(() => expect(clicked).toEqual([{ href: FILE_URL, download: 'big.pdf' }]));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('falls back to navigation when a file of unknown size is refused as too large to fetch', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 413 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const clicked = spyOnAnchorClicks();
+    renderWithAttachment(undefined);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download big.pdf' }));
+
+    await waitFor(() => expect(clicked).toEqual([{ href: FILE_URL, download: 'big.pdf' }]));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('still reads a small file into the page and saves the bytes', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('%PDF')),
+    );
+    Object.assign(URL, { createObjectURL: () => 'blob:small', revokeObjectURL: () => {} });
+    const clicked = spyOnAnchorClicks();
+    renderWithAttachment(4);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download big.pdf' }));
+
+    await waitFor(() => expect(clicked).toEqual([{ href: 'blob:small', download: 'big.pdf' }]));
+  });
+
+  it('reports a download the route refuses for any other reason', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 429 })),
+    );
+    const clicked = spyOnAnchorClicks();
+    renderWithAttachment(4);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download big.pdf' }));
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(clicked).toEqual([]);
   });
 });

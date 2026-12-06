@@ -254,8 +254,13 @@ fn is_plain_word(text: &str) -> bool {
         })
 }
 
+/// Whether `text` names a parent folder, read both ways it can run: with `\`
+/// as a separator, as Windows reads it, and with `\` as the escape `sh -c`
+/// removes, so `\.\.` is `..` and `a\/..` is `a/..` once the shell has
+/// parsed the line.
 fn climbs_a_folder(text: &str) -> bool {
-    text.split(['/', '\\']).any(|part| part.trim() == "..")
+    let names_parent = |part: &str| part.trim() == "..";
+    text.split(['/', '\\']).any(names_parent) || text.replace('\\', "").split('/').any(names_parent)
 }
 
 pub fn apply_managed_hook_policy(
@@ -508,6 +513,32 @@ mod tests {
         let refusal = command_refusal(policy, &hook("~/hooks/a.sh --strict", HookSource::User))
             .expect("a shell line with arguments is refused");
         assert!(refusal.contains("\"args\""), "{refusal}");
+    }
+
+    // CLI-MANAGED-HOOK-BACKSLASH-DOT-01
+    #[test]
+    fn a_backslash_escaped_dot_dot_does_not_climb_out_of_an_allowed_folder() {
+        let (_dir, state) = write_policy(r#"{"hooks":{"allowedCommands": ["/opt/corp/hooks/*"]}}"#);
+        let ManagedHookPolicyState::Loaded(policy) = &state else {
+            panic!("the policy loads");
+        };
+        for command in [
+            "/opt/corp/hooks/\\.\\./\\.\\./bin/sh",
+            "/opt/corp/hooks/.\\./.\\./bin/sh",
+            "/opt/corp/hooks/\\../bin/sh",
+            "/opt/corp/hooks/.\\.\\/bin/sh",
+            "/opt/corp/hooks/a\\/\\.\\./bin/sh",
+        ] {
+            assert_eq!(
+                command_refusal(policy, &hook(command, HookSource::User)),
+                Some("its path climbs out of a folder with .."),
+                "{command}"
+            );
+        }
+        assert_eq!(
+            command_refusal(policy, &hook("/opt/corp/hooks/a.sh", HookSource::User)),
+            None
+        );
     }
 
     #[test]

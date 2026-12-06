@@ -383,3 +383,71 @@ test('a spliced fragment that binds no account does not scope the statement', ()
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// AUDIT-DB-SCOPE-TOKEN-AS-PREDICATE-01 (project reads): the account has to be a
+// condition of the read, and authorisation holds only inside the function that
+// performed it.
+test('an owner comparison in the select list does not bind the account', () => {
+  const root = makeRepo({
+    'apps/web/lib/services/projected.ts': `
+      export async function readFiles(db, projectId, userId) {
+        return db.query(
+          \`select id, user_id = $2 as mine
+             from project_knowledge_files
+            where project_id = $1\`,
+          [projectId, userId],
+        );
+      }
+    `,
+  });
+  try {
+    const findings = findUnscopedProjectReads(root);
+    assert.equal(findings.length, 1, JSON.stringify(findings));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('an authorising read in another function does not authorise a later read', () => {
+  const root = makeRepo({
+    'apps/web/lib/services/split.ts': `
+      export async function authorise(db, projectId, userId) {
+        return db.query(
+          \`select id from user_projects where id = $1 and user_id = $2 limit 1\`,
+          [projectId, userId],
+        );
+      }
+      export async function readAny(db, otherProjectId) {
+        return db.query(
+          \`select id from project_knowledge_files where project_id = $1\`,
+          [otherProjectId],
+        );
+      }
+    `,
+  });
+  try {
+    const findings = findUnscopedProjectReads(root);
+    assert.equal(findings.length, 1, JSON.stringify(findings));
+    assert.equal(findings[0].file, 'apps/web/lib/services/split.ts');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('an owner predicate hidden in a SQL comment does not bind the account', () => {
+  const root = makeRepo({
+    'apps/web/lib/services/commented.ts': `
+      export async function readFiles(db, projectId) {
+        return db.query(
+          \`select id from project_knowledge_files where project_id = $1 /* and user_id = $2 */\`,
+          [projectId],
+        );
+      }
+    `,
+  });
+  try {
+    assert.equal(findUnscopedProjectReads(root).length, 1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

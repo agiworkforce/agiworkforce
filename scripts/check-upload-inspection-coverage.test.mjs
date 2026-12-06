@@ -291,3 +291,122 @@ test('fails when any file but the seal calls the scanned media insert', () => {
   );
   assert.doesNotMatch(result.output, /media-assets\.ts calls/);
 });
+
+// AUDIT-UPLOAD-INSPECTION-INERT-CREDIT-01: inspection credit comes from a call the
+// code makes, never from a comment, a string or an import nobody calls.
+const INERT_INSPECTIONS = {
+  'a comment': `
+export async function POST(request) {
+  const form = await request.formData();
+  // await refuseUnsafeUpload(bytes, 'application/zip', { filename: 'f' });
+  return store(form);
+}
+`,
+  'an import nobody calls': `
+import { scanUploadBytes } from '@/lib/security/upload-scan';
+export async function POST(request) {
+  const form = await request.formData();
+  return store(form);
+}
+`,
+  'a string': `
+export async function POST(request) {
+  const form = await request.formData();
+  log('inspectUploadBytes(form) is owed here');
+  return store(form);
+}
+`,
+  'another handler in the same file': `
+import { scanUploadBytes } from '@/lib/security/upload-scan';
+export async function POST(request) {
+  const form = await request.formData();
+  return store(form);
+}
+export async function PUT(request) {
+  const scan = await scanUploadBytes(await read(request), 'image/png', 'f');
+  return scan.findings;
+}
+`,
+  'a declaration of its own': `
+export async function POST(request) {
+  const form = await request.formData();
+  return store(form);
+}
+function refuseUnsafeUpload(bytes) { return bytes; }
+`,
+};
+
+test('a route whose only inspection is inert text inspects nothing', () => {
+  for (const [shape, source] of Object.entries(INERT_INSPECTIONS)) {
+    const tree = baseTree();
+    tree[SINGLE_REQUEST_ROUTES[0]] = source;
+    const result = run(fixture(tree));
+    assert.equal(result.code, 1, `inspection through ${shape} was credited`);
+    assert.match(result.output, /reads caller bytes \(formData\) and inspects none of them/);
+  }
+});
+
+test('a finishing file whose inspection is only commented out does not honour the deferral', () => {
+  for (const [stage, completing] of DEFERRALS) {
+    for (const file of completing) {
+      const tree = baseTree();
+      tree[file] = completingSource(file)
+        .replace('return scanUploadBytes(', 'return store(); // scanUploadBytes(')
+        .replace('return inspectUploadHead(', 'return store(); // inspectUploadHead(');
+      const result = run(fixture(tree));
+      assert.equal(result.code, 1, `${stage} accepted a commented inspection in ${file}`);
+      assert.match(
+        result.output,
+        new RegExp(`${escapeRegExp(stage)} defers inspection to ${escapeRegExp(file)}`),
+      );
+    }
+  }
+});
+
+test('a scanner whose parts exist only in comments or unexported text inspects nothing', () => {
+  for (const [needle, message] of [
+    ['scanUploadForCredentials', /looks for credentials in the bytes/],
+    ['uploadFindingRejects', /decides which findings refuse the upload/],
+    ['inspectUploadBytes', /checks the declared type against the bytes/],
+  ]) {
+    for (const rewrite of [
+      (line) => `// ${line}`,
+      (line) => line.replace('export function', 'function'),
+    ]) {
+      const tree = baseTree();
+      tree['apps/web/lib/security/upload-scan.ts'] = MODULE.split('\n')
+        .map((line) => (line.includes(`function ${needle}(`) ? rewrite(line) : line))
+        .join('\n');
+      const result = run(fixture(tree));
+      assert.equal(result.code, 1, `${needle} was credited from inert text`);
+      assert.match(result.output, message);
+    }
+  }
+});
+
+test('a read inspected through a same-file helper the handler calls is inspected', () => {
+  const tree = baseTree();
+  tree[SINGLE_REQUEST_ROUTES[0]] = `
+import { refuseUnsafeUpload } from '@/lib/security/upload-scan';
+async function readDraft(request) {
+  const form = await request.formData();
+  const bytes = new Uint8Array(await form.get('file').arrayBuffer());
+  await refuseUnsafeUpload(bytes, 'application/zip', { filename: 'f' });
+  return bytes;
+}
+export async function POST(request) {
+  return store(await readDraft(request));
+}
+`;
+  const result = run(fixture(tree));
+  assert.equal(result.code, 0, result.output);
+});
+
+test('a byte read that is only commented out does not keep a deferral entry alive', () => {
+  const tree = baseTree();
+  tree['apps/web/app/api/uploads/chat-attachment/put/route.ts'] =
+    '// const body = await request.arrayBuffer();\nexport async function GET() { return list(); }';
+  const result = run(fixture(tree));
+  assert.equal(result.code, 1);
+  assert.match(result.output, /stale entry: apps\/web\/app\/api\/uploads\/chat-attachment\/put/);
+});

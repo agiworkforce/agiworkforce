@@ -124,6 +124,7 @@ export async function shareConnector(
            from public.user_custom_connectors
           where id = $2
             and user_id = $3
+            and organization_id = $1
        ), grant_row as materialized (
          insert into public.organization_shared_connectors
            (organization_id, connector_row_id, org_short_id, shared_by_user_id)
