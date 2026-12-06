@@ -51,7 +51,7 @@ describe('GitHub install confirm screen', () => {
     await waitFor(() =>
       screen.getByText('Link GitHub installation acme (organization) to me@example.com?'),
     );
-    expect(mockPending).toHaveBeenCalledWith(STATE);
+    expect(mockPending).toHaveBeenCalledWith(STATE, 'one-time-code');
     expect(mockComplete).not.toHaveBeenCalled();
 
     await act(async () => {

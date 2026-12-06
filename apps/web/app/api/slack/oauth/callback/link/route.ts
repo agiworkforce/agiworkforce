@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
 import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-response';
+import { withErrorHandler } from '@/lib/error-handler';
 import { logger } from '@/lib/logger';
 import { withPrivateNoStore } from '@/lib/private-cache-policy';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -186,4 +187,4 @@ async function handleGet(request: NextRequest): Promise<Response> {
   return finish(origin, 'linked');
 }
 
-export const GET = withPrivateNoStore(handleGet);
+export const GET = withPrivateNoStore(withErrorHandler(handleGet));
