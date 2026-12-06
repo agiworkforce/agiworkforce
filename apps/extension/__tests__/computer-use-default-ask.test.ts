@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { APPROVAL_TIMEOUT_MS } from '../src/features/computer-use/agentLoop';
 import { buildBrowserApprovalCard } from '../src/features/side-panel/computerUsePanel';
+import { APPROVAL_ARMING_DELAY_MS } from '../src/features/side-panel/approvalArming';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (rel: string): string => readFileSync(resolve(here, '..', rel), 'utf8');
@@ -58,7 +59,7 @@ describe('computer-use approval accessibility', () => {
     return { card, onSettled, resolve };
   }
 
-  it('announces each pending approval and moves focus to its primary decision', () => {
+  it('announces each pending approval and moves focus to the card, not to Allow', () => {
     const { card } = approvalCard();
     expect(card.element.getAttribute('role')).toBe('alertdialog');
     const title = document.getElementById(card.element.getAttribute('aria-labelledby')!);
@@ -66,7 +67,7 @@ describe('computer-use approval accessibility', () => {
     expect(title?.textContent).toContain('click');
     expect(description?.textContent).toBe('Click element [4] on this page.');
     card.focus();
-    expect(document.activeElement).toBe(card.element.querySelector('.sp-cu-approval-allow'));
+    expect(document.activeElement).toBe(card.element);
     card.element.remove();
   });
 
@@ -75,6 +76,7 @@ describe('computer-use approval accessibility', () => {
     try {
       const decided = approvalCard();
       decided.card.focus();
+      vi.advanceTimersByTime(APPROVAL_ARMING_DELAY_MS);
       (decided.card.element.querySelector('.sp-cu-approval-allow') as HTMLButtonElement).click();
       expect(decided.card.element.isConnected).toBe(false);
       expect(decided.onSettled).toHaveBeenCalledWith(true);

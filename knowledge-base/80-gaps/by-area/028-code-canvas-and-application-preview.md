@@ -302,7 +302,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, VS Code, Chrome
 - Features: [F028-01](../../20-features/028-code-canvas-and-application-preview/F028-01-edit-the-generated-source.md)
 - Requirement items: S28.01, S28.05, S28.06, S28.07
-- Detail: Web: S28.05, S28.06, S28.07; Desktop: S28.05, S28.06, S28.07; VS Code: S28.01, S28.05, S28.06, S28.07; Chrome: S28.01, S28.05, S28.06, S28.07
+- Detail: Web: S28.05, S28.06, S28.07; Desktop: S28.05, S28.06, S28.07; VS Code: S28.01, S28.05, S28.06, S28.07; Chrome: S28.05, S28.06, S28.07
 
 ## GAP-F028-01-PARTLY
 
@@ -348,7 +348,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F028-02](../../20-features/028-code-canvas-and-application-preview/F028-02-project-files-tree-create-delete-rename-search.md)
 - Requirement items: S28.02, S28.03, S28.04, S28.08
-- Detail: Web: S28.03, S28.04, S28.08; Desktop: S28.03, S28.04, S28.08; Mobile: S28.03, S28.04, S28.08; CLI: S28.02, S28.04; VS Code: S28.02, S28.03, S28.04, S28.08; Chrome: S28.02, S28.03, S28.04, S28.08
+- Detail: Web: S28.03, S28.04, S28.08; Desktop: S28.03, S28.04, S28.08; Mobile: S28.03, S28.04, S28.08; CLI: S28.02, S28.04; VS Code: S28.02, S28.03, S28.04, S28.08; Chrome: S28.03, S28.04, S28.08
 
 ## GAP-F028-02-PARTLY
 
@@ -774,13 +774,13 @@ revision: "f51d16e747"
 
 ## GAP-F028-10-NOTBUILT
 
-**Publish a preview link: not built on VS Code, Chrome**
+**Publish a preview link: not built on VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: VS Code, Chrome
+- Apps: VS Code
 - Features: [F028-10](../../20-features/028-code-canvas-and-application-preview/F028-10-publish-a-preview-link.md)
 - Requirement items: S28.27, S28.28
-- Detail: VS Code: S28.27, S28.28; Chrome: S28.27, S28.28
+- Detail: VS Code: S28.27, S28.28
 
 ## GAP-F028-10-PARTLY
 
@@ -844,7 +844,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, CLI, VS Code, Chrome
 - Features: [F028-11](../../20-features/028-code-canvas-and-application-preview/F028-11-version-history-compare-and-roll-back.md)
 - Requirement items: S28.29, S28.30
-- Detail: Web: S28.29; Desktop: S28.29; CLI: S28.29, S28.30; VS Code: S28.29, S28.30; Chrome: S28.29, S28.30
+- Detail: Web: S28.29; Desktop: S28.29; CLI: S28.29, S28.30; VS Code: S28.29, S28.30; Chrome: S28.29
 
 ## GAP-F028-11-PARTLY
 

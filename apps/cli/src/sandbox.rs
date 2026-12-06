@@ -892,6 +892,156 @@ pub struct SandboxedLaunch {
     pub program: String,
     pub args: Vec<String>,
     pub scratch: Option<tempfile::TempDir>,
+    /// The folders `args` binds through descriptors; whoever spawns the
+    /// launch hands them to its command with [`HeldFolders::pass_to`].
+    pub held: HeldFolders,
+}
+
+/// Folders a bubblewrap launch binds writable over themselves through
+/// descriptors the CLI opened (`--bind-fd`), so that a sandboxed command can
+/// neither rename them nor make bubblewrap bind something else in their
+/// place. Every descriptor is opened close-on-exec and stays so in the CLI.
+/// Bubblewrap closes each one after its mount and before it starts the
+/// program, from 0.10.0, the first release with `--bind-fd`.
+#[derive(Debug, Default)]
+pub struct HeldFolders {
+    #[cfg(unix)]
+    descriptors: Vec<std::os::fd::OwnedFd>,
+}
+
+impl HeldFolders {
+    #[cfg(unix)]
+    fn new(descriptors: Vec<std::os::fd::OwnedFd>) -> Self {
+        Self { descriptors }
+    }
+
+    #[cfg(unix)]
+    fn numbers(&self) -> Vec<i32> {
+        use std::os::fd::AsRawFd;
+        self.descriptors.iter().map(AsRawFd::as_raw_fd).collect()
+    }
+
+    /// Moves the descriptors into `command`, which keeps them open as long as
+    /// it lives, and lets only the child it spawns inherit them: a command
+    /// another thread spawns meanwhile is given none.
+    #[allow(unsafe_code)]
+    pub fn pass_to(self, command: &mut std::process::Command) {
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            let descriptors = self.descriptors;
+            if descriptors.is_empty() {
+                return;
+            }
+            // SAFETY: fcntl is async-signal-safe and allocates nothing in the
+            // child.
+            unsafe {
+                command.pre_exec(move || {
+                    for descriptor in &descriptors {
+                        nix::fcntl::fcntl(
+                            descriptor,
+                            nix::fcntl::FcntlArg::F_SETFD(nix::fcntl::FdFlag::empty()),
+                        )
+                        .map_err(std::io::Error::from)?;
+                    }
+                    Ok(())
+                });
+            }
+        }
+        #[cfg(not(unix))]
+        let _ = command;
+    }
+}
+
+/// Why a bubblewrap launch left a pin out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum UnheldCause {
+    /// The bubblewrap installed has no `--bind-fd`.
+    NoBindFd,
+    /// The folder changed while the launch was being built.
+    Changed,
+}
+
+impl UnheldCause {
+    #[cfg(target_os = "linux")]
+    fn on_this_host() -> Self {
+        if agiworkforce_sandbox_policy::host_path::bubblewrap_binds_descriptors() {
+            Self::Changed
+        } else {
+            Self::NoBindFd
+        }
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn on_this_host() -> Self {
+        Self::NoBindFd
+    }
+
+    fn explanation(self) -> &'static str {
+        match self {
+            Self::NoBindFd => {
+                "the bubblewrap installed is older than 0.10.0 and cannot bind a folder the CLI \
+                 holds open. Install bubblewrap 0.10.0 or newer, which adds --bind-fd"
+            }
+            Self::Changed => {
+                "it changed while the sandbox was being prepared. Run the command again"
+            }
+        }
+    }
+}
+
+/// Refuses a bubblewrap launch that left a pin out, and reports the rest
+/// once. Without `--bind-fd` a checkout folder is refused rather than bound
+/// by path: a sandbox running on the same root in which it is no mount point
+/// (started before it existed) could swap it for a link before bubblewrap
+/// resolves the path, and the link's target would be bound writable. Shared
+/// parents are bound read-only by path instead and reported, so the sandbox
+/// keeps working on bubblewraps before 0.10.0 (Debian 12, Ubuntu 24.04).
+#[cfg(unix)]
+fn refuse_unheld_pins(
+    prefix: &agiworkforce_sandbox_policy::wrap::HeldBubblewrapPrefix,
+    cause: UnheldCause,
+) -> Result<()> {
+    if !prefix.unheld.is_empty() {
+        let named: Vec<String> = prefix
+            .unheld
+            .checkouts
+            .iter()
+            .chain(&prefix.unheld.shared_parents)
+            .map(|folder| folder.display().to_string())
+            .collect();
+        anyhow::bail!(
+            "the sandbox refused to start: it cannot hold {} in place, so a sandboxed command \
+             could replace it with a folder whose settings git or another tool would run \
+             outside the sandbox. This happened because {}",
+            named.join(", "),
+            cause.explanation()
+        );
+    }
+    warn_bound_by_path_once(&prefix.bound_by_path);
+    warn_unprotected_once(&prefix.unprotected);
+    Ok(())
+}
+
+/// Shared folders an older bubblewrap binds read-only by path
+/// ([`refuse_unheld_pins`]), each named once.
+fn warn_bound_by_path_once(folders: &[PathBuf]) {
+    static REPORTED: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<PathBuf>>> =
+        std::sync::OnceLock::new();
+    let mut reported = REPORTED
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let new: Vec<&PathBuf> = folders
+        .iter()
+        .filter(|folder| reported.insert((*folder).clone()))
+        .collect();
+    if !new.is_empty() {
+        tracing::warn!(
+            paths = ?new,
+            "this bubblewrap is older than 0.10.0, so these shared folders, such as .claude and .config, are read-only to sandboxed commands; install bubblewrap 0.10.0 or newer for full protection"
+        );
+    }
 }
 
 /// Create the private scratch directory a Seatbelt-wrapped program writes its
@@ -917,46 +1067,53 @@ pub fn sandboxed_program(
     program: &str,
     args: &[String],
 ) -> Result<SandboxedLaunch> {
-    let backend = match manager.sandbox_type {
-        SandboxType::MacosSeatbelt => agiworkforce_sandbox_policy::SandboxBackend::MacosSeatbelt,
+    match manager.sandbox_type {
+        SandboxType::MacosSeatbelt => {
+            let backend = agiworkforce_sandbox_policy::SandboxBackend::MacosSeatbelt;
+            let scratch = program_scratch_dir()?;
+            let (program, mut args) = agiworkforce_sandbox_policy::sandboxed_program(
+                backend,
+                &manager.spec(),
+                Some(&scratch_path(&scratch)),
+                program,
+                args,
+            )
+            .map_err(anyhow::Error::msg)?;
+            crate::session_browser::restrict_launch(&mut args, true)?;
+            Ok(SandboxedLaunch {
+                program,
+                args,
+                scratch: Some(scratch),
+                held: HeldFolders::default(),
+            })
+        }
         SandboxType::LinuxBubblewrap => {
-            warn_unprotected_once(
-                &agiworkforce_sandbox_policy::wrap::bubblewrap_unprotected_paths(&manager.spec())
-                    .map_err(anyhow::Error::msg)?,
-            );
-            agiworkforce_sandbox_policy::SandboxBackend::LinuxBubblewrap
+            let (mut wrapped, held) = bubblewrap_policy_prefix(manager)?;
+            wrapped.push(program.to_string());
+            wrapped.extend(args.iter().cloned());
+            crate::session_browser::restrict_launch(&mut wrapped, false)?;
+            Ok(SandboxedLaunch {
+                program: launcher_string(
+                    agiworkforce_sandbox_policy::SandboxBackend::LinuxBubblewrap,
+                )?,
+                args: wrapped,
+                scratch: None,
+                held,
+            })
         }
-        SandboxType::None => {
-            return Err(anyhow::anyhow!(
-                "{}",
-                missing_sandbox_message(std::env::consts::OS)
-            ))
-        }
-    };
-    let scratch = match backend {
-        agiworkforce_sandbox_policy::SandboxBackend::MacosSeatbelt => Some(program_scratch_dir()?),
-        agiworkforce_sandbox_policy::SandboxBackend::LinuxBubblewrap => None,
-    };
-    let (program, mut args) = agiworkforce_sandbox_policy::sandboxed_program(
-        backend,
-        &manager.spec(),
-        scratch.as_ref().map(scratch_path).as_deref(),
-        program,
-        args,
-    )
-    .map_err(anyhow::Error::msg)?;
-    crate::session_browser::restrict_launch(
-        &mut args,
-        matches!(
-            backend,
-            agiworkforce_sandbox_policy::SandboxBackend::MacosSeatbelt
-        ),
-    )?;
-    Ok(SandboxedLaunch {
-        program,
-        args,
-        scratch,
-    })
+        SandboxType::None => Err(anyhow::anyhow!(
+            "{}",
+            missing_sandbox_message(std::env::consts::OS)
+        )),
+    }
+}
+
+/// [`launcher`] as the command a launch starts with.
+fn launcher_string(backend: agiworkforce_sandbox_policy::SandboxBackend) -> Result<String> {
+    launcher(backend)?
+        .into_os_string()
+        .into_string()
+        .map_err(|path| anyhow::anyhow!("the sandbox launcher path is not UTF-8: {path:?}"))
 }
 
 /// Where cache variables point inside a full-read sandbox when
@@ -1200,6 +1357,10 @@ pub fn credential_locations() -> Vec<PathBuf> {
 /// key or a token out. A server that needs one of them, such as one that
 /// runs git over ssh, has to run outside the sandbox, which its entry and the
 /// user's approval of that decide.
+///
+/// The caller spawns the launch itself after handing
+/// [`SandboxedLaunch::held`] to its command, and builds a fresh launch for
+/// each later start, as the MCP client's restart does.
 #[allow(clippy::too_many_arguments)]
 pub fn full_read_program_guarding(
     sandbox_type: SandboxType,
@@ -1256,29 +1417,67 @@ pub fn full_read_program_guarding(
         extra_writable_roots,
         network_policy,
     };
-    let mut wrapped = agiworkforce_sandbox_policy::full_read_program_guarding(
-        backend,
-        &spec,
-        &protected_paths_for(workspace),
-        unreadable,
-        scratch_dir.as_deref(),
-        &program,
-        &args,
-    )
-    .map_err(anyhow::Error::msg)?;
+    let protected = protected_paths_for(workspace);
+    let (command, mut wrapped, held) = match backend {
+        agiworkforce_sandbox_policy::SandboxBackend::MacosSeatbelt => {
+            let launch = agiworkforce_sandbox_policy::full_read_program_guarding(
+                backend,
+                &spec,
+                &protected,
+                unreadable,
+                scratch_dir.as_deref(),
+                &program,
+                &args,
+            )
+            .map_err(anyhow::Error::msg)?;
+            (launch.command, launch.args, HeldFolders::default())
+        }
+        agiworkforce_sandbox_policy::SandboxBackend::LinuxBubblewrap => {
+            let (mut wrapped, held) = held_full_read_prefix(&spec, &protected, unreadable)?;
+            wrapped.push(program);
+            wrapped.extend(args);
+            (launcher_string(backend)?, wrapped, held)
+        }
+    };
     crate::session_browser::restrict_launch(
-        &mut wrapped.args,
+        &mut wrapped,
         matches!(
             backend,
             agiworkforce_sandbox_policy::SandboxBackend::MacosSeatbelt
         ),
     )?;
-    warn_unprotected_once(&wrapped.unprotected);
     Ok(Some(SandboxedLaunch {
-        program: wrapped.command,
-        args: wrapped.args,
+        program: command,
+        args: wrapped,
         scratch,
+        held,
     }))
+}
+
+/// The bubblewrap full-read prefix, ending with `--`, with its pins bound
+/// through held folders, or refused when one is left out
+/// ([`refuse_unheld_pins`]).
+#[cfg(unix)]
+fn held_full_read_prefix(
+    spec: &agiworkforce_sandbox_policy::FullReadSpec<'_>,
+    protected: &[PathBuf],
+    unreadable: &[PathBuf],
+) -> Result<(Vec<String>, HeldFolders)> {
+    let prefix = agiworkforce_sandbox_policy::full_read::full_read_bubblewrap_holding(
+        spec, protected, unreadable,
+    )
+    .map_err(anyhow::Error::msg)?;
+    refuse_unheld_pins(&prefix, UnheldCause::on_this_host())?;
+    Ok((prefix.args, HeldFolders::new(prefix.descriptors)))
+}
+
+#[cfg(not(unix))]
+fn held_full_read_prefix(
+    _spec: &agiworkforce_sandbox_policy::FullReadSpec<'_>,
+    _protected: &[PathBuf],
+    _unreadable: &[PathBuf],
+) -> Result<(Vec<String>, HeldFolders)> {
+    anyhow::bail!("{}", missing_sandbox_message(std::env::consts::OS))
 }
 
 /// Quote one argv element for a POSIX shell.
@@ -1341,10 +1540,13 @@ fn command_profile(manager: &SandboxManager, scratch_dir: &Path) -> Result<Strin
     Ok(profile)
 }
 
-fn bubblewrap_args(manager: &SandboxManager, invocation: &Invocation<'_>) -> Result<Vec<String>> {
-    let mut args = bubblewrap_prefix(manager)?;
+fn bubblewrap_args(
+    manager: &SandboxManager,
+    invocation: &Invocation<'_>,
+) -> Result<(Vec<String>, HeldFolders)> {
+    let (mut args, held) = bubblewrap_prefix(manager)?;
     args.extend(invocation.argv());
-    Ok(args)
+    Ok((args, held))
 }
 
 /// How a sandboxed execution reaches the kernel.
@@ -1374,14 +1576,29 @@ impl Invocation<'_> {
     }
 }
 
-fn bubblewrap_prefix(manager: &SandboxManager) -> Result<Vec<String>> {
-    let spec = manager.spec();
-    warn_unprotected_once(
-        &agiworkforce_sandbox_policy::wrap::bubblewrap_unprotected_paths(&spec)
-            .map_err(anyhow::Error::msg)?,
-    );
-    let mut args =
-        agiworkforce_sandbox_policy::wrap::bubblewrap_prefix(&spec).map_err(anyhow::Error::msg)?;
+/// The workspace-scope bubblewrap prefix of `manager`, ending with `--`,
+/// with its pins bound through held folders, or refused when one cannot be
+/// held ([`refuse_unheld_pins`]).
+#[cfg(unix)]
+fn bubblewrap_policy_prefix(manager: &SandboxManager) -> Result<(Vec<String>, HeldFolders)> {
+    let prefix = agiworkforce_sandbox_policy::wrap::bubblewrap_prefix_holding(
+        &manager.spec(),
+        &[],
+        agiworkforce_sandbox_policy::wrap::BubblewrapReadScope::Workspace,
+        None,
+    )
+    .map_err(anyhow::Error::msg)?;
+    refuse_unheld_pins(&prefix, UnheldCause::on_this_host())?;
+    Ok((prefix.args, HeldFolders::new(prefix.descriptors)))
+}
+
+#[cfg(not(unix))]
+fn bubblewrap_policy_prefix(_manager: &SandboxManager) -> Result<(Vec<String>, HeldFolders)> {
+    anyhow::bail!("{}", missing_sandbox_message(std::env::consts::OS))
+}
+
+fn bubblewrap_prefix(manager: &SandboxManager) -> Result<(Vec<String>, HeldFolders)> {
+    let (mut args, held) = bubblewrap_policy_prefix(manager)?;
     if let Some(snapshot) = crate::shell_snapshot::applied_file() {
         if args.pop().as_deref() != Some("--") {
             anyhow::bail!("sandbox prefix is missing its argument boundary");
@@ -1395,11 +1612,13 @@ fn bubblewrap_prefix(manager: &SandboxManager) -> Result<Vec<String>> {
         args.push("--".to_string());
     }
     crate::session_browser::restrict_launch(&mut args, false)?;
-    Ok(args)
+    Ok((args, held))
 }
 
-/// Bubblewrap cannot keep a protected file read-only before it exists, and
-/// every command reports the same missing ones, so each is named once.
+/// Bubblewrap cannot keep a protected path read-only before it exists, nor
+/// one reached through a link, and every command reports the same ones, so
+/// each is named once. Folders a pin holds never reach here: a launch that
+/// cannot hold one is refused ([`refuse_unheld_pins`]).
 fn warn_unprotected_once(unprotected: &[PathBuf]) {
     static REPORTED: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<PathBuf>>> =
         std::sync::OnceLock::new();
@@ -1414,7 +1633,7 @@ fn warn_unprotected_once(unprotected: &[PathBuf]) {
     if !new.is_empty() {
         tracing::warn!(
             paths = ?new,
-            "bubblewrap cannot keep these missing configuration paths read-only; a sandboxed command could create them"
+            "bubblewrap cannot keep these configuration paths read-only, since each is missing or reached through a link; a sandboxed command could create or replace them"
         );
     }
 }
@@ -1529,7 +1748,9 @@ pub(crate) fn background_command(
                         agiworkforce_sandbox_policy::SandboxBackend::LinuxBubblewrap,
                     )?);
                     apply_environment_policy(&mut command, scrub);
-                    command.args(bubblewrap_args(manager, &invocation)?);
+                    let (args, held) = bubblewrap_args(manager, &invocation)?;
+                    command.args(args);
+                    held.pass_to(command.as_std_mut());
                     command
                 }
                 SandboxType::None => {
@@ -1622,8 +1843,9 @@ async fn execute_sandboxed_in_environment(
                 agiworkforce_sandbox_policy::SandboxBackend::LinuxBubblewrap,
             )?);
             apply_environment_policy(&mut bcmd, scrub_environment);
-            let bwrap_args = bubblewrap_args(manager, &invocation)?;
+            let (bwrap_args, held) = bubblewrap_args(manager, &invocation)?;
             bcmd.args(&bwrap_args);
+            held.pass_to(bcmd.as_std_mut());
             crate::interactive::mark_agent_spawned(&mut bcmd);
             if let Some(dir) = cwd {
                 bcmd.current_dir(dir);
@@ -2617,7 +2839,9 @@ mod tests {
             SandboxPolicy::ReadOnly,
             PathBuf::from("/tmp/developer-workspace"),
         );
-        let args = bubblewrap_args(&mgr, &Invocation::Shell("true")).expect("args");
+        let args = bubblewrap_args(&mgr, &Invocation::Shell("true"))
+            .expect("args")
+            .0;
         assert!(!args.windows(3).any(|window| {
             window
                 == [
@@ -3127,7 +3351,7 @@ mod tests {
             network_policy: NetworkPolicy::Deny,
             protected_paths: Vec::new(),
         };
-        let args = bubblewrap_prefix(&manager).expect("bwrap args");
+        let args = bubblewrap_prefix(&manager).expect("bwrap args").0;
         assert!(
             args.contains(&"--unshare-net".to_string()),
             "bwrap deny-network args must include --unshare-net: {args:?}"
@@ -3203,7 +3427,7 @@ mod tests {
                 network_policy: network,
                 protected_paths: Vec::new(),
             };
-            let args = bubblewrap_prefix(&manager).expect("bwrap args");
+            let args = bubblewrap_prefix(&manager).expect("bwrap args").0;
             assert!(
                 !args.contains(&"--unshare-net".to_string()),
                 "{network:?} args must NOT include --unshare-net: {args:?}"
@@ -3316,8 +3540,54 @@ mod tests {
         let ws = workspace_dir.display();
         assert!(bubblewrap_prefix(&manager)
             .expect("bwrap args")
+            .0
             .join(" ")
             .contains(&format!("--ro-bind {ws}/.agiworkforce {ws}/.agiworkforce")));
+    }
+
+    /// The CLI protects its whole config folder and hides the token files
+    /// inside it. Under bubblewrap the protection was a read-only bind of the
+    /// folder after the masks, which showed the tokens again to every
+    /// sandboxed command, hook and server.
+    #[test]
+    fn the_cli_token_files_stay_masked_when_the_config_folder_is_protected() {
+        let project = tempfile::tempdir().expect("project");
+        let workspace = project.path().canonicalize().expect("canonical project");
+        if let Ok(config_dir) = crate::config::CliConfig::config_dir() {
+            assert!(protected_paths_for(&workspace).contains(&config_dir));
+            assert!(credential_locations().contains(&config_dir.join("auth.json")));
+        }
+
+        let home = tempfile::tempdir().expect("config folder");
+        let config_dir = home.path().canonicalize().expect("canonical config folder");
+        std::fs::write(config_dir.join("auth.json"), "token").unwrap();
+        let protected = [config_dir.clone()];
+        let unreadable = agiworkforce_sandbox_policy::agiworkforce_home_secret_entries(&config_dir);
+        let token = config_dir.join("auth.json");
+        let token = token.to_str().unwrap();
+        for policy in [SandboxPolicy::ReadOnly, SandboxPolicy::default()] {
+            let spec = agiworkforce_sandbox_policy::SandboxSpec {
+                policy: &policy,
+                workspace_dir: &workspace,
+                network_policy: NetworkPolicy::AllowExternal,
+                protected_paths: &protected,
+            };
+            let args =
+                agiworkforce_sandbox_policy::wrap::bubblewrap_prefix_hiding(&spec, &unreadable)
+                    .expect("bwrap args");
+            let mask = args
+                .windows(3)
+                .rposition(|op| op == ["--ro-bind", "/dev/null", token])
+                .unwrap_or_else(|| panic!("the token file is not masked: {args:?}"));
+            assert!(
+                !args[mask..].windows(3).any(|op| {
+                    op[0] == "--ro-bind"
+                        && op[1] != "/dev/null"
+                        && Path::new(token).starts_with(&op[1])
+                }),
+                "the token file is shown again after its mask: {args:?}"
+            );
+        }
     }
 
     #[test]
@@ -3395,5 +3665,196 @@ mod tests {
                 .expect("the server starts with its other roots");
         assert!(!profile.contains(&format!("(subpath \"{}\")", elsewhere.display())));
         assert!(agiworkforce_sandbox_policy::verify_writable_root(&docs).is_err());
+    }
+}
+
+#[cfg(all(test, unix))]
+mod held_folder_tests {
+    use super::*;
+    use agiworkforce_sandbox_policy::wrap::{HeldBubblewrapPrefix, UnheldPins};
+    use std::os::fd::AsRawFd;
+
+    fn canonical_tempdir() -> (tempfile::TempDir, PathBuf) {
+        let dir = tempfile::tempdir().expect("temporary folder");
+        let path = dir
+            .path()
+            .canonicalize()
+            .expect("canonical temporary folder");
+        (dir, path)
+    }
+
+    fn prefix_leaving_out(unheld: UnheldPins, bound_by_path: Vec<PathBuf>) -> HeldBubblewrapPrefix {
+        HeldBubblewrapPrefix {
+            args: vec!["--".to_string()],
+            descriptors: Vec::new(),
+            unprotected: Vec::new(),
+            unheld,
+            bound_by_path,
+        }
+    }
+
+    /// A workspace holding a submodule at `libs/sm`, which pins `libs` and
+    /// `libs/sm`.
+    fn workspace_with_a_submodule() -> (tempfile::TempDir, PathBuf) {
+        let (dir, workspace) = canonical_tempdir();
+        std::fs::create_dir_all(workspace.join(".git")).unwrap();
+        std::fs::create_dir_all(workspace.join("libs/sm")).unwrap();
+        std::fs::write(
+            workspace.join(".gitmodules"),
+            "[submodule \"sm\"]\n\tpath = libs/sm\n",
+        )
+        .unwrap();
+        (dir, workspace)
+    }
+
+    #[test]
+    fn a_checkout_folder_left_out_refuses_the_launch_and_names_the_folder_and_the_fix() {
+        let checkout = PathBuf::from("/workspace/libs/sm");
+        let prefix = prefix_leaving_out(
+            UnheldPins {
+                checkouts: vec![checkout.clone()],
+                shared_parents: Vec::new(),
+            },
+            Vec::new(),
+        );
+        let error = refuse_unheld_pins(&prefix, UnheldCause::NoBindFd)
+            .expect_err("a checkout folder no pin holds must refuse the launch")
+            .to_string();
+        assert!(error.contains(&checkout.display().to_string()), "{error}");
+        assert!(error.contains("bubblewrap 0.10.0 or newer"), "{error}");
+    }
+
+    #[test]
+    fn a_shared_folder_bound_by_path_still_launches() {
+        let prefix = prefix_leaving_out(
+            UnheldPins::default(),
+            vec![PathBuf::from("/workspace/.claude")],
+        );
+        refuse_unheld_pins(&prefix, UnheldCause::NoBindFd)
+            .expect("a shared folder bound by path does not refuse the launch");
+    }
+
+    #[test]
+    fn a_shared_folder_that_changed_while_held_refuses_the_launch() {
+        let prefix = prefix_leaving_out(
+            UnheldPins {
+                checkouts: Vec::new(),
+                shared_parents: vec![PathBuf::from("/workspace/.claude")],
+            },
+            Vec::new(),
+        );
+        let error = refuse_unheld_pins(&prefix, UnheldCause::Changed)
+            .expect_err("a pin left out while descriptors are held refuses the launch")
+            .to_string();
+        assert!(error.contains("Run the command again"), "{error}");
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    #[test]
+    fn without_bind_fd_a_command_in_a_workspace_with_a_submodule_is_refused() {
+        let (_dir, workspace) = workspace_with_a_submodule();
+        let mut manager = SandboxManager::full_auto(workspace.clone());
+        manager.sandbox_type = SandboxType::LinuxBubblewrap;
+        let error = bubblewrap_args(&manager, &Invocation::Shell("true"))
+            .expect_err("no checkout folder can be held here")
+            .to_string();
+        assert!(
+            error.contains(&workspace.join("libs/sm").display().to_string()),
+            "{error}"
+        );
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    #[test]
+    fn without_bind_fd_a_shared_folder_is_bound_read_only_and_the_command_runs() {
+        let (_dir, workspace) = canonical_tempdir();
+        let shared = workspace.join(".claude");
+        std::fs::create_dir(&shared).unwrap();
+        let mut manager = SandboxManager::full_auto(workspace.clone());
+        manager.sandbox_type = SandboxType::LinuxBubblewrap;
+        let (args, held) = bubblewrap_args(&manager, &Invocation::Shell("true"))
+            .expect("a shared folder is bound by path");
+        let shared = shared.to_str().unwrap();
+        assert!(
+            args.windows(3)
+                .any(|op| op == ["--ro-bind", shared, shared]),
+            "{args:?}"
+        );
+        assert!(held.numbers().is_empty());
+    }
+
+    #[test]
+    fn held_folders_reach_only_the_command_they_are_passed_to() {
+        let _children = crate::process_tree::CHILD_SPAWNING_TESTS.blocking_lock();
+        let (_dir, folder) = canonical_tempdir();
+        let file = std::fs::File::open(&folder).expect("open the folder");
+        let number = file.as_raw_fd();
+        let probe = format!("[ -e /dev/fd/{number} ]");
+        let mut given = std::process::Command::new("/bin/sh");
+        given.args(["-c", &probe]);
+        HeldFolders::new(vec![std::os::fd::OwnedFd::from(file)]).pass_to(&mut given);
+        assert!(
+            given.status().expect("run the given command").success(),
+            "the command the folder was passed to did not inherit it"
+        );
+        let other = std::process::Command::new("/bin/sh")
+            .args(["-c", &probe])
+            .status()
+            .expect("run another command");
+        assert!(
+            !other.success(),
+            "a command the folder was not passed to inherited it"
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    fn bubblewrap_holds_folders() -> bool {
+        SandboxType::detect() == SandboxType::LinuxBubblewrap
+            && agiworkforce_sandbox_policy::host_path::bubblewrap_binds_descriptors()
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_sandboxed_command_inherits_none_of_the_folders_held_for_it() {
+        let _children = crate::process_tree::CHILD_SPAWNING_TESTS.blocking_lock();
+        if !bubblewrap_holds_folders() {
+            eprintln!("skipped: no bubblewrap with --bind-fd on this host");
+            return;
+        }
+        let (_dir, workspace) = workspace_with_a_submodule();
+        std::fs::create_dir(workspace.join(".claude")).unwrap();
+        let mut manager = SandboxManager::full_auto(workspace.clone());
+        manager.sandbox_type = SandboxType::LinuxBubblewrap;
+        let (prefix, held) = bubblewrap_prefix(&manager).expect("a prefix with its pins held");
+        let numbers = held.numbers();
+        assert!(
+            prefix.iter().any(|arg| arg == "--bind-fd"),
+            "no folder was held: {prefix:?}"
+        );
+        let checks: String = numbers
+            .iter()
+            .map(|number| format!("[ -e /proc/self/fd/{number} ] && echo inherited {number}; "))
+            .collect();
+        let script = format!("[ -e /proc/self/fd/1 ] && echo sees-its-output; {checks}echo done");
+        let mut command = std::process::Command::new(
+            launcher(agiworkforce_sandbox_policy::SandboxBackend::LinuxBubblewrap).unwrap(),
+        );
+        command
+            .args(&prefix)
+            .args(["/bin/sh", "-c", &script])
+            .current_dir(&workspace);
+        held.pass_to(&mut command);
+        let output = command.output().expect("run bubblewrap");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success(),
+            "bubblewrap failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            stdout.contains("sees-its-output") && stdout.contains("done"),
+            "{stdout}"
+        );
+        assert!(!stdout.contains("inherited"), "{stdout}");
     }
 }

@@ -33,6 +33,7 @@ import {
   type BrowserUploadBinding,
   type BrowserUploadedFileMetadata,
 } from '../computer-use/userFileUpload';
+import { startApprovalArming } from './approvalArming';
 
 export const COMPUTER_USE_PANEL_CSS = `
   /* Computer Use tab panel */
@@ -912,6 +913,7 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
   denyBtn.textContent = 'Skip';
 
   let settled = false;
+  const armed = startApprovalArming();
   let inspecting = false;
   let inspectionStarted = false;
   let selectedFiles: File[] = [];
@@ -997,6 +999,7 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
   const dismiss = (): void => cleanup('skip');
 
   allowBtn.addEventListener('click', () => {
+    if (!armed()) return;
     if (!upload) {
       cleanup('allow');
       return;
@@ -1046,7 +1049,7 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
   });
   denyBtn.addEventListener('click', () => cleanup('skip'));
   allowForTaskBtn.addEventListener('click', () => {
-    if (!upload) cleanup('allow-for-task');
+    if (armed() && !upload) cleanup('allow-for-task');
   });
 
   btns.appendChild(allowBtn);
@@ -1063,7 +1066,10 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
   return {
     element: card,
     dismiss,
-    focus: () => (fileInput ?? allowBtn).focus(),
+    focus: () => {
+      card.tabIndex = -1;
+      card.focus();
+    },
   };
 }
 

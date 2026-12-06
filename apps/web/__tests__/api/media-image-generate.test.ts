@@ -335,6 +335,26 @@ vi.mock('@/lib/server/rls-db', async () => ({
 
   getUserScopedDb: (...args: unknown[]) => rlsMocks.getUserScopedDb(...args),
 }));
+const OVERSIZED_IMAGE_REF = vi.hoisted(() =>
+  Buffer.from('oversized-image-ref-fixture').toString('base64'),
+);
+type ImageGenerationProviderModule =
+  typeof import('@/app/api/media/image/lib/image-generation-provider');
+vi.mock('@/app/api/media/image/lib/image-generation-provider', async (importOriginal) => {
+  const actual = await importOriginal<ImageGenerationProviderModule>();
+  const { CLASSIFIER_MAX_IMAGE_BYTES: limit } =
+    await import('@/lib/moderation/image-request-classifier');
+  return {
+    ...actual,
+    resolveImageRefBytes: async (...args: Parameters<typeof actual.resolveImageRefBytes>) => {
+      const [ref] = args;
+      return 'b64_json' in ref && ref.b64_json === OVERSIZED_IMAGE_REF
+        ? new Uint8Array(limit + 1)
+        : actual.resolveImageRefBytes(...args);
+    },
+  };
+});
+
 vi.mock('@/lib/server/media-assets', async (importOriginal) => ({
   ...(await importOriginal<ScanModule4>()),
   insertMediaAssetsAtomically: mediaAssetReadinessMocks.insertAtomically,
@@ -1876,6 +1896,38 @@ describe('POST /api/media/image/generate', () => {
       expect(managedUsageMocks.providerStarted).not.toHaveBeenCalled();
       expect(mockFetch).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['source_image', 'source_image'],
+      ['reference_images', 'reference_images.0'],
+    ] as const)(
+      'refuses an oversized %s as the caller’s to fix, before screening or reservation',
+      async (field, param) => {
+        const oversized = OVERSIZED_IMAGE_REF;
+        const response = await POST(
+          makeAuthedRequest({
+            prompt: 'warm up the background',
+            provider: 'openai',
+            operation: 'edit',
+            source_image: { b64_json: field === 'source_image' ? oversized : BENIGN_B64 },
+            ...(field === 'reference_images'
+              ? { reference_images: [{ b64_json: oversized }] }
+              : {}),
+          }),
+        );
+        const data = await response.json();
+
+        expect(response.status).toBe(422);
+        expect(data.error).toMatchObject({
+          type: 'invalid_request_error',
+          code: 'input_image_too_large',
+          param,
+        });
+        expect(imageRequestScreen.screen).not.toHaveBeenCalled();
+        expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
+        expect(mockFetch).not.toHaveBeenCalled();
+      },
+    );
 
     it('still dispatches an edit whose supplied bytes are not denylisted', async () => {
       mockFetch.mockResolvedValueOnce({

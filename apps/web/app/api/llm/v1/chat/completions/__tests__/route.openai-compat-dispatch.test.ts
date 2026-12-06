@@ -65,15 +65,32 @@ function hasManagedRoute(model: string): boolean {
   return resolveWebCloudModelRoute(model, 'pro', 'general', ZERO_COST_USAGE).status === 'selected';
 }
 
+// Managed cloud admits a model no plan table names only for the plans the
+// catalog grants it (S-F53), so the Zhipu model is taken on the paid plan these
+// turns run on, and a free-trial turn takes an OpenAI-compatible model Free has.
 const ZHIPU_MODEL_ID = (() => {
   const model = listCanonicalModels().find(
     (candidate) =>
       candidate.provider === 'zhipu' &&
+      ['pro', 'max'].every(
+        (tier) =>
+          resolveWebCloudModelRoute(candidate.id, tier, 'general', ZERO_COST_USAGE).status ===
+          'selected',
+      ),
+  );
+  if (!model) throw new Error('no Zhipu model is admitted on the paid plans');
+  return model.id;
+})();
+
+const FREE_COMPAT_MODEL = (() => {
+  const model = listCanonicalModels().find(
+    (candidate) =>
+      ['zhipu', 'qwen', 'moonshot', 'deepseek'].includes(candidate.provider) &&
       resolveWebCloudModelRoute(candidate.id, 'free', 'general', ZERO_COST_USAGE).status ===
         'selected',
   );
-  if (!model) throw new Error('no Zhipu model is admitted on the free plan');
-  return model.id;
+  if (!model) throw new Error('no OpenAI-compatible model is admitted on the free plan');
+  return { id: model.id, provider: model.provider };
 })();
 // No served catalog model is tool-less, so the gate below runs on a synthetic one added to a copy of
 // the catalog (see the `vi.mock` calls and `@agiworkforce/types/synthetic-catalog`).
@@ -157,7 +174,8 @@ vi.mock('@/lib/error-handler', async (importOriginal) => ({
   ...(await importOriginal<RetainedMockModule1>()),
   withErrorHandler: <T extends (...args: never[]) => unknown>(handler: T) => handler,
 }));
-vi.mock('@/lib/model-tiers', () => ({
+vi.mock('@/lib/model-tiers', async (importOriginal) => ({
+  ...(await importOriginal<ModelTiersModule>()),
   canAccessModel: () => true,
 }));
 // Terms standing is the auth gate's own concern (auth-gate-terms.test.ts); these
@@ -461,6 +479,7 @@ import {
 } from '@/lib/workflows/durable-stream-liveness';
 import { logger } from '@/lib/logger';
 import { CHAT_TURN_PHASE, CHAT_TURN_SPAN } from '@/app/api/llm/v1/chat/completions/lib/turn-phases';
+type ModelTiersModule = typeof import('@/lib/model-tiers');
 
 type AgentTurnConfigModule = typeof import('@/lib/agents/agent-turn-config');
 
@@ -701,7 +720,11 @@ describe('Managed Web AGI Work dispatch', () => {
     mockGetSubscription.mockResolvedValue({ ...makeSubscription(), plan_tier: 'max' });
     rlsMocks.getUserScopedDb.mockResolvedValue({
       organizationId: null,
-      db: { query: vi.fn(async () => []) },
+      // Run admission counts live runs under a per-account lock in one transaction.
+      db: {
+        query: vi.fn(async () => []),
+        transaction: async (fn: (tx: unknown) => unknown) => fn({ query: async () => [] }),
+      },
       userId: 'user-1',
     });
     mockCheckAvailable.mockResolvedValue(true);
@@ -907,6 +930,7 @@ describe('Managed Web AGI Work dispatch', () => {
       }),
     );
     freeTrialMocks.applyBudget.mockReturnValue({ ok: true, maxOutputTokens: 4096 });
+    mockGetProviderFromModel.mockReturnValue(FREE_COMPAT_MODEL.provider);
     workflowRouteMocks.loadMcpTools.mockResolvedValue([
       {
         qualifiedName: 'mcp__github__get_pull_request',
@@ -923,7 +947,7 @@ describe('Managed Web AGI Work dispatch', () => {
     vi.stubEnv('AGI_DURABLE_INITIAL_TURNS', '1');
     workflowRouteMocks.start.mockResolvedValue(durableWorkflowStream());
 
-    const response = await POST(makeRequest(ZHIPU_MODEL_ID, undefined, true));
+    const response = await POST(makeRequest(FREE_COMPAT_MODEL.id, undefined, true));
 
     if (response.status !== 200) {
       throw new Error(`free-trial turn refused: ${await response.text()}`);
@@ -937,7 +961,7 @@ describe('Managed Web AGI Work dispatch', () => {
     arrangeFreeTrialToolTurn();
     workflowRouteMocks.start.mockResolvedValue(durableWorkflowStream());
 
-    await POST(makeRequest(ZHIPU_MODEL_ID, undefined, true));
+    await POST(makeRequest(FREE_COMPAT_MODEL.id, undefined, true));
 
     const started = workflowRouteMocks.start.mock.calls[0]![0] as {
       processed: { freeTrial?: unknown; managedUsage?: unknown };
@@ -957,7 +981,7 @@ describe('Managed Web AGI Work dispatch', () => {
     vi.stubEnv('AGI_DURABLE_INITIAL_TURNS', '0');
     workflowRouteMocks.start.mockResolvedValue(durableWorkflowStream());
 
-    const response = await POST(makeRequest(ZHIPU_MODEL_ID, undefined, true));
+    const response = await POST(makeRequest(FREE_COMPAT_MODEL.id, undefined, true));
 
     expect(response.status).toBe(200);
     expect(response.headers.get('X-AGI-Tool-Loop')).toBe('active');
@@ -972,7 +996,7 @@ describe('Managed Web AGI Work dispatch', () => {
     const slow = slowDurableWorkflowStream();
     workflowRouteMocks.start.mockResolvedValue(slow.workflow);
 
-    const response = await POST(makeRequest(ZHIPU_MODEL_ID, undefined, true));
+    const response = await POST(makeRequest(FREE_COMPAT_MODEL.id, undefined, true));
 
     expect(response.status).toBe(200);
     expect(response.headers.get('X-AGI-Tool-Loop')).toBe('active');
@@ -1015,9 +1039,9 @@ describe('Managed Web AGI Work dispatch', () => {
     vi.stubEnv(DURABLE_FIRST_EVENT_BUDGET_ENV, String(DURABLE_BUDGET_MS));
     workflowRouteMocks.start.mockResolvedValue(slowDurableWorkflowStream().workflow);
 
-    await POST(makeRequest(ZHIPU_MODEL_ID, undefined, true));
+    await POST(makeRequest(FREE_COMPAT_MODEL.id, undefined, true));
     workflowRouteMocks.start.mockClear();
-    const second = await POST(makeRequest(ZHIPU_MODEL_ID, undefined, true));
+    const second = await POST(makeRequest(FREE_COMPAT_MODEL.id, undefined, true));
 
     expect(second.status).toBe(200);
     expect(second.headers.get('X-AGI-Tool-Loop')).toBe('active');
@@ -1071,13 +1095,12 @@ describe('Managed Web AGI Work dispatch', () => {
 
   function arrangeMemoryOnTurn(): void {
     arrangePaidAgenticTurn();
+    const query = vi.fn(async (sql: string) =>
+      sql.includes("settings -> 'capabilities'") ? [{ capabilities: { memory: true } }] : [],
+    );
     rlsMocks.getUserScopedDb.mockResolvedValue({
       organizationId: null,
-      db: {
-        query: vi.fn(async (sql: string) =>
-          sql.includes("settings -> 'capabilities'") ? [{ capabilities: { memory: true } }] : [],
-        ),
-      },
+      db: { query, transaction: async (fn: (tx: unknown) => unknown) => fn({ query }) },
       userId: 'user-1',
     });
     workflowRouteMocks.start.mockResolvedValue(durableWorkflowStream());

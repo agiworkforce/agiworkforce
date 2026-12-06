@@ -10,10 +10,10 @@ import {
   deletePrivateObject,
   isObjectStorageConfigured,
   isPrivateObjectStorageConfigured,
-  objectKeyFromPublicUrl,
   objectKeyFromStorageUri,
 } from '@/lib/server/object-storage';
 import { eraseBackupCopies } from '@/lib/server/object-backup-erasure';
+import { ownAvatarObjectKey } from '@/lib/server/avatar-url';
 import { chatFileTableOutcome, eraseChatFiles } from '@/lib/server/chat-file-intake/erasure';
 import {
   deleteProjectKnowledgeObject,
@@ -871,7 +871,7 @@ async function eraseUserAvatarObject(userId: string): Promise<{ deleted: number;
   );
 
   const url = rows[0]?.avatar_url;
-  const key = url ? objectKeyFromPublicUrl(url) : null;
+  const key = url ? ownAvatarObjectKey(userId, url) : null;
   return deleteObjectKeys(key ? [key] : [], 'avatar');
 }
 

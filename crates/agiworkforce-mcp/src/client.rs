@@ -28,7 +28,7 @@ use crate::resources::{
 };
 use crate::transport::http::{Exchange, HttpConn};
 use crate::transport::sse::SseConn;
-use crate::transport::stdio::{StderrBuffer, StdioConn};
+use crate::transport::stdio::{PrepareStdioLaunch, StderrBuffer, StdioConn};
 
 const INPUT_REQUIRED_METHODS: &[&str] = &["tools/call", "prompts/get", "resources/read"];
 const MAX_INPUT_ROUNDS: usize = 10;
@@ -75,6 +75,7 @@ pub struct McpClient {
     notif_rx: Option<mpsc::Receiver<McpNotification>>,
     tool_headers: HashMap<String, Vec<ParamHeader>>,
     subscription: Option<Subscription>,
+    prepare_stdio: Option<PrepareStdioLaunch>,
 }
 
 impl McpClient {
@@ -84,7 +85,22 @@ impl McpClient {
         timeouts: McpTimeouts,
         hooks: ClientHooks,
     ) -> Result<Self, McpError> {
-        Self::connect_inner(server_name, config, timeouts, hooks)
+        Self::connect_inner(server_name, config, timeouts, hooks, None)
+            .await
+            .map_err(McpError::from)
+    }
+
+    /// [`Self::connect`] for a stdio server whose program, arguments and
+    /// spawn setup `prepare` makes afresh for each start, the first and every
+    /// restart; the transport's `command` and `args` then only name it.
+    pub async fn connect_preparing(
+        server_name: &str,
+        config: TransportConfig,
+        timeouts: McpTimeouts,
+        hooks: ClientHooks,
+        prepare: PrepareStdioLaunch,
+    ) -> Result<Self, McpError> {
+        Self::connect_inner(server_name, config, timeouts, hooks, Some(prepare))
             .await
             .map_err(McpError::from)
     }
@@ -94,6 +110,7 @@ impl McpClient {
         config: TransportConfig,
         timeouts: McpTimeouts,
         hooks: ClientHooks,
+        prepare_stdio: Option<PrepareStdioLaunch>,
     ) -> Result<Self> {
         let (notif_tx, notif_rx) = mpsc::channel::<McpNotification>(128);
         let events = Arc::new(Events::new(notif_tx, &timeouts));
@@ -105,6 +122,7 @@ impl McpClient {
             &hooks,
             &events,
             &stderr_buf,
+            prepare_stdio.as_ref(),
         )
         .await?;
 
@@ -121,6 +139,7 @@ impl McpClient {
             notif_rx: Some(notif_rx),
             tool_headers: HashMap::new(),
             subscription: None,
+            prepare_stdio,
         };
         if let Err(error) = client.negotiate().await {
             return Err(client.with_stderr(error));
@@ -1012,6 +1031,7 @@ impl McpClient {
             &self.hooks,
             &self.events,
             &self.stderr_buf,
+            self.prepare_stdio.as_ref(),
         )
         .await?;
         self.request_id = 0;
@@ -1092,6 +1112,7 @@ async fn open_conn(
     hooks: &ClientHooks,
     events: &Arc<Events>,
     stderr_buf: &Arc<StderrBuffer>,
+    prepare_stdio: Option<&PrepareStdioLaunch>,
 ) -> Result<Conn> {
     Ok(match config {
         TransportConfig::Stdio { .. } => Conn::Stdio(StdioConn::spawn(
@@ -1101,6 +1122,7 @@ async fn open_conn(
             stderr_buf,
             Arc::clone(events),
             hooks.clone(),
+            prepare_stdio,
         )?),
         TransportConfig::Sse { url, headers } => Conn::Sse(
             SseConn::connect(

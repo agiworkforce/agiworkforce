@@ -212,3 +212,151 @@ describe('the address blocklist for opening a page', () => {
     expect(wake).not.toHaveBeenCalled();
   });
 });
+
+describe('typed text that would press keys the step was not checked for', () => {
+  const host = { userId: 'u', agentId: 'a', conversationId: 'c', planTier: 'max', rules: {} };
+  const purchaseButton = element({ type: 'submit', text: 'Place order', form: POST_FORM });
+
+  it('typed text holding a tab is refused under every rule, without waking the computer', async () => {
+    for (const text of ['x\t\n', '\t', 'next\u001b', 'a\u007f']) {
+      for (const rules of [{}, { purchase: 'never' as const }, { interact: 'ask' as const }]) {
+        const wake = vi.fn();
+        const assessment = await assessCloudHostCall(
+          { ...host, rules },
+          { qualifiedName: 'device_type', args: { text } },
+          { toolApprovalPolicy: 'autonomous' },
+          { wake, inspect: vi.fn() },
+        );
+        expect(assessment?.disposition, JSON.stringify(text)).toBe('never');
+        expect(assessment?.message).toContain('key step');
+        expect(wake).not.toHaveBeenCalled();
+      }
+    }
+  });
+
+  it('still lets ordinary text with line breaks be classed by the page', async () => {
+    const inspect = vi.fn(async () => ({
+      ok: true as const,
+      facts: facts({ focused: element({ tag: 'textarea', editable: true }) }),
+    }));
+    const assessment = await assessCloudHostCall(
+      host,
+      { qualifiedName: 'device_type', args: { text: 'first line\r\nsecond line' } },
+      { toolApprovalPolicy: 'autonomous' },
+      {
+        wake: vi.fn(async () => ({ ok: true as const, sandbox: {} as never, created: false })),
+        inspect,
+      },
+    );
+    expect(assessment?.actionClass).toBe('send');
+    expect(inspect).toHaveBeenCalledTimes(1);
+  });
+
+  it('a typed space on a focused purchase button takes the purchase class', () => {
+    const type = (text: string): DeviceStepRequest => ({ tool: 'device_type', text });
+    expect(classOf(type(' '), facts({ focused: purchaseButton }))).toBe('purchase');
+    expect(classOf(type('go now'), facts({ focused: element({ text: 'Send' }) }))).toBe('send');
+    expect(
+      classifyCloudHostScreenStep(type(' '), facts({ focused: purchaseButton }), {
+        purchase: 'never',
+      }).actionClass,
+    ).toBe('purchase');
+    expect(
+      classOf(
+        type('two words'),
+        facts({
+          focused: element({ tag: 'input', type: 'text', editable: true, form: POST_FORM }),
+        }),
+      ),
+    ).toBe('interact');
+  });
+});
+
+describe('the workspace site rules on the page in front', () => {
+  const host = { userId: 'u', agentId: 'a', conversationId: 'c', planTier: 'max', rules: {} };
+  const woken = { ok: true as const, sandbox: {} as never, created: false };
+  const onPage = (url: string) =>
+    vi.fn(async () => ({
+      ok: true as const,
+      facts: facts({
+        url,
+        origin: new URL(url).origin,
+        target: element({ tag: 'a', text: 'Next' }),
+      }),
+    }));
+
+  it('a screen step on a page outside the site rules is refused', async () => {
+    const cases: Array<[{ allow: string[]; deny: string[] }, string]> = [
+      [{ allow: [], deny: ['blocked.example'] }, 'https://files.blocked.example/upload'],
+      [{ allow: ['allowed.example'], deny: [] }, 'https://elsewhere.example/'],
+      [
+        { allow: ['allowed.example'], deny: ['secret.allowed.example'] },
+        'https://secret.allowed.example/',
+      ],
+      [{ allow: ['allowed.example'], deny: [] }, 'about:blank'],
+    ];
+    for (const [siteRules, url] of cases) {
+      for (const call of [
+        { qualifiedName: 'device_click', args: { x: 10, y: 200 } },
+        { qualifiedName: 'device_type', args: { text: 'notes' } },
+        { qualifiedName: 'device_key', args: { key: 'enter' } },
+      ]) {
+        const assessment = await assessCloudHostCall(
+          host,
+          call,
+          { toolApprovalPolicy: 'autonomous', siteRules },
+          { wake: vi.fn(async () => woken), inspect: onPage(url) },
+        );
+        expect(assessment?.disposition, `${url} ${call.qualifiedName}`).toBe('never');
+        expect(assessment?.message).toContain('does not allow');
+      }
+    }
+  });
+
+  it('acts on a page the rules allow, and reads no rules as allowing every site', async () => {
+    for (const [siteRules, url] of [
+      [{ allow: ['allowed.example'], deny: [] }, 'https://www.allowed.example/a'],
+      [{ allow: [], deny: ['blocked.example'] }, 'https://other.example/'],
+      [null, 'https://anything.example/'],
+    ] as const) {
+      const assessment = await assessCloudHostCall(
+        host,
+        { qualifiedName: 'device_click', args: { x: 10, y: 200 } },
+        { toolApprovalPolicy: 'autonomous', siteRules },
+        { wake: vi.fn(async () => woken), inspect: onPage(url) },
+      );
+      expect(assessment?.disposition, url).toBe('act');
+    }
+  });
+
+  it('refuses a page it cannot read under an allow list, and asks under none', async () => {
+    const unreadable = vi.fn(async () => ({ ok: false as const, reason: 'probe_unavailable' }));
+    const call = { qualifiedName: 'device_click', args: { x: 10, y: 200 } };
+    const refused = await assessCloudHostCall(
+      host,
+      call,
+      { toolApprovalPolicy: 'autonomous', siteRules: { allow: ['allowed.example'], deny: [] } },
+      { wake: vi.fn(async () => woken), inspect: unreadable },
+    );
+    expect(refused?.disposition).toBe('never');
+    const asked = await assessCloudHostCall(
+      host,
+      call,
+      { toolApprovalPolicy: 'autonomous', siteRules: { allow: [], deny: ['blocked.example'] } },
+      { wake: vi.fn(async () => woken), inspect: unreadable },
+    );
+    expect(asked?.disposition).toBe('ask');
+  });
+
+  it("wakes the computer with the turn's site rules so its browser holds them too", async () => {
+    const siteRules = { allow: ['allowed.example'], deny: [] };
+    const wake = vi.fn(async () => woken);
+    await assessCloudHostCall(
+      host,
+      { qualifiedName: 'device_click', args: { x: 10, y: 200 } },
+      { toolApprovalPolicy: 'autonomous', siteRules },
+      { wake, inspect: onPage('https://allowed.example/') },
+    );
+    expect(wake).toHaveBeenCalledWith(host, siteRules);
+  });
+});

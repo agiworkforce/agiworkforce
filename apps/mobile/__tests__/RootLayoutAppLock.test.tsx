@@ -67,6 +67,24 @@ jest.mock('../lib/biometricFlagStore', () => ({
   hydrateBiometricFlag: () => mockHydrateBiometricFlag(),
 }));
 
+const mockEnrolledLevel = jest.fn<Promise<number>, []>();
+jest.mock('expo-local-authentication', () => ({
+  getEnrolledLevelAsync: () => mockEnrolledLevel(),
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+}));
+const mockWipeAllLocalData = jest.fn<
+  Promise<void>,
+  [{ afterPersistentWipe?: () => Promise<void> }]
+>();
+jest.mock('../services/dsarExport', () => ({
+  wipeAllLocalData: (options: { afterPersistentWipe?: () => Promise<void> }) =>
+    mockWipeAllLocalData(options),
+}));
+const mockResetLocalInMemoryState = jest.fn().mockResolvedValue(undefined);
+jest.mock('../src/features/settings/data-controls/localDataSnapshot', () => ({
+  resetLocalInMemoryState: () => mockResetLocalInMemoryState(),
+}));
+
 const mockGate = {
   isUnlocked: false,
   isCovered: false,
@@ -283,32 +301,6 @@ describe('RootLayout app lock at cold launch', () => {
     expect(mockGate.authenticate).toHaveBeenCalledTimes(2);
   });
 
-  it('offers the existing reset-and-sign-out path from the cold-launch overlay', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
-    await renderRootLayout();
-
-    fireEvent.press(screen.getByTestId('app-lock-reset'));
-
-    expect(alert).toHaveBeenCalledWith(
-      'Reset app lock and sign out?',
-      expect.any(String),
-      expect.arrayContaining([expect.objectContaining({ text: 'Reset and sign out' })]),
-    );
-    expect(mockClearBiometricFlag).not.toHaveBeenCalled();
-
-    const confirm = (alert.mock.calls[0]?.[2] ?? []).find(
-      (button) => button.text === 'Reset and sign out',
-    );
-    await act(async () => {
-      confirm?.onPress?.();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    expect(mockClearAuthSession).toHaveBeenCalledTimes(1);
-    expect(mockClearBiometricFlag).toHaveBeenCalledTimes(1);
-    alert.mockRestore();
-  });
-
   it('keeps the spinner for the unlocked, still-initializing state', async () => {
     mockGate.isUnlocked = true;
 
@@ -326,6 +318,152 @@ describe('RootLayout app lock at cold launch', () => {
 
     expect(screen.getByRole('progressbar')).toBeTruthy();
     expect(screen.queryByTestId('app-lock-overlay')).toBeNull();
+  });
+});
+
+type AlertButtons = Parameters<typeof Alert.alert>[2];
+
+async function settle() {
+  await act(async () => {
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+  });
+}
+
+async function pressAlertButton(alert: jest.SpyInstance, title: string, text: string) {
+  const call = alert.mock.calls.find(([shown]) => shown === title);
+  expect(call).toBeDefined();
+  const button = ((call?.[2] ?? []) as NonNullable<AlertButtons>).find(
+    (candidate) => candidate.text === text,
+  );
+  expect(button).toBeDefined();
+  await act(async () => {
+    button?.onPress?.();
+  });
+  await settle();
+}
+
+describe('RootLayout app lock reset', () => {
+  let alert: jest.SpyInstance;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGate.isUnlocked = false;
+    mockGate.isCovered = false;
+    mockGate.isReady = true;
+    mockAuthState.isInitialized = false;
+    mockAuthState.isLoading = false;
+    mockEnrolledLevel.mockResolvedValue(1);
+    mockWipeAllLocalData.mockImplementation(async (options) => {
+      await options.afterPersistentWipe?.();
+    });
+    alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
+  });
+
+  afterEach(() => alert.mockRestore());
+
+  async function pressReset() {
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('app-lock-reset'));
+    });
+    await settle();
+  }
+
+  it('reset with a device lock set erases Local data before App Lock turns off', async () => {
+    await renderRootLayout();
+    expect(mockRenderSlot).not.toHaveBeenCalled();
+    await pressReset();
+
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert.mock.calls[0]?.[0]).toBe('Erase AGI data on this device?');
+    expect(alert.mock.calls[0]?.[1]).toMatch(/Local chats, memory, settings and downloaded models/);
+    expect(mockWipeAllLocalData).not.toHaveBeenCalled();
+    expect(mockClearBiometricFlag).not.toHaveBeenCalled();
+
+    await pressAlertButton(alert, 'Erase AGI data on this device?', 'Erase and reset');
+
+    expect(mockWipeAllLocalData).toHaveBeenCalledTimes(1);
+    expect(mockResetLocalInMemoryState).toHaveBeenCalledTimes(1);
+    expect(mockReloadApp).toHaveBeenCalledTimes(1);
+  });
+
+  it('reset over the open app erases Local data and restarts the app', async () => {
+    mockAuthState.isInitialized = true;
+    await renderRootLayout();
+    expect(mockRenderSlot).toHaveBeenCalled();
+    expect(screen.getByTestId('app-lock-overlay')).toBeOnTheScreen();
+
+    await pressReset();
+    await pressAlertButton(alert, 'Erase AGI data on this device?', 'Erase and reset');
+
+    expect(mockWipeAllLocalData).toHaveBeenCalledTimes(1);
+    expect(mockReloadApp).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats an unreadable device lock as set, so the reset still erases', async () => {
+    mockEnrolledLevel.mockRejectedValue(new Error('LocalAuthentication unavailable'));
+    await renderRootLayout();
+    await pressReset();
+
+    expect(alert.mock.calls[0]?.[0]).toBe('Erase AGI data on this device?');
+  });
+
+  it('keeps App Lock on when the erase fails', async () => {
+    mockWipeAllLocalData.mockRejectedValue(new Error('The database is busy'));
+    await renderRootLayout();
+    await pressReset();
+    await pressAlertButton(alert, 'Erase AGI data on this device?', 'Erase and reset');
+
+    expect(mockResetLocalInMemoryState).not.toHaveBeenCalled();
+    expect(mockClearBiometricFlag).not.toHaveBeenCalled();
+    expect(mockReloadApp).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenLastCalledWith(
+      'Local data was not erased',
+      'App Lock is still on. Try again.',
+    );
+    expect(screen.getByTestId('app-lock-overlay')).toBeOnTheScreen();
+  });
+
+  it('restarts instead of claiming the lock is on when the erase fails after clearing it', async () => {
+    mockWipeAllLocalData.mockImplementation(async (options) => {
+      await options.afterPersistentWipe?.();
+      throw new Error('The model folder could not be removed');
+    });
+    await renderRootLayout();
+    await pressReset();
+    await pressAlertButton(alert, 'Erase AGI data on this device?', 'Erase and reset');
+
+    expect(mockResetLocalInMemoryState).toHaveBeenCalledTimes(1);
+    expect(mockReloadApp).toHaveBeenCalledTimes(1);
+    expect(alert).not.toHaveBeenCalledWith('Local data was not erased', expect.any(String));
+  });
+
+  it('runs one erase when the confirmation is pressed twice', async () => {
+    let finishWipe!: () => void;
+    mockWipeAllLocalData.mockImplementation(
+      () => new Promise<void>((resolve) => (finishWipe = resolve)),
+    );
+    await renderRootLayout();
+    await pressReset();
+    await pressAlertButton(alert, 'Erase AGI data on this device?', 'Erase and reset');
+    await pressAlertButton(alert, 'Erase AGI data on this device?', 'Erase and reset');
+
+    expect(mockWipeAllLocalData).toHaveBeenCalledTimes(1);
+    await act(async () => finishWipe());
+  });
+
+  it('reset with no device lock set keeps Local chats', async () => {
+    mockEnrolledLevel.mockResolvedValue(0);
+    await renderRootLayout();
+    await pressReset();
+
+    expect(alert.mock.calls[0]?.[0]).toBe('Reset app lock and sign out?');
+    expect(alert.mock.calls[0]?.[1]).toMatch(/local chats stay on this device/);
+
+    await pressAlertButton(alert, 'Reset app lock and sign out?', 'Reset and sign out');
+
+    expect(mockClearAuthSession).toHaveBeenCalledTimes(1);
+    expect(mockClearBiometricFlag).toHaveBeenCalledTimes(1);
+    expect(mockWipeAllLocalData).not.toHaveBeenCalled();
   });
 });
 

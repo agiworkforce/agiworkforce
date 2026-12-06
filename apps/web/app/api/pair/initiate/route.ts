@@ -18,6 +18,8 @@ import { readRequestingDeviceId } from '@/lib/device-steps/requesting-device';
 
 const SIGNALING_TIMEOUT_MS = 10_000;
 const DEFAULT_TTL_SECONDS = 300;
+const DEVICE_NOT_REGISTERED_MESSAGE =
+  'This device has not finished signing in yet. Close and reopen the app, then try pairing again.';
 
 const initiateSchema = z
   .object({
@@ -91,7 +93,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Invalid pairing request' }, { status: 400 });
   }
   const { desktopId, ttlSeconds, initiator = 'mobile' } = parsed.data;
+  // The pairing names the starting device so that every recheck asks whether it
+  // is still signed in. A device the registry cannot name would start a pairing
+  // no revocation can reach, so it is refused until the device registers.
   const deviceId = await readRequestingDeviceId(db, request, userId);
+  if (!deviceId) {
+    return NextResponse.json(
+      { error: 'device_not_registered', message: DEVICE_NOT_REGISTERED_MESSAGE },
+      { status: 403 },
+    );
+  }
 
   let signalingResponse: Response;
   try {
@@ -111,7 +122,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           initiator,
           ...readPairingWorkspaceSelector(request),
         },
-        ...(deviceId ? { device: { role: initiator, id: deviceId } } : {}),
+        device: { role: initiator, id: deviceId },
       }),
       signal: AbortSignal.timeout(SIGNALING_TIMEOUT_MS),
     });
@@ -145,7 +156,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   // The desktop starting a pairing is the user taking remote work back on for
   // this device after a "Stop remote work"; nothing else re-enables it.
-  if (deviceId && initiator === 'desktop') {
+  if (initiator === 'desktop') {
     await db.execute(
       `update device_registrations
           set remote_enabled = true, updated_at = now()

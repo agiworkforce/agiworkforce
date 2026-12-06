@@ -3,9 +3,18 @@ import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { isProxyTrusted, resolveClientIp, resolveTrustedProxyHops } from '../src/client-ip.js';
+import {
+  clientKey,
+  isProxyTrusted,
+  proxyTrustDeclaration,
+  resolveClientIp,
+  resolveClientKey,
+  resolveTrustedProxyHops,
+  undeclaredProxyTrustProblem,
+} from '../src/client-ip.js';
 import { WebSocketRateLimiter, WS_CONNECTION_LIMIT } from '../src/middleware/rateLimit.js';
 import { readTomlTables, tomlTable } from './deploy/toml-tables.js';
+import { startServer } from './websocket/harness.js';
 
 const serviceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -199,4 +208,75 @@ describe('WebSocketRateLimiter identity behind a trusted proxy', () => {
     const other = requestFrom(EDGE_SOCKET, { 'x-forwarded-for': `${SPOOFED}, ${CLIENT_B}` });
     expect(limiter.checkConnection(limiter.getClientIp(other)).allowed).toBe(true);
   });
+});
+
+describe('the key every per-client limit uses', () => {
+  it('two addresses in one /56 share a key', () => {
+    expect(clientKey('2001:db8:0:1::1')).toBe(clientKey('2001:db8:0:ff:aaaa::2'));
+    const a = requestFrom(EDGE_SOCKET, { 'x-forwarded-for': '2001:db8:0:1::1' });
+    const b = requestFrom(EDGE_SOCKET, { 'x-forwarded-for': '2001:db8:0:2:ffff::9' });
+    expect(resolveClientKey(a, PROXIED)).toBe(resolveClientKey(b, PROXIED));
+  });
+
+  it('keeps addresses in different /56 prefixes apart', () => {
+    expect(clientKey('2001:db8:0:1::1')).not.toBe(clientKey('2001:db8:0:100::1'));
+  });
+
+  it('keys an IPv4 client on its own address, mapped or not', () => {
+    expect(clientKey(CLIENT_A)).toBe(CLIENT_A);
+    expect(clientKey(`::ffff:${CLIENT_A}`)).toBe(CLIENT_A);
+    expect(clientKey(CLIENT_A)).not.toBe(clientKey(CLIENT_B));
+  });
+
+  it('has no key for text that is not an address', () => {
+    expect(clientKey('not-an-ip')).toBeNull();
+    expect(clientKey('')).toBeNull();
+  });
+
+  it('has no key when the client address cannot be established', () => {
+    expect(resolveClientKey(requestFrom(EDGE_SOCKET), PROXIED)).toBeNull();
+  });
+});
+
+describe('declaring the client address source', () => {
+  it('reads only explicit true or false values as a declaration', () => {
+    expect(proxyTrustDeclaration({ TRUST_PROXY: 'true' })).toBe('trusted');
+    expect(proxyTrustDeclaration({ TRUST_PROXY: '1' })).toBe('trusted');
+    expect(proxyTrustDeclaration({ TRUST_PROXY: 'false' })).toBe('direct');
+    expect(proxyTrustDeclaration({ TRUST_PROXY: '0' })).toBe('direct');
+    expect(proxyTrustDeclaration({ TRUST_PROXY: 'yes' })).toBe('undeclared');
+    expect(proxyTrustDeclaration({ TRUST_PROXY: '' })).toBe('undeclared');
+    expect(proxyTrustDeclaration({})).toBe('undeclared');
+  });
+
+  it('names a problem only for production without a declaration', () => {
+    expect(undeclaredProxyTrustProblem({ NODE_ENV: 'production' })).toMatch(/TRUST_PROXY/);
+    expect(undeclaredProxyTrustProblem({ NODE_ENV: 'production', TRUST_PROXY: 'yes' })).toMatch(
+      /TRUST_PROXY/,
+    );
+    expect(undeclaredProxyTrustProblem({ NODE_ENV: 'production', TRUST_PROXY: 'false' })).toBe(
+      null,
+    );
+    expect(undeclaredProxyTrustProblem({ NODE_ENV: 'production', TRUST_PROXY: 'true' })).toBe(null);
+    expect(undeclaredProxyTrustProblem({ NODE_ENV: 'development' })).toBeNull();
+  });
+
+  it('declares the address source in every configuration that runs production', () => {
+    const flyEnv = tomlTable(readTomlTables(resolve(serviceRoot, 'fly.toml')), 'env');
+    expect(proxyTrustDeclaration(flyEnv)).toBe('trusted');
+    const compose = readFileSync(resolve(serviceRoot, 'docker-compose.yml'), 'utf8');
+    expect(compose).toMatch(/TRUST_PROXY: '\$\{TRUST_PROXY:\?/);
+  });
+
+  it('production without a declared proxy setting does not start', async () => {
+    await expect(startServer({ TRUST_PROXY: undefined })).rejects.toThrow(
+      /exited early \(1\)[\s\S]*TRUST_PROXY must be declared/,
+    );
+  }, 40000);
+
+  it('production with an unrecognised proxy setting does not start', async () => {
+    await expect(startServer({ TRUST_PROXY: 'yes' })).rejects.toThrow(
+      /exited early \(1\)[\s\S]*TRUST_PROXY must be declared/,
+    );
+  }, 40000);
 });

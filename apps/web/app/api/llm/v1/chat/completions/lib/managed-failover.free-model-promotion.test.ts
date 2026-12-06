@@ -32,7 +32,10 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<PromotionTestModule0>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/model-tiers', () => ({ canAccessModel: () => true }));
+vi.mock('@/lib/model-tiers', async (importOriginal) => ({
+  ...(await importOriginal<ModelTiersModule>()),
+  canAccessModel: () => true,
+}));
 vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
   ...(await importOriginal<PromotionTestModule1>()),
   resolveProviderFromModel: (model: string) =>
@@ -47,6 +50,7 @@ vi.mock('./request-processor', async (importOriginal) => ({
 
 import { createFailoverPlan } from './managed-failover';
 import type { ProcessedRequest } from './request-processor';
+type ModelTiersModule = typeof import('@/lib/model-tiers');
 
 const PROMOTION = {
   promotionId: 'test-promotion',

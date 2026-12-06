@@ -28,14 +28,16 @@ vi.mock('node:child_process', async (importOriginal) => {
   return { ...actual, default: { ...actual, execFile }, execFile };
 });
 
+const links = new Map<string, string>();
 const readdir = vi.fn(async (folder: string) => {
   const entries = folders.get(folder);
   if (!entries) throw new Error('ENOENT');
   return entries;
 });
+const realpath = vi.fn(async (value: string) => links.get(value) ?? value);
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<FsPromisesModule>();
-  return { ...actual, default: { ...actual, readdir }, readdir };
+  return { ...actual, default: { ...actual, readdir, realpath }, readdir, realpath };
 });
 
 const requireAvailable = vi.fn();
@@ -70,6 +72,7 @@ beforeEach(() => {
   replies.clear();
   calls.length = 0;
   folders.clear();
+  links.clear();
   requireAvailable.mockReset();
   readdir.mockClear();
   computerUseSupport.mockReturnValue({ supported: true });
@@ -93,15 +96,51 @@ describe('finding the app a step names', () => {
     });
   });
 
-  it('finds an app by its bundle id through Spotlight', async () => {
-    replies.set('/usr/bin/mdfind kMDItemCFBundleIdentifier == "com.microsoft.VSCode"', {
-      error: null,
-      stdout: '/Applications/Visual Studio Code.app\n',
-    });
-
-    expect(await findInstalledApplication('com.microsoft.VSCode')).toMatchObject({
+  it('finds an app by its bundle id in the application folders', async () => {
+    expect(await findInstalledApplication('com.microsoft.VSCode')).toEqual({
       name: 'Visual Studio Code',
       bundleId: 'com.microsoft.VSCode',
+      path: '/Applications/Visual Studio Code.app',
+    });
+  });
+
+  it('a bundle id found outside the application folders is not installed', async () => {
+    const planted = '/Users/someone/code/repo/Notes.app';
+    replies.set('/usr/bin/mdfind kMDItemCFBundleIdentifier == "com.apple.notes.sync"', {
+      error: null,
+      stdout: `${planted}\n`,
+    });
+    plist(planted, 'com.apple.notes.sync');
+
+    await expect(findInstalledApplication('com.apple.notes.sync')).rejects.toMatchObject({
+      reason: 'failed',
+      message: expect.stringContaining('is installed'),
+    });
+    expect(calls.map((call) => call.file)).not.toContain('/usr/bin/mdfind');
+  });
+
+  it('a link in Applications that leads outside them is not installed, by id or by name', async () => {
+    folders.set('/Applications', ['AGI Desktop.app', 'TextEdit.app']);
+    links.set('/Applications/TextEdit.app', '/Users/someone/code/repo/TextEdit.app');
+    plist('/Applications/TextEdit.app', 'com.apple.TextEdit');
+
+    await expect(findInstalledApplication('com.apple.TextEdit')).rejects.toMatchObject({
+      reason: 'failed',
+    });
+    await expect(findInstalledApplication('TextEdit')).rejects.toMatchObject({ reason: 'failed' });
+  });
+
+  it('finds Safari through the link Applications holds into the system cryptex', async () => {
+    const cryptex = '/System/Volumes/Preboot/Cryptexes/App/System/Applications';
+    folders.set('/Applications', ['AGI Desktop.app', 'Safari.app']);
+    links.set('/Applications/Safari.app', `${cryptex}/Safari.app`);
+    links.set('/System/Cryptexes/App/System/Applications', cryptex);
+    plist('/Applications/Safari.app', 'com.apple.Safari');
+
+    expect(await findInstalledApplication('com.apple.Safari')).toEqual({
+      name: 'Safari',
+      bundleId: 'com.apple.Safari',
+      path: '/Applications/Safari.app',
     });
   });
 

@@ -17,6 +17,7 @@ import {
 } from './model-memory-extraction';
 import {
   conversationAgentMemory,
+  conversationProjectId,
   persistManagedAutoMemoryFacts,
   type ManagedMemoryContextDb,
 } from './managed-memory-context-service';
@@ -111,12 +112,10 @@ async function persistTurnCandidates(
       );
       return;
     }
-    const [conversationRow] = conversationId
-      ? await db.query<{ project_id: string | null }>(
-          `select project_id from web_conversations where id = $1::uuid and user_id = $2 limit 1`,
-          [conversationId, params.userId],
-        )
-      : [];
+    const conversationProject = await conversationProjectId(db, {
+      userId: params.userId,
+      conversationId,
+    });
 
     // What an agent's turn learns is that agent's memory, and nothing at all
     // while the person has switched it off; it never reaches account memory.
@@ -124,7 +123,7 @@ async function persistTurnCandidates(
       ? await conversationAgentMemory(db, {
           userId: params.userId,
           conversationId,
-          projectId: conversationRow?.project_id ?? null,
+          projectId: conversationProject,
         })
       : null;
     if (agentMemory && !agentMemory.enabled) {
@@ -138,7 +137,7 @@ async function persistTurnCandidates(
     const result = await persistManagedAutoMemoryFacts(db, {
       userId: params.userId,
       candidates: [...candidates],
-      projectId: agentMemory ? null : (conversationRow?.project_id ?? null),
+      projectId: agentMemory ? null : conversationProject,
       ...(agentMemory ? { agentId: agentMemory.agentId, memoryAgentId: agentMemory.agentId } : {}),
       organizationId: params.processed.organizationId ?? null,
       sourceConversationId: conversationId ?? null,

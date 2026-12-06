@@ -8,7 +8,7 @@ revision: "f51d16e747"
 ---
 # Project documents found out of date
 
-114 places in 103 project documents (and code comments) that no longer match the code, found while writing the system, app and engineering pages. Each names what is outdated, what the code says, and where. On main since 2026-11-24, 26 of these, in 23 documents, are corrected; each was confirmed against the code by a second reader. Sixteen other corrections were made and then taken back because they were not plain facts or did not hold. Findings about decision records, generated documents, the known-flaws register, the pinned design skill and `AGENTS.md` itself were not applied. The project's own register for such findings is `audit/doc-corrections/contradictions-register.md`.
+115 places in 104 project documents (and code comments) that no longer match the code, found while writing the system, app and engineering pages. Each names what is outdated, what the code says, and where. On main since 2026-11-24, 26 of these, in 23 documents, are corrected; each was confirmed against the code by a second reader. Sixteen other corrections were made and then taken back because they were not plain facts or did not hold. Findings about decision records, generated documents, the known-flaws register, the pinned design skill and `AGENTS.md` itself were not applied. The project's own register for such findings is `audit/doc-corrections/contradictions-register.md`.
 
 ## `.agents/skills/agiworkforce-design/SKILL.md step 3 (logo motion: no shine overlay)`
 
@@ -368,6 +368,10 @@ revision: "f51d16e747"
 ## `docs/standards/http-api-surface.md`
 
 - **Outdated:** Describes run control as `runs/{runId}` carrying pause, resume, steer and archive, and does not name the extra `chat/completions/guest` route or the `resume/stream` and `steer/{steerId}` routes in the tree. The OpenAPI file lists only runs/{runId}/resume for run control. **The code says:** Route files exist for runs/[runId]/{pause,archive,resume,resume/stream,steer,steer/[steerId]} and chat/completions/guest. (find apps/web/app/api/llm; apps/web/public/openapi.json paths; docs/standards/http-api-surface.md:76-79; found by SYS-api-and-contracts)
+
+## `docs/standards/naming-conventions.md`
+
+- **Outdated:** Lines 22 and 34-35 say the public brand is AGI, that surfaces are AGI Desktop, AGI Web, AGI Mobile, AGI CLI, AGI in Chrome and AGI for VS Code, and that managed cloud is AGI Cloud. **The code says:** The brand string is AGIWORKFORCE, the product names are plain (Chat, Mobile, Desktop, CLI, Extension, Code, Work), and the managed mode label is Cloud. The apps themselves disagree: Mobile shows AGI Mobile, the VS Code manifest says AGI Code and the Chrome manifest says AGI Extension. (packages/contracts/types/src/product-names.ts:1-15; apps/web/lib/surface-status.ts:29-36; packages/contracts/types/src/suite-contracts.ts:79; apps/mobile/app.config.js:81; apps/extension-vscode/package.json:3; apps/extension/manifest.json:3; found by REF-glossary)
 
 ## `ollama-manifest.json`
 

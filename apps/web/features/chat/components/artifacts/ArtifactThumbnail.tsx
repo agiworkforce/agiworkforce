@@ -3,18 +3,15 @@
 import { useMemo } from 'react';
 import { useMounted } from '@shared/hooks/useMounted';
 import { cn } from '@shared/lib/utils';
-import { buildSandboxSrcDoc } from '@shared/utils/html-sanitizer';
 import type { ArtifactData } from './ArtifactPreview';
 import { TypeIcon } from './ArtifactLabels';
-import { canRenderLivePreview } from './artifact-render';
+import { buildArtifactPreviewDocument, canRenderLivePreview } from './artifact-render';
 
 const THUMBNAIL_SOURCE_CHARS = 4_000;
 const THUMBNAIL_SCALE = 0.4;
 
 function thumbnailDocument(type: ArtifactData['type'], content: string): string {
-  const head = content.slice(0, THUMBNAIL_SOURCE_CHARS);
-  if (type === 'html') return buildSandboxSrcDoc(head);
-  return `<html><head><meta charset="UTF-8"><style>:root{color-scheme:light}body{margin:0;padding:8px;overflow:hidden;background:Canvas;color:CanvasText}*{max-width:100%}</style></head><body>${head}</body></html>`;
+  return buildArtifactPreviewDocument(type, content.slice(0, THUMBNAIL_SOURCE_CHARS));
 }
 
 /**

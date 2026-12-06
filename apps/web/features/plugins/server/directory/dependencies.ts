@@ -23,6 +23,7 @@ import {
   type PluginVersionConstraint,
   type ResolvedPluginDependency,
 } from '@/lib/services/plugin-dependencies';
+import type { MarketplaceEntrySkillPin } from '@/lib/services/plugin-marketplace-installation-service';
 import {
   assertMarketplaceEntryInstallable,
   findMarketplaceSourceEntry,
@@ -39,6 +40,7 @@ import {
   SOURCE_FACET_BUILTIN,
   shadowSourceName,
 } from './constants';
+import { pinMarketplaceEntry } from './own-source-pin';
 import { declaredVersion, displayVersion, shaFromInstalledVersion } from './entries';
 import { rawFileUrl } from './inspection';
 import { DIRECTORY_MARKETPLACES, type DirectoryFetch } from './official-marketplace';
@@ -88,7 +90,11 @@ export interface DependencyPlan {
     skills: InstalledDirectorySkill[];
     dependencies: readonly PluginDependencyRef[];
   }[];
-  entries: { resolved: ResolvedDependency; found: MarketplaceSourceEntry }[];
+  entries: {
+    resolved: ResolvedDependency;
+    found: MarketplaceSourceEntry;
+    pin: MarketplaceEntrySkillPin | null;
+  }[];
   enable: { resolved: ResolvedDependency; installationId: string; installedVersion: string }[];
 }
 
@@ -520,14 +526,29 @@ export async function planMarketplaceDependencies(
           `Dependency "${dependency.label}" (required by ${dependency.requiredBy}) cannot be installed, so ${rootLabel} was not installed. ${error.message}`,
         );
       }
-      plan.entries.push({ resolved: dependency, found: plugin.found });
+      const pinned = await pinMarketplaceEntry(plugin.found, context.fetchImpl);
+      if (pinned.status === 'refused') {
+        throw new PluginDependencyError(
+          `Dependency "${dependency.label}" (required by ${dependency.requiredBy}) cannot be installed, so ${rootLabel} was not installed. ${pinned.message}`,
+        );
+      }
+      plan.entries.push({
+        resolved: dependency,
+        found: plugin.found,
+        pin: pinned.status === 'pinned' ? pinned.pin : null,
+      });
       continue;
     }
-    const skills = await fetchPluginSkillFiles(
+    const { skills, refused } = await fetchPluginSkillFiles(
       { ...plugin.source.location, sha: plugin.source.sha },
       pluginContentPaths(plugin.source.record.runtime.components),
       context.fetchImpl,
     );
+    if (refused.length > 0) {
+      throw new PluginDependencyError(
+        `Dependency "${dependency.label}" (required by ${dependency.requiredBy}) cannot be installed, so ${rootLabel} was not installed. ${refused[0]!.reason}`,
+      );
+    }
     if (skills.length === 0) {
       throw new DependencySkillsUnavailableError(
         `None of the skills of dependency "${dependency.label}" could be fetched from its repository right now, so ${rootLabel} was not installed.`,

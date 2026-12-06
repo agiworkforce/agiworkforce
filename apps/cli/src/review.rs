@@ -61,6 +61,7 @@ pub async fn run_review(
         .as_deref()
         .or(config.default.review_model.as_deref())
         .unwrap_or(&config.default.model);
+    crate::cli_options::set_memory_withheld_for_run(true);
     let mut session = AgentSession::new_checked(
         model,
         sys_context,
@@ -73,8 +74,7 @@ pub async fn run_review(
         ),
     )?;
     session.apply_privacy_config(config);
-    session.max_turns = Some(1);
-    session.quiet = true;
+    isolate_review_session(&mut session);
     let extra_instructions = options
         .instructions
         .as_deref()
@@ -101,6 +101,10 @@ pub async fn run_review(
     }
     print_review(&review);
     if let (Some(pull_request), true) = (options.pull_request.as_deref(), options.post) {
+        if !post_confirmed(pull_request) {
+            println!("{}", ts::warning("The review was not posted."));
+            return Ok(review);
+        }
         post_review(pull_request, &review).await?;
         println!(
             "{}",
@@ -111,6 +115,33 @@ pub async fn run_review(
 }
 
 const REVIEW_DIFF_LIMIT_BYTES: usize = 100_000;
+
+/// The diff under review is written by whoever wrote the change, and the
+/// reply can be posted where that author reads it. So the session gets no
+/// tool to fetch anything with, and its system message is the review
+/// instruction alone: no memory, project instructions, rules or environment
+/// details for an injected instruction to have quoted back.
+fn isolate_review_session(session: &mut AgentSession) {
+    session.allowed_tools = Some(Vec::new());
+    session.memory_enabled = false;
+    session.workspace_rules.clear();
+    session.messages = vec![crate::models::Message::text("system", REVIEW_PROMPT)];
+    session.max_turns = Some(1);
+    session.quiet = true;
+}
+
+/// On a terminal the person sees the review before it is published to the
+/// pull request; a script that passed `--post` has already decided.
+fn post_confirmed(pull_request: &str) -> bool {
+    use std::io::IsTerminal;
+    if !(std::io::stdin().is_terminal() && std::io::stderr().is_terminal()) {
+        return true;
+    }
+    crate::output::confirm(
+        format!("Post this review as a comment on pull request {pull_request}?"),
+        false,
+    )
+}
 
 fn omitted_diff_notice(reviewed_bytes: usize, total_bytes: usize) -> String {
     format!(
@@ -245,6 +276,7 @@ async fn gather_diff(opts: &ReviewOptions) -> Result<String> {
     crate::platform::runtime::git::check_repository_config(&cwd, uses).await?;
     if let Some(ref c) = opts.commit {
         let mut command = agiworkforce_worktree::host_git_async();
+        agiworkforce_worktree::name_bare_git_dir(command.as_std_mut(), &cwd);
         command
             .args(["show", "--patch"])
             .args(NO_DRIVERS)
@@ -255,6 +287,7 @@ async fn gather_diff(opts: &ReviewOptions) -> Result<String> {
     }
     if let Some(ref b) = opts.base_branch {
         let mut command = agiworkforce_worktree::host_git_async();
+        agiworkforce_worktree::name_bare_git_dir(command.as_std_mut(), &cwd);
         command
             .arg("diff")
             .args(NO_DRIVERS)
@@ -464,6 +497,38 @@ mod tests {
             description: format!("looks{text} fine"),
             suggestion: Some(format!("do{text} this")),
         }
+    }
+
+    #[test]
+    fn the_review_session_offers_no_tool_and_carries_no_memory_or_instructions() {
+        let sys_context = crate::context::gather_system_context();
+        let mut session = AgentSession::new_checked(
+            crate::model_catalog::default_model(),
+            &sys_context,
+            Some(REVIEW_PROMPT),
+            None,
+        )
+        .expect("default catalog model should construct a session");
+
+        isolate_review_session(&mut session);
+
+        assert!(session.effective_tool_definitions().is_empty());
+        for tool in ["read_file", "search_files", "run_command", "web_fetch"] {
+            assert!(
+                crate::tool_filters::ensure_tool_call_allowed(
+                    tool,
+                    &std::collections::HashMap::new(),
+                    session.allowed_tools.as_deref(),
+                    &[],
+                )
+                .is_err(),
+                "a diff's author could have the review call {tool}"
+            );
+        }
+        assert!(!session.memory_enabled);
+        assert_eq!(session.messages.len(), 1);
+        assert_eq!(session.messages[0].role, "system");
+        assert_eq!(session.messages[0].text_content(), REVIEW_PROMPT);
     }
 
     #[test]

@@ -367,6 +367,41 @@ describe('the re-check just before a screen step acts', () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it('never types text holding a tab, even on a page where the step was approved', async () => {
+    const { sandbox, run } = fakeSandbox();
+    const d = deps([AGENT], sandbox);
+    d.inspect = vi.fn(async () => PLACE_ORDER);
+    const result = await executeStep(
+      HOST,
+      { qualifiedName: 'device_type', args: { text: 'x\t\n' } },
+      d,
+      { ...SAFETY, approvedAction: 'purchase' },
+    );
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain('key step');
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('refuses a space typed on a focused purchase button unless the purchase was approved', async () => {
+    const { sandbox, run } = fakeSandbox();
+    const d = deps([AGENT], sandbox);
+    d.inspect = vi.fn(async () => PLACE_ORDER);
+    const space = { qualifiedName: 'device_type', args: { text: ' ' } };
+    expect((await executeStep(HOST, space, d, SAFETY)).content).toContain('page changed');
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('refuses a click on a page a link or redirect took outside the site rules', async () => {
+    const { sandbox, run } = fakeSandbox();
+    const d = deps([AGENT], sandbox);
+    const siteRules = { allow: [], deny: ['shop.example'] };
+    const result = await executeStep(HOST, click, d, { ...SAFETY, siteRules });
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain('does not allow');
+    expect(d.wake).toHaveBeenCalledWith(HOST, siteRules);
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it('refuses to open a private or metadata address', async () => {
     const { sandbox, run } = fakeSandbox();
     for (const url of ['http://169.254.169.254/', 'http://10.0.0.5/', 'http://localhost:3000/']) {

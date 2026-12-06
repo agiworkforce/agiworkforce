@@ -79,8 +79,11 @@ vi.mock('@/app/api/voice/live/sessions/lib/voice-session-schedule', async (impor
 }));
 
 const { POST } = await import('./route');
-const { liveSessionChargeMicrousd, liveVoiceBlockChargeMicrousd } =
-  await import('@/lib/voice/live-voice-billing');
+const {
+  liveSessionChargeMicrousd,
+  liveVoiceBackendAllowanceMicrousd,
+  liveVoiceBlockChargeMicrousd,
+} = await import('@/lib/voice/live-voice-billing');
 const { priceLiveVoiceBackend } = await import('@/lib/voice/live-voice-backend-cost');
 const { voiceReservationIdentity } = await import('../../lib/voice-session-budget');
 
@@ -167,7 +170,12 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
       closed_at: null,
       status: 'active',
     });
-    const report = { inputTokens: 1_300, outputTokens: 250, cachedTokens: 700, webSearchCalls: 1 };
+    const report = {
+      inputTokens: 20_000,
+      outputTokens: 1_000,
+      cachedTokens: 700,
+      webSearchCalls: 1,
+    };
 
     const response = await close({ seconds: 0, backend: { ...report, model: 'a-cheaper-model' } });
 
@@ -179,6 +187,9 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
       backendModel: PAID_BACKEND,
       reported: report,
     });
+    expect(backend.totalMicrousd).toBeGreaterThan(
+      liveVoiceBackendAllowanceMicrousd(billedSeconds, PAID_BACKEND),
+    );
     expect(finalized()).toMatchObject({
       ...voiceReservationIdentity('vs_1'),
       outcome: 'completed',

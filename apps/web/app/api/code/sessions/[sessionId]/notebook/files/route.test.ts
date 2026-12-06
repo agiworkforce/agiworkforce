@@ -114,6 +114,13 @@ describe('GET /notebook/files', () => {
     expect(response.status).toBe(503);
     expect(mockListFiles).not.toHaveBeenCalled();
   });
+
+  it('refuses while managed compute is switched off, before the session is claimed', async () => {
+    mockManagedComputeBeta.mockReturnValue(false);
+    const response = await GET(getRequest(), context);
+    expect(response.status).toBe(503);
+    expect(mockListFiles).not.toHaveBeenCalled();
+  });
 });
 
 describe('POST /notebook/files (upload)', () => {

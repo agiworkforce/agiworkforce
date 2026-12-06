@@ -505,3 +505,119 @@ describe('session-owned fresh browser tabs', () => {
     },
   );
 });
+
+describe('sensitive sites on the paired path', () => {
+  const BANK = 'https://secure.chase.com/accounts';
+
+  it('refuses to open a banking site in a new tab', async () => {
+    approveSite();
+    const openTab = vi.fn();
+    const result = await runDesktopBrowserCommand(request('browser_open_tab', { url: BANK }), {
+      ...context(vi.fn()),
+      openTab,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('Open it yourself in Chrome');
+    expect(openTab).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['https://my.1password.com/vaults', 'a password manager'],
+    ['https://www.mychart.com/', 'a health site'],
+    ['https://accounts.google.com/signin', 'a sign-in provider'],
+  ])('refuses to navigate to %s', async (url, kind) => {
+    approveSite();
+    const navigate = vi.fn(() => Promise.resolve());
+    const result = await runDesktopBrowserCommand(
+      request('browser_navigate', { url }),
+      context(vi.fn(), navigate),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain(kind);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('sends the tab back when a navigation lands on a sensitive site', async () => {
+    approveSite();
+    const base = context(vi.fn());
+    const result = await runDesktopBrowserCommand(
+      request('browser_navigate', { url: `${SITE}/redirect` }),
+      { ...base, tabUrl: vi.fn(() => Promise.resolve(BANK)) },
+    );
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('a banking or payments site');
+    expect(base.history).toHaveBeenCalledWith(TAB_ID, 'back');
+  });
+
+  it('undoes a history step that lands on a sensitive site', async () => {
+    approveSite();
+    const base = context(vi.fn());
+    const result = await runDesktopBrowserCommand(
+      request('browser_history', { direction: 'back' }),
+      { ...base, tabUrl: vi.fn(() => Promise.resolve(BANK)) },
+    );
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('Open it yourself in Chrome');
+    expect(base.history).toHaveBeenNthCalledWith(1, TAB_ID, 'back');
+    expect(base.history).toHaveBeenNthCalledWith(2, TAB_ID, 'forward');
+  });
+
+  function allowBank(): void {
+    const bankOrigin = new URL(BANK).origin;
+    store['agi_site_allowlist'] = [SITE, bankOrigin];
+    store['agi_cu_browser_control_consent'] = [SITE, bankOrigin];
+    grantedOrigins.add(`${bankOrigin}/*`);
+  }
+
+  it.each(['browser_read_page', 'browser_screenshot', 'browser_click', 'browser_type'])(
+    'refuses %s on a foreground tab that is on a sensitive site',
+    async (command) => {
+      approveSite();
+      allowBank();
+      tabs.set(TAB_ID, { id: TAB_ID, url: BANK });
+      const send = vi.fn();
+      const base = context(send);
+      const capture = vi.fn(() => Promise.resolve('iVBORw0KGgo='));
+      const result = await runDesktopBrowserCommand(
+        request(command, { selector: '#go', text: 'x' }),
+        { ...base, capture, tabUrl: vi.fn(() => Promise.resolve(BANK)) },
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toContain('Open it yourself in Chrome');
+      expect(send).not.toHaveBeenCalled();
+      expect(capture).not.toHaveBeenCalled();
+      expect(base.click).not.toHaveBeenCalled();
+      expect(base.type).not.toHaveBeenCalled();
+    },
+  );
+
+  it('sends the tab back when a click lands on a sensitive site', async () => {
+    approveSite();
+    const base = context(vi.fn());
+    const result = await runDesktopBrowserCommand(request('browser_click', { selector: '#go' }), {
+      ...base,
+      tabUrl: vi.fn(() => Promise.resolve(BANK)),
+    });
+    expect(base.click).toHaveBeenCalledOnce();
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('a banking or payments site');
+    expect(base.history).toHaveBeenCalledWith(TAB_ID, 'back');
+  });
+
+  it('refuses a command addressed to a tab that is on a sensitive site', async () => {
+    approveSite();
+    const bankOrigin = new URL(BANK).origin;
+    store['agi_site_allowlist'] = [SITE, bankOrigin];
+    store['agi_cu_browser_control_consent'] = [SITE, bankOrigin];
+    grantedOrigins.add(`${bankOrigin}/*`);
+    tabs.set(77, { id: 77, url: BANK });
+    const send = vi.fn();
+    const result = await runDesktopBrowserCommand(request('browser_read_page', { tabId: 77 }), {
+      ...context(send),
+      resolveTabId: () => Promise.resolve(77),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('secure.chase.com is a banking or payments site');
+    expect(send).not.toHaveBeenCalled();
+  });
+});

@@ -153,6 +153,17 @@ const pickOnlyContinuity = [
 // Each Premium-floor model: a Premium conversation on it that switches to Auto,
 // so a model moved off Basic still keeps its conversations on Premium.
 const premiumContinuity = getAllowedModelsForTier('pro_additions').sort();
+// Each model a plan table names, at every tier: on managed cloud a model in no
+// tier-gated slot is admitted only by those tables, and on a customer key by
+// neither, in both resolvers.
+const planTableModels = [
+  ...new Set(
+    (['economy', 'pro_additions', 'flagship_additions'] as const).flatMap((table) =>
+      getAllowedModelsForTier(table),
+    ),
+  ),
+].sort();
+const PLAN_TRUST_MODES: readonly RoutingTrustMode[] = ['managed_cloud', 'byok'];
 const usOnlyTiers = TIERS.filter((tier) =>
   registry.policies.auto.providerPolicies.usOnly.allowedTiers.includes(tier),
 );
@@ -277,6 +288,27 @@ function computeCases(): Record<string, string> {
       currentModelKey: modelKey,
       previousTaskType: 'simple_chat',
     });
+  }
+
+  for (const modelKey of planTableModels) {
+    for (const subscriptionTier of TIERS) {
+      for (const trustMode of PLAN_TRUST_MODES) {
+        record(`plan_explicit|${modelKey}|${subscriptionTier}|${trustMode}`, {
+          selection: modelKey,
+          taskType: 'general',
+          subscriptionTier,
+          trustMode,
+        });
+      }
+      record(`plan_continuity|${modelKey}|${subscriptionTier}`, {
+        selection: 'auto',
+        taskType: 'simple_chat',
+        subscriptionTier,
+        trustMode: 'managed_cloud',
+        currentModelKey: modelKey,
+        previousTaskType: 'simple_chat',
+      });
+    }
   }
 
   return cases;

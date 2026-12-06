@@ -69,4 +69,30 @@ describe('the web dispatch link to a computer', () => {
     expect(onClosed).toHaveBeenCalledTimes(1);
     expect(onClosed.mock.calls[0]![0]).toContain('unlinked from your account');
   });
+
+  it('shows the server refusal when the claiming device is not registered', async () => {
+    const refusal =
+      'This phone has not finished signing in yet. Close and reopen the app, then try pairing again.';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: 'device_not_registered', message: refusal }), {
+            status: 403,
+          }),
+      ),
+    );
+
+    await expect(
+      connectRemoteDispatch(
+        { code: 'ABC123', secret: 'secret' } as never,
+        {
+          onReady: vi.fn(),
+          onAway: vi.fn(),
+          onClosed: vi.fn(),
+          onTaskStatus: vi.fn(),
+        } as never,
+      ),
+    ).rejects.toThrow(refusal);
+  });
 });

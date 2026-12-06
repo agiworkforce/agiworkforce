@@ -51,6 +51,10 @@ revision: "f51d16e747"
 
 - ['Running the Web app locally'](70-qa/setup/web.md) `'DOC-70-qa-setup-web'`
 
+## 'surface' (1)
+
+- ['mobile app'](30-surfaces/mobile.md) `'SURF-mobile'`
+
 ## area (106)
 
 - [Public website and acquisition screens](20-features/002-public-website-and-acquisition-screens/README.md) `AREA-002`
@@ -556,12 +560,11 @@ revision: "f51d16e747"
 - [Running the VS Code app locally](70-qa/setup/vscode.md) `DOC-70-qa-setup-vscode`
 - [Web run kit: how to test the AGI web app like a person](70-qa/setup/web-local-kit/RUNKIT.md) `DOC-70-qa-setup-web-local-kit-runkit`
 
-## surface (6)
+## surface (5)
 
 - [chrome app](30-surfaces/chrome.md) `SURF-chrome`
 - [cli app](30-surfaces/cli.md) `SURF-cli`
 - [desktop app](30-surfaces/desktop.md) `SURF-desktop`
-- [mobile app](30-surfaces/mobile.md) `SURF-mobile`
 - [vscode app](30-surfaces/vscode.md) `SURF-vscode`
 - [web app](30-surfaces/web.md) `SURF-web`
 

@@ -47,8 +47,16 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
 import { runToolLoop } from './tool-loop';
 import { AssistantTurnSourceCollector } from './assistant-turn-sources';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 import { urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
 import { webSearchToolDef } from '@/lib/web-search/web-search-tool';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
 
 function sseStream(events: unknown[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -99,6 +107,7 @@ function makeProcessed(tools: unknown[]): ProcessedRequest {
     requestedModel: 'test-model',
     chatRequest: { model: 'test-model', messages, stream: true, web_search: true },
     llmRequest: { model: 'test-model', messages, max_tokens: 256, stream: true, tools },
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   } as unknown as ProcessedRequest;
 }
 

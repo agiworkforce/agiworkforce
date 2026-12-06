@@ -30,11 +30,15 @@
  *   addresses, downloads, file chooser, printing, incognito, sign-in or sync,
  *   and a URL blocklist for
  *   local files, browser internals (the DevTools window among them) and local
- *   hosts.
+ *   hosts, plus the workspace's site rules for the turn that last woke it, so a
+ *   link, a drag or a redirect meets them as well as the navigate step does.
  */
 import 'server-only';
 
 import { BlockList, isIP } from 'node:net';
+
+import { normalizeWebDomain, type WebDomainRules } from '@agiworkforce/cloud-contracts';
+import { z } from 'zod';
 
 import { logger } from '@/lib/logger';
 
@@ -102,6 +106,7 @@ export const AGENT_HOME_PROBE_PATH = `${LIB_DIR}/page-probe.py`;
 export const AGENT_HOME_PROBE_SCRIPT_PATH = `${LIB_DIR}/probe.js`;
 const EGRESS_RULES_PATH = `${LIB_DIR}/egress.nft`;
 const CHROME_POLICY_PATH = '/etc/opt/chrome/policies/managed/agi-agent-home.json';
+const SITE_RULES_PATH = `${LIB_DIR}/site-rules.json`;
 /** Root's display cookie, at the path X clients run as root read by default. */
 export const AGENT_HOME_XAUTHORITY = '/root/.Xauthority';
 const BROWSER_XAUTHORITY = '/home/browser/.Xauthority';
@@ -151,6 +156,62 @@ export const AGENT_HOME_CHROME_POLICY = Object.freeze({
   ],
   URLAllowlist: ['chrome://newtab', 'chrome://new-tab-page'],
 });
+
+/**
+ * The site rules a wake applies: the turn's rules, null for none, or undefined
+ * when the waker does not know them (the person opening the view or taking
+ * control), which keeps the rules the home already holds rather than lifting
+ * them mid-turn.
+ */
+export type AgentHomeSiteRules = WebDomainRules | null | undefined;
+
+const AppliedSiteRulesSchema = z
+  .object({ allow: z.array(z.string()), deny: z.array(z.string()) })
+  .strict()
+  .nullable();
+
+function covers(rule: string, host: string): boolean {
+  return host === rule || host.endsWith(`.${rule}`);
+}
+
+function normalizedRules(values: readonly string[]): string[] {
+  return [...new Set(values.flatMap((value) => normalizeWebDomain(value) ?? []))];
+}
+
+/**
+ * Chrome's policy with the workspace's site rules added. A rule covers its
+ * subdomains in both lists, as in `webDomainAllowed`. Chrome lets the more
+ * specific filter win and an allow win a tie, where the workspace's deny
+ * always wins, so an allow entry a deny entry covers is left out. Under an
+ * allow list everything else is blocked; an allow list none of whose entries
+ * survives still blocks everything.
+ */
+export function agentHomeChromePolicy(siteRules: WebDomainRules | null) {
+  if (!siteRules) return AGENT_HOME_CHROME_POLICY;
+  const deny = normalizedRules(siteRules.deny);
+  const fixedDeny = [...AGENT_HOME_DENIED_HOST_NAMES, ...deny];
+  const allow = normalizedRules(siteRules.allow).filter(
+    (host) => !agentHomeAddressDenied(host) && !fixedDeny.some((rule) => covers(rule, host)),
+  );
+  return {
+    ...AGENT_HOME_CHROME_POLICY,
+    URLBlocklist: [
+      ...AGENT_HOME_CHROME_POLICY.URLBlocklist,
+      ...(siteRules.allow.length > 0 ? ['*'] : []),
+      ...deny,
+    ],
+    URLAllowlist: [...AGENT_HOME_CHROME_POLICY.URLAllowlist, ...allow],
+  };
+}
+
+async function readAppliedSiteRules(sandbox: AgentHomeSandbox): Promise<WebDomainRules | null> {
+  const result = await sandbox.commands.run(
+    `if [ -f ${SITE_RULES_PATH} ]; then cat ${SITE_RULES_PATH}; else echo null; fi`,
+    { user: 'root', timeoutMs: 30_000 },
+  );
+  if (result.exitCode !== 0) throw new Error('applied site rules unreadable');
+  return AppliedSiteRulesSchema.parse(JSON.parse(result.stdout));
+}
 
 function nftRules(): string {
   return [
@@ -622,19 +683,26 @@ async function writeRootFile(
  */
 export async function applyAgentHomeLockdown(
   sandbox: AgentHomeSandbox,
+  siteRules?: AgentHomeSiteRules,
 ): Promise<AgentHomeLockdownResult> {
   try {
     await sandbox.commands.run(
       `chmod o-w /usr/local /usr/local/lib && install -d -o root -g root -m 755 ${LIB_DIR} /etc/opt/chrome/policies/managed && chown root:root ${BIN_DIR} && chmod 711 ${BIN_DIR}`,
       { user: 'root', timeoutMs: 30_000 },
     );
+    const applied = siteRules === undefined ? await readAppliedSiteRules(sandbox) : siteRules;
     await writeRootFile(sandbox, EGRESS_RULES_PATH, nftRules());
     await writeRootFile(sandbox, AGENT_HOME_PROBE_PATH, AGENT_HOME_PAGE_PROBE_PY);
     await writeRootFile(sandbox, AGENT_HOME_PROBE_SCRIPT_PATH, AGENT_HOME_PAGE_PROBE_JS);
     await writeRootFile(
       sandbox,
+      SITE_RULES_PATH,
+      JSON.stringify(applied ? { allow: [...applied.allow], deny: [...applied.deny] } : null),
+    );
+    await writeRootFile(
+      sandbox,
       CHROME_POLICY_PATH,
-      JSON.stringify(AGENT_HOME_CHROME_POLICY, null, 2),
+      JSON.stringify(agentHomeChromePolicy(applied), null, 2),
     );
     await writeRootFile(sandbox, AGENT_HOME_UP_PATH, agentHomeUpScript());
     const result = await sandbox.commands.run(

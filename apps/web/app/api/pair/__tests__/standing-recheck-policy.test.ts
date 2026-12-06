@@ -18,6 +18,7 @@ type DenialsModule = typeof import('@/lib/observability/denials');
 type DataRegionModule = typeof import('@/lib/server/data-region');
 type ActiveWorkspaceModule = typeof import('@/lib/services/active-workspace-service');
 type PolicyServiceModule = typeof import('@/lib/services/organization-policy-service');
+type IdentityModule = typeof import('@/lib/server/identity');
 
 const ORG_ID = '33333333-3333-4333-8333-333333333333';
 const USER = 'user_country_member';
@@ -118,6 +119,17 @@ vi.mock('@/lib/observability/denials', async (importOriginal) => ({
 vi.mock('@/lib/server/data-region', async (importOriginal) => ({
   ...(await importOriginal<DataRegionModule>()),
   managedCloudDataRegion: () => 'us-east-1',
+}));
+vi.mock('@/lib/server/identity', async (importOriginal) => ({
+  ...(await importOriginal<IdentityModule>()),
+  getIdentityProvider: () => ({
+    name: 'clerk',
+    getSession: async (sessionId: string) => ({
+      id: sessionId,
+      userId: 'user_country_member',
+      status: 'active',
+    }),
+  }),
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => {
   const db = fakeDb();

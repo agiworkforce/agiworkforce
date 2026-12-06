@@ -1,19 +1,6 @@
 {
  "exists_but_ledger_says_not_built": [
   {
-   "feature": "F003-12",
-   "name": "Guest use, plans and trials",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Web guest chat is off unless the guest.chat flag evaluates on and bot protection is ready (guest-chat-access.ts:15-33); production state unknown.",
-   "items": [
-    "S3.33",
-    "S3.34",
-    "S3.37"
-   ]
-  },
-  {
    "feature": "F004-08",
    "name": "Devices and remote sessions",
    "app": "cli",
@@ -457,50 +444,6 @@
    ]
   },
   {
-   "feature": "F022-02",
-   "name": "Media results (news, images, video, audio)",
-   "app": "chrome",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Chrome: an image viewer dialog for answer images",
-   "items": [
-    "S22.04",
-    "S22.05",
-    "S22.06",
-    "S22.07"
-   ]
-  },
-  {
-   "feature": "F022-06",
-   "name": "Shopping, travel and booking",
-   "app": "mobile",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Mobile: ProductComparisonCard and ItineraryCard",
-   "items": [
-    "S22.17",
-    "S22.18",
-    "S22.19",
-    "S22.22",
-    "S22.23"
-   ]
-  },
-  {
-   "feature": "F022-06",
-   "name": "Shopping, travel and booking",
-   "app": "chrome",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Chrome: buildProductComparisonCard and buildItineraryCard",
-   "items": [
-    "S22.17",
-    "S22.18",
-    "S22.19",
-    "S22.22",
-    "S22.23"
-   ]
-  },
-  {
    "feature": "F022-07",
    "name": "Drafts, contacts and tasks",
    "app": "mobile",
@@ -559,34 +502,10 @@
   {
    "feature": "F022-10",
    "name": "Study cards and quizzes",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Web shows study sets only for markdown documents in the artifact panel",
-   "items": [
-    "S22.34",
-    "S22.35"
-   ]
-  },
-  {
-   "feature": "F022-10",
-   "name": "Study cards and quizzes",
    "app": "desktop",
    "ledger_says": "missing",
    "page_says": "partial",
    "quote": "Web shows study sets only for markdown documents in the artifact panel",
-   "items": [
-    "S22.34",
-    "S22.35"
-   ]
-  },
-  {
-   "feature": "F022-10",
-   "name": "Study cards and quizzes",
-   "app": "mobile",
-   "ledger_says": "missing",
-   "page_says": "built",
-   "quote": "Mobile study views inline and in the artifact viewer",
    "items": [
     "S22.34",
     "S22.35"
@@ -945,21 +864,6 @@
    "ledger_says": "missing",
    "page_says": "partial",
    "quote": "Page-layout view (S27.30): no code found.",
-   "items": [
-    "S27.30",
-    "S27.31",
-    "S27.32",
-    "S27.33",
-    "S27.34"
-   ]
-  },
-  {
-   "feature": "F027-10",
-   "name": "Page layout, print, templates, brand and citations",
-   "app": "desktop",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Web (and the Electron window): side panel header button 'New from template'",
    "items": [
     "S27.30",
     "S27.31",
@@ -1424,17 +1328,6 @@
    ]
   },
   {
-   "feature": "F032-01",
-   "name": "Start a design from a brief",
-   "app": "desktop",
-   "ledger_says": "missing",
-   "page_says": "built",
-   "quote": "the public Desktop shows the hosted web app, so it gets this by that route",
-   "items": [
-    "S32.01"
-   ]
-  },
-  {
    "feature": "F032-04",
    "name": "Select and change an element",
    "app": "web",
@@ -1707,30 +1600,6 @@
   {
    "feature": "F037-07",
    "name": "Source guide and refresh",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Web/Desktop: Drive source refresh button, service and server route",
-   "items": [
-    "S37.12",
-    "S37.36"
-   ]
-  },
-  {
-   "feature": "F037-07",
-   "name": "Source guide and refresh",
-   "app": "desktop",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Web/Desktop: Drive source refresh button, service and server route",
-   "items": [
-    "S37.12",
-    "S37.36"
-   ]
-  },
-  {
-   "feature": "F037-07",
-   "name": "Source guide and refresh",
    "app": "mobile",
    "ledger_says": "missing",
    "page_says": "partial",
@@ -1896,17 +1765,6 @@
    ]
   },
   {
-   "feature": "F038-02",
-   "name": "Course material for the session",
-   "app": "desktop",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "No upload on the Study page; the person must use Projects",
-   "items": [
-    "S38.05"
-   ]
-  },
-  {
    "feature": "F038-03",
    "name": "Study plan and diagnostic",
    "app": "web",
@@ -1928,38 +1786,6 @@
    "items": [
     "S38.06",
     "S38.07"
-   ]
-  },
-  {
-   "feature": "F038-04",
-   "name": "Guided teaching style",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Teaching is only prompt text; no lesson sequence, hint counter or progress state.",
-   "items": [
-    "S38.08",
-    "S38.09",
-    "S38.10",
-    "S38.11",
-    "S38.12",
-    "S38.13"
-   ]
-  },
-  {
-   "feature": "F038-04",
-   "name": "Guided teaching style",
-   "app": "desktop",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Web, Electron desktop, mobile Cloud: choose the way of working and level on the Study screen",
-   "items": [
-    "S38.08",
-    "S38.09",
-    "S38.10",
-    "S38.11",
-    "S38.12",
-    "S38.13"
    ]
   },
   {
@@ -2008,32 +1834,6 @@
     "S38.11",
     "S38.12",
     "S38.13"
-   ]
-  },
-  {
-   "feature": "F038-05",
-   "name": "Practice questions and answer feedback",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "built",
-   "quote": "Web: quiz appears in the artifact panel for a study document",
-   "items": [
-    "S38.14",
-    "S38.19",
-    "S38.20"
-   ]
-  },
-  {
-   "feature": "F038-05",
-   "name": "Practice questions and answer feedback",
-   "app": "desktop",
-   "ledger_says": "missing",
-   "page_says": "built",
-   "quote": "Desktop: the web viewer via hosted app [inferred].",
-   "items": [
-    "S38.14",
-    "S38.19",
-    "S38.20"
    ]
   },
   {
@@ -2367,20 +2167,6 @@
   {
    "feature": "F042-02",
    "name": "Choose briefing topics and sources",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Brief says S42.03 is missing but web and desktop have source switches.",
-   "items": [
-    "S42.02",
-    "S42.03",
-    "S42.13",
-    "S42.14"
-   ]
-  },
-  {
-   "feature": "F042-02",
-   "name": "Choose briefing topics and sources",
    "app": "desktop",
    "ledger_says": "missing",
    "page_says": "partial",
@@ -2618,60 +2404,6 @@
    ]
   },
   {
-   "feature": "F048-11",
-   "name": "Camera, screen, images, picture-in-picture and background",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Photo or PDF sharing on web",
-   "items": [
-    "S48.25",
-    "S48.29",
-    "S48.30",
-    "S48.31",
-    "S48.32",
-    "S48.33",
-    "S48.34",
-    "S48.35"
-   ]
-  },
-  {
-   "feature": "F048-11",
-   "name": "Camera, screen, images, picture-in-picture and background",
-   "app": "desktop",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Web and public Desktop: in the voice composer press the plus button",
-   "items": [
-    "S48.25",
-    "S48.29",
-    "S48.30",
-    "S48.31",
-    "S48.32",
-    "S48.33",
-    "S48.34",
-    "S48.35"
-   ]
-  },
-  {
-   "feature": "F048-11",
-   "name": "Camera, screen, images, picture-in-picture and background",
-   "app": "mobile",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Tool-made images shown in place on web and iPhone",
-   "items": [
-    "S48.25",
-    "S48.29",
-    "S48.30",
-    "S48.31",
-    "S48.32",
-    "S48.33",
-    "S48.34",
-    "S48.35"
-   ]
-  },
-  {
    "feature": "F049-01",
    "name": "Dictate into the message box",
    "app": "vscode",
@@ -2826,17 +2558,6 @@
    "ledger_says": "missing",
    "page_says": "built",
    "quote": "Web list page with owned and shared sections, loading, error, empty and chat states",
-   "items": [
-    "S52.01"
-   ]
-  },
-  {
-   "feature": "F052-01",
-   "name": "Assistant list and manage",
-   "app": "desktop",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Tauri desktop list, edit and delete of agent files through registered commands",
    "items": [
     "S52.01"
    ]
@@ -3315,20 +3036,6 @@
    ]
   },
   {
-   "feature": "F053-10",
-   "name": "Skill composition and versions",
-   "app": "mobile",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "mobile has the partial template copy",
-   "items": [
-    "S53.19",
-    "S53.23",
-    "S53.24",
-    "S53.26"
-   ]
-  },
-  {
    "feature": "F053-11",
    "name": "Recorded skills (demonstration and voice teaching)",
    "app": "web",
@@ -3368,21 +3075,6 @@
     "S53.28",
     "S53.29",
     "S53.30"
-   ]
-  },
-  {
-   "feature": "F053-12",
-   "name": "Testing, results and measurement",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Install totals are read per skill name through a database function and added to the catalog entry",
-   "items": [
-    "S53.31",
-    "S53.32",
-    "S53.33",
-    "S53.34",
-    "S53.35"
    ]
   },
   {
@@ -3788,18 +3480,6 @@
     "S61.21",
     "S61.23",
     "S61.24"
-   ]
-  },
-  {
-   "feature": "F061-03",
-   "name": "Agent instructions and agent conversation",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "built",
-   "quote": "Web: Chat button on each Agents row (apps/web/features/agents/components/AgentsPage.tsx:52-62).",
-   "items": [
-    "S61.05",
-    "S61.13"
    ]
   },
   {
@@ -4250,18 +3930,6 @@
    "quote": "Export holds messages, model and token counts, not 'context' (files, environment, branch). Affects: All exporting clients.",
    "items": [
     "S68.27"
-   ]
-  },
-  {
-   "feature": "F069-07",
-   "name": "Cloud browser and desktop control",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Browser pairing page, claim call, signed task envelope, send/cancel/resend, receipt retry up to 3 attempts, status display",
-   "items": [
-    "S69.11",
-    "S69.12"
    ]
   },
   {
@@ -4767,34 +4435,6 @@
  ],
  "ledger_says_built_but_page_found_none": [
   {
-   "feature": "F002-08",
-   "name": "Enterprise and sales contact",
-   "app": "mobile",
-   "ledger_says": "built",
-   "page_says": "missing",
-   "quote": "Mobile: no sales or partner form",
-   "items": [
-    "S2.24",
-    "S2.35",
-    "S2.36",
-    "S2.37"
-   ]
-  },
-  {
-   "feature": "F002-08",
-   "name": "Enterprise and sales contact",
-   "app": "cli",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "CLI: no sales, contact or partner page entry found in apps/cli/src",
-   "items": [
-    "S2.24",
-    "S2.35",
-    "S2.36",
-    "S2.37"
-   ]
-  },
-  {
    "feature": "F003-02",
    "name": "Create an account and confirm your email",
    "app": "cli",
@@ -4863,22 +4503,6 @@
    ]
   },
   {
-   "feature": "F004-09",
-   "name": "Library, artifacts, images and media jobs",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Library on VS Code and Chrome: none found.",
-   "items": [
-    "S4.23",
-    "S4.25",
-    "S4.26",
-    "S4.27",
-    "S4.28",
-    "S4.30"
-   ]
-  },
-  {
    "feature": "F004-11",
    "name": "Agents (custom assistants)",
    "app": "cli",
@@ -4888,32 +4512,6 @@
    "items": [
     "S4.33",
     "S4.34"
-   ]
-  },
-  {
-   "feature": "F004-14",
-   "name": "Workspace admin, developer console and help",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Feedback and help code in the Chrome extension: none found.",
-   "items": [
-    "S4.42",
-    "S4.43",
-    "S4.44"
-   ]
-  },
-  {
-   "feature": "F005-02",
-   "name": "Switch between modes and workspaces",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Workspace switching in CLI, VS Code and Chrome: no code found by search for the active-workspace call.",
-   "items": [
-    "S5.02",
-    "S5.03",
-    "S5.04"
    ]
   },
   {
@@ -5034,19 +4632,6 @@
    ]
   },
   {
-   "feature": "F014-07",
-   "name": "Attach from the Library, a repository or a folder",
-   "app": "vscode",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "VS Code, Chrome: no Library, repository or folder attach found in the code.",
-   "items": [
-    "S14.10",
-    "S14.11",
-    "S14.12"
-   ]
-  },
-  {
    "feature": "F015-11",
    "name": "Local and own-key routes",
    "app": "desktop",
@@ -5096,50 +4681,37 @@
    ]
   },
   {
-   "feature": "F023-03",
-   "name": "Project chats, files, sources, notes and artifacts content",
-   "app": "chrome",
+   "feature": "F022-05",
+   "name": "Live information cards (weather, sports, markets, company, flights, packages)",
+   "app": "web",
    "ledger_says": "partial",
    "page_says": "missing",
-   "quote": "Chrome has no chats, files or sources list. Affects: Chrome.",
+   "quote": "",
    "items": [
-    "S23.06",
-    "S23.07",
-    "S23.08",
-    "S23.10",
-    "S23.12",
-    "S23.26",
-    "S23.27"
+    "S22.12",
+    "S22.13",
+    "S22.14",
+    "S22.15",
+    "S22.16",
+    "S22.20",
+    "S22.21"
    ]
   },
   {
-   "feature": "F023-04",
-   "name": "Instructions, memory and project defaults",
-   "app": "chrome",
+   "feature": "F022-05",
+   "name": "Live information cards (weather, sports, markets, company, flights, packages)",
+   "app": "mobile",
    "ledger_says": "partial",
    "page_says": "missing",
-   "quote": "Account project default tools and Skill on CLI, VS Code, Chrome (chatDefaults not read except to refuse).",
+   "quote": "",
    "items": [
-    "S23.09",
-    "S23.11",
-    "S23.16",
-    "S23.17",
-    "S23.33"
-   ]
-  },
-  {
-   "feature": "F023-08",
-   "name": "Lifecycle: archive, duplicate, delete, import and export",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome: no lifecycle action; the project list hides archived projects.",
-   "items": [
-    "S23.28",
-    "S23.29",
-    "S23.30",
-    "S23.31",
-    "S23.32"
+    "S22.12",
+    "S22.13",
+    "S22.14",
+    "S22.15",
+    "S22.16",
+    "S22.20",
+    "S22.21"
    ]
   },
   {
@@ -5171,92 +4743,12 @@
    ]
   },
   {
-   "feature": "F026-05",
-   "name": "Versions: pick, step, compare, restore",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome: no version control found in artifactPanel.ts",
-   "items": [
-    "S26.20",
-    "S26.21",
-    "S26.22",
-    "S26.23"
-   ]
-  },
-  {
-   "feature": "F026-07",
-   "name": "Sharing and visibility",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome extension: no publish or state display found.",
-   "items": [
-    "S26.31",
-    "S26.32"
-   ]
-  },
-  {
-   "feature": "F027-02",
-   "name": "Outline of headings",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome: no outline code found in apps/extension/src/features/side-panel/artifactPanel.ts.",
-   "items": [
-    "S27.12"
-   ]
-  },
-  {
-   "feature": "F027-04",
-   "name": "Text and block formatting",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Any formatting controls on mobile, Chrome, CLI and VS Code for documents.",
-   "items": [
-    "S27.04",
-    "S27.05",
-    "S27.06",
-    "S27.07",
-    "S27.10",
-    "S27.11"
-   ]
-  },
-  {
-   "feature": "F027-06",
-   "name": "Markdown source, saving and undo",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Editing on CLI, VS Code, Chrome.",
-   "items": [
-    "S27.03",
-    "S27.27",
-    "S27.28"
-   ]
-  },
-  {
    "feature": "F028-01",
    "name": "Edit the generated source",
    "app": "vscode",
    "ledger_says": "built",
    "page_says": "missing",
    "quote": "Chrome and VS Code cannot edit an artifact in place",
-   "items": [
-    "S28.01",
-    "S28.05",
-    "S28.06",
-    "S28.07"
-   ]
-  },
-  {
-   "feature": "F028-01",
-   "name": "Edit the generated source",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome side panel: no editing, source is a read-only pre block (artifactPanel.ts:745-749).",
    "items": [
     "S28.01",
     "S28.05",
@@ -5276,44 +4768,6 @@
     "S28.03",
     "S28.04",
     "S28.08"
-   ]
-  },
-  {
-   "feature": "F028-02",
-   "name": "Project files: tree, create, delete, rename, search",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "File tree, create, delete, rename and search of a project's files on Web, Desktop, Mobile, Chrome and CLI (no component found).",
-   "items": [
-    "S28.02",
-    "S28.03",
-    "S28.04",
-    "S28.08"
-   ]
-  },
-  {
-   "feature": "F028-10",
-   "name": "Publish a preview link",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome: no publish control found",
-   "items": [
-    "S28.27",
-    "S28.28"
-   ]
-  },
-  {
-   "feature": "F028-11",
-   "name": "Version history: compare and roll back",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "CLI, VS Code, Chrome: none found.",
-   "items": [
-    "S28.29",
-    "S28.30"
    ]
   },
   {
@@ -5342,137 +4796,6 @@
    ]
   },
   {
-   "feature": "F032-04",
-   "name": "Select and change an element",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "the side panel has artifact code but no picker was found",
-   "items": [
-    "S32.05",
-    "S32.06",
-    "S32.14",
-    "S32.18"
-   ]
-  },
-  {
-   "feature": "F032-09",
-   "name": "Prototype and interactive states",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Brief marks Chrome partial/unverified without matching code.",
-   "items": [
-    "S32.26",
-    "S32.27"
-   ]
-  },
-  {
-   "feature": "F032-12",
-   "name": "Version comparison and restore",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome has no version history; brief says unverified.",
-   "items": [
-    "S32.34"
-   ]
-  },
-  {
-   "feature": "F033-01",
-   "name": "Publish an artifact from chat",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome: no publish code found in apps/extension.",
-   "items": [
-    "S33.04"
-   ]
-  },
-  {
-   "feature": "F033-02",
-   "name": "Share link and public page",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "No publish or page code in apps/extension.",
-   "items": [
-    "S33.07",
-    "S33.10"
-   ]
-  },
-  {
-   "feature": "F033-03",
-   "name": "Who can open a published app",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "No VS Code or Chrome audience controls",
-   "items": [
-    "S33.11",
-    "S33.12",
-    "S33.13"
-   ]
-  },
-  {
-   "feature": "F033-04",
-   "name": "Your published apps list",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "VS Code and Chrome have no list.",
-   "items": [
-    "S33.01",
-    "S33.02"
-   ]
-  },
-  {
-   "feature": "F033-06",
-   "name": "Version history and rollback",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "VS Code and Chrome: none found.",
-   "items": [
-    "S33.09",
-    "S33.23"
-   ]
-  },
-  {
-   "feature": "F033-08",
-   "name": "AI calls from inside an app",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Desktop shared frame, Chrome extension: runtime requests are refused by design",
-   "items": [
-    "S33.20",
-    "S33.19"
-   ]
-  },
-  {
-   "feature": "F033-10",
-   "name": "Not yet built",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "none found in web, desktop, mobile, CLI, VS Code or Chrome",
-   "items": [
-    "S33.03",
-    "S33.05",
-    "S33.06",
-    "S33.08",
-    "S33.14",
-    "S33.15",
-    "S33.16",
-    "S33.17",
-    "S33.18",
-    "S33.21",
-    "S33.22",
-    "S33.27"
-   ]
-  },
-  {
    "feature": "F034-05",
    "name": "Search connected company sources",
    "app": "vscode",
@@ -5492,31 +4815,6 @@
    "quote": "VS Code and Chrome: no confirmed connector search UI",
    "items": [
     "S34.06"
-   ]
-  },
-  {
-   "feature": "F035-08",
-   "name": "History, run again and compare",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "no research list code found in apps/extension (grep)",
-   "items": [
-    "S35.25",
-    "S35.26",
-    "S35.27"
-   ]
-  },
-  {
-   "feature": "F037-02",
-   "name": "Title, description and instructions",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome: no screen to edit a project was found.",
-   "items": [
-    "S37.03",
-    "S37.15"
    ]
   },
   {
@@ -5559,23 +4857,6 @@
     "S40.24",
     "S40.25",
     "S40.26"
-   ]
-  },
-  {
-   "feature": "F040-03",
-   "name": "Fine-tune replies (warmth, enthusiasm, formality, length, headings, emoji, technical depth)",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Any of these dials on Chrome.",
-   "items": [
-    "S40.06",
-    "S40.07",
-    "S40.09",
-    "S40.10",
-    "S40.11",
-    "S40.12",
-    "S40.13"
    ]
   },
   {
@@ -5687,28 +4968,6 @@
    ]
   },
   {
-   "feature": "F043-04",
-   "name": "Copy text out of an image (OCR, on mobile)",
-   "app": "chrome",
-   "ledger_says": "built",
-   "page_says": "missing",
-   "quote": "No OCR or copy-text control exists in the web, desktop, CLI, VS Code or Chrome chat code found.",
-   "items": [
-    "S43.08"
-   ]
-  },
-  {
-   "feature": "F049-09",
-   "name": "Recording notice and consent",
-   "app": "web",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Web composer dictation: no notice, consent or disclosure found",
-   "items": [
-    "S49.17"
-   ]
-  },
-  {
    "feature": "F055-09",
    "name": "Folder or repository limits",
    "app": "mobile",
@@ -5804,31 +5063,6 @@
    ]
   },
   {
-   "feature": "F059-09",
-   "name": "Approve from another device or from a notification",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome cannot answer or follow an approval from another device",
-   "items": [
-    "S59.26",
-    "S59.27"
-   ]
-  },
-  {
-   "feature": "F060-01",
-   "name": "Start a task from a goal",
-   "app": "vscode",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "VS Code: no AGI Work start",
-   "items": [
-    "S60.01",
-    "S60.03",
-    "S60.04"
-   ]
-  },
-  {
    "feature": "F060-02",
    "name": "Choose sources, tools, place, model and effort",
    "app": "cli",
@@ -5880,18 +5114,6 @@
     "S60.24",
     "S60.25",
     "S60.26"
-   ]
-  },
-  {
-   "feature": "F062-03",
-   "name": "Per-agent transcript and drill-down",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome: no per-run detail (tasksSheet.ts).",
-   "items": [
-    "S62.06",
-    "S62.12"
    ]
   },
   {
@@ -5994,17 +5216,6 @@
     "S67.29",
     "S67.30",
     "S67.31"
-   ]
-  },
-  {
-   "feature": "F067-08",
-   "name": "Work from an issue or a team mention",
-   "app": "desktop",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Desktop, Mobile, CLI, VS Code: no code found",
-   "items": [
-    "S67.34"
    ]
   },
   {
@@ -6114,19 +5325,6 @@
    ]
   },
   {
-   "feature": "F085-02",
-   "name": "Custom instructions and reply style",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome: no instruction or style editor found in apps/extension/src.",
-   "items": [
-    "S85.02",
-    "S85.03",
-    "S85.25"
-   ]
-  },
-  {
    "feature": "F086-04",
    "name": "Advanced Account Security",
    "app": "cli",
@@ -6135,17 +5333,6 @@
    "quote": "CLI handling was not found beyond a test string",
    "items": [
     "S86.26"
-   ]
-  },
-  {
-   "feature": "F088-02",
-   "name": "Contact support and support tickets",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome: no ticket list found in apps/extension/src (brief: not verified).",
-   "items": [
-    "S88.03"
    ]
   },
   {
@@ -6219,20 +5406,6 @@
    "items": [
     "S110.10",
     "S110.11"
-   ]
-  },
-  {
-   "feature": "F110-09",
-   "name": "Cloud coding sessions",
-   "app": "chrome",
-   "ledger_says": "partial",
-   "page_says": "missing",
-   "quote": "Chrome: not found.",
-   "items": [
-    "S110.12",
-    "S110.13",
-    "S110.22",
-    "S110.23"
    ]
   }
  ],
@@ -6411,6 +5584,13 @@
    "app": "vscode",
    "ledger_says": "built",
    "page_says": "partial"
+  },
+  {
+   "feature": "F004-13",
+   "name": "Models, usage, billing and settings",
+   "app": "cli",
+   "ledger_says": "partial",
+   "page_says": "built"
   },
   {
    "feature": "F004-14",
@@ -7277,7 +6457,7 @@
    "feature": "F011-11",
    "name": "Locale-aware dates, numbers and money",
    "app": "chrome",
-   "ledger_says": "partial",
+   "ledger_says": "unverified",
    "page_says": "built"
   },
   {
@@ -8100,6 +7280,13 @@
    "page_says": "built"
   },
   {
+   "feature": "F022-10",
+   "name": "Study cards and quizzes",
+   "app": "web",
+   "ledger_says": "built",
+   "page_says": "partial"
+  },
+  {
    "feature": "F023-01",
    "name": "Create and set up a project",
    "app": "web",
@@ -8201,7 +7388,7 @@
    "feature": "F026-01",
    "name": "Artifact cards in chat, opening, closing, reopening",
    "app": "chrome",
-   "ledger_says": "partial",
+   "ledger_says": "unverified",
    "page_says": "built"
   },
   {
@@ -8243,7 +7430,7 @@
    "feature": "F026-06",
    "name": "Copy and export",
    "app": "chrome",
-   "ledger_says": "partial",
+   "ledger_says": "unverified",
    "page_says": "built"
   },
   {
@@ -8460,7 +7647,7 @@
    "feature": "F032-11",
    "name": "Export the design",
    "app": "chrome",
-   "ledger_says": "partial",
+   "ledger_says": "unverified",
    "page_says": "built"
   },
   {

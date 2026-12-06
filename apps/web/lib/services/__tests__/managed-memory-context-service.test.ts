@@ -3,11 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ChatCompletionRequest } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
 import {
   applyManagedMemoryContext,
+  conversationProjectId,
   firstManagedMemoryContentOffset,
   formatManagedMemorySystemPrompt,
   loadManagedMemoryContext,
   loadManagedMemoryPolicy,
   loadProjectMemoryScope,
+  memorySourceFromOutsideContent,
+  memorySourceWithOrigin,
   persistManagedAutoMemoryFacts,
   type ManagedMemoryPolicy,
 } from '../managed-memory-context-service';
@@ -21,6 +24,37 @@ const MEMORY_ON: ManagedMemoryPolicy = {
 };
 
 describe('loadManagedMemoryContext', () => {
+  it('reads a fact the model saved from outside content as outside content (S-F126)', async () => {
+    const row = (id: string, source: string | null) => ({
+      id,
+      content: `fact ${id}`,
+      category: 'fact',
+      pinned: false,
+      source,
+      updated_at: '2026-12-01T00:00:00.000Z',
+    });
+    const query = vi
+      .fn()
+      .mockResolvedValue([
+        row('tagged', memorySourceWithOrigin('mobile', { untrustedContext: true })),
+        row('own', 'web'),
+        row('legacy', null),
+      ]);
+
+    const memories = await loadManagedMemoryContext(
+      { query },
+      { userId: 'user-1', policy: MEMORY_ON },
+    );
+
+    expect(memories.map((memory) => [memory.content, memory.fromOutsideContent])).toEqual([
+      ['fact tagged', true],
+      ['fact own', false],
+      ['fact legacy', false],
+    ]);
+    expect(String(query.mock.calls[0]?.[0])).toMatch(/\bsource,/);
+    expect(memorySourceFromOutsideContent('auto')).toBe(false);
+  });
+
   it('never injects a memory learned in a conversation that holds Google user data', async () => {
     const query = vi.fn().mockResolvedValue([]);
 
@@ -56,6 +90,7 @@ describe('loadManagedMemoryContext', () => {
         content: 'I prefer concise answers.',
         category: 'preference',
         pinned: true,
+        fromOutsideContent: false,
         source: contextSource({
           sourceClass: 'account_memory',
           locator: 'user_memories/mem-1',
@@ -425,6 +460,64 @@ describe('loadProjectMemoryScope', () => {
     await expect(
       loadProjectMemoryScope({ query }, { userId: 'user-1', projectId: 'project-1' }),
     ).resolves.toEqual({ projectId: null, usesGlobalMemory: true });
+  });
+});
+
+describe('conversationProjectId', () => {
+  it("reads the conversation's project for the signed-in user only", async () => {
+    const query = vi.fn().mockResolvedValue([{ project_id: 'project-1' }]);
+
+    await expect(
+      conversationProjectId({ query }, { userId: 'user-1', conversationId: 'conversation-1' }),
+    ).resolves.toBe('project-1');
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('user_id = $2'), [
+      'conversation-1',
+      'user-1',
+    ]);
+  });
+
+  it('is null for a chat outside any project, an unknown chat and a missing id', async () => {
+    const query = vi.fn().mockResolvedValue([]);
+
+    await expect(
+      conversationProjectId({ query }, { userId: 'user-1', conversationId: 'conversation-1' }),
+    ).resolves.toBeNull();
+    query.mockResolvedValueOnce([{ project_id: null }]);
+    await expect(
+      conversationProjectId({ query }, { userId: 'user-1', conversationId: 'conversation-2' }),
+    ).resolves.toBeNull();
+    query.mockClear();
+    await expect(
+      conversationProjectId({ query }, { userId: 'user-1', conversationId: null }),
+    ).resolves.toBeNull();
+    expect(query).not.toHaveBeenCalled();
+  });
+});
+
+describe('a memory source that records untrusted origin', () => {
+  it('appends the origin after the device so suppressing the device still hides it', async () => {
+    expect(memorySourceWithOrigin('mobile', { untrustedContext: true })).toBe(
+      'mobile:untrusted_context',
+    );
+    expect(memorySourceWithOrigin('mobile', { untrustedContext: false })).toBe('mobile');
+
+    const query = asQuery(
+      vi.fn(async (sql: string, _params?: unknown[]) => answerMemoryPolicyQuery(sql) ?? []),
+    );
+    await loadManagedMemoryContext(
+      { query },
+      {
+        userId: 'user-1',
+        organizationId: null,
+        suppressedSources: ['mobile'],
+        query: 'units',
+      },
+    );
+    const read = query.mock.calls.find(([sql]) => sql.includes('from user_memories'));
+    expect(read?.[0]).toContain("coalesce(source, 'web') <> all($2::text[])");
+    expect(read?.[0]).toContain("coalesce(source, 'web') not like all(");
+    expect(read?.[0]).toContain("array(select device || ':%' from unnest($2::text[])");
+    expect(read?.[1]).toEqual(['user-1', ['mobile'], null]);
   });
 });
 

@@ -247,7 +247,8 @@ fn build_srt_command(
 ///
 /// srt turns every `denyWrite` entry into a subpath rule, so it cannot deny a
 /// root itself while allowing what is inside, and a command can replace its
-/// own root with a link. Each root, read or written, is therefore checked
+/// own root with a link. Which entries it is given depends on how it keeps
+/// them ([`srt_write_denials`]). Each root, read or written, is therefore checked
 /// again on every launch. Only one of the system's own links, such as `/tmp`
 /// on macOS, is followed on the way to a root. A working directory that no
 /// longer verifies stops the launch, with the real folder to choose in its
@@ -334,19 +335,21 @@ fn build_srt_config(
             .collect(),
     );
 
-    let mut protected: Vec<PathBuf> = writable_roots
-        .iter()
-        .flat_map(|root| agiworkforce_sandbox_policy::wrap::git_metadata_paths(root))
-        .collect();
+    let mut protected: Vec<PathBuf> = Vec::new();
+    let mut any_case = Vec::new();
+    for root in &writable_roots {
+        let metadata = agiworkforce_sandbox_policy::wrap::git_metadata_paths(root);
+        any_case.extend(any_case_git_entries(root, &metadata));
+        protected.extend(metadata);
+        protected.push(root.join(SUBMODULE_MAP));
+    }
     protected.extend(agiworkforce_sandbox_policy::wrap::host_user_git_config_paths());
     protected.extend(crate::core::mcp::sandbox::protected_config_paths());
     protected.push(config_dir()?);
-    let deny_write = dedupe_strings(
-        protected
-            .iter()
-            .map(|path| path.to_string_lossy().to_string())
-            .collect(),
-    );
+    let mut deny_write = srt_write_denials(&protected, &writable_roots, SRT_BINDS_WRITE_DENIALS);
+    if !SRT_BINDS_WRITE_DENIALS {
+        deny_write = dedupe_strings(deny_write.into_iter().chain(any_case).collect());
+    }
 
     let deny_read = dirs::home_dir()
         .map(|path| vec![path.to_string_lossy().to_string()])
@@ -369,6 +372,117 @@ fn build_srt_config(
         }),
         warnings,
     ))
+}
+
+/// The file git reads a checkout's submodules from. Host git follows the
+/// paths it names, so a sandboxed command must not write it.
+const SUBMODULE_MAP: &str = ".gitmodules";
+
+/// Whether srt keeps a `denyWrite` entry by binding it read-only over the
+/// writable folders, as bubblewrap does on Linux, rather than by a Seatbelt
+/// denial that grants nothing.
+const SRT_BINDS_WRITE_DENIALS: bool = cfg!(target_os = "linux");
+
+/// The `denyWrite` entries for `protected` over `writable_roots`, which are
+/// spelled as they resolve.
+///
+/// A Seatbelt denial only takes rights away, so every path is named as given.
+/// A bind also grants: bubblewrap follows the source on the host and shows it
+/// at that path, past the masks that hide the home folder. Where srt binds,
+/// a path is named where it lands and only when that is strictly inside a
+/// writable root, where read-only takes rights away; anything else, such as a
+/// git directory a planted `.git` file names, a link out of the root, or a
+/// configuration folder in the hidden home folder, is not writable there
+/// anyway and is left out.
+fn srt_write_denials(
+    protected: &[PathBuf],
+    writable_roots: &[PathBuf],
+    srt_binds_them: bool,
+) -> Vec<String> {
+    let inside = |path: &Path| {
+        writable_roots
+            .iter()
+            .any(|root| path != root.as_path() && path.starts_with(root))
+    };
+    let named: Vec<PathBuf> = if srt_binds_them {
+        protected
+            .iter()
+            .filter_map(|path| agiworkforce_sandbox_policy::landing_path(path).ok())
+            .filter(|landing| inside(landing))
+            .collect()
+    } else {
+        protected.to_vec()
+    };
+    dedupe_strings(
+        named
+            .iter()
+            .map(|path| path.to_string_lossy().to_string())
+            .collect(),
+    )
+}
+
+/// `denyWrite` globs for `.git` and the submodule map at the top of `root`,
+/// and for `.git` in each folder below it that holds a checkout of its own
+/// (from `metadata`, the root's [`agiworkforce_sandbox_policy::wrap::git_metadata_paths`]),
+/// in any case, as the sandbox-policy crate denies them in its own Seatbelt
+/// profiles. A volume that ignores case finds `.git` under `.GIT`, so host
+/// git would take a `.GIT` a sandboxed command made for the checkout's own.
+/// srt reads a `[set]` in a path as a glob and denies it by a Seatbelt regex
+/// that covers everything below a match; the folder names are spelled so
+/// none of their characters is read as glob syntax.
+fn any_case_git_entries(root: &Path, metadata: &[PathBuf]) -> Vec<String> {
+    let git = any_case_glob(agiworkforce_sandbox_policy::GIT_METADATA_ENTRY);
+    let checkouts = metadata
+        .iter()
+        .filter(|entry| {
+            entry
+                .file_name()
+                .is_some_and(|name| name == agiworkforce_sandbox_policy::GIT_METADATA_ENTRY)
+        })
+        .filter_map(|entry| entry.parent())
+        .filter(|folder| *folder != root && folder.starts_with(root));
+    let mut entries = vec![
+        format!("{}/{git}", literal_glob(root)),
+        format!("{}/{}", literal_glob(root), any_case_glob(SUBMODULE_MAP)),
+    ];
+    entries.extend(checkouts.map(|folder| format!("{}/{git}", literal_glob(folder))));
+    entries
+}
+
+/// `name` as a glob matching it in any case: each letter a set of its two
+/// cases.
+fn any_case_glob(name: &str) -> String {
+    name.chars()
+        .map(|character| {
+            if character.is_ascii_alphabetic() {
+                format!(
+                    "[{}{}]",
+                    character.to_ascii_lowercase(),
+                    character.to_ascii_uppercase()
+                )
+            } else {
+                literal_glob_char(character)
+            }
+        })
+        .collect()
+}
+
+/// `path` as a glob matching exactly it.
+fn literal_glob(path: &Path) -> String {
+    path.to_string_lossy()
+        .chars()
+        .map(literal_glob_char)
+        .collect()
+}
+
+/// A character of a glob that matches only itself. srt has no escape: a
+/// `*`, `?` or `[` stands alone in a set, and a `]` that no set opens is
+/// itself.
+fn literal_glob_char(character: char) -> String {
+    match character {
+        '*' | '?' | '[' => format!("[{character}]"),
+        other => other.to_string(),
+    }
 }
 
 /// The working directory, and it with the allowed directories, as given,
@@ -632,7 +746,8 @@ mod tests {
     }
 
     #[test]
-    fn a_writable_project_keeps_its_git_metadata_and_configuration_read_only() {
+    fn a_writable_project_keeps_its_git_metadata_read_only_and_srt_binds_no_configuration_outside_it(
+    ) {
         let _app_data = crate::sys::utils::APP_DATA_DIR_ENV_LOCK
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -647,14 +762,152 @@ mod tests {
                 path.display()
             );
         }
+        assert!(deny_write.contains(&project.join(".gitmodules").to_string_lossy().to_string()));
+        if !SRT_BINDS_WRITE_DENIALS {
+            for name in [".[gG][iI][tT]", ".[gG][iI][tT][mM][oO][dD][uU][lL][eE][sS]"] {
+                let entry = format!("{}/{name}", literal_glob(&project));
+                assert!(
+                    deny_write.contains(&entry),
+                    "{entry} is missing: {deny_write:?}"
+                );
+            }
+        }
         for path in crate::core::mcp::sandbox::protected_config_paths() {
-            assert!(deny_write.contains(&path.to_string_lossy().to_string()));
+            let named = deny_write.contains(&path.to_string_lossy().to_string());
+            if SRT_BINDS_WRITE_DENIALS {
+                assert!(!named, "{} is outside the project", path.display());
+            } else {
+                assert!(named, "{} is writable", path.display());
+            }
         }
         assert!(!deny_write.is_empty());
     }
 
+    /// A project whose `.git` file names a folder outside it, a link out of
+    /// it where a protected entry goes, and a configuration folder that is
+    /// neither inside it nor writable.
+    #[cfg(unix)]
+    struct PlantedProject {
+        _parent: tempfile::TempDir,
+        project: PathBuf,
+        elsewhere: PathBuf,
+        config: PathBuf,
+        protected: Vec<PathBuf>,
+    }
+
+    #[cfg(unix)]
+    fn planted_project() -> PlantedProject {
+        let parent = tempfile::tempdir().unwrap();
+        let root = parent.path().canonicalize().unwrap();
+        let project = root.join("project");
+        let elsewhere = root.join("elsewhere");
+        let config = root.join("config");
+        for dir in [&project, &elsewhere, &config] {
+            std::fs::create_dir(dir).unwrap();
+        }
+        std::fs::write(
+            project.join(".git"),
+            format!("gitdir: {}\n", elsewhere.display()),
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(&elsewhere, project.join(".mcp.json")).unwrap();
+        std::fs::create_dir(project.join(".vscode")).unwrap();
+        let mut protected = agiworkforce_sandbox_policy::wrap::git_metadata_paths(&project);
+        protected.extend([
+            project.join(".gitmodules"),
+            project.join(".mcp.json"),
+            project.join(".vscode"),
+            config.clone(),
+        ]);
+        PlantedProject {
+            _parent: parent,
+            project,
+            elsewhere,
+            config,
+            protected,
+        }
+    }
+
+    #[cfg(unix)]
     #[test]
-    fn the_srt_settings_are_read_only_and_the_temp_folder_is_not_writable() {
+    fn srt_binds_nothing_outside_a_writable_root_that_a_project_names() {
+        let planted = planted_project();
+        assert!(
+            planted.protected.contains(&planted.elsewhere),
+            "the planted gitdir is among the paths to protect, so the test reads it"
+        );
+        let denied = srt_write_denials(
+            &planted.protected,
+            std::slice::from_ref(&planted.project),
+            true,
+        );
+        for kept in [".git", ".gitmodules", ".vscode"] {
+            assert!(
+                denied.contains(&planted.project.join(kept).to_string_lossy().to_string()),
+                "{kept} inside the project stays read-only: {denied:?}"
+            );
+        }
+        for outside in [&planted.elsewhere, &planted.config] {
+            assert!(
+                denied
+                    .iter()
+                    .all(|entry| !Path::new(entry).starts_with(outside)),
+                "{} is bound into the sandbox: {denied:?}",
+                outside.display()
+            );
+        }
+        assert!(
+            !denied.contains(
+                &planted
+                    .project
+                    .join(".mcp.json")
+                    .to_string_lossy()
+                    .to_string()
+            ),
+            "a link out of the project is not bound: {denied:?}"
+        );
+    }
+
+    #[test]
+    fn srt_denies_git_and_the_submodule_map_in_any_case_at_each_root() {
+        let root = Path::new("/work/we[ir]d*?/project");
+        let metadata = vec![
+            root.join(".git"),
+            root.join("libs").join("sm").join(".git"),
+            root.join(".git").join("modules").join("sm"),
+            PathBuf::from("/elsewhere/.git"),
+        ];
+        let spelled = "/work/we[[]ir]d[*][?]/project";
+        assert_eq!(
+            any_case_git_entries(root, &metadata),
+            vec![
+                format!("{spelled}/.[gG][iI][tT]"),
+                format!("{spelled}/.[gG][iI][tT][mM][oO][dD][uU][lL][eE][sS]"),
+                format!("{spelled}/libs/sm/.[gG][iI][tT]"),
+            ]
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn srt_denials_that_only_deny_keep_every_protected_path() {
+        let planted = planted_project();
+        let denied = srt_write_denials(
+            &planted.protected,
+            std::slice::from_ref(&planted.project),
+            false,
+        );
+        for path in &planted.protected {
+            assert!(
+                denied.contains(&path.to_string_lossy().to_string()),
+                "{} is writable: {denied:?}",
+                path.display()
+            );
+        }
+    }
+
+    #[test]
+    fn the_srt_settings_are_denied_where_srt_only_denies_and_never_bound_where_it_binds() {
         let _app_data = crate::sys::utils::APP_DATA_DIR_ENV_LOCK
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -664,8 +917,10 @@ mod tests {
             crate::sys::commands::settings::SettingsState::new().get_allowed_directories();
         let filesystem = srt_filesystem(&project, &defaults);
         let config_dir = config_dir().unwrap();
-        assert!(
-            strings(&filesystem["denyWrite"]).contains(&config_dir.to_string_lossy().to_string())
+        assert_eq!(
+            strings(&filesystem["denyWrite"]).contains(&config_dir.to_string_lossy().to_string()),
+            !SRT_BINDS_WRITE_DENIALS,
+            "denied where srt only denies, never bound from outside the project"
         );
         let temp = std::env::temp_dir().canonicalize().unwrap();
         let allow_write = strings(&filesystem["allowWrite"]);

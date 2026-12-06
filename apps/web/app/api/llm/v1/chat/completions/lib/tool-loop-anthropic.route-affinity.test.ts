@@ -59,9 +59,11 @@ vi.mock('./adapter-factory', () => ({
 
 import { buildToolLoopStream } from './tool-loop-anthropic';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 function makeProcessed(routeAffinity?: ProcessedRequest['routeAffinity']): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-affinity-1',
     chatRequest: { model: ANTHROPIC_MODEL, messages: [], stream: true } as never,

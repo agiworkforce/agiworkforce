@@ -75,13 +75,25 @@ export async function submitAccountAppeal(
   return appendToAppeal({ ...profile, email: profile.email }, message);
 }
 
+/**
+ * Anyone who knows a suspended account's email address can file here, so the
+ * stored text opens with a line only the server writes. Staff and the owner
+ * read every non-staff reply as the customer's; this line is what tells them
+ * the sender was never shown to be the account holder.
+ */
+export const SIGNED_OUT_APPEAL_NOTICE =
+  "[Sent while signed out. The sender gave this account's email address and was not verified as its owner.]";
+
 export async function submitSignedOutAppeal(input: {
   email: string;
   message: string;
 }): Promise<{ userId: string; ticketId: string } | null> {
   const profile = await readSuspendedProfile('email', input.email);
   if (!profile?.email) return null;
-  const { ticket } = await appendToAppeal({ ...profile, email: profile.email }, input.message);
+  const { ticket } = await appendToAppeal(
+    { ...profile, email: profile.email },
+    `${SIGNED_OUT_APPEAL_NOTICE}\n\n${input.message}`,
+  );
 
   const sent = await sendCustomerTicketEmail({
     to: profile.email,

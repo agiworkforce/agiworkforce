@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ARTIFACT_CSP_CONTENT, extractMetaCspContent } from '@agiworkforce/types';
+import {
+  ARTIFACT_CSP_CONTENT,
+  ARTIFACT_WEBRTC_GUARD_SCRIPT,
+  ARTIFACT_WEBRTC_GUARD_SOURCE,
+  extractMetaCspContent,
+} from '@agiworkforce/types';
 import { buildSandboxedHtml } from './artifact-sandbox';
 
 const EVERY_HOST_RESOURCE_SOURCE =
@@ -87,7 +92,9 @@ describe('buildSandboxedHtml', () => {
   it('keeps the CSP ahead of a script hidden behind an unterminated comment', () => {
     const html = '<!-- open <script>alert(1)</script><!doctype html><body>x</body>';
     const doc = new DOMParser().parseFromString(buildSandboxedHtml(html), 'text/html');
-    expect(doc.querySelector('script')).toBeNull();
+    const scripts = doc.querySelectorAll('script');
+    expect(scripts).toHaveLength(1);
+    expect(scripts[0]?.textContent).toBe(ARTIFACT_WEBRTC_GUARD_SOURCE);
     expect(cspIsInsideHead(buildSandboxedHtml(html))).toBe(true);
   });
 
@@ -95,5 +102,74 @@ describe('buildSandboxedHtml', () => {
     const csp = extractMetaCspContent(buildSandboxedHtml('<p>x</p>'));
     expect(csp).toBe(ARTIFACT_CSP_CONTENT);
     expect(csp).not.toMatch(EVERY_HOST_RESOURCE_SOURCE);
+  });
+});
+
+describe('buildSandboxedHtml WebRTC guard', () => {
+  const ARTIFACT_SCRIPT = '<script>window.__artifactRan = true;</script>';
+  const DOCUMENTS: ReadonlyArray<readonly [string, string]> = [
+    ['a bare fragment', `<p>hi</p>${ARTIFACT_SCRIPT}`],
+    [
+      'a full document',
+      `<!doctype html><html><head><title>t</title>${ARTIFACT_SCRIPT}</head><body>x</body></html>`,
+    ],
+    ['an html element with no head', `<html><body>x${ARTIFACT_SCRIPT}</body></html>`],
+    ['a doctype with no html or head', `<!doctype html><body>x${ARTIFACT_SCRIPT}</body>`],
+    [
+      'a commented-out head',
+      `<!doctype html><!--<head>--><html><head>${ARTIFACT_SCRIPT}</head><body>x</body></html>`,
+    ],
+    [
+      'a head inside an early script',
+      `<!doctype html><html><script>"<head>"</script>${ARTIFACT_SCRIPT}<body>x</body></html>`,
+    ],
+    [
+      'a script hidden behind an unterminated comment',
+      `<!-- open ${ARTIFACT_SCRIPT}<!doctype html><body>x</body>`,
+    ],
+    [
+      'a policy meta of its own',
+      `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src *">${ARTIFACT_SCRIPT}</head></html>`,
+    ],
+  ];
+
+  it.each(DOCUMENTS)('runs the guard before any artifact script in %s', (_label, input) => {
+    const out = buildSandboxedHtml(input);
+    expect(out.split(ARTIFACT_WEBRTC_GUARD_SCRIPT)).toHaveLength(2);
+    expect(out.indexOf(ARTIFACT_WEBRTC_GUARD_SCRIPT)).toBeLessThan(out.indexOf(ARTIFACT_SCRIPT));
+
+    const doc = new DOMParser().parseFromString(out, 'text/html');
+    const scripts = Array.from(doc.querySelectorAll('script'));
+    expect(scripts[0]?.textContent).toBe(ARTIFACT_WEBRTC_GUARD_SOURCE);
+    expect(scripts[0]?.closest('head')).not.toBeNull();
+    for (const script of scripts.slice(1)) {
+      expect(
+        scripts[0]!.compareDocumentPosition(script) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
+  it.each(DOCUMENTS)('carries webrtc block in the policy of %s', (_label, input) => {
+    const csp = extractMetaCspContent(buildSandboxedHtml(input));
+    expect(csp).toBe(ARTIFACT_CSP_CONTENT);
+    expect(csp).toContain("webrtc 'block'");
+    expect(csp).toContain("frame-src 'none'");
+  });
+
+  it('opens a bare fragment with the policy and then the guard, ahead of everything else', () => {
+    const out = buildSandboxedHtml('<p>hi</p>');
+    const head = out.slice(out.indexOf('<head>') + '<head>'.length, out.indexOf('</head>'));
+    const afterMeta = head.slice(head.indexOf('<meta http-equiv'));
+    expect(afterMeta.startsWith(`<meta http-equiv="Content-Security-Policy"`)).toBe(true);
+    expect(afterMeta).toContain(`${ARTIFACT_WEBRTC_GUARD_SCRIPT}<style>`);
+  });
+
+  it('does not carry the artifact into a second copy of the guard', () => {
+    const out = buildSandboxedHtml(`<!doctype html>${ARTIFACT_WEBRTC_GUARD_SCRIPT}<body>x</body>`);
+    expect(out.indexOf(ARTIFACT_WEBRTC_GUARD_SCRIPT)).toBeLessThan(
+      out.lastIndexOf(ARTIFACT_WEBRTC_GUARD_SCRIPT),
+    );
+    const doc = new DOMParser().parseFromString(out, 'text/html');
+    expect(doc.querySelector('script')?.closest('head')).not.toBeNull();
   });
 });

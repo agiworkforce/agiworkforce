@@ -17,6 +17,7 @@ const {
   uninstallDirectoryInstallationMock,
   recordWorkspaceAuditEventMock,
   pluginPolicyMock,
+  findPluginDirectoryRecordMock,
   marketplaceEntryMock,
   listMarketplaceDependentsMock,
   listUnmetMarketplaceDependenciesMock,
@@ -28,6 +29,7 @@ const {
   listMarketplaceDependentsMock: vi.fn(),
   getMarketplaceInstallationMock: vi.fn(),
   pluginPolicyMock: vi.fn(),
+  findPluginDirectoryRecordMock: vi.fn(),
   marketplaceEntryMock: vi.fn(),
   authUserMock: vi.fn(),
   csrfMock: vi.fn(),
@@ -117,7 +119,7 @@ vi.mock('@/features/plugins/server/directory/install', async () => ({
 vi.mock('@/features/plugins/server/directory/memory-cache', async () => ({
   ...(await vi.importActual<MemoryCacheModule>('@/features/plugins/server/directory/memory-cache')),
 
-  findPluginDirectoryRecord: async () => null,
+  findPluginDirectoryRecord: findPluginDirectoryRecordMock,
 }));
 vi.mock('@/lib/connectors/plugin-connectors', () => ({
   registerPluginConnectors: async () => ({ added: [], failed: [] }),
@@ -211,6 +213,7 @@ beforeEach(() => {
     organizationId: null,
   });
   marketplaceEntryMock.mockResolvedValue(null);
+  findPluginDirectoryRecordMock.mockResolvedValue(null);
   pluginPolicyMock.mockResolvedValue({
     allowed: true,
     code: 'ungoverned',
@@ -259,6 +262,28 @@ describe('POST /api/plugins/marketplace-installations (install)', () => {
       post('/api/plugins/marketplace-installations', { pluginId: 'research-pack' }),
     );
     expect(response.status).toBe(403);
+    expect(installDirectoryPluginMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a directory plugin requested by a slug whose id the workspace blocks', async () => {
+    findPluginDirectoryRecordMock.mockResolvedValue({ id: 'new-name', slug: 'old-name' });
+    pluginPolicyMock.mockImplementation(async ({ pluginKey }: { pluginKey: unknown }) =>
+      Array.isArray(pluginKey) && pluginKey.includes('new-name')
+        ? {
+            allowed: false,
+            code: 'plugin_blocked',
+            reason: 'Your workspace administrator has blocked the "new-name" plugin.',
+            organizationId: 'org-1',
+          }
+        : { allowed: true, code: 'allowed', reason: '', organizationId: 'org-1' },
+    );
+    const response = await POST(
+      post('/api/plugins/marketplace-installations', { pluginId: 'old-name' }),
+    );
+    expect(response.status).toBe(403);
+    expect(pluginPolicyMock).toHaveBeenCalledWith(
+      expect.objectContaining({ pluginKey: ['old-name', 'new-name'] }),
+    );
     expect(installDirectoryPluginMock).not.toHaveBeenCalled();
   });
 

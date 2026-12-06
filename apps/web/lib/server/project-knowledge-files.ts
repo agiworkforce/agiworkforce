@@ -16,6 +16,7 @@ import { fileTextPreviewKind } from '@/lib/server/file-text-preview';
 import { enqueueJob } from '@/lib/jobs/job-service';
 import {
   deleteProjectKnowledgeObject,
+  isProjectKnowledgeUploadKey,
   sealProjectKnowledgeObject,
   sealedProjectKnowledgeKey,
 } from '@/lib/server/project-knowledge-object-storage';
@@ -131,6 +132,18 @@ async function purgeUploadedKnowledgeObject(
 ): Promise<void> {
   const objectKey = objectKeyFromStorageUri(storageUri);
   if (!objectKey) return;
+  // Only the caller's own upload is disposable here; a sealed key holds bytes
+  // that stored rows reference, which only the reference-counted cleanup removes.
+  if (
+    !objectKey.startsWith(`knowledge-files/projects/${projectId}/`) ||
+    !isProjectKnowledgeUploadKey(objectKey)
+  ) {
+    logger.warn(
+      { userId, projectId, objectKey },
+      '[knowledge-files] refused to purge an object that is not this project upload',
+    );
+    return;
+  }
   try {
     await deleteProjectKnowledgeObject(objectKey);
   } catch (deleteError) {

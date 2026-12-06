@@ -107,20 +107,20 @@ export const ManagedCloudSlackLinkPreviewSchema = z.object({
 });
 export type ManagedCloudSlackLinkPreview = z.infer<typeof ManagedCloudSlackLinkPreviewSchema>;
 
+// Starts Sign in with Slack for a link request. The link is made only after Slack returns the
+// Slack user the request was issued to, so the token alone links nothing.
 export const ManagedCloudSlackLinkConfirmSchema = z
   .object({
     token: z.string(),
     organizationId: z.string().uuid().nullable(),
-    acknowledgedSlackAccount: z.literal(true),
   })
   .strict();
 export type ManagedCloudSlackLinkConfirm = z.infer<typeof ManagedCloudSlackLinkConfirmSchema>;
 
-export const ManagedCloudSlackLinkConfirmedSchema = z.object({
-  linked: z.literal(true),
-  teamName: z.string().min(1),
+export const ManagedCloudSlackLinkSignInSchema = z.object({
+  authorizeUrl: z.string().url(),
 });
-export type ManagedCloudSlackLinkConfirmed = z.infer<typeof ManagedCloudSlackLinkConfirmedSchema>;
+export type ManagedCloudSlackLinkSignIn = z.infer<typeof ManagedCloudSlackLinkSignInSchema>;
 
 export const ManagedCloudSlackRunDecisionSchema = z.object({
   runId: z.string().min(1),

@@ -135,7 +135,15 @@ import { publisherFromTitle, rankSources } from '@agiworkforce/search';
 import { toolInvocationIdempotencyKey } from '@agiworkforce/provider-runtime';
 
 import { executionChartsToPersist } from './execution-charts';
-import { hasNonTextPart, hasUntrustedContext, priorToolCallNames } from './turn-trust-context';
+import {
+  createTurnTrust,
+  providerLineCarriesOutsideContent,
+  hasNonTextPart,
+  hasUntrustedContext,
+  priorToolCallNames,
+  type TurnTrustSnapshot,
+} from './turn-trust-context';
+import { isReservedCallerToolName } from './caller-tool-reservation';
 import { runToolCallOnce } from './tool-idempotency';
 import {
   ARTIFACT_REPAIR_MISSING_NOTICE,
@@ -274,6 +282,7 @@ import {
   type CallerToolObservation,
   type CloudComputerActionClass,
   type ToolApprovalRequestContextWire,
+  type ToolApprovalRequestReason,
   type ToolApprovalReviewWire,
   type ToolApprovalScope,
   type ToolApprovalRiskTier,
@@ -471,16 +480,14 @@ import {
 } from '@agiworkforce/skills';
 import {
   isParallelSafeTool,
-  PLATFORM_TOOL_METADATA,
   toolCreatesEgressPath,
-  toolFetchesUrl,
+  toolPersistsModelText,
   toolRiskTier,
   resolveToolMetadata,
   isDestructiveToolMetadata,
 } from './tool-metadata';
 import {
   batchIntroducesUntrustedContent,
-  collectContextUrls,
   privateToolContentInContext,
   resolveToolCallGate,
   sensitiveSourceReachable,
@@ -513,10 +520,11 @@ import {
 } from '@/lib/services/skill-catalog-service';
 import { executionRunDescription } from '@/lib/e2b/run-description';
 import { getSkillInstallOverrides } from '@/lib/services/skill-install-service';
-import {
-  listPermittedPluginIds,
-  workspaceAllowsPlugins,
-} from '@/lib/services/workspace-plugin-access';
+import { listPermittedPluginIds, resolvePluginUse } from '@/lib/services/workspace-plugin-access';
+import { assertCapabilityAvailable } from '@/lib/feature-flags/capability-gate';
+import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
+import type { KillSwitchCapability } from '@/lib/feature-flags/kill-switches';
+import { isAppError } from '@/lib/errors';
 import { findUserSkillWithFiles } from '@/lib/services/user-skill-service';
 import { findInstalledDirectorySkillWithFiles } from '@/features/plugins/server/directory/installed-skills';
 import {
@@ -744,6 +752,8 @@ export interface ResumeApproval {
 
 export interface ToolLoopApprovalCheckpoint {
   toolSchemaState?: ToolSchemaState;
+  /** The turn's trust state, which a resume restores; see `turn-trust-context.ts`. */
+  turnTrust?: TurnTrustSnapshot;
   sessionId: string;
   turnId: string;
   nextEventSequence: number;
@@ -763,6 +773,8 @@ export interface ToolLoopApprovalCheckpoint {
 
 export interface ToolLoopInputCheckpoint {
   toolSchemaState?: ToolSchemaState;
+  /** The turn's trust state, which a resume restores; see `turn-trust-context.ts`. */
+  turnTrust?: TurnTrustSnapshot;
   sessionId: string;
   turnId: string;
   nextEventSequence: number;
@@ -782,6 +794,8 @@ export interface ToolLoopInputCheckpoint {
 
 export interface ToolLoopDeviceCheckpoint {
   toolSchemaState?: ToolSchemaState;
+  /** The turn's trust state, which a resume restores; see `turn-trust-context.ts`. */
+  turnTrust?: TurnTrustSnapshot;
   sessionId: string;
   turnId: string;
   nextEventSequence: number;
@@ -807,6 +821,8 @@ export interface ResumeFromPause {
 
 export interface ToolLoopPauseCheckpoint {
   toolSchemaState?: ToolSchemaState;
+  /** The turn's trust state, which a resume restores; see `turn-trust-context.ts`. */
+  turnTrust?: TurnTrustSnapshot;
   sessionId: string;
   turnId: string;
   nextEventSequence: number;
@@ -817,6 +833,8 @@ export interface ToolLoopPauseCheckpoint {
 
 export interface ToolLoopInvocationCheckpoint {
   toolSchemaState?: ToolSchemaState;
+  /** The turn's trust state, which a resume restores; see `turn-trust-context.ts`. */
+  turnTrust?: TurnTrustSnapshot;
   sessionId: string;
   turnId: string;
   nextEventSequence: number;
@@ -846,6 +864,8 @@ export interface ToolLoopCallerCheckpoint extends ToolLoopInvocationCheckpoint {
  */
 export interface ToolLoopStepBudgetCheckpoint {
   toolSchemaState?: ToolSchemaState;
+  /** The turn's trust state, which a resume restores; see `turn-trust-context.ts`. */
+  turnTrust?: TurnTrustSnapshot;
   sessionId: string;
   turnId: string;
   nextEventSequence: number;
@@ -883,6 +903,11 @@ export interface ToolLoopProviderStepResult {
   canonicalText: string;
   usage: ObservedProviderUsage;
   providerTrace?: ProviderStreamShape;
+  /**
+   * The provider ran a search or read a page in this step. A durable journal
+   * keeps the result without its lines, so a replayed step carries the mark here.
+   */
+  outsideContentSeen?: true;
 }
 
 export interface ToolLoopProviderExecution {
@@ -1266,12 +1291,32 @@ export function canonicalApprovalSummary(
   return toolApprovalLabel(toolName) ?? `Review ${humanizeIdentifier(toolName)} action`;
 }
 
+const CLOUD_NAVIGATE_STEP = 'device_browser_navigate';
+
+function cardReason(
+  gate: ToolCallGate,
+  cloudStep: boolean,
+  qualifiedName: string,
+  review: ToolApprovalReviewWire,
+): { reason?: ToolApprovalRequestReason } {
+  if (gate.heldForOutsideContent) return { reason: 'untrusted_content_can_send' };
+  if (cloudStep) return { reason: 'cloud_computer_action' };
+  const reason = toolApprovalRequestReason(gate.reason, review.risk_tier, qualifiedName);
+  return reason ? { reason } : {};
+}
+
 function egressApprovalSummary(
   toolName: string,
   args: Record<string, unknown>,
   serverLabel?: string,
 ): string {
-  if (isUrlFetchTool(toolName)) {
+  if (toolName === SAVE_MEMORY_TOOL_NAME) {
+    return 'Could save text from outside content to your memory, which later chats would follow';
+  }
+  if (isScheduleTool(toolName)) {
+    return 'Could create a scheduled task from outside content, which would run on its own later';
+  }
+  if (isUrlFetchTool(toolName) || toolName === CLOUD_NAVIGATE_STEP) {
     const host = urlHostOf(args);
     return `Could send private data from this chat to ${host ?? 'a website'}`;
   }
@@ -2729,6 +2774,33 @@ function liveCardResult(
     : { content: outcome.plainContent, isError: false };
 }
 
+/**
+ * An operator kill switch, read again when the tool runs. The turn's offer was
+ * settled at admission, and a resumed checkpoint can reach a tool the switch
+ * has closed since. A switch that cannot be read refuses, and so does a call
+ * that names nobody to read it for: a journal written before the subject
+ * existed, or a caller that never set one.
+ */
+export async function switchedOffToolResult(
+  subject: FlagSubject | undefined,
+  capability: KillSwitchCapability,
+  label: string,
+): Promise<ToolLoopToolResult | null> {
+  if (!subject) {
+    return { content: `${label} is unavailable right now.`, isError: true, unavailable: true };
+  }
+  try {
+    await assertCapabilityAvailable(subject, capability, label);
+    return null;
+  } catch (error) {
+    return {
+      content: isAppError(error) ? error.message : `${label} is unavailable right now.`,
+      isError: true,
+      unavailable: true,
+    };
+  }
+}
+
 async function runMcpTool(
   toolCall: PendingToolCall,
   e2bExecutor: () => Promise<E2BExecutorResolution>,
@@ -2769,6 +2841,10 @@ async function runMcpTool(
     officeAttachments?: readonly TurnAttachment[];
     latestAttachedImage?: () => string | null;
     sensitiveDataRead?: () => boolean;
+    /** Outside content or an event is in the turn, as the trust owner reads it now. */
+    outsideContentInTurn?: () => boolean;
+    /** Who the operator kill switches are read for; without one a switchable tool refuses. */
+    killSwitchSubject?: FlagSubject;
     googleUserDataRead?: () => boolean;
     googleHostedServerIds?: ReadonlySet<string>;
     googleUserDataRouted?: boolean;
@@ -2863,9 +2939,16 @@ async function runMcpTool(
     ) {
       return planRefusal();
     }
-    const enabledPluginIds = userId
-      ? await listPermittedPluginIds(callerScopedDb(executionContext, userId), userId)
-      : null;
+    const pluginDb = userId ? callerScopedDb(executionContext, userId) : null;
+    const pluginUse =
+      userId && pluginDb
+        ? await resolvePluginUse(pluginDb, {
+            userId,
+            organizationId: executionContext?.organizationId ?? null,
+          })
+        : null;
+    const enabledPluginIds =
+      pluginDb && pluginUse ? await listPermittedPluginIds(pluginDb, pluginUse) : null;
     const allowSkill = executionContext?.allowSkill;
     const result = enabledPluginIds
       ? await executeManagedSkillToolForPlugins(enabledPluginIds, toolCall.args, {
@@ -2889,13 +2972,9 @@ async function runMcpTool(
       requestedSkillName &&
       (allowSkill?.(requestedSkillName) ?? true)
     ) {
-      const pluginsAllowed = await workspaceAllowsPlugins(
-        callerScopedDb(executionContext, userId),
-        userId,
-      );
       const directorySkill =
-        pluginsAllowed &&
-        (await findInstalledDirectorySkillWithFiles(getNeonDb(), userId, requestedSkillName));
+        pluginUse?.pluginsAllowed &&
+        (await findInstalledDirectorySkillWithFiles(getNeonDb(), pluginUse, requestedSkillName));
       if (directorySkill) {
         if (executionContext?.textFilesOnly && skillNeedsPaidFileFormat(directorySkill.skill)) {
           return planRefusal();
@@ -2946,6 +3025,9 @@ async function runMcpTool(
       db: callerScopedDb(executionContext, executionContext.userId, executionContext.signal),
       signal: executionContext.signal,
       userId: executionContext.userId,
+      organizationId: executionContext.organizationId,
+      surface: executionContext.surface,
+      outsideContent: executionContext.outsideContentInTurn?.() ?? true,
       clientTimeZone: executionContext.clientTimeZone,
       temporaryChat: executionContext.temporaryChat === true,
       agentId: executionContext.agentId ?? null,
@@ -3014,6 +3096,7 @@ async function runMcpTool(
       temporaryChat: executionContext.temporaryChat === true,
       projectId: executionContext.healthSpaceProjectId ?? null,
       conversationId: executionContext.conversationId ?? null,
+      untrustedContextPresent: executionContext.outsideContentInTurn?.() ?? true,
     });
   }
 
@@ -3230,6 +3313,12 @@ async function runMcpTool(
     if (!availableTools.has(toolCall.qualifiedName)) {
       return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
     }
+    const imagesOff = await switchedOffToolResult(
+      executionContext?.killSwitchSubject,
+      'canUseImages',
+      'Image generation',
+    );
+    if (imagesOff) return imagesOff;
     const userId = executionContext?.userId;
     const requestId = executionContext?.requestId;
     if (!userId || !requestId) {
@@ -3284,6 +3373,12 @@ async function runMcpTool(
     if (!availableTools.has(toolCall.qualifiedName)) {
       return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
     }
+    const fetchOff = await switchedOffToolResult(
+      executionContext?.killSwitchSubject,
+      'canUseWebSearch',
+      'Web search',
+    );
+    if (fetchOff) return fetchOff;
     const outcome = await executeUrlFetch(toolCall.args, {
       domainPolicy: executionContext?.webSearchDomainPolicy ?? null,
       ...(executionContext?.signal ? { signal: executionContext.signal } : {}),
@@ -3311,6 +3406,12 @@ async function runMcpTool(
     if (!availableTools.has(toolCall.qualifiedName)) {
       return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
     }
+    const searchOff = await switchedOffToolResult(
+      executionContext?.killSwitchSubject,
+      'canUseWebSearch',
+      'Web search',
+    );
+    if (searchOff) return searchOff;
     if (
       executionContext?.webSearchRequired !== true &&
       isSelfContainedResponseRequest(executionContext?.latestUserMessage ?? '')
@@ -3368,6 +3469,12 @@ async function runMcpTool(
     if (!availableTools.has(toolCall.qualifiedName)) {
       return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
     }
+    const executionOff = await switchedOffToolResult(
+      executionContext?.killSwitchSubject,
+      'canUseCloudExecution',
+      'Running code',
+    );
+    if (executionOff) return executionOff;
     if (!e2bCutoverEnabled()) {
       return {
         content: `Tool ${toolCall.qualifiedName} is not available.`,
@@ -3888,8 +3995,19 @@ const ROUTE_OUTCOME_CLASS_BY_ERROR_CATEGORY: Readonly<
 export function routeOutcomeClassForError(
   err: unknown,
   classified: ClassifiedError,
+  requestPolicy: { zeroDataRetentionOnly?: boolean | undefined } = {},
 ): RouteOutcomeClass | undefined {
   if (err instanceof Error && err.name === STREAM_CORRUPTION_ERROR_NAME) return 'stream_corruption';
+  // The route key carries no tenant or policy. A refusal of the zero-retention
+  // flag one workspace chose says nothing about the route for anyone else, so
+  // it records nothing, rather than falling through to its category's class.
+  // The flag a router forces on every request is platform-wide and records.
+  if (
+    classified.code === DATA_POLICY_NO_ENDPOINT_CODE &&
+    requestPolicy.zeroDataRetentionOnly === true
+  ) {
+    return undefined;
+  }
   // A provider that reports no endpoint matching our own data policy will
   // report it again on the next attempt and every attempt after, because the
   // setting is ours and nothing about the provider changed. Recorded as its own
@@ -4014,7 +4132,9 @@ function recordProviderStepFailure(input: {
       outcome: 'failed',
       errorCode: input.classified.code,
     });
-    const outcomeClass = routeOutcomeClassForError(input.err, input.classified);
+    const outcomeClass = routeOutcomeClassForError(input.err, input.classified, {
+      zeroDataRetentionOnly: input.attemptProcessed.zeroDataRetentionOnly,
+    });
     if (!outcomeClass || servedOnIsolatedPromotionCredential(input.attemptProcessed)) return;
     void recordRouteOutcome(
       providerStepRouteId(input.attemptProcessed, input.attemptRequest),
@@ -4069,22 +4189,6 @@ export function hasPrivateContext(
     messages.some((message) => hasNonTextPart(message)) ||
     privateToolContentInContext(priorToolCallNames(messages))
   );
-}
-
-export function* contextUrlTexts(
-  messages: readonly ProcessedRequest['llmRequest']['messages'][number][],
-): Generator<string> {
-  for (const message of messages) {
-    if (message.role !== 'user' && message.role !== 'tool') continue;
-    if (typeof message.content === 'string') yield message.content;
-    const parts: unknown[] = Array.isArray(message.content)
-      ? (message.content as unknown[])
-      : (message.multimodal_content ?? []);
-    for (const part of parts) {
-      const { type, text } = part as { type?: string; text?: unknown };
-      if (type === 'text' && typeof text === 'string') yield text;
-    }
-  }
 }
 
 export { hasUntrustedContext };
@@ -4246,6 +4350,8 @@ export interface OfferedToolCallInput {
   requestId: string;
   planTier: string | null;
   surface: string;
+  /** Who the operator kill switches are read for when the call runs. */
+  killSwitchSubject: FlagSubject;
   signal?: AbortSignal;
 }
 
@@ -4349,6 +4455,7 @@ export async function executeOfferedToolCall(
             requestId,
             planTier: input.planTier,
             surface: input.surface,
+            killSwitchSubject: input.killSwitchSubject,
             conversationId,
             agentId: input.agentId ?? null,
             googleHostedServerIds: googleHostedServerIdsOf(input.mcpTools ?? []),
@@ -4652,13 +4759,13 @@ export async function* runToolLoop(
     .map(functionToolName)
     .filter(Boolean);
   const callerOwnedTools = new Set(
-    processed.chatSurface === 'cli' || processed.chatSurface === 'api'
-      ? callerDeclaredTools
-      : callerDeclaredTools.filter(
-          (name) =>
-            !mcpTools.some((tool) => tool.qualifiedName === name) &&
-            (isBrowserCommand(name) || !PLATFORM_TOOL_METADATA[name]),
-        ),
+    callerDeclaredTools.filter(
+      (name) =>
+        !isReservedCallerToolName(name, processed.chatSurface) &&
+        (processed.chatSurface === 'cli' ||
+          processed.chatSurface === 'api' ||
+          !mcpTools.some((tool) => tool.qualifiedName === name)),
+    ),
   );
   const auditToolCall = (
     toolName: string,
@@ -4770,7 +4877,12 @@ export async function* runToolLoop(
       offeredTools: mcpTools,
       availableToolNames: [...availableTools],
     });
-  let untrustedContentInContext = hasUntrustedContext(processed, messages);
+  const turnTrust = createTurnTrust(processed, messages, {
+    continuesTurn:
+      options.resume !== undefined ||
+      options.resumedFromPause !== undefined ||
+      options.invocationContinuation === true,
+  });
   // What the cloud computer's safety plane read for each call of the step
   // being gated, by call id; refreshed before every gate pass.
   let cloudAssessments = new Map<string, CloudHostAssessment>();
@@ -4822,12 +4934,11 @@ export async function* runToolLoop(
         unattendedEscalationPauses,
         deviceHostPresent: deviceHost !== undefined,
         cloudHostPresent: processed.cloudHost !== undefined,
-        untrustedContentInContext,
-        ...(processed.untrustedEventPresent === true ? { untrustedEventInContext: true } : {}),
+        untrustedContentInContext: turnTrust.untrusted,
+        ...(turnTrust.event ? { untrustedEventInContext: true } : {}),
         sensitiveSourceAvailable,
-        ...(toolApprovalPolicy === 'autonomous' && toolFetchesUrl(toolCall.qualifiedName)
-          ? { knownUrls: collectContextUrls(contextUrlTexts(messages)) }
-          : {}),
+        knownUrls: turnTrust.knownUrls,
+        siteClearingUrls: turnTrust.shownUrls,
       },
     );
   }
@@ -4840,10 +4951,13 @@ export async function* runToolLoop(
   }
 
   function refusedToolResultMessage(qualifiedName: string): string {
+    const action = toolPersistsModelText(qualifiedName)
+      ? 'store text that later chats and scheduled runs would follow as the user’s own'
+      : 'send data off the system';
     return (
       `Tool "${qualifiedName}" was refused: untrusted external content is in this conversation and ` +
-      'this run is unattended, so it cannot ask a human to approve an action that could send data ' +
-      'off the system. Do not retry it; report this to the user instead of continuing.'
+      `this run is unattended, so it cannot ask a human to approve an action that could ${action}. ` +
+      'Do not retry it; report this to the user instead of continuing.'
     );
   }
 
@@ -5098,6 +5212,9 @@ export async function* runToolLoop(
             canonicalText: stepSink.text,
             usage: stepUsage,
             providerTrace: stepSink.providerTrace,
+            ...(collected.lines.some(providerLineCarriesOutsideContent)
+              ? { outsideContentSeen: true as const }
+              : {}),
           };
         } catch (error) {
           if (stepUsage.providerCalls === 0 && stepSink.text.trim()) {
@@ -5177,6 +5294,7 @@ export async function* runToolLoop(
               failureUsage: () => (stepUsage.providerCalls > 0 ? stepUsage : null),
             })
           : await executeProviderStep();
+        if (result.outsideContentSeen) turnTrust.noteJournaledProviderContent();
         // Empty output is classified by the actual step result, including a
         // first-attempt trace still held for a bounded same-route retry.
         const emptyProviderStep = isEmptyProviderStep(result);
@@ -6655,6 +6773,7 @@ export async function* runToolLoop(
                 : {}),
               webSearchDomainPolicy: processed.webSearchDomainPolicy ?? null,
               surface: processed.chatSurface,
+              killSwitchSubject: processed.killSwitchSubject,
               temporaryChat: processed.conversationIsTemporary === true,
               conversationId: processed.conversationId ?? null,
               agentId: processed.agentTurn?.agentId ?? null,
@@ -6701,6 +6820,7 @@ export async function* runToolLoop(
               ...(resumeInput ? { inputResponses: resumeInput.inputResponses } : {}),
               ...(resumeInput?.requestState ? { requestState: resumeInput.requestState } : {}),
               sensitiveDataRead: () => sensitiveDataRead,
+              outsideContentInTurn: () => turnTrust.untrusted || turnTrust.event,
               googleUserDataRead: () => googleUserDataRead,
               googleHostedServerIds,
               googleUserDataRouted: processed.googleUserData === true,
@@ -6927,16 +7047,12 @@ export async function* runToolLoop(
         });
         continue;
       }
-      if (
-        toolResultCarriesUntrustedContent(tc.qualifiedName, {
-          isError,
-          ...(resultUntrustedContent === undefined
-            ? {}
-            : { untrustedContent: resultUntrustedContent }),
-        })
-      ) {
-        untrustedContentInContext = true;
-      }
+      turnTrust.noteToolResult(tc.qualifiedName, {
+        isError,
+        ...(resultUntrustedContent === undefined
+          ? {}
+          : { untrustedContent: resultUntrustedContent }),
+      });
       yield encoder.encode(
         toolStatusEvent(
           { id: tc.id, name: tc.qualifiedName },
@@ -6988,6 +7104,7 @@ export async function* runToolLoop(
         ...(source ? [source] : []),
         ...(sources ?? []),
       ]);
+      if (!isError && isWebSearchTool(tc.qualifiedName)) turnTrust.noteSearchSources(sources ?? []);
       if (
         searchRequired &&
         searchOutcome === 'no_results' &&
@@ -7159,6 +7276,7 @@ export async function* runToolLoop(
       await recordGroundingSpend(true);
       await options.onInputCheckpoint?.({
         toolSchemaState: createToolSchemaState(loadedToolNames),
+        turnTrust: turnTrust.snapshot(),
         sessionId,
         turnId,
         nextEventSequence: eventStream.nextSequence(),
@@ -7232,6 +7350,7 @@ export async function* runToolLoop(
     await recordGroundingSpend(true);
     const saved = await options.onCallerToolCheckpoint({
       toolSchemaState: createToolSchemaState(loadedToolNames),
+      turnTrust: turnTrust.snapshot(),
       sessionId,
       turnId,
       nextEventSequence,
@@ -7577,7 +7696,7 @@ export async function* runToolLoop(
           });
         }
         pruneCallerObservationHistory(messages);
-        untrustedContentInContext = true;
+        turnTrust.noteCallerObservation();
       }
 
       const toRun: PendingToolCall[] = [];
@@ -7708,6 +7827,7 @@ export async function* runToolLoop(
         ) {
           const approvedClass = options.resume.cloudComputerActions?.[p.id];
           if (approvedClass) approvedCloudActions.set(p.id, approvedClass);
+          if (p.qualifiedName === CLOUD_NAVIGATE_STEP) turnTrust.noteApprovedAddress(p.args['url']);
           toRun.push(p);
         } else if (decision === 'approved') {
           if (searchRequired && isWebSearchTool(p.qualifiedName)) {
@@ -7859,6 +7979,7 @@ export async function* runToolLoop(
         await recordGroundingSpend(true);
         await options.onPauseCheckpoint({
           toolSchemaState: createToolSchemaState(loadedToolNames),
+          turnTrust: turnTrust.snapshot(),
           sessionId,
           turnId,
           nextEventSequence: eventStream.nextSequence(),
@@ -7885,6 +8006,7 @@ export async function* runToolLoop(
           await recordGroundingSpend(true);
           await options.onInvocationCheckpoint({
             toolSchemaState: createToolSchemaState(loadedToolNames),
+            turnTrust: turnTrust.snapshot(),
             sessionId,
             turnId,
             nextEventSequence: eventStream.nextSequence(),
@@ -7951,9 +8073,7 @@ export async function* runToolLoop(
       // A provider-run page fetch is never offered beside untrusted content, and
       // a result this turn brought in can be the first of it; the gated fetch
       // takes its place from the next step on.
-      const fetchGatedTools = untrustedContentInContext
-        ? withGatedPageFetch(requestTools)
-        : requestTools;
+      const fetchGatedTools = turnTrust.untrusted ? withGatedPageFetch(requestTools) : requestTools;
       if (fetchGatedTools !== requestTools) availableTools.add(URL_FETCH_TOOL);
       const turnTools =
         stepMcpTools.length > 0 ? [...(fetchGatedTools ?? []), ...stepMcpTools] : fetchGatedTools;
@@ -8152,6 +8272,7 @@ export async function* runToolLoop(
             yield* flushTerminal('cancelled');
             return;
           }
+          turnTrust.noteProviderLine(entry);
           if (providerLineShowsSearch(entry)) {
             searchObserved = true;
             searchInvoked = true;
@@ -8344,6 +8465,7 @@ export async function* runToolLoop(
           // replay the failure instead of running the step again.
           await options.onInvocationCheckpoint({
             toolSchemaState: createToolSchemaState(loadedToolNames),
+            turnTrust: turnTrust.snapshot(),
             sessionId,
             turnId,
             nextEventSequence: eventStream.nextSequence(),
@@ -9055,7 +9177,7 @@ export async function* runToolLoop(
                   ? { siteRules: processed.deviceWebDomainPolicy }
                   : {}),
                 ...(isPhoneWriteStep(step.tool) ||
-                (untrustedContentInContext &&
+                (turnTrust.untrusted &&
                   sensitiveSourceAvailable &&
                   toolCreatesEgressPath(step.tool))
                   ? { review: summary }
@@ -9160,6 +9282,7 @@ export async function* runToolLoop(
           await recordGroundingSpend(true);
           await options.onDeviceCheckpoint({
             toolSchemaState: createToolSchemaState(loadedToolNames),
+            turnTrust: turnTrust.snapshot(),
             sessionId,
             turnId,
             nextEventSequence: eventStream.nextSequence(),
@@ -9207,9 +9330,7 @@ export async function* runToolLoop(
             encoder.encode(
               toolApprovalRequestEvent(tc.id, tc.qualifiedName, tc.args, responseModel, review, {
                 action_hash: toolApprovalActionHash(approvalPause, tc),
-                reason: cloudAssessment
-                  ? 'cloud_computer_action'
-                  : toolApprovalRequestReason(gate.reason, review.risk_tier),
+                ...cardReason(gate, cloudAssessment !== undefined, tc.qualifiedName, review),
                 ...(cloudAssessment
                   ? {
                       cloud_computer: {
@@ -9239,9 +9360,10 @@ export async function* runToolLoop(
             toolCallId: tc.id,
             name: tc.qualifiedName,
             category,
-            summary: egressEscalation
-              ? egressApprovalSummary(tc.qualifiedName, tc.args, serverLabel)
-              : canonicalApprovalSummary(tc.qualifiedName, category, serverLabel),
+            summary:
+              egressEscalation || gate.heldForOutsideContent
+                ? egressApprovalSummary(tc.qualifiedName, tc.args, serverLabel)
+                : canonicalApprovalSummary(tc.qualifiedName, category, serverLabel),
             input: toAgentEventJson(tc.args),
             ...(egressEscalation ? { riskLevel: 'high' as const } : {}),
           });
@@ -9266,6 +9388,7 @@ export async function* runToolLoop(
         await recordGroundingSpend(true);
         await options.onApprovalCheckpoint?.({
           toolSchemaState: createToolSchemaState(loadedToolNames),
+          turnTrust: turnTrust.snapshot(),
           sessionId,
           turnId,
           nextEventSequence: eventStream.nextSequence(),
@@ -9348,6 +9471,7 @@ export async function* runToolLoop(
       await recordGroundingSpend(true);
       await options.onStepBudgetCheckpoint({
         toolSchemaState: createToolSchemaState(loadedToolNames),
+        turnTrust: turnTrust.snapshot(),
         sessionId,
         turnId,
         nextEventSequence: eventStream.nextSequence(),

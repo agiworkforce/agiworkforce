@@ -22,6 +22,8 @@ async function handleKeepMedia(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation');
   if (rateLimitResponse) return rateLimitResponse;
 
+  const { db, userId } = await getUserScopedDb(request);
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -31,7 +33,6 @@ async function handleKeepMedia(request: NextRequest): Promise<NextResponse> {
   const parsed = ManagedMediaKeepRequestSchema.safeParse(rawBody);
   if (!parsed.success) throw createError.validation('Choose a file to keep');
 
-  const { db, userId } = await getUserScopedDb(request);
   const kept = await saveTemporaryChatAssetToLibrary(userId, parsed.data.id, db);
   if (!kept) throw createError.notFound('That file is no longer waiting to be kept');
 
