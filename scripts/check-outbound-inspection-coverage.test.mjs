@@ -145,3 +145,119 @@ test('reads the vocabulary and the call sites out of the source', () => {
   ]);
   assert.deepEqual([...wiredChannels(CALL_SITE('upload'))], ['upload']);
 });
+
+// AUDIT-OUTBOUND-INSPECTION-TEXT-CREDIT-01: a channel is wired by a call whose own
+// argument names it and whose verdict the caller keeps, and the policy behaviour
+// lives in the inspection's executable body, not in comments beside it.
+const WITHOUT_SHARE = Object.fromEntries(
+  Object.entries(ALL_WIRED).filter(([relative]) => relative !== 'apps/web/app/api/share/route.ts'),
+);
+
+const INERT_SHARE_SITES = {
+  'a commented call': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request) {
+  // const verdict = await inspectOutboundContent({ channel: 'share', value: body });
+  return publish(await request.json());
+}
+`,
+  'a neighbouring object': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request, input) {
+  const verdict = await inspectOutboundContent({ channel: input.channel, value: input.value });
+  const audit = { channel: 'share', note: 'unrelated' };
+  return [verdict, audit];
+}
+`,
+  'a verdict the caller drops': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request) {
+  const body = await request.json();
+  await inspectOutboundContent({ channel: 'share', value: body });
+  return publish(body);
+}
+`,
+  'a verdict bound and never read': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request) {
+  const body = await request.json();
+  const verdict = await inspectOutboundContent({ channel: 'share', value: body });
+  return publish(body);
+}
+`,
+};
+
+test('a channel named only by inert text or an ignored verdict is not wired', () => {
+  for (const [shape, source] of Object.entries(INERT_SHARE_SITES)) {
+    const result = run(fixture({ ...WITHOUT_SHARE, 'apps/web/app/api/share/route.ts': source }));
+    assert.equal(result.code, 1, `share was credited through ${shape}`);
+    assert.match(result.output, /the channel 'share' is declared but nothing calls/);
+  }
+});
+
+test('a verdict the caller branches on wires its channel', () => {
+  const result = run(
+    fixture({
+      ...WITHOUT_SHARE,
+      'apps/web/app/api/share/route.ts': `
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+export async function POST(request) {
+  const outbound = await inspectOutboundContent({ channel: 'share', value: await request.json() });
+  if (outbound.action === 'blocked') throw new Error(outbound.message);
+  return publish(outbound.value);
+}
+`,
+    }),
+  );
+  assert.equal(result.code, 0, result.output);
+});
+
+const STRIPPED_POLICY = `
+export type OutboundChannel = 'connector_write' | 'share' | 'artifact_publish' | 'upload';
+export const secretPatternScanner = {
+  id: 'secret_patterns',
+  channels: ['connector_write', 'share', 'artifact_publish'],
+};
+// policy = await input.resolveMode();
+// policy = { mode: 'block', organizationId: input.organizationId };
+// await recordAuditEvent({ eventType: 'dlp_content_blocked' });
+export async function inspectOutboundContent(input) {
+  return { action: 'allowed', value: input.value };
+}
+function elsewhere(input) {
+  input.resolveMode();
+  try {
+    run();
+  } catch {
+    mode = 'block';
+  }
+  return recordAuditEvent({ eventType: 'dlp_content_blocked' });
+}
+`;
+
+test('policy behaviour in comments or another function does not count for the inspection', () => {
+  const result = run(fixture(ALL_WIRED, STRIPPED_POLICY));
+  assert.equal(result.code, 1);
+  for (const detail of [
+    /no longer reads the workspace policy/,
+    /no longer falls back to block/,
+    /no longer records what it blocked or redacted/,
+    /no longer names the block in the trail/,
+  ]) {
+    assert.match(result.output, detail);
+  }
+});
+
+test('a fallback to block outside the failure path does not count', () => {
+  const result = run(
+    fixture(
+      ALL_WIRED,
+      MODULE.replace(
+        "policy = { mode: 'block', organizationId: input.organizationId };",
+        'policy = null;',
+      ).replace('let policy;', "let policy = { mode: 'block' };"),
+    ),
+  );
+  assert.equal(result.code, 1);
+  assert.match(result.output, /no longer falls back to block/);
+});

@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 import { stripComments } from './lib/module-graph.mjs';
+import { sqlConstrainsColumn, sqlPredicateRegions } from './lib/project-context-boundary.mjs';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MIGRATIONS_DIR = 'apps/web/db/neon';
@@ -57,8 +58,34 @@ const ALREADY_RUNNING = /\bstatus\s*=\s*'running'/i;
 const NAMES_ONE_ROW = /\b(?:[a-z_]+\.)?id\s*=\s*\$\d/i;
 const SWEEPS_MANY = /\border\s+by\b/i;
 
-const CONSULTS_MEMBERSHIP = /\borganization_members\b|\bownerIsActiveWorkspaceMemberSql\b/;
-const CONSULTS_ACCOUNT = /\bownerMayRunUnattendedSql\b|\berasure_tombstones\b|\baccount_status\b/;
+/**
+ * Each gate counts only inside a condition the claim evaluates: a membership
+ * subquery or the rendered membership helper, and the rendered account gate,
+ * an erasure tombstone lookup or an account_status comparison. The same names
+ * in a select list, a quoted value or a SQL comment answer neither question.
+ */
+const MEMBERSHIP_GATES = [
+  /\b(?:from|join)\s+(?:public\.)?organization_members\b/i,
+  /\bownerisactiveworkspacemembersql\s*\(/i,
+];
+const ACCOUNT_GATES = [
+  /\bownermayrununattendedsql\s*\(/i,
+  /\b(?:from|join)\s+(?:public\.)?erasure_tombstones\b/i,
+];
+
+function asksInCondition(statement, gates) {
+  return sqlPredicateRegions(statement).some((region) => gates.some((gate) => gate.test(region)));
+}
+
+function consultsMembership(statement) {
+  return asksInCondition(statement, MEMBERSHIP_GATES);
+}
+
+function consultsAccount(statement) {
+  return (
+    asksInCondition(statement, ACCOUNT_GATES) || sqlConstrainsColumn(statement, ['account_status'])
+  );
+}
 
 function read(repoRoot, relativePath) {
   try {
@@ -255,8 +282,8 @@ export function checkMembershipUnattendedWork(repoRoot = REPO_ROOT, options = {}
       }
       report.pickups += 1;
 
-      const membership = CONSULTS_MEMBERSHIP.test(statement);
-      const account = CONSULTS_ACCOUNT.test(statement);
+      const membership = consultsMembership(statement);
+      const account = consultsAccount(statement);
       if (membership && account) {
         report.gated += 1;
         continue;

@@ -71,6 +71,53 @@ test('a key minted from a random source is reported', () => {
   assert.equal(result.unexpected[0].file, 'apps/web/lib/random.ts');
 });
 
+// AUDIT-IDEMPOTENCY-INERT-FENCE-CREDIT-01 (reservations): the key is the
+// reservation's own property, not a comment or a nested object that spells it.
+test('a stable key in a comment in front of a random one is not the key', () => {
+  const result = scan({
+    'commented.ts': `
+      export async function run(input: { purpose: string }) {
+        return reserveManagedUsageRequest({
+          db,
+          // idempotencyKey: stable,
+          idempotencyKey: randomUUID(),
+          estimatedCostCents: 1,
+        });
+      }
+    `,
+  });
+  assert.equal(result.unexpected.length, 1);
+  assert.equal(result.unexpected[0].token, 'randomUUID');
+});
+
+test('a key inside a nested object is not the reservation key', () => {
+  assert.deepEqual(
+    objectPropertyValue(
+      '{ meta: { idempotencyKey: stable }, idempotencyKey: randomUUID() }',
+      'idempotencyKey',
+    ),
+    { shorthand: false, expression: 'randomUUID()' },
+  );
+  assert.equal(objectPropertyValue('{ meta: { idempotencyKey: stable } }', 'idempotencyKey'), null);
+  assert.deepEqual(objectPropertyValue('db, { idempotencyKey: key }', 'idempotencyKey'), {
+    shorthand: false,
+    expression: 'key',
+  });
+});
+
+test('a commented-out call is not a call site, and a declaration is not one either', () => {
+  const result = scan({
+    'declared.ts': `
+      // reserveManagedUsageRequest({ idempotencyKey: randomUUID() });
+      export async function reserveManagedUsageRequest(input: { idempotencyKey: string }) {
+        return input;
+      }
+    `,
+  });
+  assert.equal(result.callSites, 0);
+  assert.deepEqual(result.unexpected, []);
+});
+
 test('a key minted from the clock is reported', () => {
   const result = scan({
     'clock.ts': `

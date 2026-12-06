@@ -4,6 +4,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
+import { sqlConstrainsColumn, sqlPredicateRegions } from './lib/project-context-boundary.mjs';
+
 export const MEMORY_TABLE = 'user_memories';
 
 const SEARCH_ROOTS = ['apps/web/app', 'apps/web/lib'];
@@ -18,13 +20,25 @@ const SQL_VERB = /\b(select|insert|update|delete|with)\b/i;
 
 const MEMORY_TABLE_REFERENCE = /\b(from|into|update|join)\s+(public\.)?user_memories\b/i;
 
-const OWNER_PREDICATE = /\buser_id\s*(=|is not distinct from)/i;
+/**
+ * A workspace is named by an organization_id comparison, by the shared
+ * workspaceMemoryPredicate() helper, or by an interpolated workspace fragment,
+ * each only inside a clause the statement evaluates.
+ */
+const WORKSPACE_FRAGMENTS = [/workspacememorypredicate\s*\(/i, /\$\{[^}]*workspace[^}]*\}/i];
 
-const WORKSPACE_PREDICATES = [
-  /workspaceMemoryPredicate\s*\(/,
-  /\borganization_id\b/i,
-  /\$\{[^}]*[Ww]orkspace[^}]*\}/,
-];
+function namesOwner(statement) {
+  return sqlConstrainsColumn(statement, ['user_id']);
+}
+
+function namesWorkspace(statement) {
+  return (
+    sqlConstrainsColumn(statement, ['organization_id']) ||
+    sqlPredicateRegions(statement).some((region) =>
+      WORKSPACE_FRAGMENTS.some((pattern) => pattern.test(region)),
+    )
+  );
+}
 
 function listFiles(directory) {
   const out = [];
@@ -78,10 +92,6 @@ export function extractSqlLiterals(source) {
   return literals;
 }
 
-function matchesAny(patterns, statement) {
-  return patterns.some((pattern) => pattern.test(statement));
-}
-
 export function isMemoryStatement(statement) {
   return SQL_VERB.test(statement) && MEMORY_TABLE_REFERENCE.test(statement);
 }
@@ -93,22 +103,12 @@ export function returnsMemoryContent(statement) {
   );
 }
 
-/** An insert scopes the row by naming user_id among the columns it writes. */
-function insertNamesOwner(statement) {
-  const match = /\binsert\s+into\s+(?:public\.)?user_memories\b[^(]*\(([^)]*)\)/i.exec(statement);
-  return match !== null && /\buser_id\b/i.test(match[1] ?? '');
-}
-
 export function auditStatement(statement, { requestScoped }) {
   const problems = [];
-  if (!OWNER_PREDICATE.test(statement) && !insertNamesOwner(statement)) {
+  if (!namesOwner(statement)) {
     problems.push('no user_id predicate');
   }
-  if (
-    requestScoped &&
-    returnsMemoryContent(statement) &&
-    !matchesAny(WORKSPACE_PREDICATES, statement)
-  ) {
+  if (requestScoped && returnsMemoryContent(statement) && !namesWorkspace(statement)) {
     problems.push('returns memory content to a request without a workspace predicate');
   }
   return problems;

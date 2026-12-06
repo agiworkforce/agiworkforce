@@ -140,6 +140,17 @@ pub struct TeamManager {
     sent: Arc<AtomicU64>,
     stops: Arc<RwLock<HashMap<String, Arc<AtomicBool>>>>,
     spend: Arc<std::sync::Mutex<TeamSpend>>,
+    lead_governance: Arc<std::sync::Mutex<Option<LeadGovernance>>>,
+}
+
+/// The approval posture the lead is in right now. A teammate runs on its own
+/// thread long after it was spawned, so the snapshot it started with goes
+/// stale when the person lowers the lead's mode; it reads this instead and
+/// never runs looser than the lead.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct LeadGovernance {
+    pub(crate) mode: crate::cli_options::PermissionMode,
+    pub(crate) skips_approval: bool,
 }
 
 #[derive(Debug, Default)]
@@ -240,7 +251,22 @@ impl TeamManager {
             sent: Arc::new(AtomicU64::new(0)),
             stops: Arc::new(RwLock::new(HashMap::new())),
             spend: Arc::default(),
+            lead_governance: Arc::default(),
         }
+    }
+
+    pub(crate) fn publish_lead_governance(&self, governance: LeadGovernance) {
+        *self
+            .lead_governance
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(governance);
+    }
+
+    pub(crate) fn lead_governance(&self) -> Option<LeadGovernance> {
+        *self
+            .lead_governance
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     fn spend(&self) -> std::sync::MutexGuard<'_, TeamSpend> {

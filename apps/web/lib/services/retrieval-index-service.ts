@@ -22,10 +22,10 @@ import { retrievalDocumentHoldsGoogleUserData } from '@/lib/connectors/google-us
 import { logger } from '@/lib/logger';
 import { chatFileSchemaReady } from '@/lib/server/chat-file-intake/schema';
 import type { PreparationStorage } from '@/lib/server/chat-file-preparation/derived-keys';
-import { recordPreparedIndexedChars } from '@/lib/server/chat-file-preparation/progress-store';
 import {
   readPreparedCard,
   readPreparedText,
+  recordIndexedCharsWithinCap,
   sumIndexedCharsForUser,
 } from '@/lib/server/chat-file-preparation/readers';
 import { storableText } from '@/lib/server/chat-file-preparation/text-stream';
@@ -626,28 +626,63 @@ async function settleDocument(
   return settled > 0;
 }
 
+/** Thrown inside the chunk-write transaction so the chunks roll back and the run is retried. */
+class IndexedCharsCapReachedError extends Error {
+  constructor() {
+    super('The per-person cap on indexed characters was used by another file meanwhile.');
+    this.name = 'IndexedCharsCapReachedError';
+  }
+}
+
 /**
- * Runs after the chunk write and outside it. A record that fails is repaired
- * only when the document is next queued: a document that settled as indexed is
- * not run again until then.
+ * Records a prepared file's indexed characters inside the transaction `db` is, under the
+ * per-person lock and only where they still fit the cap. A file written in the same transaction
+ * as its chunks rolls them back when they do not fit, so the next run reads the allowance again.
  */
 async function recordIndexedChars(
   db: DatabaseAdapter,
   document: Pick<RetrievalDocumentRow, 'id' | 'user_id'>,
   prepared: PreparedSourceIndex | undefined,
+  deps: RetrievalIndexDeps,
+): Promise<'recorded' | 'over_cap' | 'unchanged'> {
+  if (!prepared || prepared.indexedChars === prepared.recordedChars) return 'unchanged';
+  const outcome = await recordIndexedCharsWithinCap(db, {
+    assetId: prepared.assetId,
+    userId: document.user_id,
+    indexedChars: prepared.indexedChars,
+    recordedChars: prepared.recordedChars,
+    maxIndexedCharsPerUser: (deps.preparation?.policy ?? CHAT_LARGE_FILE_POLICY).preparation
+      .maxIndexedCharsPerUser,
+  });
+  return outcome === 'over_cap' ? 'over_cap' : 'recorded';
+}
+
+/**
+ * The unchanged-text path: the chunks are already right, so only the record is repaired, in a
+ * transaction of its own. A record that fails or does not fit is repaired when the document is
+ * next queued, which a document that settled as indexed is not until then.
+ */
+async function repairIndexedChars(
+  db: DatabaseAdapter,
+  document: Pick<RetrievalDocumentRow, 'id' | 'user_id'>,
+  prepared: PreparedSourceIndex | undefined,
+  deps: RetrievalIndexDeps,
 ): Promise<void> {
   if (!prepared || prepared.indexedChars === prepared.recordedChars) return;
-  await recordPreparedIndexedChars(
-    db,
-    prepared.assetId,
-    document.user_id,
-    prepared.indexedChars,
-  ).catch((error: unknown) => {
+  try {
+    const outcome = await db.transaction((tx) => recordIndexedChars(tx, document, prepared, deps));
+    if (outcome === 'over_cap') {
+      logger.warn(
+        { documentId: document.id },
+        '[retrieval] indexed characters of a chat file were not recorded: the person is at the cap',
+      );
+    }
+  } catch (error) {
     logger.warn(
       { err: error, documentId: document.id },
       '[retrieval] indexed characters of a chat file were not recorded',
     );
-  });
+  }
 }
 
 /**
@@ -705,7 +740,7 @@ export async function indexRetrievalDocument(
       resetAttempts: true,
     });
     if (!settled) return { kind: 'skipped' };
-    await recordIndexedChars(db, document, source.prepared);
+    await repairIndexedChars(db, document, source.prepared, deps);
     return { kind: 'unchanged' };
   }
 
@@ -748,11 +783,18 @@ export async function indexRetrievalDocument(
     const current = await db.transaction(async (tx) => {
       if (!(await settleDocument(tx, document, workflowRunId, published))) return false;
       await writeChunks(tx, document, source, chunks, embedded.vectors, chunkVersion);
+      if ((await recordIndexedChars(tx, document, source.prepared, deps)) === 'over_cap') {
+        throw new IndexedCharsCapReachedError();
+      }
       return true;
     });
     if (!current) return { kind: 'skipped' };
   } catch (error) {
-    logger.error({ err: error, documentId: document.id }, '[retrieval] chunk write failed');
+    if (error instanceof IndexedCharsCapReachedError) {
+      logger.warn({ documentId: document.id }, '[retrieval] chunk write rolled back: cap reached');
+    } else {
+      logger.error({ err: error, documentId: document.id }, '[retrieval] chunk write failed');
+    }
     const settled = await settleDocument(db, document, workflowRunId, {
       succeeded: false,
       lastError: INDEX_WRITE_FAILED_MESSAGE,
@@ -765,8 +807,6 @@ export async function indexRetrievalDocument(
       retryAfterMinutes: attempts < RETRIEVAL_MAX_ATTEMPTS ? nextRetryMinutes(attempts) : null,
     };
   }
-
-  await recordIndexedChars(db, document, source.prepared);
 
   if (embedded.failure) {
     return {

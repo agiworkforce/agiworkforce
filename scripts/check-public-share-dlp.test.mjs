@@ -332,3 +332,127 @@ for (const [name, route, policy] of [
     assert.match(result.output, /calls restorePublishedArtifactRecord/);
   });
 }
+
+// AUDIT-OUTBOUND-INSPECTION-TEXT-CREDIT-01 (public-share half): admission comes
+// from an inspection call on the write's own path whose decision is kept, never
+// from a comment, an inspector in an unrelated function or an ignored verdict.
+const UNINSPECTED_SHARES = {
+  'a commented inspection': `
+export async function POST(request) {
+  // const outbound = await inspectOutboundContent({ value: request.body });
+  return db.query(\`insert into shared_sessions (token, user_id) values ($1, $2)\`, []);
+}
+`,
+  'an inspector in an unrelated function': `
+function auditLater(body) {
+  const detections = scanForSecrets(body);
+  return detections.length;
+}
+export async function POST(request) {
+  return db.query(\`insert into shared_sessions (token, user_id) values ($1, $2)\`, []);
+}
+`,
+  'a verdict the route drops': `
+export async function POST(request) {
+  await inspectOutboundContent({ value: request.body });
+  return db.query(\`insert into shared_sessions (token, user_id) values ($1, $2)\`, []);
+}
+`,
+  'a verdict bound and never read': `
+export async function POST(request) {
+  const outbound = await inspectOutboundContent({ value: request.body });
+  return db.query(\`insert into shared_sessions (token, user_id) values ($1, $2)\`, []);
+}
+`,
+  'a helper whose returned scan the route drops': `
+function auditBody(body) {
+  return scanForSecrets(body);
+}
+export async function POST(request) {
+  const body = await request.json();
+  auditBody(body);
+  return db.query(\`insert into shared_sessions (token, user_id) values ($1, $2)\`, [body]);
+}
+`,
+  'a second handler that writes with nothing in front of it': `
+export async function POST(request) {
+  const outbound = await inspectOutboundContent({ value: request.body });
+  if (outbound.action === 'blocked') return null;
+  return db.query(\`insert into shared_sessions (token, user_id) values ($1, $2)\`, []);
+}
+export async function PUT(request) {
+  return db.query(\`insert into shared_sessions (token, user_id) values ($1, $2)\`, []);
+}
+`,
+};
+
+test('an inert or ignored inspection does not admit a public write', () => {
+  for (const [shape, source] of Object.entries(UNINSPECTED_SHARES)) {
+    const result = run(fixture({ 'apps/web/app/api/share/route.ts': source }));
+    assert.equal(result.code, 1, `${shape} was admitted`);
+    assert.match(result.output, /publishes to a public URL without inspecting/);
+  }
+});
+
+test('an inspection in a same-file helper the handler calls before writing admits it', () => {
+  const result = run(
+    fixture({
+      'apps/web/app/api/share/route.ts': `
+async function inspectSnapshot(messages) {
+  const outbound = await inspectOutboundContent({ channel: 'share', value: messages });
+  if (outbound.action === 'blocked') throw new Error(outbound.message);
+  return outbound.value;
+}
+async function handleCreateShare(request) {
+  const messages = await inspectSnapshot(await request.json());
+  const [row] = await db.query(\`insert into shared_sessions (token, messages) values ($1, $2)\`, [messages]);
+  return row;
+}
+export const POST = handleCreateShare;
+`,
+    }),
+  );
+  assert.equal(result.code, 0, result.output);
+});
+
+test('a route that calls a publishing function after only a commented inspection fails', () => {
+  const result = run(
+    fixture({
+      'apps/web/app/api/share/route.ts': INSPECTING_ROUTE,
+      'apps/web/lib/services/schedule-share-service.ts': `
+export async function saveScheduleShare(db, userId, taskId, snapshot) {
+  return db.query(\`insert into scheduled_task_shares (task_id, snapshot) values ($1, $2)\`, [taskId, snapshot]);
+}
+`,
+      'apps/web/app/api/schedules/[id]/share/route.ts': `
+import { saveScheduleShare } from '@/lib/services/schedule-share-service';
+export async function POST(request) {
+  // const outbound = await inspectOutboundContent({ channel: 'share', value: task });
+  return saveScheduleShare(db, userId, taskId, await request.json());
+}
+`,
+    }),
+  );
+  assert.equal(result.code, 1);
+  assert.match(result.output, /calls saveScheduleShare/);
+});
+
+test('a publishing function named only in a comment is not a call', () => {
+  const result = run(
+    fixture({
+      'apps/web/app/api/share/route.ts': INSPECTING_ROUTE,
+      'apps/web/lib/services/schedule-share-service.ts': `
+export async function saveScheduleShare(db, userId, taskId, snapshot) {
+  return db.query(\`insert into scheduled_task_shares (task_id, snapshot) values ($1, $2)\`, [taskId, snapshot]);
+}
+`,
+      'apps/web/app/api/schedules/[id]/route.ts': `
+export async function GET() {
+  // saveScheduleShare(db, userId, taskId, snapshot) lives in the share route
+  return null;
+}
+`,
+    }),
+  );
+  assert.equal(result.code, 0, result.output);
+});

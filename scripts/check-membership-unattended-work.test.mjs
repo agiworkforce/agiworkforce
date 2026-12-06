@@ -255,3 +255,44 @@ test('retention classification requires an expiration cutoff and excludes automa
       0,
   );
 });
+
+// AUDIT-DB-SCOPE-TOKEN-AS-PREDICATE-01 (unattended work): both gates have to be
+// conditions the claim evaluates, not data, comments or a constant's text.
+for (const [label, probe] of [
+  [
+    'projected string data',
+    CLAIM.replace(
+      'select task.id',
+      "select task.id, 'organization_members ownerMayRunUnattendedSql(account_status)' as note",
+    ),
+  ],
+  [
+    'a SQL comment',
+    CLAIM.replace(
+      'and task.next_execution_at <= now()',
+      'and task.next_execution_at <= now() /* organization_members ownerMayRunUnattendedSql( erasure_tombstones */',
+    ),
+  ],
+  [
+    'upper-case constants holding the gate names as strings',
+    `const OWNER_GATE = 'ownerMayRunUnattendedSql(task.user_id)';
+const MEMBER_GATE = 'exists (select 1 from organization_members)';
+${CLAIM.replace('and task.next_execution_at <= now()', 'and task.next_execution_at <= now()\n        and ${OWNER_GATE}\n        and ${MEMBER_GATE}')}`,
+  ],
+  [
+    'a gate call in the select list',
+    CLAIM.replace(
+      'select task.id',
+      "select task.id, ${ownerMayRunUnattendedSql('task.user_id', 1)} as may_run, exists (select 1 from public.organization_members m where m.organization_id = task.organization_id) as member",
+    ),
+  ],
+]) {
+  test(`a claim whose gates appear only in ${label} is ungated`, () => {
+    const { failures } = run(probe);
+    assert.ok(mentions(failures, PROBE), failures.join('\n') || 'no failure');
+    assert.ok(
+      mentions(failures, 'the membership predicate and the account gate'),
+      failures.join('\n'),
+    );
+  });
+}

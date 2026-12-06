@@ -157,3 +157,51 @@ test('claiming a derived storage table with no such test fails', () => {
   assert.equal(failures.length, 1);
   assert.match(failures[0], /the device-storage table is derived from the keys the app writes/);
 });
+
+// AUDIT-PRIVACY-CLAIM-INERT-BACKING-01: a sentence is published only when the page
+// renders it, and a code path backs it only when the code, not a comment, has it.
+const BACKED_FILES = [
+  CONSENT_SIGNALS,
+  COOKIE_CONSENT,
+  COOKIE_CONSENT_COMPONENT,
+  CONSENT_CENTRE,
+  STORAGE_TABLE_TEST,
+];
+
+test('backing that survives only as a comment is not backing', () => {
+  for (const file of BACKED_FILES) {
+    for (const comment of [
+      (source) => source.replace(/^/gm, '// '),
+      (source) => `/*\n${source}\n*/\nexport {};\n`,
+    ]) {
+      const failures = failuresFor((files) => {
+        files[file] = file.endsWith('.tsx') ? `{/* ${files[file]} */}` : comment(files[file]);
+      });
+      assert.ok(failures.length > 0, `${file} backed the page from a comment`);
+      assert.ok(
+        failures.every((failure) => failure.includes(file)),
+        failures.join('\n'),
+      );
+    }
+  }
+});
+
+test('a sentence the page carries only in a comment is not published', () => {
+  const failures = failuresFor((files) => {
+    files[COOKIES_PAGE] = files[COOKIES_PAGE].replace(
+      `<strong>${SENTENCES[0]}.</strong>`,
+      `{/* <strong>${SENTENCES[0]}.</strong> */}`,
+    );
+  });
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /no longer states "We honour Global Privacy Control"/);
+});
+
+test('a comment on the page does not hide a published sentence', () => {
+  assert.deepEqual(
+    failuresFor((files) => {
+      files[COOKIES_PAGE] = `{/* reviewed with legal */}\n${files[COOKIES_PAGE]}`;
+    }),
+    [],
+  );
+});
