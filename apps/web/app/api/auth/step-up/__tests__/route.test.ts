@@ -253,8 +253,10 @@ describe('POST /api/auth/step-up', () => {
       startedAt: Date.now() - MINUTE_MS,
       effectiveStartedAt: Date.now() - 20 * DAY_MS,
     });
+    // The ticket sign-in that began the session a minute ago is its first
+    // factor, so the factor reads as old as the session.
     mocks.readSessionFactorAge.mockResolvedValue({
-      firstFactorMinutes: 0,
+      firstFactorMinutes: 1,
       secondFactorMinutes: null,
     });
 
