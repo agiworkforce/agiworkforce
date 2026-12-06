@@ -3554,6 +3554,7 @@ describe('ChatStateManager local turn lifecycle', () => {
         headline: 'This model is not available for your current plan or provider setup.',
         retryable: false,
         action: { kind: 'upgrade-plan', label: 'Upgrade your plan' },
+        refusedSend: { clientMessageId: expect.any(String), text: 'Bypass the picker' },
       },
     });
   });
@@ -3625,6 +3626,7 @@ describe('ChatStateManager local turn lifecycle', () => {
           headline: 'This model is not available for your current plan or provider setup.',
           retryable: false,
           action: { kind: 'upgrade-plan', label: 'Upgrade your plan' },
+          refusedSend: { clientMessageId: 'msg-managed-only', text: 'Managed only' },
         },
       });
     });
@@ -3755,6 +3757,7 @@ describe('ChatStateManager local turn lifecycle', () => {
         headline: 'Sign in to AGI to run this model on your plan.',
         retryable: false,
         action: { kind: 'sign-in-account', label: 'Sign in to AGI' },
+        refusedSend: { clientMessageId: expect.any(String), text: 'Explain this function' },
       },
     });
   });
@@ -6546,6 +6549,7 @@ describe('ChatStateManager error classification', () => {
         headline: 'This model is not available for your current plan or provider setup.',
         retryable: false,
         action: { kind: 'upgrade-plan', label: 'Upgrade your plan' },
+        refusedSend: { clientMessageId: expect.any(String), text: 'Bypass the picker' },
       },
     });
   });

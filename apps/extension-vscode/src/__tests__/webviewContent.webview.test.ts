@@ -269,9 +269,7 @@ describe('getWebviewContent, structural smoke', () => {
     expect(doc.querySelector('#plusMenuLabel')?.textContent).toBe('Add context');
     expect(doc.querySelector('#plusMenuUpload')?.textContent).toContain('Attach workspace files');
     expect(doc.querySelector('#plusMenuBrowse')?.textContent).toContain('Browse the web');
-    expect(doc.querySelector('#plusMenuBrowse')?.textContent).toContain(
-      'Local privacy mode refuses network',
-    );
+    expect(doc.querySelector('#plusMenuBrowse')?.textContent).toContain('off in Local mode');
     expect(doc.querySelector('#plusMenuPlanMode')?.textContent).toContain('Plan mode');
     expect(doc.querySelector('#controlsSummary')).not.toBeNull();
     expect(doc.querySelector('#plusMenuActions')).toBeNull();
@@ -297,8 +295,24 @@ describe('getWebviewContent, structural smoke', () => {
       .join('\n');
 
     expect(styles).toContain('@media (max-width: 480px)');
-    expect(styles).toContain('@media (max-width: 380px)');
-    expect(styles).toContain('.composer-card.is-streaming .controls-summary { display: none; }');
+    // The mode chip stays while a turn runs: Stop is one icon in the send slot.
+    expect(styles).not.toContain(
+      '.composer-card.is-streaming .controls-summary { display: none; }',
+    );
+    // Tab order is visual order: Send comes first in the markup and Stop follows it,
+    // with no CSS reordering between the two.
+    expect(styles).toContain('.composer-card.is-streaming #sendBtn.follow-up { width:');
+    expect(styles).toContain('#stopBtn.visible { display: inline-flex; background:');
+    expect(styles).not.toMatch(
+      /\n\s*(?:\.composer-card[^{]*)?#(?:stop|send)Btn[^{]*\{[^}]*[;{ ]order:/,
+    );
+    const send = doc.querySelector('#sendBtn');
+    const stop = doc.querySelector('#stopBtn');
+    expect(
+      send !== null &&
+        stop !== null &&
+        Boolean(send.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
     // Narrow widths shrink the chips; they never remove one of the controls.
     expect(styles).not.toMatch(/(?:^|\n)\s*\.controls-summary \{ display: none; \}/);
     expect(styles).toMatch(
