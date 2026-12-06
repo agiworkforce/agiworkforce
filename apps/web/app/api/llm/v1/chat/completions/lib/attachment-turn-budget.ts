@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { getRoutePricing } from '@agiworkforce/model-registry';
-import { getModelMetadataById } from '@agiworkforce/types';
+import { getModelMetadataById, resolveChatContextBudget } from '@agiworkforce/types';
 
 import { CHAT_LARGE_FILE_POLICY, type ChatLargeFilePolicy } from '@/lib/chat-attachment-policy';
 import { sliceWholeCodePoints } from '@/lib/server/chat-file-preparation/text-stream';
@@ -60,14 +60,27 @@ export function attachmentTurnTokenLimit(input: {
   return Math.max(0, Math.floor(Math.min(...limits)));
 }
 
+/**
+ * `plan` makes the share a share of the plan's context budget for this model
+ * (spec plan-context-window R1), not of the raw model window, so a capped plan
+ * never sizes one turn's reading past what its chat may hold.
+ */
 export function attachmentTurnTokenLimitForRoute(
   modelId: string,
   routeId: string | null | undefined,
   policy?: AttachmentTurnBudgetPolicy,
+  plan?: { planTier: string | null | undefined; maxOutputTokens: number },
 ): number {
   const sheet = routeId ? getRoutePricing(routeId) : null;
+  const planBudget = plan
+    ? resolveChatContextBudget({
+        planTier: plan.planTier,
+        modelId,
+        maxOutputTokens: plan.maxOutputTokens,
+      })
+    : null;
   return attachmentTurnTokenLimit({
-    contextWindow: getModelMetadataById(modelId)?.contextWindow ?? null,
+    contextWindow: planBudget?.budgetTokens ?? getModelMetadataById(modelId)?.contextWindow ?? null,
     inputUsdPerMillionTokens:
       sheet && sheet.unit === PER_MILLION_TOKENS_UNIT ? sheet.inputPerMillion : null,
     ...(policy ? { policy } : {}),

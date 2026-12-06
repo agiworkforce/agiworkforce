@@ -706,6 +706,12 @@
       "table": "web_artifacts",
       "class": "data-export",
       "why": "An eDiscovery export under a legal hold includes what custodians withdrew, with deleted_at, so the reviewer sees the withdrawal rather than a silent gap."
+    },
+    {
+      "file": "apps/web/lib/server/conversation-id-holder.ts",
+      "table": "web_conversations",
+      "class": "write-path",
+      "why": "Before a server step pays for work it will insert under a client-minted conversation id, the probe asks whether the account already holds that id. A withdrawn chat still holds its primary key, so the probe must see it or the insert fails on the key after the work is paid for; it returns only a flag, never content."
     }
   ],
   "hardDeleteStores": {

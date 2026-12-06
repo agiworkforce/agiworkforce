@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+type ContinuationModule =
+  typeof import('@/app/api/llm/v1/chat/completions/lib/conversation-continuation');
 import { ChatSyncPullResponseSchema, SYNC_PROTOCOL_VERSION } from '@agiworkforce/cloud-contracts';
 
 type WorkspaceGateModule = typeof import('@/lib/managed-compute-gate');
@@ -9,6 +12,15 @@ type GoogleUserDataModule = typeof import('@/lib/connectors/google-user-data');
 const { mockQuery, mockWarn } = vi.hoisted(() => ({ mockQuery: vi.fn(), mockWarn: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
+// The pull reads a database without 0464 here, so the probe answers no and
+// the three pulls are the only statements.
+vi.mock(
+  '@/app/api/llm/v1/chat/completions/lib/conversation-continuation',
+  async (importOriginal) => ({
+    ...(await importOriginal<ContinuationModule>()),
+    conversationContinuationSchemaReady: async () => false,
+  }),
+);
 vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
   ...(await importOriginal<WorkspaceGateModule>()),
   buildChatSyncGateResponse: vi.fn(async () => null),

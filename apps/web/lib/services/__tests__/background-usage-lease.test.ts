@@ -303,3 +303,91 @@ describe('reserveBackgroundUsage on Free', () => {
     });
   });
 });
+
+describe('reserveBackgroundUsage when a used answer cannot be kept', () => {
+  const absorbed = {
+    provider: 'openai',
+    model: MODEL,
+    usage: TITLE_USAGE,
+    reason: 'empty_summary',
+  };
+
+  it('settles a paid lease at zero and records the provider spend as absorbed', async () => {
+    const background = await lease('max');
+    await background.failed({ type: 'summary' }, absorbed);
+
+    expect(mocks.finalize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        actualCostCents: 0,
+        absorbedProviderCostMicrousd: LLMCostCalculator.calculateCostMicrousd(
+          'openai',
+          MODEL,
+          TITLE_USAGE,
+        ),
+        absorbedReason: 'empty_summary',
+      }),
+    );
+  });
+
+  it('settles a Free lease as failed, charging nothing and keeping the spend as absorbed', async () => {
+    const background = await lease('free');
+    await background.failed({ type: 'summary' }, absorbed);
+
+    const settled = mocks.settle.mock.calls[0]?.[0];
+    expect(settled).toMatchObject({
+      outcome: 'failed',
+      provider: 'openai',
+      model: MODEL,
+      usage: TITLE_USAGE,
+      cost: { tokenMicrousd: 0, toolMicrousd: 0 },
+    });
+    expect(settled.cost.absorbedMicrousd).toBeGreaterThan(0);
+  });
+
+  it('settles a plain failure with no usage, as before', async () => {
+    const background = await lease('free');
+    await background.failed({ type: 'summary' });
+
+    expect(mocks.settle).toHaveBeenCalledWith({
+      reservation: { id: 'free-reservation-1' },
+      outcome: 'failed',
+    });
+  });
+});
+
+describe('reserveBackgroundUsage on Free with a repeated id', () => {
+  it('answers a repeated id still running as in progress, not as a Free limit', async () => {
+    mocks.begin.mockResolvedValue({
+      ok: false,
+      code: 'budget_reached',
+      resetAt: null,
+      repeated: 'in_progress',
+    });
+
+    await expect(lease('free')).rejects.toMatchObject({
+      status: 409,
+      code: 'idempotency_in_progress',
+    });
+  });
+
+  it('answers a repeated id that already settled as a replay', async () => {
+    mocks.begin.mockResolvedValue({
+      ok: false,
+      code: 'budget_reached',
+      resetAt: null,
+      repeated: 'settled',
+    });
+
+    await expect(lease('free')).rejects.toMatchObject({ status: 409, code: 'idempotency_replay' });
+  });
+
+  it('keeps the Free limit answer for a refusal that is not a repeated id', async () => {
+    mocks.begin.mockResolvedValue({ ok: false, code: 'budget_reached', resetAt: null });
+
+    await expect(lease('free')).rejects.toMatchObject({
+      status: 429,
+      code: 'free_trial_token_budget_reached',
+    });
+  });
+});

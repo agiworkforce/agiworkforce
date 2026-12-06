@@ -1,9 +1,15 @@
 import 'server-only';
 
 import { SYSTEM_PROMPT_CACHE_BOUNDARY } from '@agiworkforce/provider-protocol';
-import { getModelMetadataById } from '@agiworkforce/types';
+import { estimateTokens } from '@agiworkforce/routing';
 import {
   contextBudgetTokens,
+  getModelMetadataById,
+  resolveChatContextBudget,
+  type ChatContextBound,
+  type ChatContextBudget,
+} from '@agiworkforce/types';
+import {
   estimateMessageTokens,
   type ContextSizedMessage,
 } from '@features/chat/components/Composer/model-compatibility';
@@ -32,6 +38,13 @@ export interface ContextTrimResult {
   latestUserMessageOverflow?: true;
   /** The dropped span included a tool that accepts untrusted content. */
   droppedUntrustedToolContent?: true;
+  /**
+   * The history does not fit the plan's budget on a plan that refuses a full
+   * chat instead of compacting it. Nothing was trimmed, summarised or sent.
+   */
+  contextFull?: true;
+  /** Which bound set `budgetTokens` when the plan's budget was applied. */
+  limitedBy?: ChatContextBound;
 }
 
 /**
@@ -71,6 +84,104 @@ function latestUserMessageOf(messages: readonly TrimmableMessage[]): TrimmableMe
 export interface ContextSizing {
   budgetTokens: number;
   measure: (message: TrimmableMessage) => number;
+}
+
+/** Tool schemas ride with every step; they count toward a price threshold, not the plan cap. */
+export function toolSchemaTokens(tools: unknown, model: string): number {
+  if (!Array.isArray(tools) || tools.length === 0) return 0;
+  return estimateTokens(JSON.stringify(tools), model);
+}
+
+/**
+ * The model bound, read through this module's own catalog lookup, the one
+ * `planContextTrim` reads, so a window and the plan budget never disagree on
+ * which model metadata applies.
+ */
+function withModelWindow(
+  budget: ChatContextBudget | null,
+  model: string,
+  maxOutputTokens: number,
+): ChatContextBudget | null {
+  const contextWindow = getModelMetadataById(model)?.contextWindow;
+  if (!contextWindow || contextWindow <= 0) return budget;
+  const modelBudget = contextBudgetTokens(contextWindow, maxOutputTokens);
+  if (!budget) return null;
+  return modelBudget < budget.budgetTokens
+    ? { ...budget, budgetTokens: modelBudget, limitedBy: 'model' }
+    : budget;
+}
+
+export interface PlanContextSizing {
+  /** What the trim measures against; undefined leaves the model window as the only bound. */
+  sizing: ContextSizing | undefined;
+  budget: ChatContextBudget | null;
+}
+
+/**
+ * The plan's context budget for this model as a BOUND on `sizing`, never a
+ * replacement: a promotion turn keeps its own measure and its own ceiling when
+ * that is lower, and every other turn gets the shared estimator under the
+ * smaller of the model window, the plan cap and, on a stay-below plan, the
+ * model's lowest long-context price threshold.
+ */
+export function planContextSizing(input: {
+  planTier: string | null | undefined;
+  model: string;
+  maxOutputTokens: number;
+  tools?: unknown;
+  sizing?: ContextSizing;
+}): PlanContextSizing {
+  const budget = withModelWindow(
+    resolveChatContextBudget({
+      planTier: input.planTier,
+      modelId: input.model,
+      maxOutputTokens: input.maxOutputTokens,
+      toolSchemaTokens: toolSchemaTokens(input.tools, input.model),
+    }),
+    input.model,
+    input.maxOutputTokens,
+  );
+  if (!budget) return { sizing: input.sizing, budget: null };
+  if (input.sizing) {
+    // A promotion's ceiling is the promoted model's own bound, so a message it
+    // refuses is "too long for the selected model", not for the plan.
+    return input.sizing.budgetTokens <= budget.budgetTokens
+      ? {
+          sizing: input.sizing,
+          budget: { ...budget, budgetTokens: input.sizing.budgetTokens, limitedBy: 'model' },
+        }
+      : { sizing: { ...input.sizing, budgetTokens: budget.budgetTokens }, budget };
+  }
+  return {
+    sizing: {
+      budgetTokens: budget.budgetTokens,
+      measure: (message) => messageTokens(message, input.model),
+    },
+    budget,
+  };
+}
+
+/**
+ * What one tool-loop step is trimmed against: the plan's budget for the model
+ * the step is sent to, bounding a promotion's ceiling when one applies. A
+ * request built without a plan keeps only the promotion's ceiling, and with
+ * neither the step is not trimmed here.
+ */
+export function stepContextSizing(input: {
+  planTier: string | null | undefined;
+  model: string;
+  maxOutputTokens: number;
+  tools?: unknown;
+  promotionSizing?: ContextSizing;
+}): ContextSizing | undefined {
+  if (!input.planTier) return input.promotionSizing;
+  return planContextSizing({
+    planTier: input.planTier,
+    model: input.model,
+    maxOutputTokens: input.maxOutputTokens,
+    tools: input.tools,
+    ...(input.promotionSizing ? { sizing: input.promotionSizing } : {}),
+  }).sizing;
 }
 
 function isDenseScriptCodeUnit(code: number): boolean {
@@ -118,6 +229,12 @@ function sizingFor(
   };
 }
 
+/** What a system message of this text weighs under the same measure the fit uses. */
+export function replacementTokens(text: string, model: string, sizing?: ContextSizing): number {
+  const message: TrimmableMessage = { role: 'system', content: text };
+  return (sizing?.measure ?? ((value: TrimmableMessage) => messageTokens(value, model)))(message);
+}
+
 export interface ContextTrimPlan {
   budgetTokens: number;
   estimatedTokensBefore: number;
@@ -137,6 +254,12 @@ export function planContextTrim(
   model: string,
   maxOutputTokens: number,
   sizing?: ContextSizing,
+  /**
+   * Room the caller will fill after the drop, such as a summary that replaces
+   * the dropped span. The drop stops that far under the budget so the
+   * replacement fits without the final fit cutting the newest kept message.
+   */
+  reserveTokens = 0,
 ): ContextTrimPlan | null {
   const contextWindow = getModelMetadataById(model)?.contextWindow;
   if (!sizing && (!contextWindow || contextWindow <= 0)) return null;
@@ -172,8 +295,9 @@ export function planContextTrim(
 
   const droppedIndices: number[] = [];
   let running = estimatedTokensBefore;
+  const dropUntil = budgetTokens - Math.max(0, reserveTokens);
   for (const group of groups) {
-    if (running <= budgetTokens) break;
+    if (running <= dropUntil) break;
     for (const index of group) {
       const message = messages[index];
       if (!message) continue;
@@ -327,13 +451,34 @@ function fitDroppedSpan(
   };
 }
 
+/**
+ * A drop plan for the mechanical trim. The marker is inserted after the drop,
+ * so the drop leaves room for it: planned to the budget alone, inserting the
+ * marker pushed the turn over and the final fit cut the end of the newest kept
+ * message, where its last facts sat.
+ */
+export function planMechanicalTrim(
+  messages: readonly TrimmableMessage[],
+  model: string,
+  maxOutputTokens: number,
+  sizing?: ContextSizing,
+): ContextTrimPlan | null {
+  return planContextTrim(
+    messages,
+    model,
+    maxOutputTokens,
+    sizing,
+    replacementTokens(DROPPED_HISTORY_MARKER, model, sizing),
+  );
+}
+
 export function trimMessagesToContextWindow(
   messages: TrimmableMessage[],
   model: string,
   maxOutputTokens: number,
   sizing?: ContextSizing,
 ): ContextTrimResult | null {
-  const plan = planContextTrim(messages, model, maxOutputTokens, sizing);
+  const plan = planMechanicalTrim(messages, model, maxOutputTokens, sizing);
   if (!plan) return null;
 
   const result = applyDroppedSpanReplacement(
@@ -375,11 +520,28 @@ export function fitsModelContextWindow(
   messages: readonly TrimmableMessage[],
   model: string,
   maxOutputTokens: number,
+  plan?: { planTier: string | null | undefined; tools?: unknown },
 ): boolean {
-  const contextWindow = getModelMetadataById(model)?.contextWindow;
-  if (!contextWindow || contextWindow <= 0) return true;
+  const budgetTokens = plan
+    ? withModelWindow(
+        resolveChatContextBudget({
+          planTier: plan.planTier,
+          modelId: model,
+          maxOutputTokens,
+          toolSchemaTokens: toolSchemaTokens(plan.tools, model),
+        }),
+        model,
+        maxOutputTokens,
+      )?.budgetTokens
+    : (() => {
+        const contextWindow = getModelMetadataById(model)?.contextWindow;
+        return contextWindow && contextWindow > 0
+          ? contextBudgetTokens(contextWindow, maxOutputTokens)
+          : undefined;
+      })();
+  if (budgetTokens === undefined) return true;
   const { total } = sizingFor(model, undefined, latestUserMessageOf(messages));
-  return total(messages) <= contextBudgetTokens(contextWindow, maxOutputTokens);
+  return total(messages) <= budgetTokens;
 }
 
 export function compactionUsageFields(trim: ContextTrimResult | null | undefined): {
