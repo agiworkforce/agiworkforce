@@ -443,6 +443,7 @@ impl MemoryPipeline {
         let result = models::stream_completion(
             config,
             provider,
+            models::ManagedRouteOrigin::Chosen,
             model,
             &messages,
             2048,             // Short output for summaries
@@ -567,6 +568,7 @@ impl MemoryPipeline {
         let result = models::stream_completion(
             config,
             provider,
+            models::ManagedRouteOrigin::Chosen,
             model,
             &messages,
             4096,
@@ -1189,6 +1191,7 @@ mod tests {
         let route = crate::subagent::InheritedRoute {
             model: "fixture-session-model:latest".to_string(),
             provider: Provider::Ollama(models::OllamaMode::Local),
+            managed_origin: crate::models::ManagedRouteOrigin::Chosen,
             privacy_mode: crate::agent::PrivacyMode::Local,
         };
         let mut config = config_defaulting_to_the_catalog_vendor();
@@ -1350,6 +1353,7 @@ mod tests {
         let route = |privacy_mode| crate::subagent::InheritedRoute {
             model: "fixture-model:tag".to_string(),
             provider: Provider::Ollama(models::OllamaMode::Cloud),
+            managed_origin: crate::models::ManagedRouteOrigin::Chosen,
             privacy_mode,
         };
         let byok = route(PrivacyMode::Byok);

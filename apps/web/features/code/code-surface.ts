@@ -96,7 +96,8 @@ export const CODE_TIMING = {
 
 export const CODE_COPY = {
   surface: 'Code',
-  toChat: 'Go to chat',
+  home: 'Home',
+  surfaceSwitch: 'Switch between Home and Code',
   toCode: 'Code',
   newSession: 'New',
   newSessionTitle: 'New session',

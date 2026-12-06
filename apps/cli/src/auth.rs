@@ -1049,6 +1049,11 @@ pub async fn login_agiworkforce() -> Result<()> {
     crate::app_server::account::save_device_grant(entry)?;
     record_credential_use(AGIWORKFORCE_AUTH_KEY, "signed in and saved a credential");
     let _ = crate::device_registry::send_heartbeat(crate::account_privacy_mode()).await;
+    // Read the plan now, so the first screen after sign-in already knows it. With
+    // no plan on disk a Free account that holds no vendor key was routed as a
+    // Your key session and told, on its first message, to choose a model its
+    // plan includes. Bounded, and gated like the heartbeat above.
+    crate::tier_cache::ensure_plan_models_cached().await;
     Ok(())
 }
 

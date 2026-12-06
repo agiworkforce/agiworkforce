@@ -365,6 +365,31 @@ pub fn read_tier_cache() -> Option<CachedTier> {
     context.with_current(|| read_tier_for(&context)).flatten()
 }
 
+/// The plan this machine last read for the signed-in account, however old.
+///
+/// The fresh cache lasts five minutes so an upgrade shows quickly, which is
+/// the wrong lifetime for a question that only hides something: a Free
+/// account sees no credit figure, and a session that makes no managed call
+/// would read the expired cache as "not Free" and show one again at minute
+/// six. Reads this machine's file only; nothing is fetched.
+pub fn last_known_tier() -> Option<UserTier> {
+    let context = ManagedRequestContext::capture().ok()?;
+    context
+        .with_current(|| {
+            let owner = context.owner.as_ref()?;
+            let content = std::fs::read_to_string(tier_cache_path()?).ok()?;
+            let envelope: TierCacheEnvelope = toml::from_str(&content).ok()?;
+            last_known_tier_of(&envelope, owner)
+        })
+        .flatten()
+}
+
+fn last_known_tier_of(envelope: &TierCacheEnvelope, owner: &str) -> Option<UserTier> {
+    (envelope.owner.as_deref() == Some(owner))
+        .then(|| parse_tier_str(&envelope.tier))
+        .flatten()
+}
+
 pub fn cached_capabilities() -> Option<CapabilityDocumentWire> {
     let context = ManagedRequestContext::capture().ok()?;
     context
@@ -512,9 +537,11 @@ fn write_plan_models_cache(context: &ManagedRequestContext, models: &[String]) {
     }
 }
 
-/// A signed-in account whose plan list is not cached yet fetches it before any
-/// route is judged, so the first verdict a client asks for reads the plan
-/// rather than the bundled vendor rule.
+/// A signed-in account whose plan and plan list are not cached yet reads them
+/// before any route is judged, so the first verdict a client asks for reads the
+/// plan rather than the bundled vendor rule. The plan matters as much as the
+/// list: with no plan on disk a Free account that has no vendor key was routed
+/// as a Your key session, which the plan then refused as "current plan".
 pub async fn ensure_plan_models_cached() {
     if !plan_models_fetch_admitted(crate::account_privacy_mode()) {
         return;
@@ -522,15 +549,13 @@ pub async fn ensure_plan_models_cached() {
     let Ok(context) = ManagedRequestContext::capture() else {
         return;
     };
-    if context.jwt.is_none()
-        || context
-            .with_current(|| plan_models_for(&context))
-            .flatten()
-            .is_some()
-    {
+    if context.jwt.is_none() {
         return;
     }
-    refresh_plan_models_cache(&context).await;
+    // `tier_for_send` answers from the disk cache or this process's last read
+    // and otherwise asks the server once (bounded), caching the plan and the
+    // list together.
+    let _ = tier_for_send().await;
 }
 
 /// The model a session nobody configured should start on when the catalog
@@ -2243,6 +2268,37 @@ mod tests {
         let back: TierCacheEnvelope = toml::from_str(&serialized).expect("should deserialize");
         assert_eq!(back.tier, "pro");
         assert_eq!(back.cached_at, 1_746_000_000);
+    }
+
+    #[test]
+    fn the_last_known_plan_outlives_the_fresh_cache() {
+        let long_ago = TierCacheEnvelope {
+            owner: Some("owner-a".to_string()),
+            tier: "free".to_string(),
+            cached_at: 1,
+            capability_handshake: None,
+        };
+        assert!(!cache_is_fresh(long_ago.cached_at, now_secs()));
+        assert_eq!(
+            last_known_tier_of(&long_ago, "owner-a"),
+            Some(UserTier::Free)
+        );
+    }
+
+    #[test]
+    fn the_last_known_plan_is_never_another_accounts() {
+        let envelope = TierCacheEnvelope {
+            owner: Some("owner-a".to_string()),
+            tier: "free".to_string(),
+            cached_at: 1,
+            capability_handshake: None,
+        };
+        assert_eq!(last_known_tier_of(&envelope, "owner-b"), None);
+        let ownerless = TierCacheEnvelope {
+            owner: None,
+            ..envelope
+        };
+        assert_eq!(last_known_tier_of(&ownerless, "owner-a"), None);
     }
 
     #[test]

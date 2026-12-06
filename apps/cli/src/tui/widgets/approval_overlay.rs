@@ -38,7 +38,7 @@ use super::scroll_gate::{draw_too_small, ScrollGate};
 use crate::terminal_text::sanitize_terminal_text;
 use crate::tui::approval_broker::ApprovalRequestKind;
 use crate::tui::terminal_palette::{
-    ui_danger, ui_muted, ui_on_light, ui_surface_elevated, ui_warning,
+    ui_danger, ui_muted, ui_on_light, ui_surface_style, ui_warning,
 };
 use crate::tui::{display_width, pad_to_cols, truncate_cols};
 
@@ -575,7 +575,7 @@ impl ApprovalOverlayState {
             .title(" Tool Approval ")
             .borders(Borders::ALL)
             .border_style(Style::default().fg(ui_warning()))
-            .style(Style::default().bg(ui_surface_elevated()));
+            .style(ui_surface_style());
 
         let inner = block.inner(box_area);
         frame.render_widget(block, box_area);

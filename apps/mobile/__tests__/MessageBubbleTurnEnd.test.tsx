@@ -740,3 +740,91 @@ describe('a reopened answer whose run was still marked as working', () => {
     expect(shown.status).toBe('running');
   });
 });
+
+// mobile/VQ-2: one notice for one event. A Free account that spent its allowance saw a
+// red failure with Retry and Switch model in the thread and the usage notice under it. The
+// thread yields only while the spent-allowance notice is actually on screen.
+describe('a turn stopped by the Free usage limit', () => {
+  const { UsageLimitBanner } = require('@/src/features/chat/components/UsageLimitBanner');
+  const limited = {
+    code: 'free_trial_token_budget_reached',
+    message: 'You have reached the current free usage limit.',
+    retryable: false,
+  };
+  const limitedTurn = {
+    id: 'answer-limit',
+    conversationId: 'conversation-1',
+    role: 'assistant' as const,
+    content: '',
+    createdAt: '2026-11-15T10:00:00.000Z',
+    metadata: { streamError: limited },
+  };
+  const spent = {
+    bucket: 'session',
+    severity: 'critical',
+    percentRemaining: 0,
+    headline: "You've reached the Free limit for now",
+    resetLabel: 'Resets in 3 hr',
+  };
+  const near = { ...spent, percentRemaining: 8, headline: 'Close to the Free limit' };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+  });
+
+  function renderThread(warning: typeof spent | null, turn = limitedTurn) {
+    return render(
+      <>
+        <MessageBubble message={turn} onRetryMessage={jest.fn()} onSwitchModel={jest.fn()} />
+        <UsageLimitBanner
+          warning={warning}
+          actionLabel={null}
+          onAction={jest.fn()}
+          onDismiss={jest.fn()}
+        />
+      </>,
+    );
+  }
+
+  it('leaves the thread quiet while the usage notice states the limit and its reset', () => {
+    renderThread(spent);
+    expect(screen.getByTestId('chat.usage-limit.line')).toBeOnTheScreen();
+    expect(screen.queryByTestId('stream-failure-notice-text')).toBeNull();
+    expect(screen.queryByTestId('stream-error-switch-model')).toBeNull();
+  });
+
+  it('says what happened again once the usage notice is gone, without Retry or Switch model', () => {
+    const view = renderThread(spent);
+    expect(screen.queryByTestId('stream-failure-notice-text')).toBeNull();
+    view.rerender(
+      <>
+        <MessageBubble message={limitedTurn} onRetryMessage={jest.fn()} onSwitchModel={jest.fn()} />
+        <UsageLimitBanner
+          warning={null}
+          actionLabel={null}
+          onAction={jest.fn()}
+          onDismiss={jest.fn()}
+        />
+      </>,
+    );
+    expect(screen.getByTestId('stream-failure-notice-text')).toBeOnTheScreen();
+    expect(screen.queryByText('Retry')).toBeNull();
+    expect(screen.queryByTestId('stream-error-switch-model')).toBeNull();
+    expect(screen.queryByLabelText(/Tap to try again/)).toBeNull();
+  });
+
+  it('keeps the thread failure when the notice only warns that the limit is near', () => {
+    renderThread(near);
+    expect(screen.getByTestId('chat.usage-limit.line')).toBeOnTheScreen();
+    expect(screen.getByTestId('stream-failure-notice-text')).toBeOnTheScreen();
+  });
+
+  it('keeps Retry and Switch model on an ordinary provider failure under a spent notice', () => {
+    const overloaded = { code: 'provider_overloaded', message: 'Busy.', retryable: true };
+    renderThread(spent, { ...limitedTurn, metadata: { streamError: overloaded } });
+    expect(screen.getByTestId('stream-failure-notice-text')).toBeOnTheScreen();
+    expect(screen.getByText('Retry')).toBeOnTheScreen();
+    expect(screen.getByTestId('stream-error-switch-model')).toBeOnTheScreen();
+  });
+});
