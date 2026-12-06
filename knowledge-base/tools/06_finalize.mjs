@@ -175,6 +175,18 @@ let changedFiles = 0;
 let replacedNames = 0;
 let skippedBinary = 0;
 
+// Pages in data/hand-maintained.json are input: the scrubs below still apply, the path-marking pass does not.
+const handMaintainedList = JSON.parse(
+  fs.readFileSync(path.join(KB, 'data/hand-maintained.json'), 'utf8'),
+).pages;
+if (!Array.isArray(handMaintainedList) || handMaintainedList.length === 0) {
+  throw new Error('data/hand-maintained.json lists no pages');
+}
+const missingHandMaintained = handMaintainedList.filter((page) => !fs.existsSync(path.join(KB, page)));
+if (missingHandMaintained.length > 0) {
+  throw new Error(`data/hand-maintained.json lists pages that do not exist: ${missingHandMaintained}`);
+}
+const handMaintained = new Set(handMaintainedList);
 const files = [...walk(KB)];
 const pathIndex = repositoryPathIndex(files);
 
@@ -193,7 +205,9 @@ for (const file of files) {
       .replace(DEPLOY_COMMANDS, '$1 ($2)'),
   );
   const final = withCleanWhitespace(
-    file.endsWith('.md') ? withUnresolvedPathsMarked(cleaned, relativeFile, pathIndex) : cleaned,
+    file.endsWith('.md') && !handMaintained.has(path.relative(KB, file).split(path.sep).join('/'))
+      ? withUnresolvedPathsMarked(cleaned, relativeFile, pathIndex)
+      : cleaned,
   );
   replacedNames += scrubbed.replaced;
   if (final !== original) {

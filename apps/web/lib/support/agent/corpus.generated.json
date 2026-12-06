@@ -1,8 +1,8 @@
 {
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
-  "documentCount": 47,
-  "chunkCount": 279,
+  "documentCount": 51,
+  "chunkCount": 298,
   "documents": [
     {
       "id": "account-security",
@@ -1959,6 +1959,75 @@
       ]
     },
     {
+      "id": "mobile-on-device-model",
+      "title": "Chat with a model on your phone",
+      "path": "/mobile",
+      "category": "local",
+      "tags": [
+        "mobile",
+        "on-device model",
+        "local mode",
+        "download a model",
+        "storage",
+        "wi-fi",
+        "cellular",
+        "delete a model",
+        "clear cache",
+        "delete everything"
+      ],
+      "platforms": [
+        "mobile"
+      ],
+      "description": "How to download a model to AGI Mobile, chat with it on the phone and free the space it takes.",
+      "updated": "2026-12-05",
+      "source": "content/support/mobile-on-device-model.md",
+      "onPhone": true,
+      "chunks": [
+        {
+          "id": "mobile-on-device-model#0",
+          "ordinal": 0,
+          "heading": "Availability",
+          "headingPath": "Chat with a model on your phone › Availability",
+          "text": "AGI Mobile is {{STATUS.mobile}}. Check the\n[Mobile page](https://agiworkforce.com/mobile) for the current release."
+        },
+        {
+          "id": "mobile-on-device-model#1",
+          "ordinal": 1,
+          "heading": "Download a model",
+          "headingPath": "Chat with a model on your phone › Download a model",
+          "text": "In AGI Mobile, open Settings, General, Models to download a model to the phone.\nYou can also download one from the model picker in a chat. A Local chat answers\nwith a model on the phone itself.\n\nBy default a model downloads only over Wi-Fi. To allow mobile data, turn on\n**Download over cellular** in Settings, Storage. Models are several gigabytes, so\ncheck your free space first. If the phone does not have enough free space for a\nmodel, the download does not start."
+        },
+        {
+          "id": "mobile-on-device-model#2",
+          "ordinal": 2,
+          "heading": "Chat with the model",
+          "headingPath": "Chat with a model on your phone › Chat with the model",
+          "text": "A Local chat cannot use a Cloud model. To use a Cloud model, start a separate AGI\nCloud chat."
+        },
+        {
+          "id": "mobile-on-device-model#3",
+          "ordinal": 3,
+          "heading": "See what AGI uses on the phone",
+          "headingPath": "Chat with a model on your phone › See what AGI uses on the phone",
+          "text": "Open Settings, Storage. The top of the screen shows how much of the phone AGI\nuses, and the **On This Device** card lists the downloaded models, the cache\nand the free space. Model sizes are estimates."
+        },
+        {
+          "id": "mobile-on-device-model#4",
+          "ordinal": 4,
+          "heading": "Remove a model or free space",
+          "headingPath": "Chat with a model on your phone › Remove a model or free space",
+          "text": "To remove a model, find it under **Downloaded Models**, tap its delete button and\nconfirm. Deleting a model removes its downloaded files, and you can download it\nagain later. You cannot delete a model while it is replying; try again when it\nfinishes.\n\n**Clear cache** removes temporary files; your conversations and downloaded models\nare not affected."
+        },
+        {
+          "id": "mobile-on-device-model#5",
+          "ordinal": 5,
+          "heading": "Delete everything",
+          "headingPath": "Chat with a model on your phone › Delete everything",
+          "text": "**Delete everything**, under **Danger Zone**, deletes all conversations, memory,\nsettings and downloaded models from the phone, and it cannot be undone. Two\nconfirmations come first, and afterwards you are signed out and returned to\nonboarding."
+        }
+      ]
+    },
+    {
       "id": "models-and-reasoning",
       "title": "Pick a model, and control how hard it thinks",
       "path": "/models",
@@ -2523,6 +2592,122 @@
       ]
     },
     {
+      "id": "skills",
+      "title": "Use a skill in a chat",
+      "path": "/skills",
+      "category": "chat",
+      "tags": [
+        "skills",
+        "skill",
+        "use a skill",
+        "slash command",
+        "mention",
+        "manage skills",
+        "chrome side panel",
+        "tool-capable model",
+        "skill refused"
+      ],
+      "platforms": [
+        "chrome",
+        "cli",
+        "desktop",
+        "mobile",
+        "web"
+      ],
+      "description": "How to pick a skill for a message, how the assistant offers skills on its own and what to do when a skill is refused.",
+      "updated": "2026-12-05",
+      "source": "content/support/skills.md",
+      "onPhone": true,
+      "chunks": [
+        {
+          "id": "skills#0",
+          "ordinal": 0,
+          "heading": "Pick a skill for a message",
+          "headingPath": "Use a skill in a chat › Pick a skill for a message",
+          "text": "A skill is a saved set of instructions the assistant can load for a task. On the\nweb and in AGI Desktop, type `/` or `@` in the message box and choose a skill\nfrom the list. The `/` list groups your own skills under **Your skills** and the\nbuilt-in ones under **Skills**. The plus menu has a **Skills** row too, and\n**Manage skills** opens your skill settings.\n\nChoosing a skill adds a chip with its name to your message. Use the chip's remove\nbutton if you change your mind, then send the message as usual.\n\nSkills are included with a {{PLAN.free}} account. On {{PLAN.free}}, the skills\nthat make Word, PowerPoint, Excel or PDF files are not offered; skills that make\ntext files still are. A workspace administrator can switch Skills off for the\nworkspace; see [Workspace policy](https://agiworkforce.com/help/workspace-policy)."
+        },
+        {
+          "id": "skills#1",
+          "ordinal": 1,
+          "heading": "Let the assistant choose",
+          "headingPath": "Use a skill in a chat › Let the assistant choose",
+          "text": "You do not have to pick a skill. On a turn that uses tools, the assistant is\noffered the list of skills and decides for itself whether to load one."
+        },
+        {
+          "id": "skills#2",
+          "ordinal": 2,
+          "heading": "In AGI Mobile and the CLI",
+          "headingPath": "Use a skill in a chat › In AGI Mobile and the CLI",
+          "text": "In AGI Mobile, choose **Use in chat** on an installed skill, or type `@` in the\nmessage box and pick one. Skills are not available in a Local chat on the phone.\n\nIn the CLI, type `/` and the skill's name, then your request."
+        },
+        {
+          "id": "skills#3",
+          "ordinal": 3,
+          "heading": "In the Chrome side panel",
+          "headingPath": "Use a skill in a chat › In the Chrome side panel",
+          "text": "Open the plus menu in the side panel and choose **Skills**. The list shows only\nthe skills you own; **Manage skills** opens your skill settings on the web.\nChoosing a skill adds it to your next message."
+        },
+        {
+          "id": "skills#4",
+          "ordinal": 4,
+          "heading": "When a skill is refused",
+          "headingPath": "Use a skill in a chat › When a skill is refused",
+          "text": "The chat tells you why a skill could not be used.\n\n- **The selected skill is not available.** Pick the skill again from the list, or\n  check **Manage skills** to see whether it is switched on.\n- If the chat says the selected model cannot load skills, choose a model that\n  supports tools and send again.\n- If it says a skill needs something turned on first, turn on what it names and\n  send again. The `/` list shows what a skill needs next to its description, and\n  you can still choose it."
+        }
+      ]
+    },
+    {
+      "id": "sync-between-devices",
+      "title": "Open your chats on another device",
+      "path": "/chat",
+      "category": "account",
+      "tags": [
+        "sync",
+        "devices",
+        "same account",
+        "other device",
+        "phone",
+        "chats missing",
+        "history",
+        "chrome side panel",
+        "local chats",
+        "temporary chats"
+      ],
+      "platforms": [
+        "chrome",
+        "desktop",
+        "mobile",
+        "web"
+      ],
+      "description": "How chats follow your account between the web, AGI Desktop, AGI Mobile and the Chrome side panel, and what stays on one device.",
+      "updated": "2026-12-05",
+      "source": "content/support/sync-between-devices.md",
+      "onPhone": true,
+      "chunks": [
+        {
+          "id": "sync-between-devices#0",
+          "ordinal": 0,
+          "heading": "Open a chat on another device",
+          "headingPath": "Open your chats on another device › Open a chat on another device",
+          "text": "Sign in with the same account on each device and choose the workspace you used.\nYour Cloud chats, their messages and the artifacts they made follow the account\nacross the web, AGI Desktop and AGI Mobile, so a chat you started on one device\nis there on the others. Sync is included with a {{PLAN.free}} account.\n\nA conversation from the Chrome side panel joins that history only when every turn\nran in Managed Cloud."
+        },
+        {
+          "id": "sync-between-devices#1",
+          "ordinal": 1,
+          "heading": "What stays on one device",
+          "headingPath": "Open your chats on another device › What stays on one device",
+          "text": "A Local chat in AGI Mobile is not synced while the app is in Local mode.\nTemporary chats are never synced; see\n[Temporary chats](https://agiworkforce.com/help/temporary-chats)."
+        },
+        {
+          "id": "sync-between-devices#2",
+          "ordinal": 2,
+          "heading": "Deleted and missing chats",
+          "headingPath": "Open your chats on another device › Deleted and missing chats",
+          "text": "A chat you delete on one device disappears from your other devices the next time\nthey update.\n\nIf a chat is missing, check that you signed in with the same account and\nworkspace, then read\n[Accounts and signing in](https://agiworkforce.com/help/accounts-and-sign-in). In\na workspace, an administrator chooses which surfaces may sync chats; see\n[Workspace policy](https://agiworkforce.com/help/workspace-policy)."
+        }
+      ]
+    },
+    {
       "id": "system-requirements",
       "title": "System requirements and supported browsers",
       "path": "/get-started",
@@ -2906,7 +3091,7 @@
           "ordinal": 0,
           "heading": "How usage is measured",
           "headingPath": "Usage limits, credits and top-ups › How usage is measured",
-          "text": "Managed cloud usage is metered. For paid plans with included allowances,\nSettings, Usage shows each window as the share used and when it resets. A\n{{PLAN.free}} account sees an Upgrade prompt there instead of a meter. Plan usage\nis never shown in credits: credits appear only for credits you bought or were\ngiven.\n\nEnterprise allowances and billing follow the workspace contract. Use **View\nworkspace usage** to see organization consumption; the contract determines the\napplicable allowance rather than a personal-plan percentage bar."
+          "text": "Managed cloud usage is metered. For paid plans with included allowances,\nSettings, Usage shows each window as the share used and when it resets. A\n{{PLAN.free}} account sees an Upgrade prompt there instead of a meter. Plan usage\nis never shown in credits: credits appear only for credits you bought or were\ngiven.\n\nIn the CLI, `agi usage` prints the plan, each window as a percentage used with\nits reset time, and any purchased credits. A Local or BYOK session is refused\nthere, because those sessions are not metered.\n\nEnterprise allowances and billing follow the workspace contract. Use **View\nworkspace usage** to see organization consumption; the contract determines the\napplicable allowance rather than a personal-plan percentage bar."
         },
         {
           "id": "usage-and-credits#1",
@@ -2995,6 +3180,70 @@
           "heading": "When voice will not start",
           "headingPath": "Talk to AGI: voice mode and dictation › When voice will not start",
           "text": "The message names the cause:\n\n- \"Microphone access was denied. Allow the microphone to use voice mode.\"\n  Grant the microphone permission in your browser's site settings and retry.\n- \"No microphone is available in this browser.\" No input device was found.\n- \"This browser cannot open a voice connection.\" The browser does not support\n  the connection voice mode needs.\n- \"The voice connection could not be established.\" or \"The voice connection\n  dropped.\" A network problem; start the session again.\n\nSome embedded surfaces cannot record audio at all because the host blocks\nmicrophone access, so dictation and voice mode are unavailable there rather than\nfailing mid-session."
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat",
+      "title": "Chat in VS Code",
+      "path": "/vscode-extension",
+      "category": "surfaces",
+      "tags": [
+        "vs code",
+        "vscode",
+        "chat",
+        "sidebar",
+        "editor tab",
+        "agi code",
+        "open chat",
+        "local model",
+        "own key",
+        "restricted mode",
+        "workspace trust",
+        "retry"
+      ],
+      "platforms": [
+        "vscode"
+      ],
+      "description": "How to open AGI Code chat in the VS Code sidebar or an editor tab, what it needs before it can answer and which models Free can use.",
+      "updated": "2026-12-05",
+      "source": "content/support/vscode-chat.md",
+      "onPhone": true,
+      "chunks": [
+        {
+          "id": "vscode-chat#0",
+          "ordinal": 0,
+          "heading": "Availability",
+          "headingPath": "Chat in VS Code › Availability",
+          "text": "AGI Code in VS Code is {{STATUS.vscode}}. Read the\n[VS Code overview](https://agiworkforce.com/vscode-extension) for setup and\nplatform requirements."
+        },
+        {
+          "id": "vscode-chat#1",
+          "ordinal": 1,
+          "heading": "Open the chat",
+          "headingPath": "Chat in VS Code › Open the chat",
+          "text": "Click the **AGI Code** icon in the activity bar to open chat in the sidebar. You\ncan also run **AGI Code: Open Chat** from the command palette. The keyboard\nshortcut is Cmd+Shift+A on macOS and Ctrl+Shift+A on Windows and Linux. When the\neditor cursor is on a change AGI proposed, the shortcut accepts that change\ninstead.\n\nFor a chat beside your code, run **AGI Code: Open Chat in Editor**. Each time you\nrun it, a new tab opens, titled AGI Chat, AGI Chat 2 and so on. Set\n**agiWorkforce.chatLocation** to **editor** to make **AGI Code: Open Chat** open\nan editor tab instead of the sidebar. If **agiWorkforce.useTerminal** is on, that\ncommand runs the AGI CLI in the terminal instead."
+        },
+        {
+          "id": "vscode-chat#2",
+          "ordinal": 2,
+          "heading": "What chat needs before it can answer",
+          "headingPath": "Chat in VS Code › What chat needs before it can answer",
+          "text": "Chat needs a folder open in VS Code, a workspace you have trusted and the AGI CLI\ninstalled on your computer. The chat names what is missing and offers a button to\nfix it.\n\nIn Restricted Mode the chat does not start the AGI CLI, so it cannot answer until\nyou trust the workspace. Virtual workspaces are not supported, because the CLI\nworks on files on disk."
+        },
+        {
+          "id": "vscode-chat#3",
+          "ordinal": 3,
+          "heading": "Choose a model",
+          "headingPath": "Chat in VS Code › Choose a model",
+          "text": "The model picker groups models under **On this device**, **Your providers** and\n**Managed Cloud**. The first lists models that Ollama or LM Studio is running on\nyour computer, and the second lists models on a provider key you added; see\n[BYOK](https://agiworkforce.com/help/byok-provider-keys).\n\nOn a {{PLAN.free}} account the editor chat cannot use Managed Cloud models or\nAuto, and the picker shows them locked, but models on your computer and on your\nown provider key still work."
+        },
+        {
+          "id": "vscode-chat#4",
+          "ordinal": 4,
+          "heading": "If a reply fails",
+          "headingPath": "Chat in VS Code › If a reply fails",
+          "text": "Run **AGI Code: Retry Last Message** to send your last message again. It refuses\nto resend while an answer is still streaming.\n\nFor commands, credentials and the runtime check, see\n[The VS Code extension](https://agiworkforce.com/help/vscode-extension)."
         }
       ]
     },
