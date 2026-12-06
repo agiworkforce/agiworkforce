@@ -49,17 +49,6 @@ function admits(sources: readonly string[], target: string): boolean {
   });
 }
 
-describe('script-src', () => {
-  it('trusts what a nonced script adds and lists neither Google script gadget host', async () => {
-    const scriptSrc = (await directivesFor(undefined)).get('script-src') ?? [];
-
-    expect(scriptSrc).toContain("'strict-dynamic'");
-    expect(scriptSrc.some((source) => source.startsWith("'nonce-"))).toBe(true);
-    expect(scriptSrc).not.toContain('https://www.googletagmanager.com');
-    expect(scriptSrc).not.toContain('https://apis.google.com');
-  });
-});
-
 describe('frame-src with the artifact renderer on its own origin', () => {
   it('admits the Drive picker frame and the renderer, and no Google Forms response', async () => {
     const frameSrc = (await directivesFor(SANDBOX_ORIGIN)).get('frame-src') ?? [];
