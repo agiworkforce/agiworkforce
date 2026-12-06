@@ -311,11 +311,11 @@
             "unverified": 2
           },
           "verification": {
-            "records": 1,
+            "records": 2,
             "latest": {
               "outcome": "pass",
-              "testedOn": "2026-12-05",
-              "buildTested": "5c375b26c98fe7af8ee3e54fd9fc9876599fa3b3"
+              "testedOn": "2026-12-06",
+              "buildTested": "628f2cbcc908edce95b93624c8d10bfee0a08d56"
             }
           }
         },
@@ -815,7 +815,14 @@
             "n/a": 9,
             "unverified": 1
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-06",
+              "buildTested": "628f2cbcc908edce95b93624c8d10bfee0a08d56"
+            }
+          }
         },
         "mobile": {
           "state": "present",
@@ -3611,7 +3618,14 @@
             "n/a": 12,
             "unverified": 6
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-06",
+              "buildTested": "628f2cbcc908edce95b93624c8d10bfee0a08d56"
+            }
+          }
         },
         "cli": {
           "state": "absent",
@@ -4800,7 +4814,14 @@
             "n/a": 1,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 2,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-06",
+              "buildTested": "628f2cbcc908edce95b93624c8d10bfee0a08d56"
+            }
+          }
         },
         "vscode": {
           "state": "present",

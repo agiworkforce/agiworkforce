@@ -17,7 +17,9 @@ import {
   type SurfaceFilter,
 } from '@agiworkforce/unified-chat';
 import type { LibraryItem } from '@agiworkforce/cloud-contracts';
+import { isFreeOfChargePlanTier } from '@agiworkforce/types';
 import { getCsrfToken } from '@/lib/client/csrf';
+import { useBillingStore } from '@shared/stores/web-auth-store';
 import { exportDocument } from '@features/chat/services/document-export-service';
 import { uploadChatAttachments } from '@features/chat/services/chat-attachment-upload';
 import { CONTENT_OVERLAY_ROOT_ID } from '@shared/components/layout/WebAppShell';
@@ -132,6 +134,11 @@ function LibrarySignInRequired() {
 
 export function LibraryView() {
   const { isLoaded, isSignedIn } = useSession();
+  // The effective plan from /api/me. Until it has loaded, or when it failed, the plan is
+  // unknown and counts as Free so the paid storage line stays hidden rather than shown wrongly.
+  const isFreePlan = useBillingStore((state) =>
+    state.subscription === null ? true : isFreeOfChargePlanTier(state.subscription.tier),
+  );
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialSurface = surfaceFromParam(searchParams?.get('surface') ?? null);
@@ -285,6 +292,7 @@ export function LibraryView() {
       initialItemId={initialItemId}
       initialQuery={initialQuery}
       overlayContainerId={CONTENT_OVERLAY_ROOT_ID}
+      isFreePlan={isFreePlan}
     />
   );
 }

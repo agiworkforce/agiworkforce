@@ -92,11 +92,15 @@ describe('ChatInput payload disclosure', () => {
     expect(onClearSelectedSkill).toHaveBeenCalledTimes(1);
   });
 
-  it('discloses the model, privacy label and payload size on expand', async () => {
-    const { getByTestId, getByText, queryByTestId } = render(
+  it('says where the message goes and who answers it, in one plain sentence, on expand', async () => {
+    const { getByTestId, queryByTestId, queryByText } = render(
       <ChatInput
         onSend={jest.fn()}
-        sendPreview={{ providerMode: 'ManagedGateway', modelLabel: fixtureCloudModelLabel }}
+        sendPreview={{
+          providerMode: 'ManagedGateway',
+          modelLabel: fixtureCloudModelLabel,
+          modelId: 'fixture-cloud-model',
+        }}
       />,
     );
 
@@ -111,15 +115,18 @@ describe('ChatInput payload disclosure', () => {
     });
 
     await waitFor(() => expect(getByTestId('send-preview-panel')).toBeTruthy());
-    expect(getByText('Sent through Cloud gateway')).toBeTruthy();
-    expect(getByText(fixtureCloudModelLabel)).toBeTruthy();
-    expect(getByTestId('send-preview-details')).toBeTruthy();
-    expect(getByText('11 chars')).toBeTruthy();
+    expect(getByTestId('send-preview-panel').props.children).toBe(
+      `Sent to AGI Cloud and answered by ${fixtureCloudModelLabel}.`,
+    );
+    // mobile/VQ-4: no pill, no payload size, no engineering copy.
+    expect(queryByTestId('send-preview-details')).toBeNull();
+    expect(queryByText('11 chars')).toBeNull();
+    expect(queryByText(/Cloud turn\./)).toBeNull();
   });
 
   it('counts the files staged to leave the device', async () => {
     const attachRef = React.createRef<ScanType0>();
-    const { getByTestId, getByText } = render(
+    const { getByTestId } = render(
       <ChatInput
         onSend={jest.fn()}
         attachRef={attachRef}
@@ -143,7 +150,9 @@ describe('ChatInput payload disclosure', () => {
     });
 
     await waitFor(() => expect(getByTestId('send-preview-panel')).toBeTruthy());
-    expect(getByText('1 attachment (pdf)')).toBeTruthy();
+    expect(getByTestId('send-preview-panel').props.children).toMatch(
+      /1 attachment \(pdf\) included\.$/,
+    );
   });
 });
 

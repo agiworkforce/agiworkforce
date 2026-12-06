@@ -5,6 +5,7 @@ import { emitAppCommand } from '@shared/lib/app-commands';
 import { SideChatPane } from '../components/SideChatPane';
 
 const pathname = vi.hoisted(() => ({ current: '/chat' }));
+const CONVERSATION_PATH = '/chat/3b9d6f2e-8c4a-4e1b-9a7d-5f2c8e6b1a3d';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => pathname.current,
@@ -29,8 +30,21 @@ describe('Show Side Chat on the public window', () => {
     expect(screen.queryByRole('complementary', { name: 'Side chat' })).toBeNull();
   });
 
+  // Regression for desktop VQ-4: a link to an address that is not a conversation
+  // left a lone New side chat button over the not-found screen.
+  it('offers nothing on an address that is not a conversation id', () => {
+    pathname.current = '/chat/not-a-conversation';
+    const setSideChatState = vi.fn();
+    window.agiHost = hostBridgeStub({ setSideChatState });
+    render(<SideChatPane />);
+
+    expect(screen.queryByRole('button', { name: 'New side chat' })).toBeNull();
+    expect(setSideChatState).toHaveBeenCalledWith({ available: false, open: false });
+    expect(setSideChatState).not.toHaveBeenCalledWith({ available: true, open: false });
+  });
+
   it('opens beside the current conversation and keeps a draft there', () => {
-    pathname.current = '/chat/thread-1';
+    pathname.current = CONVERSATION_PATH;
     const setSideChatState = vi.fn();
     window.agiHost = hostBridgeStub({ setSideChatState });
     render(<SideChatPane />);
@@ -54,7 +68,7 @@ describe('Show Side Chat on the public window', () => {
   });
 
   it('starts a fresh side chat from the open conversation and clears the previous draft', () => {
-    pathname.current = '/chat/thread-1';
+    pathname.current = CONVERSATION_PATH;
     const setSideChatState = vi.fn();
     window.agiHost = hostBridgeStub({ setSideChatState });
     render(<SideChatPane />);
@@ -71,7 +85,7 @@ describe('Show Side Chat on the public window', () => {
   });
 
   it('closes the side chat from the open conversation and drops its draft', () => {
-    pathname.current = '/chat/thread-1';
+    pathname.current = CONVERSATION_PATH;
     const setSideChatState = vi.fn();
     window.agiHost = hostBridgeStub({ setSideChatState });
     render(<SideChatPane />);

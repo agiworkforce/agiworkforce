@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_HOST_ZOOM_FACTOR,
+  HOST_ZOOM_CHANNELS,
+  isHostZoomFactor,
   DEFAULT_TERMINAL_PREFERENCES,
   TERMINAL_SCROLLBACK_LINES,
   normalizeTerminalPreferences,
@@ -171,5 +174,21 @@ describe('terminal preferences', () => {
   it('offers only scrollback sizes a shell can hold', () => {
     expect(TERMINAL_SCROLLBACK_LINES).toContain(DEFAULT_TERMINAL_PREFERENCES.scrollback);
     expect(Math.max(...TERMINAL_SCROLLBACK_LINES)).toBeLessThanOrEqual(50_000);
+  });
+});
+
+describe('the window zoom factor', () => {
+  it('accepts only a positive finite number a layout can divide by', () => {
+    expect(isHostZoomFactor(1)).toBe(true);
+    expect(isHostZoomFactor(1.44)).toBe(true);
+    expect(isHostZoomFactor(0.5787)).toBe(true);
+    for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, '1', null, undefined]) {
+      expect(isHostZoomFactor(bad), String(bad)).toBe(false);
+    }
+    expect(isHostZoomFactor(DEFAULT_HOST_ZOOM_FACTOR)).toBe(true);
+  });
+
+  it('names a read channel and a changed channel that differ', () => {
+    expect(HOST_ZOOM_CHANNELS.read).not.toBe(HOST_ZOOM_CHANNELS.changed);
   });
 });

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-05
+Last updated: 2026-12-06
 
 Decisions the lead settled during the founder's Free launch operation
 (`docs/work/engineering-org/README.md`) from research, the leaders' documented practice and
@@ -219,6 +219,126 @@ identifiers.
   minimum of 2026-11-22.
 - **Open.** Whether Free gets Cloud turns in the editor is open question 18 and is not settled
   here. Tracked as VSCODE-SIGNED-OUT-EMPTY-STATE-NO-SIGNIN-01 and VSCODE-FOUR-STEP-INTRO-01.
+
+## E44 The approvals control is not named Auto
+
+- **Decision.** In every composer the model picker keeps the word Auto as its default, and the control
+  that sets how much the agent asks before acting gets its own words and a neutral glyph, not a warning
+  triangle. The label is "Ask first" for the asking mode and the other approval modes keep their
+  current meaning with new words chosen in `packages/contracts/types/src/tool-approval-policy.ts`.
+- **Basis.** ChatGPT's composer (frame 5.58.25 in the desktop visual QA record, leader references of
+  2026-10-24 and 2026-10-25) has one Auto, and our own Chrome "Browser control" select already names its
+  asking mode "Ask first" (`docs/product/requirements.md`). Two controls with one name, one of them with a warning triangle that
+  reads as an error, is the Desktop frame of visual QA desktop/D1 and the web finding chat/VQ-WEB-6.
+  Founder-vetoable if the founder prefers another word.
+- **Where.** The approval label is shared by all six apps, so the change is made once in the contract.
+  Tracked as WEB-COMPOSER-AUTO-COLLISION-01 (the Chrome and VS Code pairs follow it).
+
+## E45 Paid upgrade buttons say waitlist until sales open
+
+- **Decision.** Until subscriptions are sold (2027-01-01 at the earliest, R-07), every plan's upgrade
+  controls read as the waitlist, for Free and for paid accounts alike. A "Get" button shows only for an
+  account that holds a valid access code, because paid upgrades stay waitlist or access-code gated
+  (`docs/decisions/README.md`, item 22).
+- **Basis.** A button that offers a purchase that cannot be made is a dead control (AGENTS.md section
+  9, E41 on the same ground). Desktop visual QA D4 saw a Premium account with live "Get Max" and "Get
+  Ultra" buttons beside Free's waitlist wording. Founder-vetoable.
+- **Where.** The upgrade dialog and plan cards in `packages/ui/unified-chat` and the web billing
+  components. Tracked with WEB-UPGRADE-PAGE-COUNTS-01.
+
+## E46 Plan usage lives in the account menu and in Settings, not as a permanent sidebar bar
+
+- **Decision.** The paid plan's percent used and reset time show in the account menu and in Settings,
+  Usage. The permanent "N% of your usage limit used" bar above the account row in the Desktop sidebar
+  is removed. Free still sees only Upgrade (D-2026-12-02-06).
+- **Basis.** ChatGPT for Mac has no persistent usage meter in the sidebar and shows "Usage remaining" in
+  the account menu (frame 6.03.38, 2026-10-24); Claude for Mac shows usage in Settings (frame 5.39.18,
+  2026-10-24). The percent-only rule stays. Founder-vetoable. Not yet recorded as a register row: the
+  bar is by design today, so the change is a product edit made with this decision.
+
+## E47 On mobile a limit notice names the reset time and offers Notify me, with no Upgrade, until in-app purchase is on
+
+- **Decision.** Mobile v1 has `nativePurchases: false` and nothing is sold before 2027-01-01, so a Free
+  limit notice and the usage screens show the plan, when usage resets and Notify me on one line, with no
+  Upgrade control. When store purchase is switched on, the Upgrade control returns and opens the plans
+  above the person's plan, in words. The reset time must never be cut: when the line is long, the reset
+  value outranks the label.
+- **Basis.** `docs/product/commercial.md` (Free Plan) already records Mobile as the exception to R-05;
+  D-2026-12-01-06 asks every limit notice to name when it resets; ChatGPT (IMG_1139, 2026-11-12) and
+  Gemini (IMG_1355, 2026-11-12) show one limit card with the reset. Linking to the web upgrade page
+  needs an App Store rules check first and is not done here. This is the engineering side of founder
+  question 14, which stays open for the business reading of R-05. Founder-vetoable.
+- **Where.** `apps/mobile/src/features/chat/components/UsageLimitBanner.tsx` and
+  `packages/contracts/types/src/usage-vocabulary.ts`. Tracked as
+  MOBILE-FREE-LIMIT-NOTICE-RESET-TRUNCATED-01 and MOBILE-FREE-LIBRARY-QUOTA-UX-01.
+
+## E48 Mobile Connectors on Free show one plain line
+
+- **Decision.** The Free Connectors screen shows the directory's heading and one line that says
+  connectors are not included in the plan, with a help link, and no full-height card. The line may name
+  the plan that includes them once the plan lineup is final. The row is not hidden.
+- **Basis.** Connectors are not on Free (`docs/product/commercial.md`, owner decision 2026-10-22), and
+  Claude's Connectors screen on mobile lists plain grouped rows (IMG_1297, December 2026 set), so the
+  feature stays discoverable. The built line reads "Connectors aren't included in your plan."
+- **Where.** `apps/mobile/src/features/settings/cloud-connectors/connectorStatus.ts`
+  (`CONNECTORS_NOT_IN_PLAN_LINE`).
+
+## E49 A Free account in the CLI is shown as Free, never as Your key, and Local comes first
+
+- **Decision.** After a Free sign-in the CLI says that Cloud in the CLI needs Premium, shows Upgrade, and
+  offers a Local model or the person's own key, as plain `agi exec` already does. The session is never
+  labelled Your key without a key. The first-run connect order stays Local model first, then sign-in,
+  then own key, because Free's CLI is Local and own key.
+- **Basis.** The server refuses Cloud turns below Premium (`docs/product/commercial.md`, Free On Each
+  Surface, CLI row) and the owner minimum of 2026-11-22 is Local and own key for the CLI. Codex leads
+  with sign-in and Claude Code's costs page names only paid plans (both fetched 2026-12-06 in the CLI
+  visual QA record), so the order is ours to set by what Free can use. This applies option A of founder
+  question 18, which stays open; a change to option B or C reopens the connect order.
+- **Where.** `apps/cli/src/onboarding.rs`, `apps/cli/src/tui/tui_app.rs`. Tracked as
+  CLI-FREE-TUI-HEADER-CLOUD-MODEL-01 and CLI-MANAGED-DEFAULT-MODEL-PLAN-01.
+
+## E50 The CLI palette is neutral text and rules with one accent and status colours
+
+- **Decision.** The terminal palette uses neutral text and rules, one accent for the active element, and
+  colour otherwise only for success, warning and danger. Headings, paths and device codes stop using
+  separate accents.
+- **Basis.** The founder's design preference is pure black and white neutrals with minimal chrome across
+  surfaces; a terminal needs a way to mark the active row, hence one accent. Founder-vetoable.
+- **Where.** `apps/cli/src/tui/terminal_palette.rs` and the `ts::` helpers used by `onboarding.rs`.
+  Tracked as UI-CLI-PALETTE-HAND-MIRROR-01.
+
+## E51 A CLI approval prompt offers three choices
+
+- **Decision.** The approval prompt offers Yes, Yes for this session, and No (with a note on Tab). Always
+  allow stays in `/permissions` as a saved rule, and Deny All and Allow All leave the prompt.
+- **Basis.** Claude Code's interactive-mode page (fetched 2026-12-06) gives the prompt as Yes, allow for
+  the session, and No, with Esc as No and Tab adding a comment. D-2026-09-15-01 fixes what asks, not how
+  many buttons. Founder-vetoable.
+- **Where.** `apps/cli/src/tui/widgets/approval_overlay.rs`. Tracked as CLI-APPROVAL-PROMPT-CLUTTER-01.
+
+## E52 A Managed session shows percent only; tokens and cost show in Your key mode
+
+- **Decision.** In Managed mode the footer, the turn notices and `/usage` state plan usage in percent
+  and reset time and show no credit or token receipts, no "no credits billed" line and no "Purchased
+  credits: 0" line. Tokens and cost show only in Your key mode, where the person's provider bills them.
+- **Basis.** The founder rule that plan usage is shown in percent only, D-2026-12-02-06, and Claude
+  Code's costs page (fetched 2026-12-06): subscribers see plan usage bars, and the session cost figure is
+  not relevant to their billing. The footer credit figure was already removed in this branch.
+- **Where.** `apps/cli/src/tui/tui_app.rs`, `apps/cli/src/usage_summary.rs`. Tracked as
+  CLI-PREMIUM-CREDITS-CONTRADICT-01 and CLI-CLOSED-TOPUP-RECOVERY-COPY-01.
+
+## E53 The paid-only model allowance is called Advanced models
+
+- **Decision.** Where the product names the weekly allowance of D-2026-12-01-08, it reads "Advanced
+  models", not "Proprietary models", from one i18n key. The Free lineup is whatever the model registry
+  lists for Free; no surface keeps its own list.
+- **Basis.** "Proprietary" is jargon to the sales audience the founder named and is a licence term, not
+  a capability. "Advanced" names no plan and no vendor. No leader's wording was read for this; the
+  label is the lead's choice and founder-vetoable.
+- **Not decided here.** The shape of the picker (the Auto and Fast direction of 2026-12-02) has no
+  decision record yet, so the CLI first-run list, the desktop picker grouping and the mobile picker
+  chips wait on it. Tracked as DESKTOP-USAGE-PANE-WORDING-01, CHAT-MODEL-PICKER-SELECTED-HIDDEN-01,
+  CLI-MANAGED-DEFAULT-MODEL-PLAN-01 and MOBILE-PICKER-SEARCH-CHIPS-SMALL-LIST-01.
 
 ## E54 Request admission keeps the documented fail-open for the workspace lockdown
 

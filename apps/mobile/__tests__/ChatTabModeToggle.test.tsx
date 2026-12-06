@@ -1104,7 +1104,8 @@ describe('Chat tab new chat', () => {
       const screen = render(<ChatTabScreen />);
 
       const banner = await screen.findByTestId('chat.usage-limit');
-      expect(within(banner).getByText("You've reached the Free limit for now")).toBeTruthy();
+      // One line (mobile/VQ-2): the Free headline in short form, with no reset time known here.
+      expect(within(banner).getByText('Free limit reached')).toBeTruthy();
       expect(within(banner).queryByText(/%|credit/i)).toBeNull();
       fireEvent.press(within(banner).getByText('Upgrade'));
       expect(mockPush).toHaveBeenCalledWith('/(app)/settings/cloud-billing');

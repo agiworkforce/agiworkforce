@@ -5,10 +5,13 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import {
   DESKTOP_RUNTIME_EVENT_CHANNEL,
+  DEFAULT_HOST_ZOOM_FACTOR,
   HOST_NAVIGATION_CHANNELS,
+  HOST_ZOOM_CHANNELS,
   NO_HOST_NAVIGATION,
   isHostCommand,
   isHostNavigationState,
+  isHostZoomFactor,
   type DesktopRuntimeEvent,
   type DesktopRuntimeResponse,
   type HostBridge,
@@ -20,6 +23,7 @@ import {
   type HostPreferences,
   type HostPreferencesState,
   type HostRestartOutcome,
+  type HostZoom,
 } from '@agiworkforce/local-runtime-contract';
 import {
   DICTATION_BAR_ARGUMENT,
@@ -75,12 +79,30 @@ const navigation: HostNavigation = {
   },
 };
 
+const zoom: HostZoom = {
+  async read(): Promise<number> {
+    const factor: unknown = await ipcRenderer.invoke(HOST_ZOOM_CHANNELS.read);
+    return isHostZoomFactor(factor) ? factor : DEFAULT_HOST_ZOOM_FACTOR;
+  },
+
+  onChange(callback: (factor: number) => void): () => void {
+    const listener = (_event: unknown, factor: unknown) => {
+      if (isHostZoomFactor(factor)) callback(factor);
+    };
+    ipcRenderer.on(HOST_ZOOM_CHANNELS.changed, listener);
+    return () => {
+      ipcRenderer.removeListener(HOST_ZOOM_CHANNELS.changed, listener);
+    };
+  },
+};
+
 const hostBridge: HostBridge = {
   platform: `electron-${process.platform}`,
   shell: ELECTRON_HOST_SHELL,
   appVersion: argValue('--agi-app-version='),
   browserSignIn: { cancellation: true },
   navigation,
+  zoom,
 
   async invokeRuntime<T>(command: string, args?: Record<string, unknown>) {
     return (await ipcRenderer.invoke(

@@ -39,6 +39,7 @@ struct Palette {
     on_status_bar: (u8, u8, u8),
     on_fill: (u8, u8, u8),
     surface_elevated: (u8, u8, u8),
+    on_surface: (u8, u8, u8),
 }
 
 const PALETTE_DARK: Palette = Palette {
@@ -53,6 +54,7 @@ const PALETTE_DARK: Palette = Palette {
     on_status_bar: (255, 255, 255),
     on_fill: (15, 15, 14),
     surface_elevated: (28, 28, 28),
+    on_surface: (235, 235, 235),
 };
 
 /// Light terminals: darker accents/text so foreground reads on a bright bg.
@@ -68,6 +70,7 @@ const PALETTE_LIGHT: Palette = Palette {
     on_status_bar: (15, 15, 14),
     on_fill: (255, 255, 255),
     surface_elevated: (244, 244, 240),
+    on_surface: (15, 15, 14),
 };
 
 /// Pure 16-color ANSI approximations for low-color terminals.
@@ -83,6 +86,7 @@ const PALETTE_ANSI: Palette = Palette {
     on_status_bar: (255, 255, 255),
     on_fill: (0, 0, 0),
     surface_elevated: (28, 28, 28),
+    on_surface: (235, 235, 235),
 };
 
 const PALETTE_HIGH_CONTRAST_DARK: Palette = Palette {
@@ -97,6 +101,7 @@ const PALETTE_HIGH_CONTRAST_DARK: Palette = Palette {
     on_status_bar: (255, 255, 255),
     on_fill: (0, 0, 0),
     surface_elevated: (20, 20, 20),
+    on_surface: (255, 255, 255),
 };
 
 const PALETTE_HIGH_CONTRAST_LIGHT: Palette = Palette {
@@ -111,6 +116,7 @@ const PALETTE_HIGH_CONTRAST_LIGHT: Palette = Palette {
     on_status_bar: (0, 0, 0),
     on_fill: (255, 255, 255),
     surface_elevated: (240, 240, 240),
+    on_surface: (0, 0, 0),
 };
 
 /// Deuteranopia-friendly: blue/orange/vermillion instead of green/red so the
@@ -127,6 +133,7 @@ const PALETTE_COLORBLIND: Palette = Palette {
     on_status_bar: (255, 255, 255),
     on_fill: (15, 15, 14),
     surface_elevated: (28, 28, 28),
+    on_surface: (235, 235, 235),
 };
 
 /// Active theme index. Matches `ThemeChoice` declaration order
@@ -209,6 +216,21 @@ pub fn ui_on_light() -> Color {
 /// Fill behind popups, pickers and dialogs, one step above the terminal ground.
 pub fn ui_surface_elevated() -> Color {
     best_color(active_palette().surface_elevated)
+}
+
+/// Text colour that reads on `ui_surface_elevated`. The terminal's own default
+/// foreground follows the terminal, not the theme, so an overlay that only set
+/// the fill was dark text on a dark fill in a light terminal.
+pub fn ui_on_surface() -> Color {
+    best_color(active_palette().on_surface)
+}
+
+/// Fill and matching text for popups, pickers and dialogs. Every overlay that
+/// paints a surface uses this, never the fill alone.
+pub fn ui_surface_style() -> ratatui::style::Style {
+    ratatui::style::Style::default()
+        .fg(ui_on_surface())
+        .bg(ui_surface_elevated())
 }
 
 pub fn ui_agent(color: &str) -> Option<Color> {
@@ -865,6 +887,45 @@ mod theme_tests {
     /// Resolution is asserted through `palette_for`, not through the process
     /// global: every `TuiApp` a sibling test builds applies its own theme, so a
     /// set-then-read here raced them and failed on whichever ran in between.
+    fn luminance((r, g, b): (u8, u8, u8)) -> i32 {
+        (299 * r as i32 + 587 * g as i32 + 114 * b as i32) / 1000
+    }
+
+    /// An overlay paints `surface_elevated` and leaves the rest to the text
+    /// colour, so the pair must stay legible in every theme. The light terminal
+    /// bug was dark default text on the dark fill.
+    #[test]
+    fn overlay_text_reads_on_the_overlay_fill_in_every_theme() {
+        for idx in 0..=5u8 {
+            let palette = palette_for(idx);
+            let gap = (luminance(palette.on_surface) - luminance(palette.surface_elevated)).abs();
+            assert!(
+                gap >= 150,
+                "theme {idx}: overlay text/fill luminance gap {gap}"
+            );
+        }
+    }
+
+    /// The fill alone was the bug: the overlay style must name its text colour.
+    #[test]
+    fn the_overlay_style_sets_both_the_fill_and_the_text() {
+        let style = ui_surface_style();
+        assert!(style.bg.is_some(), "no fill");
+        assert!(style.fg.is_some(), "no text colour");
+    }
+
+    #[test]
+    fn light_themes_draw_dark_overlay_text_and_dark_themes_light() {
+        for idx in [1u8, 4] {
+            let palette = palette_for(idx);
+            assert!(luminance(palette.on_surface) < luminance(palette.surface_elevated));
+        }
+        for idx in [0u8, 2, 3, 5] {
+            let palette = palette_for(idx);
+            assert!(luminance(palette.on_surface) > luminance(palette.surface_elevated));
+        }
+    }
+
     #[test]
     fn each_theme_index_resolves_to_its_own_semantic_palette() {
         let dark = palette_for(0);
