@@ -417,13 +417,13 @@ revision: "f51d16e747"
 
 ## GAP-F042-02-NOTBUILT
 
-**Choose briefing topics and sources: not built on Mobile, CLI, VS Code, Chrome**
+**Choose briefing topics and sources: not built on Web, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, CLI, VS Code, Chrome
+- Apps: Web, Mobile, CLI, VS Code, Chrome
 - Features: [F042-02](../../20-features/042-proactive-assistance-briefings-and-reflection/F042-02-choose-briefing-topics-and-sources.md)
 - Requirement items: S42.02, S42.03, S42.13, S42.14
-- Detail: Mobile: S42.02, S42.03, S42.13, S42.14; CLI: S42.02, S42.03, S42.13, S42.14; VS Code: S42.02, S42.03, S42.13, S42.14; Chrome: S42.02, S42.03, S42.13, S42.14
+- Detail: Web: S42.02, S42.03, S42.13, S42.14; Mobile: S42.02, S42.03, S42.13, S42.14; CLI: S42.02, S42.03, S42.13, S42.14; VS Code: S42.02, S42.03, S42.13, S42.14; Chrome: S42.02, S42.03, S42.13, S42.14
 
 ## GAP-F042-03-01
 
