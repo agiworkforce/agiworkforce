@@ -17,7 +17,7 @@ import {
   pluginStatusMeaningNote,
 } from '@/features/plugins/availability';
 import { CLI_AVAILABILITY_NOTE } from '@/lib/surface-status';
-import type { PluginRegistryEntry } from '@agiworkforce/types';
+import { PRODUCT_NAMES, type PluginRegistryEntry } from '@agiworkforce/types';
 import { PluginsCta } from './PluginsCta';
 
 export const metadata = buildMetadata({
@@ -169,9 +169,9 @@ export default async function PluginsPage() {
               <Prose size="lg">
                 A pack marked Available on Web installs into your account from the plugins section
                 of Settings, and its skills join the assistant on your next message. A pack that has
-                published an integrity-pinned artifact prints its CLI install command on its own
-                page. {CLI_AVAILABILITY_NOTE} A pack still marked declared prints none, because
-                there is nothing published to install yet.
+                published an integrity-pinned artifact prints its {PRODUCT_NAMES.cli} install
+                command on its own page. {CLI_AVAILABILITY_NOTE} A pack still marked declared prints
+                none, because there is nothing published to install yet.
               </Prose>
               <PluginsCta />
             </div>

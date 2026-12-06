@@ -4,8 +4,8 @@ type: "feature"
 title: "Work from an issue or a team mention"
 aliases: ["Work from issues or team mentions (S67.34)", "GitHub mention task", "@agi-workforce mention", "AGI Code from GitHub", "githubMentionTask", "runGitHubCodeTask"]
 area: "67 Coding capabilities and developer workflows"
-available_on: ["web"]
-implementation: {web: "partial", desktop: "missing", mobile: "missing", cli: "missing", vscode: "missing", chrome: "n/a"}
+available_on: ["web", "desktop"]
+implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "missing", vscode: "missing", chrome: "n/a"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S67.34"]
 depends_on: ["surface:web", "mode:cloud", "SYS-execution-boundaries", "SYS-subscriptions-entitlements-and-usage", "SYS-connectors-plugins-and-skills", "SYS-authorization-and-workspaces", "SYS-agents-tools-and-automation", "SYS-model-catalog-and-routing", "api:POST /api/github/webhook", "table:github_installations", "F067-07"]
@@ -27,14 +27,13 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
 | Web | partly built | partly built | not seen by a person |
-| Desktop | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
+| Desktop | not built | partly built | not seen by a person |
 | Mobile | not built | not built | n/a |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
 | Chrome | does not apply | does not apply | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 
@@ -266,6 +265,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Hands-on test plans**
 
 - Web: [70-qa/test-plans/web/067-coding-capabilities-and-developer-workflows.md](../../70-qa/test-plans/web/067-coding-capabilities-and-developer-workflows.md)
+- Desktop: [70-qa/test-plans/desktop/067-coding-capabilities-and-developer-workflows.md](../../70-qa/test-plans/desktop/067-coding-capabilities-and-developer-workflows.md)
 
 ## 10. Gaps and dependencies
 
@@ -274,7 +274,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **No test found for runGitHubCodeTask** Affects: Web. Evidence: search of apps/web for runGitHubCodeTask in tests found none. Work needed: Add unit tests for gates, fork, approval and success paths.
 - **Needs Cloud switches that are off until live-checked** Affects: Web. Evidence: brief S67.34 Unfinished; gate.ts:19-30. Work needed: Set the switches and live-check.
 - **Mention name '@agi-workforce' is a literal in the service rather than a product-name registry value** Affects: Naming consistency. Evidence: cloud-code-github-task.ts:44; AGENTS.md section 4 says product names come from product-names.ts. Work needed: [proposed] Check the registry and move the literal.
-- Not built on: Desktop, Mobile, CLI, VS Code (from the capability ledger).
+- Not built on: Mobile, CLI, VS Code (from the capability ledger).
 
 **Depends on**
 

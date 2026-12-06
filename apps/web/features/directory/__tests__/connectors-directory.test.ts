@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NEW_ENTRY_WINDOW_DAYS } from '../constants';
 import { SETTINGS_CONNECTORS } from '@features/settings/components/WebSettingsModal';
 import type { DirectoryRecord } from '@/lib/connectors/directory/types';
-import { AVAILABLE_NOW_LABEL, SURFACE_STATUS, type SurfaceStatusMap } from '@/lib/surface-status';
+import {
+  AVAILABLE_NOW_LABEL,
+  COMING_SOON_LABEL,
+  SURFACE_STATUS,
+  type SurfaceStatusMap,
+} from '@/lib/surface-status';
 
 import {
   connectorConnectionState,
@@ -37,6 +42,13 @@ import {
 
 const DESKTOP_RELEASED: SurfaceStatusMap = { ...SURFACE_STATUS, desktop: AVAILABLE_NOW_LABEL };
 const CLI_RELEASED: SurfaceStatusMap = { ...SURFACE_STATUS, cli: AVAILABLE_NOW_LABEL };
+// Desktop and the CLI both unreleased, the state these rules were written for; the CLI has
+// been Available now since 2026-12-01, so the tests pass this map rather than read the live one.
+const NONE_RELEASED: SurfaceStatusMap = {
+  ...SURFACE_STATUS,
+  desktop: COMING_SOON_LABEL,
+  cli: COMING_SOON_LABEL,
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -766,14 +778,23 @@ describe('toConnectorDetail', () => {
   });
 
   it('never offers an unreleased Desktop or CLI for a desktop only connector', () => {
-    expect(SURFACE_STATUS.desktop).not.toBe(AVAILABLE_NOW_LABEL);
-    expect(SURFACE_STATUS.cli).not.toBe(AVAILABLE_NOW_LABEL);
-    const detail = toConnectorDetail(record({ connectable: 'desktop-and-cli' }), new Set());
+    const detail = toConnectorDetail(
+      record({ connectable: 'desktop-and-cli' }),
+      new Set(),
+      {},
+      NONE_RELEASED,
+    );
     expect(detail.connectable).toBe(false);
     expect(detail.connectableMode).toBe('coming-soon');
     expect(detail.desktopHref).toBeUndefined();
     expect(detail.setupNotice).toMatch(/Both are coming soon\.$/);
-    const entry = toConnectorEntry(record({ connectable: 'desktop-and-cli' }), new Set());
+    const entry = toConnectorEntry(
+      record({ connectable: 'desktop-and-cli' }),
+      new Set(),
+      false,
+      Date.now(),
+      NONE_RELEASED,
+    );
     expect(entry.connectableMode).toBe('coming-soon');
     expect(entry.statusLabel).toBeUndefined();
     expect(presentedConnectableMode('desktop-and-cli', CLI_RELEASED)).toBe('desktop-and-cli');
@@ -786,8 +807,10 @@ describe('toConnectorDetail', () => {
   it('holds a device-local first-party connector at coming soon until Desktop or the CLI ships', () => {
     const local = curated({ canConnect: false });
     const setup = { kind: 'device-local', missingEnv: [], message: 'Runs on your device.' };
-    expect(toCuratedConnectorEntry(local, new Set(), setup).connectableMode).toBe('coming-soon');
-    const detail = toCuratedConnectorDetail(local, new Set(), setup);
+    expect(toCuratedConnectorEntry(local, new Set(), setup, NONE_RELEASED).connectableMode).toBe(
+      'coming-soon',
+    );
+    const detail = toCuratedConnectorDetail(local, new Set(), setup, {}, NONE_RELEASED);
     expect(detail.connectableMode).toBe('coming-soon');
     expect(detail.desktopHref).toBeUndefined();
     expect(detail.setupNotice).toMatch(/Both are coming soon\.$/);

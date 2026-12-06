@@ -414,13 +414,14 @@
     "text": "Usage history"
    }
   ],
-  "needs": "a paid account to see plan windows (a Free account sees only the Upgrade item)",
-  "note": "Usage is a quick-pick list. Plan windows are session, weekly and credits as the data provides them.",
+  "needs": "a seeded Free account and a seeded paid account; run the steps once with each",
+  "note": "Usage is a quick-pick list. Plan windows are the ones the data provides.",
   "reachable": "yes",
   "steps": [
    "Click \"More\", then the \"Account & usage\" item (or run the command).",
-   "Read \"Session usage\" and the \"<plan> plan usage\" rows with their reset times.",
-   "Scroll to \"Usage history\" for recent usage."
+   "On Free, check that only the Upgrade item shows, with no usage rows, then stop.",
+   "On a paid plan, read \"Session usage\" and the \"<plan> plan usage\" rows: percent used and reset time, never credits.",
+   "Scroll to \"Usage history\" for recent usage and compare with Expected."
   ],
   "where": "AGI Code header > More > Account & usage; command palette: Code: Account & usage"
  },

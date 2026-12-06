@@ -216,10 +216,15 @@ describe('ComposerFeedbackDialog', () => {
       };
     };
 
-    it('attaches the web bundle by default, with the switch and its consent line shown', async () => {
-      sendReport('Something is broken', () =>
-        expect(screen.getByRole('checkbox', { name: /attach diagnostics/i })).toBeChecked(),
-      );
+    it('attaches the web bundle by default, with the switch and its notice shown', async () => {
+      sendReport('Something is broken', () => {
+        expect(screen.getByRole('checkbox', { name: /attach diagnostics/i })).toBeChecked();
+        expect(screen.getByText(/on unless you turn it off/i)).toBeDefined();
+        expect(
+          screen.getByText(/when a conversation is open, its ID\. Your prompt and conversation/),
+        ).toBeDefined();
+        expect(screen.queryByText(/nothing you were working on is sent/i)).toBeNull();
+      });
 
       await waitFor(() => expect(screen.getByText(/your feedback was sent/i)).toBeDefined());
       const body = sentBody();

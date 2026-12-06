@@ -2,7 +2,7 @@ import './VoiceScene.css';
 import type { CSSProperties } from 'react';
 import { ArrowUp, Mic, Plus, Settings, Square, X } from 'lucide-react';
 import { waveformBarPercent } from '@/features/chat/lib/dictation-machine';
-import { PRODUCT_BRAND } from '@agiworkforce/types';
+import { PRODUCT_BRAND, PRODUCT_NAMES } from '@agiworkforce/types';
 import { AgiMark } from '@shared/components/agi/AgiMark';
 import { AppSidebar, PreviewRoot, ReplyActions, TrafficLights } from '../app-preview/AppPreviews';
 
@@ -32,8 +32,8 @@ const SESSION_CAPTIONS = [
 ] as const;
 
 const SCENE_LABEL: Record<VoiceSceneView, string> = {
-  session: 'Authored example of a voice session in Chat',
-  dictation: 'Authored example of dictation recording in the Chat composer',
+  session: `Authored example of a voice session in ${PRODUCT_NAMES.chat}`,
+  dictation: `Authored example of dictation recording in the ${PRODUCT_NAMES.chat} composer`,
 };
 
 function VoiceSession() {

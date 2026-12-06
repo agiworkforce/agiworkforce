@@ -74,6 +74,5 @@ test('historical records stay out of scope; product source and current docs are 
   assert.equal(inScope('docs/research/notes.md'), false);
   assert.equal(inScope('docs/work/QA_LEDGER.md'), false);
   assert.equal(inScope('audit/registers/known-flaws.md'), false);
-  assert.equal(inScope('docs/agent-context/generated/x.json'), false);
   assert.equal(inScope('scripts/check-developer-paths.test.mjs'), false);
 });

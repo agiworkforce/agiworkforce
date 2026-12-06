@@ -15,6 +15,7 @@ It answers, for any feature: what it is, why it exists, how a person uses it, ho
 
 | You want                                                                           | Open                                                                    |
 | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Which document owns a subject, and how complete that documentation is              | [../docs/README.md](../docs/README.md) (subject index)                  |
 | The product in one page                                                            | [00-start/product-overview.md](00-start/product-overview.md)            |
 | How the whole system fits together                                                 | [00-start/system-architecture.md](00-start/system-architecture.md)      |
 | What a word means (product name, interface label, code name)                       | [00-start/glossary.md](00-start/glossary.md)                            |

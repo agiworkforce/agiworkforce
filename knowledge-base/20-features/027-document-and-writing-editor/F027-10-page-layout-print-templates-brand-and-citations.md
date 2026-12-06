@@ -4,8 +4,8 @@ type: "feature"
 title: "Page layout, print, templates, brand and citations"
 aliases: ["Page layout", "Print view", "New from template", "Save as template", "Apply brand voice", "Brand kit", "Templates and brands", "Citations", "S27.30 to S27.34"]
 area: "27 Document and writing editor"
-available_on: ["web", "desktop", "chrome"]
-implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "partial"}
+available_on: ["web", "desktop"]
+implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "missing"}
 verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S27.30", "S27.31", "S27.32", "S27.33", "S27.34"]
 depends_on: ["surface:web", "mode:cloud", "table:studio_library_items", "api:GET /api/artifacts/library", "api:POST /api/artifacts/library", "F027-08", "F027-11", "SYS-files-artifacts-and-storage", "SYS-chat-turn-pipeline", "SYS-data-model-and-migrations"]
@@ -27,11 +27,11 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
 | Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Desktop | partly built | not built | n/a |
 | Mobile | not built | not built | n/a |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
-| Chrome | not stated on this page | partly built | not seen by a person |
+| Chrome | not stated on this page | not verified | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
 Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
@@ -249,7 +249,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Web: [70-qa/test-plans/web/027-document-and-writing-editor.md](../../70-qa/test-plans/web/027-document-and-writing-editor.md)
 - Desktop: [70-qa/test-plans/desktop/027-document-and-writing-editor.md](../../70-qa/test-plans/desktop/027-document-and-writing-editor.md)
-- Chrome: [70-qa/test-plans/chrome/027-document-and-writing-editor.md](../../70-qa/test-plans/chrome/027-document-and-writing-editor.md)
 
 ## 10. Gaps and dependencies
 
@@ -258,7 +257,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Brand fonts and colours do not apply to documents; only voice does.** Affects: Web users. Evidence: library/brand-request.ts. Work needed: Apply brand to document export or preview if wanted.
 - **Brief says 'start from template' is missing; it is built on web.** Affects: Docs. Evidence: NewArtifactMenu.tsx:14. Work needed: Update the brief.
 - **No templates on mobile, CLI, VS Code; Chrome unknown.** Affects: Those apps. Evidence: No code found. Work needed: Decide scope.
-- Not built on: Mobile (from the capability ledger).
+- Not built on: Mobile, Chrome (from the capability ledger).
 
 **Depends on**
 

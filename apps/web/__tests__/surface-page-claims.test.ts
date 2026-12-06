@@ -192,9 +192,7 @@ describe('/desktop separates what is built from what is published', () => {
       /fetch\('\/api\/releases\/desktop-cloud\/latest'/u,
     );
     const live = collapsed('app/download/DesktopDownloadAvailability.tsx');
-    expect(live).toMatch(
-      new RegExp(`No signed ${PRODUCT_NAMES.desktop} installer is available right now`, 'u'),
-    );
+    expect(live).toMatch(/No signed \{PRODUCT_NAMES\.desktop\} installer is available right now/u);
   });
 
   it('shows the registry label on the landing Desktop cards and types no publication state', () => {
@@ -555,7 +553,8 @@ describe('a notify action lands on the form that takes the address', () => {
 describe('surface pages take their status label from the registry', () => {
   it('reads VS Code status in the hero and the closing section', () => {
     const vscode = collapsed('app/vscode-extension/page.tsx');
-    expect(vscode).toContain('· {SURFACE_STATUS.vscode}</p>');
+    expect(vscode).toContain('const EDITOR_NAME = `${PRODUCT_NAMES.code} for VS Code`;');
+    expect(vscode).toMatch(/\{EDITOR_NAME\} · \{SURFACE_STATUS\.vscode\} ?<\/p>/u);
     expect(vscode).toContain('eyebrow={SURFACE_STATUS.vscode}');
     expect(vscode).not.toMatch(/· coming soon<|Coming soon ·|LAUNCH\.publicLabel/u);
   });
@@ -600,7 +599,7 @@ describe('surface pages take their status label from the registry', () => {
       /release\.state === 'published' \? RELEASE_PUBLISHED_LABEL : SURFACE_STATUS\.cli/u,
     );
     const page = collapsed('app/cli/page.tsx');
-    expect(page).toMatch(new RegExp(`${PRODUCT_NAMES.cli} · <CliReleaseStatus \\/>`, 'u'));
+    expect(page).toMatch(/\{PRODUCT_NAMES\.cli\} · <CliReleaseStatus \/>/u);
     expect(page).not.toMatch(/eyebrow">\{SURFACE_STATUS\.cli\}|eyebrow=\{SURFACE_STATUS\.cli\}/u);
   });
 
@@ -1111,7 +1110,9 @@ describe('/web, the browser surface has one route and it is managed cloud', () =
     );
     for (const count of routeCounts) expect(count).toBe('1');
     expect(page).not.toMatch(/\b(?:two|three|four|[2-9]|\d{2,}) routes\b/iu);
-    expect(page).toMatch(new RegExp(`${PRODUCT_NAMES.chat} uses ${CLOUD.toLowerCase()}`, 'u'));
+    expect(page).toMatch(
+      new RegExp(`\\$\\{PRODUCT_NAMES\\.chat\\} uses ${CLOUD.toLowerCase()}`, 'u'),
+    );
   });
 
   it('never offers Local or BYOK as a route of the browser surface', () => {

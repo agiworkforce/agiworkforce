@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getOrCreateAccount: vi.fn(async () => 'account-1'),
   adultEligibility: vi.fn(),
   projectSpendRefusal: vi.fn(),
+  assertAccountActive: vi.fn(),
 }));
 
 vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
@@ -30,6 +31,7 @@ vi.mock('@/lib/api-auth', async (importOriginal) => ({
   ...(await importOriginal<ApiAuthModule>()),
   isAccountUnavailableError: vi.fn(() => false),
   getClerkAuthUser: mocks.getClerkAuthUser,
+  assertAccountActive: mocks.assertAccountActive,
 }));
 
 vi.mock('@/lib/services/subscription-service', () => ({
@@ -63,7 +65,7 @@ vi.mock('@/lib/services/credit-service', () => ({
 }));
 
 import { requireCsrfToken } from '@/lib/csrf';
-import { BILLING_NOTICE_HEADER, runAuthGate } from './auth-gate';
+import { BILLING_NOTICE_HEADER, authorizeServerStartedTurn, runAuthGate } from './auth-gate';
 
 type ApiAuthModule = typeof import('@/lib/api-auth');
 
@@ -288,6 +290,71 @@ describe('runAuthGate enterprise collection grace', () => {
     mocks.dbQuery.mockRejectedValue(failure);
 
     await expect(runAuthGate(makeRequest())).rejects.toThrow('db unavailable');
+  });
+
+  it('reads the collection state once, inside the entitlement bundle', async () => {
+    mocks.getSubscription.mockResolvedValue({
+      id: 'subscription-123',
+      status: 'active',
+      plan_tier: 'enterprise',
+    });
+    mocks.readOrganizationCollectionState.mockResolvedValue({ readOnly: false });
+
+    const result = await runAuthGate(makeRequest());
+
+    expect(result.ok).toBe(true);
+    expect(mocks.readOrganizationCollectionState).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps refusing a read-only enterprise owner when a later collection read would fail', async () => {
+    mocks.getSubscription.mockResolvedValue({
+      id: 'subscription-123',
+      status: 'active',
+      plan_tier: 'enterprise',
+    });
+    mocks.readOrganizationCollectionState
+      .mockResolvedValueOnce({ readOnly: true })
+      .mockRejectedValue(new Error('db unavailable'));
+
+    const result = await runAuthGate(makeRequest());
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.response.status).toBe(403);
+      const body = await (result.response as Response).clone().json();
+      expect(body.error.code).toBe('billing_read_only');
+    }
+  });
+
+  it('starts no server turn for a read-only enterprise owner when a later collection read would fail', async () => {
+    mocks.assertAccountActive.mockResolvedValue(undefined);
+    mocks.getSubscription.mockResolvedValue({
+      id: 'subscription-123',
+      status: 'active',
+      plan_tier: 'enterprise',
+    });
+    mocks.readOrganizationCollectionState
+      .mockResolvedValueOnce({ readOnly: true })
+      .mockRejectedValue(new Error('db unavailable'));
+
+    await expect(authorizeServerStartedTurn('user-123')).resolves.toBeNull();
+  });
+
+  it('refuses a canceled enterprise account as subscription_inactive, not billing_read_only', async () => {
+    mocks.getSubscription.mockResolvedValue({
+      id: 'subscription-123',
+      status: 'canceled',
+      plan_tier: 'enterprise',
+    });
+    mocks.readOrganizationCollectionState.mockResolvedValue({ readOnly: false });
+
+    const result = await runAuthGate(makeRequest());
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      const body = await (result.response as Response).clone().json();
+      expect(body.error.code).toBe('subscription_inactive');
+    }
   });
 });
 

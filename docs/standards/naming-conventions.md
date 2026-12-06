@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-24
+Last updated: 2026-12-04
 
 This is the locked naming policy for AGI Workforce. New files, docs, packages, branches, commands, and release notes should follow this unless a current decision doc explicitly overrides it.
 
@@ -19,8 +19,20 @@ Use these stable conventions where they fit:
 
 ## Product And CLI Names
 
-- Public brand: `AGIWORKFORCE` (`PRODUCT_BRAND` in `packages/contracts/types/src/product-names.ts`).
-- Company and site name: `AGI Workforce`; it names no product. Product names come from `PRODUCT_NAMES` in `packages/contracts/types/src/product-names.ts`.
+- Product family name: `AGI` (`PRODUCT_COPYRIGHT_NAME`). Every app is named with it in front
+  (D-2026-12-02-15): `AGI Chat`, `AGI Code`, `AGI Desktop`, `AGI Mobile`, `AGI CLI`,
+  `AGI Extension` and `AGI Work`. `PRODUCT_NAMES` in
+  `packages/contracts/types/src/product-names.ts` holds each full name; use it whole and never
+  put the family name in front of it again. `check:product-names` holds the app manifests to it
+  and fails a retired spelling or a doubled family name.
+- Company and site name: `AGI Workforce` (`COMPANY_SITE_NAME`); it names only the company and the
+  website, never a product.
+- `AGIWORKFORCE` (`PRODUCT_BRAND`) is the website's wordmark, the company and site name set in
+  capitals. A sentence inside an app names the account or service with the family name
+  (`Sign in to AGI`), not the wordmark. The Electron desktop shell does; a remaining use of the
+  wordmark inside an app is a defect to fix.
+- Store listing ids, package ids, bundle ids, the mobile Expo `name` (the generated Xcode project
+  name) and marketplace ids keep their current values when a display name changes.
 - Repo, package namespace, crate prefix, database/service identifiers: `agiworkforce`.
 - Primary CLI command: `agi`.
 - Compatibility CLI alias: `agiworkforce`.
@@ -31,8 +43,9 @@ Use these stable conventions where they fit:
 
 User-facing surface and mode labels use the AGI-prefixed family. Never ship Claude's product terms (for example "Cowork") as our own UI, marketing, route, or doc labels.
 
-- Surfaces: `AGI Desktop`, `AGI Web`, `AGI Mobile`, `AGI CLI`, `AGI in Chrome`, `AGI for VS Code`.
-- Modes and product lines: `AGI Work` (agentic scheduled / dispatch / local-file work; replaces the former "Cowork" label), `AGI Code` (coding surface), `AGI Cloud` (managed cloud), `AGI Agent` / `AGI agents` (delegated tool-using sessions and subagents).
+- Surfaces: the `PRODUCT_NAMES` values above. `AGI Web`, `AGI for Chrome` and `AGI for VS Code`
+  are retired spellings (`RETIRED_SPELLINGS` in `scripts/check-product-names.mjs`).
+- Modes and product lines: `AGI Work` (agentic scheduled / dispatch / local-file work; replaces the former "Cowork" label), `AGI Code` (coding surface and the VS Code extension, whose Command Palette titles start `AGI Code:`), `AGI Cloud` (managed cloud), `Agents` (persistent agents, a feature inside the apps, `PRODUCT_NAMES.agents`).
 - `Cowork` is a Claude product term. Do not use it as an AGI surface, mode, route, or marketing name. It may appear ONLY as an explicit, attributed competitor reference (for example "vs Claude Cowork"), never as our own feature name.
 - This rule applies to UI strings, marketing copy, page titles/metadata, public routes, and docs. Internal identifiers (file paths, component names, store keys) are not required to change for branding alone (see Product And CLI Names), but new code should prefer the AGI Work naming.
 

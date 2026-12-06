@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 This is the summary /trust points at. It states what the repository can prove
 about recovering the product, and names what it cannot. Nothing here is a
@@ -62,9 +62,12 @@ vacuously, and caps the run at 600 seconds. It never touches production data,
 so it proves the commands and the schema, not that this deployment's data
 restores.
 
-The same workflow runs a rollback drill that resolves the deployment production
-would revert to and records a `rollback_drill` row in the release audit trail
-through `scripts/release/rollback.mjs --drill`. `--drill` forces a dry run, so
+A separate workflow, `.github/workflows/rollback-drill.yml`, runs every Monday
+at 05:43 UTC, and on demand, a rollback drill that resolves the deployment
+production would revert to and records a `rollback_drill` row in the release
+audit trail through `scripts/release/rollback.mjs --drill`. It has its own
+schedule and result so a missing credential there cannot turn the restore
+drill red. `--drill` forces a dry run, so
 the only Vercel calls are a project read and a deployment listing, and nothing
 is rolled back. If `AGI_DATABASE_URL` is unset the script warns and writes no
 row, so the attestation is conditional on that secret being present.
@@ -116,13 +119,13 @@ evidence, not a claim that recovery would fail.
 These are the founder's to state. The table below is what the code can support,
 so a published number can be chosen against it rather than invented.
 
-| Asset        | Founder's target | What the code supports today                                                        |
-| ------------ | ---------------- | ----------------------------------------------------------------------------------- |
-| Database RPO | not stated       | Neon `history_retention_seconds` on the project; this repository does not record it |
-| Database RTO | not stated       | Unmeasured. No production restore has been performed and no drill is timed          |
-| Object RPO   | not stated       | One hour, and longer for a burst above 200 new objects or 200 deletions per run     |
-| Object RTO   | not stated       | Unmeasured. The replica exists; no drill reads from it                              |
-| Serving RTO  | not stated       | A rollback resolves in one workflow run; the drill resolves without acting          |
+| Asset        | Founder's target | What the code supports today                                                                                                        |
+| ------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Database RPO | not stated       | Neon `history_retention_seconds` on the project; this repository does not record it                                                 |
+| Database RTO | not stated       | Unmeasured. No production restore has been performed or timed; the CI logical drill times itself only on a container-sized database |
+| Object RPO   | not stated       | One hour, and longer for a burst above 200 new objects or 200 deletions per run                                                     |
+| Object RTO   | not stated       | Unmeasured. The replica exists; no drill reads from it                                                                              |
+| Serving RTO  | not stated       | A rollback resolves in one workflow run; the drill resolves without acting                                                          |
 
 ## Backup behaviour by synced object
 

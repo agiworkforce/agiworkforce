@@ -145,6 +145,24 @@ fn render_usage_default_baseline() {
     insta::assert_snapshot!("render_usage_default_baseline", rendered);
 }
 
+#[test]
+fn render_usage_free_upgrade_only() {
+    let rendered = render_usage(&UsageSummary {
+        input_tokens: 12_345,
+        estimated_cost_usd: 0.2347,
+        turn_count: 15,
+        model: "fixture-render-model".into(),
+        account_lines: vec![
+            "Account usage".into(),
+            "  Plan: Free".into(),
+            "  Upgrade: https://agiworkforce.example/pricing".into(),
+        ],
+        upgrade_only: true,
+        ..UsageSummary::default()
+    });
+    insta::assert_snapshot!("render_usage_free_upgrade_only", rendered);
+}
+
 // ---------------------------------------------------------------------------
 // Model picker overlay snapshots, lock the visual geometry of the picker so
 // regressions in the border/search/list/effort layout show up as a diff.

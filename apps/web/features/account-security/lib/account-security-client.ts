@@ -289,6 +289,8 @@ async function codeChallengeFor(verifier: string): Promise<string> {
 
 export interface PendingDesktopHandoff {
   url: string;
+  /** The handoff token the opened page carries; only a return link naming it completes. */
+  handoff: string;
   codeVerifier: string;
 }
 
@@ -301,10 +303,12 @@ export async function startDesktopHandoff(): Promise<PendingDesktopHandoff> {
     }),
     'Browser verification could not start.',
   );
-  return { url: opened.url, codeVerifier };
+  const handoff = new URL(opened.url).searchParams.get('handoff');
+  if (!handoff) throw new Error('Browser verification could not start.');
+  return { url: opened.url, handoff, codeVerifier };
 }
 
-export function readDesktopHandoffReturn(link: string): { handoff: string; code: string } | null {
+function readDesktopHandoffReturn(link: string): { handoff: string; code: string } | null {
   let parsed: URL;
   try {
     parsed = new URL(link);
@@ -316,6 +320,19 @@ export function readDesktopHandoffReturn(link: string): { handoff: string; code:
   const handoff = parsed.searchParams.get('handoff');
   const code = parsed.searchParams.get('code');
   return handoff && code ? { handoff, code } : null;
+}
+
+/**
+ * The return link for the handoff this window opened, or null. Any app or page can open a
+ * custom-scheme link, so a well-formed link naming another handoff must not consume the
+ * pending one.
+ */
+export function readPendingDesktopHandoffReturn(
+  link: string,
+  pending: PendingDesktopHandoff | null,
+): { handoff: string; code: string } | null {
+  const returned = readDesktopHandoffReturn(link);
+  return returned && pending && returned.handoff === pending.handoff ? returned : null;
 }
 
 export async function completeDesktopHandoff(input: {

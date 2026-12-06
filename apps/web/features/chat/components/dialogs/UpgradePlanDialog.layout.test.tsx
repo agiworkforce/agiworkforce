@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@features/billing/hooks/use-upgrade-waitlist', () => ({
@@ -74,5 +74,50 @@ describe('UpgradePlanDialog header, close control has its own space', () => {
         closeFootprintRem,
       )}rem of the dialog's right edge`,
     ).toBeGreaterThanOrEqual(closeFootprintRem);
+  });
+});
+
+describe('UpgradePlanDialog footer stays reachable', () => {
+  it('caps the card once and scrolls only the plans, outside the footer', () => {
+    render(
+      <UpgradePlanDialog
+        open
+        onOpenChange={vi.fn()}
+        currentTier="free"
+        waitlistApplies
+        onUpgrade={vi.fn()}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog');
+    const body = screen.getByTestId('upgrade-dialog-body');
+    const footer = screen.getByTestId('upgrade-dialog-footer');
+    expect(dialog).toHaveClass('flex', 'flex-col', 'overflow-hidden');
+    expect(body).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
+    expect(body.className).not.toMatch(/max-h-/);
+    expect(footer).toHaveClass('shrink-0', 'text-sm');
+    expect(footer).not.toHaveClass('text-caption');
+    expect(body.contains(footer)).toBe(false);
+    expect(footer.querySelector('a[href="/refund-policy"]')).not.toBeNull();
+    expect(footer.querySelector('a[href="/pricing"]')).not.toBeNull();
+  });
+});
+
+describe('UpgradePlanDialog opening focus', () => {
+  it('opens on its title, so focus never scrolls the plans out of view', async () => {
+    render(
+      <UpgradePlanDialog
+        open
+        onOpenChange={vi.fn()}
+        currentTier="free"
+        waitlistApplies
+        onUpgrade={vi.fn()}
+      />,
+    );
+
+    const heading = screen
+      .getAllByRole('heading', { name: 'Upgrade your plan' })
+      .find((candidate) => !candidate.closest('.sr-only'));
+    await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 });

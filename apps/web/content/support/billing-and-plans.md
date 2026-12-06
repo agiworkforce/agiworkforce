@@ -4,8 +4,8 @@ title: Plans, upgrading, and cancelling
 path: /pricing
 category: billing
 tags: billing, plan, upgrade, downgrade, waitlist, access code, cancel, cancel subscription, invoice, receipt, payment method, card, billing portal, app store, google play, seats, renewal
-updated: 2026-11-11
-description: Where billing lives, and how to upgrade, switch between monthly and yearly billing, cancel and find invoices.
+updated: 2026-12-05
+description: What the Free plan includes, where billing lives, and how to upgrade, switch between monthly and yearly billing, cancel and find invoices.
 scope: public
 ---
 
@@ -14,6 +14,23 @@ scope: public
 Settings, Billing shows your current plan, when the period renews or ends, your
 payment method and your invoices. **Manage billing** opens the billing portal
 where the card and the subscription itself are changed.
+
+## What Free includes
+
+{{PLAN.free}} is open to every account, with no waitlist and no invite code.
+
+It includes cloud chat, chat tools, projects, memory, skills and voice. On
+{{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.
+
+Deep Research is available on {{PLANS.deep_research}}. Image generation is
+available on {{PLANS.image_generation}}. Cloud access from the CLI and VS Code is
+available on {{PLANS.developer_surfaces}}.
+
+A {{PLAN.free}} account also has its own limits: usage over a day, a week and
+a month, a daily and weekly count of file uploads and of web searches, and a
+cap on projects and stored knowledge. A refusal at one of them names when it
+resets. The pricing page carries the current numbers, so this article states
+none.
 
 ## Upgrading
 

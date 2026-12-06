@@ -411,9 +411,9 @@
       "toolWebSearch": "Websuche und Browsen",
       "toolCodeExecution": "Codeausführung",
       "palette": {
-        "label": "Work-Werkzeuge",
+        "label": "AGI Work-Werkzeuge",
         "searchPlaceholder": "Plugins, Ordner und Skills suchen",
-        "searchLabel": "In der Work-Palette suchen",
+        "searchLabel": "In der AGI Work-Palette suchen",
         "connectorsHeading": "Verbundene Apps",
         "connectorsLoading": "Verbundene Apps werden geladen",
         "skillsHeading": "Skills",

@@ -5,7 +5,7 @@ title: "Models, usage, billing and settings"
 aliases: ["Models, usage, billing and settings", "Model catalog (S4.38)", "Model picker / ModelCatalogue", "Usage dashboard (S4.39)", "Plan usage limits", "Billing settings (S4.40)", "Personal settings (S4.41)", "Settings > General / Usage / Billing"]
 area: "4 Signed-in application destinations"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "built", vscode: "built", chrome: "built"}
+implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "built", chrome: "built"}
 verification: {web: "seen failing", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S4.38", "S4.39", "S4.40", "S4.41"]
 depends_on: ["SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-authentication-and-identity", "SYS-api-and-contracts", "SYS-shared-ui-and-design", "surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "surface:chrome", "api:GET /api/models/catalogue", "api:GET /api/usage", "api:PUT /api/billing/overage", "table:subscriptions"]
@@ -29,7 +29,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Web | partly built | partly built | seen failing |
 | Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built | partly built | not seen by a person |
-| CLI | built | built | not seen by a person |
+| CLI | built (this page lists unfinished parts) | partly built | not seen by a person |
 | VS Code | built | built | not seen by a person |
 | Chrome | built | built | not seen by a person |
 
@@ -146,7 +146,7 @@ From reading the code. Not a test result.
 **Established requirements**
 
 - The catalogue lists models the user can reach with capabilities, context and price, and lets them pick one or set a default. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S4.38)
-- The usage dashboard shows usage against plan limits per window (session, weekly, credits), reset times and recent history. (source: brief S4.39)
+- On a paid plan the usage screen shows each usage window as percent used with its reset time, plus recent history, and never shows plan usage in credits; on Free it shows only the Upgrade action (or the waitlist), with no meters, and a limit notice says when usage resets. (source: brief S4.39)
 - Billing settings show current plan, renewal, payment method and invoices, and let the user change or cancel the plan. (source: brief S4.40)
 - Personal settings let the signed-in user view and change profile, appearance, personalization and notification preferences and save them. (source: brief S4.41)
 - Free usage screens show only Upgrade, never meters (owner decision, held by the UsageSection test). (source: memory: free-usage-upgrade-only; apps/web/features/settings/sections/__tests__/UsageSection.test.tsx:249)

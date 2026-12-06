@@ -36,7 +36,12 @@ const feedbackRouteMocks = vi.hoisted(() => {
     putPrivateObject: vi.fn(async ({ key }: { key: string }) => ({ key })),
     deletePrivateObject: vi.fn(async (_key: string) => undefined),
     notifyTeamOfBugReport: vi.fn(async (..._args: unknown[]) => true),
-    checkRateLimit: vi.fn(async (..._args: unknown[]) => ({ success: true })),
+    checkRateLimit: vi.fn(
+      async (..._args: unknown[]): Promise<{ success: boolean; countedBySharedStore?: true }> => ({
+        success: true,
+        countedBySharedStore: true,
+      }),
+    ),
     afterResponse: [] as Array<() => unknown>,
   };
 });
@@ -713,6 +718,11 @@ describe('a bug report', () => {
       'bug-report-email',
       'user:user-web',
     );
+    expect(feedbackRouteMocks.checkRateLimit).toHaveBeenCalledWith(
+      expect.anything(),
+      'bug-report-email-global',
+      'bug-report-email:all-reporters',
+    );
     expect(feedbackRouteMocks.notifyTeamOfBugReport).toHaveBeenCalledTimes(1);
     expect(feedbackRouteMocks.notifyTeamOfBugReport).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -764,6 +774,32 @@ describe('a bug report', () => {
     expect(rows).toHaveLength(1);
     expect(feedbackRouteMocks.notifyTeamOfBugReport).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['refuses it', async () => ({ success: false })],
+    ['passes it without the shared store counting it', async () => ({ success: true })],
+    [
+      'throws',
+      async () => {
+        throw new Error('limiter down');
+      },
+    ],
+  ])(
+    'keeps the report and skips the email when the ceiling shared by every reporter %s',
+    async (_case, sharedBucket) => {
+      const rows = feedbackTable();
+      feedbackRouteMocks.checkRateLimit
+        .mockResolvedValueOnce({ success: true, countedBySharedStore: true })
+        .mockImplementationOnce(sharedBucket);
+
+      const response = await POST(bugReport());
+      await runAfterResponse();
+
+      expect(response.status).toBe(200);
+      expect(rows).toHaveLength(1);
+      expect(feedbackRouteMocks.notifyTeamOfBugReport).not.toHaveBeenCalled();
+    },
+  );
 
   it('emails nobody about feedback that is not a bug report', async () => {
     feedbackTable();

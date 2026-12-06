@@ -35,7 +35,7 @@ const SCOPE = [
   'docs/standards/',
   'docs/agent-context/',
 ];
-const OUT_OF_SCOPE = ['docs/agent-context/generated/', 'scripts/check-developer-paths.test.mjs'];
+const OUT_OF_SCOPE = ['scripts/check-developer-paths.test.mjs'];
 const ROOT_FILE = /^[^/]+$/;
 const ROOT_FILE_EXCLUDED = new Set(['CHANGELOG.md']);
 const TEXT =

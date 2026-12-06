@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   resolveShellLayout,
   SHELL_REGULAR_MIN_WIDTH,
+  SHELL_SHORT_MAX_HEIGHT,
   SHELL_TABLET_MIN_WIDTH,
 } from '../app-shell-layout';
 
@@ -12,6 +15,18 @@ describe('resolveShellLayout', () => {
       orientation: 'portrait',
       sidebarMode: 'drawer',
     });
+  });
+
+  it('gives a phone in landscape the drawer, not the tablet sidebar', () => {
+    expect(resolveShellLayout({ width: 844, height: 390 })).toEqual({
+      tier: 'compact',
+      orientation: 'landscape',
+      sidebarMode: 'drawer',
+    });
+    expect(resolveShellLayout({ width: 932, height: SHELL_SHORT_MAX_HEIGHT + 1 }).sidebarMode).toBe(
+      'persistent',
+    );
+    expect(resolveShellLayout({ width: 1280, height: 480 }).sidebarMode).toBe('persistent');
   });
 
   it('gives a tablet in portrait its own tier, not the phone one', () => {
@@ -61,6 +76,25 @@ describe('resolveShellLayout', () => {
     );
     expect(resolveShellLayout({ width: SHELL_REGULAR_MIN_WIDTH, height: 768 }).tier).toBe(
       'regular',
+    );
+  });
+});
+
+describe('the short-screen rule in CSS', () => {
+  const css = readFileSync(
+    resolve(import.meta.dirname, '../../../../../../packages/ui/design-tokens/src/tailwind.css'),
+    'utf8',
+  );
+  const media = (variant: string) =>
+    new RegExp(String.raw`@custom-variant ${variant} \{\s*@media ([^{]+)\{`).exec(css)?.[1]?.trim();
+  const rem = (px: number) => `${px / 16}rem`;
+  const short = `(width < ${rem(SHELL_REGULAR_MIN_WIDTH)}) and (height <= ${rem(SHELL_SHORT_MAX_HEIGHT)})`;
+
+  it('uses the width and height the shell uses, so a short desktop window keeps desktop overlays', () => {
+    expect(media('short')).toBe(short);
+    expect(media('cramped')).toBe(`(width < ${rem(SHELL_TABLET_MIN_WIDTH)}), ${short}`);
+    expect(media('roomy')).toBe(
+      `(width >= ${rem(SHELL_REGULAR_MIN_WIDTH)}), (width >= ${rem(SHELL_TABLET_MIN_WIDTH)}) and (height > ${rem(SHELL_SHORT_MAX_HEIGHT)})`,
     );
   });
 });

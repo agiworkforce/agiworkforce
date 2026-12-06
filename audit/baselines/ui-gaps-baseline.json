@@ -1,13 +1,13 @@
 {
-  "sourceRecords": 342,
+  "sourceRecords": 345,
   "duplicateMerges": {
     "GAP-004": ["GAP-005"]
   },
-  "normalizedRecords": 341,
+  "normalizedRecords": 344,
   "normalizedSeverityCounts": {
     "P0": 11,
     "P1": 126,
-    "P2": 161,
+    "P2": 164,
     "P3": 43
   },
   "maxUnresolved": {

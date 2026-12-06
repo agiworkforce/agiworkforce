@@ -465,9 +465,7 @@ pub(super) async fn execute_command_output(
         }
         let started_unsandboxed = background_started_unsandboxed(&background.id);
         if !approved_this_call
-            && (require_confirmation
-                || (evaluation.decision == agiworkforce_execpolicy::Decision::Prompt
-                    && (evaluation.matched_rule || (evaluation.unreadable && started_unsandboxed))))
+            && (require_confirmation || policy_forces_prompt(&evaluation, started_unsandboxed))
         {
             let request = ApprovalRequest::new(
                 ApprovalRequestKind::Exec {
@@ -579,6 +577,19 @@ fn runs_unsandboxed() -> bool {
     crate::sandbox::sandbox_disabled_for_workspace(&crate::path_security::validation_workspace())
 }
 
+/// Whether the policy asks even in a session that asks for nothing: only an
+/// explicit prompt rule, or a line nobody could read that runs without the OS
+/// sandbox (decision E33). An allow rule matching part of a line is not a
+/// prompt rule, so saving one never makes a line ask that would otherwise run
+/// unasked (CLI-SAVED-ALLOW-FORCES-PROMPT-01). Forbidden is refused before this.
+fn policy_forces_prompt(
+    evaluation: &crate::features::exec::exec_policy::CommandEvaluation,
+    unsandboxed: bool,
+) -> bool {
+    evaluation.decision == agiworkforce_execpolicy::Decision::Prompt
+        && (evaluation.explicit_prompt_rule || (evaluation.unreadable && unsandboxed))
+}
+
 async fn approve_command_under_policy(
     policy: &agiworkforce_execpolicy::Policy,
     tool_name: &str,
@@ -615,8 +626,9 @@ async fn approve_command_under_policy(
                     ),
                 }));
             }
-            Decision::Prompt if evaluation.matched_rule => require_confirmation = true,
-            Decision::Prompt if evaluation.unreadable && unsandboxed => require_confirmation = true,
+            Decision::Prompt if policy_forces_prompt(&evaluation, unsandboxed) => {
+                require_confirmation = true
+            }
             Decision::Allow if !asks && policy_waives_confirmation(&evaluation, command) => {
                 require_confirmation = false
             }
@@ -1931,9 +1943,17 @@ mod tests {
         unsandboxed: bool,
     ) -> (std::result::Result<bool, ToolResult>, usize) {
         let policy = crate::features::exec::exec_policy::default_policy();
+        approve_in_bypass_under(&policy, command, unsandboxed).await
+    }
+
+    async fn approve_in_bypass_under(
+        policy: &agiworkforce_execpolicy::Policy,
+        command: &str,
+        unsandboxed: bool,
+    ) -> (std::result::Result<bool, ToolResult>, usize) {
         if !std::io::IsTerminal::is_terminal(&std::io::stderr()) {
             let unattended = approve_command_under_policy(
-                &policy,
+                policy,
                 "run_command",
                 command,
                 Vec::new(),
@@ -1949,7 +1969,7 @@ mod tests {
         }
         let (callback, calls) = counting_callback(ApprovalDecision::Deny);
         let outcome = approve_command_under_policy(
-            &policy,
+            policy,
             "run_command",
             command,
             Vec::new(),
@@ -1960,6 +1980,139 @@ mod tests {
         .await
         .expect("approval");
         (outcome, calls.load(std::sync::atomic::Ordering::SeqCst))
+    }
+
+    /// The floor plus one saved Always Allow rule for `prefix`, the policy a
+    /// user has after approving one command for good.
+    fn floor_with_saved_allow(prefix: &[&str]) -> agiworkforce_execpolicy::Policy {
+        let mut policy = crate::features::exec::exec_policy::default_policy();
+        let prefix: Vec<String> = prefix.iter().map(|word| (*word).to_string()).collect();
+        policy
+            .add_prefix_rule(&prefix, agiworkforce_execpolicy::Decision::Allow)
+            .expect("allow rule");
+        policy
+    }
+
+    /// CLI-SAVED-ALLOW-FORCES-PROMPT-01: an allow rule that matches part of a
+    /// line is not a prompt rule, so it cannot make bypass ask for a line it
+    /// would run unasked without the rule.
+    #[tokio::test]
+    async fn a_saved_allow_rule_matching_part_of_a_line_does_not_make_bypass_ask() {
+        use agiworkforce_execpolicy::Decision;
+        let mut asked = Vec::new();
+        for (saved, command) in [
+            (&["git", "status"][..], "git status && cargo build"),
+            (&["pnpm", "test"][..], "CI=1 pnpm test"),
+            (&["git", "status"][..], "git status; npm run build"),
+        ] {
+            let policy = floor_with_saved_allow(saved);
+            let evaluation = crate::features::exec::exec_policy::evaluate_command(&policy, command);
+            assert_eq!(evaluation.decision, Decision::Prompt, "`{command}`");
+            assert!(evaluation.matched_rule, "`{command}` must match the rule");
+            assert!(!evaluation.explicit_prompt_rule, "`{command}`");
+            assert!(!evaluation.unreadable, "`{command}`");
+            for unsandboxed in [false, true] {
+                let (outcome, calls) = approve_in_bypass_under(&policy, command, unsandboxed).await;
+                if !matches!(outcome, Ok(false)) || calls != 0 {
+                    asked.push(format!("`{command}` (unsandboxed: {unsandboxed})"));
+                }
+            }
+        }
+        assert!(asked.is_empty(), "must run unasked in bypass: {asked:?}");
+    }
+
+    /// An unreadable line beside a segment a saved rule allows runs contained
+    /// inside the sandbox and asks without it, as it does with no rule saved.
+    #[tokio::test]
+    async fn a_saved_allow_rule_beside_an_unreadable_segment_asks_only_unsandboxed() {
+        let policy = floor_with_saved_allow(&["git", "status"]);
+        let mut asked_in_sandbox = Vec::new();
+        for command in [
+            "git status && sh -c \"$CMD\"",
+            "git status && eval \"$CMD\"",
+            "git status; echo / | xargs rm -rf",
+        ] {
+            let evaluation = crate::features::exec::exec_policy::evaluate_command(&policy, command);
+            assert!(evaluation.unreadable, "`{command}` must be unreadable");
+            assert!(evaluation.matched_rule, "`{command}` must match the rule");
+            assert!(!evaluation.explicit_prompt_rule, "`{command}`");
+
+            let (contained, calls) = approve_in_bypass_under(&policy, command, false).await;
+            if !matches!(contained, Ok(false)) || calls != 0 {
+                asked_in_sandbox.push(command);
+            }
+
+            let (unattended, _) = approve_in_bypass_under(&policy, command, true).await;
+            assert!(
+                unattended.is_err(),
+                "`{command}` must not run unsandboxed unasked"
+            );
+            let (callback, calls) = counting_callback(ApprovalDecision::Deny);
+            let refused = approve_command_under_policy(
+                &policy,
+                "run_command",
+                command,
+                Vec::new(),
+                false,
+                true,
+                Some(&callback),
+            )
+            .await
+            .expect("approval");
+            assert!(refused.is_err(), "`{command}` denied must not run");
+            assert_eq!(
+                calls.load(std::sync::atomic::Ordering::SeqCst),
+                1,
+                "`{command}` must ask without the sandbox"
+            );
+        }
+        assert!(
+            asked_in_sandbox.is_empty(),
+            "must run contained in the sandbox unasked: {asked_in_sandbox:?}"
+        );
+    }
+
+    /// The fix narrows only the allow-rule arm: a prompt rule beside an allow
+    /// rule still asks in bypass inside the sandbox, and the floor still
+    /// refuses a line that starts with an allowed command, in every mode.
+    #[tokio::test]
+    async fn a_saved_allow_rule_keeps_prompt_rules_and_the_floor() {
+        use agiworkforce_execpolicy::Decision;
+        let mut policy = floor_with_saved_allow(&["git", "status"]);
+        policy
+            .add_prefix_rule(&["pwd".to_string()], Decision::Prompt)
+            .expect("prompt rule");
+        let (callback, calls) = counting_callback(ApprovalDecision::Deny);
+        let refused = approve_command_under_policy(
+            &policy,
+            "run_command",
+            "git status && pwd",
+            Vec::new(),
+            false,
+            false,
+            Some(&callback),
+        )
+        .await
+        .expect("approval");
+        assert!(refused.is_err(), "a denied prompt rule must refuse");
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+
+        for unsandboxed in [false, true] {
+            for command in [
+                "git status && rm -rf /",
+                "git status; rm -rf ~",
+                "git status && sh -c 'rm -rf /'",
+            ] {
+                let (outcome, calls) = approve_in_bypass_under(&policy, command, unsandboxed).await;
+                let refusal = outcome.expect_err("a floor command must be refused");
+                assert!(
+                    refusal.output.contains("forbidden"),
+                    "`{command}` (unsandboxed: {unsandboxed}): {}",
+                    refusal.output
+                );
+                assert_eq!(calls, 0, "`{command}` must be refused without asking");
+            }
+        }
     }
 
     #[tokio::test]
@@ -2054,6 +2207,76 @@ mod tests {
             (false, 1),
             "an unrecorded command counts as unsandboxed"
         );
+    }
+
+    /// CLI-SAVED-ALLOW-FORCES-PROMPT-01 at the input gate: with a saved allow
+    /// rule for `git status`, input that only partly matches it is judged as
+    /// if no rule were saved, while a prompt rule still asks inside the
+    /// sandbox. Each input goes to its own command, because the gate reads
+    /// every line a command has been sent.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_saved_allow_rule_does_not_make_background_input_ask_in_bypass() {
+        let fixture = crate::native_process_test_fixture::NativeProcessFixture::new();
+        fixture
+            .scope(async {
+                let rules_dir =
+                    crate::native_process_test_fixture::rules_dir().expect("fixture rules dir");
+                std::fs::write(
+                    rules_dir.join("native.rules"),
+                    "prefix_rule(pattern=[\"native-fixture-forbidden\"], decision=\"forbidden\")\n\
+                     prefix_rule(pattern=[\"git\", \"status\"], decision=\"allow\")\n\
+                     prefix_rule(pattern=[\"pwd\"], decision=\"prompt\")\n",
+                )
+                .expect("saved allow rule");
+                let policy = crate::features::exec::exec_policy::load_policy().expect("policy");
+                let readable = "git status && cargo build\n";
+                let unreadable = "git status && eval \"$CMD\"\n";
+                let readable_evaluation =
+                    crate::features::exec::exec_policy::evaluate_command(&policy, readable);
+                assert!(readable_evaluation.matched_rule && !readable_evaluation.unreadable);
+                assert_eq!(
+                    readable_evaluation.decision,
+                    agiworkforce_execpolicy::Decision::Prompt
+                );
+                let unreadable_evaluation =
+                    crate::features::exec::exec_policy::evaluate_command(&policy, unreadable);
+                assert!(unreadable_evaluation.matched_rule && unreadable_evaluation.unreadable);
+
+                let send = |input: &'static str, unsandboxed: bool| async move {
+                    let background =
+                        crate::terminals::start("cat > /dev/null", |_| {
+                            let mut command = std::process::Command::new("/bin/sh");
+                            command.args(["-c", "cat > /dev/null"]);
+                            Ok(crate::terminals::PreparedCommand {
+                                command,
+                                scratch: None,
+                            })
+                        })
+                        .expect("start a background command");
+                    record_background_sandbox(&background.id, unsandboxed);
+                    let outcome = send_input_in_bypass(&background.id, input).await;
+                    crate::terminals::stop(&background).await;
+                    outcome
+                };
+                let mut wrong = Vec::new();
+                for (input, unsandboxed, expected) in [
+                    (readable, false, (true, 0)),
+                    (readable, true, (true, 0)),
+                    (unreadable, false, (true, 0)),
+                    (unreadable, true, (false, 1)),
+                    ("pwd\n", false, (false, 1)),
+                ] {
+                    let got = send(input, unsandboxed).await;
+                    if got != expected {
+                        wrong.push(format!(
+                            "{input:?} (unsandboxed: {unsandboxed}): got {got:?}, expected {expected:?}"
+                        ));
+                    }
+                }
+                assert!(wrong.is_empty(), "(sent, asks): {wrong:?}");
+            })
+            .await;
     }
 
     #[tokio::test]

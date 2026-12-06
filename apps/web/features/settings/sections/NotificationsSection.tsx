@@ -390,22 +390,22 @@ function OwnedNotificationsSection({
                 {event.detail ? (
                   <details className={styles['details']}>
                     <summary className={styles['summary']}>Delivery details</summary>
-                    <p style={{ margin: 'var(--space-1) 0 0' }}>{event.detail}</p>
+                    <p style={{ margin: 'var(--space-1) 0 0' }}>
+                      {event.detail}
+                      {event.link ? (
+                        <>
+                          {' '}
+                          <SettingsPageLink
+                            href={event.link.href}
+                            className="underline underline-offset-4"
+                            style={{ color: 'var(--text-1)' }}
+                          >
+                            {event.link.label}
+                          </SettingsPageLink>
+                        </>
+                      ) : null}
+                    </p>
                   </details>
-                ) : null}
-                {event.link ? (
-                  <SettingsPageLink
-                    href={event.link.href}
-                    className="underline underline-offset-4 max-md:py-1"
-                    style={{
-                      display: 'inline-block',
-                      fontSize: 14,
-                      color: 'var(--text-1)',
-                      marginTop: 'var(--space-1)',
-                    }}
-                  >
-                    {event.link.label}
-                  </SettingsPageLink>
                 ) : null}
               </div>
               <select

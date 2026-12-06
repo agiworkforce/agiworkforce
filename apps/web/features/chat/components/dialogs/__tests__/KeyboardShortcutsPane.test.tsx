@@ -47,6 +47,9 @@ describe('KeyboardShortcutsPane', () => {
     renderPane();
     const restore = screen.getByRole('button', { name: 'Restore defaults' });
     expect(restore).toBeDisabled();
+    const footer = screen.getByTestId('shortcuts-footer');
+    expect(footer).toContainElement(restore);
+    expect(footer).not.toHaveClass('sticky');
 
     fireEvent.click(screen.getByRole('switch', { name: 'Toggle artifacts panel' }));
     expect(restore).toBeEnabled();

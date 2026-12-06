@@ -165,6 +165,32 @@ pub fn resolve_selected_provider(model: &str, provider_override: Option<&str>) -
     })
 }
 
+/// The local provider an explicit `--provider` names when `model` cannot run
+/// on it, so a caller can take that provider's own model instead of failing on
+/// a cloud default the user never chose. `None` for any other provider and for
+/// a model the local provider can run. An Auto selection never runs on a local
+/// server: Local servers accept any model name, so without this check `auto`
+/// would pass as one of theirs.
+pub fn local_provider_needing_model(
+    model: &str,
+    provider_override: Option<&str>,
+) -> Option<&'static str> {
+    let named = provider_override
+        .map(str::trim)
+        .filter(|name| !name.is_empty())?;
+    let provider = provider_from_name(named)?;
+    let local = match &provider {
+        Provider::Ollama(OllamaMode::Local) => "ollama",
+        Provider::OpenAICompatible {
+            name: "lmstudio", ..
+        } => "lmstudio",
+        _ => return None,
+    };
+    (agiworkforce_model_registry::is_auto_routing_selection(model)
+        || resolve_selected_provider(model, Some(named)).is_err())
+    .then_some(local)
+}
+
 /// Resolve the model an `exec`-style subcommand should use.
 ///
 /// Precedence: subcommand-level `--model` > top-level `--model` > config
@@ -258,6 +284,12 @@ impl AccountRoute {
         }
     }
 
+    /// The same account facts with the tier read some other way.
+    fn with_tier(mut self, tier: Option<crate::tier_cache::UserTier>) -> Self {
+        self.tier = tier;
+        self
+    }
+
     /// The same, with the hosted list's answer for what the plan runs.
     pub fn with_plan_models(mut self, models: &[&str]) -> Self {
         self.plan_models = Some(models.iter().map(|id| id.to_lowercase()).collect());
@@ -337,6 +369,88 @@ impl AccountRoute {
         crate::model_catalog::find(model).is_some_and(|entry| entry.cloud_eligible)
             || crate::tier_cache::plan_lists_model(model)
     }
+
+    /// The paywall for a known plan that does not include managed cloud on a
+    /// developer surface, the refusal the server sends for every model. An
+    /// unknown tier is not a refusal; the server decides.
+    fn developer_surface_paywall(&self) -> Option<CliError> {
+        if !self.signed_in {
+            return None;
+        }
+        let tier = self.tier.as_ref()?;
+        let (required_tier, reason) =
+            crate::plans::plan_refusal(tier, crate::plans::DEVELOPER_SURFACES)?;
+        Some(CliError::paywall(
+            crate::plans::DEVELOPER_SURFACES,
+            required_tier,
+            reason,
+        ))
+    }
+
+    /// Why the managed route cannot run `model` for this account. One answer
+    /// for the default route and an explicit `--provider`, so the two never
+    /// refuse the same request in different words.
+    fn managed_refusal(&self, model: &str) -> CliError {
+        if !self.signed_in {
+            return CliError::AccountSignedOut {
+                model: model.to_string(),
+            };
+        }
+        if let Some(paywall) = self.developer_surface_paywall() {
+            return paywall;
+        }
+        if self.cloud_models_withheld() {
+            return CliError::ModelUnavailable {
+                model: model.to_string(),
+            };
+        }
+        CliError::PlanExcludesModel {
+            model: model.to_string(),
+            tier: self.tier_label(),
+            alternative_model: self.eligible_model(),
+        }
+    }
+}
+
+/// The refusal that stops a request before it is sent: the managed route for
+/// an account whose known plan does not include Cloud in the CLI. Only that
+/// plan-wide answer is final here; whether the plan runs one model stays the
+/// server's answer, because Auto chooses from the registry and not from the
+/// hosted list this machine caches. BYOK and Local routes are never refused.
+pub(crate) fn managed_send_refusal(
+    account: &AccountRoute,
+    provider: &Provider,
+) -> Option<CliError> {
+    if *provider != Provider::ManagedCloud {
+        return None;
+    }
+    account.developer_surface_paywall()
+}
+
+/// [`managed_send_refusal`] for the account on this machine. A plan not on
+/// disk yet is read once per cache lifetime for this process, bounded by the
+/// tier fetch timeout, so a first run is held to its plan too; when nothing
+/// can be read the request goes and the server answers. A refusal on a tier
+/// not read during this call asks the server again first, so an upgrade is
+/// not refused here for the rest of the cache lifetime; if that read fails
+/// the known plan stands.
+pub(crate) async fn managed_send_refusal_now(provider: &Provider) -> Option<CliError> {
+    if *provider != Provider::ManagedCloud {
+        return None;
+    }
+    let account = AccountRoute::load();
+    if !account.signed_in {
+        return None;
+    }
+    let sent = crate::tier_cache::tier_for_send().await;
+    let refusal = managed_send_refusal(&account.clone().with_tier(sent.tier), provider)?;
+    if sent.read_now {
+        return Some(refusal);
+    }
+    match crate::tier_cache::reread_tier_before_refusal().await {
+        Some(Some(tier)) => managed_send_refusal(&account.with_tier(Some(tier)), provider),
+        Some(None) | None => Some(refusal),
+    }
 }
 
 /// What [`decide_turn_route`] chose, and why it cannot run when it cannot.
@@ -412,24 +526,9 @@ pub fn decide_turn_route(
     }
 
     if AccountRoute::cloud_eligible(model) {
-        let error = if !account.signed_in {
-            CliError::AccountSignedOut {
-                model: model.to_string(),
-            }
-        } else if account.cloud_models_withheld() {
-            CliError::ModelUnavailable {
-                model: model.to_string(),
-            }
-        } else {
-            CliError::PlanExcludesModel {
-                model: model.to_string(),
-                tier: account.tier_label(),
-                alternative_model: account.eligible_model(),
-            }
-        };
         return TurnRoute::Blocked {
             provider: Some(Provider::ManagedCloud),
-            error: error.into(),
+            error: account.managed_refusal(model).into(),
         };
     }
 
@@ -459,7 +558,10 @@ pub fn decide_turn_route(
 pub async fn turn_can_start(config: &CliConfig, provider: &Provider, model: &str) -> Result<()> {
     crate::tier_cache::ensure_plan_models_cached().await;
     match resolve_key(config, provider) {
-        Ok(_) => Ok(()),
+        Ok(_) => match managed_send_refusal_now(provider).await {
+            Some(refusal) => Err(refusal.into()),
+            None => Ok(()),
+        },
         Err(error) => match resolve_turn_route(config, &AccountRoute::load(), model, None) {
             Ok(_) => Err(error),
             Err(account) => Err(account),
@@ -1026,6 +1128,145 @@ mod tests {
         assert_eq!(
             AccountRoute::with(false, Some(UserTier::Max)).eligible_model(),
             None
+        );
+    }
+
+    fn economy_model() -> String {
+        crate::model_catalog::tier_allowed_models("economy")
+            .into_iter()
+            .next()
+            .expect("the catalog names an economy model")
+    }
+
+    #[test]
+    fn a_plan_without_cloud_in_the_cli_is_refused_with_the_paywall_in_one_sentence() {
+        use crate::tier_cache::UserTier;
+
+        let model = economy_model();
+        for tier in [UserTier::Free, UserTier::Basic, UserTier::Byok] {
+            let account = AccountRoute::with(true, Some(tier.clone()));
+            let refusal = account.managed_refusal(&model);
+            assert!(
+                matches!(&refusal, crate::errors::CliError::Paywall { feature, required_tier, .. }
+                    if feature == crate::plans::DEVELOPER_SURFACES && required_tier == "pro"),
+                "{tier:?}: {refusal}"
+            );
+            let sent = managed_send_refusal(&account, &Provider::ManagedCloud)
+                .unwrap_or_else(|| panic!("{tier:?} was sent to the server"));
+            assert_eq!(
+                sent.to_string(),
+                refusal.to_string(),
+                "{tier:?}: the send gate and the default route refuse in different words"
+            );
+            assert_eq!(
+                refusal.turn_failure().code,
+                agiworkforce_protocol::developer_session::TurnFailureCode::PlanExcludesModel
+            );
+        }
+        assert_eq!(
+            AccountRoute::with(true, Some(UserTier::Free))
+                .managed_refusal(&model)
+                .to_string(),
+            "Your Free plan does not include Cloud in the CLI and VS Code; Premium and higher plans do."
+        );
+    }
+
+    #[test]
+    fn a_byok_or_local_provider_is_never_held_to_the_plan() {
+        let free = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Free));
+        assert!(managed_send_refusal(&free, &Provider::Anthropic).is_none());
+        assert!(managed_send_refusal(&free, &Provider::Ollama(OllamaMode::Local)).is_none());
+        assert!(managed_send_refusal(&free, &crate::models::lmstudio_provider()).is_none());
+    }
+
+    #[test]
+    fn a_managed_request_stops_before_sending_only_for_a_plan_without_cloud_in_the_cli() {
+        use crate::tier_cache::UserTier;
+
+        for tier in [
+            UserTier::Free,
+            UserTier::Basic,
+            UserTier::Byok,
+            UserTier::LocalOnly,
+        ] {
+            let refusal = managed_send_refusal(
+                &AccountRoute::with(true, Some(tier.clone())),
+                &Provider::ManagedCloud,
+            )
+            .unwrap_or_else(|| panic!("{tier:?} was sent to the server"));
+            assert!(refusal.is_paywall(), "{tier:?}: {refusal}");
+        }
+        for tier in [
+            UserTier::Pro,
+            UserTier::Max,
+            UserTier::Max15x,
+            UserTier::Team,
+            UserTier::TeamPremium,
+            UserTier::Enterprise,
+        ] {
+            assert!(
+                managed_send_refusal(
+                    &AccountRoute::with(true, Some(tier.clone())),
+                    &Provider::ManagedCloud
+                )
+                .is_none(),
+                "{tier:?} was refused a plan that includes Cloud in the CLI"
+            );
+        }
+        assert!(
+            managed_send_refusal(&AccountRoute::with(true, None), &Provider::ManagedCloud)
+                .is_none(),
+            "an unknown tier is the server's to answer"
+        );
+        assert!(
+            managed_send_refusal(
+                &AccountRoute::with(false, Some(UserTier::Free)),
+                &Provider::ManagedCloud
+            )
+            .is_none(),
+            "no session is the credential check's to answer"
+        );
+    }
+
+    #[test]
+    fn a_named_local_provider_without_a_model_it_runs_needs_its_own_model() {
+        let cloud = economy_model();
+        assert_eq!(
+            local_provider_needing_model(&cloud, Some("ollama")),
+            Some("ollama")
+        );
+        assert_eq!(
+            local_provider_needing_model(&cloud, Some(" lmstudio ")),
+            Some("lmstudio")
+        );
+        assert_eq!(
+            local_provider_needing_model("fixture-chat:7b", Some("ollama")),
+            None
+        );
+        assert_eq!(
+            local_provider_needing_model(&cloud, Some("anthropic")),
+            None
+        );
+        assert_eq!(
+            local_provider_needing_model(&cloud, Some("ollama-cloud")),
+            None
+        );
+        assert_eq!(local_provider_needing_model(&cloud, Some("")), None);
+        assert_eq!(local_provider_needing_model(&cloud, None), None);
+    }
+
+    #[test]
+    fn an_auto_selection_is_never_a_model_a_local_provider_runs() {
+        let auto = crate::routing::profile::auto_selection(
+            agiworkforce_protocol::developer_session::DeveloperRoutingProfile::Auto,
+        );
+        assert_eq!(
+            local_provider_needing_model(auto, Some("ollama")),
+            Some("ollama")
+        );
+        assert_eq!(
+            local_provider_needing_model(auto, Some("lmstudio")),
+            Some("lmstudio")
         );
     }
 

@@ -26,12 +26,12 @@ export interface TranscriptNoticeProps {
 }
 
 const SURFACE_CLASSES: Record<TranscriptNoticeSurface, string> = {
-  framed: 'rounded-lg border px-3 py-1.5 text-xs',
+  framed: 'rounded-lg border px-3 py-1.5 text-sm',
   bare: 'text-sm',
 };
 
 const SURFACE_ICON_CLASSES: Record<TranscriptNoticeSurface, string> = {
-  framed: 'h-3.5 w-3.5',
+  framed: 'h-4 w-4',
   bare: 'h-4 w-4',
 };
 
