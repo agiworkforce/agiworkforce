@@ -11,7 +11,7 @@
 import { createClerkClient, verifyToken as clerkVerifyToken } from '@clerk/backend';
 import { isClerkAPIResponseError } from '@clerk/backend/errors';
 import * as clerkServer from '@clerk/nextjs/server';
-import { ClerkSessionManager } from './clerk-sessions';
+import { ClerkSessionManager, rejectingAbsence } from './clerk-sessions';
 
 import { APP_URL_ENV, resolveDeploymentOrigin } from '../deployment-origin';
 import { clerkHasBrowserSessionCookie } from '../session-cookie';
@@ -348,7 +348,11 @@ export class ClerkIdentityProvider<Request = unknown> implements IdentityProvide
   }
 
   async deleteUser(userId: string): Promise<void> {
-    await (await this.apiClient()).users.deleteUser(userId);
+    try {
+      await (await this.apiClient()).users.deleteUser(userId);
+    } catch (error) {
+      throw rejectingAbsence(error);
+    }
   }
 
   async setUserSuspended(userId: string, suspended: boolean): Promise<void> {

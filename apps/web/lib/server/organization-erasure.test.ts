@@ -1168,6 +1168,75 @@ describe('eraseOrganizationData', () => {
 
     expect(mocks.cancelLiveStripeSubscriptionsNow).not.toHaveBeenCalled();
   });
+
+  describe('the deletion schedule the purge selected', () => {
+    const SELECTED = '2026-12-01 00:00:00.123456+00';
+
+    function primeSchedule(stored: { due: boolean } | null | Error) {
+      primeDb({ seatSubscriptionId: 'sub_seats1' });
+      const base = mocks.query.getMockImplementation()!;
+      mocks.query.mockImplementation(async (sql: string, params?: unknown[]) => {
+        if (sql.includes('deletion_scheduled_for = $2::timestamptz')) {
+          if (stored instanceof Error) throw stored;
+          return stored === null ? [] : [stored];
+        }
+        return base(sql, params);
+      });
+    }
+
+    it('erases when the stored deadline still equals the selected one and is due', async () => {
+      primeSchedule({ due: true });
+
+      const report = await eraseOrganizationData('org-1', {
+        expectedDeletionScheduledFor: SELECTED,
+      });
+
+      expect(report.scheduleChanged).toBeUndefined();
+      expect(report.complete).toBe(true);
+      const scheduleRead = mocks.query.mock.calls.find(([sql]) =>
+        String(sql).includes('deletion_scheduled_for = $2::timestamptz'),
+      );
+      expect(scheduleRead?.[1]).toEqual(['org-1', SELECTED]);
+    });
+
+    it.each([
+      ['has been moved to another deadline', { due: false }],
+      ['is gone with the organization row', null],
+    ])(
+      'stands down before billing, the lockdown or any deletion when the schedule %s',
+      async (_label, stored) => {
+        primeSchedule(stored);
+
+        const report = await eraseOrganizationData('org-1', {
+          expectedDeletionScheduledFor: SELECTED,
+        });
+
+        expect(report).toMatchObject({
+          scheduleChanged: true,
+          complete: false,
+          organizationRetained: true,
+          blockedByLegalHold: false,
+          blockedByBilling: false,
+        });
+        expect(mocks.cancelLiveStripeSubscriptionsNow).not.toHaveBeenCalled();
+        expect(mocks.execute).not.toHaveBeenCalled();
+        expect(mocks.deleteStoredMediaObjects).not.toHaveBeenCalled();
+        expect(
+          mocks.query.mock.calls.some(([sql]) => String(sql).includes('public.legal_holds')),
+        ).toBe(false);
+      },
+    );
+
+    it('does not start when the schedule cannot be read', async () => {
+      primeSchedule(new Error('schedule read unavailable'));
+
+      await expect(
+        eraseOrganizationData('org-1', { expectedDeletionScheduledFor: SELECTED }),
+      ).rejects.toThrow('schedule read unavailable');
+      expect(mocks.cancelLiveStripeSubscriptionsNow).not.toHaveBeenCalled();
+      expect(mocks.execute).not.toHaveBeenCalled();
+    });
+  });
 });
 
 type ImportedModule1 = typeof import('@/lib/server/payments/stripe-provider');
