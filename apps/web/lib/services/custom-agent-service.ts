@@ -667,11 +667,24 @@ export async function readAgentAccess(db: DatabaseAdapter, agentId: string): Pro
   return new Set(rows.map((row) => row.user_id));
 }
 
+/**
+ * Saves who an agent is shared with.
+ *
+ * `listedUserIds` is the people the caller was shown and could decide on. A checked box is a
+ * grant, an unchecked one a revocation, and a grant held by anyone who was not listed is left
+ * alone: the list is one page of the workspace, and a person nobody showed is not a person the
+ * caller chose to remove. Omit it and no grant is revoked while the agent is shared with people.
+ * Moving to private or the whole workspace clears the list, because nothing reads it then.
+ */
 export async function shareAgent(
   db: DatabaseAdapter,
   userId: string,
   agentId: string,
-  input: { visibility: AgentVisibility; userIds: readonly string[] },
+  input: {
+    visibility: AgentVisibility;
+    userIds: readonly string[];
+    listedUserIds?: readonly string[];
+  },
 ): Promise<AgentRow> {
   return db.transaction(async (tx) => {
     const current = await requireOwnedAgent(tx, userId, agentId);
@@ -687,18 +700,36 @@ export async function shareAgent(
       throw createError.conflict('Publish the agent before you share it.');
     }
     const people = input.visibility === 'people' ? [...new Set(input.userIds)] : [];
+    const listed = [...new Set(input.listedUserIds ?? [])];
     if (input.visibility === 'people' && people.length === 0) {
-      throw createError.validation('Choose at least one person to share with.');
+      const [retained] = await tx.query<{ user_id: string }>(
+        `select user_id from public.user_agent_access
+          where agent_id = $1 and not (user_id = any($2::text[]))
+          limit 1`,
+        [agentId, listed],
+      );
+      if (!retained) throw createError.validation('Choose at least one person to share with.');
     }
     await tx.execute(
       `update public.user_agents set visibility = $2 where id = $1 and user_id = $3`,
       [agentId, input.visibility, userId],
     );
-    await tx.execute(
-      `delete from public.user_agent_access
-        where agent_id = $1 and not (user_id = any($2::text[]))`,
-      [agentId, people],
-    );
+    if (input.visibility === 'people') {
+      await tx.execute(
+        `delete from public.user_agent_access
+          where agent_id = $1
+            and user_id = any($2::text[])
+            and not (user_id = any($3::text[]))`,
+        [agentId, listed, people],
+      );
+    } else {
+      await tx.execute(
+        `delete from public.user_agent_access
+          where agent_id = $1
+            and agent_id in (select id from public.user_agents where id = $1 and user_id = $2)`,
+        [agentId, userId],
+      );
+    }
     for (const person of people.filter((id) => id !== userId)) {
       await tx.execute(
         `insert into public.user_agent_access (agent_id, user_id, granted_by)

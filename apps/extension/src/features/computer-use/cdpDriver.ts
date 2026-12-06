@@ -1287,14 +1287,16 @@ interface ActivationDestination {
   targetSignature: string | null;
   url: string | null;
   kind: 'navigation' | 'download' | 'none';
+  /** The activation submits a form, by its submit button or Enter in one of its fields. */
+  submitsForm?: boolean;
 }
 
-async function assertKnownActivationDestination(
+function activationReader(
   tabId: number,
   point: { x: number; y: number } | null,
   key: string | null,
   signal?: AbortSignal,
-): Promise<ActivationDestination> {
+): () => Promise<ActivationDestination> {
   const target = point
     ? `${POINT_ELEMENT_JS}(${toScriptLiteral(point.x)}, ${toScriptLiteral(point.y)})`
     : `(${FOCUSED_FIELD_ELEMENT_JS})(document)`;
@@ -1336,6 +1338,7 @@ async function assertKnownActivationDestination(
       }
     }
     if (form && (key === null || key === 'Enter' || key === 'Space')) {
+      result.submitsForm = true;
       const method = submitter?.getAttribute('formmethod') || Element.prototype.getAttribute.call(form, 'method') || 'get';
       if (method.toLowerCase() !== 'dialog') {
         const action = submitter?.getAttribute('formaction') ?? Element.prototype.getAttribute.call(form, 'action');
@@ -1345,7 +1348,7 @@ async function assertKnownActivationDestination(
     }
     return result;
   })()`;
-  const read = async (): Promise<ActivationDestination> => {
+  return async (): Promise<ActivationDestination> => {
     const response = await sendCommand<CdpObjectResult>(
       tabId,
       'Runtime.evaluate',
@@ -1359,11 +1362,21 @@ async function assertKnownActivationDestination(
       !value ||
       typeof value.pageUrl !== 'string' ||
       !['navigation', 'download', 'none'].includes(value.kind) ||
+      (value.submitsForm !== undefined && typeof value.submitsForm !== 'boolean') ||
       (value.url !== null && typeof value.url !== 'string')
     )
       throw new Error('The action destination could not be inspected.');
     return value;
   };
+}
+
+async function assertKnownActivationDestination(
+  tabId: number,
+  point: { x: number; y: number } | null,
+  key: string | null,
+  signal?: AbortSignal,
+): Promise<ActivationDestination> {
+  const read = activationReader(tabId, point, key, signal);
   const initial = await read();
   if (initial.url && initial.kind !== 'none') {
     if (initial.kind === 'download') {
@@ -1389,6 +1402,28 @@ async function assertKnownActivationDestination(
   )
     throw new Error('The action target or destination changed. Read the page again before acting.');
   return initial;
+}
+
+/**
+ * What a left click on this target, or Enter on the focused control, would
+ * start, read without acting or authorizing anything, so the caller can ask
+ * before a download or a form submission begins.
+ */
+export async function peekActivation(
+  tabId: number,
+  target: BrowserTarget | null,
+  key: 'Enter' | null,
+  signal?: AbortSignal,
+): Promise<{ kind: ActivationDestination['kind']; submitsForm: boolean }> {
+  return withDebugger(
+    tabId,
+    async () => {
+      const point = target === null ? null : await targetToCoords(tabId, target, signal, 'click');
+      const read = await activationReader(tabId, point, key, signal)();
+      return { kind: read.kind, submitsForm: read.submitsForm === true };
+    },
+    signal,
+  );
 }
 
 export async function inspectSelectorActivation(

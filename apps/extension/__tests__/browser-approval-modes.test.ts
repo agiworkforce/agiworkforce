@@ -51,7 +51,8 @@ type OnBeforeAction = (
   requirement: ActionApprovalRequirement,
 ) => Promise<boolean>;
 
-function harness(permissionMode: BrowserPermissionMode, siteApproved = true) {
+function harness(initialMode: BrowserPermissionMode, siteApproved = true) {
+  let permissionMode = initialMode;
   const pendingComputerUseApprovals = new Map<
     string,
     (message: unknown, sender: unknown) => void
@@ -75,7 +76,12 @@ function harness(permissionMode: BrowserPermissionMode, siteApproved = true) {
     },
     pendingComputerUseApprovals,
     APPROVAL_TIMEOUT_MS,
-    permissionMode,
+    liveMode: {
+      refresh: async () => permissionMode,
+      get current() {
+        return permissionMode;
+      },
+    },
     asksInAutoMode,
     allowedForTask: new Set<string>(),
     readsWithoutActing,
@@ -121,7 +127,10 @@ function harness(permissionMode: BrowserPermissionMode, siteApproved = true) {
       { id: extensionId, url: `chrome-extension://${extensionId}/src/side_panel.html` },
     );
   };
-  return { decide, answer, sent, pending: pendingComputerUseApprovals };
+  const setMode = (next: BrowserPermissionMode) => {
+    permissionMode = next;
+  };
+  return { decide, answer, sent, setMode, pending: pendingComputerUseApprovals };
 }
 
 const SITE_TOOL = { name: 'save_draft', arguments: {} };
@@ -183,6 +192,18 @@ describe('production browser approval honors the per-call contract in every mode
     const decision = unapproved.decide('navigate', { url: 'https://shop.example/help' });
     await vi.waitFor(() => expect(unapproved.sent).toHaveLength(1));
     unapproved.answer(true);
+    await expect(decision).resolves.toBe(true);
+  });
+
+  it('applies a mode chosen while the task runs to the next action (EXT-ACTIVE-TASK-APPROVAL-STALE-01)', async () => {
+    const test = harness('full', true);
+    await expect(test.decide('navigate', { url: 'https://shop.example/help' })).resolves.toBe(true);
+    expect(test.sent).toHaveLength(0);
+
+    test.setMode('ask');
+    const decision = test.decide('navigate', { url: 'https://shop.example/jobs' });
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    test.answer(true);
     await expect(decision).resolves.toBe(true);
   });
 

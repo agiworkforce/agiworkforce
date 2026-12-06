@@ -27,6 +27,7 @@ import { requestDataExportArchive } from '@/lib/server/data-export-archive';
 import { chatFileSchemaReady } from '@/lib/server/chat-file-intake/schema';
 import { conversationContinuationSchemaReady } from '@/app/api/llm/v1/chat/completions/lib/conversation-continuation';
 import { requireCsrfToken } from '@/lib/csrf';
+import { createError } from '@/lib/errors';
 import type {
   DataExportArchiveResponse,
   DataExportCompleteness,
@@ -42,7 +43,17 @@ async function handleExportUserData(request: NextRequest) {
   }
 
   try {
-    const { userId, email } = await getClerkAuthUser(request);
+    const { userId, email, surfaceClass } = await getClerkAuthUser(request);
+    // A CLI, VS Code or Chrome device token lives for days and nothing re-checks the person behind
+    // it, so it does not get the whole account as one download. The archive request below stays
+    // open to it because `agi export-data` is built on it.
+    if (surfaceClass === 'developer') {
+      throw createError
+        .forbidden(
+          'Downloading your data directly needs an interactive sign-in. Request an archive export instead.',
+        )
+        .asUserSafe();
+    }
     const serviceDb = getNeonDb();
     const scopedDbFor = (organizationId: string | null): DatabaseAdapter =>
       createClaimedUserScopedDb(serviceDb, { userId, organizationId });

@@ -7,6 +7,7 @@ import {
   normalizeAgentWebDomains,
   updateAgentDraft,
   sameAgentConfig,
+  shareAgent,
   toManagedCloudAgent,
   validateAgentModel,
 } from '@/lib/services/custom-agent-service';
@@ -252,5 +253,90 @@ describe('reasoning effort of an agent', () => {
     const insert = executed.find((call) => call.sql.includes('insert into public.user_agents'));
     expect(insert?.sql).toContain('blocked_web_domains, effort');
     expect(insert?.params[19]).toBe('max');
+  });
+});
+
+describe('sharing an agent with people', () => {
+  const OTHER = 'user_not_on_the_page';
+  const published = () => agentRow({ published_version: 1, published_config: agentConfig() });
+
+  function sharingDb(options: { retained?: readonly string[]; row?: ReturnType<typeof agentRow> }) {
+    const row = options.row ?? published();
+    const executed: Array<{ sql: string; params: unknown[] }> = [];
+    const db: Record<string, unknown> = {
+      query: async (sql: string, params: unknown[]) => {
+        if (sql.includes('from public.user_agent_access')) {
+          const listed = (params[1] ?? []) as string[];
+          return (options.retained ?? [])
+            .filter((id) => !listed.includes(id))
+            .map((user_id) => ({ user_id }));
+        }
+        return [row];
+      },
+      execute: async (sql: string, params: unknown[]) => {
+        executed.push({ sql, params });
+      },
+      transaction: async (work: (tx: never) => Promise<unknown>) => work(db as never),
+    };
+    return { executed, db: db as never };
+  }
+
+  it('revokes only people the caller was shown and unchecked, never anyone off the page', async () => {
+    const { db, executed } = sharingDb({});
+    await shareAgent(db, OWNER, agentRow().id, {
+      visibility: 'people',
+      userIds: [TEAMMATE],
+      listedUserIds: [TEAMMATE, 'user_unchecked'],
+    });
+
+    const revoke = executed.find((call) =>
+      call.sql.includes('delete from public.user_agent_access'),
+    );
+    expect(revoke?.sql).toContain('user_id = any($2::text[])');
+    expect(revoke?.params).toEqual([agentRow().id, [TEAMMATE, 'user_unchecked'], [TEAMMATE]]);
+    expect(revoke?.params).not.toContainEqual(expect.arrayContaining([OTHER]));
+  });
+
+  it('revokes nobody while sharing with people when the caller listed nobody', async () => {
+    const { db, executed } = sharingDb({});
+    await shareAgent(db, OWNER, agentRow().id, { visibility: 'people', userIds: [TEAMMATE] });
+
+    const revoke = executed.find((call) =>
+      call.sql.includes('delete from public.user_agent_access'),
+    );
+    expect(revoke?.params).toEqual([agentRow().id, [], [TEAMMATE]]);
+  });
+
+  it('accepts an empty selection when people off the page still hold the agent', async () => {
+    const { db } = sharingDb({ retained: [OTHER] });
+    await expect(
+      shareAgent(db, OWNER, agentRow().id, {
+        visibility: 'people',
+        userIds: [],
+        listedUserIds: [TEAMMATE],
+      }),
+    ).resolves.toBeDefined();
+  });
+
+  it('still asks for at least one person when nobody would be left with the agent', async () => {
+    const { db } = sharingDb({ retained: [TEAMMATE] });
+    await expect(
+      shareAgent(db, OWNER, agentRow().id, {
+        visibility: 'people',
+        userIds: [],
+        listedUserIds: [TEAMMATE],
+      }),
+    ).rejects.toThrow('Choose at least one person to share with.');
+  });
+
+  it('clears every grant when the agent moves to the whole workspace', async () => {
+    const { db, executed } = sharingDb({});
+    await shareAgent(db, OWNER, agentRow().id, { visibility: 'workspace', userIds: [] });
+
+    const clear = executed.find((call) =>
+      call.sql.includes('delete from public.user_agent_access'),
+    );
+    expect(clear?.params).toEqual([agentRow().id, OWNER]);
+    expect(clear?.sql).toMatch(/user_id = \$2/);
   });
 });

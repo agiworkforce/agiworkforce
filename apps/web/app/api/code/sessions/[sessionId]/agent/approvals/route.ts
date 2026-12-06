@@ -102,6 +102,7 @@ async function handleDecideApproval(request: NextRequest, context: RouteContext)
     entitlement.subscription,
     authenticatedRequestSurface(request),
     { request },
+    'code',
   );
   const accessGateResponse = buildManagedComputeAccessGateResponse(accessDecision);
   if (accessGateResponse) return accessGateResponse;

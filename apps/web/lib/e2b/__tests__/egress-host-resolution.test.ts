@@ -65,10 +65,37 @@ describe('assertExtraEgressHostsResolveSafely', () => {
     ).rejects.toThrow(InvalidExtraEgressHostsError);
   });
 
-  it('resolves the base domain of a wildcard host', async () => {
+  it('refuses a wildcard host whose apex is private', async () => {
     const resolver = fakeResolver({ v4: { 'example.com': ['10.0.0.5'] } });
     await expect(
       assertExtraEgressHostsResolveSafely(['*.example.com'], { resolver }),
+    ).rejects.toThrow(InvalidExtraEgressHostsError);
+  });
+
+  // WEB-CODE-WILDCARD-EGRESS-APEX-ONLY-01: the sandbox allows every subdomain
+  // a wildcard names, and no lookup made now can say where each of them
+  // resolves, so a public apex proves nothing about internal.example.com.
+  it('refuses a wildcard host even when its apex resolves only to public addresses', async () => {
+    let looked = false;
+    const resolver = fakeResolver({
+      v4: { 'example.com': ['203.0.113.10'], 'internal.example.com': ['169.254.169.254'] },
+    });
+    const watching: EgressHostResolver = {
+      resolve4: (host) => ((looked = true), resolver.resolve4(host)),
+      resolve6: (host) => ((looked = true), resolver.resolve6(host)),
+    };
+    await expect(
+      assertExtraEgressHostsResolveSafely(['*.example.com'], { resolver: watching }),
+    ).rejects.toThrow(/wildcard/i);
+    expect(looked).toBe(false);
+  });
+
+  it('refuses the whole list when one entry is a wildcard', async () => {
+    const resolver = fakeResolver({
+      v4: { 'reports.example.com': ['203.0.113.10'], 'example.org': ['203.0.113.11'] },
+    });
+    await expect(
+      assertExtraEgressHostsResolveSafely(['reports.example.com', '*.example.org'], { resolver }),
     ).rejects.toThrow(InvalidExtraEgressHostsError);
   });
 
