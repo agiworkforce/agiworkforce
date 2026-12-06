@@ -243,10 +243,15 @@ export async function loadRetrievalSourceText(
         extracted_text: string | null;
         extracted_anchors: unknown;
       }>(
-        `select project_id, file_name, extracted_text, extracted_anchors
-           from project_knowledge_files
-          where id = $1 and deleted_at is null and superseded_at is null`,
-        [document.source_id],
+        `select f.project_id, f.file_name, f.extracted_text, f.extracted_anchors
+           from project_knowledge_files f
+           join user_projects p on p.id = f.project_id
+          where f.id = $1
+            and p.user_id = $2
+            and p.organization_id is not distinct from $3::uuid
+            and p.deleted_at is null
+            and f.deleted_at is null and f.superseded_at is null`,
+        [document.source_id, document.user_id, document.organization_id],
       );
       if (!file) return null;
       const anchors = parseKnowledgeAnchors(file.extracted_anchors);

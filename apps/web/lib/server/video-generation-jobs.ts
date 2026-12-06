@@ -390,13 +390,14 @@ export async function createVideoGenerationJob(input: {
              on conversation.id = message.conversation_id
           where conversation.id = $1
             and conversation.user_id = $2
+            and conversation.organization_id is not distinct from $4::uuid
             and conversation.deleted_at is null
             and message.id = $3
             and message.conversation_id = conversation.id
             and message.deleted_at is null
             and message.role = 'assistant'
           for update of message`,
-        [conversationId, input.userId, assistantMessageId],
+        [conversationId, input.userId, assistantMessageId, input.organizationId],
       );
       if (!transcriptRows[0]) {
         throw new Error('Video chat placeholder is missing or belongs to another account.');
@@ -416,7 +417,11 @@ export async function createVideoGenerationJob(input: {
          $15, $16, $17, $18, $19,
          exists (
            select 1 from public.web_conversations c
-            where c.id = $4::uuid and coalesce(c.is_temporary, false) and c.deleted_at is null
+            where c.id = $4::uuid
+              and c.user_id = $2
+              and c.organization_id is not distinct from $3::uuid
+              and coalesce(c.is_temporary, false)
+              and c.deleted_at is null
          )
        )
        returning ${JOB_COLUMNS}`,
@@ -463,6 +468,7 @@ export async function createVideoGenerationJob(input: {
             and message.role = 'assistant'
             and conversation.id = message.conversation_id
             and conversation.user_id = $3
+            and conversation.organization_id is not distinct from $7::uuid
             and conversation.deleted_at is null
           returning message.id`,
         [
@@ -472,6 +478,7 @@ export async function createVideoGenerationJob(input: {
           persisted.model,
           persisted.provider,
           transcriptPatch,
+          input.organizationId,
         ],
       );
       if (!updatedMessages[0]) {

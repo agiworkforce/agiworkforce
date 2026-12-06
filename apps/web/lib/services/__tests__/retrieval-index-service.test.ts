@@ -211,6 +211,30 @@ describe('indexRetrievalDocument', () => {
     );
   });
 
+  it('reads a knowledge file only through a project its document owner holds in the same workspace', async () => {
+    mocks.embed.mockImplementation(async ({ texts }: { texts: string[] }) => ({
+      vectors: texts.map(() => vector()),
+      model: 'embedding-model',
+      routeId: 'route',
+    }));
+    const { db, statements } = fakeDb({
+      claimed: { ...DOCUMENT, organization_id: '66666666-6666-4666-8666-666666666666' },
+    });
+
+    await indexRetrievalDocument(db, DOCUMENT.id, 'run-1');
+
+    const read = statements.find((entry) => entry.sql.includes('from project_knowledge_files'));
+    const flat = read?.sql.replace(/\s+/g, ' ');
+    expect(flat).toMatch(/join user_projects p on p\.id = f\.project_id/);
+    expect(flat).toMatch(/p\.deleted_at is null/);
+    expect(flat).toMatch(/p\.user_id = \$2 and p\.organization_id is not distinct from \$3::uuid/);
+    expect(read?.params).toEqual([
+      DOCUMENT.source_id,
+      DOCUMENT.user_id,
+      '66666666-6666-4666-8666-666666666666',
+    ]);
+  });
+
   it.each([
     ['a file imported from a Google connector', true],
     ['an uploaded file', false],

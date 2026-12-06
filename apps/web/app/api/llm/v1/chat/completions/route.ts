@@ -45,7 +45,7 @@ import {
   loadUserConnectorToolCatalog,
   makeUserConnectorExecutor,
 } from '@/lib/user-connector-tools';
-import { extractUserQuery, runResearchLoop } from './lib/research-loop';
+import { extractUserQuery, researchToolsOffered, runResearchLoop } from './lib/research-loop';
 import { searchResearchFileSources } from '@/lib/services/research-file-source-service';
 import { buildResearchRunOptions, scopeResearchConnectors } from './lib/research-run-options';
 import type { PersistedResearchReport } from '@/lib/services/research-report-service';
@@ -577,6 +577,13 @@ async function dispatchChatCompletions(
         ),
         genericBackendConfigured: webSearchBackendConfigured(),
       });
+      // Decided once, at admission, from the tools the research loop offers and
+      // the account's policy; the durable run carries it to every later step.
+      const researchLoopInputs = classifyToolLoopInputs(
+        [],
+        researchToolsOffered(processed.llmRequest.tools),
+        researchToolApprovalPolicy,
+      );
       const researchUsage = createObservedProviderUsage();
       // The research loop can rotate to a managed-failover candidate. Track the
       // view that is actually serving so settlement and attribution price by it,
@@ -629,7 +636,7 @@ async function dispatchChatCompletions(
               userId,
               processed,
               mcpTools: [],
-              approvalMode: 'auto',
+              approvalMode: researchLoopInputs.approvalMode,
               toolApprovalPolicy: researchToolApprovalPolicy,
               connectorPermissions: researchConnectorPermissions,
               research: {

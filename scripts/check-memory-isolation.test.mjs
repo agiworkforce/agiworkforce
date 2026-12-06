@@ -94,6 +94,22 @@ test('does not mistake a content assignment for a read', () => {
   );
 });
 
+test('does not read a helper argument inside an interpolation as a content column', () => {
+  const sweep =
+    "with active as (select user_id, ${memoryContentKeySql('content')} as content_key from user_memories where user_id = $1) select count(*) from active";
+  assert.equal(returnsMemoryContent(sweep), false);
+  assert.deepEqual(auditStatement(sweep, { requestScoped: true }), []);
+  assert.equal(
+    returnsMemoryContent('select id, content from user_memories where user_id = $1'),
+    true,
+  );
+  assert.ok(
+    auditStatement('select id, content from user_memories where user_id = $1', {
+      requestScoped: true,
+    }).some((entry) => /without a workspace predicate/.test(entry)),
+  );
+});
+
 test('exits non-zero on a tree that carries an unscoped read', () => {
   const dir = makeSandbox({
     'apps/web/lib/services/leaky-memory-service.ts': UNSCOPED_ACCOUNT,

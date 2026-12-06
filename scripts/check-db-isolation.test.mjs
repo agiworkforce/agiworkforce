@@ -975,3 +975,77 @@ alter table public.device_installations enable row level security;
   assert.match(result.stderr, /where id = \$1/);
   assert.doesNotMatch(result.stderr, /where account_id = \$1/);
 });
+
+// A workspace allowlist entry that names `functions` covers those functions only.
+const WORKSPACE_SWEEP_FILE = 'apps/web/lib/server/retention/deleted-project-files.ts';
+
+test('a function-scoped workspace exemption covers the function it names', () => {
+  const result = runOnSandbox({
+    [`${NEON}/0001_conversations.sql`]: CONVERSATIONS_MIGRATION,
+    [WORKSPACE_SWEEP_FILE]: [
+      "import { getNeonDb } from '@/lib/db';",
+      'export async function workspacesOf(userId: string) {',
+      '  const db = getNeonDb();',
+      '  return db.query(`select id, organization_id from web_conversations where user_id = $1`, [userId]);',
+      '}',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 0, `expected pass, got:\n${result.stderr}`);
+});
+
+test('a function-scoped workspace exemption leaves a sibling function in the same file policed', () => {
+  const result = runOnSandbox({
+    [`${NEON}/0001_conversations.sql`]: CONVERSATIONS_MIGRATION,
+    [WORKSPACE_SWEEP_FILE]: [
+      "import { getNeonDb } from '@/lib/db';",
+      'export async function workspacesOf(userId: string) {',
+      '  const db = getNeonDb();',
+      '  return db.query(`select id, organization_id from web_conversations where user_id = $1`, [userId]);',
+      '}',
+      'export async function listEverything(userId: string) {',
+      '  const db = getNeonDb();',
+      '  return db.query(`select id from web_conversations where user_id = $1`, [userId]);',
+      '}',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}`);
+  assert.match(result.stderr, /workspace scope ratchet/);
+  assert.match(result.stderr, new RegExp(WORKSPACE_SWEEP_FILE.replace(/[./]/g, '\\$&')));
+});
+
+test('a regex literal holding a quote does not hide which function a statement is in', () => {
+  const result = runOnSandbox({
+    [HANDOFF_STORE]: [
+      "import { getNeonDb } from '@/lib/server/neon-db';",
+      'export async function purgeOldHandoffSessions(days: number) {',
+      '  const db = getNeonDb();',
+      '  return db.execute(`delete from public.support_handoff_sessions where created_at < now()`, [days]);',
+      '}',
+      'const QUOTES = /["\']/g;',
+      'export async function getSessionForOwner(id: string) {',
+      '  const db = getNeonDb();',
+      '  return db.query(`select id from public.support_handoff_sessions where id = $1`, [id]);',
+      '}',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}`);
+  assert.match(result.stderr, /support_handoff_sessions/);
+});
+
+test('a division is not read as a regex literal, so the next function is still found', () => {
+  const result = runOnSandbox({
+    [HANDOFF_STORE]: [
+      "import { getNeonDb } from '@/lib/server/neon-db';",
+      'export async function purgeOldHandoffSessions(days: number) {',
+      '  const db = getNeonDb();',
+      '  return db.execute(`delete from public.support_handoff_sessions where created_at < now()`, [days]);',
+      '}',
+      'export function half(total: number) { return total / 2 + total / 4; }',
+      'export async function getSessionForOwner(id: string) {',
+      '  const db = getNeonDb();',
+      '  return db.query(`select id from public.support_handoff_sessions where id = $1`, [id]);',
+      '}',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}`);
+});
