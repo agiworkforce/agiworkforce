@@ -1,0 +1,479 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+/**
+ * WEB-DURABLE-FALLBACK-ROUTE-UNTESTED-01: the chat route falls back from a
+ * silent durable turn to the request-scoped one only after the durable run has
+ * been told the turn is no longer its own. When that mark cannot be written and
+ * the durable stream stays silent, the turn must not run here a second time.
+ * The harness is the one `conversation-turn-admission.test.ts` drives.
+ */
+import { NextRequest } from 'next/server';
+import { requireProviderDefaultModel } from '@agiworkforce/types';
+type ScanModule0 = typeof import('@/lib/server/terms');
+type ScanModule1 = typeof import('@/lib/server/neon-db');
+type ScanModule2 = typeof import('@/lib/services/cloud-agent-run-service');
+type ScanModule3 = typeof import('@/lib/user-connector-tools');
+type ScanModule4 = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop');
+type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service');
+type ScanModule6 = typeof import('@/lib/services/provider-adapter-service');
+type ScanModule7 = typeof import('@/lib/server/adult-eligibility');
+
+const ZHIPU_MODEL_ID = requireProviderDefaultModel('zhipu');
+const USER_ID = 'user-1';
+const CONVERSATION_ID = '0190a000-0000-7000-8000-0000000000ac';
+
+// Terms standing and the age decision are the auth gate's own concern (auth-gate.test.ts);
+// these turns run for an account that accepted the current version and is confirmed 18 and over.
+vi.mock('@/lib/server/terms', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule0>()),
+  readTermsStanding: async () => ({ kind: 'current' }),
+}));
+const ageDecision = vi.hoisted(() => ({
+  row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {
+    adult_eligibility_outcome: string | null;
+    adult_eligibility_minimum_age: number | null;
+  },
+  asked: [] as string[],
+}));
+vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => {
+  const actual = await importOriginal<ScanModule7>();
+  return {
+    ...actual,
+    readAdultEligibilityState: async (userId: string) => {
+      ageDecision.asked.push(userId);
+      return actual.adultEligibilityStateOf(ageDecision.row);
+    },
+  };
+});
+beforeEach(() => {
+  ageDecision.row = { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 };
+  ageDecision.asked = [];
+});
+
+type RateLimitOriginalModule = typeof import('@/lib/rate-limit');
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<RateLimitOriginalModule>()),
+  clientIpRateLimitIdentifier: vi.fn(() => 'client-ip'),
+  withRateLimit: vi.fn().mockResolvedValue(null),
+  acquireManagedTurnSlot: vi.fn(async () => ({
+    admitted: true,
+    limit: null,
+    active: 0,
+    slot: { release: async () => {} },
+  })),
+}));
+type CsrfOriginalModule = typeof import('@/lib/csrf');
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfOriginalModule>()),
+  requireCsrfToken: vi.fn().mockResolvedValue(null),
+}));
+// The request-scoped turn keeps its function alive with `after`, which needs a
+// Next request scope this harness does not have.
+type ServerOriginalModule = typeof import('next/server');
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<ServerOriginalModule>()),
+  after: vi.fn(),
+}));
+vi.mock('@/lib/error-handler', async (importOriginal) => ({
+  ...(await importOriginal<RetainedMockModule1>()),
+  withErrorHandler: <T extends (...args: never[]) => unknown>(handler: T) => handler,
+}));
+vi.mock('@/lib/model-tiers', () => ({ canAccessModel: () => true }));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => {
+  const { createDatabaseAdapterFake } = await import('@/test/database-adapter-fake');
+  return {
+    ...(await importOriginal<ScanModule1>()),
+    getNeonDb: () => createDatabaseAdapterFake(),
+  };
+});
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<RetainedMockModule2>()),
+  logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
+}));
+vi.mock('@/lib/prompt-cache-helper', () => ({
+  calculateCacheSavings: vi.fn(() => ({
+    tokensSavedByCache: 0,
+    savedCostCents: 0,
+    cacheWriteCostCents: 0,
+  })),
+  logCacheAnalytics: vi.fn(),
+}));
+vi.mock('@/lib/cors', async (importOriginal) => ({
+  ...(await importOriginal<RetainedMockModule3>()),
+  handleCorsPreflightRequest: vi.fn().mockReturnValue(null),
+  getCorsHeaders: vi.fn().mockReturnValue({}),
+  getSecurityHeaders: vi.fn().mockReturnValue({}),
+  withCorsRoute: (handler: (...args: unknown[]) => unknown) => handler,
+}));
+vi.mock('@shared/utils/env', async (importOriginal) => ({
+  ...(await importOriginal<RetainedMockModule4>()),
+  requireEnv: vi.fn((key: string) => `mock-${key}`),
+  getOptionalEnv: vi.fn((key: string) => `mock-${key}`),
+}));
+vi.mock('@agiworkforce/providers-zhipu', () => ({
+  createZhipuAdapter: vi.fn(() => ({
+    id: 'zhipu',
+    label: 'Zhipu',
+    auth: [],
+    config: {},
+    async catalog() {
+      return [];
+    },
+    async *stream() {
+      yield { type: 'stop', reason: 'end_turn' };
+    },
+  })),
+}));
+
+const mockGetClerkAuthUser = vi.fn();
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<CompleteMockModule0>()),
+  isAccountUnavailableError: vi.fn(() => false),
+  getClerkAuthUser: (...args: unknown[]) => mockGetClerkAuthUser(...args),
+}));
+vi.mock('@/services/neon-db', () => ({ createNeonServerClient: vi.fn().mockResolvedValue({}) }));
+vi.mock('@/lib/neon-db', () => ({
+  getUserClient: vi.fn().mockReturnValue({}),
+  getServiceClient: vi.fn(() => ({})),
+}));
+
+const managedUsageMocks = vi.hoisted(() => ({
+  reserve: vi.fn(),
+  providerStarted: vi.fn(() => Promise.resolve()),
+  finalize: vi.fn(() =>
+    Promise.resolve({
+      requestStatus: 'completed',
+      operationResult: 'finalized',
+      settlementStatus: 'succeeded',
+      actualCostCents: 4,
+    }),
+  ),
+  delivered: vi.fn(() => Promise.resolve()),
+}));
+const rlsMocks = vi.hoisted(() => ({ getUserScopedDb: vi.fn() }));
+const runServiceMocks = vi.hoisted(() => ({ createRun: vi.fn(), findActive: vi.fn() }));
+const durable = vi.hoisted(() => {
+  const order: string[] = [];
+  return {
+    order,
+    handOver: vi.fn(async () => {
+      order.push('handover');
+      return true;
+    }),
+    claimLive: vi.fn(async (): Promise<ReadableStream<Uint8Array> | null> => null),
+    claimWithinBudget: vi.fn(async (): Promise<ReadableStream<Uint8Array> | null> => null),
+    runToolLoop: vi.fn(async function* () {
+      order.push('inline');
+      yield new TextEncoder().encode('data: [DONE]\n\n');
+    }),
+  };
+});
+const workflowMocks = vi.hoisted(() => ({
+  start: vi.fn(),
+  loadMcpTools: vi.fn(),
+  loadConnectorTools: vi.fn(),
+}));
+
+type RlsDbOriginalModule = typeof import('@/lib/server/rls-db');
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbOriginalModule>()),
+  getUserScopedDb: rlsMocks.getUserScopedDb,
+  getVerifiedBearerUserScopedDb: rlsMocks.getUserScopedDb,
+}));
+vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  startCloudAgentWorkflowExecution: workflowMocks.start,
+  handOverStalledCloudAgentWorkflow: durable.handOver,
+}));
+vi.mock('@/lib/workflows/durable-initial-turns', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  areDurableInitialTurnsEnabled: () => true,
+}));
+vi.mock('@/lib/workflows/durable-stream-liveness', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  isDurableTransportCoolingDown: async () => false,
+  isDurableFirstEventBudgetCoolingDown: async () => false,
+  claimLiveDurableStream: durable.claimLive,
+  claimDurableStreamWithinBudget: durable.claimWithinBudget,
+}));
+vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule2>()),
+  createCloudAgentRun: runServiceMocks.createRun,
+  findActiveCloudAgentRunForConversation: runServiceMocks.findActive,
+}));
+vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule3>()),
+  loadUserConnectorToolCatalog: workflowMocks.loadConnectorTools,
+  makeUserConnectorExecutor: vi.fn(),
+}));
+vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule4>()),
+  loadMcpToolDefs: workflowMocks.loadMcpTools,
+  runToolLoop: durable.runToolLoop,
+}));
+vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule5>()),
+  reserveManagedUsageRequest: managedUsageMocks.reserve,
+  markManagedUsageProviderStarted: managedUsageMocks.providerStarted,
+  finalizeManagedUsageRequest: managedUsageMocks.finalize,
+  markManagedUsageClientDelivered: managedUsageMocks.delivered,
+}));
+
+const mockGetSubscription = vi.fn();
+const mockCheckAvailable = vi.fn();
+const mockDeductCredits = vi.fn();
+const mockGetBalance = vi.fn();
+vi.mock('@/lib/services/subscription-service', () => ({
+  SubscriptionService: {
+    getSubscription: (...args: unknown[]) => mockGetSubscription(...args),
+    allocateCreditsForPeriod: vi.fn().mockResolvedValue('mock-account-id'),
+  },
+}));
+type CreditServiceOriginalModule = typeof import('@/lib/services/credit-service');
+vi.mock('@/lib/services/credit-service', async (importOriginal) => ({
+  ...(await importOriginal<CreditServiceOriginalModule>()),
+  MICROUSD_PER_LEDGER_CENT: 10_000,
+  microusdFromLedgerCents: (cents: number) => Math.round(cents) * 10_000,
+  ledgerCentsFromMicrousd: (microusd: number) => Math.floor((microusd + 5_000) / 10_000),
+
+  CreditService: {
+    checkAvailable: (...args: unknown[]) => mockCheckAvailable(...args),
+    checkAvailableMicrousd: (...args: unknown[]) => mockCheckAvailable(...args),
+    deductCredits: (...args: unknown[]) => mockDeductCredits(...args),
+    getBalance: (...args: unknown[]) => mockGetBalance(...args),
+    generateIdempotencyKey: (userId: string, operationType: string, requestId: string) =>
+      `${userId}:${operationType}:${requestId}`,
+  },
+}));
+
+const mockGetProviderFromModel = vi.fn();
+vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => {
+  const actual = await importOriginal<ScanModule6>();
+  return {
+    ...actual,
+    resolveProviderFromModel: (...args: unknown[]) => mockGetProviderFromModel(...args),
+  };
+});
+type LlmCostCalculatorOriginalModule = typeof import('@/lib/services/llm-cost-calculator');
+vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
+  ...(await importOriginal<LlmCostCalculatorOriginalModule>()),
+  LLMCostCalculator: {
+    calculateListCost: vi.fn(() => null),
+    calculateListCostMicrousd: vi.fn(() => null),
+    estimateListCost: vi.fn(() => null),
+    estimateListCostMicrousd: vi.fn(() => null),
+    estimateCost: vi.fn(() => 5),
+    estimateCostMicrousd: vi.fn(() => 50000),
+    calculateCost: vi.fn(() => 4),
+    calculateCostMicrousd: vi.fn(() => 40000),
+    getInputCostPerMtok: vi.fn(() => 3.0),
+    getCacheWriteCostPerMtok: vi.fn(() => 3.0),
+  },
+  CACHE_WRITE_FALLBACK_MULTIPLIERS: { write5m: 1.25, write1h: 2 },
+  isCacheTokensDisjointFromInput: vi.fn(() => false),
+  normalizeProviderId: (provider: string | null | undefined) =>
+    typeof provider === 'string' ? provider.toLowerCase() : null,
+  resolveCacheRates: vi.fn(() => ({ read: 0, write5m: 0, write1h: 0 })),
+}));
+
+import { POST } from '@/app/api/llm/v1/chat/completions/route';
+
+function chatRequest(idempotencyKey: string): NextRequest {
+  return new NextRequest('http://localhost/api/llm/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer test-token',
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey,
+      'x-agi-surface': 'web',
+    },
+    body: JSON.stringify({
+      model: ZHIPU_MODEL_ID,
+      messages: [{ role: 'user', content: 'answer this' }],
+      stream: true,
+      conversation_id: CONVERSATION_ID,
+    }),
+  });
+}
+
+function agiWorkRequest(idempotencyKey: string): NextRequest {
+  return new NextRequest('http://localhost/api/llm/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer test-token',
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey,
+      'x-agi-surface': 'web',
+    },
+    body: JSON.stringify({
+      model: ZHIPU_MODEL_ID,
+      messages: [{ role: 'user', content: 'complete this durable task' }],
+      stream: true,
+      work_mode: 'agiwork',
+      conversation_id: CONVERSATION_ID,
+    }),
+  });
+}
+
+function arrangeTurn(): void {
+  vi.clearAllMocks();
+  durable.order.length = 0;
+  mockGetClerkAuthUser.mockResolvedValue({
+    userId: USER_ID,
+    email: 'u@example.com',
+    boundSurface: 'web',
+  });
+  mockGetSubscription.mockResolvedValue({
+    id: 'sub_1',
+    status: 'active',
+    plan_tier: 'max',
+    stripe_price_id: 'price_pro',
+    current_period_start: new Date().toISOString(),
+    current_period_end: new Date(Date.now() + 30 * 86400 * 1000).toISOString(),
+  });
+  rlsMocks.getUserScopedDb.mockResolvedValue({
+    db: {
+      query: async (sql: string) =>
+        /web_conversations/i.test(sql) ? [{ id: CONVERSATION_ID, user_id: USER_ID }] : [],
+      execute: async () => 0,
+      transaction: async <T>(fn: (tx: unknown) => Promise<T>) =>
+        fn({
+          query: async (sql: string) =>
+            /web_conversations/i.test(sql) ? [{ id: CONVERSATION_ID, user_id: USER_ID }] : [],
+          execute: async () => 0,
+        }),
+      withUser() {
+        return this;
+      },
+      withOrg() {
+        return this;
+      },
+      dispose: async () => undefined,
+    },
+    userId: USER_ID,
+    organizationId: null,
+  });
+  mockCheckAvailable.mockResolvedValue(true);
+  mockDeductCredits.mockResolvedValue({ success: true, remaining_cents: 10000 });
+  mockGetBalance.mockResolvedValue({
+    account_id: 'acct-1',
+    credits_remaining_cents: 10000,
+    credits_allocated_cents: 20000,
+  });
+  managedUsageMocks.reserve.mockImplementation(async (input) => ({
+    db: input.db,
+    userId: input.userId,
+    idempotencyKey: input.idempotencyKey,
+    requestHash: input.requestHash,
+    leaseToken: 'lease-test',
+    estimatedCostMicrousd: input.estimatedCostMicrousd,
+    estimatedCostCents: input.estimatedCostCents,
+  }));
+  mockGetProviderFromModel.mockReturnValue('zhipu');
+  workflowMocks.loadMcpTools.mockResolvedValue([]);
+  workflowMocks.loadConnectorTools.mockResolvedValue({ tools: [], dropped: [], limit: 32 });
+  workflowMocks.start.mockResolvedValue({
+    workflowRunId: 'wrun_silent_1',
+    readable: new ReadableStream<Uint8Array>(),
+  });
+  runServiceMocks.findActive.mockResolvedValue(null);
+  runServiceMocks.createRun.mockResolvedValue({
+    id: 'run-durable-1',
+    userId: USER_ID,
+    requestId: 'durable-turn',
+    conversationId: CONVERSATION_ID,
+    state: 'running',
+    originSurface: 'web',
+    workMode: 'agiwork',
+    provider: 'zhipu',
+    model: ZHIPU_MODEL_ID,
+    createdAt: '2026-09-07T00:00:00.000Z',
+    updatedAt: '2026-09-07T00:00:00.000Z',
+  });
+}
+
+describe('falling back from a silent durable turn', () => {
+  beforeEach(arrangeTurn);
+
+  it('writes the handover mark before the request-scoped turn starts', async () => {
+    const response = await POST(agiWorkRequest('durable-handed-over'));
+
+    expect(workflowMocks.start).toHaveBeenCalledOnce();
+    expect(durable.claimLive).toHaveBeenCalledOnce();
+    expect(durable.handOver).toHaveBeenCalledOnce();
+    expect(durable.runToolLoop).toHaveBeenCalledOnce();
+    expect(durable.order).toEqual(['handover', 'inline']);
+    expect(response.headers.get('X-AGI-Tool-Loop')).not.toBe('durable');
+  });
+
+  it('does not run the turn here when the mark cannot be written and the durable stream stays silent', async () => {
+    durable.handOver.mockImplementationOnce(async () => {
+      durable.order.push('handover');
+      return false;
+    });
+
+    const response = await POST(agiWorkRequest('durable-still-owned'));
+
+    expect(durable.handOver).toHaveBeenCalledOnce();
+    expect(durable.claimLive).toHaveBeenCalledTimes(2);
+    expect(durable.runToolLoop).not.toHaveBeenCalled();
+    expect(durable.order).toEqual(['handover']);
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: 'agent_turn_unreachable', run_id: 'run-durable-1' },
+    });
+    expect(response.headers.get('X-AGI-Agent-Run-Id')).toBe('run-durable-1');
+    // The durable run still holds the turn and settles its own reservation.
+    expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
+  });
+
+  it('on a chat turn past its first-event budget, does not run the turn here when the mark cannot be written', async () => {
+    durable.handOver.mockImplementationOnce(async () => {
+      durable.order.push('handover');
+      return false;
+    });
+
+    const response = await POST(chatRequest('chat-budget-still-owned'));
+
+    expect(workflowMocks.start).toHaveBeenCalledOnce();
+    expect(durable.claimWithinBudget).toHaveBeenCalledOnce();
+    expect(durable.claimLive).toHaveBeenCalledOnce();
+    expect(durable.runToolLoop).not.toHaveBeenCalled();
+    expect(response.status).toBe(503);
+  });
+
+  it('on a chat turn past its first-event budget, hands over before running the turn here', async () => {
+    await POST(chatRequest('chat-budget-handed-over'));
+
+    expect(durable.claimWithinBudget).toHaveBeenCalledOnce();
+    expect(durable.order).toEqual(['handover', 'inline']);
+  });
+
+  it('follows the durable turn when the mark cannot be written but the stream then speaks', async () => {
+    durable.handOver.mockImplementationOnce(async () => {
+      durable.order.push('handover');
+      return false;
+    });
+    durable.claimLive.mockResolvedValueOnce(null).mockResolvedValueOnce(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
+          controller.close();
+        },
+      }),
+    );
+
+    const response = await POST(agiWorkRequest('durable-late'));
+
+    expect(durable.runToolLoop).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(response.headers.get('X-AGI-Tool-Loop')).toBe('durable');
+  });
+});
+
+type CompleteMockModule0 = typeof import('@/lib/api-auth');
+
+type RetainedMockModule1 = typeof import('@/lib/error-handler');
+type RetainedMockModule2 = typeof import('@/lib/logger');
+type RetainedMockModule3 = typeof import('@/lib/cors');
+type RetainedMockModule4 = typeof import('@shared/utils/env');

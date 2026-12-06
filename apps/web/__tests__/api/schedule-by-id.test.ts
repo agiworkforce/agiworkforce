@@ -9,6 +9,7 @@ vi.mock('@/lib/services/subscription-service', () => ({
 }));
 vi.mock('@/lib/services/schedule-service', () => ({
   ScheduleConflictError: class ScheduleConflictError extends Error {},
+  ScheduleLimitError: class ScheduleLimitError extends Error {},
   ScheduleNotFoundError: class ScheduleNotFoundError extends Error {},
   ScheduleValidationError: class ScheduleValidationError extends Error {},
   deleteSchedule: vi.fn(),

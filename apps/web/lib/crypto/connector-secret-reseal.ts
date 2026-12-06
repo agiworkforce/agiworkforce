@@ -63,6 +63,12 @@ export const CONNECTOR_SECRET_COLUMNS: readonly ConnectorSecretColumn[] = [
     purpose: 'oauth-code-verifier',
   },
   {
+    table: 'public.github_install_authorizations',
+    column: 'code_verifier_enc',
+    keyColumn: 'id',
+    purpose: 'oauth-code-verifier',
+  },
+  {
     table: 'public.connector_oauth_grants',
     column: 'access_token_enc',
     keyColumn: 'id',

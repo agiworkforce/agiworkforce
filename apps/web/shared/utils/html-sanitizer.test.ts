@@ -654,3 +654,39 @@ describe('buildSandboxSrcDoc, SSR safety (DOMPurify hooks API unavailable)', () 
     expect(out.toLowerCase()).toContain('<script');
   });
 });
+
+describe('sanitizer, resource hints that no CSP directive governs', () => {
+  const rels = (html: string) =>
+    [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('link')].map((link) =>
+      link.getAttribute('rel'),
+    );
+
+  it('drops every link relation that is not a stylesheet or an icon', () => {
+    const hostile = [
+      '<link rel="dns-prefetch" href="//d4t4.attacker.example">',
+      '<link rel="preconnect" href="https://d4t4.attacker.example">',
+      '<link rel="prefetch" href="https://d4t4.attacker.example/x">',
+      '<link rel="prerender" href="https://d4t4.attacker.example/x">',
+      '<link rel="stylesheet dns-prefetch" href="https://cdn.jsdelivr.net/a.css">',
+      '<link rel="DNS-Prefetch" href="//d4t4.attacker.example">',
+      '<link href="//d4t4.attacker.example">',
+    ].join('');
+
+    expect(rels(sanitizeHtmlForSandbox(`${hostile}<p>kept</p>`))).toEqual([]);
+    expect(rels(buildSandboxSrcDoc(`${hostile}<p>kept</p>`))).toEqual([]);
+    expect(sanitizeHtmlForSandbox(`${hostile}<p>kept</p>`)).toContain('kept');
+  });
+
+  it('keeps the stylesheets and icons a page loads from the CDN hosts', () => {
+    const html =
+      '<link rel="stylesheet" href="https://cdn.jsdelivr.net/a.css"><link rel="icon" href="data:,"><p>x</p>';
+
+    expect(rels(sanitizeHtmlForSandbox(html))).toEqual(['stylesheet', 'icon']);
+  });
+
+  it('tells the artifact frame not to prefetch DNS', () => {
+    expect(buildSandboxSrcDoc('<p>x</p>')).toContain(
+      '<meta http-equiv="x-dns-prefetch-control" content="off">',
+    );
+  });
+});

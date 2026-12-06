@@ -84,6 +84,14 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/capability-preamble', async (impo
   const actual = await importOriginal<ScanModule4>();
   return { ...actual, buildCapabilityPreamble: vi.fn(actual.buildCapabilityPreamble) };
 });
+type ManagedComputeAccessOriginalModule = typeof import('@/lib/services/managed-compute-access');
+vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => {
+  const actual = await importOriginal<ManagedComputeAccessOriginalModule>();
+  return {
+    ...actual,
+    evaluateManagedComputeAccess: vi.fn(actual.evaluateManagedComputeAccess),
+  };
+});
 vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
   ...(await importOriginal<ScanModule5>()),
   resolveSecretHandlingPolicy: vi.fn(),
@@ -118,6 +126,7 @@ import { providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
 import { openAIWireRequestToChatRequest } from '@agiworkforce/provider-protocol';
 import { resolveSecretHandlingPolicy } from '@/lib/services/organization-policy-gate';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
+import { evaluateManagedComputeAccess } from '@/lib/services/managed-compute-access';
 import { executeScheduledAgent, scheduledAgentExecutor } from './scheduled-agent-executor';
 import type { ScheduleTask } from './schedule-service';
 import { createWorkspaceMemberDatabaseFake } from '@/test/database-adapter-fake';
@@ -423,6 +432,21 @@ describe('scheduled managed agent executor', () => {
       provider: 'openai',
       billingStatus: 'succeeded',
     });
+  });
+
+  it('asks the workspace about a run as platform-started work, not as an API client', async () => {
+    // WEB-SURFACE-ALLOWLIST-UNKNOWN-01: a workspace client allow-list now
+    // refuses `api`, so a scheduled run that called itself one would stop in
+    // every workspace that set one. It has no client to judge.
+    await executeScheduledAgent(task, new AbortController().signal, 'run-1', executionScope);
+    expect(evaluateManagedComputeAccess).toHaveBeenCalledWith(
+      scopedDb,
+      'user-1',
+      expect.anything(),
+      'automation',
+      { organizationId: executionScope.organizationId },
+      'schedules',
+    );
   });
 
   it('tells the preamble which model the route serves and the selection that chose it', async () => {
