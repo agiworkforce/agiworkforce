@@ -79,21 +79,20 @@ pub async fn run_repl(
         provider_override,
     );
     let provider_override = provider_override.as_deref();
-    let provider = crate::models::select_turn_route(
+    let route = crate::models::select_session_route(
         config,
         &crate::models::AccountRoute::load(),
         model,
         provider_override,
     )?;
-    let provider_str = crate::models::provider_name(&provider).to_string();
+    let provider_str = crate::models::provider_name(&route.provider).to_string();
     output::print_compact_header(&provider_str);
     output::print_banner(model, &provider_str);
     output::print_tier_status();
 
     AgentSession::prime_account_memory(model, provider_override).await;
 
-    let mut session =
-        AgentSession::new_with_provider(model, sys_context, custom_system_prompt, provider);
+    let mut session = AgentSession::new_on_route(model, sys_context, custom_system_prompt, route);
     session.set_additional_context_dirs(
         crate::path_security::registered_additional_workspace_roots(),
     )?;

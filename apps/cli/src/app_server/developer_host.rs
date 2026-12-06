@@ -4395,9 +4395,14 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 Some(error) => Some(error),
                 None => {
                     let agent = task_session.lock().await;
-                    models::turn_can_start(&task_config, &agent.provider, &agent.model)
-                        .await
-                        .err()
+                    models::turn_can_start(
+                        &task_config,
+                        &agent.provider,
+                        agent.managed_origin,
+                        &agent.model,
+                    )
+                    .await
+                    .err()
                 }
             };
             let route_block = match route_block {
