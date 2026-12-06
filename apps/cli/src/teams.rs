@@ -1541,6 +1541,7 @@ mod tests {
             route: crate::subagent::InheritedRoute {
                 model: "fixture-local-model:latest".to_string(),
                 provider: crate::models::Provider::Ollama(crate::models::OllamaMode::Cloud),
+                managed_origin: crate::models::ManagedRouteOrigin::Chosen,
                 privacy_mode: crate::agent::PrivacyMode::Local,
             },
             sys_context: crate::context::gather_system_context(),

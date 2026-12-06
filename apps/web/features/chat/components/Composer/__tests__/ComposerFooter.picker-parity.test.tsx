@@ -611,3 +611,42 @@ describe('ComposerFooter · picker placement', () => {
     expect(maxHeight).toBe(Math.max(150 - 24, 400 - 230 - 24));
   });
 });
+
+// Regression for desktop VQ-3: the picker is capped at the room beside the
+// composer, so on a long list the chosen row and the way into All models both
+// sat below an unmarked fold.
+describe('ComposerFooter · picker on a list taller than its room', () => {
+  const original = HTMLElement.prototype.scrollIntoView;
+
+  beforeEach(() => {
+    sel.id = 'fixture-primary-model';
+    useRoster(BASE_MODELS);
+  });
+
+  afterEach(() => {
+    HTMLElement.prototype.scrollIntoView = original;
+  });
+
+  it('keeps All models pinned outside the scrolling list', () => {
+    const dialog = mountAndOpen();
+    const row = allModelsRow(dialog);
+    const list = within(dialog)
+      .getByRole('button', { name: 'Primary Fixture' })
+      .closest('.overflow-y-auto');
+
+    expect(list).not.toBeNull();
+    expect(list).not.toContainElement(row);
+    expect(row.closest('.shrink-0')).not.toBeNull();
+  });
+
+  it('scrolls the chosen row into view when the picker opens', () => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+
+    const dialog = mountAndOpen();
+
+    const selected = within(dialog).getByRole('button', { name: 'Primary Fixture' });
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(scrollIntoView.mock.contexts).toContain(selected);
+  });
+});

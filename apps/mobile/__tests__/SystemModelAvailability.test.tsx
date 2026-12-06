@@ -165,7 +165,9 @@ describe('the built-in system model is the default only when it can answer now',
     expect(useModelInstallStore.getState().statusForModel(SYSTEM_MODEL).status).toBe('ready');
     expect(useModelStore.getState().selectedModel).toBe(SYSTEM_MODEL.id);
     const row = renderSystemRow();
-    expect(row.getByText('Ready')).toBeTruthy();
+    // A ready model is the unmarked case (mobile/VQ-5); the row's name carries it.
+    expect(row.queryByText('Ready')).toBeNull();
+    expect(row.getByLabelText('Apple Intelligence, ready')).toBeTruthy();
     expect(row.getByTestId(`model-row-${SYSTEM_MODEL.id}`).props.accessibilityState).toEqual(
       expect.objectContaining({ disabled: false }),
     );

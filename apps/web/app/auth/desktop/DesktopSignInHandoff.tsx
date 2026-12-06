@@ -16,9 +16,8 @@ import { apiErrorMessage } from '@shared/utils/api-error';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 const GRANT_PATH = '/api/auth/desktop/grant';
-const HEADING = 'Return to Desktop';
-const DETAIL =
-  'Your browser asks to open Desktop. Allow it, and the desktop app finishes signing you in. You can close this tab afterwards.';
+const HEADING = `Open ${PRODUCT_NAMES.desktop} to finish signing in`;
+const DETAIL = `Allow your browser to open ${PRODUCT_NAMES.desktop}, then close this tab.`;
 const OPEN_LABEL = `Open ${PRODUCT_NAMES.desktop}`;
 const PREPARING = 'Preparing your sign-in';
 const GRANT_FAILED = 'This sign-in could not be handed to the desktop app. Try again.';
@@ -96,7 +95,7 @@ export function DesktopSignInHandoff({ challenge }: { challenge: string | null }
       {state.kind === 'preparing' ? (
         <div
           role="status"
-          className="flex items-center justify-center gap-2 text-sm text-text-muted"
+          className="flex items-center justify-center gap-2 text-base text-text-muted"
         >
           <Spinner size="sm" />
           <span>{PREPARING}</span>

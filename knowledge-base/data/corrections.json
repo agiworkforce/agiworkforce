@@ -724,6 +724,19 @@
     }
    ]
   },
+  "20-features/003-authentication-and-onboarding-screens/F003-01-sign-in-to-your-account.md": {
+   "why": "The Desktop hand-off page now reads Open <Desktop name> to finish signing in (apps/web/app/auth/desktop/DesktopSignInHandoff.tsx)",
+   "hunks": [
+    {
+     "from": [
+      "- Browser page for Desktop: Return to Desktop with an Open <Desktop name> button (apps/web/app/auth/desktop/DesktopSignInHandoff.tsx:19-22)."
+     ],
+     "to": [
+      "- Browser page for Desktop: \"Open <Desktop name> to finish signing in\" with an Open <Desktop name> button (apps/web/app/auth/desktop/DesktopSignInHandoff.tsx:19-22)."
+     ]
+    }
+   ]
+  },
   "20-features/catalog.json": {
    "why": "Code usage dashboard removed; the alias is dropped",
    "hunks": [

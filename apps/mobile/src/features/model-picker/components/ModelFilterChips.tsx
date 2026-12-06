@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { DollarSign, Eye, FileText, Zap, type LucideIcon } from 'lucide-react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
@@ -21,15 +21,15 @@ interface ModelFilterChipsProps {
 export function ModelFilterChips({ active, onToggle }: ModelFilterChipsProps) {
   const colors = useThemeColors();
   return (
-    <View
+    <ScrollView
       testID="model-filters"
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 6,
-        marginHorizontal: 16,
-        marginBottom: 12,
-      }}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      // One row at every width: wrapping to two rows on a narrow phone left room
+      // for two models above the fold (mobile/VQ-5).
+      style={{ flexGrow: 0, marginBottom: 12 }}
+      contentContainerStyle={{ flexDirection: 'row', gap: 6, paddingHorizontal: 16 }}
     >
       {MODEL_FILTERS.map((filter) => {
         const on = active.includes(filter.id);
@@ -61,6 +61,6 @@ export function ModelFilterChips({ active, onToggle }: ModelFilterChipsProps) {
           </PressableBox>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
