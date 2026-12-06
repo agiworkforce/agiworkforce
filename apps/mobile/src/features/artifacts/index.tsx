@@ -35,8 +35,10 @@ import {
 import type { MobileArtifact, MobileArtifactKind } from './types';
 import { GeneratedImage } from '@/src/features/chat/components/GeneratedImage';
 import { useGeneratedImageSource } from '@/src/features/image/hooks/useGeneratedImageSource';
-import { ArtifactFullScreen } from '@/src/features/chat/components/ArtifactFullScreen';
-import { ArtifactAudienceChip } from '@/src/features/chat/components/ArtifactAudienceChip';
+import {
+  ArtifactFullScreen,
+  rendersAsPage,
+} from '@/src/features/chat/components/ArtifactFullScreen';
 import { ReportSheet, type ReportTarget } from '@/src/features/chat/components/ReportFlagButton';
 import { FULL_SCREEN_TOUCH_TARGET } from '@/src/features/chat/chrome/fullScreenChrome';
 import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
@@ -91,6 +93,12 @@ function artifactAgeLabel(artifact: MobileArtifact): string {
 function kindLabel(artifact: MobileArtifact): string {
   if (artifact.language) return artifact.language;
   return artifact.kind.charAt(0).toUpperCase() + artifact.kind.slice(1);
+}
+
+/** The name under a glyph tile: "HTML", "SVG", "Mermaid", "Chart". */
+function glyphLabel(artifact: MobileArtifact): string {
+  const name = kindLabel(artifact);
+  return name.length <= 4 ? name.toUpperCase() : name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 export function ArtifactsGalleryScreen({
@@ -339,6 +347,10 @@ function ArtifactCard({ artifact, width, onPress, style }: ArtifactCardProps) {
   const previewHeight = Math.max(120, Math.round(width * 0.72));
   const isCode = artifact.kind === 'code';
   const isImage = artifact.kind === 'image';
+  // A page's source is not what the page looks like: a tile of `<!doctype html>`
+  // reads as a broken preview (mobile/VQ-8). Pages and charts get a plain glyph;
+  // prose and code a person would read as text keep their first lines.
+  const showsGlyph = artifact.kind === 'chart' || (isCode && rendersAsPage(artifact.language));
   const KindIcon = KIND_ICON[artifact.kind];
   const ageLabel = artifactAgeLabel(artifact);
 
@@ -360,55 +372,73 @@ function ArtifactCard({ artifact, width, onPress, style }: ArtifactCardProps) {
           borderColor: c.border,
         }}
       >
-        <View
-          testID={`artifact-kind-row-${artifact.id}`}
-          className={
-            isImage
-              ? 'absolute top-3 left-3 z-10 flex-row items-center gap-1.5'
-              : 'flex-row items-center gap-1.5 px-3 pt-3'
-          }
-        >
-          <KindIcon size={12} color={artifact.accentColor} />
-          {isImage ? null : (
+        {showsGlyph ? (
+          <View
+            testID={`artifact-glyph-${artifact.id}`}
+            className="flex-1 items-center justify-center px-3"
+          >
+            <KindIcon size={30} color={c.textSecondary} />
             <Text
               testID={`artifact-kind-${artifact.id}`}
               numberOfLines={1}
               maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
-              style={{
-                flexShrink: 1,
-                fontSize: typeScale.caption,
-                color: c.textSecondary,
-                textTransform: 'uppercase',
-              }}
+              className="mt-2"
+              style={{ fontSize: typeScale.caption, color: c.textSecondary }}
             >
-              {kindLabel(artifact)}
+              {glyphLabel(artifact)}
             </Text>
-          )}
-          <ArtifactAudienceChip artifactId={artifact.id} />
-        </View>
-
-        {isImage ? (
-          <ArtifactImagePreview artifact={artifact} width={width} height={previewHeight} />
-        ) : (
-          <View
-            testID={`artifact-preview-${artifact.id}`}
-            className="flex-1 justify-end px-3 pb-3 mt-2 overflow-hidden"
-          >
-            {artifact.previewLines.slice(0, TILE_PREVIEW_LINES).map((line, index) => (
-              <Text
-                key={`${artifact.id}-${index}`}
-                className="text-sm leading-[18px]"
-                numberOfLines={1}
-                style={{
-                  color: index === 0 ? artifact.accentColor : c.textSecondary,
-                  fontFamily: isCode ? codeFontFamily : undefined,
-                  opacity: index === 0 ? 1 : Math.max(0.35, 1 - index * 0.18),
-                }}
-              >
-                {line}
-              </Text>
-            ))}
           </View>
+        ) : (
+          <>
+            <View
+              testID={`artifact-kind-row-${artifact.id}`}
+              className={
+                isImage
+                  ? 'absolute top-3 left-3 z-10 flex-row items-center gap-1.5'
+                  : 'flex-row items-center gap-1.5 px-3 pt-3'
+              }
+            >
+              <KindIcon size={12} color={artifact.accentColor} />
+              {isImage ? null : (
+                <Text
+                  testID={`artifact-kind-${artifact.id}`}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
+                  style={{
+                    flexShrink: 1,
+                    fontSize: typeScale.caption,
+                    color: c.textSecondary,
+                  }}
+                >
+                  {kindLabel(artifact)}
+                </Text>
+              )}
+            </View>
+
+            {isImage ? (
+              <ArtifactImagePreview artifact={artifact} width={width} height={previewHeight} />
+            ) : (
+              <View
+                testID={`artifact-preview-${artifact.id}`}
+                className="flex-1 justify-end px-3 pb-3 mt-2 overflow-hidden"
+              >
+                {artifact.previewLines.slice(0, TILE_PREVIEW_LINES).map((line, index) => (
+                  <Text
+                    key={`${artifact.id}-${index}`}
+                    className="text-sm leading-[18px]"
+                    numberOfLines={1}
+                    style={{
+                      color: index === 0 ? artifact.accentColor : c.textSecondary,
+                      fontFamily: isCode ? codeFontFamily : undefined,
+                      opacity: index === 0 ? 1 : Math.max(0.35, 1 - index * 0.18),
+                    }}
+                  >
+                    {line}
+                  </Text>
+                ))}
+              </View>
+            )}
+          </>
         )}
       </View>
 

@@ -1,10 +1,24 @@
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { HostBridge } from '@agiworkforce/local-runtime-contract';
+import type { HostBridge, HostZoom } from '@agiworkforce/local-runtime-contract';
 import { useWindowZoom } from '../hooks/use-window-zoom';
 
 const fakeHost = { platform: 'electron-darwin' } as unknown as HostBridge;
+
+function shellHost(initial: number | Promise<number>) {
+  let push: (factor: number) => void = () => undefined;
+  const stop = vi.fn();
+  const zoom: HostZoom = {
+    read: vi.fn(async () => initial),
+    onChange: vi.fn((callback) => {
+      push = callback;
+      return stop;
+    }),
+  };
+  const host = { platform: 'electron-darwin', zoom } as unknown as HostBridge;
+  return { host, zoom, stop, push: (factor: number) => push(factor) };
+}
 
 function setViewport(outer: number, inner: number) {
   Object.defineProperty(window, 'outerWidth', { value: outer, configurable: true, writable: true });
@@ -69,6 +83,71 @@ describe('window zoom', () => {
     expect(zoom()).not.toBe('');
 
     view.unmount();
+    expect(zoom()).toBe('');
+  });
+});
+
+// Regression for desktop VQ-1: after a window resize the sizes the ratio reads
+// are stale, so a shell that holds the zoom factor is the only reliable source.
+describe('window zoom from a shell that holds it', () => {
+  it('publishes the shell factor and ignores a stale outer to inner ratio', async () => {
+    setViewport(1440, 800);
+    const shell = shellHost(1);
+    render(<Harness host={shell.host} />);
+
+    await waitFor(() => expect(shell.zoom.read).toHaveBeenCalled());
+    await waitFor(() => expect(zoom()).toBe('1'));
+
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(zoom()).toBe('1');
+  });
+
+  it('follows the factor the shell pushes', async () => {
+    setViewport(1280, 1280);
+    const shell = shellHost(1);
+    render(<Harness host={shell.host} />);
+
+    act(() => {
+      shell.push(1.2);
+    });
+    expect(Number(zoom())).toBeCloseTo(1.2, 2);
+
+    act(() => {
+      shell.push(0.8333);
+    });
+    expect(Number(zoom())).toBeCloseTo(0.8333, 3);
+  });
+
+  it('does not let the first read overwrite a newer push', async () => {
+    setViewport(1280, 1280);
+    let resolveRead: (factor: number) => void = () => undefined;
+    const shell = shellHost(new Promise<number>((resolve) => (resolveRead = resolve)));
+    render(<Harness host={shell.host} />);
+
+    act(() => {
+      shell.push(1.44);
+    });
+    await act(async () => {
+      resolveRead(1);
+    });
+
+    expect(Number(zoom())).toBeCloseTo(1.44, 2);
+  });
+
+  it('reads no zoom as 1, stops listening and clears on unmount', async () => {
+    setViewport(1280, 1066);
+    const shell = shellHost(1);
+    const view = render(<Harness host={shell.host} />);
+
+    act(() => {
+      shell.push(0);
+    });
+    expect(zoom()).toBe('1');
+
+    view.unmount();
+    expect(shell.stop).toHaveBeenCalledTimes(1);
     expect(zoom()).toBe('');
   });
 });

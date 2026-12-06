@@ -4,7 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeveloperSessionEvent } from '@agiworkforce/local-runtime-contract';
-import { DESKTOP_RUNTIME_CHANNEL, localSessionPath } from '@agiworkforce/local-runtime-contract';
+import {
+  DESKTOP_RUNTIME_CHANNEL,
+  HOST_ZOOM_CHANNELS,
+  localSessionPath,
+} from '@agiworkforce/local-runtime-contract';
 import { ELECTRON_IPC_CHANNELS } from '../../src/lib/tauri-electron/bridgeContract';
 import { defineShellInkGlobals } from './shellTokenGlobals';
 
@@ -31,6 +35,7 @@ const createdWindows: Array<{ hide: ReturnType<typeof vi.fn>; show: ReturnType<t
   [];
 let loading = true;
 let pageUrl = 'https://agiworkforce.com/chat';
+let zoomFactor = 1;
 
 vi.mock('electron', () => {
   class BrowserWindow {
@@ -50,6 +55,7 @@ vi.mock('electron', () => {
       getURL: () => pageUrl,
       setWindowOpenHandler: vi.fn(),
       setZoomLevel: vi.fn(),
+      getZoomFactor: () => zoomFactor,
       focus: vi.fn(),
     };
     constructor(public options: unknown) {
@@ -438,6 +444,40 @@ describe('what main sends to a window', () => {
     pageUrl = 'https://agiworkforce.com/chat';
     pageLoaded();
     expect(deepLinksSent()).toEqual(['agiworkforce-cloud://chat/x']);
+  });
+});
+
+// Regression for desktop VQ-1: the page cannot measure its own zoom after a window
+// resize, so main tells it the factor whenever it applies the stored level.
+describe('the zoom main tells the page', () => {
+  const zoomSent = () =>
+    sent.filter(([channel]) => channel === HOST_ZOOM_CHANNELS.changed).map(([, factor]) => factor);
+
+  beforeEach(() => {
+    sent.length = 0;
+    pageUrl = 'https://agiworkforce.com/chat';
+    zoomFactor = 1;
+  });
+
+  afterEach(() => {
+    zoomFactor = 1;
+  });
+
+  it('sends the factor in force when the app page finishes loading', () => {
+    zoomFactor = 1.2;
+
+    pageLoaded();
+
+    expect(zoomSent()).toContain(1.2);
+  });
+
+  it('sends nothing while a sign-in provider holds the window', () => {
+    pageUrl = 'https://accounts.google.com/o/oauth2/auth';
+    zoomFactor = 1.2;
+
+    pageLoaded();
+
+    expect(zoomSent()).toEqual([]);
   });
 });
 

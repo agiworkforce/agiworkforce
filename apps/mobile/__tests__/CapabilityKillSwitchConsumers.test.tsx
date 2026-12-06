@@ -152,6 +152,35 @@ describe('the closed-capability notice', () => {
     expect(screen.queryByText(/upgrade/i)).toBeNull();
   });
 
+  // mobile/VQ-6: Free Connectors was a 564 pt blank page holding two centred lines.
+  it('says a plan limit in one left-aligned line that fills no page, when the page asks for it', () => {
+    const line = 'Connectors aren’t included in your plan.';
+    const screen = render(
+      <CapabilityUnavailable label="Connectors" reason="requires_upgrade" planLine={line} />,
+    );
+
+    expect(screen.getByText(line)).toBeTruthy();
+    expect(screen.queryByText('Not on your plan')).toBeNull();
+    expect(screen.queryByText(/upgrade/i)).toBeNull();
+    const { StyleSheet } = require('react-native');
+    const style = StyleSheet.flatten(screen.getByTestId('capability.unavailable').props.style);
+    expect(style.flex).toBeUndefined();
+    expect(style.justifyContent).toBeUndefined();
+  });
+
+  it('keeps the full notice for a pause even when the page asks for the plan line', () => {
+    const screen = render(
+      <CapabilityUnavailable
+        label="Connectors"
+        reason="temporarily_unavailable"
+        planLine="Connectors aren’t included in your plan."
+      />,
+    );
+
+    expect(screen.getByText('Connectors is unavailable right now')).toBeTruthy();
+    expect(screen.queryByText(/included in your plan/)).toBeNull();
+  });
+
   it('keeps the next step for a reason that is not a purchase', () => {
     const screen = render(
       <CapabilityUnavailable label="Connectors" reason="feature_coming_soon" />,
