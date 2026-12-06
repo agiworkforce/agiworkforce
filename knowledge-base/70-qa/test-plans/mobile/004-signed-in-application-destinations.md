@@ -312,7 +312,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** a signed-in Managed Cloud account; a third-party account (for example Google) to complete a real connection
 - **Steps:**
   1. Tap "Open menu", then tap "Settings" at the bottom of the drawer.
-  2. Scroll to the "Cloud" section and tap "Connectors".
+  2. Tap "Customize", then "Connectors".
   3. Look for the heading "Connect your tools to AGI Cloud", the "Connected" filter and one card per connector showing its status.
   4. Tap a connector, then check for the "Connect" or "Disconnect" button and the "Reconnect" button when a connection needs it.
 

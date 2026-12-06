@@ -538,7 +538,7 @@
   "reachable": "yes",
   "steps": [
    "Tap \"Open menu\", then tap \"Settings\" at the bottom of the drawer.",
-   "Scroll to the \"Cloud\" section and tap \"Connectors\".",
+   "Tap \"Customize\", then \"Connectors\".",
    "Look for the heading \"Connect your tools to AGI Cloud\", the \"Connected\" filter and one card per connector showing its status.",
    "Tap a connector, then check for the \"Connect\" or \"Disconnect\" button and the \"Reconnect\" button when a connection needs it."
   ],
