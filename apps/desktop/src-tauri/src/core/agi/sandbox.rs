@@ -876,12 +876,15 @@ fn user_only_folder(folder: &Path, refused_bits: u32) -> Result<()> {
 /// kept only when it is a real folder this user owns, and its mode is
 /// tightened before anything is created inside it.
 fn private_folder(folder: &Path, fresh: bool) -> Result<PathBuf> {
-    let mut builder = std::fs::DirBuilder::new();
     #[cfg(unix)]
-    {
+    let builder = {
         use std::os::unix::fs::DirBuilderExt;
+        let mut builder = std::fs::DirBuilder::new();
         builder.mode(0o700);
-    }
+        builder
+    };
+    #[cfg(not(unix))]
+    let builder = std::fs::DirBuilder::new();
     match builder.create(folder) {
         Ok(()) => {}
         Err(e) if !fresh && e.kind() == std::io::ErrorKind::AlreadyExists => {}
