@@ -1,6 +1,5 @@
 id,class,reason,approved_by,decided_on
 CLI-RAW-STDERR-CORRUPTS-TUI-01,important,"not-protected: Display corruption only; matched protected keyword by accident. Defect still real, Medium. (evidence triage 2026-11-28)",engineering,2026-11-28
-CLI-FREE-ACCOUNT-CREDIT-METERS-01,important,"not-protected: Owner-rule violation (Free shows only Upgrade), no billing or security compromise. Still present. (evidence triage 2026-11-28)",engineering,2026-11-28
 SHARE-DAILY-CAP-COUNTED-BEFORE-VALIDATION-01,post-release,"not-protected: Still present but only wastes a daily allowance on rejected attempts; no security, billing or data-integrity impact. Low severity keyword match. (evidence triage 2026-11-28)",engineering,2026-11-28
 AUDIT-CI-COMMENTED-GATE-CREDIT-01,important,"not-protected: Real but guard-instrument hygiene only; affects CI signal quality, not a security, billing or data-integrity control. (evidence triage 2026-11-28)",engineering,2026-11-28
 AUDIT-CONTENT-DEGRADATION-TEXT-CREDIT-01,important,"not-protected: Real but guard-instrument hygiene only; affects CI signal quality, not a security, billing or data-integrity control. (evidence triage 2026-11-28)",engineering,2026-11-28

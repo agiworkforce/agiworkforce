@@ -25,7 +25,7 @@ The cli app is `agi`, a Rust terminal coding agent (crate `agiworkforce-cli`, pr
 | A completed Local turn on a real Ollama or LM Studio | Never done. No local runtime was installed on the test machine; the local-provider logic is covered by fixture-server unit tests only. | S78.24 (partial) |
 | A paid-plan Managed turn | Never run. Only Free refusals were seen on the Managed path. The server's 403 was seen once, from a local 0.0.2 debug build; on 0.0.11 the CLI refuses before any request, so the server gate was not reached on 0.0.11. | S78.19 (cli, 2026-12-04 and 2026-12-05); apps/web/app/api/llm/v1/chat/completions/__tests__/auth-gate-free-surfaces.test.ts:151-170 |
 | Approval modes | Only default exec and bypass were driven. Auto-approve-safe and the TUI mode picker were not. | S59.08 (partial) |
-| Free usage screen | `agi usage` and `/usage` still show meters and an Add credits link to Free. Open defect. | CLI-FREE-ACCOUNT-CREDIT-METERS-01; S72.18 (partial) |
+| Free usage screen | Fixed in code: `agi usage` and `/usage` show a Free account its plan and an Upgrade link to the pricing page only, with no meter, credit figure, history or session credit estimate. Not yet seen on a build; S72.18 stays partial until it is. | S72.18 (partial) |
 | Cloud in the CLI for Free | Open founder question 18; option A (Premium and up) is what runs today. | audit/decisions/open-questions.md:98 |
 | Local-model memory limit | Local Ollama turns send no `num_ctx`. | CLI-OLLAMA-CONTEXT-WINDOW-01 |
 | Command-safety classifier | Several approval bypass rows are open (quoted find, ripgrep, sed, base64, git effects). | CLI-FIND-QUOTED-FLAG-SAFE-01 and its neighbours, known-flaws.md |
@@ -167,7 +167,7 @@ CI runs `cargo test --locked -p agiworkforce-cli` under `xvfb-run` (.github/work
 Quote a row from `audit/registers/known-flaws.md` by ID before reporting anything new. The families that matter for launch:
 
 - Approval and command safety: CLI-NEVER-RUN-FLOOR-SPELLINGS-01, CLI-FIND-QUOTED-FLAG-SAFE-01, CLI-RG-QUOTED-PRE-SAFE-01, CLI-SED-QUOTED-EDIT-SAFE-01, CLI-BASE64-QUOTED-OUTPUT-SAFE-01, CLI-GIT-EFFECT-LABELED-READ-01, CLI-FIND-LATER-EXEC-UNSEEN-01, CLI-ALLOW-ALL-RATES-GIT-MEDIUM-01, CLI-BYPASS-MODE-DENY-PRECEDENCE-01, CLI-WINDOWS-COMMAND-APPROVAL-UNAVAILABLE-01.
-- Free and plan display: CLI-FREE-ACCOUNT-CREDIT-METERS-01, CLI-MANAGED-DEFAULT-MODEL-PLAN-01, CLI-CLOSED-TOPUP-RECOVERY-COPY-01.
+- Free and plan display: CLI-MANAGED-DEFAULT-MODEL-PLAN-01, CLI-CLOSED-TOPUP-RECOVERY-COPY-01.
 - Local models: CLI-OLLAMA-CONTEXT-WINDOW-01.
 - Release and install: WEB-CLI-DISTRIBUTION-STATUS-COPY-01, WEB-CLI-ARCHIVE-INTEGRITY-UX-01, WEB-CLI-ARCHIVE-SMOKE-COVERAGE-01, CLI-RELEASE-MANIFEST-VERSION-UNBOUND-01, CLI-UPDATE-INSTALL-METHOD-01.
 - Data safety: CLI-FILE-WRITE-TRUNCATES-FIRST-01, CLI-CLEAR-OVERWRITES-SAVED-SESSION-01, CLI-MEMORY-SECRET-REDACTION-01, CLI-REVIEW-STAGED-SECRET-01.

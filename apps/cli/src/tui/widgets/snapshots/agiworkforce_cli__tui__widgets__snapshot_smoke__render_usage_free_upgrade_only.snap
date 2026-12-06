@@ -1,0 +1,12 @@
+---
+source: apps/cli/src/tui/widgets/snapshot_smoke.rs
+expression: rendered
+---
+────────────────────────────────────────────────────────────────────────
+  Usage
+
+  Account usage
+    Plan: Free
+    Upgrade: https://agiworkforce.example/pricing
+
+  Esc to close
