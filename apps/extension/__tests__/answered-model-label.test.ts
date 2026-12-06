@@ -441,6 +441,7 @@ describe('a reply that failed before streaming keeps the answered model', () => 
       connectorInputResponses: new Map(),
       classifyManagedQuotaErrorCode: () => null,
       quotaResetLabel: () => null,
+      classifyStreamFailure: () => undefined,
       streamFailureText: (text: string) => text,
       stopManagedChatKeepalive: vi.fn(),
       removeThinking: vi.fn(),

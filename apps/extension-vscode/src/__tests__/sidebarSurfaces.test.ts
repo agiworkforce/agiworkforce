@@ -23,7 +23,7 @@ import {
 import { remoteControlSlashDescription } from '../features/surfaces/surfaceMenu';
 import { resolveAccountPresence, signIn } from '../features/surfaces/accountAccess';
 import { signInToAgiCloud } from '../features/account-auth/deviceAuth';
-import { clearAccountToken, setAccountToken } from '../utils/api';
+import { clearAccountToken, getCloudWebOrigin, setAccountToken } from '../utils/api';
 import { type LocalRuntimePool } from '../integrations/localRuntimePool';
 import { manageMcpServers } from '../features/surfaces/capabilityManagement';
 import type { McpServerDetailsProvider } from '../features/surfaces/mcpServerDetails';
@@ -445,7 +445,7 @@ describe('single sign-in', () => {
       poolWith({
         startAccountLogin: async () => ({
           loginId: 'login-1',
-          verificationUrl: 'http://localhost:3100/auth/device',
+          verificationUrl: `${getCloudWebOrigin()}/auth/device`,
           userCode: 'AB12-CD34',
         }),
         waitForAccountLogin: async (loginId: string) => {
@@ -460,7 +460,35 @@ describe('single sign-in', () => {
 
     expect(waited).toEqual(['login-1']);
     expect(vscode.env.openExternal).toHaveBeenCalled();
-    expect(vscode.window.showInformationMessage).toHaveBeenCalledWith('Signed in to AGI Cloud.');
+    expect(vscode.window.showInformationMessage).toHaveBeenCalledWith('Signed in.');
+  });
+
+  it('never opens a sign-in page the CLI names outside the configured cloud origin', async () => {
+    vi.mocked(vscode.env.openExternal).mockClear();
+    vi.mocked(vscode.window.showInformationMessage).mockClear();
+    const waitForAccountLogin = vi.fn();
+    const adapter = new CliCapabilityAdapter(
+      poolWith({
+        startAccountLogin: async () => ({
+          loginId: 'login-hostile',
+          verificationUrl: 'https://evil.example.test/auth/device',
+          userCode: 'AB12-CD34',
+        }),
+        waitForAccountLogin,
+      }),
+    );
+    const secrets = secretsWith(undefined);
+
+    await signIn(secrets, adapter);
+
+    expect(vscode.env.openExternal).not.toHaveBeenCalled();
+    expect(vscode.window.showInformationMessage).not.toHaveBeenCalledWith(
+      expect.stringContaining('AB12-CD34'),
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(waitForAccountLogin).not.toHaveBeenCalled();
+    expect(signInToAgiCloud).toHaveBeenCalledWith(secrets);
   });
 
   it('reports an expired grant instead of pretending the sign-in happened', async () => {
@@ -468,7 +496,7 @@ describe('single sign-in', () => {
       poolWith({
         startAccountLogin: async () => ({
           loginId: 'login-2',
-          verificationUrl: 'http://localhost:3100/auth/device',
+          verificationUrl: `${getCloudWebOrigin()}/auth/device`,
         }),
         waitForAccountLogin: async () => ({
           outcome: 'expired',

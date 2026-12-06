@@ -369,24 +369,16 @@ export function buildGroupedQuickPickItems(
       // user's own key, so no AGI plan applies to it.
       const ownKey = lock === undefined && isManagedModelAccessBlocked(tier);
       const capability = getPickerCapabilityLabel(opt.id, ownKey);
+      // One line per row: the plan or route, then how fast it is. Model ids and
+      // token limits belong to the catalog, not to a picker that is read at a glance.
       const descriptionParts: string[] = capability === '' ? [] : [capability];
-      if (metadata?.capabilities.thinking ?? false) descriptionParts.push('Thinking');
       if (metadata != null) descriptionParts.push(MODEL_SPEED_LABELS[metadata.speed]);
-      const limits = [
-        metadata?.contextWindow === undefined
-          ? null
-          : `${formatTokenLimit(metadata.contextWindow)} context`,
-        metadata?.maxOutputTokens === undefined
-          ? null
-          : `${formatTokenLimit(metadata.maxOutputTokens)} output`,
-      ].filter((part): part is string => part !== null);
 
       const codicon =
         lock === undefined ? (providerId ? codiconForProvider(providerId) : '$(robot)') : '$(lock)';
       const item: GroupedQuickPickItem = {
         label: `${codicon} ${opt.label}`,
         description: descriptionParts.join(' · '),
-        detail: [opt.id, ...limits].join(' · '),
         modelId: opt.id,
         ...(lock === undefined ? {} : { disabled: true, lock }),
       };

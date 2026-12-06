@@ -255,7 +255,7 @@ describe('a Free account in the side panel', () => {
     byId('sp-cloud-gate-action').click();
     await vi.waitFor(() =>
       expect(chromeMock.tabs.create).toHaveBeenCalledWith({
-        url: expect.stringContaining('/pricing'),
+        url: expect.stringContaining('/upgrade'),
       }),
     );
   });
