@@ -123,7 +123,14 @@ export function SettingsInfo({
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
         {Icon ? <Icon size={18} color={colors.textSecondary} /> : null}
-        <Text style={{ color: colors.textPrimary, fontSize: typeScale.body, fontWeight: '700' }}>
+        <Text
+          style={{
+            flexShrink: 1,
+            color: colors.textPrimary,
+            fontSize: typeScale.body,
+            fontWeight: '700',
+          }}
+        >
           {title}
         </Text>
       </View>

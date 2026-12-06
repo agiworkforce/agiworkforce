@@ -1,3 +1,4 @@
+import { classifyManagedQuotaErrorCode } from '@agiworkforce/types';
 import {
   freeUsageLimitMessage,
   statableRetryAfterSeconds,
@@ -189,4 +190,17 @@ export function streamFailureNoticeText(
   const withWait = wait && !/\d/.test(base) ? `${base} Try again in ${wait}.` : base;
   const reference = getMessageStreamErrorReference(message);
   return reference ? `${withWait} Reference: ${reference}` : withWait;
+}
+
+/**
+ * A failure that is a spent allowance with a reset time and no lighter model to
+ * switch to. Retrying cannot help it, and the usage notice above the composer
+ * already says when it ends, so the thread does not repeat it as a red failure
+ * (mobile/VQ-2).
+ */
+export function isUsageLimitStreamFailure(
+  message: MessageStreamErrorLike | undefined | null,
+): boolean {
+  const block = classifyManagedQuotaErrorCode(getMessageStreamErrorCode(message));
+  return block !== null && block.showResetTime && !block.suggestStandardModel;
 }

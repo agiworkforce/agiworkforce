@@ -7,11 +7,9 @@ import {
   CalendarClock,
   ChevronDown,
   ChevronRight,
-  Code,
   Code2,
   LibraryBig,
   Link2,
-  MessageSquare,
   MonitorPlay,
   MoreHorizontal,
   PanelLeft,
@@ -73,7 +71,6 @@ import styles from '../CloudCodePage.module.css';
 
 const RAIL_GLYPH_SIZE = 16;
 const SECTION_GLYPH_SIZE = 14;
-const SEGMENT_GLYPH_SIZE = 15;
 const ENVIRONMENT_FILTER_ALL = 'all';
 const RAIL_SESSION_DETAIL_PREFIX = 'code-rail-session-detail-';
 
@@ -489,26 +486,18 @@ export function CodeRail({
           )}
           <h2 className={styles['railTitle']}>{CODE_COPY.surface}</h2>
         </div>
-        <div className={styles['railTopActions']}>
-          <div className={styles['segmented']}>
-            <Link
-              href={CODE_ROUTES.chat}
-              className={styles['segment']}
-              aria-label={CODE_COPY.toChat}
-              title={CODE_COPY.toChat}
-            >
-              <MessageSquare size={SEGMENT_GLYPH_SIZE} aria-hidden="true" />
-            </Link>
-            <span
-              className={`${styles['segment']} ${styles['segmentActive']}`}
-              aria-current="page"
-              aria-label={CODE_COPY.toCode}
-              role="img"
-            >
-              <Code size={SEGMENT_GLYPH_SIZE} aria-hidden="true" />
-            </span>
-          </div>
-        </div>
+      </div>
+
+      <div role="group" aria-label={CODE_COPY.surfaceSwitch} className={styles['surfaceSwitch']}>
+        <Link href={CODE_ROUTES.chat} className={styles['surfaceSegment']}>
+          {CODE_COPY.home}
+        </Link>
+        <span
+          className={`${styles['surfaceSegment']} ${styles['surfaceSegmentActive']}`}
+          aria-current="page"
+        >
+          {CODE_COPY.toCode}
+        </span>
       </div>
 
       {onNewSession && (

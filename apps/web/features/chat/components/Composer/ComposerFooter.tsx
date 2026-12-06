@@ -940,6 +940,7 @@ export function ComposerFooter({
   const pickerLayout = useOverlayLayout();
   const modelTriggerRef = useRef<HTMLButtonElement>(null);
   const pickerPanelRef = useRef<HTMLDivElement>(null);
+  const pickerListRef = useRef<HTMLDivElement>(null);
   const freePlanRef = useRef(false);
   const closedBySelectionRef = useRef(false);
 
@@ -965,6 +966,17 @@ export function ComposerFooter({
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, [open, catalogueOpen]);
+
+  // The list is capped at the room beside the composer, so a long list opens
+  // with the chosen row below the fold. The placement measure above changes the
+  // cap after the first paint, hence its height is a dependency.
+  const pickerMaxHeightPx = pickerPlacement.maxHeightPx;
+  useEffect(() => {
+    if (!open || catalogueOpen) return;
+    pickerListRef.current
+      ?.querySelector<HTMLElement>('[aria-pressed="true"]')
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, catalogueOpen, pickerMaxHeightPx]);
 
   useEffect(() => {
     if (!open) return;
@@ -1671,7 +1683,7 @@ export function ComposerFooter({
                       onBack={closeCatalogue}
                     />
                   ) : (
-                    <div className="min-h-0 flex-1 overflow-y-auto p-1">
+                    <div ref={pickerListRef} className="min-h-0 flex-1 overflow-y-auto p-1">
                       {searchMatches ? (
                         <>
                           <p className={PICKER_SECTION_LABEL_CLASS} role="status">
@@ -1804,31 +1816,34 @@ export function ComposerFooter({
                               onSelect={handleSelectLocalModel}
                             />
                           )}
-                          <div className="my-1 border-t border-[var(--chat-border)]" />
-                          <button
-                            type="button"
-                            {...{ [PICKER_ROW_ATTR]: '' }}
-                            className={`${PICKER_ROW_CLASS} hover:bg-muted/60 focus-visible:bg-muted/60`}
-                            onClick={() => setCatalogueOpen(true)}
-                            aria-expanded={false}
-                          >
-                            <span className="min-w-0 flex-1">
-                              <span className={`${PICKER_ROW_NAME_CLASS} text-foreground`}>
-                                All models
-                              </span>
-                            </span>
-                            <span className="shrink-0 text-xs text-muted-foreground">
-                              {catalogue.status === 'ready'
-                                ? catalogue.count
-                                : shortList.totalCount}
-                            </span>
-                            <ChevronRight
-                              className="h-4 w-4 shrink-0 text-muted-foreground"
-                              aria-hidden="true"
-                            />
-                          </button>
                         </>
                       )}
+                    </div>
+                  )}
+                  {/* Pinned below the scrolling list: the way into the full catalogue
+                      must stay on screen however long the short list is. */}
+                  {!catalogueOpen && !searchMatches && (
+                    <div className="shrink-0 border-t border-[var(--chat-border)] p-1">
+                      <button
+                        type="button"
+                        {...{ [PICKER_ROW_ATTR]: '' }}
+                        className={`${PICKER_ROW_CLASS} hover:bg-muted/60 focus-visible:bg-muted/60`}
+                        onClick={() => setCatalogueOpen(true)}
+                        aria-expanded={false}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className={`${PICKER_ROW_NAME_CLASS} text-foreground`}>
+                            All models
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {catalogue.status === 'ready' ? catalogue.count : shortList.totalCount}
+                        </span>
+                        <ChevronRight
+                          className="h-4 w-4 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      </button>
                     </div>
                   )}
                   {!catalogueOpen && !pendingSwitch && (
