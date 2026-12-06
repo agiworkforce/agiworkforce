@@ -432,7 +432,7 @@ describe('the sessions sheet', () => {
 
     expect(document.getElementById('sessionsSheetList')?.getAttribute('aria-busy')).toBe('false');
     expect(document.querySelector('.sessions-sheet-empty')?.textContent).toBe(
-      'No developer sessions in this workspace yet',
+      'No chats in this workspace yet',
     );
   });
 
