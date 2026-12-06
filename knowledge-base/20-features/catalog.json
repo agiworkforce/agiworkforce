@@ -1,6 +1,6 @@
 {
- "built_on": "2026-11-24",
- "built_at_commit": "8213c7ea65",
+ "built_on": "2026-12-05",
+ "built_at_commit": "2e7dac00d2",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -15963,9 +15963,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -16035,10 +16035,10 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -16372,9 +16372,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -63345,6 +63345,52 @@
    ],
    "page": "20-features/085-personalization-and-data-settings/F085-12-clear-device-data-and-options-that-are-not-offered.md",
    "written": true
+  },
+  {
+   "id": "F085-99",
+   "name": "Other items in Personalization and data settings",
+   "aliases": [],
+   "description": "Items of this area that the area page did not place under a named feature.",
+   "area": "85",
+   "area_title": "Personalization and data settings",
+   "implementation": {
+    "web": "built",
+    "desktop": "partial",
+    "mobile": "missing",
+    "cli": "missing",
+    "vscode": "missing",
+    "chrome": "missing"
+   },
+   "implementation_basis": "ledger audit only",
+   "implementation_ledger_audit": {
+    "web": "built",
+    "desktop": "partial",
+    "mobile": "missing",
+    "cli": "missing",
+    "vscode": "missing",
+    "chrome": "missing"
+   },
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [],
+   "implementation_page_reading": {},
+   "verification": {
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "n/a",
+    "cli": "n/a",
+    "vscode": "n/a",
+    "chrome": "n/a"
+   },
+   "available_on": [
+    "web",
+    "desktop"
+   ],
+   "requirement_items": [
+    "S85.27",
+    "S85.28"
+   ],
+   "page": "20-features/085-personalization-and-data-settings/F085-99-other-items.md",
+   "written": false
   },
   {
    "id": "F086-01",

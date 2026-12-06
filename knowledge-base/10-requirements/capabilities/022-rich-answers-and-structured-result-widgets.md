@@ -125,7 +125,7 @@ revision: "f51d16e747"
 
 **Market-price charts.** Stock/market price answers render a price chart widget.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop missing, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F022-05 Live information cards (weather, sports, markets, company, flights, packages)](../../20-features/022-rich-answers-and-structured-result-widgets/F022-05-live-information-cards-weather-sports-markets-comp.md)
 - Competitor trace: CAP-rich-content-rendering-20
 
@@ -157,7 +157,7 @@ revision: "f51d16e747"
 
 **Travel itinerary cards.** Trip plans render as a structured itinerary card (days, stops, times).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
 - Feature: [F022-06 Shopping, travel and booking](../../20-features/022-rich-answers-and-structured-result-widgets/F022-06-shopping-travel-and-booking.md)
 - Competitor trace: CAP-rich-content-rendering-20
 
@@ -277,7 +277,7 @@ revision: "f51d16e747"
 
 **Flashcards.** Study answers can render as flip-style flashcards in the chat.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F022-10 Study cards and quizzes](../../20-features/022-rich-answers-and-structured-result-widgets/F022-10-study-cards-and-quizzes.md)
 - Competitor trace: CAP-rich-content-rendering-24
 
@@ -285,7 +285,7 @@ revision: "f51d16e747"
 
 **Quizzes.** Quiz answers render as an interactive quiz with answer checking.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F022-10 Study cards and quizzes](../../20-features/022-rich-answers-and-structured-result-widgets/F022-10-study-cards-and-quizzes.md)
 - Competitor trace: CAP-rich-content-rendering-24
 
