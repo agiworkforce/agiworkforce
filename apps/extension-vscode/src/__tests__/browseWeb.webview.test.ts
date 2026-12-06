@@ -96,9 +96,7 @@ describe('VS Code Browse the web context', () => {
     (document.getElementById('browseContextRemove') as HTMLButtonElement).click();
 
     expect((document.getElementById('browseContextStrip') as HTMLElement).hidden).toBe(true);
-    expect(document.getElementById('plusMenuBrowse')?.textContent).toContain(
-      'Local privacy mode refuses network',
-    );
+    expect(document.getElementById('plusMenuBrowse')?.textContent).toContain('off in Local mode');
     expect(
       postMessage.mock.calls.some(
         ([message]) => (message as { type?: string }).type === 'sendMessage',

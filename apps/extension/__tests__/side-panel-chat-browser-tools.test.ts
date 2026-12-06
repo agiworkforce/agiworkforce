@@ -35,6 +35,8 @@ import {
   MAX_CHAT_TOOL_RESULT_CHARS,
   browserTaskGoalWithUserRequest,
   parseChatBrowserToolCall,
+  createCallerToolsLatch,
+  planAllowsChatBrowserTools,
 } from '../src/features/computer-use/chatBrowserTools';
 import {
   CHAT_SEARCH_HISTORY_TOOL,
@@ -100,6 +102,7 @@ function harness(
     blocked?: string[];
     mode?: 'ask' | 'auto' | 'full';
     userRequest?: string;
+    plan?: string;
   } = {},
 ) {
   const assistant: SidePanelChatMessage = {
@@ -186,6 +189,9 @@ function harness(
     }),
     BrowserTaskSiteGrants,
     _ctx: context,
+    managedModelAccess: { subscriptionTier: options.plan ?? 'pro' },
+    planAllowsChatBrowserTools,
+    createCallerToolsLatch,
     chrome: {
       tabs: {
         query: vi.fn(async () => [{ id: 7, windowId: 3, url: `${ORIGIN}/report` }]),
@@ -489,6 +495,10 @@ describe('chat turns run browser tools the model chose', () => {
 
   it('offers browser actions on an ordinary unapproved site, so the model can ask to act', async () => {
     expect(await harness().api.activeBrowserToolTier('stream-1')).toBe('act');
+  });
+
+  it('offers no browser tools on a Free plan, where the server refuses any tool definition', async () => {
+    expect(await harness({ plan: 'free' }).api.activeBrowserToolTier('stream-1')).toBeUndefined();
   });
 
   it('runs a general form plan directly against the document from the preceding read', async () => {
