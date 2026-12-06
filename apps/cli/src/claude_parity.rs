@@ -696,6 +696,12 @@ pub fn render_rate_limit_options(session: &AgentSession) -> String {
 }
 
 pub fn render_stats(session: &AgentSession) -> String {
+    render_stats_with(session, !crate::usage_summary::cached_account_is_free())
+}
+
+/// `show_credits` is false for a Free account, which sees no credit figure
+/// (D-2026-12-02-06).
+fn render_stats_with(session: &AgentSession, show_credits: bool) -> String {
     let mut lines = vec![
         "Session stats".to_string(),
         format!("  turns: {}", session.turn_count),
@@ -703,16 +709,18 @@ pub fn render_stats(session: &AgentSession) -> String {
         format!("  output tokens: {}", session.total_output_tokens),
         format!("  cache read: {}", session.total_cache_read_tokens),
         format!("  cache write: {}", session.total_cache_creation_tokens),
-        format!(
+    ];
+    if show_credits {
+        lines.push(format!(
             "  estimated: {}",
             crate::cost_ledger::format_usd_as_credits(session.cost_ledger.total_usd)
-        ),
-    ];
-    lines.extend(
-        crate::usage_summary::session_model_lines(&session.cost_ledger.model_breakdown())
-            .into_iter()
-            .map(|line| format!("  {line}")),
-    );
+        ));
+        lines.extend(
+            crate::usage_summary::session_model_lines(&session.cost_ledger.model_breakdown())
+                .into_iter()
+                .map(|line| format!("  {line}")),
+        );
+    }
     lines.push(format!("  checkpoints: {}", session.checkpoint_count()));
     lines.join("\n")
 }
@@ -3192,6 +3200,17 @@ mod tests {
             },
             None,
         )
+    }
+
+    #[test]
+    fn stats_show_a_credit_estimate_to_a_paid_account_and_none_to_a_free_one() {
+        let session = test_session();
+        let paid = render_stats_with(&session, true);
+        assert!(paid.contains("estimated:"), "{paid}");
+        let free = render_stats_with(&session, false);
+        assert!(!free.contains("estimated:"), "{free}");
+        assert!(!free.contains("credit"), "{free}");
+        assert!(free.contains("input tokens:"), "{free}");
     }
 
     #[test]
