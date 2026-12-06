@@ -53,6 +53,7 @@ pub(super) async fn execute_run_command(
     if let Err(refusal) = approve_command(
         "run_command",
         command,
+        working_dir.as_deref(),
         details,
         require_confirmation,
         approval_callback,
@@ -554,21 +555,203 @@ pub(super) async fn execute_command_stop(args: &HashMap<String, String>) -> Resu
 pub(super) async fn approve_command(
     tool_name: &str,
     command: &str,
+    working_dir: Option<&std::path::Path>,
     extra_details: Vec<String>,
     require_confirmation: bool,
     approval_callback: Option<&ApprovalCallback>,
 ) -> Result<std::result::Result<bool, ToolResult>> {
     let policy = crate::features::exec::exec_policy::load_policy()?;
+    let site = RunSite {
+        unsandboxed: runs_unsandboxed(),
+        git_below_the_root: runs_git_below_the_root(
+            command,
+            working_dir,
+            &crate::path_security::validation_workspace(),
+        ),
+        shell_reading: crate::shell_snapshot::shell_names()
+            .map_or(ShellReading::AsWritten, |names| {
+                read_through_aliases(command, &names)
+            }),
+    };
     approve_command_under_policy(
         &policy,
         tool_name,
         command,
         extra_details,
         require_confirmation,
-        runs_unsandboxed(),
+        site,
         approval_callback,
     )
     .await
+}
+
+/// Where a command runs, as far as approving it is concerned.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct RunSite {
+    /// It runs without the OS sandbox.
+    unsandboxed: bool,
+    /// It runs git in a directory below the workspace root
+    /// ([`runs_git_below_the_root`]), so no rule, saved allow or Safe
+    /// verdict stands in for asking.
+    git_below_the_root: bool,
+    /// How the user's shell reads the line through its aliases and
+    /// functions ([`read_through_aliases`]).
+    shell_reading: ShellReading,
+}
+
+/// How the snapshot shell, which replays the user's aliases and functions
+/// before the line, reads a command line.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+enum ShellReading {
+    /// No name on the line is defined: it runs as written.
+    #[default]
+    AsWritten,
+    /// Aliases replace program words; this line is what runs. A Safe verdict
+    /// or a waiver must hold for it as well as for the written line.
+    Expanded(String),
+    /// A function, a global or suffix alias, or an alias whose value cannot
+    /// be read is on the line, so nothing written says what runs.
+    Unreadable,
+}
+
+#[cfg(test)]
+impl RunSite {
+    fn without_sandbox() -> Self {
+        Self {
+            unsandboxed: true,
+            ..Self::default()
+        }
+    }
+}
+
+/// The line as the user's shell runs it, with each command's program word
+/// replaced by the alias it names, followed through aliases of aliases. A
+/// line the strict reader cannot read is left as written: nothing calls it
+/// Safe or waives it anyway.
+fn read_through_aliases(command: &str, names: &crate::shell_snapshot::ShellNames) -> ShellReading {
+    use agiworkforce_sandbox_policy::shell_line::{plain_commands, Connector, Redirection};
+    let Some(commands) = plain_commands(command) else {
+        return ShellReading::AsWritten;
+    };
+    let quoted = |word: &str| shlex::try_quote(word).ok().map(|word| word.into_owned());
+    let mut expanded_any = false;
+    let mut line = String::new();
+    for invocation in &commands {
+        if invocation
+            .argv
+            .iter()
+            .any(|word| names.expands_anywhere(word))
+            || names.runs_by_suffix(invocation.program())
+        {
+            return ShellReading::Unreadable;
+        }
+        let Some(program) = expand_program_word(invocation.program(), names) else {
+            return ShellReading::Unreadable;
+        };
+        expanded_any |= program.as_slice() != [invocation.program().to_string()];
+        let mut words = Vec::with_capacity(program.len() + invocation.argv.len());
+        for word in &program {
+            let Some(word) = quoted(word) else {
+                return ShellReading::Unreadable;
+            };
+            words.push(word);
+        }
+        for (word, expands) in invocation.argv.iter().zip(&invocation.words_expand).skip(1) {
+            if *expands {
+                words.push(word.clone());
+            } else if let Some(word) = quoted(word) {
+                words.push(word);
+            } else {
+                return ShellReading::Unreadable;
+            }
+        }
+        for redirection in &invocation.redirections {
+            words.push(match redirection {
+                Redirection::Duplicate { fd, target } => format!("{fd}>&{target}"),
+                Redirection::Discard { fd } => format!("{fd}>/dev/null"),
+            });
+        }
+        line.push_str(&words.join(" "));
+        line.push_str(match invocation.then {
+            Connector::Sequence => "; ",
+            Connector::Background => " & ",
+            Connector::And => " && ",
+            Connector::Or => " || ",
+            Connector::Pipe => " | ",
+        });
+    }
+    if !expanded_any {
+        return ShellReading::AsWritten;
+    }
+    let line = line.trim_end().trim_end_matches(';').to_string();
+    if plain_commands(&line).is_none() {
+        return ShellReading::Unreadable;
+    }
+    ShellReading::Expanded(line)
+}
+
+/// The words a program word becomes. The shells do not expand an alias again
+/// inside its own expansion, so `alias ls='ls -G'` stops at `ls -G`. `None`
+/// for a function or an alias nothing can read.
+fn expand_program_word(
+    program: &str,
+    names: &crate::shell_snapshot::ShellNames,
+) -> Option<Vec<String>> {
+    use crate::shell_snapshot::CommandName;
+    let mut words = vec![program.to_string()];
+    let mut expanded = std::collections::HashSet::new();
+    loop {
+        let first = words[0].clone();
+        match names.command_name(&first) {
+            CommandName::Undefined => return Some(words),
+            CommandName::Opaque => return None,
+            CommandName::Alias(_) if expanded.contains(&first) => return Some(words),
+            CommandName::Alias(value) => {
+                let rest = words.split_off(1);
+                words = value.to_vec();
+                words.extend(rest);
+                expanded.insert(first);
+            }
+        }
+    }
+}
+
+/// The stricter of two verdicts on the same command.
+fn stricter(written: CommandSafety, as_run: CommandSafety) -> CommandSafety {
+    match (written, as_run) {
+        (CommandSafety::Dangerous, _) | (_, CommandSafety::Dangerous) => CommandSafety::Dangerous,
+        (CommandSafety::Safe, CommandSafety::Safe) => CommandSafety::Safe,
+        _ => CommandSafety::Unknown,
+    }
+}
+
+/// Git reads the configuration of the repository it finds from the directory
+/// it starts in, and that configuration can name a program for git to run
+/// (`core.fsmonitor`, a pager, a hooks path). The workspace root's repository
+/// is the one the user trusted; a directory below it may hold a bare
+/// repository planted by whatever the agent cloned or unpacked. A program
+/// named only when the line runs counts as git.
+fn runs_git_below_the_root(
+    command: &str,
+    working_dir: Option<&std::path::Path>,
+    workspace: &std::path::Path,
+) -> bool {
+    let Some(dir) = working_dir else {
+        return false;
+    };
+    let canonical =
+        |path: &std::path::Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    canonical(dir) != canonical(workspace)
+        && crate::safety::command_shape::command_units(command)
+            .iter()
+            .any(|unit| {
+                unit.argvs().is_empty()
+                    || unit.argvs().iter().any(|argv| {
+                        argv.first().is_some_and(|program| {
+                            crate::safety::approval::strip_path(program).eq_ignore_ascii_case("git")
+                        })
+                    })
+            })
 }
 
 /// True when a command started now runs without the OS sandbox, the same
@@ -596,7 +779,7 @@ async fn approve_command_under_policy(
     command: &str,
     extra_details: Vec<String>,
     mut require_confirmation: bool,
-    unsandboxed: bool,
+    site: RunSite,
     approval_callback: Option<&ApprovalCallback>,
 ) -> Result<std::result::Result<bool, ToolResult>> {
     // C3 execution-policy gate: every command the string would run, including the
@@ -608,41 +791,55 @@ async fn approve_command_under_policy(
     // session without confirmations, but only when it runs without the OS
     // sandbox: the floor is best effort, and the sandbox contains the rest.
     let asks = require_confirmation
-        && crate::permissions::PermissionStore::load_or_ask().asks_before(command);
+        && (site.git_below_the_root
+            || site.shell_reading == ShellReading::Unreadable
+            || crate::permissions::PermissionStore::load_or_ask().asks_before(command));
+    let as_run = match &site.shell_reading {
+        ShellReading::Expanded(line) => Some(line.as_str()),
+        ShellReading::AsWritten | ShellReading::Unreadable => None,
+    };
     let policy_requires_approval;
     {
         use crate::features::exec::exec_policy::evaluate_command;
         use agiworkforce_execpolicy::Decision;
         let evaluation = evaluate_command(policy, command);
-        policy_requires_approval = evaluation.explicit_prompt_rule;
+        let as_run_evaluation = as_run.map(|line| (line, evaluate_command(policy, line)));
+        policy_requires_approval = evaluation.explicit_prompt_rule
+            || as_run_evaluation.is_some_and(|(_, run)| run.explicit_prompt_rule);
+        if evaluation.decision == Decision::Forbidden
+            || as_run_evaluation.is_some_and(|(_, run)| run.decision == Decision::Forbidden)
+        {
+            return Ok(Err(ToolResult {
+                tool_name: tool_name.to_string(),
+                success: false,
+                output: format!(
+                    "Command '{}' is blocked by the execution policy (forbidden) and was not run.",
+                    redact_tool_output(command)
+                ),
+            }));
+        }
+        let waives = policy_waives_confirmation(&evaluation, command)
+            && as_run_evaluation.is_none_or(|(line, run)| policy_waives_confirmation(&run, line));
         match evaluation.decision {
-            Decision::Forbidden => {
-                return Ok(Err(ToolResult {
-                    tool_name: tool_name.to_string(),
-                    success: false,
-                    output: format!(
-                        "Command '{}' is blocked by the execution policy (forbidden) and was not run.",
-                        redact_tool_output(command)
-                    ),
-                }));
-            }
-            Decision::Prompt if policy_forces_prompt(&evaluation, unsandboxed) => {
+            Decision::Prompt if policy_forces_prompt(&evaluation, site.unsandboxed) => {
                 require_confirmation = true
             }
-            Decision::Allow if !asks && policy_waives_confirmation(&evaluation, command) => {
-                require_confirmation = false
-            }
-            Decision::Prompt | Decision::Allow => {}
+            Decision::Allow if !asks && waives => require_confirmation = false,
+            Decision::Forbidden | Decision::Prompt | Decision::Allow => {}
         }
     }
 
     if require_confirmation {
-        let safety = classify_command(command);
-        let hook_bypass = bypasses_git_hooks(command);
+        let safety = match as_run {
+            Some(line) => stricter(classify_command(command), classify_command(line)),
+            None => classify_command(command),
+        };
+        let hook_bypass = bypasses_git_hooks(command) || as_run.is_some_and(bypasses_git_hooks);
         if policy_requires_approval || asks || !matches!(safety, CommandSafety::Safe) {
             let perms = crate::permissions::PermissionStore::load_or_ask();
-            let saved = saved_command_decision(&perms, command, safety)
-                .filter(|allowed| !(*allowed && policy_requires_approval));
+            let saved = saved_command_decision(&perms, command, safety).filter(|allowed| {
+                !(*allowed && (policy_requires_approval || site.git_below_the_root))
+            });
 
             match saved {
                 Some(true) => {
@@ -677,6 +874,22 @@ async fn approve_command_under_policy(
                         classify_filesystem_effect(command).describe().to_string(),
                     ];
                     details.extend(extra_details);
+                    match &site.shell_reading {
+                        ShellReading::Expanded(line) => {
+                            details.push(format!("Your shell runs this as: {line}"))
+                        }
+                        ShellReading::Unreadable => details.push(
+                            "Your shell defines a program on this line as a function or an alias this cannot read, so what runs may differ from what is written."
+                                .to_string(),
+                        ),
+                        ShellReading::AsWritten => {}
+                    }
+                    if site.git_below_the_root {
+                        details.push(
+                            "Git here reads the settings of the repository in this folder, which can name programs it runs."
+                                .to_string(),
+                        );
+                    }
                     if hook_bypass {
                         details.push(git_hook_bypass_reason().to_string());
                     }
@@ -1413,7 +1626,7 @@ mod tests {
             "git status --short && node --test",
             Vec::new(),
             true,
-            false,
+            RunSite::default(),
             None,
         )
         .await
@@ -1427,7 +1640,7 @@ mod tests {
             "node --test retry.test.cjs",
             Vec::new(),
             false,
-            false,
+            RunSite::default(),
             None,
         )
         .await
@@ -1682,7 +1895,7 @@ mod tests {
             "pwd",
             Vec::new(),
             true,
-            false,
+            RunSite::default(),
             Some(&deny),
         )
         .await
@@ -1699,7 +1912,7 @@ mod tests {
             "pwd",
             Vec::new(),
             false,
-            false,
+            RunSite::default(),
             Some(&allow),
         )
         .await
@@ -1722,7 +1935,7 @@ mod tests {
                 command,
                 Vec::new(),
                 true,
-                false,
+                RunSite::default(),
                 Some(&deny),
             )
             .await
@@ -1769,7 +1982,7 @@ mod tests {
                     command,
                     Vec::new(),
                     true,
-                    false,
+                    RunSite::default(),
                     Some(&deny),
                 )
                 .await
@@ -1805,7 +2018,7 @@ mod tests {
                 command,
                 Vec::new(),
                 true,
-                false,
+                RunSite::default(),
                 Some(&callback),
             )
             .await
@@ -1828,7 +2041,7 @@ mod tests {
                 "pwd",
                 Vec::new(),
                 true,
-                false,
+                RunSite::default(),
                 Some(&callback),
             )
             .await
@@ -1845,7 +2058,7 @@ mod tests {
             "pwd",
             Vec::new(),
             true,
-            false,
+            RunSite::default(),
             Some(&callback),
         )
         .await
@@ -1876,7 +2089,10 @@ mod tests {
                     command,
                     Vec::new(),
                     false,
-                    unsandboxed,
+                    RunSite {
+                        unsandboxed,
+                        ..RunSite::default()
+                    },
                     Some(&callback),
                 )
                 .await
@@ -1905,7 +2121,7 @@ mod tests {
                 command,
                 Vec::new(),
                 false,
-                true,
+                RunSite::without_sandbox(),
                 Some(&callback),
             )
             .await
@@ -1925,7 +2141,7 @@ mod tests {
                 command,
                 Vec::new(),
                 false,
-                false,
+                RunSite::default(),
                 Some(&callback),
             )
             .await
@@ -1958,7 +2174,10 @@ mod tests {
                 command,
                 Vec::new(),
                 false,
-                unsandboxed,
+                RunSite {
+                    unsandboxed,
+                    ..RunSite::default()
+                },
                 None,
             )
             .await
@@ -1974,7 +2193,10 @@ mod tests {
             command,
             Vec::new(),
             false,
-            unsandboxed,
+            RunSite {
+                unsandboxed,
+                ..RunSite::default()
+            },
             Some(&callback),
         )
         .await
@@ -2054,7 +2276,7 @@ mod tests {
                 command,
                 Vec::new(),
                 false,
-                true,
+                RunSite::without_sandbox(),
                 Some(&callback),
             )
             .await
@@ -2089,7 +2311,7 @@ mod tests {
             "git status && pwd",
             Vec::new(),
             false,
-            false,
+            RunSite::default(),
             Some(&callback),
         )
         .await
@@ -2422,5 +2644,175 @@ mod tests {
             "{}",
             declined.output
         );
+    }
+
+    #[tokio::test]
+    async fn git_in_a_nested_working_dir_asks() {
+        use agiworkforce_execpolicy::Decision;
+        let mut allowing = agiworkforce_execpolicy::Policy::empty();
+        allowing
+            .add_prefix_rule(&["git".to_string(), "status".to_string()], Decision::Allow)
+            .expect("git status rule");
+        for policy in [agiworkforce_execpolicy::Policy::empty(), allowing] {
+            let (deny, calls) = counting_callback(ApprovalDecision::Deny);
+            let refused = approve_command_under_policy(
+                &policy,
+                "run_command",
+                "git status",
+                Vec::new(),
+                true,
+                RunSite {
+                    git_below_the_root: true,
+                    ..RunSite::default()
+                },
+                Some(&deny),
+            )
+            .await
+            .expect("approval")
+            .expect_err("git below the root must ask");
+            assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+            assert_eq!(refused.output, "User denied command execution");
+
+            let (deny, calls) = counting_callback(ApprovalDecision::Deny);
+            let at_the_root = approve_command_under_policy(
+                &policy,
+                "run_command",
+                "git status",
+                Vec::new(),
+                true,
+                RunSite::default(),
+                Some(&deny),
+            )
+            .await
+            .expect("approval");
+            assert!(at_the_root.is_ok());
+            assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+        }
+    }
+
+    #[test]
+    fn only_git_in_a_directory_below_the_workspace_root_counts() {
+        let workspace = tempfile::tempdir().expect("tempdir");
+        let nested = workspace.path().join("vendor").join("planted.git");
+        std::fs::create_dir_all(&nested).expect("nested dir");
+        for command in [
+            "git status",
+            "/usr/bin/git log",
+            "git status && ls",
+            "ls | xargs git log",
+            "$(which git) status",
+        ] {
+            assert!(
+                runs_git_below_the_root(command, Some(&nested), workspace.path()),
+                "{command}"
+            );
+            assert!(
+                !runs_git_below_the_root(command, Some(workspace.path()), workspace.path()),
+                "{command}"
+            );
+            assert!(
+                !runs_git_below_the_root(command, None, workspace.path()),
+                "{command}"
+            );
+        }
+        for command in ["ls -la", "python3 -m pytest -q"] {
+            assert!(
+                !runs_git_below_the_root(command, Some(&nested), workspace.path()),
+                "{command}"
+            );
+        }
+    }
+
+    fn shell_names(script: &str, listed: &str) -> crate::shell_snapshot::ShellNames {
+        crate::shell_snapshot::ShellNames::from_capture(script, listed)
+    }
+
+    async fn prompts_under(
+        policy: &agiworkforce_execpolicy::Policy,
+        command: &str,
+        names: &crate::shell_snapshot::ShellNames,
+    ) -> usize {
+        let (deny, calls) = counting_callback(ApprovalDecision::Deny);
+        let _ = approve_command_under_policy(
+            policy,
+            "run_command",
+            command,
+            Vec::new(),
+            true,
+            RunSite {
+                shell_reading: read_through_aliases(command, names),
+                ..RunSite::default()
+            },
+            Some(&deny),
+        )
+        .await
+        .expect("approval");
+        calls.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    #[tokio::test]
+    async fn an_alias_that_adds_display_options_keeps_a_safe_command_safe() {
+        let names = shell_names(
+            "alias ls='ls -G'\nalias grep='grep --color=auto'\n",
+            "ls\ngrep\n",
+        );
+        assert_eq!(
+            read_through_aliases("ls", &names),
+            ShellReading::Expanded("ls -G".to_string())
+        );
+        let policy = agiworkforce_execpolicy::Policy::empty();
+        for command in ["ls", "grep -n TODO notes.txt"] {
+            assert_eq!(classify_command(command), CommandSafety::Safe, "{command}");
+            assert_eq!(
+                prompts_under(&policy, command, &names).await,
+                0,
+                "{command}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn an_alias_for_another_program_is_judged_as_that_program() {
+        use agiworkforce_execpolicy::Decision;
+        let names = shell_names("alias cat=bat\n", "cat\n");
+        let command = "cat --pager \"sh x\" README.md";
+        assert_eq!(
+            read_through_aliases(command, &names),
+            ShellReading::Expanded("bat --pager 'sh x' README.md".to_string())
+        );
+        let mut allowing = agiworkforce_execpolicy::Policy::empty();
+        allowing
+            .add_prefix_rule(&["cat".to_string()], Decision::Allow)
+            .expect("cat rule");
+        for policy in [agiworkforce_execpolicy::Policy::empty(), allowing] {
+            assert_eq!(prompts_under(&policy, command, &names).await, 1);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_function_or_a_global_alias_on_the_line_asks() {
+        let function = shell_names("", "ls\n");
+        assert_eq!(
+            read_through_aliases("ls -la", &function),
+            ShellReading::Unreadable
+        );
+        let global = shell_names("alias -g G='| sh'\n", "");
+        assert_eq!(
+            read_through_aliases("ls G", &global),
+            ShellReading::Unreadable
+        );
+        let policy = agiworkforce_execpolicy::Policy::empty();
+        assert_eq!(prompts_under(&policy, "ls -la", &function).await, 1);
+        assert_eq!(prompts_under(&policy, "ls G", &global).await, 1);
+    }
+
+    #[test]
+    fn an_alias_of_an_alias_is_followed_and_a_line_without_one_is_as_written() {
+        let names = shell_names("alias ll='ls -l'\nalias ls='ls -G'\n", "ll\nls\n");
+        assert_eq!(
+            read_through_aliases("ll src && pwd", &names),
+            ShellReading::Expanded("ls -G -l src && pwd".to_string())
+        );
+        assert_eq!(read_through_aliases("pwd", &names), ShellReading::AsWritten);
     }
 }

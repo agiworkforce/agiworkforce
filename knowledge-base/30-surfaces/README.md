@@ -14,6 +14,6 @@ One page per app: what it is, how it is built, how it signs in, which of Local, 
 | [chrome app](chrome.md) | `SURF-chrome` |
 | [cli app](cli.md) | `SURF-cli` |
 | [desktop app](desktop.md) | `SURF-desktop` |
-| [mobile app](mobile.md) | `SURF-mobile` |
+| ['mobile app'](mobile.md) | `'SURF-mobile'` |
 | [vscode app](vscode.md) | `SURF-vscode` |
 | [web app](web.md) | `SURF-web` |

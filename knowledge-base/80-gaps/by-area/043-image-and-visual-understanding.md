@@ -363,13 +363,13 @@ revision: "f51d16e747"
 
 ## GAP-F043-04-NOTBUILT
 
-**Copy text out of an image (OCR, on mobile): not built on Web, Desktop, CLI, VS Code, Chrome**
+**Copy text out of an image (OCR, on mobile): not built on Web, Desktop, CLI, VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, CLI, VS Code
 - Features: [F043-04](../../20-features/043-image-and-visual-understanding/F043-04-copy-text-out-of-an-image-ocr-on-mobile.md)
 - Requirement items: S43.08
-- Detail: Web: S43.08; Desktop: S43.08; CLI: S43.08; VS Code: S43.08; Chrome: S43.08
+- Detail: Web: S43.08; Desktop: S43.08; CLI: S43.08; VS Code: S43.08
 
 ## GAP-F043-04-PARTLY
 

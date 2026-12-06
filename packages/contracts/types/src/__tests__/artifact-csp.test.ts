@@ -1,13 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createContext, runInContext, runInNewContext } from 'node:vm';
 
 import { describe, expect, it } from 'vitest';
 
 import {
   ARTIFACT_CSP_CONTENT,
+  ARTIFACT_FRAME_CSP_CONTENT,
   ARTIFACT_RENDERER_CSP_CONTENT,
   ARTIFACT_SCRIPT_CDN_HOSTS,
+  ARTIFACT_WEBRTC_GUARD_SCRIPT,
+  ARTIFACT_WEBRTC_GUARD_SOURCE,
   buildArtifactCspContent,
   extractMetaCspContent,
 } from '../artifact-csp';
@@ -181,5 +185,196 @@ describe('artifact CSP resource egress', () => {
         name,
       ).toEqual([]);
     }
+  });
+});
+
+/** The renderer's artifact-frame constants and shim, evaluated without a DOM. */
+function rendererFrameShim(): { csp: string; guard: string; shim: (html: string) => string } {
+  const start = rendererHtml.indexOf('function installAgiRuntime(');
+  const end = rendererHtml.indexOf('function rejectPendingRuntime', start);
+  expect(start).toBeGreaterThan(0);
+  expect(end).toBeGreaterThan(start);
+  return runInNewContext(
+    `${rendererHtml.slice(start, end)}; ({ csp: ARTIFACT_FRAME_CSP_CONTENT, guard: ARTIFACT_WEBRTC_GUARD_SOURCE, shim: withRuntimeShim });`,
+  ) as { csp: string; guard: string; shim: (html: string) => string };
+}
+
+const RTC_GLOBALS = [
+  'RTCPeerConnection',
+  'webkitRTCPeerConnection',
+  'RTCDataChannel',
+  'RTCIceCandidate',
+  'RTCSessionDescription',
+] as const;
+
+interface FakeWindow extends Record<string | symbol, unknown> {
+  length: number;
+  listeners: Array<{ type: string; capture: unknown; run: () => void }>;
+  window: FakeWindow;
+  document: object;
+  fetch: unknown;
+  EventTarget: unknown;
+  HTMLIFrameElement: unknown;
+  Node: unknown;
+  Document: unknown;
+}
+
+/**
+ * A window with the shape the guard reads: RTC constructors as configurable
+ * globals, a frame element whose contentWindow getter returns a child window,
+ * and a Node.appendChild that makes the child reachable as window[0].
+ */
+function fakeWindow(): FakeWindow {
+  class EventTarget {
+    addEventListener(this: FakeWindow, type: string, run: () => void, capture: unknown) {
+      this.listeners.push({ type, run, capture });
+    }
+  }
+  const win = new EventTarget() as unknown as FakeWindow;
+  win.listeners = [];
+  win.length = 0;
+  win.window = win;
+  win.document = {};
+  win.EventTarget = EventTarget;
+  win.fetch = function fetch() {};
+  for (const name of RTC_GLOBALS) {
+    Object.defineProperty(win, name, {
+      value: function RTC() {},
+      writable: true,
+      configurable: true,
+    });
+  }
+  return win;
+}
+
+/** Runs the guard in a realm of its own and returns that realm, for the page's later code. */
+function guardIn(win: FakeWindow) {
+  const realm = createContext({ window: win });
+  runInContext(ARTIFACT_WEBRTC_GUARD_SOURCE, realm);
+  return realm;
+}
+
+function assertLocked(win: FakeWindow) {
+  for (const name of RTC_GLOBALS) {
+    const descriptor = Object.getOwnPropertyDescriptor(win, name);
+    expect(descriptor, name).toMatchObject({
+      value: undefined,
+      configurable: false,
+      writable: false,
+    });
+  }
+  for (const name of ['mozRTCPeerConnection', 'RTCIceTransport']) {
+    expect(Object.getOwnPropertyDescriptor(win, name)?.configurable, name).toBe(false);
+  }
+}
+
+describe('artifact WebRTC egress', () => {
+  it('blocks WebRTC in every artifact policy and in the deployed header', () => {
+    for (const csp of [ARTIFACT_RENDERER_CSP_CONTENT, ARTIFACT_CSP_CONTENT, deployedSandboxCsp()]) {
+      expect(directives(csp).get('webrtc'), csp).toEqual(["'block'"]);
+    }
+    expect(directives(extractMetaCspContent(rendererHtml) ?? '').get('webrtc')).toEqual([
+      "'block'",
+    ]);
+  });
+
+  it('carries the exported guard and frame policy in the renderer line for line', () => {
+    const renderer = rendererFrameShim();
+    expect(renderer.guard).toBe(ARTIFACT_WEBRTC_GUARD_SOURCE);
+    expect(renderer.csp).toBe(ARTIFACT_FRAME_CSP_CONTENT);
+    expect(ARTIFACT_WEBRTC_GUARD_SCRIPT).toBe(`<script>${ARTIFACT_WEBRTC_GUARD_SOURCE}</script>`);
+  });
+
+  it('puts the frame policy and the guard ahead of anything the artifact writes', () => {
+    const { shim } = rendererFrameShim();
+    const prefix = `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_FRAME_CSP_CONTENT}"><script>${ARTIFACT_WEBRTC_GUARD_SOURCE}</script><script>`;
+    expect(shim('<!--<head>--><html><head></head></html>').startsWith(prefix)).toBe(true);
+    expect(
+      shim('<!DOCTYPE html>\n<html><head></head></html>').startsWith(`<!DOCTYPE html>${prefix}`),
+    ).toBe(true);
+    expect(shim('\u00a0<!doctype html><p>x</p>').startsWith(prefix)).toBe(true);
+  });
+
+  it('admits no nested frame inside the artifact document', () => {
+    expect(directives(ARTIFACT_FRAME_CSP_CONTENT).get('frame-src')).toEqual(["'none'"]);
+  });
+
+  it('can be embedded in a single-quoted script line without escaping', () => {
+    expect(ARTIFACT_WEBRTC_GUARD_SOURCE).not.toMatch(/['\\]|<\/script|<!--/i);
+  });
+
+  it('removes every WebRTC constructor and leaves the rest of the window alone', () => {
+    const win = fakeWindow();
+    guardIn(win);
+    assertLocked(win);
+    expect(typeof win.fetch).toBe('function');
+    expect(() =>
+      Object.defineProperty(win, 'RTCPeerConnection', { value: () => undefined }),
+    ).toThrow(TypeError);
+  });
+
+  it('guards a child window the moment the page can reach it', () => {
+    const win = fakeWindow();
+    const viaGetter = fakeWindow();
+    const viaIndex = fakeWindow();
+    function HTMLIFrameElement() {}
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+      get: () => viaGetter,
+      configurable: true,
+    });
+    win.HTMLIFrameElement = HTMLIFrameElement;
+    function Node() {}
+    Object.defineProperty(Node.prototype, 'nodeType', { get: () => 1, configurable: true });
+    Object.defineProperty(Node.prototype, 'ownerDocument', {
+      get: () => win.document,
+      configurable: true,
+    });
+    Object.defineProperty(Node.prototype, 'appendChild', {
+      value() {
+        win.length = 1;
+        win[0] = viaIndex;
+      },
+      writable: true,
+      configurable: true,
+    });
+    win.Node = Node;
+    function Document() {}
+    Object.defineProperty(Document.prototype, 'defaultView', {
+      get: () => win,
+      configurable: true,
+    });
+    win.Document = Document;
+
+    guardIn(win);
+    const frame = Object.create(HTMLIFrameElement.prototype) as { contentWindow: unknown };
+    expect(frame.contentWindow).toBe(viaGetter);
+    assertLocked(viaGetter);
+
+    (Object.create(Node.prototype) as { appendChild(): void }).appendChild();
+    assertLocked(viaIndex);
+  });
+
+  it('keeps guarding after the page replaces the built-ins it uses', () => {
+    const win = fakeWindow();
+    const child = fakeWindow();
+    const realm = guardIn(win);
+    const load = win.listeners.find((entry) => entry.type === 'load' && entry.capture === true);
+    expect(load).toBeDefined();
+
+    runInContext(
+      `Object.defineProperty(Array.prototype, '0', { set: function () {} });
+       Object.prototype.get = function () { return undefined; };
+       Object.prototype.value = function () { return undefined; };
+       Object.defineProperty = function () {};
+       Object.getOwnPropertyNames = function () { return []; };
+       Reflect.apply = function () {};
+       Array.prototype.slice = function () { return []; };
+       RegExp.prototype.exec = function () { return null; };`,
+      realm,
+    );
+    win.length = 1;
+    win[0] = child;
+    load?.run();
+    assertLocked(child);
   });
 });

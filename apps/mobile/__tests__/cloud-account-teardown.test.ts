@@ -269,6 +269,8 @@ import {
   takeComposerAttachments,
   takeComposerText,
 } from '@/src/features/chat/composerHandoff';
+import { stageRouteHandoff, takeRouteHandoff } from '@/src/navigation/routeHandoff';
+import { stageCloudCodeGoal, takeCloudCodeGoal } from '@/src/features/cloud-code/goalHandoff';
 
 describe('clearLocalCloudAccountState', () => {
   const resetCloudSync = jest.fn();
@@ -503,6 +505,25 @@ describe('clearLocalCloudAccountState', () => {
 
     expect(takeComposerText('new-chat')).toBe('');
     expect(takeComposerAttachments('new-chat')).toEqual([]);
+  });
+
+  it('drops a pairing code and a Cloud Code goal staged for account A before account B opens them', () => {
+    stageRouteHandoff('companion-pairing-code', 'ABCDEFGHIJKL');
+    stageCloudCodeGoal({ accountKey: 'user_a', sessionId: 'session-a', goal: 'Ship the fix' });
+
+    clearLocalCloudAccountState();
+
+    expect(takeRouteHandoff('companion-pairing-code')).toBeNull();
+    expect(takeCloudCodeGoal({ accountKey: 'user_a', sessionId: 'session-a' })).toBeNull();
+  });
+
+  it('keeps a pairing code staged after the teardown when storage becomes ready later', () => {
+    clearLocalCloudAccountState();
+    stageRouteHandoff('companion-pairing-code', 'ABCDEFGHIJKL');
+
+    for (const ready of mmkvReadyCallbacks) ready();
+
+    expect(takeRouteHandoff('companion-pairing-code')).toBe('ABCDEFGHIJKL');
   });
 
   it('clears prior account memory consent even when the next settings omit capabilities', () => {

@@ -12,6 +12,7 @@ vi.mock('@/lib/e2b/runtime', () => ({
 
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const RAW_PROVIDER_TEXT =
   'Anthropic API error (400): 400 {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}';
@@ -31,6 +32,7 @@ function stream(events: unknown[]): ReadableStream<Uint8Array> {
 function makeProcessed(): ProcessedRequest {
   const messages = [{ role: 'user', content: 'Reply with only: ok' }];
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'cli' as const,
     requestId: 'fixture-provider-error-request',
     chatRequest: { model: 'fixture-model', messages, stream: true },

@@ -77,10 +77,14 @@ import { readModelPolicy } from '@/lib/services/model-policy-service';
 import { acquireManagedTurnSlot } from '@/lib/rate-limit';
 import {
   MAX_OUTPUT_TOKENS,
+  NoTrainingRouteError,
+  UnattendedPolicyUnreadableError,
   approvalToolCalls,
   buildScheduledToolPlan,
+  resumedRoute,
   runScheduledCompletion,
   runScheduledToolLoop,
+  unattendedKillSwitchSubject,
   unattendedToolLoopPricing,
   withheldToolsDirective,
   type ScheduledCompletion,
@@ -263,6 +267,7 @@ function lastUserText(messages: ScheduledMessages): string {
 
 function buildProcessedRequest(input: {
   runId: string;
+  userId: string;
   mode: SlackRunMode;
   organizationId: string | null;
   messages: ScheduledMessages;
@@ -290,6 +295,11 @@ function buildProcessedRequest(input: {
   return {
     requestId: `slack-run-${input.runId}`,
     chatSurface: 'web',
+    killSwitchSubject: unattendedKillSwitchSubject({
+      userId: input.userId,
+      organizationId: input.organizationId,
+      plan: input.subscriptionTier,
+    }),
     sensitiveContextPresent: input.sensitiveContextPresent,
     untrustedContextPresent: true,
     organizationId: input.organizationId,
@@ -450,9 +460,35 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
         'The model this answer started with is no longer available, so it cannot continue. Ask again in Slack.',
       );
     }
-    route = resume.checkpoint.route;
+    // The plan is read again, as a scheduled resume does: a run that paused on
+    // a model the plan has since lost continues on the plan's Auto.
+    const googleUserData = runMessagesCarryGoogleUserData(resume.checkpoint.messages);
+    try {
+      route = await resumedRoute(
+        { db, userId, organizationId },
+        resume.checkpoint.route,
+        taskType,
+        entitlement.plan,
+        googleUserData,
+      );
+    } catch (error) {
+      if (error instanceof UnattendedPolicyUnreadableError) {
+        return refused(MODEL_POLICY_UNAVAILABLE.code, MODEL_POLICY_UNAVAILABLE.reason);
+      }
+      if (error instanceof NoTrainingRouteError) {
+        return refused(
+          'no_training_model_available',
+          googleUserData ? GOOGLE_USER_DATA_SLACK_RESUME_MESSAGE : NO_TRAINING_MODEL_MESSAGE,
+        );
+      }
+      logger.warn({ error, userId, runId }, 'Slack resume found no route on the plan');
+      return refused(
+        'model_unavailable',
+        'No model your plan allows is available to continue this answer. Ask again in Slack.',
+      );
+    }
     if (!modelKeepsInputsOutOfTraining(route.modelKey)) {
-      if (runMessagesCarryGoogleUserData(resume.checkpoint.messages)) {
+      if (googleUserData) {
         return refused('no_training_model_available', GOOGLE_USER_DATA_SLACK_RESUME_MESSAGE);
       }
       if (await sideCallTrainingOptOut(db, userId)) {
@@ -494,6 +530,11 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
     // Slack messages other people wrote reach the prompt, and the turn is
     // marked untrusted below, so the provider's own page fetch stays off.
     untrustedContent: true,
+    killSwitchSubject: unattendedKillSwitchSubject({
+      userId,
+      organizationId,
+      plan: entitlement.plan,
+    }),
   });
   const appsAllowed = slackChannelToolAllowed(input.channelTools, 'apps');
   // Slack has no setting that turns Google connectors on for it, so neither
@@ -540,7 +581,7 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
       },
       ...screened.conversation,
     ];
-    sensitiveContextPresent = memoryPrompt !== null;
+    sensitiveContextPresent = memoryPrompt !== null || screened.channelContext !== null;
   }
 
   await input.observer?.routed(route);
@@ -633,6 +674,7 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
         ? await runScheduledToolLoop({
             processed: buildProcessedRequest({
               runId,
+              userId,
               mode: input.mode,
               organizationId,
               messages,
@@ -710,6 +752,9 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
               pendingToolCalls: completion.approval.pendingToolCalls,
               route,
               sensitiveContextPresent,
+              ...(completion.approval.turnTrust
+                ? { turnTrust: completion.approval.turnTrust }
+                : {}),
             },
             toolCalls: approvalToolCalls(completion.approval),
           },

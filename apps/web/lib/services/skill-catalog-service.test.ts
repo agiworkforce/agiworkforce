@@ -25,6 +25,18 @@ vi.mock('@/lib/services/user-skill-service', async (importOriginal) => ({
 vi.mock('@/lib/logger', () => ({
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
+const workspacePolicy = vi.hoisted(() => ({
+  readConnectorPolicy: vi.fn(async (): Promise<unknown> => null),
+  diagnoseMemberPolicy: vi.fn(async () => ({ effective: null, decision: null })),
+}));
+vi.mock('@/lib/services/connector-policy-service', async (importOriginal) => ({
+  ...(await importOriginal<ConnectorPolicyServiceModule>()),
+  readConnectorPolicy: workspacePolicy.readConnectorPolicy,
+}));
+vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+  ...(await importOriginal<OrganizationPolicyGateModule>()),
+  diagnoseMemberPolicy: workspacePolicy.diagnoseMemberPolicy,
+}));
 
 import { withDisabledPluginSkills } from './enabled-plugin-ids';
 import {
@@ -47,6 +59,8 @@ import {
   selectedSkillRequirementFailure,
   skillRequiredTools,
 } from './skill-catalog-service';
+type ConnectorPolicyServiceModule = typeof import('@/lib/services/connector-policy-service');
+type OrganizationPolicyGateModule = typeof import('@/lib/services/organization-policy-gate');
 
 describe('managed Skill catalog service', () => {
   let root: string;
@@ -533,9 +547,11 @@ describe('loadSelectableSkillCatalog directory cost', () => {
       typeof loadSelectableSkillCatalog
     >[0]['db'],
     userId: 'user-1',
+    organizationId: null,
     loadEnabledPluginIds: async () => new Set<string>(),
     loadInstallOverrides: async () => new Map<string, boolean>(),
   };
+  const personalUse = expect.objectContaining({ userId: 'user-1', organizationId: null });
 
   it('starts independent skill reads while plugin settings are pending', async () => {
     let releaseSettings!: (ids: ReadonlySet<string>) => void;
@@ -549,9 +565,11 @@ describe('loadSelectableSkillCatalog directory cost', () => {
 
     try {
       expect(userSkills.listUserSkillsAsManagedSkills).toHaveBeenCalledWith(params.db, 'user-1');
-      expect(directorySkills.listInstalledDirectorySkills).toHaveBeenCalledWith(
-        params.db,
-        'user-1',
+      await vi.waitFor(() =>
+        expect(directorySkills.listInstalledDirectorySkills).toHaveBeenCalledWith(
+          params.db,
+          personalUse,
+        ),
       );
     } finally {
       releaseSettings(new Set());
@@ -732,7 +750,10 @@ describe('loadSelectableSkillCatalog directory cost', () => {
   it('resolves directory skills by default, so an explicit selection can name one', async () => {
     const skills = await loadSelectableSkillCatalog(params);
 
-    expect(directorySkills.listInstalledDirectorySkills).toHaveBeenCalledWith(params.db, 'user-1');
+    expect(directorySkills.listInstalledDirectorySkills).toHaveBeenCalledWith(
+      params.db,
+      personalUse,
+    );
     expect(skills.length).toBeGreaterThan(0);
   });
 
@@ -744,7 +765,7 @@ describe('loadSelectableSkillCatalog directory cost', () => {
 
     expect(directorySkills.listInstalledDirectorySkills).toHaveBeenCalledWith(
       params.db,
-      'user-1',
+      personalUse,
       undefined,
       { cachedOnly: true },
     );
@@ -770,6 +791,23 @@ describe('loadSelectableSkillCatalog directory cost', () => {
     });
 
     expect(skills.map((skill) => skill.name)).toContain('installed-only');
+  });
+
+  it('withholds a registry plugin the selected workspace blocks, though it is installed', async () => {
+    const installed = { ...params, loadEnabledPluginIds: async () => new Set(['research-pack']) };
+    const personal = await loadSelectableSkillCatalog(installed);
+    expect(personal.some((skill) => skill.name === 'literature-review')).toBe(true);
+
+    workspacePolicy.readConnectorPolicy.mockResolvedValueOnce({
+      allowedConnectors: [],
+      blockedConnectors: [],
+      allowCustomConnectors: true,
+      allowedPlugins: [],
+      blockedPlugins: ['research-pack'],
+    });
+    const governed = await loadSelectableSkillCatalog({ ...installed, organizationId: 'org-1' });
+    expect(workspacePolicy.readConnectorPolicy).toHaveBeenCalledWith(params.db, 'org-1');
+    expect(governed.some((skill) => skill.name === 'literature-review')).toBe(false);
   });
 
   it('offers no installed plugin skill when the workspace has plugins off', async () => {

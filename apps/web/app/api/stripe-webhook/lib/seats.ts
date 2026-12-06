@@ -14,6 +14,7 @@ import { resolveSeatQuantities, type SeatLineItem } from '@/lib/billing/team-sea
 import { logger } from '@/lib/logger';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { readOrganizationCollectionState } from '@/lib/services/enterprise-collection-state';
+import { organizationFundingSubscriptionSql } from '@/lib/services/entitlement-resolution';
 
 const SEAT_EXPANSION_BLOCKED_AUDIT_REASON = 'seat_expansion_blocked';
 
@@ -68,9 +69,58 @@ export function buildPurchasedSeatRecord(
 export type SeatPersistenceOutcome =
   | 'persisted'
   | 'no_organization'
-  | 'below_consumed_seats'
   | 'subscription_mismatch'
+  | 'ambiguous_organization'
   | 'seat_expansion_blocked';
+
+/**
+ * The one organization a seat event for this subscription may write: the one
+ * anchored to it, else the owner's only unbound organization. Keying on the
+ * owner alone matched every organization they own, and binding two of them to
+ * one subscription violates `idx_organizations_stripe_subscription`, which
+ * rolled back the whole webhook event. The anchored organization is written
+ * even after its ownership moved, because this subscription still pays for it.
+ *
+ * Both arguments are SQL placeholders, never input.
+ */
+function seatTargetOrganizationSql(subscriptionParam: string, ownerParam: string): string {
+  const subscription = `${subscriptionParam}::text`;
+  const owner = `${ownerParam}::text`;
+  return `(
+      (${subscription} is not null and target.stripe_subscription_id = ${subscription})
+      or (
+        not exists (
+          select 1
+            from public.organizations anchored
+           where ${subscription} is not null
+             and anchored.stripe_subscription_id = ${subscription}
+        )
+        and target.owner_user_id = ${owner}
+        and (target.stripe_subscription_id is null or ${subscription} is null)
+        and not exists (
+          select 1
+            from public.organizations sibling
+           where sibling.owner_user_id = ${owner}
+             and sibling.id <> target.id
+             and (sibling.stripe_subscription_id is null or ${subscription} is null)
+        )
+      )
+    )`;
+}
+
+async function readSeatTargetOrganization(
+  db: DatabaseAdapter,
+  ownerUserId: string,
+  stripeSubscriptionId: string | null,
+): Promise<{ id: string; licensed_seats: number } | null> {
+  const [organization] = await db.query<{ id: string; licensed_seats: number }>(
+    `select id, licensed_seats
+       from public.organizations target
+      where ${seatTargetOrganizationSql('$1', '$2')}`,
+    [stripeSubscriptionId, ownerUserId],
+  );
+  return organization ?? null;
+}
 
 function toLicensedSeatsNumber(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -84,12 +134,10 @@ function toLicensedSeatsNumber(value: unknown): number {
 async function guardEnterpriseSeatExpansion(
   db: DatabaseAdapter,
   ownerUserId: string,
+  stripeSubscriptionId: string | null,
   requestedSeats: number,
 ): Promise<{ blocked: boolean }> {
-  const [organization] = await db.query<{ id: string; licensed_seats: number }>(
-    `select id, licensed_seats from public.organizations where owner_user_id = $1 limit 1`,
-    [ownerUserId],
-  );
+  const organization = await readSeatTargetOrganization(db, ownerUserId, stripeSubscriptionId);
   if (!organization) return { blocked: false };
   if (requestedSeats <= toLicensedSeatsNumber(organization.licensed_seats))
     return { blocked: false };
@@ -143,7 +191,7 @@ async function applyPremiumSeatCount(
                 select owner_period.current_period_end
                   from public.organizations organization
                   join public.subscriptions owner_period
-                    on owner_period.user_id = organization.owner_user_id
+                    on ${organizationFundingSubscriptionSql('organization', 'owner_period')}
                  where organization.id = member.organization_id
                  limit 1
               )
@@ -183,25 +231,32 @@ export async function persistPurchasedSeatsOnOrganization(
   },
 ): Promise<SeatPersistenceOutcome> {
   if (isEnterprisePlanTier(input.planTier.toLowerCase())) {
-    const guard = await guardEnterpriseSeatExpansion(db, input.ownerUserId, input.seats);
+    const guard = await guardEnterpriseSeatExpansion(
+      db,
+      input.ownerUserId,
+      input.stripeSubscriptionId,
+      input.seats,
+    );
     if (guard.blocked) return 'seat_expansion_blocked';
   }
 
-  const updated = await db.query<{ id: string; licensed_seats: number }>(
+  // The purchased count is written even below the seats in use: entitlement then
+  // seats the owner and the earliest members up to it (`SEAT_CANDIDATES_SQL`),
+  // and the membership triggers refuse any new seat until the organization is
+  // back under its licence (0466).
+  const updated = await db.query<{ id: string; licensed_seats: number; seats_consumed: number }>(
     `update public.organizations
         set licensed_seats = $1,
             billing_plan_tier = $2,
             stripe_subscription_id = coalesce($3::text, stripe_subscription_id),
             stripe_customer_id = coalesce($4::text, stripe_customer_id),
             seat_billing_updated_at = now()
-      where owner_user_id = $5::text
-        and $1::integer >= seats_consumed
-        and (
-          stripe_subscription_id is null
-          or $3::text is null
-          or stripe_subscription_id = $3::text
-        )
-      returning id, licensed_seats`,
+      where id = (
+              select target.id
+                from public.organizations target
+               where ${seatTargetOrganizationSql('$3', '$5')}
+            )
+      returning id, licensed_seats, seats_consumed`,
     [
       input.seats,
       input.planTier,
@@ -223,23 +278,42 @@ export async function persistPurchasedSeatsOnOrganization(
       },
       'Persisted purchased seat count onto organization',
     );
+    if (toLicensedSeatsNumber(updated[0].seats_consumed) > updated[0].licensed_seats) {
+      logger.warn(
+        {
+          organizationId: updated[0].id,
+          licensedSeats: updated[0].licensed_seats,
+          seatsConsumed: updated[0].seats_consumed,
+        },
+        'Purchased seats are below the seats in use; members past the licence hold no seat until seats are freed or bought',
+      );
+    }
     return 'persisted';
   }
 
-  const existing = await db.query<{
-    id: string;
-    seats_consumed: number;
-    stripe_subscription_id: string | null;
-  }>(
-    `select id, seats_consumed, stripe_subscription_id
+  const owned = await db.query<{ id: string; stripe_subscription_id: string | null }>(
+    `select id, stripe_subscription_id
        from public.organizations
-      where owner_user_id = $1
-      limit 1`,
-    [input.ownerUserId],
+      where ($2::text is not null and stripe_subscription_id = $2::text)
+         or owner_user_id = $1
+      order by id asc`,
+    [input.ownerUserId, input.stripeSubscriptionId],
   );
-  const organization = existing[0];
+  const unbound = owned.filter((row) => !input.stripeSubscriptionId || !row.stripe_subscription_id);
 
-  if (!organization) {
+  if (unbound.length > 1) {
+    logger.error(
+      {
+        ownerUserId: input.ownerUserId,
+        incomingSubscriptionId: input.stripeSubscriptionId,
+        organizationIds: unbound.map((row) => row.id),
+      },
+      'CRITICAL: per-seat event matches more than one unbound organization of this owner; seats left unchanged',
+    );
+    return 'ambiguous_organization';
+  }
+
+  if (owned.length === 0) {
     logger.warn(
       { ownerUserId: input.ownerUserId, seats: input.seats, planTier: input.planTier },
       'Per-seat subscription has no organization to attach seats to yet',
@@ -247,34 +321,16 @@ export async function persistPurchasedSeatsOnOrganization(
     return 'no_organization';
   }
 
-  if (
-    input.stripeSubscriptionId &&
-    organization.stripe_subscription_id &&
-    organization.stripe_subscription_id !== input.stripeSubscriptionId
-  ) {
-    logger.error(
-      {
-        organizationId: organization.id,
-        ownerUserId: input.ownerUserId,
-        boundSubscriptionId: organization.stripe_subscription_id,
-        incomingSubscriptionId: input.stripeSubscriptionId,
-      },
-      'CRITICAL: per-seat event targets an organization already bound to a different Stripe subscription',
-    );
-    return 'subscription_mismatch';
-  }
-
-  await applyPremiumSeatCount(db, organization.id, input.premiumSeats);
   logger.error(
     {
-      organizationId: organization.id,
+      organizationId: owned[0]?.id,
       ownerUserId: input.ownerUserId,
-      purchasedSeats: input.seats,
-      seatsConsumed: organization.seats_consumed,
+      boundSubscriptionId: owned[0]?.stripe_subscription_id,
+      incomingSubscriptionId: input.stripeSubscriptionId,
     },
-    'CRITICAL: purchased seat count is below the seats already occupied; licensed_seats left unchanged',
+    'CRITICAL: per-seat event targets an organization already bound to a different Stripe subscription',
   );
-  return 'below_consumed_seats';
+  return 'subscription_mismatch';
 }
 
 export type SubscriptionSeatReader = Pick<Stripe, 'subscriptions'>;
@@ -307,8 +363,9 @@ export async function resolvePurchasedSeatsForOwner(
 
   if (isEnterprisePlanTier(planTier.toLowerCase())) {
     const [organization] = await db.query<{ id: string }>(
-      `select id from public.organizations where owner_user_id = $1 limit 1`,
-      [ownerUserId],
+      `select id from public.organizations target
+        where ${seatTargetOrganizationSql('$1', '$2')}`,
+      [row.stripe_subscription_id, ownerUserId],
     );
     const collectionReadOnly = organization
       ? (await readOrganizationCollectionState(db, organization.id)).readOnly

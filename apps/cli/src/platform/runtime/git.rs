@@ -26,6 +26,16 @@ pub(crate) const GIT_OPERATION_TIMEOUT: Duration = Duration::from_secs(120);
 /// How long a host git that holds its caller's thread may run.
 pub(crate) const HOST_GIT_BLOCKING_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// Name the folder this process runs in as the git directory of `command`
+/// when it is the root of a bare repository the person opened there; see
+/// [`agiworkforce_worktree::bare_git_dir`]. For a host git that sets no
+/// folder of its own.
+pub(crate) fn name_bare_cwd(command: &mut std::process::Command) {
+    if let Ok(cwd) = std::env::current_dir() {
+        agiworkforce_worktree::name_bare_git_dir(command, &cwd);
+    }
+}
+
 /// The output of a host git that blocks this thread, killed at
 /// [`HOST_GIT_BLOCKING_TIMEOUT`]. A FIFO a sandboxed command left where git
 /// reads, such as `.gitattributes`, would otherwise hold the thread forever.
@@ -443,7 +453,9 @@ pub fn diff_summary_for_command(arg: &str) -> String {
 pub fn diff_blocking(root: &Path, baseline: DiffBaseline) -> Result<BaselineDiff> {
     check_repository_config_blocking(root, ConfigUse::DIFF)?;
     let mut command = agiworkforce_worktree::host_git();
-    command.current_dir(root).args(diff_argv(&baseline, &[])?);
+    command.current_dir(root);
+    agiworkforce_worktree::name_bare_git_dir(&mut command, root);
+    command.args(diff_argv(&baseline, &[])?);
     let output = match host_git_output(command) {
         Ok(output) => output,
         Err(error) => bail!("{}", host_git_failure(&error)),
@@ -1750,7 +1762,9 @@ impl GitApi {
             return Ok(());
         }
         let mut command = agiworkforce_worktree::host_git_async();
-        command.current_dir(&self.root).arg("remote");
+        command.current_dir(&self.root);
+        agiworkforce_worktree::name_bare_git_dir(command.as_std_mut(), &self.root);
+        command.arg("remote");
         let output = crate::process_tree::output(command, None, Some(GIT_OPERATION_TIMEOUT))
             .await
             .context("invoke git remote")?;
@@ -1777,9 +1791,9 @@ impl GitApi {
     /// it includes, conditionally or not. `None` when nothing sets it.
     async fn configured_ssh_command(&self) -> Result<Option<String>> {
         let mut command = agiworkforce_worktree::host_git_async();
-        command
-            .current_dir(&self.root)
-            .args(["config", "--get", "core.sshCommand"]);
+        command.current_dir(&self.root);
+        agiworkforce_worktree::name_bare_git_dir(command.as_std_mut(), &self.root);
+        command.args(["config", "--get", "core.sshCommand"]);
         let output = crate::process_tree::output(command, None, Some(HOST_GIT_BLOCKING_TIMEOUT))
             .await
             .map_err(|error| anyhow::anyhow!(host_git_failure(&error)))
@@ -1832,6 +1846,7 @@ impl GitApi {
             _ => agiworkforce_worktree::host_git_async(),
         };
         command.current_dir(&self.root);
+        agiworkforce_worktree::name_bare_git_dir(command.as_std_mut(), &self.root);
         command.args(operation.host_settings());
         command.args(&argv);
         if operation.reaches_network() {
@@ -2048,9 +2063,9 @@ impl GitApi {
     /// `.sample` file, so those are left out.
     pub async fn host_hooks(&self) -> Result<HostHooks> {
         let mut command = agiworkforce_worktree::host_git_keeping_hooks_async();
-        command
-            .current_dir(&self.root)
-            .args(["rev-parse", "--git-path", "hooks"]);
+        command.current_dir(&self.root);
+        agiworkforce_worktree::name_bare_git_dir(command.as_std_mut(), &self.root);
+        command.args(["rev-parse", "--git-path", "hooks"]);
         let output = crate::process_tree::output(command, None, Some(GIT_OPERATION_TIMEOUT))
             .await
             .context("invoke git rev-parse --git-path hooks")?;
@@ -2072,9 +2087,9 @@ impl GitApi {
             .context("read the hooks directory")??;
 
         let mut command = agiworkforce_worktree::host_git_async();
-        command
-            .current_dir(&self.root)
-            .args(["config", "--get-regexp", r"^hook\."]);
+        command.current_dir(&self.root);
+        agiworkforce_worktree::name_bare_git_dir(command.as_std_mut(), &self.root);
+        command.args(["config", "--get-regexp", r"^hook\."]);
         let configured = crate::process_tree::output(command, None, Some(GIT_OPERATION_TIMEOUT))
             .await
             .context("invoke git config --get-regexp hook")?;

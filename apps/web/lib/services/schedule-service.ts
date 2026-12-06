@@ -21,6 +21,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { createPublicTextDeltaProjector } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import type { ToolLoopApprovalCheckpoint } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
+import type { TurnTrustSnapshot } from '@/app/api/llm/v1/chat/completions/lib/turn-trust-context';
 import {
   checkToolApprovalActions,
   toolApprovalActionHash,
@@ -179,6 +180,30 @@ export interface ScheduleInput {
 
 export type ScheduleUpdateInput = Partial<ScheduleInput>;
 
+/**
+ * Who wrote a task's prompt, when it was not the person through the Schedules
+ * screen or the API: the assistant, in a chat that held outside content or
+ * not. Set only by the server, never from a request body, and dropped when
+ * the person rewrites the prompt.
+ */
+export interface SchedulePromptOrigin {
+  author: 'assistant';
+  outsideContent: boolean;
+}
+
+const SCHEDULE_PROMPT_ORIGIN_KEY = 'promptOrigin';
+
+export function schedulePromptOrigin(
+  metadata: Record<string, unknown> | null | undefined,
+): SchedulePromptOrigin | null {
+  const stored = metadata?.[SCHEDULE_PROMPT_ORIGIN_KEY];
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return null;
+  const { author, outsideContent } = stored as Record<string, unknown>;
+  return author === 'assistant' && typeof outsideContent === 'boolean'
+    ? { author, outsideContent }
+    : null;
+}
+
 export type ScheduleTask = ManagedCloudScheduleTask;
 export type ScheduleRun = ManagedCloudScheduleRun;
 
@@ -208,6 +233,8 @@ export type ScheduledRunApprovalCheckpoint = Pick<
   sensitiveContextPresent: boolean;
   /** The run's prompt carried an outside system's event; a resume keeps counting it. */
   untrustedContextPresent?: boolean;
+  /** The loop's trust state at the pause; a resume without it shows no URLs. */
+  turnTrust?: TurnTrustSnapshot;
 };
 
 export interface ScheduledRunApproval {
@@ -702,7 +729,12 @@ function connectorsFromMetadata(
 function validateScheduleInput(
   input: ScheduleInput,
   now: Date,
-  options: { planTier: string; enforceCadence?: boolean; existingModel?: string | null },
+  options: {
+    planTier: string;
+    enforceCadence?: boolean;
+    existingModel?: string | null;
+    promptOrigin?: SchedulePromptOrigin | null;
+  },
 ): ValidatedScheduleDefinition {
   const enforceCadence = options.enforceCadence ?? true;
   return validation(() => {
@@ -881,6 +913,14 @@ function validateScheduleInput(
         ...(input.dayOfMonth ? { dayOfMonth: input.dayOfMonth } : {}),
         sources,
         ...(connectors ? { connectors } : {}),
+        ...(options.promptOrigin
+          ? {
+              [SCHEDULE_PROMPT_ORIGIN_KEY]: {
+                author: options.promptOrigin.author,
+                outsideContent: options.promptOrigin.outsideContent,
+              },
+            }
+          : {}),
       },
     };
   });
@@ -1009,11 +1049,17 @@ export async function createSchedule(
   db: DatabaseAdapter,
   userId: string,
   input: ScheduleInput,
-  options: { planTier: string; now?: Date; signal?: AbortSignal },
+  options: {
+    planTier: string;
+    now?: Date;
+    signal?: AbortSignal;
+    promptOrigin?: SchedulePromptOrigin;
+  },
 ): Promise<ScheduleTask> {
   options.signal?.throwIfAborted();
   const definition = validateScheduleInput(input, options.now ?? new Date(), {
     planTier: options.planTier,
+    ...(options.promptOrigin ? { promptOrigin: options.promptOrigin } : {}),
   });
   if (definition.projectId) await assertProjectOwnership(db, userId, definition.projectId);
   options.signal?.throwIfAborted();
@@ -1126,11 +1172,14 @@ export async function updateSchedule(
       throw new ScheduleConflictError('A terminal schedule cannot be edited');
     }
     const validationNow = options.now ?? new Date();
-    const definition = validateScheduleInput(
-      { ...inputFromTask(current), ...patch } as ScheduleInput,
-      validationNow,
-      { enforceCadence: false, planTier: options.planTier, existingModel: current.model },
-    );
+    const merged = { ...inputFromTask(current), ...patch } as ScheduleInput;
+    const promptKept = merged.prompt?.trim() === (current.prompt ?? '').trim();
+    const definition = validateScheduleInput(merged, validationNow, {
+      enforceCadence: false,
+      planTier: options.planTier,
+      existingModel: current.model,
+      promptOrigin: promptKept ? schedulePromptOrigin(current.metadata) : null,
+    });
     const timingChanged =
       definition.scheduleType !== current.scheduleType ||
       definition.cronExpression !== current.cronExpression ||

@@ -1,4 +1,3 @@
-
 import { NextResponse } from 'next/server';
 import pino from 'pino';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -114,6 +113,17 @@ describe('withErrorHandler tracing', () => {
     expect(span!['http.response.status_code']).toBe(200);
     expect(span!['url.path']).toBe('/api/things');
     expect(JSON.stringify(span)).not.toContain('secret-search-term');
+  });
+
+  it('logs a share link path with its token replaced', async () => {
+    const handler = withErrorHandler(async (_request: Request) => NextResponse.json({ ok: true }));
+    await handler(
+      new Request('https://app.example.com/api/share/share_tok_5Yq8Lw', { method: 'GET' }),
+    );
+
+    const span = records.find((r) => r['span_name'] === 'http.server');
+    expect(span!['url.path']).toBe('/api/share/[redacted]');
+    expect(JSON.stringify(records)).not.toContain('share_tok_5Yq8Lw');
   });
 
   it('records status error and still returns the mapped error response', async () => {

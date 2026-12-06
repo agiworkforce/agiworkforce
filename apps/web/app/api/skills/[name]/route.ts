@@ -18,8 +18,7 @@ import {
   toUserSkillSummary,
   updateUserSkill,
 } from '@/lib/services/user-skill-service';
-import { listEnabledPluginIds } from '@/lib/services/plugin-installation-service';
-import { workspaceAllowsPlugins } from '@/lib/services/workspace-plugin-access';
+import { listPermittedPluginIds, resolvePluginUse } from '@/lib/services/workspace-plugin-access';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace-audit';
 
@@ -28,18 +27,18 @@ export const runtime = 'nodejs';
 async function handleGetBody(request: NextRequest, context: { params: Promise<{ name: string }> }) {
   const rateLimit = await withRateLimit(request, 'skills-catalog-read');
   if (rateLimit) return rateLimit;
-  const { db, userId } = await getUserScopedDb(request);
+  const { db, userId, organizationId } = await getUserScopedDb(request);
   const name = requireSkillName((await context.params).name);
 
-  const pluginsAllowed = await workspaceAllowsPlugins(db, userId);
+  const pluginUse = await resolvePluginUse(db, { userId, organizationId });
 
   const skill = await findSelectableSkillByName({
     db,
     userId,
+    organizationId,
     name,
-    loadEnabledPluginIds: () =>
-      pluginsAllowed ? listEnabledPluginIds(db, userId) : Promise.resolve(new Set<string>()),
-    pluginsAllowed,
+    loadEnabledPluginIds: () => listPermittedPluginIds(db, pluginUse),
+    pluginsAllowed: pluginUse.pluginsAllowed,
   });
   if (!skill) {
     throw createError.notFound(`Skill "${name}" not found`);

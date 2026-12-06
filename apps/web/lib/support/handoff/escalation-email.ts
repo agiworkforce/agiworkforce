@@ -28,7 +28,21 @@ const REASON_COPY: Record<HandoffReason, string> = {
 
 function formatAt(value: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toISOString();
+  return Number.isNaN(date.getTime()) ? singleLine(value) : date.toISOString();
+}
+
+const LINE_BREAK = /\r\n|[\n\r\v\f\u0085\u2028\u2029]/u;
+
+/**
+ * Free text that keeps its own line breaks, with every line after the first
+ * indented, so nothing in it can start a line that reads as a heading or as
+ * another speaker's turn.
+ */
+function indentedText(value: string): string {
+  return value
+    .split(LINE_BREAK)
+    .map((line) => line.replace(/[\p{Cc}]/gu, (char) => (char === '\t' ? char : ' ')))
+    .join('\n    ');
 }
 
 export interface EscalationEmailContent {
@@ -58,7 +72,7 @@ export function buildEscalationEmail(
   }
   lines.push('');
   lines.push('SUMMARY');
-  lines.push(session.summary || '(no summary supplied)');
+  lines.push(singleLine(session.summary) || '(no summary supplied)');
   lines.push('');
 
   lines.push('WHAT THE AGENT ALREADY TRIED');
@@ -66,8 +80,9 @@ export function buildEscalationEmail(
     lines.push('(nothing, the agent did not attempt any account action)');
   } else {
     for (const attempt of session.attempted_actions) {
+      const detail = attempt.detail ? singleLine(attempt.detail) : '';
       lines.push(
-        `- ${attempt.action} → ${attempt.outcome}${attempt.detail ? ` (${attempt.detail})` : ''} @ ${formatAt(attempt.at)}`,
+        `- ${singleLine(attempt.action)} → ${singleLine(attempt.outcome)}${detail ? ` (${detail})` : ''} @ ${formatAt(attempt.at)}`,
       );
     }
   }
@@ -78,7 +93,7 @@ export function buildEscalationEmail(
     lines.push('(none, the agent had nothing to cite)');
   } else {
     for (const citation of session.citations) {
-      lines.push(`- ${citation.title}: ${citation.url}`);
+      lines.push(`- ${singleLine(citation.title)}: ${singleLine(citation.url)}`);
     }
   }
   lines.push('');
@@ -86,7 +101,6 @@ export function buildEscalationEmail(
   lines.push('ACCOUNT CONTEXT (server-derived, not supplied by the client)');
   lines.push(`- Signed in: ${ctx.signedIn ? 'yes' : 'no'}`);
   lines.push(`- User id: ${ctx.userId ?? '(anonymous)'}`);
-  lines.push(`- Contact email: ${session.contact_email}`);
   lines.push(`- Plan: ${ctx.planTier ?? 'unknown'}`);
   lines.push(`- Subscription status: ${ctx.subscriptionStatus ?? 'unknown'}`);
   lines.push(`- Current period ends: ${ctx.currentPeriodEnd ?? 'unknown'}`);
@@ -98,8 +112,14 @@ export function buildEscalationEmail(
     `- Has usage remaining: ${ctx.hasUsageRemaining === null ? 'unknown' : ctx.hasUsageRemaining ? 'yes' : 'no'}`,
   );
   if (ctx.degraded) lines.push(`- NOTE: ${ctx.degraded}`);
-  if (session.page_path) lines.push(`- Page: ${session.page_path}`);
-  if (session.locale) lines.push(`- Locale: ${session.locale}`);
+  lines.push('');
+
+  lines.push('SUPPLIED BY THE REQUESTER (not verified)');
+  lines.push(`- Contact email: ${singleLine(session.contact_email)}`);
+  const pagePath = session.page_path ? singleLine(session.page_path) : '';
+  if (pagePath) lines.push(`- Page: ${pagePath}`);
+  const locale = session.locale ? singleLine(session.locale) : '';
+  if (locale) lines.push(`- Locale: ${locale}`);
   lines.push('');
 
   lines.push('TRANSCRIPT (oldest first)');
@@ -110,7 +130,9 @@ export function buildEscalationEmail(
     lines.push('(empty)');
   } else {
     for (const turn of session.transcript) {
-      lines.push(`[${formatAt(turn.at)}] ${turn.role.toUpperCase()}: ${turn.content}`);
+      lines.push(
+        `[${formatAt(turn.at)}] ${singleLine(turn.role).toUpperCase()}: ${indentedText(turn.content)}`,
+      );
     }
   }
 

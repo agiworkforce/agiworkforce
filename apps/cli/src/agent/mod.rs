@@ -1506,7 +1506,12 @@ impl AgentSession {
             let resolved = match crate::path_security::scope_workspace_paths_sync(
                 root,
                 self.additional_context_dirs(),
-                || resolve_context_file(raw),
+                || {
+                    if crate::path_security::reads_a_credential_file(&expand_home(raw)) {
+                        anyhow::bail!(crate::sensitive_files::sensitive_refusal(raw));
+                    }
+                    resolve_context_file(raw)
+                },
             ) {
                 Ok(path) => path,
                 Err(e) => {
@@ -4303,6 +4308,37 @@ mod tests {
             .unwrap()
             .text_content()
             .contains("Apply the Rust file rule."));
+    }
+
+    #[test]
+    fn a_credential_file_is_not_attached_as_context() {
+        let mut session = AgentSession::new("test-model", &test_context(), None);
+        let folder = tempfile::Builder::new()
+            .tempdir_in(".")
+            .expect("folder under workspace");
+        let secret = folder.path().join(".env");
+        std::fs::write(&secret, "API_KEY=attached-secret").unwrap();
+        let key = folder.path().join("deploy.pem");
+        std::fs::write(&key, "attached-secret private key").unwrap();
+        let alias = folder.path().join("notes.txt");
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&secret, &alias).unwrap();
+
+        let mut named = vec![
+            secret.to_string_lossy().into_owned(),
+            key.to_string_lossy().into_owned(),
+        ];
+        if cfg!(unix) {
+            named.push(alias.to_string_lossy().into_owned());
+        }
+        let report = session.attach_context_files(named.iter());
+
+        assert!(report.added.is_empty(), "{:?}", report.added);
+        assert_eq!(report.failed.len(), named.len());
+        assert!(session
+            .messages
+            .iter()
+            .all(|message| !message.text_content().contains("attached-secret")));
     }
 
     #[test]

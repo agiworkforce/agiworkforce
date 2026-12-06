@@ -62,8 +62,12 @@ vi.mock('@agiworkforce/providers-factory', async (importOriginal) => ({
   createVercelGatewayEmbeddings: vi.fn(() => ({ embed: mocks.gatewayEmbed })),
 }));
 
-const { embedTextsMetered, resolveRetrievalEmbeddingRoute, RetrievalEmbeddingError } =
-  await import('../retrieval-embedding-service');
+const {
+  embedTextsMetered,
+  estimateEmbeddingTokens,
+  resolveRetrievalEmbeddingRoute,
+  RetrievalEmbeddingError,
+} = await import('../retrieval-embedding-service');
 
 const EMBEDDING_MODEL = getRoutingSlotModel('embedding_default');
 const GATEWAY_ROUTE = listManagedRoutesForModel(EMBEDDING_MODEL).find(
@@ -305,5 +309,56 @@ describe('embedTextsMetered training policy', () => {
     ).rejects.toMatchObject({ code: 'no_route' });
     expect(mocks.gatewayEmbed).not.toHaveBeenCalled();
     expect(mocks.reserve).not.toHaveBeenCalled();
+  });
+});
+
+describe('embedding token estimate (S-F115, S-F116)', () => {
+  it('counts a quarter token per ASCII character, summed before rounding', () => {
+    expect(estimateEmbeddingTokens(['a'.repeat(1_000)])).toBe(250);
+    expect(estimateEmbeddingTokens(['ab', 'cd', 'e'])).toBe(2);
+    expect(estimateEmbeddingTokens([''])).toBe(1);
+  });
+
+  it('counts every non-ASCII code point as a whole token', () => {
+    expect(estimateEmbeddingTokens(['漢'.repeat(1_000)])).toBe(1_000);
+    expect(estimateEmbeddingTokens(['😀😀'])).toBe(2);
+    expect(estimateEmbeddingTokens(['abcd漢'])).toBe(2);
+  });
+
+  it('caps each input at the tokens the model accepts', () => {
+    expect(estimateEmbeddingTokens(['漢'.repeat(10_000), 'abcd'], 8_192)).toBe(8_193);
+  });
+
+  it('settles a Google-routed batch of dense-script text at no fewer tokens than characters', async () => {
+    mocks.available.mockReturnValue(new Set(['google']));
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        embeddings: [{ values: new Array(RETRIEVAL_EMBEDDING_DIMENSIONS).fill(0.1) }],
+      }),
+      text: async () => '',
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      await embedTextsMetered({
+        db,
+        userId: 'user-1',
+        organizationId: null,
+        texts: ['漢'.repeat(1_000)],
+        purpose: 'document',
+        operationKey: 'doc-cjk:1:0',
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(fetchMock).toHaveBeenCalled();
+    const reservation = mocks.reserve.mock.calls[0]?.[0] as { estimatedCostMicrousd: number };
+    const settlement = mocks.finalize.mock.calls[0]?.[0] as {
+      actualCostMicrousd: number;
+      usage: { promptTokens: number };
+    };
+    expect(settlement.usage.promptTokens).toBeGreaterThanOrEqual(1_000);
+    expect(settlement.actualCostMicrousd).toBe(reservation.estimatedCostMicrousd);
   });
 });

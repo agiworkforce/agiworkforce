@@ -20,6 +20,7 @@ import {
 } from '../src/features/computer-use/historySearch';
 import { createHistoryAccessRow } from '../src/features/options/history-access-row';
 import { buildHistorySearchCard } from '../src/features/side-panel/bubbles';
+import { APPROVAL_ARMING_DELAY_MS } from '../src/features/side-panel/approvalArming';
 
 const NOW = Date.UTC(2026, 9, 19);
 
@@ -250,11 +251,17 @@ describe('history search card', () => {
   });
 
   it('reports one decision and disables both buttons after it', () => {
-    const onDecide = vi.fn();
-    const card = buildHistorySearchCard({ query: 'lake', days: 7, onDecide });
-    const [allow, decline] = [...card.querySelectorAll('button')];
-    allow!.click();
-    expect(onDecide).toHaveBeenCalledExactlyOnceWith(true);
-    expect(allow!.disabled && decline!.disabled).toBe(true);
+    vi.useFakeTimers();
+    try {
+      const onDecide = vi.fn();
+      const card = buildHistorySearchCard({ query: 'lake', days: 7, onDecide });
+      const [allow, decline] = [...card.querySelectorAll('button')];
+      vi.advanceTimersByTime(APPROVAL_ARMING_DELAY_MS);
+      allow!.click();
+      expect(onDecide).toHaveBeenCalledExactlyOnceWith(true);
+      expect(allow!.disabled && decline!.disabled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

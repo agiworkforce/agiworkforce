@@ -18,12 +18,9 @@ const MAX_TIMEOUT_SECS: u64 = 60;
 /// Default memory limit in MB (for documentation - actual enforcement is OS-dependent)
 const DEFAULT_MEMORY_LIMIT_MB: u64 = 512;
 
-/// The Desktop code runner needs network isolation, not a cooperative proxy.
-/// `allow default` preserves the existing runtime/filesystem behavior while
-/// Seatbelt's deny rule blocks inbound and outbound sockets for the complete
-/// child process tree.
-#[cfg(target_os = "macos")]
-const MACOS_NETWORK_DENY_PROFILE: &str = "(version 1)\n(allow default)\n(deny network*)\n";
+/// The folder, under the user's own runtime or cache folder, that holds one
+/// private folder per code execution.
+const CODE_EXECUTION_FOLDER: &str = "agiworkforce-code-execution";
 
 #[cfg(not(windows))]
 const SANDBOX_PATH: &str = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin";
@@ -181,13 +178,15 @@ impl LanguageRunner {
 /// Build the process launch for a code execution.
 ///
 /// Network-enabled execution retains the direct runner invocation. The
-/// default network-disabled path must be backed by an OS primitive and fails
-/// closed when that primitive is unavailable; environment variables are not
-/// treated as a security boundary.
+/// default network-disabled path runs under the shared sandbox policy
+/// (`agiworkforce_sandbox_policy::sandboxed_program`): read-only, no network,
+/// and `workspace_path`, the call's own private folder, as the one place it
+/// may write. Without the OS sandbox it fails closed; environment variables
+/// are not treated as a security boundary.
 fn build_execution_command(
     runner: &LanguageRunner,
     script_path: &Path,
-    _workspace_path: &Path,
+    workspace_path: &Path,
     allow_network: bool,
 ) -> Result<Command> {
     if allow_network {
@@ -196,72 +195,51 @@ fn build_execution_command(
         return Ok(cmd);
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        let sandbox_exec = Path::new("/usr/bin/sandbox-exec");
-        if !sandbox_exec.is_file() {
-            return Err(anyhow!(
-                "Network-disabled code execution requires macOS Seatbelt, but /usr/bin/sandbox-exec is unavailable; refusing unsandboxed execution"
-            ));
-        }
+    use agiworkforce_sandbox_policy::{
+        sandbox_launcher, sandboxed_program, NetworkPolicy, SandboxBackend, SandboxPolicy,
+        SandboxSpec,
+    };
 
-        let mut cmd = Command::new(sandbox_exec);
-        cmd.arg("-p")
-            .arg(MACOS_NETWORK_DENY_PROFILE)
-            .arg(&runner.command)
-            .args(&runner.args)
-            .arg(script_path);
-        Ok(cmd)
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        if !_workspace_path.is_absolute() || _workspace_path == Path::new("/") {
-            return Err(anyhow!(
-                "Network-disabled code execution requires a bounded absolute workspace, got {}",
-                _workspace_path.display()
-            ));
-        }
-
-        let bubblewrap = agiworkforce_sandbox_policy::sandbox_launcher(
-            agiworkforce_sandbox_policy::SandboxBackend::LinuxBubblewrap,
-        )
-        .ok_or_else(|| {
-            anyhow!(
-                "Network-disabled code execution requires Linux Bubblewrap (`bwrap`), but it is unavailable; refusing unsandboxed execution"
-            )
-        })?;
-        let mut cmd = Command::new(bubblewrap);
-        cmd.arg("--die-with-parent")
-            .arg("--new-session")
-            .arg("--unshare-pid")
-            .arg("--unshare-uts")
-            .arg("--unshare-net")
-            .arg("--ro-bind")
-            .arg("/")
-            .arg("/")
-            .arg("--bind")
-            .arg(_workspace_path)
-            .arg(_workspace_path)
-            .arg("--dev")
-            .arg("/dev")
-            .arg("--proc")
-            .arg("/proc")
-            .arg("--")
-            .arg(&runner.command)
-            .args(&runner.args)
-            .arg(script_path);
-        Ok(cmd)
-    }
-
-    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-    {
-        let _ = (runner, script_path, _workspace_path);
-        Err(anyhow!(
+    let backend = if cfg!(target_os = "macos") {
+        SandboxBackend::MacosSeatbelt
+    } else if cfg!(target_os = "linux") {
+        SandboxBackend::LinuxBubblewrap
+    } else {
+        return Err(anyhow!(
             "Network-disabled code execution is unsupported on {}; refusing to run without OS-level egress isolation",
             std::env::consts::OS
-        ))
+        ));
+    };
+    if sandbox_launcher(backend).is_none() {
+        return Err(match backend {
+            SandboxBackend::MacosSeatbelt => anyhow!(
+                "Network-disabled code execution requires macOS Seatbelt, but /usr/bin/sandbox-exec is unavailable; refusing unsandboxed execution"
+            ),
+            SandboxBackend::LinuxBubblewrap => anyhow!(
+                "Network-disabled code execution requires Linux Bubblewrap (`bwrap`), but it is unavailable; refusing unsandboxed execution"
+            ),
+        });
     }
+
+    let script = script_path
+        .to_str()
+        .ok_or_else(|| anyhow!("sandbox script path is not valid UTF-8: {script_path:?}"))?;
+    let mut args = runner.args.clone();
+    args.push(script.to_string());
+    let policy = SandboxPolicy::ReadOnly;
+    let spec = SandboxSpec {
+        policy: &policy,
+        workspace_dir: workspace_path,
+        network_policy: NetworkPolicy::Deny,
+        protected_paths: &[],
+    };
+    let (launcher, wrapped) =
+        sandboxed_program(backend, &spec, Some(workspace_path), &runner.command, &args).map_err(
+            |reason| anyhow!("Network-disabled code execution cannot be sandboxed: {reason}"),
+        )?;
+    let mut cmd = Command::new(launcher);
+    cmd.args(wrapped);
+    Ok(cmd)
 }
 
 /// Build the complete environment for the sandboxed child.
@@ -671,17 +649,17 @@ pub struct SandboxManager {
 }
 
 impl SandboxManager {
-    /// Create a new SandboxManager
+    /// Create a new SandboxManager whose executions each get a private
+    /// folder under this user's own runtime folder, or its cache folder.
     pub fn new() -> Result<Self> {
-        let base_path = std::env::temp_dir().join("agi_sandboxes");
-        std::fs::create_dir_all(&base_path)?;
-        // Restrict directory permissions to owner only (rwx------)
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&base_path, std::fs::Permissions::from_mode(0o700))?;
-        }
+        let user_folder = private_user_folder()?;
+        Self::within(&user_folder)
+    }
 
+    /// A manager keeping its executions in [`CODE_EXECUTION_FOLDER`] inside
+    /// `user_folder`, which must be a folder only this user can write.
+    fn within(user_folder: &Path) -> Result<Self> {
+        let base_path = private_folder(&user_folder.join(CODE_EXECUTION_FOLDER), false)?;
         Ok(Self {
             active_sandboxes: Arc::new(Mutex::new(Vec::new())),
             base_path,
@@ -691,9 +669,7 @@ impl SandboxManager {
     /// Create a new sandbox for code execution
     pub async fn create_sandbox(&self, use_git_worktree: bool) -> Result<Sandbox> {
         let sandbox_id = Uuid::new_v4().to_string();
-        let workspace_path = self.base_path.join(&sandbox_id);
-
-        std::fs::create_dir_all(&workspace_path)?;
+        let workspace_path = private_folder(&self.base_path.join(&sandbox_id), true)?;
 
         let sandbox = Sandbox {
             id: sandbox_id.clone(),
@@ -846,6 +822,90 @@ impl SandboxManager {
 
         Ok(())
     }
+}
+
+/// The user's own folder that holds [`CODE_EXECUTION_FOLDER`]: the runtime
+/// folder when the system gives one that only this user can reach, otherwise
+/// the cache folder. Never the shared temporary folder, where another account
+/// can create the name first.
+fn private_user_folder() -> Result<PathBuf> {
+    if let Some(runtime) = dirs::runtime_dir() {
+        if user_only_folder(&runtime, 0o077).is_ok() {
+            return Ok(runtime);
+        }
+    }
+    let cache =
+        dirs::cache_dir().ok_or_else(|| anyhow!("no cache folder is known for this user"))?;
+    std::fs::create_dir_all(&cache)
+        .map_err(|e| anyhow!("failed to create {}: {e}", cache.display()))?;
+    user_only_folder(&cache, 0o022)?;
+    Ok(cache)
+}
+
+/// Refuses `folder` unless it is a real folder, not a link, owned by this
+/// user, with none of the `refused_bits` of its mode set.
+fn user_only_folder(folder: &Path, refused_bits: u32) -> Result<()> {
+    let metadata = std::fs::symlink_metadata(folder)
+        .map_err(|e| anyhow!("failed to read {}: {e}", folder.display()))?;
+    if !metadata.file_type().is_dir() {
+        return Err(anyhow!("{} is not a folder", folder.display()));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if metadata.uid() != current_uid() {
+            return Err(anyhow!(
+                "{} belongs to another account, so code execution does not use it",
+                folder.display()
+            ));
+        }
+        if metadata.mode() & refused_bits != 0 {
+            return Err(anyhow!(
+                "{} can be written by other accounts, so code execution does not use it",
+                folder.display()
+            ));
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = refused_bits;
+    Ok(())
+}
+
+/// `folder` made private to this user (mode 0700) and returned as it
+/// resolves. With `fresh` it must not exist yet; otherwise an existing one is
+/// kept only when it is a real folder this user owns, and its mode is
+/// tightened before anything is created inside it.
+fn private_folder(folder: &Path, fresh: bool) -> Result<PathBuf> {
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    match builder.create(folder) {
+        Ok(()) => {}
+        Err(e) if !fresh && e.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(e) => return Err(anyhow!("failed to create {}: {e}", folder.display())),
+    }
+    user_only_folder(folder, 0)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let mode = std::fs::symlink_metadata(folder)?.mode();
+        if mode & 0o077 != 0 {
+            std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o700))
+                .map_err(|e| anyhow!("failed to restrict {}: {e}", folder.display()))?;
+        }
+    }
+    folder
+        .canonicalize()
+        .map_err(|e| anyhow!("failed to resolve {}: {e}", folder.display()))
+}
+
+#[cfg(unix)]
+#[allow(unsafe_code)]
+fn current_uid() -> u32 {
+    unsafe { libc::geteuid() }
 }
 
 impl Drop for SandboxManager {
@@ -1072,50 +1132,191 @@ mod tests {
         assert_eq!(args.last().copied(), Some(script.as_os_str()));
     }
 
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn network_disabled_execution_uses_seatbelt_deny_profile() {
+    /// The offline launch for a fresh sandbox of `manager`, as the arguments
+    /// the launcher gets.
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    async fn offline_launch(manager: &SandboxManager) -> (Sandbox, Result<Vec<String>>) {
+        let sandbox = manager.create_sandbox(false).await.unwrap();
         let runner = LanguageRunner::for_language("python").unwrap();
-        let script = Path::new("/tmp/agi-sandbox/script.py");
-        let workspace = Path::new("/tmp/agi-sandbox");
-        let cmd = build_execution_command(&runner, script, workspace, false).unwrap();
-        let std_cmd = cmd.as_std();
-        let args = std_cmd
-            .get_args()
-            .map(|arg| arg.to_string_lossy().into_owned())
-            .collect::<Vec<_>>();
+        let script = sandbox.workspace_path.join("script.py");
+        let args =
+            build_execution_command(&runner, &script, &sandbox.workspace_path, false).map(|cmd| {
+                cmd.as_std()
+                    .get_args()
+                    .map(|arg| arg.to_string_lossy().into_owned())
+                    .collect()
+            });
+        (sandbox, args)
+    }
 
-        assert_eq!(
-            std_cmd.get_program(),
-            std::ffi::OsStr::new("/usr/bin/sandbox-exec")
-        );
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn the_offline_profile_denies_by_default_and_lists_mach_services() {
+        let manager = SandboxManager::new().unwrap();
+        let (sandbox, args) = offline_launch(&manager).await;
+        let args = args.unwrap();
+        manager.cleanup_sandbox(&sandbox).await.unwrap();
+
         assert_eq!(args[0], "-p");
-        assert_eq!(args[1], MACOS_NETWORK_DENY_PROFILE);
-        assert_eq!(args[2], "python3");
+        let profile = &args[1];
+        assert!(profile.contains("(deny default)"), "{profile}");
+        assert!(!profile.contains("(allow default)"), "{profile}");
+        assert!(!profile.contains("(allow network"), "{profile}");
+        let lookups: Vec<&str> = profile
+            .match_indices("(allow mach-lookup")
+            .map(|(at, _)| &profile[at..])
+            .collect();
+        assert!(!lookups.is_empty(), "{profile}");
+        for rule in lookups {
+            let body = &rule["(allow mach-lookup".len()..rule.find(")\n").unwrap()];
+            assert!(
+                body.trim().starts_with("(global-name \""),
+                "every mach-lookup names its services: {rule}"
+            );
+        }
+        for service in [
+            "com.apple.coreservices.launchservicesd",
+            "com.apple.lsd.mapdb",
+            "com.apple.xpc.launchd",
+            "global-name-regex",
+            "global-name-prefix",
+        ] {
+            assert!(
+                !profile.contains(service),
+                "{service} is reachable: {profile}"
+            );
+        }
+        let workspace = sandbox.workspace_path.to_string_lossy();
+        assert!(profile.contains(&format!("(allow file-write* (subpath \"{workspace}\"))")));
+        assert!(args.iter().any(|arg| arg == &format!("TMPDIR={workspace}")));
         assert_eq!(
             args.last().map(String::as_str),
-            Some("/tmp/agi-sandbox/script.py")
+            Some(
+                sandbox
+                    .workspace_path
+                    .join("script.py")
+                    .to_string_lossy()
+                    .as_ref()
+            )
         );
     }
 
     #[cfg(target_os = "linux")]
-    #[test]
-    fn network_disabled_execution_uses_a_private_network_namespace_or_fails_closed() {
-        let runner = LanguageRunner::for_language("python").unwrap();
-        let script = Path::new("/tmp/agi-sandbox/script.py");
-        let workspace = Path::new("/tmp/agi-sandbox");
-
-        match build_execution_command(&runner, script, workspace, false) {
-            Ok(cmd) => {
-                let args = cmd
-                    .as_std()
-                    .get_args()
-                    .map(|arg| arg.to_string_lossy().into_owned())
-                    .collect::<Vec<_>>();
-                assert!(args.iter().any(|arg| arg == "--unshare-net"));
-                assert!(args.iter().any(|arg| arg == "--die-with-parent"));
+    #[tokio::test]
+    async fn the_linux_launch_mounts_no_run_or_home() {
+        let manager = SandboxManager::new().unwrap();
+        let (sandbox, args) = offline_launch(&manager).await;
+        manager.cleanup_sandbox(&sandbox).await.unwrap();
+        let args = match args {
+            Ok(args) => args,
+            Err(error) => {
+                assert!(
+                    error.to_string().contains("requires Linux Bubblewrap"),
+                    "{error}"
+                );
+                return;
             }
-            Err(error) => assert!(error.to_string().contains("requires Linux Bubblewrap")),
+        };
+        assert!(args.iter().any(|arg| arg == "--unshare-net"));
+        assert!(args.iter().any(|arg| arg == "--die-with-parent"));
+        assert!(args.windows(2).any(|op| op == ["--tmpfs", "/tmp"]));
+        let workspace = sandbox.workspace_path.to_string_lossy().into_owned();
+        assert!(args
+            .windows(3)
+            .any(|op| op[0] == "--bind" && op[1] == workspace && op[2] == workspace));
+
+        let sockets_and_home: Vec<PathBuf> = [
+            Some(PathBuf::from("/run/dbus/system_bus_socket")),
+            Some(PathBuf::from("/var/run/docker.sock")),
+            dirs::runtime_dir().map(|dir| dir.join("bus")),
+            dirs::home_dir(),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        for op in args.windows(3) {
+            if !matches!(op[0].as_str(), "--bind" | "--ro-bind" | "--dev-bind") {
+                continue;
+            }
+            let destination = Path::new(&op[2]);
+            for reached in &sockets_and_home {
+                assert!(
+                    !reached.starts_with(destination),
+                    "{} mounts {}: {args:?}",
+                    destination.display(),
+                    reached.display()
+                );
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn each_execution_folder_is_new_and_private_to_this_user() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let user_folder = tempfile::tempdir().unwrap();
+        let manager = SandboxManager::within(user_folder.path()).unwrap();
+        let first = manager.create_sandbox(false).await.unwrap();
+        let second = manager.create_sandbox(false).await.unwrap();
+        assert_ne!(first.workspace_path, second.workspace_path);
+        for folder in [
+            &manager.base_path,
+            &first.workspace_path,
+            &second.workspace_path,
+        ] {
+            let metadata = std::fs::symlink_metadata(folder).unwrap();
+            assert!(metadata.is_dir());
+            assert_eq!(metadata.uid(), current_uid());
+            assert_eq!(metadata.mode() & 0o777, 0o700, "{}", folder.display());
+        }
+        let temp = std::env::temp_dir();
+        let temp = temp.canonicalize().unwrap_or(temp);
+        let default_base = SandboxManager::new().unwrap().base_path.clone();
+        assert!(
+            !default_base.starts_with(&temp),
+            "{} is in the shared temporary folder",
+            default_base.display()
+        );
+
+        let loose = tempfile::tempdir().unwrap();
+        let shared = loose.path().join(CODE_EXECUTION_FOLDER);
+        std::fs::create_dir(&shared).unwrap();
+        std::fs::set_permissions(&shared, std::fs::Permissions::from_mode(0o777)).unwrap();
+        let manager = SandboxManager::within(loose.path()).unwrap();
+        let mode = std::fs::symlink_metadata(&manager.base_path)
+            .unwrap()
+            .mode();
+        assert_eq!(mode & 0o777, 0o700, "a loose folder is closed before use");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_execution_folder_someone_planted_as_a_link_is_refused() {
+        let user_folder = tempfile::tempdir().unwrap();
+        let elsewhere = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(
+            elsewhere.path(),
+            user_folder.path().join(CODE_EXECUTION_FOLDER),
+        )
+        .unwrap();
+        let error = SandboxManager::within(user_folder.path())
+            .err()
+            .expect("a link in place of the folder is never followed");
+        assert!(error.to_string().contains("is not a folder"), "{error}");
+
+        let base = tempfile::tempdir().unwrap();
+        let base = base.path().canonicalize().unwrap();
+        let taken = base.join("taken");
+        std::fs::create_dir(&taken).unwrap();
+        assert!(
+            private_folder(&taken, true).is_err(),
+            "an execution folder that already exists is never reused"
+        );
+        if current_uid() != 0 {
+            assert!(
+                user_only_folder(Path::new("/"), 0o022).is_err(),
+                "a folder another account owns is refused"
+            );
         }
     }
 
@@ -1132,6 +1333,61 @@ mod tests {
         let result = manager.execute_code(config).await.unwrap();
         assert!(result.success, "{}", result.stderr);
         assert_eq!(result.stdout.trim(), "1");
+    }
+
+    /// Runs `code` with python offline in the sandbox, and with the network
+    /// allowed, which runs it unconfined, so each test shows its probe works.
+    #[cfg(target_os = "macos")]
+    async fn offline_and_unconfined(code: &str) -> (CodeExecutionResult, CodeExecutionResult) {
+        let manager = SandboxManager::new().unwrap();
+        let run = |allow_network| ExecutionConfig {
+            language: "python".to_string(),
+            code: code.to_string(),
+            allow_network,
+            ..Default::default()
+        };
+        let offline = manager.execute_code(run(false)).await.unwrap();
+        let unconfined = manager.execute_code(run(true)).await.unwrap();
+        (offline, unconfined)
+    }
+
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn offline_code_cannot_reach_launch_services() {
+        let code = "import ctypes\n\
+                    lib = ctypes.CDLL(None)\n\
+                    port = ctypes.c_uint(0)\n\
+                    print(lib.bootstrap_look_up(ctypes.c_uint.in_dll(lib, 'bootstrap_port'), \
+                    b'com.apple.coreservices.launchservicesd', ctypes.byref(port)))";
+        let (offline, unconfined) = offline_and_unconfined(code).await;
+        assert_eq!(unconfined.stdout.trim(), "0", "{}", unconfined.stderr);
+        assert!(offline.success, "{}", offline.stderr);
+        assert_ne!(
+            offline.stdout.trim(),
+            "0",
+            "LaunchServices answered the sandbox"
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn offline_code_cannot_read_a_file_outside_its_folder() {
+        let outside = tempfile::tempdir().unwrap();
+        let secret = outside.path().join("secret.txt");
+        std::fs::write(&secret, "outside-the-sandbox").unwrap();
+        let code = format!(
+            "try:\n    print(open({:?}).read())\nexcept PermissionError:\n    print('denied')",
+            secret.to_string_lossy()
+        );
+        let (offline, unconfined) = offline_and_unconfined(&code).await;
+        assert_eq!(
+            unconfined.stdout.trim(),
+            "outside-the-sandbox",
+            "{}",
+            unconfined.stderr
+        );
+        assert!(offline.success, "{}", offline.stderr);
+        assert_eq!(offline.stdout.trim(), "denied");
     }
 
     #[test]

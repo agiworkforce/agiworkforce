@@ -38,7 +38,12 @@ import {
   readSlackChannelSettingOrNoTools,
   slackRunModeFor,
 } from './slack-channel-policies';
-import { issueSlackLinkRequest, resolveSlackAccountLink } from './slack-links';
+import {
+  issueSlackLinkRequest,
+  resolveSlackAccountLink,
+  resolveSlackRunOwner,
+  type SlackLinkResolution,
+} from './slack-links';
 import {
   answerMessages,
   approvalMessage,
@@ -448,6 +453,15 @@ export async function handleSlackAssistantEvent(
   }
 }
 
+const RUN_OWNER_REFUSAL: Readonly<
+  Record<Exclude<SlackLinkResolution['status'], 'linked'>, string>
+> = {
+  unlinked:
+    'This Slack account is no longer linked to the AGI account that asked, so the request cannot continue.',
+  account_unavailable: ACCOUNT_UNAVAILABLE,
+  workspace_left: WORKSPACE_LEFT,
+};
+
 export class SlackApprovalUnavailableError extends Error {
   constructor(message: string) {
     super(message);
@@ -465,6 +479,13 @@ export async function claimSlackApproval(input: {
 }): Promise<() => Promise<void>> {
   const origin = slackAppOrigin();
   if (!origin) throw new SlackApprovalUnavailableError('AGI in Slack is not configured');
+  const owner = await resolveSlackRunOwner(input.serviceDb, {
+    runId: input.runId,
+    userId: input.userId,
+  });
+  if (owner && owner.status !== 'linked') {
+    throw new SlackApprovalUnavailableError(RUN_OWNER_REFUSAL[owner.status]);
+  }
   const { run, checkpoint } = await claimSlackRunApproval(input.scopedDb, {
     userId: input.userId,
     runId: input.runId,

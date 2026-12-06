@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { DEFAULT_AGENT_THREAD_SETTINGS } from '@agiworkforce/cloud-contracts';
 import {
+  canAccessModelForSubscriptionTier,
   getModelEffortOptions,
   getSelectableModels,
   microusdFromCredits,
@@ -192,6 +193,19 @@ describe('loadAgentTurnConfig', () => {
   });
 });
 
+function modelOnPlanOnly(included: string, excluded: string): string {
+  const model = getSelectableModels().find(
+    (candidate) =>
+      canAccessModelForSubscriptionTier(candidate.id, included) &&
+      !canAccessModelForSubscriptionTier(candidate.id, excluded),
+  );
+  if (!model) throw new Error(`The catalog has no ${included} model outside ${excluded}`);
+  return model.id;
+}
+
+const MAX_ONLY_MODEL = modelOnPlanOnly('max', 'pro');
+const BASIC_MODEL = modelOnPlanOnly('basic', 'free');
+
 describe('applyAgentTurnConfig', () => {
   it('adds the instructions, turns off what the agent disables and pins its model over Auto', () => {
     const request = {
@@ -203,12 +217,13 @@ describe('applyAgentTurnConfig', () => {
     };
     applyAgentTurnConfig(
       request as Parameters<typeof applyAgentTurnConfig>[0],
-      agentTurn(agentConfig({ webSearch: false, codeExecution: false, model: 'pinned-model' }), {
+      agentTurn(agentConfig({ webSearch: false, codeExecution: false, model: BASIC_MODEL }), {
         files: [{ name: 'guide "v2".md', content: 'Use sentence case.' }],
       }),
+      'basic',
     );
     expect(request).toMatchObject({
-      model: 'pinned-model',
+      model: BASIC_MODEL,
       web_search: false,
       web_fetch: false,
       code_execution: false,
@@ -230,14 +245,27 @@ describe('applyAgentTurnConfig', () => {
     };
     applyAgentTurnConfig(
       request as Parameters<typeof applyAgentTurnConfig>[0],
-      agentTurn(agentConfig({ model: 'pinned-model' })),
+      agentTurn(agentConfig({ model: BASIC_MODEL })),
+      'basic',
     );
     expect(request).toMatchObject({
       model: 'picked-model',
       web_search: true,
       code_execution: true,
     });
-    expect(agentModelFor(undefined, { model: null })).toBeUndefined();
+    expect(agentModelFor(undefined, { model: null }, 'basic')).toBeUndefined();
+  });
+
+  it('keeps Auto when the plan lacks the agent model', () => {
+    const request = { model: 'auto', messages: [{ role: 'user' as const, content: 'hello' }] };
+    applyAgentTurnConfig(
+      request as Parameters<typeof applyAgentTurnConfig>[0],
+      agentTurn(agentConfig({ model: MAX_ONLY_MODEL })),
+      'basic',
+    );
+    expect(request.model).toBe('auto');
+    expect(agentModelFor(null, { model: MAX_ONLY_MODEL }, 'pro')).toBeNull();
+    expect(agentModelFor('auto', { model: MAX_ONLY_MODEL }, 'max')).toBe(MAX_ONLY_MODEL);
   });
 });
 
@@ -265,8 +293,8 @@ describe('agent reasoning effort', () => {
       messages: [{ role: 'user' as const, content: 'sort these' }],
     };
     const coder = { ...triage, messages: [{ role: 'user' as const, content: 'fix this' }] };
-    applyAgentTurnConfig(triage as Parameters<typeof applyAgentTurnConfig>[0], turn('low'));
-    applyAgentTurnConfig(coder as Parameters<typeof applyAgentTurnConfig>[0], turn('max'));
+    applyAgentTurnConfig(triage as Parameters<typeof applyAgentTurnConfig>[0], turn('low'), 'max');
+    applyAgentTurnConfig(coder as Parameters<typeof applyAgentTurnConfig>[0], turn('max'), 'max');
     expect(triage).toMatchObject({ effort: 'low', thinking_mode: true });
     expect(coder).toMatchObject({ effort: 'max', thinking_mode: true });
   });
@@ -286,7 +314,7 @@ describe('agent reasoning effort', () => {
     ).toBeNull();
     expect(agentEffortFor({ model: maxModel, effort: 'high' }, { effort: 'max' })).toBeNull();
     const request = { model: maxModel, effort: 'high', thinking_mode: true, messages: [] };
-    applyAgentTurnConfig(request as Parameters<typeof applyAgentTurnConfig>[0], turn('low'));
+    applyAgentTurnConfig(request as Parameters<typeof applyAgentTurnConfig>[0], turn('low'), 'max');
     expect(request.effort).toBe('high');
   });
 
@@ -309,7 +337,7 @@ describe('agent reasoning effort', () => {
 
   it('leaves the request alone when the agent sets no level', () => {
     const request = { model: maxModel, thinking_mode: false, messages: [] };
-    applyAgentTurnConfig(request as Parameters<typeof applyAgentTurnConfig>[0], turn(null));
+    applyAgentTurnConfig(request as Parameters<typeof applyAgentTurnConfig>[0], turn(null), 'max');
     expect(request).not.toHaveProperty('effort');
     expect(request.thinking_mode).toBe(false);
   });

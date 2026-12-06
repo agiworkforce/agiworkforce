@@ -82,8 +82,8 @@ async function handleAdd(request: NextRequest, context: RouteContext): Promise<R
   const token = await readToken(context);
   const rateLimitResponse = await withRateLimit(request, 'share-create');
   if (rateLimitResponse) return rateLimitResponse;
-  const email = await readEmail(request);
   const { db, userId } = await getUserScopedDb(request);
+  const email = await readEmail(request);
   try {
     const viewers = await addSiteViewer(db, { userId, token, email });
     if (!viewers) throw createError.notFound('Published artifact not found');
@@ -101,8 +101,8 @@ async function handleRemove(request: NextRequest, context: RouteContext): Promis
   const token = await readToken(context);
   const rateLimitResponse = await withRateLimit(request, 'share-create');
   if (rateLimitResponse) return rateLimitResponse;
-  const email = await readEmail(request);
   const { db, userId } = await getUserScopedDb(request);
+  const email = await readEmail(request);
   const viewers = await removeSiteViewer(db, { userId, token, email });
   if (!viewers) throw createError.notFound('Published artifact not found');
   await recordViewerChange(request, db, userId, token, 'viewer_removed', viewers.length);

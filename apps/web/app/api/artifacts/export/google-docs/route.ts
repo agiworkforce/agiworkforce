@@ -43,6 +43,8 @@ async function handleExport(request: NextRequest): Promise<Response> {
   if (rateLimitResponse) return rateLimitResponse;
   assertConnectorsReleased();
 
+  const { userId } = await getUserScopedDb(request);
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -51,8 +53,6 @@ async function handleExport(request: NextRequest): Promise<Response> {
   }
   const parsed = GoogleDocsExportRequestSchema.safeParse(rawBody);
   if (!parsed.success) throw createError.validation('Invalid document');
-
-  const { userId } = await getUserScopedDb(request);
   const access = await resolveConnectorAccessToken(userId, GOOGLE_DRIVE_CONNECTOR_ID);
   if (access.status === 'unreachable') {
     throw createError.serviceUnavailable(connectorUnreachableMessage('Google Drive')).asUserSafe();

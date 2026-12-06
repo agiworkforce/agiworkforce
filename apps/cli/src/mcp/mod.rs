@@ -586,6 +586,9 @@ struct SandboxedTransport {
     workspace: Option<tempfile::TempDir>,
     /// The config folder an unsandboxed stdio server was started in.
     started_in: Option<std::path::PathBuf>,
+    /// Makes a bubblewrap server's launch afresh for each start, with the
+    /// folders it pins held for that start alone.
+    prepare: Option<agiworkforce_mcp::PrepareStdioLaunch>,
 }
 
 impl SandboxedTransport {
@@ -596,6 +599,7 @@ impl SandboxedTransport {
             scratch: None,
             workspace: None,
             started_in: None,
+            prepare: None,
         }
     }
 }
@@ -675,28 +679,43 @@ fn sandbox_stdio_transport(
             if agiworkforce_sandbox_policy::is_safe_write_root(workspace) {
                 agiworkforce_worktree::register_workspace_root(workspace.to_path_buf());
             }
-            match crate::sandbox::full_read_program_guarding(
-                sandbox_type,
-                workspace,
-                &crate::sandbox::filesystem_server_roots(&args),
-                network,
-                &crate::sandbox::credential_locations(),
-                |name| env.get(name).cloned(),
-                &command,
-                &args,
-            )? {
-                Some(launch) => Ok(SandboxedTransport {
-                    transport: TransportConfig::Stdio {
-                        command: launch.program,
-                        args: launch.args,
-                        env,
-                        cwd: Some(project.to_path_buf()),
-                    },
-                    sandboxed: true,
-                    scratch: launch.scratch,
-                    workspace: None,
-                    started_in: None,
-                }),
+            let relaunch = {
+                let workspace = workspace.to_path_buf();
+                let roots = crate::sandbox::filesystem_server_roots(&args);
+                let unreadable = crate::sandbox::credential_locations();
+                let (env, command, args) = (env.clone(), command.clone(), args.clone());
+                in_the_first_launch_scope(move || {
+                    crate::sandbox::full_read_program_guarding(
+                        sandbox_type,
+                        &workspace,
+                        &roots,
+                        network,
+                        &unreadable,
+                        |name| env.get(name).cloned(),
+                        &command,
+                        &args,
+                    )
+                })
+            };
+            match relaunch()? {
+                Some(launch) => {
+                    let prepare =
+                        matches!(sandbox_type, crate::sandbox::SandboxType::LinuxBubblewrap)
+                            .then(|| held_stdio_launch(relaunch));
+                    Ok(SandboxedTransport {
+                        transport: TransportConfig::Stdio {
+                            command: launch.program,
+                            args: launch.args,
+                            env,
+                            cwd: Some(project.to_path_buf()),
+                        },
+                        sandboxed: true,
+                        scratch: launch.scratch,
+                        workspace: None,
+                        started_in: None,
+                        prepare,
+                    })
+                }
                 None => outside_writable_roots(
                     TransportConfig::Stdio {
                         command,
@@ -710,6 +729,39 @@ fn sandbox_stdio_transport(
         }
         remote => Ok(SandboxedTransport::unsandboxed(remote)),
     }
+}
+
+/// `launch`, run whenever it runs in the browser environment of the task
+/// that made it. A server restarts inside whichever task calls it next, which
+/// may have another environment or none, and the relay binds of its launch
+/// would follow that task's instead of the first launch's.
+fn in_the_first_launch_scope<T>(
+    launch: impl Fn() -> T + Send + Sync + 'static,
+) -> impl Fn() -> T + Send + Sync + 'static {
+    let browser = crate::session_browser::current_environment();
+    move || crate::session_browser::sync_scope(browser.clone(), &launch)
+}
+
+/// A [`agiworkforce_mcp::PrepareStdioLaunch`] that runs `relaunch` for each
+/// start of a bubblewrap server and hands the folders that launch holds to
+/// the command alone ([`crate::sandbox::HeldFolders::pass_to`]): a restart
+/// opens them again, since the first start's were closed once it began.
+fn held_stdio_launch(
+    relaunch: impl Fn() -> Result<Option<crate::sandbox::SandboxedLaunch>> + Send + Sync + 'static,
+) -> agiworkforce_mcp::PrepareStdioLaunch {
+    Arc::new(move || {
+        let launch = relaunch()
+            .map_err(|error| format!("{error:#}"))?
+            .ok_or_else(|| "no sandbox is available on this computer".to_string())?;
+        let held = launch.held;
+        Ok(agiworkforce_mcp::StdioLaunch {
+            command: launch.program,
+            args: launch.args,
+            configure: Some(Box::new(move |command: &mut std::process::Command| {
+                held.pass_to(command)
+            })),
+        })
+    })
 }
 
 /// What is added to a sandboxed server's failure to start: the sandbox is
@@ -1517,6 +1569,7 @@ impl McpConnection {
             scratch,
             workspace,
             started_in,
+            prepare,
         } = sandboxed_transport_config(config, project)
             .with_context(|| format!("MCP server '{name}' could not be prepared to start"))?;
         let timeouts = configured_timeouts();
@@ -1524,7 +1577,14 @@ impl McpConnection {
             before_respawn: respawn_check(name, config, project),
             ..build_client_hooks(elicitation)
         };
-        let mut client = match McpClient::connect(name, transport, timeouts.clone(), hooks).await {
+        let connected = match prepare {
+            Some(prepare) => {
+                McpClient::connect_preparing(name, transport, timeouts.clone(), hooks, prepare)
+                    .await
+            }
+            None => McpClient::connect(name, transport, timeouts.clone(), hooks).await,
+        };
+        let mut client = match connected {
             Ok(client) => client,
             Err(error) if sandboxed => {
                 return Err(anyhow::anyhow!("{error}; {}", sandboxed_start_hint()))
@@ -3723,6 +3783,65 @@ mod tests {
             assert_ne!(workspace, home.canonicalize().unwrap());
             assert!(held.is_some_and(|held| held.path().is_dir()));
         }
+    }
+
+    #[tokio::test]
+    async fn a_restart_runs_in_the_browser_scope_of_the_first_launch() {
+        let browser = |name: &str| crate::session_browser::BrowserEnvironment {
+            directory: std::path::PathBuf::from(format!("/{name}")),
+            executable: std::path::PathBuf::from(format!("/{name}/agi")),
+            socket: std::path::PathBuf::from(format!("/{name}/socket")),
+        };
+        let socket = || crate::session_browser::current_environment().map(|found| found.socket);
+        let relaunch = crate::session_browser::scope(Some(browser("first")), async {
+            in_the_first_launch_scope(socket)
+        })
+        .await;
+        let first = Some(std::path::PathBuf::from("/first/socket"));
+        assert_eq!(relaunch(), first, "a restart outside any scope lost it");
+        assert_eq!(
+            crate::session_browser::scope(Some(browser("other")), async { relaunch() }).await,
+            first,
+            "a restart took the calling task's scope"
+        );
+        let bare = in_the_first_launch_scope(socket);
+        assert_eq!(
+            crate::session_browser::scope(Some(browser("other")), async { bare() }).await,
+            None,
+            "a launch made with no relay gained one on restart"
+        );
+    }
+
+    #[test]
+    fn a_bubblewrap_server_is_launched_afresh_for_each_start() {
+        let made = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let prepare = held_stdio_launch({
+            let made = made.clone();
+            move || {
+                let start = made.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                Ok(Some(crate::sandbox::SandboxedLaunch {
+                    program: "/usr/bin/bwrap".to_string(),
+                    args: vec![format!("start-{start}")],
+                    scratch: None,
+                    held: crate::sandbox::HeldFolders::default(),
+                }))
+            }
+        });
+        let first = prepare().expect("the first start");
+        let restart = prepare().expect("a restart");
+        assert_eq!(first.args, ["start-0"]);
+        assert_eq!(
+            restart.args,
+            ["start-1"],
+            "a restart reused the first launch"
+        );
+        assert!(restart.configure.is_some());
+    }
+
+    #[test]
+    fn a_bubblewrap_server_that_can_no_longer_be_sandboxed_is_not_restarted() {
+        let prepare = held_stdio_launch(|| Ok(None));
+        assert!(prepare().is_err());
     }
 
     #[cfg(target_os = "macos")]

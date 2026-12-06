@@ -80,11 +80,13 @@ import {
   trimToolResultHistory,
   applyToolResultSecretPolicy,
   hasPrivateContext,
-  contextUrlTexts,
   hasUntrustedContext,
+  switchedOffToolResult,
   toolCallIdsIn,
 } from './tool-loop';
 import { replayedAssistantStep } from './assistant-step-replay';
+import { capturePersonShownUrls } from './turn-trust-context';
+import { rememberResearchPlanSteps } from '@/lib/server/deep-research-count';
 import {
   batchIntroducesUntrustedContent,
   collectContextUrls,
@@ -118,7 +120,12 @@ import {
   isEmptyTurnOutput,
   isTurnTruncated,
 } from './turn-completeness';
-import { executeUrlFetch, fenceFetchedPage, isUrlFetchTool } from '@/lib/url-fetch/url-fetch-tool';
+import {
+  executeUrlFetch,
+  fenceFetchedPage,
+  isUrlFetchTool,
+  withGatedPageFetch,
+} from '@/lib/url-fetch/url-fetch-tool';
 import {
   researchConnectorOutcomeNote,
   researchConnectorSourcesPrompt,
@@ -535,12 +542,15 @@ export function researchPlanEvent(
   run?: ResearchRunConfig,
   questions: readonly string[] = [],
   asked: { title?: string; clarify?: readonly ClarifyQuestion[] } = {},
+  runId?: string,
 ): string {
   return sseData({
     choices: [
       {
         delta: {
           x_research_plan: {
+            // What the client sends back as `research_resume.run_id` to continue the run.
+            ...(runId ? { run_id: runId } : {}),
             ...(questions.length > 0 ? { questions: [...questions] } : {}),
             ...(asked.clarify && asked.clarify.length > 0 ? { clarify: [...asked.clarify] } : {}),
             ...(asked.title ? { title: asked.title } : {}),
@@ -2070,11 +2080,29 @@ export async function* runResearchLoop(
   let planQuestions: string[] = [];
   let planClarify: ClarifyQuestion[] = [];
   let planTitle: string | undefined;
-  const planEvent = (): Uint8Array =>
-    encoder.encode(
-      researchPlanEvent(plan, responseModel, { sources: sourceSelection, deliverable }) +
-        planProgress(),
+  // A turn that runs an approved plan records the steps it holds, those it adds
+  // included, so a retry of any of them continues the run without a new count.
+  let planRecorded: Promise<void> = Promise.resolve();
+  const recordRunPlan = (): void => {
+    if (!continuingRun) return;
+    const searchSteps = plan.filter((step) => step.type === 'search');
+    planRecorded = planRecorded.then(() =>
+      rememberResearchPlanSteps(_billing.userId, processed.researchRunId, searchSteps),
     );
+  };
+  const planEvent = (): Uint8Array => {
+    recordRunPlan();
+    return encoder.encode(
+      researchPlanEvent(
+        plan,
+        responseModel,
+        { sources: sourceSelection, deliverable },
+        [],
+        {},
+        processed.researchRunId,
+      ) + planProgress(),
+    );
+  };
   const gapEvent = (content: string): Uint8Array =>
     encoder.encode(researchGapsEvent(deriveResearchGaps(plan, content), responseModel));
 
@@ -2301,12 +2329,19 @@ export async function* runResearchLoop(
   // function calling and, for web_search, when a search backend is configured,
   // so their presence here already implies both). No other function tool is
   // executed by this loop, so none other is offered.
-  const researchTools = (processed.llmRequest.tools ?? []).filter((t) => {
-    if (!(t && typeof t === 'object')) return false;
-    const fn = (t as { function?: { name?: string } }).function;
-    if (fn) return isUrlFetchTool(fn.name ?? '') || isWebSearchTool(fn.name ?? '');
-    return true;
-  });
+  //
+  // The provider's own page fetch runs inside its turn, where the injection
+  // check never sees it. A run always searches, so it always holds outside
+  // content, and the gated url_fetch takes the provider fetch's place.
+  const researchTools =
+    withGatedPageFetch(
+      (processed.llmRequest.tools ?? []).filter((t) => {
+        if (!(t && typeof t === 'object')) return false;
+        const fn = (t as { function?: { name?: string } }).function;
+        if (fn) return isUrlFetchTool(fn.name ?? '') || isWebSearchTool(fn.name ?? '');
+        return true;
+      }),
+    ) ?? [];
   const fetchAvailable = researchTools.some((t) =>
     isUrlFetchTool((t as { function?: { name?: string } }).function?.name ?? ''),
   );
@@ -2378,6 +2413,10 @@ export async function* runResearchLoop(
   let untrustedContentInContext =
     resume?.untrustedContentInContext ?? hasUntrustedContext(processed, messages);
   const approvedQueries = new Set(approvedPlan.map((step) => normalizedQuery(searchOf(step))));
+  // A page fetch runs unasked only for a URL the person wrote or a search
+  // returned as a result link. URLs inside fetched pages, tool results or
+  // recalled text are written by whoever wrote that content, so they do not count.
+  const personShownUrls = capturePersonShownUrls(processed.llmRequest.messages);
 
   function gateResearchCall(
     call: ResearchToolCall,
@@ -2408,13 +2447,35 @@ export async function* runResearchLoop(
         ...(toolApprovalPolicy === 'autonomous' && toolFetchesUrl(call.name)
           ? {
               knownUrls: collectContextUrls([
-                ...contextUrlTexts(messages),
+                ...personShownUrls,
                 ...sources.list().map((source) => source.url),
               ]),
             }
           : {}),
       },
     );
+  }
+
+  // The run was admitted with web search open; a long or resumed run reads the
+  // operator switch again before each search or page it reads, as the chat loop does.
+  async function researchSwitchRefusal(toolName: string): Promise<{
+    content: string;
+    isError: true;
+    readsUntrustedContent: false;
+    outcome: 'refused';
+  } | null> {
+    const refused = await switchedOffToolResult(
+      processed.killSwitchSubject,
+      'canUseWebSearch',
+      'Web search',
+    );
+    if (!refused) return null;
+    return {
+      content: await applyToolResultSecretPolicy(_billing.userId, toolName, refused.content),
+      isError: true,
+      readsUntrustedContent: false,
+      outcome: 'refused',
+    };
   }
 
   function researchCallRefusal(call: ResearchToolCall, gate: ToolCallGate): string | null {
@@ -2891,6 +2952,8 @@ export async function* runResearchLoop(
             loopToolStatusEvent(call, 'running', responseModel, call.args, parallelGroup),
           );
           const record = launch('search', call, async (sourceAdds, turnToCommit) => {
+            const switchedOff = await researchSwitchRefusal(call.name);
+            if (switchedOff) return { ...switchedOff, sourceAdds };
             const searchCharge = await admitResearchSearch(call.id);
             if (!searchCharge.admitted) {
               return {
@@ -2989,6 +3052,8 @@ export async function* runResearchLoop(
           loopToolStatusEvent(call, 'running', responseModel, call.args, parallelGroup),
         );
         const record = launch('fetch', call, async (sourceAdds, turnToCommit) => {
+          const switchedOff = await researchSwitchRefusal(call.name);
+          if (switchedOff) return { ...switchedOff, sourceAdds };
           const outcome = await executeUrlFetch(call.args, {
             maxContentChars: RESEARCH_FETCH_MAX_CONTENT_CHARS,
             domainPolicy,
@@ -3380,6 +3445,7 @@ export async function* runResearchLoop(
             { sources: sourceSelection, deliverable },
             planQuestions,
             { ...(planTitle ? { title: planTitle } : {}), clarify: planClarify },
+            processed.researchRunId,
           ) + planProgress(),
         );
         yield status('awaiting_approval', 'Review the plan to start searching');
@@ -3883,6 +3949,7 @@ export async function* runResearchLoop(
     yield encoder.encode(eventStream.emit({ type: 'stop', reason: 'end-turn' }));
     yield encoder.encode(sseDone());
   } finally {
+    await planRecorded;
     // Abrupt teardown (client abort finalizes the generator mid-yield) skips
     // every terminal path above. Whatever the run really gathered is still
     // persisted as `interrupted` so a retry can resume from it. `persistRun`

@@ -28,6 +28,13 @@ export interface ActionApprovalRequirement {
   readonly siteClass?: SensitiveSiteClass;
 }
 
+/** What a click or Enter on the target would open or submit, read before approval. */
+export interface ActionActivation {
+  readonly url: string | null;
+  readonly kind: 'navigation' | 'download' | 'none';
+  readonly method: string | null;
+}
+
 export interface ActionApprovalInput {
   readonly toolName: string;
   readonly args: Record<string, unknown>;
@@ -35,6 +42,10 @@ export interface ActionApprovalInput {
   readonly targetSignature?: string | null;
   readonly sourceSignature?: string | null;
   readonly destinationSignature?: string | null;
+  readonly tabPlan?: { readonly targetUrl: string } | null;
+  readonly historyTarget?: { readonly url: string } | null;
+  readonly navigationUrl?: string | null;
+  readonly activation?: ActionActivation | null;
 }
 
 const SENSITIVE_HOSTS: Readonly<Record<SensitiveSiteClass, readonly string[]>> = {
@@ -286,6 +297,90 @@ function targetLabel(target: SignatureParts): string {
     .replace(/[_-]+/g, ' ');
 }
 
+function isActivationControl(target: SignatureParts): boolean {
+  return (
+    isButtonLike(target) || target.tag === 'a' || target.tag === 'area' || target.role === 'link'
+  );
+}
+
+const SEARCH_FIELD_LABEL = /\bsearch\b/i;
+
+// A label only identifies a single-line input: a composer can sit in a
+// channel or thread whose name says search.
+function isSearchField(target: SignatureParts): boolean {
+  return (
+    target.type === 'search' ||
+    target.role === 'searchbox' ||
+    (target.tag === 'input' && SEARCH_FIELD_LABEL.test(targetLabel(target)))
+  );
+}
+
+const LINE_BREAK = /[\r\n]/;
+
+// Enter, or a line break typed into an editor, is how most composers send.
+// Only in a native text area is a line break plain text.
+function sendsByKeyboard(input: ActionApprovalInput, target: SignatureParts | null): boolean {
+  if (!target) return false;
+  const text = input.args['text'];
+  const breaksLine =
+    input.toolName === 'type' &&
+    typeof text === 'string' &&
+    LINE_BREAK.test(text) &&
+    target.tag !== 'textarea';
+  if (!breaksLine && !(input.toolName === 'press_key' && input.args['key'] === 'Enter'))
+    return false;
+  return !isActivationControl(target) && !isSearchField(target);
+}
+
+function destinationUrls(input: ActionApprovalInput): string[] {
+  const urls: Array<string | null | undefined> = [];
+  const requested = typeof input.args['url'] === 'string' ? input.args['url'] : null;
+  switch (input.toolName) {
+    case 'navigate':
+      urls.push(requested);
+      break;
+    case 'open_tab':
+      urls.push(input.tabPlan?.targetUrl ?? resolveAgainst(requested, input.pageUrl));
+      break;
+    case 'switch_tab':
+      urls.push(input.tabPlan?.targetUrl);
+      break;
+    case 'go_back':
+    case 'go_forward':
+      urls.push(input.historyTarget?.url);
+      break;
+    case 'reload':
+      urls.push(input.navigationUrl ?? input.pageUrl);
+      break;
+  }
+  return urls.filter((url): url is string => typeof url === 'string' && url.length > 0);
+}
+
+const ACTIVATING_KEYS: ReadonlySet<unknown> = new Set(['Enter', 'Space', ' ']);
+
+function activationUrl(input: ActionApprovalInput): string | null {
+  const activates =
+    input.toolName === 'click' ||
+    (input.toolName === 'press_key' && ACTIVATING_KEYS.has(input.args['key']));
+  return activates && input.activation?.kind === 'navigation' ? input.activation.url : null;
+}
+
+function resolveAgainst(url: string | null, base: string | null): string | null {
+  if (url === null) return null;
+  try {
+    return new URL(url, base ?? undefined).href;
+  } catch {
+    return url;
+  }
+}
+
+function destinationRequirement(url: string): ActionApprovalRequirement | null {
+  const siteClass = classifySensitiveSite(url);
+  if (siteClass) return { alwaysAsk: true, reason: 'sensitive_site', siteClass };
+  if (isAuthorizationRequest(url)) return { alwaysAsk: true, reason: 'authorization' };
+  return null;
+}
+
 function controlApprovalReason(target: SignatureParts): AlwaysAskReason | null {
   const label = targetLabel(target);
   if (AUTHENTICATION_CONTROL.test(label)) return 'authentication';
@@ -350,6 +445,23 @@ export function pairedActionRefusal(input: {
   return null;
 }
 
+/**
+ * The bar for a page another app opens, switches to or moves a tab onto. The
+ * side panel would ask the person at every step on these sites; a paired app
+ * cannot be asked on their behalf, so the extension does not go there for it.
+ */
+export function pairedDestinationRefusal(url: string | null | undefined): string | null {
+  const requirement =
+    typeof url === 'string' && url.length > 0 ? destinationRequirement(url) : null;
+  if (!requirement) return null;
+  const parsed = parseUrl(url);
+  const site = parsed ? parsed.host : 'This address';
+  const kind = requirement.siteClass
+    ? SITE_CLASS_LABEL[requirement.siteClass]
+    : 'a page that grants another app access to an account';
+  return `Not done: ${site} is ${kind}, which the extension does not open or use for another app. Open it yourself in Chrome.`;
+}
+
 export function approvalRequirement(input: ActionApprovalInput): ActionApprovalRequirement {
   const { toolName } = input;
   if (!BROWSER_TOOL_DEFINITIONS.some((tool) => tool.function.name === toolName)) {
@@ -357,6 +469,10 @@ export function approvalRequirement(input: ActionApprovalInput): ActionApprovalR
   }
   if (toolName === 'download_file') return { alwaysAsk: true, reason: 'download' };
   if (toolName === 'upload_file') return { alwaysAsk: true, reason: 'upload' };
+  for (const destination of destinationUrls(input)) {
+    const requirement = destinationRequirement(destination);
+    if (requirement) return requirement;
+  }
   if (toolName === 'go_back' || toolName === 'go_forward')
     return { alwaysAsk: true, reason: 'history_navigation' };
   if (toolName === 'reload') return { alwaysAsk: true, reason: 'reload' };
@@ -395,15 +511,10 @@ export function approvalRequirement(input: ActionApprovalInput): ActionApprovalR
       if (reason) return { alwaysAsk: true, reason };
     }
   }
-
-  if (toolName === 'navigate') {
-    const destination = typeof input.args['url'] === 'string' ? input.args['url'] : null;
-    const destinationClass = classifySensitiveSite(destination);
-    if (destinationClass) {
-      return { alwaysAsk: true, reason: 'sensitive_site', siteClass: destinationClass };
-    }
-    if (isAuthorizationRequest(destination)) return { alwaysAsk: true, reason: 'authorization' };
-  }
+  const opened = activationUrl(input);
+  const openedRequirement = opened ? destinationRequirement(opened) : null;
+  if (openedRequirement) return openedRequirement;
+  if (sendsByKeyboard(input, target)) return { alwaysAsk: true, reason: 'publish' };
 
   if (READ_ONLY_TOOLS.has(toolName)) return ASK_NOT_REQUIRED;
 

@@ -17,6 +17,11 @@ vi.mock('@/lib/server/managed-cloud-routing/admission', async (importOriginal) =
   }),
 }));
 vi.mock('server-only', () => ({}));
+const switchMocks = vi.hoisted(() => ({ assertCapabilityAvailable: vi.fn() }));
+vi.mock('@/lib/feature-flags/capability-gate', () => ({
+  assertCapabilityAvailable: switchMocks.assertCapabilityAvailable,
+  readKillSwitchGate: vi.fn(),
+}));
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/e2b/runtime', () => ({
   revokeE2BSessionCredentials: vi.fn(async () => undefined),
@@ -195,6 +200,65 @@ beforeEach(() => {
   vi.mocked(reserveManagedUsageProviderStep).mockResolvedValue({} as never);
   vi.mocked(markManagedUsageProviderStarted).mockResolvedValue(undefined as never);
   vi.mocked(finalizeManagedUsageRequest).mockResolvedValue({} as never);
+  switchMocks.assertCapabilityAvailable.mockResolvedValue(undefined);
+});
+
+describe('Cloud Code and the operator switch for cloud execution (S-F57)', () => {
+  const SWITCHED_OFF =
+    'Running code is temporarily switched off while we investigate a problem with it.';
+
+  it('refuses a turn before anything is reserved once cloud execution is switched off', async () => {
+    const { createError } = await import('@/lib/errors');
+    switchMocks.assertCapabilityAvailable.mockRejectedValue(
+      createError.serviceUnavailable(SWITCHED_OFF).asUserSafe(),
+    );
+
+    await expect(runTurn({})).rejects.toThrow(SWITCHED_OFF);
+
+    expect(switchMocks.assertCapabilityAvailable).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        plan: 'pro',
+        country: null,
+        clientVersion: null,
+      }),
+      'canUseCloudExecution',
+      'Running code',
+    );
+    expect(reserveManagedUsageRequest).not.toHaveBeenCalled();
+    expect(runCloudCodeAgentTurn).not.toHaveBeenCalled();
+  });
+
+  it('reads the switch again before each workspace call of a running turn', async () => {
+    const { createCloudCodeToolRunner } = await import('@/lib/services/cloud-code-agent-runner');
+    const runCommand = vi.fn(async () => ({ output: 'ran', isError: false }));
+    vi.mocked(createCloudCodeToolRunner).mockReturnValue({
+      readFile: vi.fn(),
+      listFiles: vi.fn(),
+      runCommand,
+      runSharedExecutionTool: vi.fn(),
+    } as never);
+    let outcome: unknown;
+    vi.mocked(runCloudCodeAgentTurn).mockImplementation(async (input) => {
+      switchMocks.assertCapabilityAvailable.mockRejectedValue(new Error('flag store down'));
+      outcome = await input.runner.runCommand('npm test', 1_000);
+      return { stopReason: 'done', stepsUsed: 1, usage: NO_USAGE, finalMessage: '', messages: [] };
+    });
+
+    await runCloudCodeTurn({
+      db: dbStub() as never,
+      owner: { userId: 'user-1', organizationId: null },
+      sessionId: 'session-1',
+      goal: 'Run the tests',
+      model: STANDARD_MODEL,
+      planTier: 'pro',
+      idempotencyKey: '11111111-1111-4111-8111-111111111111',
+      signal: new AbortController().signal,
+    });
+
+    expect(runCommand).not.toHaveBeenCalled();
+    expect(outcome).toEqual({ output: 'Running code is unavailable right now.', isError: true });
+  });
 });
 
 describe('Cloud Code turn lifecycle', () => {
@@ -938,6 +1002,45 @@ describe('Cloud Code runs the harness the session was created with', () => {
     expect(vi.mocked(runCloudCodeAgentTurn)).not.toHaveBeenCalled();
     expect(record.stopReason).toBe('done');
     expect(record.finalMessage).toBe('Patched the guard.');
+  });
+
+  it('ends a harness turn when cloud execution is switched off while it runs (S-F57)', async () => {
+    sessionOn('claude');
+    const toolUse = `${JSON.stringify({
+      type: 'assistant',
+      message: {
+        content: [{ type: 'tool_use', id: 'tool-1', name: 'Bash', input: { command: 'npm test' } }],
+      },
+    })}\n`;
+    harnessExecutor(toolUse + CLAUDE_RESULT_LINE);
+    const switchedOff =
+      'Running code is temporarily switched off while we investigate a problem with it.';
+    const { createError } = await import('@/lib/errors');
+    switchMocks.assertCapabilityAvailable
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValue(createError.serviceUnavailable(switchedOff).asUserSafe());
+
+    const record = await startTurn(trackedDb());
+
+    expect(switchMocks.assertCapabilityAvailable).toHaveBeenCalledTimes(2);
+    expect(record.stopReason).toBe('error');
+    expect(record.errorMessage).toContain(switchedOff);
+  });
+
+  it('runs a harness turn to its end while the switch stays open', async () => {
+    sessionOn('claude');
+    const toolUse = `${JSON.stringify({
+      type: 'assistant',
+      message: {
+        content: [{ type: 'tool_use', id: 'tool-1', name: 'Bash', input: { command: 'npm test' } }],
+      },
+    })}\n`;
+    harnessExecutor(toolUse + CLAUDE_RESULT_LINE);
+
+    const record = await startTurn(trackedDb());
+
+    expect(switchMocks.assertCapabilityAvailable).toHaveBeenCalledTimes(2);
+    expect(record.stopReason).toBe('done');
   });
 
   it('settles no model cost at the end of a harness turn, which the provider proxy charges call by call', async () => {

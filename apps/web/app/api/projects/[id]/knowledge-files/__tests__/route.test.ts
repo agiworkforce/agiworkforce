@@ -567,6 +567,42 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
     ).toBe(false);
   });
 
+  it('never deletes a sealed object named as the source when sealing refuses it', async () => {
+    mockNeonQuery.mockResolvedValueOnce([{ id: 'proj-1' }]);
+    mockNeonQuery.mockResolvedValueOnce([{ count: 0 }]);
+    mockNeonQuery.mockResolvedValueOnce([]);
+    mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
+    mockExtractProjectKnowledgeFile.mockResolvedValue({
+      extractedText: null,
+      anchors: [],
+      objectKey: SEALED_KEY,
+      etag: '"etag-1"',
+      bytes: Buffer.from('inspected'),
+      contentType: 'application/pdf',
+    });
+    mockSealProjectKnowledgeObject.mockResolvedValue(null);
+
+    const res = await POST(
+      makePostRequest('proj-1', {
+        fileName: 'renamed.pdf',
+        mimeType: 'application/pdf',
+        byteCount: 1024,
+        checksumSha256: CHECKSUM,
+        sourceSurface: 'web',
+        storageUri: SEALED_KEY,
+      }),
+      routeContext('proj-1'),
+    );
+
+    expect(res.status).toBe(400);
+    expect(mockDeleteProjectKnowledgeObject).not.toHaveBeenCalled();
+    expect(
+      mockNeonQuery.mock.calls.some((call) =>
+        String(call?.[0] ?? '').includes('purge-upload-object'),
+      ),
+    ).toBe(false);
+  });
+
   it('versions a same-name file with new content instead of duplicating it', async () => {
     mockNeonQuery.mockResolvedValueOnce([{ id: 'proj-1' }]);
     mockNeonQuery.mockResolvedValueOnce([{ count: 1 }]);

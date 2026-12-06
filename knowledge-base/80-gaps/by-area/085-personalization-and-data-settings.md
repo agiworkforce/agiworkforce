@@ -525,13 +525,13 @@ revision: "f51d16e747"
 
 ## GAP-F085-02-NOTBUILT
 
-**Custom instructions and reply style: not built on VS Code, Chrome**
+**Custom instructions and reply style: not built on VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: VS Code, Chrome
+- Apps: VS Code
 - Features: [F085-02](../../20-features/085-personalization-and-data-settings/F085-02-custom-instructions-and-reply-style.md)
-- Requirement items: S85.02, S85.03, S85.25
-- Detail: VS Code: S85.03; Chrome: S85.02, S85.03, S85.25
+- Requirement items: S85.03
+- Detail: VS Code: S85.03
 
 ## GAP-F085-02-PARTLY
 

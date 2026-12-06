@@ -2,9 +2,10 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::Semaphore;
 
 use crate::terminal_style as ts;
@@ -30,8 +31,27 @@ const MAX_CONCURRENT_A2A_TASKS: usize = 4;
 /// Maximum number of completed tasks retained in the in-flight map before eviction.
 const MAX_RETAINED_COMPLETED_TASKS: usize = 200;
 
-/// Maximum byte size for an A2A HTTP request (headers + body). Prevents DoS via huge uploads.
-const MAX_A2A_REQUEST_BYTES: usize = 2 * 1024 * 1024; // 2 MiB
+/// Largest request body the server buffers, and only for a caller that
+/// presented the token.
+const MAX_A2A_BODY_BYTES: usize = 2 * 1024 * 1024;
+
+/// Largest request line and headers the server reads before it can check
+/// the token.
+const MAX_A2A_HEAD_BYTES: usize = 16 * 1024;
+
+/// How the listener bounds callers it has not yet authenticated.
+#[derive(Debug, Clone, Copy)]
+struct ListenerLimits {
+    /// Connections served at once; a connection past this is closed unread.
+    connections: usize,
+    /// Time a caller has to send the whole request.
+    read_timeout: Duration,
+}
+
+const LISTENER_LIMITS: ListenerLimits = ListenerLimits {
+    connections: 32,
+    read_timeout: Duration::from_secs(10),
+};
 
 /// Local-read tools an unattended session may run when its prompt comes from a
 /// remote party: daemon triggers (see `crate::daemon`), and delegated A2A tasks
@@ -51,10 +71,6 @@ pub(crate) const UNATTENDED_READ_ONLY_TOOLS: &[&str] =
 
 /// The only tool a delegated task holds by default. It answers from the static
 /// built-in tool catalog, so it reads no file and opens no socket.
-///
-/// The allowlist must stay non-empty: `tool_filters::ensure_tool_call_allowed`
-/// skips an empty allowlist entirely, so `Some(vec![])` would re-allow every
-/// tool at execution time instead of denying them.
 const DELEGATED_TASK_CATALOG_TOOL: &str = "tool_search";
 
 /// Operator opt-in that lets a delegated task read local files. Off by default;
@@ -137,6 +153,15 @@ pub async fn serve_a2a(state: A2aState, port: u16) -> Result<()> {
         delegated_task_allowed_tools(delegated_file_reads_enabled()).join(", ")
     );
 
+    serve_a2a_on(listener, state, LISTENER_LIMITS).await
+}
+
+async fn serve_a2a_on(
+    listener: tokio::net::TcpListener,
+    state: A2aState,
+    limits: ListenerLimits,
+) -> Result<()> {
+    let connections = Arc::new(Semaphore::new(limits.connections));
     loop {
         let (stream, addr) = match listener.accept().await {
             Ok(conn) => conn,
@@ -145,10 +170,20 @@ pub async fn serve_a2a(state: A2aState, port: u16) -> Result<()> {
                 continue;
             }
         };
+        let Ok(permit) = Arc::clone(&connections).try_acquire_owned() else {
+            eprintln!(
+                "  {} Connection from {} closed: {} are already open",
+                ts::warning("[a2a]"),
+                addr,
+                limits.connections
+            );
+            continue;
+        };
 
         let state = state.clone();
         tokio::spawn(async move {
-            if let Err(e) = handle_connection(stream, addr, state).await {
+            let _permit = permit;
+            if let Err(e) = handle_connection(stream, &state, limits.read_timeout).await {
                 eprintln!(
                     "  {} Connection error from {}: {}",
                     ts::danger("[a2a]"),
@@ -164,106 +199,245 @@ pub async fn serve_a2a(state: A2aState, port: u16) -> Result<()> {
 // Connection handler
 // ---------------------------------------------------------------------------
 
-async fn handle_connection(
-    mut stream: tokio::net::TcpStream,
-    _addr: std::net::SocketAddr,
-    state: A2aState,
-) -> Result<()> {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+/// One request the caller was allowed to send in full.
+struct A2aRequest {
+    method: String,
+    path: String,
+    body: String,
+}
 
-    let mut buf = Vec::with_capacity(4096);
-    let mut tmp = [0u8; 4096];
-    let header_end = loop {
-        if buf.len() > MAX_A2A_REQUEST_BYTES {
-            let response = http_response(413, r#"{"error":"request too large"}"#);
-            stream.write_all(response.as_bytes()).await?;
-            return Ok(());
-        }
-        let n = stream.read(&mut tmp).await?;
-        if n == 0 {
-            if buf.is_empty() {
-                return Ok(());
-            }
-            break buf.len();
-        }
-        buf.extend_from_slice(&tmp[..n]);
-        if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-            break pos + 4;
-        }
-    };
+/// Why a request was answered without being routed.
+#[derive(Debug, PartialEq, Eq)]
+enum Refusal {
+    /// The caller closed the connection before sending anything.
+    Closed,
+    Malformed,
+    HeadTooLarge,
+    Unauthorized,
+    LengthRequired,
+    BodyTooLarge,
+    TimedOut,
+}
 
-    let header_bytes = &buf[..header_end.min(buf.len())];
-    let header_str = std::str::from_utf8(header_bytes).unwrap_or("");
-    let content_length: usize = header_str
-        .lines()
-        .find_map(|l| {
-            let lower = l.to_ascii_lowercase();
-            lower
-                .strip_prefix("content-length:")
-                .and_then(|v| v.trim().parse::<usize>().ok())
-        })
-        .unwrap_or(0);
-
-    let body_already = buf.len().saturating_sub(header_end);
-    let body_remaining = content_length.saturating_sub(body_already);
-    if body_remaining > 0 {
-        let needed = body_remaining.min(MAX_A2A_REQUEST_BYTES.saturating_sub(buf.len()));
-        buf.resize(buf.len() + needed, 0);
-        let body_start = buf.len() - needed;
-        stream.read_exact(&mut buf[body_start..]).await?;
-    }
-
-    let raw = String::from_utf8_lossy(&buf);
-
-    let first_line = raw.lines().next().unwrap_or_default();
-    let parts: Vec<&str> = first_line.split_whitespace().collect();
-    if parts.len() < 2 {
-        let response = http_response(400, "Bad Request");
-        stream.write_all(response.as_bytes()).await?;
-        return Ok(());
-    }
-
-    let method = parts[0];
-    let path = parts[1];
-
-    if let Some(ref expected_token) = state.auth_token {
-        let provided_token = raw.lines().find_map(|line| {
-            let trimmed = line.trim();
-            trimmed
-                .strip_prefix("Authorization: Bearer ")
-                .map(|t| t.to_string())
-        });
-
-        let auth_ok = match provided_token {
-            Some(ref t) => constant_time_eq(t.as_bytes(), expected_token.as_bytes()),
-            None => false,
+impl Refusal {
+    fn response(&self) -> Option<String> {
+        let (status, body) = match self {
+            Refusal::Closed => return None,
+            Refusal::Malformed => (400, r#"{"error":"bad request"}"#),
+            Refusal::HeadTooLarge => (431, r#"{"error":"request headers too large"}"#),
+            Refusal::Unauthorized => (401, r#"{"error":"unauthorized"}"#),
+            Refusal::LengthRequired => (411, r#"{"error":"content-length required"}"#),
+            Refusal::BodyTooLarge => (413, r#"{"error":"request too large"}"#),
+            Refusal::TimedOut => (408, r#"{"error":"request timed out"}"#),
         };
-
-        if !auth_ok {
-            let response = http_response(401, r#"{"error":"unauthorized"}"#);
-            stream.write_all(response.as_bytes()).await?;
-            return Ok(());
-        }
+        Some(http_response(status, body))
     }
+}
 
-    let body = raw
-        .find("\r\n\r\n")
-        .map(|i| &raw[i + 4..])
-        .or_else(|| raw.find("\n\n").map(|i| &raw[i + 2..]))
-        .unwrap_or_default();
+async fn handle_connection<S>(mut stream: S, state: &A2aState, read_timeout: Duration) -> Result<()>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let received = tokio::time::timeout(
+        read_timeout,
+        receive_request(&mut stream, state.auth_token.as_deref()),
+    )
+    .await
+    .unwrap_or(Err(Refusal::TimedOut));
 
-    let response = match (method, path) {
-        ("GET", "/a2a/card") => handle_get_card(&state).await,
-        ("POST", "/a2a/task") => handle_post_task(&state, body).await,
+    let response = match received {
+        Ok(request) => route(state, &request).await,
+        Err(refusal) => match refusal.response() {
+            Some(response) => response,
+            None => return Ok(()),
+        },
+    };
+    tokio::time::timeout(read_timeout, stream.write_all(response.as_bytes()))
+        .await
+        .context("the caller did not take the response")??;
+    let _ = stream.shutdown().await;
+    Ok(())
+}
+
+async fn route(state: &A2aState, request: &A2aRequest) -> String {
+    match (request.method.as_str(), request.path.as_str()) {
+        ("GET", "/a2a/card") => handle_get_card(state).await,
+        ("POST", "/a2a/task") => handle_post_task(state, &request.body).await,
         ("GET", p) if p.starts_with("/a2a/task/") => {
             let task_id = &p["/a2a/task/".len()..];
-            handle_get_task(&state, task_id).await
+            handle_get_task(state, task_id).await
         }
         _ => http_response(404, r#"{"error":"not found"}"#),
-    };
+    }
+}
 
-    stream.write_all(response.as_bytes()).await?;
-    Ok(())
+/// Reads one request. The token is checked as soon as the headers are in,
+/// before any body is waited for, so only a caller holding the token can make
+/// the server buffer one.
+async fn receive_request<S>(stream: &mut S, auth_token: Option<&str>) -> Result<A2aRequest, Refusal>
+where
+    S: AsyncRead + Unpin,
+{
+    let (head, early_body) = read_head(stream).await?;
+    let head = RequestHead::parse(&head)?;
+    if let Some(expected) = auth_token {
+        if !head.presents_bearer(expected) {
+            return Err(Refusal::Unauthorized);
+        }
+    }
+    let body = read_body(stream, &head, early_body).await?;
+    Ok(A2aRequest {
+        method: head.method,
+        path: head.path,
+        body: String::from_utf8_lossy(&body).into_owned(),
+    })
+}
+
+const HEAD_END: &[u8] = b"\r\n\r\n";
+
+/// Reads until the blank line that ends the headers. Returns the headers and
+/// whatever of the body arrived with them.
+async fn read_head<S>(stream: &mut S) -> Result<(String, Vec<u8>), Refusal>
+where
+    S: AsyncRead + Unpin,
+{
+    let mut received: Vec<u8> = Vec::with_capacity(1024);
+    let mut chunk = [0_u8; 4096];
+    loop {
+        let read = stream
+            .read(&mut chunk)
+            .await
+            .map_err(|_| Refusal::Malformed)?;
+        if read == 0 {
+            return Err(if received.is_empty() {
+                Refusal::Closed
+            } else {
+                Refusal::Malformed
+            });
+        }
+        let search_from = received.len().saturating_sub(HEAD_END.len() - 1);
+        received.extend_from_slice(&chunk[..read]);
+        let end = received[search_from..]
+            .windows(HEAD_END.len())
+            .position(|window| window == HEAD_END)
+            .map(|found| search_from + found);
+        match end {
+            Some(end) if end > MAX_A2A_HEAD_BYTES => return Err(Refusal::HeadTooLarge),
+            Some(end) => {
+                let body = received.split_off(end + HEAD_END.len());
+                received.truncate(end);
+                let head = String::from_utf8(received).map_err(|_| Refusal::Malformed)?;
+                return Ok((head, body));
+            }
+            None if received.len() > MAX_A2A_HEAD_BYTES => return Err(Refusal::HeadTooLarge),
+            None => {}
+        }
+    }
+}
+
+/// The request line and headers, header names folded to lowercase as HTTP
+/// compares them.
+struct RequestHead {
+    method: String,
+    path: String,
+    headers: Vec<(String, String)>,
+}
+
+impl RequestHead {
+    fn parse(head: &str) -> Result<Self, Refusal> {
+        let mut lines = head.split("\r\n");
+        let mut request_line = lines.next().unwrap_or_default().split(' ');
+        let (Some(method), Some(path), Some(version), None) = (
+            request_line.next(),
+            request_line.next(),
+            request_line.next(),
+            request_line.next(),
+        ) else {
+            return Err(Refusal::Malformed);
+        };
+        if method.is_empty() || !path.starts_with('/') || !version.starts_with("HTTP/1.") {
+            return Err(Refusal::Malformed);
+        }
+        let headers = lines
+            .map(|line| {
+                line.split_once(':')
+                    .filter(|(name, _)| !name.is_empty() && !name.contains([' ', '\t']))
+                    .map(|(name, value)| (name.to_ascii_lowercase(), value.trim().to_string()))
+                    .ok_or(Refusal::Malformed)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self {
+            method: method.to_string(),
+            path: path.to_string(),
+            headers,
+        })
+    }
+
+    fn values<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a str> + 'a {
+        self.headers
+            .iter()
+            .filter(move |(header, _)| header == name)
+            .map(|(_, value)| value.as_str())
+    }
+
+    /// Whether the one `Authorization` header carries `expected` as a bearer
+    /// token. The scheme name is case-insensitive, as RFC 9110 has it.
+    fn presents_bearer(&self, expected: &str) -> bool {
+        let mut values = self.values("authorization");
+        let (Some(value), None) = (values.next(), values.next()) else {
+            return false;
+        };
+        let Some((scheme, token)) = value.split_once(' ') else {
+            return false;
+        };
+        scheme.eq_ignore_ascii_case("bearer")
+            && constant_time_eq(token.trim().as_bytes(), expected.as_bytes())
+    }
+
+    /// The announced body length. A chunked body has no length to hold to the
+    /// limit, so it is refused, as are lengths that disagree.
+    fn content_length(&self) -> Result<usize, Refusal> {
+        if self.values("transfer-encoding").next().is_some() {
+            return Err(Refusal::LengthRequired);
+        }
+        let mut lengths = self
+            .values("content-length")
+            .map(|value| value.parse::<usize>().map_err(|_| Refusal::Malformed));
+        let Some(first) = lengths.next().transpose()? else {
+            return Ok(0);
+        };
+        for other in lengths {
+            if other? != first {
+                return Err(Refusal::Malformed);
+            }
+        }
+        Ok(first)
+    }
+}
+
+async fn read_body<S>(
+    stream: &mut S,
+    head: &RequestHead,
+    mut body: Vec<u8>,
+) -> Result<Vec<u8>, Refusal>
+where
+    S: AsyncRead + Unpin,
+{
+    let length = head.content_length()?;
+    if length > MAX_A2A_BODY_BYTES {
+        return Err(Refusal::BodyTooLarge);
+    }
+    if body.len() >= length {
+        body.truncate(length);
+        return Ok(body);
+    }
+    let already = body.len();
+    body.resize(length, 0);
+    stream
+        .read_exact(&mut body[already..])
+        .await
+        .map_err(|_| Refusal::Malformed)?;
+    Ok(body)
 }
 
 // ---------------------------------------------------------------------------
@@ -479,8 +653,11 @@ pub fn http_response(status: u16, body: &str) -> String {
         400 => "Bad Request",
         401 => "Unauthorized",
         404 => "Not Found",
+        408 => "Request Timeout",
         409 => "Conflict",
+        411 => "Length Required",
         413 => "Content Too Large",
+        431 => "Request Header Fields Too Large",
         500 => "Internal Server Error",
         501 => "Not Implemented",
         _ => "Unknown",
@@ -547,13 +724,12 @@ mod tests {
     fn a_delegated_task_can_neither_read_local_files_nor_reach_the_network() {
         let session = delegated_session(false);
 
-        assert!(
-            !session
+        assert_eq!(
+            session
                 .allowed_tools
-                .as_ref()
-                .expect("delegated tasks must run under an explicit allowlist")
-                .is_empty(),
-            "an empty allowlist is skipped by ensure_tool_call_allowed, re-allowing every tool"
+                .as_deref()
+                .expect("delegated tasks must run under an explicit allowlist"),
+            [DELEGATED_TASK_CATALOG_TOOL.to_string()]
         );
         for tool in [
             "read_file",
@@ -582,6 +758,176 @@ mod tests {
                 "{egress} lets a delegated prompt chain a local read into an outbound request"
             );
         }
+    }
+
+    const TOKEN: &str = "listener-test-token";
+
+    fn listener_state() -> A2aState {
+        build_a2a_state(
+            AgentCard {
+                agent_id: "agent-self".to_string(),
+                name: "self".to_string(),
+                version: "0.1.0".to_string(),
+                capabilities: Vec::new(),
+                supported_models: Vec::new(),
+                endpoint: "http://127.0.0.1".to_string(),
+                auth_required: true,
+                metadata: Default::default(),
+            },
+            Some(TOKEN.to_string()),
+            crate::config::CliConfig::default(),
+        )
+    }
+
+    async fn listen(limits: ListenerLimits) -> std::net::SocketAddr {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(serve_a2a_on(listener, listener_state(), limits));
+        address
+    }
+
+    const PATIENT: ListenerLimits = ListenerLimits {
+        connections: 32,
+        read_timeout: Duration::from_secs(60),
+    };
+
+    /// What the server sends back before `within` runs out, or `None` when it
+    /// sends nothing in that time.
+    async fn answer(stream: &mut tokio::net::TcpStream, within: Duration) -> Option<String> {
+        let mut received = Vec::new();
+        let read = tokio::time::timeout(within, stream.read_to_end(&mut received)).await;
+        match read {
+            Ok(_) => Some(String::from_utf8_lossy(&received).into_owned()),
+            Err(_) => None,
+        }
+    }
+
+    async fn send(address: std::net::SocketAddr, request: &str) -> tokio::net::TcpStream {
+        let mut stream = tokio::net::TcpStream::connect(address).await.unwrap();
+        stream.write_all(request.as_bytes()).await.unwrap();
+        stream
+    }
+
+    #[tokio::test]
+    async fn a_request_without_the_token_is_refused_before_its_body_is_read() {
+        let address = listen(PATIENT).await;
+        let mut stream = send(
+            address,
+            "POST /a2a/task HTTP/1.1\r\nHost: peer\r\nContent-Length: 1048576\r\n\r\n",
+        )
+        .await;
+
+        let reply = answer(&mut stream, Duration::from_secs(5))
+            .await
+            .expect("the refusal must not wait for a body that never comes");
+        assert!(reply.starts_with("HTTP/1.1 401 "), "{reply}");
+    }
+
+    #[tokio::test]
+    async fn a_token_in_the_body_does_not_authorize() {
+        let address = listen(PATIENT).await;
+        let body = format!("Authorization: Bearer {TOKEN}\r\n");
+        let mut stream = send(
+            address,
+            &format!(
+                "GET /a2a/card HTTP/1.1\r\nHost: peer\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            ),
+        )
+        .await;
+
+        let reply = answer(&mut stream, Duration::from_secs(5)).await.unwrap();
+        assert!(reply.starts_with("HTTP/1.1 401 "), "{reply}");
+    }
+
+    #[tokio::test]
+    async fn a_lowercase_authorization_header_is_accepted() {
+        let address = listen(PATIENT).await;
+        let mut stream = send(
+            address,
+            &format!(
+                "GET /a2a/card HTTP/1.1\r\nhost: peer\r\nauthorization: bearer {TOKEN}\r\n\r\n"
+            ),
+        )
+        .await;
+
+        let reply = answer(&mut stream, Duration::from_secs(5)).await.unwrap();
+        assert!(reply.starts_with("HTTP/1.1 200 "), "{reply}");
+    }
+
+    #[tokio::test]
+    async fn the_cli_client_is_let_in_with_the_token() {
+        let address = listen(PATIENT).await;
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+        let response = client
+            .get(format!("http://{address}/a2a/card"))
+            .bearer_auth(TOKEN)
+            .send()
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), reqwest::StatusCode::OK);
+        assert_eq!(
+            response.json::<AgentCard>().await.unwrap().agent_id,
+            "agent-self"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_stalled_connection_is_dropped() {
+        let address = listen(ListenerLimits {
+            connections: 32,
+            read_timeout: Duration::from_millis(200),
+        })
+        .await;
+        let mut stream = send(address, "GET /a2a/card HTTP/1.1\r\nHost: pe").await;
+
+        let reply = answer(&mut stream, Duration::from_secs(5))
+            .await
+            .expect("a caller that stops sending must not hold the connection");
+        assert!(reply.starts_with("HTTP/1.1 408 "), "{reply}");
+    }
+
+    #[tokio::test]
+    async fn headers_past_the_limit_are_refused() {
+        let address = listen(PATIENT).await;
+        let padding = "a".repeat(MAX_A2A_HEAD_BYTES + 1);
+        let mut stream = send(
+            address,
+            &format!("GET /a2a/card HTTP/1.1\r\nX-Padding: {padding}\r\n\r\n"),
+        )
+        .await;
+
+        let reply = answer(&mut stream, Duration::from_secs(5)).await.unwrap();
+        assert!(reply.starts_with("HTTP/1.1 431 "), "{reply}");
+    }
+
+    #[tokio::test]
+    async fn connections_beyond_the_cap_are_refused() {
+        let address = listen(ListenerLimits {
+            connections: 1,
+            read_timeout: Duration::from_secs(60),
+        })
+        .await;
+        let held = send(address, "GET /a2a/card HTTP/1.1\r\n").await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+
+        let mut refused = send(address, "GET /a2a/card HTTP/1.1\r\n\r\n").await;
+        let reply = answer(&mut refused, Duration::from_secs(5))
+            .await
+            .expect("a connection past the cap must be closed, not queued");
+        assert_eq!(reply, "");
+
+        drop(held);
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let mut served = send(
+            address,
+            &format!("GET /a2a/card HTTP/1.1\r\nAuthorization: Bearer {TOKEN}\r\n\r\n"),
+        )
+        .await;
+        let reply = answer(&mut served, Duration::from_secs(5)).await.unwrap();
+        assert!(reply.starts_with("HTTP/1.1 200 "), "{reply}");
     }
 
     #[test]

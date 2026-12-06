@@ -670,7 +670,7 @@ revision: "f51d16e747"
 - Apps: Mobile, CLI, VS Code, Chrome
 - Features: [F004-09](../../20-features/004-signed-in-application-destinations/F004-09-library-artifacts-images-and-media-jobs.md)
 - Requirement items: S4.23, S4.25, S4.26, S4.27, S4.28, S4.30
-- Detail: Mobile: S4.26; CLI: S4.26, S4.28, S4.30; VS Code: S4.23, S4.25, S4.26, S4.27, S4.28, S4.30; Chrome: S4.23, S4.25, S4.26, S4.27, S4.28, S4.30
+- Detail: Mobile: S4.26; CLI: S4.26, S4.28, S4.30; VS Code: S4.23, S4.25, S4.26, S4.27, S4.28, S4.30; Chrome: S4.26, S4.27, S4.28, S4.30
 
 ## GAP-F004-09-PARTLY
 
@@ -866,13 +866,13 @@ revision: "f51d16e747"
 
 ## GAP-F004-13-PARTLY
 
-**Models, usage, billing and settings: partly built on Web, Desktop, Mobile**
+**Models, usage, billing and settings: partly built on Web, Desktop, Mobile, CLI**
 
 - Kind: partly built (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile
+- Apps: Web, Desktop, Mobile, CLI
 - Features: [F004-13](../../20-features/004-signed-in-application-destinations/F004-13-models-usage-billing-and-settings.md)
-- Requirement items: S4.40
-- Detail: Web S4.40: live-check: with a beta_redemptions-granted test account run Stripe test checkout, then /settings/billing on web and in Electron: plan, invoices, portal (opens externally in Electron) and the overage toggle work; migration 0281 is applied | Desktop S4.40: live-check: with a beta_redemptions-granted test account run Stripe test checkout, then /settings/billing on web and in Electron: plan, invoices, portal (opens externally in Electron) and the overage toggle work; migration 0281 is applied | Mobile S4.40: D-2026-09-28-27: web-billed plans are managed on the web; invoices, card and plan change link out. FEATURES.billing and the waitlist are owner-held.
+- Requirement items: S4.39, S4.40
+- Detail: Web S4.40: live-check: with a beta_redemptions-granted test account run Stripe test checkout, then /settings/billing on web and in Electron: plan, invoices, portal (opens externally in Electron) and the overage toggle work; migration 0281 is applied | Desktop S4.40: live-check: with a beta_redemptions-granted test account run Stripe test checkout, then /settings/billing on web and in Electron: plan, invoices, portal (opens externally in Electron) and the overage toggle work; migration 0281 is applied | Mobile S4.40: D-2026-09-28-27: web-billed plans are managed on the web; invoices, card and plan change link out. FEATURES.billing and the waitlist are owner-held. | CLI S4.39: CLI-FREE-ACCOUNT-CREDIT-METERS-01: `agi usage` shows a Free account the 5-hour, weekly and monthly meters, purchased credits and an Add credits link; the Free branch should show only the Upgrade action (or the waitli
 
 ## GAP-F004-14-01
 
@@ -912,13 +912,13 @@ revision: "f51d16e747"
 
 ## GAP-F004-14-NOTBUILT
 
-**Workspace admin, developer console and help: not built on CLI, VS Code, Chrome**
+**Workspace admin, developer console and help: not built on CLI, VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: CLI, VS Code
 - Features: [F004-14](../../20-features/004-signed-in-application-destinations/F004-14-workspace-admin-developer-console-and-help.md)
-- Requirement items: S4.42, S4.43, S4.44
-- Detail: CLI: S4.42; VS Code: S4.42; Chrome: S4.42, S4.43, S4.44
+- Requirement items: S4.42
+- Detail: CLI: S4.42; VS Code: S4.42
 
 ## GAP-F004-14-PARTLY
 
