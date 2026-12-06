@@ -438,8 +438,8 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: CLI, VS Code
 - Features: [F060-01](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
-- Requirement items: S60.01, S60.03, S60.04
-- Detail: CLI: S60.04; VS Code: S60.01, S60.03, S60.04
+- Requirement items: S60.04
+- Detail: CLI: S60.04; VS Code: S60.04
 
 ## GAP-F060-02-01
 

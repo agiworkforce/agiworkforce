@@ -40,6 +40,10 @@ const SERVER_ONLY_COLUMNS = Object.freeze({
       'sticky Google source provenance enforces no-training routing on the server and is never client-controlled transcript data',
     agent_id:
       "the agent a chat was started as is applied by the server to every turn, and the agent's own activity read lists its chats",
+    continued_from_conversation_id:
+      'the stored link is served as the derived continued_from, resolved live so a deleted or unreadable original is never named',
+    continuation_summary_untrusted:
+      'a server input that fences the summary with the untrusted tag the tool gate reads, not a transcript field',
   }),
   message: Object.freeze({
     conversation_id: 'the reader already addressed the conversation to get here',
@@ -60,6 +64,8 @@ const DERIVED_WIRE_FIELDS = Object.freeze({
       "read from the conversation's first agent run, so a later turn in Chat cannot erase the mode a task started in",
     needs_you:
       "true while one of the conversation's agent runs waits on the person (awaiting input, awaiting approval or paused), read from cloud_agent_runs so it clears the moment the run moves on",
+    continued_from:
+      'resolved on each read from continued_from_conversation_id and the original chat, so it reads null once the original is deleted or the reader cannot see it',
   }),
   message: Object.freeze({}),
 });

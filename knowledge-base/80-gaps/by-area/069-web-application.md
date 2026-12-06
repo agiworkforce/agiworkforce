@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 69. Web application
 
-44 open gaps that touch this area. Area page: [20-features/069-web-application](../../20-features/069-web-application/README.md).
+45 open gaps that touch this area. Area page: [20-features/069-web-application](../../20-features/069-web-application/README.md).
 
 ## GAP-AREA069-LW05
 
@@ -242,6 +242,16 @@ revision: "f51d16e747"
 - Features: [F069-07](../../20-features/069-web-application/F069-07-cloud-browser-and-desktop-control.md)
 - Detail: Affects: Web users outside Code. Work needed: Mount it or delete it.
 - Evidence: search for RemoteComputerLink
+
+## GAP-F069-07-NOTBUILT
+
+**Cloud browser and desktop control: not built on Web**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: Web
+- Features: [F069-07](../../20-features/069-web-application/F069-07-cloud-browser-and-desktop-control.md)
+- Requirement items: S69.11, S69.12
+- Detail: Web: S69.11, S69.12
 
 ## GAP-F069-08-01
 

@@ -435,13 +435,13 @@ revision: "f51d16e747"
 
 ## GAP-F022-02-NOTBUILT
 
-**Media results (news, images, video, audio): not built on Web, Desktop, CLI, VS Code**
+**Media results (news, images, video, audio): not built on Web, Desktop, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code
+- Apps: Web, Desktop, CLI, VS Code, Chrome
 - Features: [F022-02](../../20-features/022-rich-answers-and-structured-result-widgets/F022-02-media-results-news-images-video-audio.md)
 - Requirement items: S22.04, S22.05, S22.06, S22.07
-- Detail: Web: S22.04, S22.06, S22.07; Desktop: S22.04, S22.06, S22.07; CLI: S22.04, S22.05, S22.06, S22.07; VS Code: S22.04, S22.05, S22.06, S22.07
+- Detail: Web: S22.04, S22.06, S22.07; Desktop: S22.04, S22.06, S22.07; CLI: S22.04, S22.05, S22.06, S22.07; VS Code: S22.04, S22.05, S22.06, S22.07; Chrome: S22.04, S22.05, S22.06, S22.07
 
 ## GAP-F022-02-PARTLY
 
@@ -635,7 +635,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F022-05](../../20-features/022-rich-answers-and-structured-result-widgets/F022-05-live-information-cards-weather-sports-markets-comp.md)
 - Requirement items: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21
-- Detail: Web: S22.12, S22.13, S22.14, S22.16, S22.20, S22.21; Desktop: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; Mobile: S22.12, S22.13, S22.14, S22.16, S22.20, S22.21; CLI: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; VS Code: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; Chrome: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21
+- Detail: Web: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; Desktop: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; Mobile: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; CLI: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; VS Code: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; Chrome: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21
 
 ## GAP-F022-05-PARTLY
 
@@ -712,13 +712,13 @@ revision: "f51d16e747"
 
 ## GAP-F022-06-NOTBUILT
 
-**Shopping, travel and booking: not built on Web, Desktop, CLI, VS Code**
+**Shopping, travel and booking: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F022-06](../../20-features/022-rich-answers-and-structured-result-widgets/F022-06-shopping-travel-and-booking.md)
 - Requirement items: S22.17, S22.18, S22.19, S22.22, S22.23
-- Detail: Web: S22.18, S22.22, S22.23; Desktop: S22.18, S22.22, S22.23; CLI: S22.17, S22.18, S22.19, S22.22, S22.23; VS Code: S22.17, S22.18, S22.19, S22.22, S22.23
+- Detail: Web: S22.18, S22.22, S22.23; Desktop: S22.18, S22.22, S22.23; Mobile: S22.17, S22.18, S22.22, S22.23; CLI: S22.17, S22.18, S22.19, S22.22, S22.23; VS Code: S22.17, S22.18, S22.19, S22.22, S22.23; Chrome: S22.17, S22.18, S22.22, S22.23
 
 ## GAP-F022-07-01
 

@@ -12673,6 +12673,9 @@
 {"id": "file:apps/mobile/__tests__/DataControlsLocalChats.test.tsx", "type": "file", "title": "apps/mobile/__tests__/DataControlsLocalChats.test.tsx", "path": "apps/mobile/__tests__/DataControlsLocalChats.test.tsx"}
 {"id": "test:apps/mobile/__tests__/RecentSearchesWipe.test.ts", "type": "test", "title": "apps/mobile/__tests__/RecentSearchesWipe.test.ts", "path": "apps/mobile/__tests__/RecentSearchesWipe.test.ts"}
 {"id": "store:mobile-mmkv", "type": "store", "title": "", "path": ""}
+{"id": "F085-99", "type": "feature", "title": "Other items in Personalization and data settings", "path": "20-features/085-personalization-and-data-settings/F085-99-other-items.md"}
+{"id": "file:apps/web/app/api/me/routing-preferences/media-models/route.ts", "type": "file", "title": "apps/web/app/api/me/routing-preferences/media-models/route.ts", "path": "apps/web/app/api/me/routing-preferences/media-models/route.ts"}
+{"id": "file:packages/contracts/types/src/display-preferences.ts", "type": "file", "title": "packages/contracts/types/src/display-preferences.ts", "path": "packages/contracts/types/src/display-preferences.ts"}
 {"id": "F086-01", "type": "feature", "title": "Sign-in methods and password", "path": "20-features/086-security-and-connected-access-settings/F086-01-sign-in-methods-and-password.md"}
 {"id": "file:apps/web/app/api/settings/password/route.ts", "type": "file", "title": "apps/web/app/api/settings/password/route.ts", "path": "apps/web/app/api/settings/password/route.ts"}
 {"id": "file:apps/web/features/settings/components/Settings/PasswordEditor.tsx", "type": "file", "title": "apps/web/features/settings/components/Settings/PasswordEditor.tsx", "path": "apps/web/features/settings/components/Settings/PasswordEditor.tsx"}
@@ -16362,7 +16365,7 @@
 {"id": "GAP-F002-07-05", "type": "gap", "title": "Release-note copy names old plan labels (Pro, Max 5x, Max 20x) while the catalog labels are Premium, Max and Ultra.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F002-07-06", "type": "gap", "title": "Two checkout flags are set by hand and can diverge.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F002-07-07", "type": "gap", "title": "No paid acquisition for new buyers until the operator opens upgrades; for most visitors the page ends at a waitlist.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F002-08-NOTBUILT", "type": "gap", "title": "Enterprise and sales contact: not built on Web, Mobile, CLI", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F002-08-NOTBUILT", "type": "gap", "title": "Enterprise and sales contact: not built on Web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F002-08-PARTLY", "type": "gap", "title": "Enterprise and sales contact: partly built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F002-08-01", "type": "gap", "title": "The Enterprise page and pricing Enterprise card do not open the dialog that stores a request; they point to an email page. The first draft said /enterprise has a 'Talk to sales' button that opens the dialog; code shows 'Contact sales' to /contact-sales.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F002-08-02", "type": "gap", "title": "Brief S2.37 says 'web missing' but the partner form and endpoint exist.", "path": "80-gaps/gaps.jsonl"}
@@ -16449,7 +16452,7 @@
 {"id": "GAP-F003-11-02", "type": "gap", "title": "Draft says the code is typed on the phone; the code alone is no longer enough.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-11-03", "type": "gap", "title": "Chrome-to-Desktop pairing has no account requirement to start, only a binding afterwards.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-11-04", "type": "gap", "title": "Live verification of phone pairing across the relay is not recorded in any file.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F003-12-NOTBUILT", "type": "gap", "title": "Guest use, plans and trials: not built on Desktop, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F003-12-NOTBUILT", "type": "gap", "title": "Guest use, plans and trials: not built on Web, Desktop, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-12-01", "type": "gap", "title": "Brief says web guest is missing; the code has a guest chat behind a flag.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-12-02", "type": "gap", "title": "No carry-over of guest messages on web.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-12-03", "type": "gap", "title": "No sync of local work to the account on CLI or VS Code.", "path": "80-gaps/gaps.jsonl"}
@@ -16523,13 +16526,13 @@
 {"id": "GAP-F004-12-03", "type": "gap", "title": "Brief out of date for mobile plugins and CLI connectors.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-12-04", "type": "gap", "title": "No Chrome manager for skills, plugins or connectors; VS Code has no connected accounts view.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-12-05", "type": "gap", "title": "CLI cannot connect a connector, only list and disconnect.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F004-13-PARTLY", "type": "gap", "title": "Models, usage, billing and settings: partly built on Web, Desktop, Mobile", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F004-13-PARTLY", "type": "gap", "title": "Models, usage, billing and settings: partly built on Web, Desktop, Mobile, CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-13-01", "type": "gap", "title": "Billing has no recorded live check with Stripe test checkout and migration 0281.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-13-02", "type": "gap", "title": "Mobile shows no billing management in v1.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-13-03", "type": "gap", "title": "Mobile picker uses /api/models, not the catalogue projection.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-13-04", "type": "gap", "title": "Brief code reference for default model is stale.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-13-05", "type": "gap", "title": "Whether CLI, VS Code and Chrome hide meters for Free is unknown.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F004-14-NOTBUILT", "type": "gap", "title": "Workspace admin, developer console and help: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F004-14-NOTBUILT", "type": "gap", "title": "Workspace admin, developer console and help: not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-14-PARTLY", "type": "gap", "title": "Workspace admin, developer console and help: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-14-01", "type": "gap", "title": "Chrome extension has no found help or feedback code.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F004-14-02", "type": "gap", "title": "Admin console is not on mobile, CLI, VS Code or Chrome.", "path": "80-gaps/gaps.jsonl"}
@@ -17551,7 +17554,7 @@
 {"id": "GAP-F022-01-04", "type": "gap", "title": "Grounded redirect links expire in saved chats", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-01-05", "type": "gap", "title": "Web chips fetch favicons from a third party", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-01-06", "type": "gap", "title": "The draft's 'tap and hold' for touch is not in the code", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F022-02-NOTBUILT", "type": "gap", "title": "Media results (news, images, video, audio): not built on Web, Desktop, CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F022-02-NOTBUILT", "type": "gap", "title": "Media results (news, images, video, audio): not built on Web, Desktop, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-02-PARTLY", "type": "gap", "title": "Media results (news, images, video, audio): partly built on Web, Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-02-01", "type": "gap", "title": "No image-search provider or key", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-02-02", "type": "gap", "title": "News cards missing", "path": "80-gaps/gaps.jsonl"}
@@ -17580,7 +17583,7 @@
 {"id": "GAP-F022-05-04", "type": "gap", "title": "No company summary card", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-05-05", "type": "gap", "title": "No flight status card", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-05-06", "type": "gap", "title": "No package tracking card", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F022-06-NOTBUILT", "type": "gap", "title": "Shopping, travel and booking: not built on Web, Desktop, CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F022-06-NOTBUILT", "type": "gap", "title": "Shopping, travel and booking: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-06-01", "type": "gap", "title": "No availability data in product cards", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-06-02", "type": "gap", "title": "Reservation choices missing", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-06-03", "type": "gap", "title": "Calendar availability grid missing", "path": "80-gaps/gaps.jsonl"}
@@ -17833,7 +17836,6 @@
 {"id": "GAP-F026-06-02", "type": "gap", "title": "PDF export boundary unknown (device or server)", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F026-06-03", "type": "gap", "title": "CLI and VS Code export source text only, no formats", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F026-06-04", "type": "gap", "title": "VS Code copy has no failure message if the clipboard write throws", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F026-07-NOTBUILT", "type": "gap", "title": "Sharing and visibility: not built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F026-07-PARTLY", "type": "gap", "title": "Sharing and visibility: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F026-07-01", "type": "gap", "title": "Visibility is not shown on web cards, transcript cards or the gallery, only in the viewer and Settings.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F026-07-02", "type": "gap", "title": "No unpublish control in the web viewer.", "path": "80-gaps/gaps.jsonl"}
@@ -17871,7 +17873,6 @@
 {"id": "GAP-F027-01-01", "type": "gap", "title": "No rename on mobile, CLI, VS Code or Chrome.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-01-02", "type": "gap", "title": "Fallback wording differs by app.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-01-03", "type": "gap", "title": "Desktop and Chrome behaviour not verified.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F027-02-NOTBUILT", "type": "gap", "title": "Outline of headings: not built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-02-PARTLY", "type": "gap", "title": "Outline of headings: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-02-01", "type": "gap", "title": "Headings 5 and 6 are not listed.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-02-02", "type": "gap", "title": "No web outline test found.", "path": "80-gaps/gaps.jsonl"}
@@ -17894,7 +17895,7 @@
 {"id": "GAP-F027-05-02", "type": "gap", "title": "No row or column controls for tables.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-05-03", "type": "gap", "title": "Mobile has no tables or image editing.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-05-04", "type": "gap", "title": "Ragged table fallback unverified.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F027-06-NOTBUILT", "type": "gap", "title": "Markdown source, saving and undo: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F027-06-NOTBUILT", "type": "gap", "title": "Markdown source, saving and undo: not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-06-PARTLY", "type": "gap", "title": "Markdown source, saving and undo: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-06-01", "type": "gap", "title": "No automatic save of text edits and no 'saving' or 'saved' state; status shows local draft only.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-06-02", "type": "gap", "title": "Mobile has no save-state indicator.", "path": "80-gaps/gaps.jsonl"}
@@ -17922,7 +17923,7 @@
 {"id": "GAP-F027-09-04", "type": "gap", "title": "Comments are private to one account, not shared.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-09-05", "type": "gap", "title": "Brief marks web comments missing but they exist.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-09-06", "type": "gap", "title": "Comments absent on mobile, CLI, VS Code, Chrome and Tauri desktop.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F027-10-NOTBUILT", "type": "gap", "title": "Page layout, print, templates, brand and citations: not built on Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F027-10-NOTBUILT", "type": "gap", "title": "Page layout, print, templates, brand and citations: not built on Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-10-PARTLY", "type": "gap", "title": "Page layout, print, templates, brand and citations: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-10-01", "type": "gap", "title": "No page-layout view and no print action for documents.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-10-02", "type": "gap", "title": "No citation or bibliography tool.", "path": "80-gaps/gaps.jsonl"}
@@ -17996,7 +17997,7 @@
 {"id": "GAP-F028-09-02", "type": "gap", "title": "The CLI 'done' status rests on file writing; artifacts open opens a browser.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F028-09-03", "type": "gap", "title": "The brief's line citations for the CLI and VS Code point to the wrong lines (lib.rs:1034, 1944; package.json:593).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F028-09-04", "type": "gap", "title": "What 'Start Work' on a web artifact does was not read; it may relate to coding sessions.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F028-10-NOTBUILT", "type": "gap", "title": "Publish a preview link: not built on VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F028-10-NOTBUILT", "type": "gap", "title": "Publish a preview link: not built on VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F028-10-PARTLY", "type": "gap", "title": "Publish a preview link: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F028-10-01", "type": "gap", "title": "No separate production version with its own URL or domain.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F028-10-02", "type": "gap", "title": "VS Code cannot publish; Chrome has no publish control and is marked unverified.", "path": "80-gaps/gaps.jsonl"}
@@ -18204,7 +18205,7 @@
 {"id": "GAP-F031-12-06", "type": "gap", "title": "No send-confirmation specific to signing.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F031-12-07", "type": "gap", "title": "Mobile, CLI, VS Code, Chrome have no path.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F031-99-PARTLY", "type": "gap", "title": "Other items in PDF and document-transformation products: partly built on Mobile", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F032-01-NOTBUILT", "type": "gap", "title": "Start a design from a brief: not built on Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F032-01-NOTBUILT", "type": "gap", "title": "Start a design from a brief: not built on Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-01-01", "type": "gap", "title": "Area brief says S32.01 is missing, but web code exists", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-01-02", "type": "gap", "title": "No brief on mobile, Chrome, VS Code, CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-01-03", "type": "gap", "title": "Brief persistence depends on model compliance", "path": "80-gaps/gaps.jsonl"}
@@ -18233,7 +18234,6 @@
 {"id": "GAP-F032-08-02", "type": "gap", "title": "Brand does not apply to HTML designs and carries no logos or imagery.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-08-03", "type": "gap", "title": "Document brand apply ignores brand colours and fonts.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-08-04", "type": "gap", "title": "Library is web-only and cloud-only.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F032-09-NOTBUILT", "type": "gap", "title": "Prototype and interactive states: not built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-09-PARTLY", "type": "gap", "title": "Prototype and interactive states: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-09-01", "type": "gap", "title": "No prototype mode or screen navigation.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-09-02", "type": "gap", "title": "No forced interactive-state previews.", "path": "80-gaps/gaps.jsonl"}
@@ -18250,14 +18250,13 @@
 {"id": "GAP-F032-11-04", "type": "gap", "title": "Zip HTML differs from single-file HTML.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-11-05", "type": "gap", "title": "Brief's code citations for CLI are wrong and statuses (PDF not applicable) are stale.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-11-06", "type": "gap", "title": "Chrome download and VS Code save status not tested in the brief; code exists.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F032-12-NOTBUILT", "type": "gap", "title": "Version comparison and restore: not built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-12-PARTLY", "type": "gap", "title": "Version comparison and restore: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-12-01", "type": "gap", "title": "Only the previous version can be compared; no arbitrary pair.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-12-02", "type": "gap", "title": "Mobile restore has no confirmation.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-12-03", "type": "gap", "title": "Compare is textual, not visual, for rendered designs.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-12-04", "type": "gap", "title": "Chrome has no version history; brief says unverified.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F032-12-05", "type": "gap", "title": "Brief citations foundation.css:173 and theme-contrast.test.ts:314 do not relate to this feature.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F033-01-NOTBUILT", "type": "gap", "title": "Publish an artifact from chat: not built on VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F033-01-NOTBUILT", "type": "gap", "title": "Publish an artifact from chat: not built on VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F033-01-PARTLY", "type": "gap", "title": "Publish an artifact from chat: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F033-01-01", "type": "gap", "title": "No description field for a published app", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F033-01-02", "type": "gap", "title": "Brief status table disagrees with code on CLI (n/a versus a working publish command) and chrome/vscode wording", "path": "80-gaps/gaps.jsonl"}
@@ -18265,7 +18264,7 @@
 {"id": "GAP-F033-01-04", "type": "gap", "title": "Stale module comment says mobile injects no publisher", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F033-01-05", "type": "gap", "title": "No publish on VS Code or Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F033-01-06", "type": "gap", "title": "No TTL or view accounting", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F033-02-NOTBUILT", "type": "gap", "title": "Share link and public page: not built on VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F033-02-NOTBUILT", "type": "gap", "title": "Share link and public page: not built on VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F033-02-PARTLY", "type": "gap", "title": "Share link and public page: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F033-02-01", "type": "gap", "title": "No view counts or audit of visits", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F033-02-02", "type": "gap", "title": "No expiry for links", "path": "80-gaps/gaps.jsonl"}
@@ -18498,7 +18497,6 @@
 {"id": "GAP-F037-01-03", "type": "gap", "title": "Projects created in mobile Local mode are not in the account, so the claim 'every app sees the same notebook' holds only for Cloud mode.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F037-01-04", "type": "gap", "title": "Term mismatch: the product says Project, the brief says Notebook.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F037-01-05", "type": "gap", "title": "Failure state for the create dialog on web was not read.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F037-02-NOTBUILT", "type": "gap", "title": "Title, description and instructions: not built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F037-02-PARTLY", "type": "gap", "title": "Title, description and instructions: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F037-02-01", "type": "gap", "title": "A shared member's chat may fail or lack the owner's instructions because loadProjectContext only matches the project owner.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F037-02-02", "type": "gap", "title": "Chrome has no way to edit a project.", "path": "80-gaps/gaps.jsonl"}
@@ -18534,7 +18532,7 @@
 {"id": "GAP-F037-06-05", "type": "gap", "title": "Connected documents on mobile, CLI, VS Code and Chrome do not exist.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F037-06-06", "type": "gap", "title": "Refresh works only for Drive sources, and not at all while connectors are off; brief says missing.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F037-06-07", "type": "gap", "title": "A short-lived Drive access token is sent to the browser for the Picker.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F037-07-NOTBUILT", "type": "gap", "title": "Source guide and refresh: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F037-07-NOTBUILT", "type": "gap", "title": "Source guide and refresh: not built on Web, Desktop, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F037-07-01", "type": "gap", "title": "No automatic source guide or summary", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F037-07-02", "type": "gap", "title": "Refresh only for Google Drive", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F037-07-03", "type": "gap", "title": "Brief status words are out of date for refresh", "path": "80-gaps/gaps.jsonl"}
@@ -18573,7 +18571,7 @@
 {"id": "GAP-F038-01-03", "type": "gap", "title": "Mobile Local mode cannot study.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-01-04", "type": "gap", "title": "No Chrome extension entry.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-01-05", "type": "gap", "title": "Migration 0247 states not applied; web e2e text may be stale.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F038-02-NOTBUILT", "type": "gap", "title": "Course material for the session: not built on Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F038-02-NOTBUILT", "type": "gap", "title": "Course material for the session: not built on Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-02-01", "type": "gap", "title": "Brief says S38.05 missing on every app; web wiring exists but no direct material upload and not verified end to end.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-02-02", "type": "gap", "title": "No menu on mobile, CLI, VS Code, Chrome.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-02-03", "type": "gap", "title": "Archived-project failure is not explained on the Study page.", "path": "80-gaps/gaps.jsonl"}
@@ -18583,13 +18581,13 @@
 {"id": "GAP-F038-03-02", "type": "gap", "title": "Plan is not stored or tracked.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-03-03", "type": "gap", "title": "Plan option missing on mobile, CLI, VS Code, Chrome.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-03-04", "type": "gap", "title": "Brief says S38.07 missing on web but a draft path exists.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F038-04-NOTBUILT", "type": "gap", "title": "Guided teaching style: not built on Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F038-04-NOTBUILT", "type": "gap", "title": "Guided teaching style: not built on Web, Desktop, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-04-01", "type": "gap", "title": "Teaching is only prompt text; no lesson sequence, hint counter or progress state.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-04-02", "type": "gap", "title": "CLI and VS Code text differs from the web instruction.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-04-03", "type": "gap", "title": "Brief says S38.08-S38.13 missing on every app; the prompt path exists on web, desktop and mobile Cloud.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-04-04", "type": "gap", "title": "composeStudyPrompt unused in production.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-04-05", "type": "gap", "title": "No test proves a model follows the rules.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F038-05-NOTBUILT", "type": "gap", "title": "Practice questions and answer feedback: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F038-05-NOTBUILT", "type": "gap", "title": "Practice questions and answer feedback: not built on Web, Desktop, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-05-01", "type": "gap", "title": "Brief marks S38.14, S38.19, S38.20 missing on all apps; web and mobile viewers exist.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-05-02", "type": "gap", "title": "Results are not saved.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F038-05-03", "type": "gap", "title": "No quiz viewer on CLI, VS Code, Chrome.", "path": "80-gaps/gaps.jsonl"}
@@ -18824,7 +18822,7 @@
 {"id": "GAP-F042-01-03", "type": "gap", "title": "Mobile template cards drop sources; mobile Daily brief is daily not weekdays.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F042-01-04", "type": "gap", "title": "Brief marks CLI S42.01 as missing and S42.04 as done; code has only cron create, by decision.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F042-01-05", "type": "gap", "title": "Brief cites apps/extension-vscode/src/core/commandSetup.ts:2220 for pause, but that line is account-tier code.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F042-02-NOTBUILT", "type": "gap", "title": "Choose briefing topics and sources: not built on Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F042-02-NOTBUILT", "type": "gap", "title": "Choose briefing topics and sources: not built on Web, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F042-02-01", "type": "gap", "title": "No topic model, add topic or dismiss topic.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F042-02-02", "type": "gap", "title": "Brief says S42.03 is missing but web and desktop have source switches.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F042-02-03", "type": "gap", "title": "Desktop lacks Recent chats; mobile and Chrome lack source controls.", "path": "80-gaps/gaps.jsonl"}
@@ -18892,7 +18890,7 @@
 {"id": "GAP-F043-03-02", "type": "gap", "title": "No region selection to point at one object in a crowded photo.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F043-03-03", "type": "gap", "title": "No live check on web and desktop.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F043-03-04", "type": "gap", "title": "Mobile Local cannot compare scenes.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F043-04-NOTBUILT", "type": "gap", "title": "Copy text out of an image (OCR, on mobile): not built on Web, Desktop, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F043-04-NOTBUILT", "type": "gap", "title": "Copy text out of an image (OCR, on mobile): not built on Web, Desktop, CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F043-04-PARTLY", "type": "gap", "title": "Copy text out of an image (OCR, on mobile): partly built on Web, Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F043-04-01", "type": "gap", "title": "No in-app entry point to the scan screen was found; reach is by intent or link.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F043-04-02", "type": "gap", "title": "No text-extraction or copy-text action on web, desktop, CLI, VS Code and Chrome.", "path": "80-gaps/gaps.jsonl"}
@@ -19218,6 +19216,7 @@
 {"id": "GAP-F048-10-02", "type": "gap", "title": "The first draft's mobile citations (LiveVoiceBar.tsx:115, liveVoiceSession.ts:107) do not point at limit or reconnect code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F048-10-03", "type": "gap", "title": "No background continuation: calls end on page hide or app background", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F048-10-04", "type": "gap", "title": "Whether usage counted when a call ends by crash is exact depends on the lease and cron; not verified by a run", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F048-11-NOTBUILT", "type": "gap", "title": "Camera, screen, images, picture-in-picture and background: not built on Web, Desktop, Mobile", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F048-11-01", "type": "gap", "title": "Camera sharing is built but never connected on web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F048-11-02", "type": "gap", "title": "Screen sharing, camera switching, maps, picture-in-picture, background preference, lock-screen controls missing", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F048-11-03", "type": "gap", "title": "The brief marks attach image missing on web and Desktop, but it exists", "path": "80-gaps/gaps.jsonl"}
@@ -19274,7 +19273,6 @@
 {"id": "GAP-F049-08-03", "type": "gap", "title": "Purge may not run", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-08-04", "type": "gap", "title": "Brief says CLI and VS Code export missing but code has them", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-08-05", "type": "gap", "title": "Chrome extension has no found export or delete", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F049-09-NOTBUILT", "type": "gap", "title": "Recording notice and consent: not built on Web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-09-PARTLY", "type": "gap", "title": "Recording notice and consent: partly built on Web, Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-09-01", "type": "gap", "title": "No notice before first web dictation", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-09-02", "type": "gap", "title": "VS Code has a sentence but no agreement step", "path": "80-gaps/gaps.jsonl"}
@@ -19380,7 +19378,7 @@
 {"id": "GAP-F051-11-02", "type": "gap", "title": "Rollback is Restore plus Publish, not one step.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F051-11-03", "type": "gap", "title": "In-progress call handling on publish or rollback is not specified.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F051-11-04", "type": "gap", "title": "Mobile and desktop screens for version history are unverified.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F052-01-NOTBUILT", "type": "gap", "title": "Assistant list and manage: not built on VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F052-01-NOTBUILT", "type": "gap", "title": "Assistant list and manage: not built on Desktop, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F052-01-01", "type": "gap", "title": "Brief marks web, mobile and desktop manager as missing although code exists.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F052-01-02", "type": "gap", "title": "No Trash step before removing agent files.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F052-01-03", "type": "gap", "title": "Desktop and CLI use different agent folders for editing.", "path": "80-gaps/gaps.jsonl"}
@@ -19509,7 +19507,7 @@
 {"id": "GAP-F053-09-NOTBUILT", "type": "gap", "title": "Input and output declarations and surfaces: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-09-01", "type": "gap", "title": "No input, output or surface declaration exists on any app.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-09-02", "type": "gap", "title": "Frontmatter keys compatibility, metadata and argument-hint are accepted but not used for these purposes.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F053-10-NOTBUILT", "type": "gap", "title": "Skill composition and versions: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F053-10-NOTBUILT", "type": "gap", "title": "Skill composition and versions: not built on Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-10-01", "type": "gap", "title": "No skill composition support or declaration.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-10-02", "type": "gap", "title": "No version selection or version history.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-10-03", "type": "gap", "title": "No update notification.", "path": "80-gaps/gaps.jsonl"}
@@ -19522,7 +19520,7 @@
 {"id": "GAP-F053-11-04", "type": "gap", "title": "Brief says web and desktop are missing for S53.27 but the desktop recorder exists; brief and the earlier draft that said macOS only are out of date (Windows is supported).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-11-05", "type": "gap", "title": "Recorder available only in the Electron desktop host; not on mobile, CLI, VS Code, Chrome.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-11-06", "type": "gap", "title": "CLI learner treats every session as successful.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F053-12-NOTBUILT", "type": "gap", "title": "Testing, results and measurement: not built on Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F053-12-NOTBUILT", "type": "gap", "title": "Testing, results and measurement: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-12-01", "type": "gap", "title": "No test cases or test results.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-12-02", "type": "gap", "title": "No with-versus-without comparison.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-12-03", "type": "gap", "title": "No cost estimate.", "path": "80-gaps/gaps.jsonl"}
@@ -19898,7 +19896,6 @@
 {"id": "GAP-F059-08-03", "type": "gap", "title": "No time-remaining display", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F059-08-04", "type": "gap", "title": "Brief wording mixes device steps with approvals; Cloud Code uses 30 minutes and 409", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F059-08-05", "type": "gap", "title": "No end-to-end test of a 24 hour expiry through the route found", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F059-09-NOTBUILT", "type": "gap", "title": "Approve from another device or from a notification: not built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F059-09-PARTLY", "type": "gap", "title": "Approve from another device or from a notification: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F059-09-01", "type": "gap", "title": "Chrome cannot answer or follow an approval from another device", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F059-09-02", "type": "gap", "title": "Mobile notification cannot approve or deny", "path": "80-gaps/gaps.jsonl"}
@@ -20002,7 +19999,7 @@
 {"id": "GAP-F061-02-04", "type": "gap", "title": "--agent-id is accepted but unused.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F061-02-05", "type": "gap", "title": "Brief marks web, desktop, mobile management as missing; code has it.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F061-02-06", "type": "gap", "title": "No management in Chrome or VS Code.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F061-03-NOTBUILT", "type": "gap", "title": "Agent instructions and agent conversation: not built on Desktop, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F061-03-NOTBUILT", "type": "gap", "title": "Agent instructions and agent conversation: not built on Web, Desktop, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F061-03-01", "type": "gap", "title": "CLI has one switched session, no separate per-agent thread; --agent-id does nothing.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F061-03-02", "type": "gap", "title": "A previously activated agent's system message stays when another is activated.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F061-03-03", "type": "gap", "title": "No agent chat in Chrome, VS Code or the Tauri desktop.", "path": "80-gaps/gaps.jsonl"}
@@ -20393,7 +20390,7 @@
 {"id": "GAP-F067-07-05", "type": "gap", "title": "Audit event for the Cloud and CLI pull request paths not found", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F067-07-06", "type": "gap", "title": "Desktop push happens before the base-branch check", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F067-07-07", "type": "gap", "title": "The brief's code references are wrong for commit and branch", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F067-08-NOTBUILT", "type": "gap", "title": "Work from an issue or a team mention: not built on Desktop, Mobile, CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F067-08-NOTBUILT", "type": "gap", "title": "Work from an issue or a team mention: not built on Mobile, CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F067-08-PARTLY", "type": "gap", "title": "Work from an issue or a team mention: partly built on Web, Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F067-08-01", "type": "gap", "title": "No Slack intake", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F067-08-02", "type": "gap", "title": "Desktop, Mobile, CLI, VS Code have no issue or mention intake", "path": "80-gaps/gaps.jsonl"}
@@ -20508,6 +20505,7 @@
 {"id": "GAP-F069-06-02", "type": "gap", "title": "Sandbox network limits were read as a host list only, not tested.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F069-06-03", "type": "gap", "title": "No Local mode path for code execution on web.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F069-06-04", "type": "gap", "title": "Status on other apps not in the brief.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F069-07-NOTBUILT", "type": "gap", "title": "Cloud browser and desktop control: not built on Web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F069-07-01", "type": "gap", "title": "No cloud browser feature.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F069-07-02", "type": "gap", "title": "Browser cannot show the computer's screen or approve steps.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F069-07-03", "type": "gap", "title": "Brief says web missing and the matrix lists web via the Desktop settings section; both differ from the code, which has a task-dispatch page.", "path": "80-gaps/gaps.jsonl"}
@@ -21167,7 +21165,7 @@
 {"id": "GAP-F085-01-03", "type": "gap", "title": "Email editing not inside Mobile or VS Code.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F085-01-04", "type": "gap", "title": "Brief says Chrome profile is done and deletion missing; code found shows neither.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F085-01-05", "type": "gap", "title": "Mobile has no test dedicated to the delete flow that was found by name.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F085-02-NOTBUILT", "type": "gap", "title": "Custom instructions and reply style: not built on VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F085-02-NOTBUILT", "type": "gap", "title": "Custom instructions and reply style: not built on VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F085-02-PARTLY", "type": "gap", "title": "Custom instructions and reply style: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F085-02-01", "type": "gap", "title": "No one-action reset of instructions, style and memory.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F085-02-02", "type": "gap", "title": "CLI has no instructions field although the brief marks custom instructions done.", "path": "80-gaps/gaps.jsonl"}
@@ -21224,6 +21222,7 @@
 {"id": "GAP-F085-12-02", "type": "gap", "title": "CLI and VS Code have no local wipe.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F085-12-03", "type": "gap", "title": "Mobile wipe deletes permanently without a Trash step, while AGENTS.md section 9 says an agent never destroys user data; here the user acts explicitly, so this is allowed.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F085-12-04", "type": "gap", "title": "The brief says Clear browser data is not applicable anywhere, but Desktop offers it.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F085-99-NOTBUILT", "type": "gap", "title": "Other items in Personalization and data settings: not built on Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F086-01-NOTBUILT", "type": "gap", "title": "Sign-in methods and password: not built on VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F086-01-01", "type": "gap", "title": "Phone cannot add or remove a sign-in method.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F086-01-02", "type": "gap", "title": "No forgotten-password reset found in the settings area although the brief requires it.", "path": "80-gaps/gaps.jsonl"}
@@ -21356,7 +21355,7 @@
 {"id": "GAP-F088-01-02", "type": "gap", "title": "No help search on mobile, CLI, VS Code or Chrome; they link to the web.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F088-01-03", "type": "gap", "title": "Mobile About row opens a fixed address instead of the shared opener.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F088-01-04", "type": "gap", "title": "No offline help.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F088-02-NOTBUILT", "type": "gap", "title": "Contact support and support tickets: not built on CLI, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F088-02-NOTBUILT", "type": "gap", "title": "Contact support and support tickets: not built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F088-02-PARTLY", "type": "gap", "title": "Contact support and support tickets: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F088-02-01", "type": "gap", "title": "Desktop Support menu opens the public page, not the tickets list.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F088-02-02", "type": "gap", "title": "No CLI ticket path.", "path": "80-gaps/gaps.jsonl"}
@@ -22448,7 +22447,7 @@
 {"id": "GAP-F110-08-03", "type": "gap", "title": "A GitHub coding task is silently dropped when pr_review_enabled is false.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-08-04", "type": "gap", "title": "No intake on mobile, Chrome or VS Code.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-08-05", "type": "gap", "title": "Team channel mentions other than GitHub (for example a chat tool) not found.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F110-09-NOTBUILT", "type": "gap", "title": "Cloud coding sessions: not built on Web, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F110-09-NOTBUILT", "type": "gap", "title": "Cloud coding sessions: not built on Web, CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-09-PARTLY", "type": "gap", "title": "Cloud coding sessions: partly built on Web, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-09-01", "type": "gap", "title": "No design-to-implementation hand-off and no repository review deck.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-09-02", "type": "gap", "title": "Cloud result to local lacks a review (diff) step; it is a fetch and checkout.", "path": "80-gaps/gaps.jsonl"}

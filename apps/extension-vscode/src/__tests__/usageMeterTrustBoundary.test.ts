@@ -140,6 +140,36 @@ describe('usage meter trust boundary (SIX-02)', () => {
     expect(meter.remaining).toBeNull();
   });
 
+  it('marks the meter as an own route when the host runs the model on the user key', async () => {
+    vi.mocked(fetchTierInfo).mockResolvedValue({ tier: 'basic', usagePercentage: 10 });
+    const harness = makeHarness();
+    harness.runtime.listLocalModels.mockResolvedValue({
+      models: [],
+      hostModels: [
+        {
+          id: CATALOG_MODEL,
+          provider: CATALOG_PROVIDER_ID ?? 'catalog-provider',
+          reachable: true,
+          trustMode: 'byok',
+        },
+      ],
+    });
+
+    await harness.manager.handleMessage({ type: 'ready' });
+    await vi.waitFor(() => expect(lastMeter(harness.posted).ownRoute).toBe(true));
+  });
+
+  it('leaves the own-route mark off a Cloud model on a plan without editor access', async () => {
+    vi.mocked(fetchTierInfo).mockResolvedValue({ tier: 'basic', usagePercentage: 10 });
+    const harness = makeHarness();
+
+    await harness.manager.handleMessage({ type: 'ready' });
+
+    const meter = lastMeter(harness.posted);
+    expect(meter.managedDeveloperEligible).toBe(false);
+    expect(meter.ownRoute).toBeUndefined();
+  });
+
   it('reports a managed plan as Cloud with the reported quota and reset window', async () => {
     vi.mocked(fetchTierInfo).mockResolvedValue({
       tier: 'max',
@@ -153,7 +183,7 @@ describe('usage meter trust boundary (SIX-02)', () => {
     const meter = lastMeter(harness.posted);
     expect(meter.source).toBe('managed-plan');
     expect(meter.remaining).toBeCloseTo(0.75, 5);
-    expect(meter.usageLabel).toBe('75% of plan usage remaining');
+    expect(meter.usageLabel).toBe('25% used');
     expect(meter.resetsIn).toBe('resets in 3d');
     expect(meter.showUpgrade).toBe(false);
   });

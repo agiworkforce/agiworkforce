@@ -306,6 +306,8 @@ function savedProfileTurnHarness() {
   const complete = vi.fn();
   const dependencies = {
     _ctx: context,
+    callerToolsAllowedForPlan: () => true,
+    callerToolsAllowedForStream: () => true,
     activePageSource: CAPTURE.source,
     selectModelHistory,
     lastStreamPersistAtMs: 0,

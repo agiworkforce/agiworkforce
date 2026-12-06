@@ -702,13 +702,13 @@ revision: "f51d16e747"
 
 ## GAP-F067-08-NOTBUILT
 
-**Work from an issue or a team mention: not built on Desktop, Mobile, CLI, VS Code**
+**Work from an issue or a team mention: not built on Mobile, CLI, VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Desktop, Mobile, CLI, VS Code
+- Apps: Mobile, CLI, VS Code
 - Features: [F067-08](../../20-features/067-coding-capabilities-and-developer-workflows/F067-08-work-from-an-issue-or-a-team-mention.md)
 - Requirement items: S67.34
-- Detail: Desktop: S67.34; Mobile: S67.34; CLI: S67.34; VS Code: S67.34
+- Detail: Mobile: S67.34; CLI: S67.34; VS Code: S67.34
 
 ## GAP-F067-08-PARTLY
 

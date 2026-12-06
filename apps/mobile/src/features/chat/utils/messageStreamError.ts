@@ -22,6 +22,8 @@ export interface StreamFailure {
   retryable?: boolean;
   retryAfterSeconds?: number;
   requestId?: string;
+  /** `error.context_window` of a `context_window_full` refusal, kept so the card survives a reload. */
+  contextWindow?: { continue_with_summary: boolean; show_upgrade_cta: boolean };
 }
 
 /**

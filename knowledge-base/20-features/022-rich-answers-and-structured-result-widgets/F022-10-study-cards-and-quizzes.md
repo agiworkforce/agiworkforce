@@ -6,7 +6,7 @@ aliases: ["Study set", "Flashcards", "Quiz", "Study document", "QuizView", "Flas
 area: "22 Rich answers and structured result widgets"
 available_on: ["web", "desktop", "mobile"]
 implementation: {web: "built", desktop: "partial", mobile: "built", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "n/a", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S22.34", "S22.35"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "SYS-files-artifacts-and-storage", "SYS-memory-projects-and-context", "SYS-shared-ui-and-design", "SYS-chat-turn-pipeline", "file:packages/ui/unified-chat/src/lib/study-set.ts"]
 basis: "code inspection"
@@ -26,9 +26,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built (this page lists unfinished parts) | built | n/a |
+| Web | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Mobile | built | built | n/a |
+| Mobile | built | built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |

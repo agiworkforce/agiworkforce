@@ -1,3 +1,4 @@
+import { isFreeBillingPlanTier, normalizeBillingPlanTier } from '@agiworkforce/types';
 import type { ToolDefinition } from './browserToolDefinitions';
 import {
   CONTACT_PROFILE_PARAMETERS,
@@ -76,6 +77,32 @@ const AUTOFILL_DEFINITION: ToolDefinition = {
     parameters: FILL_FORM_PARAMETERS,
   },
 };
+
+/**
+ * The server refuses any caller tool definition on a Free plan, so a Free turn
+ * carries none and chats with page context only. An unknown plan carries none
+ * either; the composer is closed until the plan is read.
+ */
+export function planAllowsChatBrowserTools(planTier: string | null | undefined): boolean {
+  return (
+    planTier !== null &&
+    planTier !== undefined &&
+    !isFreeBillingPlanTier(normalizeBillingPlanTier(planTier))
+  );
+}
+
+/**
+ * A stream keeps the verdict it was admitted with. An account refresh that fails
+ * midway clears the plan the panel holds, and a paid browser task must not lose
+ * its tools at the next tool handoff because of it.
+ */
+export function createCallerToolsLatch(readPlan: () => boolean): (streamId: string) => boolean {
+  let latched: { streamId: string; allowed: boolean } | null = null;
+  return (streamId) => {
+    if (latched?.streamId !== streamId) latched = { streamId, allowed: readPlan() };
+    return latched.allowed;
+  };
+}
 
 export function chatBrowserToolDefinitions(
   tier: ChatBrowserToolTier | undefined,

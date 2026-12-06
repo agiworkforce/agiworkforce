@@ -394,8 +394,8 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: CLI, VS Code, Chrome
 - Features: [F040-03](../../20-features/040-instructions-preferences-and-personal-style/F040-03-fine-tune-replies-warmth-enthusiasm-formality-leng.md)
-- Requirement items: S40.06, S40.07, S40.09, S40.10, S40.11, S40.12, S40.13
-- Detail: CLI: S40.06; VS Code: S40.06; Chrome: S40.06, S40.07, S40.09, S40.10, S40.11, S40.12, S40.13
+- Requirement items: S40.06
+- Detail: CLI: S40.06; VS Code: S40.06; Chrome: S40.06
 
 ## GAP-F040-04-01
 

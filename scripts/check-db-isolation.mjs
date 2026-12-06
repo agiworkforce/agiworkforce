@@ -209,6 +209,14 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'never a row',
   },
   {
+    match: /lib\/server\/conversation-id-holder\.ts$/,
+    reason:
+      'a conversation id is unique across every workspace, so whether the account already holds ' +
+      'one is an account question: the continuation route asks it before paying for a summary ' +
+      'it could not store. The one statement is keyed by user_id and the id and returns only ' +
+      'a flag, never a row; the replay read that returns the chat stays workspace scoped',
+  },
+  {
     match: /lib\/services\/tier-unit-quota-service\.ts$/,
     reason:
       'a Free daily cap limits the account, not one workspace: it counts the messages and ' +
