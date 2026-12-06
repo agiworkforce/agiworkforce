@@ -2109,7 +2109,14 @@
             "n/a": 42,
             "unverified": 4
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "partial",
+              "testedOn": "2026-12-06",
+              "buildTested": "fb4d364d8a61fcc4ae9af0ee30cc75a1579071b1"
+            }
+          }
         },
         "api": {
           "state": "present",
