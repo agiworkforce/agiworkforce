@@ -23,6 +23,7 @@ use crate::terminal_style as ts;
 pub struct InheritedRoute {
     pub model: String,
     pub provider: crate::models::Provider,
+    pub managed_origin: crate::models::ManagedRouteOrigin,
     pub privacy_mode: crate::agent::PrivacyMode,
 }
 
@@ -31,16 +32,19 @@ impl InheritedRoute {
         Self {
             model: session.model.clone(),
             provider: session.provider.clone(),
+            managed_origin: session.managed_origin,
             privacy_mode: session.privacy_mode,
         }
     }
 
     /// The route background work for this session may take off the device:
-    /// none for a Local session, or for one whose route disagrees with its
-    /// privacy mode.
+    /// none for a Local session, for one whose route disagrees with its
+    /// privacy mode, or for one on a managed route that could not run when the
+    /// session was built.
     pub fn off_device(session: &crate::agent::AgentSession) -> Option<Self> {
         (session.privacy_mode != crate::agent::PrivacyMode::Local
-            && session.provider_privacy_mode() == session.privacy_mode)
+            && session.provider_privacy_mode() == session.privacy_mode
+            && session.managed_origin == crate::models::ManagedRouteOrigin::Chosen)
             .then(|| Self::of(session))
     }
 
@@ -56,6 +60,7 @@ impl InheritedRoute {
             None,
             self.provider.clone(),
         );
+        session.managed_origin = self.managed_origin;
         session.set_privacy_mode(self.privacy_mode);
         let route_mode = session.provider_privacy_mode();
         if route_mode != self.privacy_mode {
@@ -1518,6 +1523,7 @@ mod tests {
         InheritedRoute {
             model: model.to_string(),
             provider: crate::models::Provider::Ollama(crate::models::OllamaMode::Local),
+            managed_origin: crate::models::ManagedRouteOrigin::Chosen,
             privacy_mode: crate::agent::PrivacyMode::Local,
         }
     }
@@ -1562,6 +1568,7 @@ mod tests {
         let route = InheritedRoute {
             model: "fixture-hosted-model".to_string(),
             provider: crate::models::Provider::Ollama(crate::models::OllamaMode::Cloud),
+            managed_origin: crate::models::ManagedRouteOrigin::Chosen,
             privacy_mode: crate::agent::PrivacyMode::Local,
         };
 
@@ -1581,6 +1588,7 @@ mod tests {
         let route = InheritedRoute {
             model: "fixture-hosted-model".to_string(),
             provider: crate::models::Provider::Ollama(crate::models::OllamaMode::Cloud),
+            managed_origin: crate::models::ManagedRouteOrigin::Chosen,
             privacy_mode: crate::agent::PrivacyMode::Byok,
         };
 

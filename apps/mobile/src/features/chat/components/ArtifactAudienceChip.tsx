@@ -42,3 +42,24 @@ export function ArtifactAudienceChip({ artifactId }: { artifactId: string }) {
     </View>
   );
 }
+
+/**
+ * The sharing state as one plain line for places that carry no chips (the gallery tile).
+ * It reuses the chip's descriptions so the wording has one owner, and renders nothing
+ * for a private artifact.
+ */
+export function ArtifactAudienceLine({ artifactId }: { artifactId: string }) {
+  const colors = useThemeColors();
+  const audience = usePublishedArtifactAudience(artifactId);
+  if (!audience) return null;
+  return (
+    <Text
+      testID={`artifact-audience-${artifactId}`}
+      className="mt-0.5"
+      numberOfLines={2}
+      style={{ fontSize: typeScale.caption, color: colors.textSecondary }}
+    >
+      {AUDIENCE_CHIP[audience].description}
+    </Text>
+  );
+}

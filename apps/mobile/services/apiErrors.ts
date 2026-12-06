@@ -1,4 +1,4 @@
-import { CONTEXT_WINDOW_FULL_CODE } from '@agiworkforce/types';
+import { CONTEXT_WINDOW_FULL_CODE, classifyManagedQuotaErrorCode } from '@agiworkforce/types';
 import {
   statableRetryAfterSeconds,
   statedWait,
@@ -112,8 +112,18 @@ const NO_MODEL_SWITCH_CODES = new Set([
   CONTEXT_WINDOW_FULL_CODE,
 ]);
 
+/**
+ * A spent allowance is spent for every model. Only the quota blocks that name a
+ * lighter model as the way on (the flagship window, a paid-model refusal) offer
+ * a switch; `free_trial_token_budget_reached` and the other plain limits do not
+ * (mobile/VQ-2).
+ */
 export function offersModelSwitch(code: string | null | undefined): boolean {
-  return typeof code === 'string' && code.length > 0 && !NO_MODEL_SWITCH_CODES.has(code);
+  if (typeof code !== 'string' || code.length === 0 || NO_MODEL_SWITCH_CODES.has(code)) {
+    return false;
+  }
+  const block = classifyManagedQuotaErrorCode(code);
+  return block === null || block.suggestStandardModel;
 }
 
 const CLIENT_UPDATE_REQUIRED_STATUS = 426;

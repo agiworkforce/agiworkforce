@@ -202,8 +202,10 @@ import {
 import {
   hasMessageStreamError,
   getMessageStreamErrorCode,
+  isUsageLimitStreamFailure,
   streamFailureNoticeText,
 } from '@/src/features/chat/utils/messageStreamError';
+import { useUsageLimitNoticeVisible } from '@/src/features/chat/hooks/useUsageLimitNoticeVisible';
 import { offersModelSwitch } from '@/services/apiErrors';
 import {
   CLOUD_RESUME_SIGN_IN,
@@ -1360,6 +1362,7 @@ export const MessageBubble = memo(function MessageBubble({
     s.streamingConversationIds.includes(message.conversationId),
   );
   const clerkSignedIn = useAuthStore((s) => s.isClerkSignedIn);
+  const usageNoticeVisible = useUsageLimitNoticeVisible();
   const toolInputSendError = useChatExecutionStore((s) => {
     const error = s.toolInputSendErrors[message.id];
     return error === CLOUD_RESUME_SIGN_IN && clerkSignedIn ? undefined : error;
@@ -1970,6 +1973,8 @@ export const MessageBubble = memo(function MessageBubble({
   const cutAtLength = !isStreamingRow && isLengthFinishReason(finishReason);
   const stoppedWithText = stoppedByUser && message.content.trim().length > 0;
   const showsAnswerRow = showsAnswerActions && (stoppedWithText || !stoppedByUser);
+  // A spent allowance is not cured by asking again (mobile/VQ-2).
+  const failureOffersRetry = Boolean(onRetryMessage) && !isUsageLimitStreamFailure(message);
   const offersStreamFailureModelSwitch = Boolean(
     onSwitchModel && offersModelSwitch(getMessageStreamErrorCode(message)),
   );
@@ -2862,13 +2867,14 @@ export const MessageBubble = memo(function MessageBubble({
             {isAssistant &&
               !message.isStreaming &&
               hasMessageStreamError(message) &&
-              !endedByDecline && (
+              !endedByDecline &&
+              !(usageNoticeVisible && isUsageLimitStreamFailure(message)) && (
                 <PressableBox
-                  onPress={onRetryMessage ? retryTurn : undefined}
-                  disabled={!onRetryMessage}
-                  accessibilityRole={onRetryMessage ? 'button' : 'text'}
+                  onPress={failureOffersRetry ? retryTurn : undefined}
+                  disabled={!failureOffersRetry}
+                  accessibilityRole={failureOffersRetry ? 'button' : 'text'}
                   accessibilityLabel={
-                    onRetryMessage
+                    failureOffersRetry
                       ? `${streamFailureNoticeText(message)} Tap to try again.`
                       : streamFailureNoticeText(message)
                   }
@@ -2900,7 +2906,7 @@ export const MessageBubble = memo(function MessageBubble({
                       {streamFailureNoticeText(message)}
                     </Text>
                   </View>
-                  {onRetryMessage || offersStreamFailureModelSwitch ? (
+                  {failureOffersRetry || offersStreamFailureModelSwitch ? (
                     <View
                       testID="stream-failure-notice-actions"
                       style={{
@@ -2911,7 +2917,7 @@ export const MessageBubble = memo(function MessageBubble({
                         paddingLeft: 19,
                       }}
                     >
-                      {onRetryMessage && (
+                      {failureOffersRetry && (
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                           <RefreshCw size={12} color={themeColors.agentError} />
                           <Text

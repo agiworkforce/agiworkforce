@@ -11,7 +11,7 @@ use super::interactive::{InteractiveView, KeyAction, ViewAction};
 use super::scroll_gate::{draw_too_small, ScrollGate};
 use crate::terminal_text::sanitize_terminal_text;
 use crate::tui::pad_to_cols;
-use crate::tui::terminal_palette::{ui_accent, ui_muted, ui_on_light, ui_surface_elevated};
+use crate::tui::terminal_palette::{ui_accent, ui_muted, ui_on_light, ui_surface_style};
 
 const OWN_ANSWER: &str = "Type your own answer";
 const MAX_BOX_WIDTH: u16 = 82;
@@ -256,7 +256,7 @@ impl QuestionOverlayState {
             .title(format!(" {} ", self.title))
             .borders(Borders::ALL)
             .border_style(Style::default().fg(ui_accent()))
-            .style(Style::default().bg(ui_surface_elevated()));
+            .style(ui_surface_style());
         let inner = block.inner(box_area);
         frame.render_widget(block, box_area);
 

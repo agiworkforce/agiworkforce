@@ -1685,7 +1685,7 @@ ${current}`
           (ChatComposerNew.tsx). Hidden during voice capture, where the row
           below morphs into the recording UI and there is no draft to describe. */}
       {sendPreviewPresentation && !isRecording && !isTranscribing ? (
-        <SendPreview presentation={sendPreviewPresentation} variant="compact" />
+        <SendPreview presentation={sendPreviewPresentation} />
       ) : null}
 
       {/* Media mode is a MODEL swap, so it needs a standing indicator and an

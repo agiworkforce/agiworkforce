@@ -4,7 +4,7 @@ import { join } from 'path';
 import { FEEDBACK_SCREEN_TITLE } from '../src/features/feedback/presentation';
 import { DEVICE_INTEGRATIONS_SCREEN_TITLE } from '../src/features/integrations/presentation';
 import {
-  EMAIL_SCREEN_TITLE,
+  ACCOUNT_SCREEN_TITLE,
   NOTIFICATIONS_SCREEN_TITLE,
   SECURITY_LOGIN_SCREEN_TITLE,
   SHARED_LINKS_SCREEN_TITLE,
@@ -22,13 +22,13 @@ const PAIRS: Array<{
   screens: Array<{ file: string; usage: string }>;
 }> = [
   {
-    row: 'Email',
-    constant: 'EMAIL_SCREEN_TITLE',
-    value: EMAIL_SCREEN_TITLE,
+    row: 'Account',
+    constant: 'ACCOUNT_SCREEN_TITLE',
+    value: ACCOUNT_SCREEN_TITLE,
     screens: [
       {
         file: 'src/features/settings/cloud-account/index.tsx',
-        usage: 'title={EMAIL_SCREEN_TITLE}',
+        usage: 'title={ACCOUNT_SCREEN_TITLE}',
       },
     ],
   },

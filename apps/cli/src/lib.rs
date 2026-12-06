@@ -6350,6 +6350,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                 // silently fell back to the default provider (anthropic).
                 crate::tier_cache::ensure_plan_models_cached().await;
                 let exec_provider_override = models::plan_first_provider_override(
+                    &app_config,
                     &models::AccountRoute::load(),
                     &m,
                     &app_config.default.model,
@@ -9277,6 +9278,7 @@ pub async fn run_oneshot(
 ) -> Result<()> {
     crate::tier_cache::ensure_plan_models_cached().await;
     let resolved_provider_override = models::plan_first_provider_override(
+        config,
         &models::AccountRoute::load(),
         model,
         &config.default.model,

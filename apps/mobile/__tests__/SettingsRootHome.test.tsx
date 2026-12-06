@@ -385,8 +385,9 @@ describe('Settings home search', () => {
     signInToCloud();
     const screen = render(<SettingsTabScreen />);
 
+    // The page was titled "Email" before mobile/VQ-9; a search for the old word still finds it.
     search(screen, 'email');
-    fireEvent.press(screen.getByLabelText('Email. Account'));
+    fireEvent.press(screen.getByLabelText('Account. Account'));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/cloud-account');
   });
