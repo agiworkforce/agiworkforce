@@ -15,7 +15,8 @@
     "2026-11-21",
     "2026-11-30",
     "2026-12-02",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-06"
   ],
   "policies": {
     "terms": {
@@ -425,7 +426,7 @@
           "date": "2026-12-04",
           "summary": "We stop calling plan usage credits. A plan upgrade counts the usage you already had this period against the new plan's allowance, and a withdrawal within 14 days is prorated by the share of the period's plan usage you have not used, or by the credits you bought and have not spent. Checkout now asks you to confirm a wording that names plan usage and bought credits apart; consents you gave before keep the wording you confirmed.",
           "status": "archived",
-          "published": null
+          "published": true
         },
         {
           "date": "2026-10-08",
