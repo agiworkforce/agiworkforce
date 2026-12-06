@@ -6,7 +6,16 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 import { credentialVerifiers, ROUTE_GATE } from './check-membership-revocation.mjs';
+import {
+  awaited,
+  boundNames,
+  calleeName,
+  dominates,
+  parseSource,
+} from './lib/eval-safety-floor.mjs';
 import { stripComments } from './lib/module-graph.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,33 +36,6 @@ function read(root, relativePath) {
     if (error?.code === 'ENOENT') return null;
     throw error;
   }
-}
-
-/** Brace depth at every index, so one branch's guard cannot cover another's. */
-function depths(source) {
-  const out = new Int32Array(source.length);
-  let depth = 0;
-  for (let index = 0; index < source.length; index += 1) {
-    const char = source[index];
-    if (char === '}') depth -= 1;
-    out[index] = depth;
-    if (char === '{') depth += 1;
-  }
-  return out;
-}
-
-/**
- * A call dominates a return when it runs first on every path that reaches it:
- * earlier in the text, no deeper, and no block closed between the two.
- */
-export function dominates(source, callIndex, returnIndex, depth = depths(source)) {
-  if (callIndex >= returnIndex) return false;
-  const callDepth = depth[callIndex];
-  if (callDepth > depth[returnIndex]) return false;
-  for (let index = callIndex; index <= returnIndex; index += 1) {
-    if (depth[index] < callDepth) return false;
-  }
-  return true;
 }
 
 /** The body of one top level function, brace matched from its signature. */
@@ -95,59 +77,197 @@ export function withCallees(source, body, seen = new Set()) {
   return reached;
 }
 
-const PRINCIPAL_RETURN =
-  /\breturn\s+(?!null\b|undefined\b|await\s+getClerkAuthUser\b)[A-Za-z_$({]/g;
 const EXPORTED_FUNCTION = /^export\s+(?:async\s+)?function\s+(\w+)/gm;
 
-const DELEGATED_RETURN = /^return\s+(?:await\s+)?([A-Za-z_$][\w$]*)\s*\(/;
-
-/** Whether the call opened by the statement's first paren is the whole returned expression. */
-function returnsOnlyTheCall(statement) {
-  const open = statement.indexOf('(');
-  let depth = 0;
-  for (let index = open; index < statement.length; index += 1) {
-    if (statement[index] === '(') depth += 1;
-    else if (statement[index] === ')') {
-      depth -= 1;
-      if (depth === 0) return /^\s*;/.test(statement.slice(index + 1));
+function findFunction(sourceFile, name) {
+  let found = null;
+  const visit = (node) => {
+    if (found) return;
+    if (ts.isFunctionDeclaration(node) && node.name?.text === name && node.body) found = node;
+    else if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === name &&
+      node.initializer &&
+      (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
+    ) {
+      found = node.initializer;
     }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return found;
+}
+
+function nearestFunction(node) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isFunctionLike(current)) return current;
   }
-  return false;
+  return null;
+}
+
+function own(fn, predicate) {
+  const found = [];
+  const visit = (node) => {
+    if (predicate(node) && nearestFunction(node) === fn) found.push(node);
+    ts.forEachChild(node, visit);
+  };
+  visit(fn.body);
+  return found;
+}
+
+function unwrap(node) {
+  let current = node;
+  while (
+    ts.isAwaitExpression(current) ||
+    ts.isParenthesizedExpression(current) ||
+    ts.isAsExpression(current) ||
+    ts.isNonNullExpression(current)
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+/** Identifiers an expression reads values from: not property names, not callees. */
+function valueNames(node) {
+  const names = new Set();
+  const visit = (current) => {
+    if (ts.isIdentifier(current)) {
+      const parent = current.parent;
+      const notValue =
+        (ts.isPropertyAccessExpression(parent) && parent.name === current) ||
+        (ts.isPropertyAssignment(parent) && parent.name === current) ||
+        (ts.isCallExpression(parent) && parent.expression === current);
+      if (!notValue) names.add(current.text);
+    }
+    ts.forEachChild(current, visit);
+  };
+  visit(node);
+  return names;
 }
 
 /**
- * A return that hands the caller whatever another function of the same module
- * returns is gated exactly when that function is: it has the gate, and every
- * principal it returns is dominated by it. Anything else in the expression, such
- * as a fallback principal, was never gated by that function.
+ * The local values a set of names is derived from, followed back through the
+ * function's own declarations. A parameter reached along the way is the shared
+ * request context, not a principal, so it never makes two values the same
+ * subject; a parameter checked or returned directly is the subject itself.
  */
-function delegatesToGatedFunction(source, statement, seen) {
-  const callee = DELEGATED_RETURN.exec(statement)?.[1];
-  if (!callee || seen.has(callee) || !returnsOnlyTheCall(statement)) return false;
-  const found = functionBody(source, callee);
-  if (found === null || !new RegExp(`\\b${ACCOUNT_GATE}\\s*\\(`).test(found.body)) return false;
-  const ungated = ungatedReturns(source, callee, new Set(seen));
-  return ungated !== null && ungated.length === 0;
+function derivedFrom(fn, names) {
+  const declarations = own(fn, ts.isVariableDeclaration).filter((node) => node.initializer);
+  const out = new Set(names);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const declaration of declarations) {
+      if (![...boundNames(declaration.name)].some((name) => out.has(name))) continue;
+      for (const name of valueNames(declaration.initializer)) {
+        if (!out.has(name)) {
+          out.add(name);
+          grew = true;
+        }
+      }
+    }
+  }
+  const start = new Set(names);
+  for (const parameter of fn.parameters) {
+    for (const name of boundNames(parameter.name)) if (!start.has(name)) out.delete(name);
+  }
+  return out;
 }
 
-/** Every return that hands a caller a principal, and whether the gate ran first. */
+/** Names bound to what the account gate itself returned (an organization scope, say). */
+function gateResultNames(fn) {
+  const names = new Set();
+  for (const declaration of own(fn, ts.isVariableDeclaration)) {
+    const init = declaration.initializer && unwrap(declaration.initializer);
+    if (init && ts.isCallExpression(init) && calleeName(init) === ACCOUNT_GATE) {
+      for (const name of boundNames(declaration.name)) names.add(name);
+    }
+  }
+  return names;
+}
+
+/** The expressions that say whose principal a return hands back. */
+function subjectsOf(expression) {
+  const value = unwrap(expression);
+  if (ts.isConditionalExpression(value)) {
+    return [...subjectsOf(value.whenTrue), ...subjectsOf(value.whenFalse)];
+  }
+  if (ts.isObjectLiteralExpression(value)) {
+    for (const property of value.properties) {
+      if (ts.isShorthandPropertyAssignment(property) && property.name.text === 'userId') {
+        return [property.name];
+      }
+      if (
+        ts.isPropertyAssignment(property) &&
+        ts.isIdentifier(property.name) &&
+        property.name.text === 'userId'
+      ) {
+        return [property.initializer];
+      }
+    }
+  }
+  return [value];
+}
+
+/** Whether the gate call checked the account the return hands back. */
+function bindsSubject(gate, statement, fn) {
+  const checked = gate.arguments[0];
+  if (checked === undefined) return false;
+  const checkedFrom = derivedFrom(fn, valueNames(checked));
+  if (checkedFrom.size === 0) return false;
+  const fromGate = gateResultNames(fn);
+  return subjectsOf(statement.expression).every((subject) => {
+    const names = [...valueNames(subject)].filter((name) => !fromGate.has(name));
+    if (names.length === 0) return false;
+    return names.every((name) =>
+      [...derivedFrom(fn, [name])].some((origin) => checkedFrom.has(origin)),
+    );
+  });
+}
+
+function isNothing(expression) {
+  const value = unwrap(expression);
+  return (
+    value.kind === ts.SyntaxKind.NullKeyword ||
+    (ts.isIdentifier(value) && value.text === 'undefined') ||
+    ts.isVoidExpression(value)
+  );
+}
+
+function statementText(statement) {
+  return statement.getText().replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/,? \)/g, ')');
+}
+
+/**
+ * Every return that hands a caller a principal, and whether the gate ran first.
+ * A gate counts when it is an awaited call (not text), runs on every path to
+ * the return, and checks the account whose principal the return hands back. A
+ * return that is wholly a call to another function of the module is gated
+ * exactly when every principal that function returns is.
+ */
 export function ungatedReturns(source, name, seen = new Set()) {
   if (seen.has(name)) return null;
-  const found = functionBody(source, name);
-  if (found === null) return null;
+  const sourceFile = parseSource(source, 'gate.ts');
+  const fn = findFunction(sourceFile, name);
+  if (fn === null || !fn.body || !ts.isBlock(fn.body)) return null;
   seen.add(name);
-  const { body } = found;
-  const depth = depths(body);
-  const gates = [...body.matchAll(new RegExp(`\\b${ACCOUNT_GATE}\\s*\\(`, 'g'))].map(
-    (match) => match.index,
+  const gates = own(
+    fn,
+    (node) => ts.isCallExpression(node) && calleeName(node) === ACCOUNT_GATE && awaited(node),
   );
   const ungated = [];
-  for (const match of body.matchAll(PRINCIPAL_RETURN)) {
-    if (gates.some((gate) => dominates(body, gate, match.index, depth))) continue;
-    const statement = body.slice(match.index, body.indexOf('\n', match.index)).trim();
-    const expression = body.slice(match.index).replace(/\s+/g, ' ');
-    if (delegatesToGatedFunction(source, expression, seen)) continue;
-    ungated.push(statement);
+  for (const statement of own(fn, ts.isReturnStatement)) {
+    if (!statement.expression || isNothing(statement.expression)) continue;
+    const value = unwrap(statement.expression);
+    if (ts.isCallExpression(value) && ts.isIdentifier(value.expression)) {
+      const delegated = ungatedReturns(source, value.expression.text, new Set(seen));
+      if (delegated !== null && delegated.length === 0) continue;
+    }
+    if (gates.some((gate) => dominates(gate, statement) && bindsSubject(gate, statement, fn))) {
+      continue;
+    }
+    ungated.push(statementText(statement));
   }
   return ungated;
 }

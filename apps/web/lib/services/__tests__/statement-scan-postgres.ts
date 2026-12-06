@@ -232,6 +232,8 @@ function sources(body: string): Source[] {
     // A FROM inside brackets belongs to a scalar subquery in the select list,
     // not to this statement's own source chain.
     if ((depths[match.index] ?? 0) > 0) continue;
+    // `is [not] distinct from x` is a comparison, not a source.
+    if (/\bdistinct\s+$/i.test(body.slice(0, match.index))) continue;
     const optional = /left|full/i.test(match[1]!);
     let cursor = match.index + match[0].length;
     let table: string | null = null;
@@ -304,7 +306,14 @@ export class StatementScanPostgres {
   readonly statements: string[] = [];
   private readonly tables = new Map<string, Row[]>();
 
-  constructor(seed: Record<string, Row[]> = {}) {
+  /**
+   * `public.current_app_org_id()` is the workspace the connection was admitted to; Personal
+   * (null) unless a test names one.
+   */
+  constructor(
+    seed: Record<string, Row[]> = {},
+    private readonly claimedOrganizationId: string | null = null,
+  ) {
     for (const [table, rows] of Object.entries(seed)) {
       this.tables.set(
         table,
@@ -319,7 +328,12 @@ export class StatementScanPostgres {
 
   query = async <T>(sql: string, params: Params = []): Promise<T[]> => {
     this.statements.push(sql);
-    return this.run(clean(sql), params, {}, new Map()) as T[];
+    const claim = /\b(?:public\s*\.\s*)?current_app_org_id\s*\(\s*\)/gi;
+    if (!claim.test(sql)) return this.run(clean(sql), params, {}, new Map()) as T[];
+    claim.lastIndex = 0;
+    const claimed = [...params, this.claimedOrganizationId];
+    const placeholder = '$' + String(claimed.length);
+    return this.run(clean(sql.replace(claim, placeholder)), claimed, {}, new Map()) as T[];
   };
 
   execute = async (sql: string, params: Params = []): Promise<number> => {

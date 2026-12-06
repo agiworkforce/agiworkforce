@@ -9,7 +9,6 @@ import {
   REPO_ROOT,
   RENDERER_DIR,
   checkDesktopLocalEgress,
-  isFetchMember,
   unguardedCalls,
 } from './check-desktop-local-egress.mjs';
 
@@ -93,8 +92,12 @@ export function make(): Context {
 }
 `;
   assert.deepEqual(unguardedCalls(source, 'apps/desktop/src/services/context.ts'), []);
-  assert.equal(isFetchMember(source, source.indexOf('fetch(input: RequestInfo')), true);
-  assert.equal(isFetchMember(source, source.indexOf('fetch(input, init) {')), true);
+});
+
+test('a method call on some other object is not the global fetch', () => {
+  const source =
+    'export function load(client: { fetch(url: string): void }) {\n  client.fetch(url);\n}\n';
+  assert.deepEqual(unguardedCalls(source, 'apps/desktop/src/features/load.ts'), []);
 });
 
 test('a bare fetch statement is still a call', () => {
@@ -128,4 +131,66 @@ test('a chokepoint that stops reading the trust boundary fails', () => {
   const failures = checkDesktopLocalEgress(root);
   assert.equal(failures.length, 1);
   assert.match(failures[0], /trust boundary/);
+});
+
+test('the global fetch reached as a member or through an alias is a direct call too (AUDIT-DESKTOP-EGRESS-CALLEE-OMISSION-01)', () => {
+  for (const body of [
+    'return globalThis.fetch(endpoint);',
+    'return window.fetch(endpoint);',
+    'const send = fetch;\n  return send(endpoint);',
+    'const { fetch: send } = globalThis;\n  return send(endpoint);',
+    'const send = window.fetch.bind(window);\n  return send(endpoint);',
+  ]) {
+    const root = fixture({
+      'features/models.ts': `export async function probe(endpoint: string) {\n  ${body}\n}\n`,
+    });
+    const failures = checkDesktopLocalEgress(root);
+    assert.equal(failures.length, 1, body);
+    assert.match(failures[0], /features\/models\.ts:\d+: calls fetch\(\) directly/);
+  }
+});
+
+test('a chokepoint whose policy is only written in a comment fails (AUDIT-DESKTOP-EGRESS-TEXT-POLICY-01)', () => {
+  const root = fixture();
+  writeFileSync(
+    path.join(root, GUARD_MODULE),
+    '// isOurCloudHost(host) and isPrivateTrustBoundary() decide this upstream.\nexport async function guardedFetch(input: RequestInfo) {\n  return fetch(input);\n}\n',
+    'utf8',
+  );
+  const failures = checkDesktopLocalEgress(root);
+  assert.equal(failures.length, 2);
+  assert.match(failures.join('\n'), /classifies the destination/);
+  assert.match(failures.join('\n'), /trust boundary/);
+});
+
+test('a chokepoint that decides only after it has dialled fails', () => {
+  const root = fixture();
+  writeFileSync(
+    path.join(root, GUARD_MODULE),
+    "import { isPrivateTrustBoundary } from '../stores/privacyBoundary';\nimport { isOurCloudHost } from '@agiworkforce/trust-boundaries';\nexport async function guardedFetch(input: RequestInfo) {\n  const response = await fetch(input);\n  isPrivateTrustBoundary();\n  isOurCloudHost('example.com');\n  return response;\n}\n",
+    'utf8',
+  );
+  assert.equal(checkDesktopLocalEgress(root).length, 2);
+});
+
+test('a local stand-in with the classifier name decides nothing', () => {
+  const root = fixture();
+  writeFileSync(
+    path.join(root, GUARD_MODULE),
+    "import { isPrivateTrustBoundary } from '../stores/privacyBoundary';\nfunction isOurCloudHost(_host: string) {\n  return false;\n}\nexport async function guardedFetch(input: RequestInfo) {\n  if (isPrivateTrustBoundary() && isOurCloudHost(String(input))) throw new Error('blocked');\n  return fetch(input);\n}\n",
+    'utf8',
+  );
+  const failures = checkDesktopLocalEgress(root);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /classifies the destination/);
+});
+
+test('a parameter that defaults to the global fetch dials it', () => {
+  assert.equal(
+    unguardedCalls(
+      'export async function probe(endpoint: string, send = globalThis.fetch) {\n  return send(endpoint);\n}\n',
+      'apps/desktop/src/features/probe.ts',
+    ).length,
+    1,
+  );
 });

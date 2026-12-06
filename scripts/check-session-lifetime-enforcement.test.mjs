@@ -236,3 +236,43 @@ test('the repository itself passes, with every real credential class accounted f
   assert.ok(report.verifiers >= 4, `${ROUTE_GATE} yielded ${report.verifiers} credential classes`);
   assert.equal(report.policyReferences >= 1, true, POLICY_MODULE);
 });
+
+test('a bound that exists only in a comment proves nothing (AUDIT-SESSION-LIFETIME-INERT-PROOF-CREDIT-01)', () => {
+  const { errors } = check({
+    'lib/api-key-service.ts': '// expires_at IS NULL OR expires_at > now()\nexport {};\n',
+    'lib/developer-token.ts': '/* expires_at > now() */\nexport {};\n',
+    'lib/session-age.ts': '// hasOutlivedAbsoluteLifetime(startedAt, now)\nexport {};\n',
+  });
+  assert.match(errors.join('\n'), /no longer bounds an API key/);
+  assert.match(errors.join('\n'), /no longer bounds a device access token/);
+  assert.match(errors.join('\n'), /no longer bounds a provider session token/);
+  assert.match(errors.join('\n'), /no longer bounds the browser session cookie/);
+});
+
+test('a gate that only mentions or declares the lifetime check never asks it', () => {
+  for (const gate of [
+    GATE.replace(
+      '  await assertSessionWithinAbsoluteLifetime(sessionId, subject);\n',
+      '  // await assertSessionWithinAbsoluteLifetime(sessionId, subject);\n',
+    ),
+    GATE.replace(
+      "import { assertSessionWithinAbsoluteLifetime } from '@/lib/auth/session-age';",
+      'async function assertSessionWithinAbsoluteLifetime(sessionId, subject) {}',
+    ).replace('  await assertSessionWithinAbsoluteLifetime(sessionId, subject);\n', ''),
+  ]) {
+    const { errors } = check({ 'lib/api-auth.ts': gate });
+    assert.match(errors.join('\n'), /the gate no longer asks it/, gate);
+  }
+});
+
+test('an unrelated local of the same name does not hide a member verifier (AUDIT-CREDENTIAL-VERIFIER-LOCAL-NAME-EXEMPTION-01)', () => {
+  const gate = `${GATE}\nfunction verifySignedLinkToken() {}\nconst extra = await external.verifySignedLinkToken(token);\n`;
+  assert.ok(credentialVerifiers(gate).includes('verifySignedLinkToken'));
+  const { errors } = check({ 'lib/api-auth.ts': gate });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /authenticates through verifySignedLinkToken/);
+});
+
+test('a bare call to the gate own wrapper is not a credential class of its own', () => {
+  assert.equal(credentialVerifiers(GATE).includes('verifyBearerToken'), false);
+});

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { callArguments, dialViolations } from './check-mcp-dial-egress.mjs';
+import { dialSites, dialViolations } from './check-mcp-dial-egress.mjs';
 
 const script = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -68,17 +68,91 @@ test('a tree with no dial site at all fails rather than reporting clean', () => 
   assert.match(result.output, /the walk is measuring nothing/u);
 });
 
-test('call arguments are read by balancing parentheses, not by line', () => {
-  const calls = callArguments(
-    'await buildMcpToolCatalog(makeConfigs(a, b), POLICY, opts);',
-    'buildMcpToolCatalog',
+test('the catalog builder takes its policy by position, and a nested call does not move it', () => {
+  assert.deepEqual(
+    dialViolations(
+      'x.ts',
+      'await buildMcpToolCatalog(makeConfigs(a, b), MCP_EGRESS_POLICY, opts);',
+    ),
+    [],
   );
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].text, 'makeConfigs(a, b), POLICY, opts');
+  assert.deepEqual(
+    dialViolations('x.ts', 'await buildMcpToolCatalog(makeConfigs(a, MCP_EGRESS_POLICY), opts);'),
+    ['x.ts:1 buildMcpToolCatalog() does not go out through MCP_EGRESS_POLICY'],
+  );
 });
 
 test('a test file shape is still reported when handed directly to the checker', () => {
   assert.deepEqual(dialViolations('x.ts', 'connectMcpServer({ serverName: "a" })'), [
     'x.ts:1 connectMcpServer() does not go out through MCP_EGRESS_POLICY',
   ]);
+});
+
+test('a policy named only in a comment or as data is not a policy (AUDIT-DESKTOP-EGRESS-TEXT-POLICY-01)', () => {
+  for (const source of [
+    MISSING_POLICY.replace("serverName: 'one',", "serverName: 'one', // MCP_EGRESS_POLICY"),
+    MISSING_POLICY.replace("serverName: 'one',", "serverName: 'MCP_EGRESS_POLICY',"),
+  ]) {
+    const result = runOn(source);
+    assert.equal(result.ok, false, source);
+    assert.match(result.output, /does not go out through MCP_EGRESS_POLICY/u);
+  }
+});
+
+test('a computed key beside the managed policy counts as asking for the private network', () => {
+  const result = runOn(
+    GOOD.replace(
+      'egressPolicy: MCP_EGRESS_POLICY,',
+      "egressPolicy: { ...MCP_EGRESS_POLICY, ['allow' + 'PrivateNetwork']: true },",
+    ),
+  );
+  assert.equal(result.ok, false);
+  assert.match(result.output, /asks for the private network/u);
+});
+
+test('an aliased or namespaced dial beside a valid anchor is still read (AUDIT-DESKTOP-EGRESS-CALLEE-OMISSION-01)', () => {
+  for (const source of [
+    `${GOOD.replace(
+      "import { connectMcpServer } from '@agiworkforce/mcp';",
+      "import { connectMcpServer, connectMcpServer as dialServer } from '@agiworkforce/mcp';",
+    )}
+export async function second(url: string) {
+  return dialServer({ serverName: 'two', config: { url, transport: 'streamable-http' } });
+}
+`,
+    `${GOOD}import * as mcp from '@agiworkforce/mcp';
+export async function second(url: string) {
+  return mcp.connectMcpServer({ serverName: 'two', config: { url, transport: 'streamable-http' } });
+}
+`,
+    `${GOOD}const dial = connectMcpServer;
+export async function second(url: string) {
+  return dial({ serverName: 'two', config: { url, transport: 'streamable-http' } });
+}
+`,
+  ]) {
+    const result = runOn(source);
+    assert.equal(result.ok, false, source);
+    assert.match(result.output, /dialer\.ts:\d+ connectMcpServer\(\) does not go out through/u);
+  }
+});
+
+test('a dial handed on as a value cannot be read and fails', () => {
+  assert.match(
+    dialViolations(
+      'x.ts',
+      "import { connectMcpServer } from '@agiworkforce/mcp';\nretry(connectMcpServer);",
+    )[0],
+    /handed on as a value/u,
+  );
+});
+
+test('naming the dial in a type position is not a dial', () => {
+  assert.deepEqual(
+    dialSites(
+      'x.ts',
+      "import { connectMcpServer } from '@agiworkforce/mcp';\nlet handle: Awaited<ReturnType<typeof connectMcpServer>> | undefined;",
+    ),
+    [],
+  );
 });

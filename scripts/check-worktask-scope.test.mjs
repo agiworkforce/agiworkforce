@@ -238,3 +238,116 @@ test('fails when no Work task statement is found at all', () => {
   assert.equal(result.code, 1);
   assert.match(result.output, /table list is stale/);
 });
+
+// AUDIT-DB-SCOPE-TOKEN-AS-PREDICATE-01 (Work): the owner has to be a condition on
+// each relation the statement touches, not a comment or another relation's column.
+test('fails a Work read whose owner appears only in a SQL comment after where true', () => {
+  const result = run(
+    fixture({
+      'apps/web/lib/services/run.ts': `
+export async function readRun(db, runId) {
+  return db.query(\`select * from public.cloud_agent_runs where true -- and user_id = $2
+    and id = $1\`, [runId]);
+}
+`,
+    }),
+  );
+  assert.equal(result.code, 1, result.output);
+  assert.match(result.output, /cloud_agent_runs/);
+});
+
+test('fails a CTE whose owner-bearing insert sits beside an unscoped delete', () => {
+  const result = run(
+    fixture({
+      'apps/web/lib/services/start.ts': `
+export function start(db, input) {
+  return db.query(
+    \`with inserted as (
+       insert into public.cloud_agent_runs (user_id, request_id, state)
+       values ($1, $2, 'running')
+       returning id
+     ), purged as (
+       delete from public.cloud_agent_events where run_id = $3
+       returning id
+     )
+     select * from inserted\`,
+    [input.userId, input.requestId, input.otherRunId],
+  );
+}
+`,
+    }),
+  );
+  assert.equal(result.code, 1, result.output);
+  assert.match(result.output, /cloud_agent_events/);
+});
+
+test('accepts a delete scoped through a subquery that binds the owner', () => {
+  const result = run(
+    fixture({
+      'apps/web/lib/services/purge.ts': `
+export function purge(db, runId, userId) {
+  return db.query(
+    \`delete from public.cloud_agent_events e
+      where e.run_id = $1
+        and exists (select 1 from public.cloud_agent_runs r where r.id = e.run_id and r.user_id = $2)\`,
+    [runId, userId],
+  );
+}
+`,
+    }),
+  );
+  assert.equal(result.code, 0, result.output);
+});
+
+test('accepts a correlated read inside a statement the outer query scopes', () => {
+  const result = run(
+    fixture({
+      'apps/web/lib/services/events.ts': `
+export function events(db, userId) {
+  return db.query(
+    \`select e.* from public.cloud_agent_events e
+      where e.user_id = $1
+        and exists (select 1 from public.cloud_agent_runs r where r.id = e.run_id and r.state = 'running')\`,
+    [userId],
+  );
+}
+`,
+    }),
+  );
+  assert.equal(result.code, 0, result.output);
+});
+
+for (const [label, sql] of [
+  [
+    'an owner-bearing insert CTE beside a top-level delete',
+    `with inserted as (
+       insert into public.cloud_agent_runs (user_id, request_id) values ($1, $2) returning id
+     )
+     delete from public.cloud_agent_events where run_id = $3`,
+  ],
+  [
+    'an owner-scoped CTE the delete never reads',
+    `with mine as (select id from public.cloud_agent_runs where user_id = $1)
+     delete from public.cloud_agent_events where run_id = $2`,
+  ],
+]) {
+  test(`fails ${label}`, () => {
+    const result = run(
+      fixture({
+        'apps/web/lib/services/purge.ts': `export const purge = (db) => db.query(\`${sql}\`, []);\n`,
+      }),
+    );
+    assert.equal(result.code, 1, result.output);
+    assert.match(result.output, /\[cloud_agent_events\]/);
+  });
+}
+
+test('accepts a delete bounded by an owner-scoped CTE it reads', () => {
+  const result = run(
+    fixture({
+      'apps/web/lib/services/purge.ts': `export const purge = (db) => db.query(\`with mine as (select id from public.cloud_agent_runs where user_id = $1)
+     delete from public.cloud_agent_events where run_id in (select id from mine)\`, []);\n`,
+    }),
+  );
+  assert.equal(result.code, 0, result.output);
+});

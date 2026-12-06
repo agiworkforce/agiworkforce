@@ -201,7 +201,92 @@ test('cookie writes are read as whole call expressions', () => {
     "cookieStore.set({ name: 'a', value: fn({ nested: true }), httpOnly: true });\n",
   );
   assert.equal(writes.length, 1);
-  assert.ok(writes[0].includes('httpOnly'));
+  assert.ok(writes[0].text.includes('httpOnly'));
+  assert.ok(writes[0].options.has('httpOnly'));
+});
+
+function cookieRoute(write) {
+  return (
+    CLEAN_ROUTE +
+    "import { cookies } from 'next/headers';\n" +
+    'export async function PUT() {\n' +
+    '  const cookieStore = await cookies();\n' +
+    `  ${write}\n` +
+    '}\n'
+  );
+}
+
+function cookieErrorsFor(write) {
+  const root = fixture(contractFor(), {
+    'apps/web/app/api/auth/cookie/route.ts': cookieRoute(write),
+  });
+  return checkAuthSurface(root).errors.filter((error) => error.includes('writes a cookie'));
+}
+
+test('a flag that is set to off, or only written in a comment, is not set (AUDIT-AUTH-SURFACE-LEXICAL-CONTROLS-01)', () => {
+  for (const write of [
+    "cookieStore.set({ name: 's', value: 'x', httpOnly: false, secure: false, sameSite: 'none' });",
+    "cookieStore.set({ name: 's', value: 'x' /* httpOnly: true, secure: true, sameSite: 'lax' */ });",
+    "cookieStore.set({ name: 's', value: 'x', httpOnly: undefined, secure: 0, sameSite: '' });",
+  ]) {
+    const errors = cookieErrorsFor(write);
+    assert.equal(errors.length, 1, write);
+    assert.match(errors[0], /without httpOnly, secure, sameSite/);
+  }
+});
+
+test('flags another write in the module sets are not this write own', () => {
+  const errors = cookieErrorsFor(
+    "cookieStore.set({ name: 's', value: 'x' });\n  const unrelated = { httpOnly: true, secure: true, sameSite: 'lax' };",
+  );
+  assert.equal(errors.length, 1);
+});
+
+test('flags read through a spread of local options, or computed from the environment, are set', () => {
+  assert.deepEqual(
+    cookieErrorsFor(
+      "const options = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' as const };\n  cookieStore.set({ name: 's', value: 'x', ...options });",
+    ),
+    [],
+  );
+  assert.deepEqual(
+    cookieErrorsFor(
+      "cookieStore.set('s', 'x', { httpOnly: true, secure: true, sameSite: 'strict' });",
+    ),
+    [],
+  );
+});
+
+test('a spread this check cannot follow is refused rather than trusted', () => {
+  const errors = cookieErrorsFor("cookieStore.set({ name: 's', value: 'x', ...importedOptions });");
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /options this check cannot read/);
+});
+
+test('a limiter or audit call named only in a comment, or a local stand-in, counts for nothing', () => {
+  for (const route of [
+    "import { recordAuditEvent } from '@/lib/security-audit';\n" +
+      'export async function POST() {\n  // await withRateLimit();\n  await recordAuditEvent();\n}\n',
+    "import { recordAuditEvent } from '@/lib/security-audit';\n" +
+      'async function withRateLimit() {}\n' +
+      'export async function POST() {\n  await withRateLimit();\n  await recordAuditEvent();\n}\n',
+  ]) {
+    const { errors } = checkAuthSurface(
+      fixture(contractFor(), { 'apps/web/app/api/auth/session/route.ts': route }),
+    );
+    assert.ok(
+      errors.some((error) => error.includes('throttles nothing')),
+      route,
+    );
+  }
+  const { errors } = checkAuthSurface(
+    fixture(contractFor(), {
+      'apps/web/app/api/auth/session/route.ts':
+        "import { withRateLimit } from '@/lib/rate-limit';\n" +
+        'export async function POST() {\n  await withRateLimit();\n  /* recordAuditEvent() */\n}\n',
+    }),
+  );
+  assert.ok(errors.some((error) => error.includes('records nothing')));
 });
 
 test('a bearer column stored in clear text fails', () => {

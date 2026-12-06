@@ -380,7 +380,7 @@ pub fn is_protected_path_with_cwd(path: &Path, cwd: &Path) -> bool {
     } else {
         cwd.join(path)
     };
-    if is_checkpoint_internal_path(&absolute) || [absolute.clone(), resolve_existing_prefix(&absolute)].iter().any(|path| path.components().any(|part| matches!(part, std::path::Component::Normal(name) if name.to_str().is_some_and(|name| name.eq_ignore_ascii_case(agiworkforce_sandbox_policy::CLOUD_ATTACHMENT_RECOVERY_DIRECTORY))))) {
+    if is_checkpoint_internal_path(&absolute) || [absolute.clone(), resolve_existing_prefix(&absolute)].iter().any(|path| path.components().any(|part| matches!(part, std::path::Component::Normal(name) if name.to_str().is_some_and(|name| agiworkforce_sandbox_policy::folded(name) == agiworkforce_sandbox_policy::CLOUD_ATTACHMENT_RECOVERY_DIRECTORY)))) {
         return true;
     }
     let Ok(landing) = write_landing(&absolute) else {
@@ -421,10 +421,12 @@ fn checkpoint_internal_name(name: &std::ffi::OsStr) -> bool {
         ".{}",
         crate::runtime::session_control::CHECKPOINT_DIR_EXTENSION
     );
-    if name.to_ascii_lowercase().ends_with(&suffix) {
+    // Folded the way a case-folding disk compares names, so a Kelvin sign in
+    // "checkpoint" or a long s in "checkpoints" names the same folder.
+    let lowercase = agiworkforce_sandbox_policy::folded(name);
+    if lowercase.ends_with(&suffix) {
         return true;
     }
-    let lowercase = name.to_ascii_lowercase();
     let Some(identifier) = lowercase.strip_prefix(file_authority::STAGING_PREFIX) else {
         return false;
     };
@@ -476,7 +478,12 @@ fn names_protected_location(path: &Path) -> bool {
     let names: Vec<String> = path
         .components()
         .filter_map(|component| match component {
-            std::path::Component::Normal(name) => Some(name.to_string_lossy().to_lowercase()),
+            // A disk that ignores case folds a name by Unicode case folding,
+            // which `to_lowercase` does not reach: the long s in `.zſhrc` stays
+            // as it is there and is `.zshrc` to the filesystem.
+            std::path::Component::Normal(name) => {
+                Some(agiworkforce_sandbox_policy::folded(&name.to_string_lossy()))
+            }
             _ => None,
         })
         .collect();
@@ -1348,6 +1355,47 @@ mod agent_instruction_denylist_tests {
     /// in the sandbox crate. A file loaded from and not protected could be
     /// rewritten by a sandboxed command, so the first list is held inside the
     /// second.
+    // CLI-PROTECTED-PATH-CASEFOLD-01
+    #[test]
+    fn a_name_a_case_folding_disk_reads_as_a_protected_name_is_protected() {
+        for name in [
+            ".z\u{17f}hrc",
+            ".z\u{17f}HRC",
+            ".bA\u{17f}hrc",
+            "\u{ff0e}zshrc",
+            ".z\u{200d}shrc",
+            "docs/.v\u{17f}code/settings.json",
+            "x/.CARGO/config.toml",
+        ] {
+            assert!(
+                names_protected_location(Path::new(name)),
+                "{name:?} is not treated as protected"
+            );
+        }
+        for name in [".z\u{17f}hrcx", "zshrc", "docs/readme.md"] {
+            assert!(!names_protected_location(Path::new(name)), "{name:?}");
+        }
+    }
+
+    // CLI-PROTECTED-PATH-CASEFOLD-01
+    #[test]
+    fn a_checkpoint_folder_spelled_with_a_character_a_disk_folds_is_still_internal() {
+        for name in [
+            "session.chec\u{212a}points",
+            "session.checkpoint\u{17f}",
+            ".chec\u{212a}point-00000000-0000-0000-0000-000000000000",
+            ".CHECKPOINT-00000000-0000-0000-0000-000000000000",
+        ] {
+            assert!(
+                checkpoint_internal_name(std::ffi::OsStr::new(name)),
+                "{name:?} is not treated as checkpoint-internal"
+            );
+        }
+        assert!(!checkpoint_internal_name(std::ffi::OsStr::new(
+            "notes.checkpoints.txt"
+        )));
+    }
+
     #[test]
     fn every_project_file_mcp_servers_load_from_is_protected() {
         for file in crate::mcp::consent::PROJECT_CONFIG_FILES {

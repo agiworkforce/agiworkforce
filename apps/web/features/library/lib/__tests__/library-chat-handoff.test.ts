@@ -4,6 +4,7 @@ import {
   selectDraftContent,
   useChatStore,
 } from '@shared/stores/web-chat-store';
+import { LIBRARY_FILE_TOO_LARGE_MESSAGE } from '@features/chat/components/Composer/ComposerFilesMenu';
 import {
   stageLibraryItemForImageRemix,
   stageLibraryItemForNewChat,
@@ -124,6 +125,18 @@ describe('library chat handoff', () => {
     );
 
     await expect(stageLibraryItemForNewChat(ITEM, { workMode: 'chat' })).rejects.toThrow();
+    expect(takeStagedLibraryAttachments()).toBeNull();
+  });
+
+  it('stages nothing and says the file is too large when the files route answers 413', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 413 })),
+    );
+
+    await expect(stageLibraryItemForNewChat(ITEM, { workMode: 'chat' })).rejects.toThrow(
+      LIBRARY_FILE_TOO_LARGE_MESSAGE,
+    );
     expect(takeStagedLibraryAttachments()).toBeNull();
   });
 });
