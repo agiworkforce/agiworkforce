@@ -1022,6 +1022,7 @@ pub fn set_server_unsandboxed(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::collections::HashMap;
 
     #[test]
@@ -1669,6 +1670,7 @@ mod tests {
     }
 
     /// The private folder the running start of `server` keeps.
+    #[cfg(unix)]
     fn running_scratch(server: &SandboxedMcpServer) -> Option<PathBuf> {
         server
             .scratch
@@ -1679,6 +1681,7 @@ mod tests {
     }
 
     /// Starts `launch` as the MCP engine does, its setup run on the command.
+    #[cfg(unix)]
     fn run_launch(launch: agiworkforce_mcp::StdioLaunch) -> std::process::Output {
         let mut command = std::process::Command::new(&launch.command);
         command.args(&launch.args);
