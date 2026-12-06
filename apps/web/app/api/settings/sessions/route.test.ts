@@ -101,14 +101,22 @@ function session(
   };
 }
 
-const { ClerkAPIResponseError } = await import('@clerk/backend/errors');
+/**
+ * What the provider answers for a session it no longer holds: a 404 carrying the typed
+ * `resource_not_found` code. The provider's own type guard recognises its API errors by the
+ * class's static `kind` (so errors survive crossing bundles), which lets this test build one
+ * without importing the provider SDK into the web app.
+ */
+class ProviderSessionGoneError extends Error {
+  static kind = 'ClerkAPIResponseError';
+  readonly status = 404;
+  readonly errors = [
+    { code: 'resource_not_found', message: 'not found', longMessage: 'Session not found' },
+  ];
+}
 
-/** What Clerk answers for a session it no longer holds: a 404 with the typed `resource_not_found` code. */
 function providerSessionGone(): Error {
-  return new ClerkAPIResponseError('Not Found', {
-    data: [{ code: 'resource_not_found', message: 'not found', long_message: 'Session not found' }],
-    status: 404,
-  });
+  return new ProviderSessionGoneError('Not Found');
 }
 
 function providerError(status: number, retryAfter?: number): Error {
