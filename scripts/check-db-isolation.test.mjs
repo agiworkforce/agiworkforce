@@ -1010,7 +1010,10 @@ test('a function-scoped workspace exemption leaves a sibling function in the sam
   });
   assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}`);
   assert.match(result.stderr, /workspace scope ratchet/);
-  assert.match(result.stderr, new RegExp(WORKSPACE_SWEEP_FILE.replace(/[./]/g, '\\$&')));
+  assert.match(
+    result.stderr,
+    new RegExp(WORKSPACE_SWEEP_FILE.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')),
+  );
 });
 
 test('a regex literal holding a quote does not hide which function a statement is in', () => {
