@@ -508,6 +508,21 @@ async fn agi_cloud_sign_in(provider: &'static str) -> (AuthChoice, bool) {
     after_agi_cloud_sign_in()
 }
 
+/// The plan notice as setup prints it: every line word-wrapped to the terminal
+/// and indented under the sign-in line. The Upgrade URL is its own word on its
+/// own line, so a narrow terminal moves it whole instead of cutting it.
+fn plan_notice_rows(notice: &str, columns: usize) -> Vec<String> {
+    const INDENT: &str = "  ";
+    let width = columns
+        .saturating_sub(MENU_ROW_MARGIN + INDENT.len())
+        .max(1);
+    notice
+        .lines()
+        .flat_map(|line| crate::tui::markdown_renderer::wrap_cols(line, width))
+        .map(|row| format!("{INDENT}{row}"))
+        .collect()
+}
+
 /// What setup does for an account signed in to AGI cloud, now or earlier: carry
 /// on when its plan includes Cloud in the CLI, otherwise state the plan and
 /// offer what does work.
@@ -517,7 +532,9 @@ fn after_agi_cloud_sign_in() -> (AuthChoice, bool) {
         return (AuthChoice::SignedIn, false);
     };
     eprintln!("\n  {} Signed in to AGI Cloud.", ts::success_header("✓"));
-    eprintln!("  {}", ts::muted(notice));
+    for row in plan_notice_rows(&notice, terminal_columns()) {
+        eprintln!("{}", ts::muted(row));
+    }
     eprintln!(
         "  {}\n",
         ts::muted("A local model or your own API key still works with this plan.")
@@ -1236,8 +1253,8 @@ mod local_first_run_tests {
     use super::{
         already_signed_in_to_agi, auth_choice_for_index, auth_choice_without_cloud_for_index,
         connect_rows_without_cloud, fit_menu_rows_to, indent_lines, no_ollama_models_advice,
-        other_provider_choice_for_index, permission_mode_choices, trust_prompt_choices, AuthChoice,
-        CONNECT_ROWS,
+        other_provider_choice_for_index, permission_mode_choices, plan_notice_rows,
+        trust_prompt_choices, AuthChoice, CONNECT_ROWS,
     };
 
     #[test]
@@ -1401,6 +1418,53 @@ mod local_first_run_tests {
         assert_eq!(
             other_provider_choice_for_index(1),
             AuthChoice::ApiKeyProvider("nvidia")
+        );
+    }
+
+    #[test]
+    fn the_plan_notice_keeps_the_upgrade_url_whole_on_its_own_row_at_80_and_120_columns() {
+        use crate::models::AccountRoute;
+        use crate::tier_cache::UserTier;
+        let notice =
+            crate::plans::cloud_in_cli_notice(&AccountRoute::with(true, Some(UserTier::Free)))
+                .expect("Free has no Cloud in the CLI");
+        let url = notice
+            .lines()
+            .last()
+            .and_then(|line| line.strip_prefix("Upgrade: "))
+            .expect("the notice ends in the Upgrade URL")
+            .to_string();
+        // A production-length link, whatever the test machine's API base is.
+        let long = notice.replace(&url, "https://agiworkforce.example/pricing");
+        for columns in [80usize, 120] {
+            let rows = plan_notice_rows(&long, columns);
+            assert!(
+                rows.iter().all(|row| row.chars().count() <= columns - 2),
+                "{columns}: {rows:?}"
+            );
+            let with_url: Vec<&String> =
+                rows.iter().filter(|row| row.contains("pricing")).collect();
+            assert_eq!(with_url.len(), 1, "{columns}: {rows:?}");
+            assert_eq!(
+                with_url[0], "  Upgrade: https://agiworkforce.example/pricing",
+                "{columns}: {rows:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_plan_sentence_wraps_on_words_at_80_columns() {
+        let rows = plan_notice_rows(
+            "Your Free plan does not include Cloud in the CLI and VS Code; Premium and higher plans do.\nUpgrade: https://example.test/pricing",
+            80,
+        );
+        assert_eq!(
+            rows,
+            vec![
+                "  Your Free plan does not include Cloud in the CLI and VS Code; Premium and",
+                "  higher plans do.",
+                "  Upgrade: https://example.test/pricing",
+            ]
         );
     }
 
