@@ -1632,7 +1632,7 @@ mod tests {
             "/bin/sh",
             &[
                 "-c".to_string(),
-                "for fd in /proc/$$/fd/*; do readlink \"$fd\"; done".to_string(),
+                "for fd in /proc/$$/fd/*; do readlink \"$fd\" || true; done".to_string(),
             ],
             &workspace,
             &[],
@@ -1733,7 +1733,7 @@ mod tests {
             "/bin/sh".to_string(),
             vec![
                 "-c".to_string(),
-                "for fd in /proc/$$/fd/*; do readlink \"$fd\"; done".to_string(),
+                "for fd in /proc/$$/fd/*; do readlink \"$fd\" || true; done".to_string(),
             ],
             false,
             HashMap::new(),
