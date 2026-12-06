@@ -2,14 +2,17 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
+type IdentityClientModule = typeof import('@/lib/identity/client');
+type CsrfModule = typeof import('@/lib/client/csrf');
+
 const session = vi.hoisted(() => ({ value: { isLoaded: true, isSignedIn: true } }));
 
 vi.mock('@/lib/identity/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/identity/client')>()),
+  ...(await importOriginal<IdentityClientModule>()),
   useSession: () => session.value,
 }));
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/client/csrf')>()),
+  ...(await importOriginal<CsrfModule>()),
   addCsrfHeaders: async (headers: HeadersInit) => headers,
 }));
 
