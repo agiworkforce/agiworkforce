@@ -2658,6 +2658,50 @@ fn print_structured(value: &serde_json::Value, mode: StructuredOutput) -> Result
     Ok(())
 }
 
+/// The model a session starts on when nobody chose one. The catalog default is
+/// a flagship that only the top plans include, so a signed-in Pro or Team
+/// account would be refused its first prompt with "choose a model your plan
+/// includes". When the route for that default is blocked and the signed-in
+/// plan runs its own default, the session starts on that instead and says so.
+/// A model named with `--model`, a named provider, a saved choice, a session
+/// that can already run the default (an account holding its own provider key
+/// stays on that key), a signed-out one and Local privacy are left as they are.
+async fn model_for_unconfigured_session(
+    config: &config::CliConfig,
+    selected: String,
+    provider: Option<&str>,
+) -> String {
+    if provider.is_some_and(|name| !name.trim().is_empty())
+        || config.default.model_chosen
+        || selected != config.default.model
+        || cloud::CloudClient::admit(config.account_privacy_mode()).is_err()
+    {
+        return selected;
+    }
+    // The bounded read asks the server and caches the answer when the disk
+    // cache has expired, so a launch after a long idle still finds the plan.
+    let Some(tier) = tier_cache::tier_for_send().await.tier else {
+        return selected;
+    };
+    tier_cache::ensure_plan_models_cached().await;
+    let account = models::AccountRoute::load();
+    let blocked = matches!(
+        models::decide_turn_route(config, &account, &selected, None),
+        models::TurnRoute::Blocked { .. }
+    );
+    match tier_cache::plan_start_model(&account, &tier, &selected, blocked) {
+        Some(model) => {
+            eprintln!(
+                "Starting on {}, the default for your {} plan.",
+                model_catalog::display_name(model),
+                tier.label()
+            );
+            model.to_string()
+        }
+        None => selected,
+    }
+}
+
 /// The privacy boundary the account commands run under. They read and write
 /// the account, so Local and BYOK are refused with a message that names the
 /// mode rather than failing silently.
@@ -6338,6 +6382,16 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     provider.as_deref().or(cli.provider.as_deref()),
                 )
                 .await?;
+                let raw_model = if exec_model_named {
+                    raw_model
+                } else {
+                    model_for_unconfigured_session(
+                        &app_config,
+                        raw_model,
+                        provider.as_deref().or(cli.provider.as_deref()),
+                    )
+                    .await
+                };
                 let chain = routing::fallback::FallbackChain::parse(&raw_model)
                     .with_fallback(cli.fallback_model.as_deref());
                 let m = chain
@@ -8150,13 +8204,14 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
     } else {
         // `--provider ollama` with no model runs a model that provider has
         // installed, not the cloud default.
-        local_models::model_for_named_local_provider(
+        let configured = local_models::model_for_named_local_provider(
             &app_config,
             app_config.default.model.clone(),
             false,
             cli.provider.as_deref(),
         )
-        .await?
+        .await?;
+        model_for_unconfigured_session(&app_config, configured, cli.provider.as_deref()).await
     };
 
     // Parse `-m model1,model2,...` fallback-chain syntax. Without this the

@@ -93,6 +93,9 @@ const MEMORY_SYNC_PATH = '/api/memory/sync';
 /** Safety bound on the pull pagination loop (each page is up to 500 rows). */
 const PULL_PAGE_GUARD = 50;
 export const ARTIFACT_PUSH_BATCH_MAX = 500;
+/** The per-request maxima of ChatSyncPushRequestSchema; the push test checks each body against it. */
+export const CHAT_PUSH_CONVERSATIONS_MAX = 500;
+export const CHAT_PUSH_MESSAGES_MAX = 2_000;
 
 export function isManagedSyncEnabled(): boolean {
   try {
@@ -445,14 +448,145 @@ async function pull(account: CloudAccountEpoch): Promise<void> {
   }
 }
 
+interface ChatPushBatch<
+  C extends { id: string },
+  M extends { id: string },
+  A extends { id: string },
+> {
+  conversations: C[];
+  messages: M[];
+  artifacts: A[];
+}
+
+function chunkItems<T>(items: readonly T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let index = 0; index < items.length; index += size) {
+    chunks.push(items.slice(index, index + size));
+  }
+  return chunks;
+}
+
+/**
+ * Splits the dirty set into requests inside the contract maxima. Every conversation goes out no
+ * later than the messages that need it: a request applies conversations before messages, so the
+ * common case stays one request and only an oversized set spills into earlier conversation-only
+ * and later message-only requests.
+ */
+function planChatPushBatches<
+  C extends { id: string },
+  M extends { id: string },
+  A extends { id: string },
+>(conversations: C[], messages: M[], artifacts: A[]): Array<ChatPushBatch<C, M, A>> {
+  const conversationChunks = chunkItems(conversations, CHAT_PUSH_CONVERSATIONS_MAX);
+  const messageChunks = chunkItems(messages, CHAT_PUSH_MESSAGES_MAX);
+  const batches: Array<ChatPushBatch<C, M, A>> = conversationChunks
+    .slice(0, -1)
+    .map((chunk) => ({ conversations: chunk, messages: [], artifacts: [] }));
+  const lead = {
+    conversations: conversationChunks.at(-1) ?? [],
+    messages: messageChunks[0] ?? [],
+    artifacts,
+  };
+  if (lead.conversations.length > 0 || lead.messages.length > 0 || lead.artifacts.length > 0) {
+    batches.push(lead);
+  }
+  for (const chunk of messageChunks.slice(1)) {
+    batches.push({ conversations: [], messages: chunk, artifacts: [] });
+  }
+  return batches;
+}
+
+/** Halves a batch in conversation, message, artifact order; null once it holds one item. */
+function splitChatPushBatch<
+  C extends { id: string },
+  M extends { id: string },
+  A extends { id: string },
+>(batch: ChatPushBatch<C, M, A>): [ChatPushBatch<C, M, A>, ChatPushBatch<C, M, A>] | null {
+  const total = batch.conversations.length + batch.messages.length + batch.artifacts.length;
+  if (total <= 1) return null;
+  const half = Math.ceil(total / 2);
+  // `offset` is how many items precede this list, so the first half is the first `half` items overall.
+  const cut = <T>(items: T[], offset: number): [T[], T[]] => {
+    const at = Math.max(0, Math.min(items.length, half - offset));
+    return [items.slice(0, at), items.slice(at)];
+  };
+  const [conversationsA, conversationsB] = cut(batch.conversations, 0);
+  const [messagesA, messagesB] = cut(batch.messages, batch.conversations.length);
+  const [artifactsA, artifactsB] = cut(
+    batch.artifacts,
+    batch.conversations.length + batch.messages.length,
+  );
+  return [
+    { conversations: conversationsA, messages: messagesA, artifacts: artifactsA },
+    { conversations: conversationsB, messages: messagesB, artifacts: artifactsB },
+  ];
+}
+
+/** Statuses for a request the server refused because of what it carried, not who sent it. */
+const PUSH_ITEM_REFUSAL_STATUSES = new Set([400, 413, 422]);
+
+function isPushItemRefusal(error: unknown): error is ApiHttpError {
+  return error instanceof ApiHttpError && PUSH_ITEM_REFUSAL_STATUSES.has(error.status);
+}
+
+/**
+ * Items the server refused on their own. They stay dirty, so no edit is lost, but an unchanged
+ * item is not sent again each cycle, which would cost a bisection every thirty seconds.
+ */
+let quarantineAccountKey: string | null = null;
+const quarantinedPushItems = new Map<string, { signature: string; error: ApiHttpError }>();
+
+export function __resetCloudSyncQuarantineForTests(): void {
+  quarantineAccountKey = null;
+  quarantinedPushItems.clear();
+}
+
+/**
+ * Bisection requests one push cycle may spend. A refusal that is about the whole request rather
+ * than one item, such as a protocol the server will not read, would otherwise bisect every item.
+ */
+const PUSH_ISOLATION_REQUEST_BUDGET = 24;
+
+function withoutQuarantined<T extends { id: string }>(
+  kind: 'conversation' | 'message' | 'artifact',
+  items: T[],
+  onSkipped: (error: ApiHttpError) => void,
+): T[] {
+  return items.filter((item) => {
+    const key = `${kind}:${item.id}`;
+    const held = quarantinedPushItems.get(key);
+    if (!held) return true;
+    if (held.signature === JSON.stringify(item)) {
+      onSkipped(held.error);
+      return false;
+    }
+    quarantinedPushItems.delete(key);
+    return true;
+  });
+}
+
 async function push(account: CloudAccountEpoch): Promise<void> {
   const { dirtyConversationIds, dirtyMessages } = useCloudSyncStateStore.getState();
-  const artifacts = useArtifactStore
-    .getState()
-    .pendingCloudArtifactPushes(account.ownerId)
-    .filter((item) => !isTemporaryCloudConversation(item.conversationId))
-    .slice(0, ARTIFACT_PUSH_BATCH_MAX);
+  const accountKey = `${account.ownerId}:${account.epoch}`;
+  if (quarantineAccountKey !== accountKey) {
+    quarantinedPushItems.clear();
+    quarantineAccountKey = accountKey;
+  }
+  let quarantinedRefusal = null as ApiHttpError | null;
+  const noteQuarantined = (error: ApiHttpError): void => {
+    quarantinedRefusal ??= error;
+  };
+  const artifacts = withoutQuarantined(
+    'artifact',
+    useArtifactStore
+      .getState()
+      .pendingCloudArtifactPushes(account.ownerId)
+      .filter((item) => !isTemporaryCloudConversation(item.conversationId)),
+    noteQuarantined,
+  ).slice(0, ARTIFACT_PUSH_BATCH_MAX);
   if (dirtyConversationIds.length === 0 && dirtyMessages.length === 0 && artifacts.length === 0) {
+    // Only refused artifacts may remain; reporting idle would hide that they are still unsent.
+    if (quarantinedRefusal) throw quarantinedRefusal;
     return;
   }
   const sentArtifactContentById = new Map(artifacts.map((item) => [item.id, item.content]));
@@ -462,7 +596,11 @@ async function push(account: CloudAccountEpoch): Promise<void> {
     .filter((id) => !isTemporaryCloudConversation(id))
     .map((id) => conversationPort.get(id))
     .filter((c): c is SyncConversationRecord => Boolean(c));
-  const conversations = conversationSnapshots.map((c) => toConversationPushItem(c));
+  const conversations = withoutQuarantined(
+    'conversation',
+    conversationSnapshots.map((c) => toConversationPushItem(c)),
+    noteQuarantined,
+  );
   const sentConversationById = new Map(conversationSnapshots.map((c) => [c.id, c]));
 
   const cloud = useChatCloudMessageStore.getState();
@@ -497,18 +635,11 @@ async function push(account: CloudAccountEpoch): Promise<void> {
     sentMessageById.set(msg.id, snapshot);
     messages.push(toMessagePushItem(ref.conversationId, snapshot));
   }
+  const pushableMessages = withoutQuarantined('message', messages, noteQuarantined);
 
   const resolvedConversationIds = new Set<string>(temporaryConversationIds);
   const resolvedMessageIds = new Set<string>();
-  if (conversations.length > 0 || messages.length > 0 || artifacts.length > 0) {
-    const raw = await api.post<unknown>(SYNC_PATH, {
-      protocolVersion: SYNC_PROTOCOL_VERSION,
-      conversations,
-      messages,
-      ...(artifacts.length > 0 ? { artifacts } : {}),
-    });
-    assertCloudAccountEpochCurrent(account);
-    const res = ChatSyncPushResponseSchema.parse(raw);
+  const applyPushResponse = (res: ReturnType<typeof ChatSyncPushResponseSchema.parse>): void => {
     const artifactStore = useArtifactStore.getState();
     for (const applied of res.applied.artifacts) {
       if (!sentArtifactContentById.has(applied.id)) continue;
@@ -582,13 +713,73 @@ async function push(account: CloudAccountEpoch): Promise<void> {
       applyMessageDeltasCore(messagePort, [conflict.current]);
       resolvedMessageIds.add(conflict.id);
     }
+  };
+
+  type PushBatch = ChatPushBatch<
+    (typeof conversations)[number],
+    (typeof messages)[number],
+    (typeof artifacts)[number]
+  >;
+  let refusedItem = null as ApiHttpError | null;
+  let isolationRequestsLeft = PUSH_ISOLATION_REQUEST_BUDGET;
+  const sendBatch = async (batch: PushBatch): Promise<void> => {
+    let raw: unknown;
+    try {
+      raw = await api.post<unknown>(SYNC_PATH, {
+        protocolVersion: SYNC_PROTOCOL_VERSION,
+        conversations: batch.conversations,
+        messages: batch.messages,
+        ...(batch.artifacts.length > 0 ? { artifacts: batch.artifacts } : {}),
+      });
+    } catch (error) {
+      if (!isPushItemRefusal(error)) throw error;
+      // One bad item fails its whole request, so bisect until the refused item stands alone.
+      const halves = splitChatPushBatch(batch);
+      if (halves) {
+        if (isolationRequestsLeft < 2) throw error;
+        isolationRequestsLeft -= 2;
+        await sendBatch(halves[0]);
+        await sendBatch(halves[1]);
+        return;
+      }
+      const [kind, item] = batch.conversations[0]
+        ? (['conversation', batch.conversations[0]] as const)
+        : batch.messages[0]
+          ? (['message', batch.messages[0]] as const)
+          : (['artifact', batch.artifacts[0]] as const);
+      if (item) {
+        quarantinedPushItems.set(`${kind}:${item.id}`, {
+          signature: JSON.stringify(item),
+          error,
+        });
+      }
+      refusedItem ??= error;
+      return;
+    }
+    assertCloudAccountEpochCurrent(account);
+    applyPushResponse(ChatSyncPushResponseSchema.parse(raw));
+  };
+
+  let pushFailure: unknown = null;
+  for (const batch of planChatPushBatches(conversations, pushableMessages, artifacts)) {
+    try {
+      await sendBatch(batch);
+    } catch (error) {
+      if (isStaleCloudAccountOperation(error)) throw error;
+      pushFailure = error;
+      break;
+    }
   }
+  // Whatever the server accepted is settled even when a later request failed.
+  assertCloudAccountEpochCurrent(account);
 
   const clearedMessageRefs = [
     ...deadRefs,
     ...buildableRefs.filter((ref) => resolvedMessageIds.has(ref.messageId)),
   ];
   useCloudSyncStateStore.getState().clearDirty([...resolvedConversationIds], clearedMessageRefs);
+  const failure = pushFailure ?? refusedItem ?? quarantinedRefusal;
+  if (failure !== null) throw failure;
 }
 
 async function pullMemory(account: CloudAccountEpoch): Promise<void> {
@@ -991,15 +1182,27 @@ function workspaceChatSyncRefusal(error: unknown): string | null {
 }
 
 async function syncChats(account: CloudAccountEpoch): Promise<string | null> {
+  // A refused push must not hold back the pull: the phone would stop seeing every other device's
+  // changes for as long as one local item stays unsendable.
+  let pushFailure: unknown = null;
   try {
     await push(account);
-    await pull(account);
-    return null;
   } catch (error) {
-    const refusal = workspaceChatSyncRefusal(error);
-    if (refusal === null) throw error;
-    return refusal;
+    if (isStaleCloudAccountOperation(error)) throw error;
+    pushFailure = error;
   }
+  try {
+    await pull(account);
+  } catch (error) {
+    if (isStaleCloudAccountOperation(error)) throw error;
+    const refusal = workspaceChatSyncRefusal(error);
+    if (refusal !== null) return refusal;
+    throw pushFailure ?? error;
+  }
+  if (pushFailure === null) return null;
+  const refusal = workspaceChatSyncRefusal(pushFailure);
+  if (refusal === null) throw pushFailure;
+  return refusal;
 }
 
 let syncingAccountKey: string | null = null;

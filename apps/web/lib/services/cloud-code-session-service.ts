@@ -53,7 +53,10 @@ import {
 } from '@/lib/e2b/templates';
 import { providerProxyBaseUrl } from '@/lib/e2b/provider-proxy';
 import { managedCloudCodeSessionScope, type E2BSessionScope } from '@/lib/e2b/session-store';
-import { CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS } from './cloud-code-turn-budget';
+import {
+  CLOUD_CODE_ROUTE_FUNCTION_LIMIT_MS,
+  CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS,
+} from './cloud-code-turn-budget';
 import {
   GitHubPullRequestError,
   createGitHubPullRequest,
@@ -134,6 +137,13 @@ const WORKING_BRANCH_SLUG_MAX_LENGTH = 40;
 const WORKING_BRANCH_SUFFIX_LENGTH = 8;
 
 /**
+ * How long past the holder's platform kill a lease still holds: the claim's
+ * `now()` lands after the request started, and the margin also absorbs skew
+ * between the database clock and the function's own.
+ */
+export const CLOUD_CODE_RUN_LEASE_MARGIN_SECONDS = 120;
+
+/**
  * How long a run may hold a Code session before another run may take it over.
  *
  * A session is single-writer: a run flips it to `running` and flips it back in
@@ -142,19 +152,23 @@ const WORKING_BRANCH_SUFFIX_LENGTH = 8;
  * `running` forever and every later turn 409s on advice ("wait and try again")
  * that never comes true.
  *
- * The TTL must exceed the longest a legitimate turn can possibly hold the
- * session, or two runs could drive one sandbox. The agent route declares
- * `maxDuration = 300`, which is the platform's hard kill for a turn, and the
- * command route's work is bounded far lower by CLOUD_CODE_COMMAND_DEADLINE_MS
- * (60 s). The lease clock starts at the claim's `now()`, which is strictly
- * *after* the request started, so lease expiry always lands at least 120 s past
- * the point the platform has already killed the holder. That margin also
- * absorbs skew between the database clock and the function's own.
+ * The TTL must exceed the longest a legitimate holder can possibly run, or two
+ * runs could drive one sandbox: opening Changes under a live turn would claim
+ * the session and pause the sandbox beneath it. The holders are the agent and
+ * approvals routes, killed at {@link CLOUD_CODE_ROUTE_FUNCTION_LIMIT_MS}, and
+ * the other session routes, killed at
+ * {@link CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS}. The lease is derived from
+ * the longer of the two, so raising a route's `maxDuration` (and the limit kept
+ * in step with it) lengthens the lease too.
  *
- * Downward, 420 s is the worst case a user waits after a killed turn before
+ * Downward, this is the worst case a user waits after a killed turn before
  * their session is usable again, bounded, instead of permanent.
  */
-export const CLOUD_CODE_RUN_LEASE_SECONDS = 420;
+export const CLOUD_CODE_RUN_LEASE_SECONDS =
+  Math.ceil(
+    Math.max(CLOUD_CODE_ROUTE_FUNCTION_LIMIT_MS, CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS) /
+      1_000,
+  ) + CLOUD_CODE_RUN_LEASE_MARGIN_SECONDS;
 
 /**
  * The sandbox scope of one Code session operation. The operation pauses the

@@ -14,6 +14,7 @@ import {
 import { useAuthStore } from '@/src/features/auth/store';
 import {
   forgetAskFromSiriOnDevice,
+  isAskFromSiriEnabled,
   revokeForgottenAskFromSiri,
 } from '@/src/features/siri/askIntentToken';
 import { showToast } from '@/src/shared/components/Toast';
@@ -117,12 +118,12 @@ function warnTurnedOffOnThisDeviceOnly(error: unknown): void {
 let askFromSiriTurningOff = false;
 let askFromSiriTurnOffAgain = false;
 
-function turnOffAskFromSiriWithoutSharing(): void {
+function turnOffAskFromSiriWithoutSharing(whenSwitchIsOff = false): void {
   if (askFromSiriTurningOff) {
     if (sharingCurrent()) askFromSiriTurnOffAgain = true;
     return;
   }
-  if (sharingCurrent()) return;
+  if (sharingCurrent() && !whenSwitchIsOff) return;
   askFromSiriTurningOff = true;
   const forgotten = forgetAskFromSiriOnDevice();
   askFromSiriForgotten = forgotten.catch((error: unknown) => {
@@ -171,7 +172,9 @@ export function installCloudModeDoor(): () => void {
       if (!finished.standingWorkPaused) showToast(STANDING_CLOUD_WORK_MAY_STILL_RUN);
       return;
     }
-    turnOffAskFromSiriWithoutSharing();
+    // A kill between storing a fresh token and recording the switch leaves a token the switch does
+    // not know about, which the Ask AGI shortcut would still use while sharing stays allowed.
+    turnOffAskFromSiriWithoutSharing(!isAskFromSiriEnabled());
     askWhenReady();
   });
   return () => {

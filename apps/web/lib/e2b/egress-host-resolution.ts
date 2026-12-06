@@ -83,12 +83,22 @@ export async function assertExtraEgressHostsResolveSafely(
   const resolver = options.resolver ?? defaultResolver;
   const timeoutMs = options.timeoutMs ?? EGRESS_HOST_RESOLUTION_TIMEOUT_MS;
 
+  // A wildcard admits every subdomain, and each of those resolves wherever its
+  // owner points it; a lookup of the apex, or of any one name, proves nothing
+  // about the rest. Nothing here can show a wildcard stays off private
+  // addresses, so it is refused before any lookup (WEB-CODE-WILDCARD-EGRESS-APEX-ONLY-01).
+  const wildcard = hosts.find((host) => host.startsWith('*.'));
+  if (wildcard) {
+    throw new InvalidExtraEgressHostsError(
+      `"${wildcard}" is a wildcard. Each subdomain could point at a private address, so list the exact hostnames the session needs instead`,
+    );
+  }
+
   await Promise.all(
     hosts.map(async (host) => {
-      const lookupHost = host.replace(/^\*\./, '');
       let addresses: string[];
       try {
-        addresses = await resolveHostAddresses(lookupHost, resolver, timeoutMs);
+        addresses = await resolveHostAddresses(host, resolver, timeoutMs);
       } catch {
         throw new InvalidExtraEgressHostsError(`"${host}" could not be resolved`);
       }

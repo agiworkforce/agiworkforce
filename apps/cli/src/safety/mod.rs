@@ -508,22 +508,25 @@ fn classify_named_program(segment: &str, prev_was_safe: bool, depth: usize) -> C
 }
 
 fn classify_sort(command: &str) -> CommandSafety {
-    let writes_or_runs =
-        command
-            .split_whitespace()
-            .skip(1)
-            .any(|arg| match arg.strip_prefix("--") {
-                Some(long) => {
-                    let name = long.split('=').next().unwrap_or(long);
-                    !name.is_empty()
-                        && ["output", "compress-program"]
-                            .iter()
-                            .any(|option| option.starts_with(name))
-                }
-                None => arg
-                    .strip_prefix('-')
-                    .is_some_and(|cluster| cluster.contains('o')),
-            });
+    let Some(words) = command_shape::shell_words(command) else {
+        return CommandSafety::Unknown;
+    };
+    let writes_or_runs = words
+        .iter()
+        .skip(1)
+        .map(|word| word.text.as_str())
+        .any(|arg| match arg.strip_prefix("--") {
+            Some(long) => {
+                let name = long.split('=').next().unwrap_or(long);
+                !name.is_empty()
+                    && ["output", "compress-program"]
+                        .iter()
+                        .any(|option| option.starts_with(name))
+            }
+            None => arg
+                .strip_prefix('-')
+                .is_some_and(|cluster| cluster.contains('o')),
+        });
     if writes_or_runs {
         CommandSafety::Unknown
     } else {
@@ -532,8 +535,11 @@ fn classify_sort(command: &str) -> CommandSafety {
 }
 
 fn classify_uniq(command: &str) -> CommandSafety {
+    let Some(words) = command_shape::shell_words(command) else {
+        return CommandSafety::Unknown;
+    };
     let mut operands = 0;
-    let mut args = command.split_whitespace().skip(1);
+    let mut args = words.iter().skip(1).map(|word| word.text.as_str());
     while let Some(arg) = args.next() {
         if matches!(arg, "-f" | "-s" | "-w") {
             args.next();
@@ -549,12 +555,19 @@ fn classify_uniq(command: &str) -> CommandSafety {
 }
 
 fn classify_tree(command: &str) -> CommandSafety {
-    let writes = command.split_whitespace().skip(1).any(|arg| {
-        !arg.starts_with("--")
-            && arg
-                .strip_prefix('-')
-                .is_some_and(|cluster| cluster.contains(['o', 'R']))
-    });
+    let Some(words) = command_shape::shell_words(command) else {
+        return CommandSafety::Unknown;
+    };
+    let writes = words
+        .iter()
+        .skip(1)
+        .map(|word| word.text.as_str())
+        .any(|arg| {
+            !arg.starts_with("--")
+                && arg
+                    .strip_prefix('-')
+                    .is_some_and(|cluster| cluster.contains(['o', 'R']))
+        });
     if writes {
         CommandSafety::Unknown
     } else {
@@ -563,7 +576,10 @@ fn classify_tree(command: &str) -> CommandSafety {
 }
 
 fn classify_ifconfig(command: &str) -> CommandSafety {
-    let args: Vec<&str> = command.split_whitespace().collect();
+    let Some(words) = command_shape::shell_words(command) else {
+        return CommandSafety::Unknown;
+    };
+    let args: Vec<&str> = words.iter().map(|word| word.text.as_str()).collect();
     match args.as_slice() {
         [_] => CommandSafety::Safe,
         [_, "-a"] => CommandSafety::Safe,
@@ -572,7 +588,10 @@ fn classify_ifconfig(command: &str) -> CommandSafety {
 }
 
 fn classify_ip(command: &str) -> CommandSafety {
-    let args: Vec<&str> = command.split_whitespace().collect();
+    let Some(words) = command_shape::shell_words(command) else {
+        return CommandSafety::Unknown;
+    };
+    let args: Vec<&str> = words.iter().map(|word| word.text.as_str()).collect();
     if args.len() < 2 {
         return CommandSafety::Unknown;
     }

@@ -99,6 +99,7 @@ function registerHandlers(context: ExtensionContext): Map<string, Handler> {
     {
       sidebarProvider: unused,
       conversationTreeProvider: unused,
+      projectsTreeProvider: unused,
       localRuntimes: unused,
       contextPanelProvider: unused,
       memoryTreeProvider: unused,

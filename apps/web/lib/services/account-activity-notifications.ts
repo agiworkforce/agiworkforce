@@ -31,7 +31,7 @@ export async function notifyIdentitySecurityEvent(
   const subjectRef = input.subjectRef?.trim();
   const message = context ? `${spec.message} ${context}` : spec.message;
   const dedupeKey = `identity:${input.event}:${subjectRef || 'account'}`;
-  const { recorded } = await recordNotification(db, {
+  const { recorded, failed } = await recordNotification(db, {
     userId: input.userId,
     category: spec.category,
     severity: spec.severity,
@@ -40,7 +40,9 @@ export async function notifyIdentitySecurityEvent(
     target: { kind: 'settings', id: spec.settingsSection },
     dedupeKey,
   });
-  if (!recorded) return;
+  // Not recorded means one of two things. A duplicate was already announced, and its email went
+  // with it. A failed insert announced nothing, so the email is the only notice this change gets.
+  if (!recorded && !failed) return;
 
   const address = await securityAlertEmailAddress(db, input.userId);
   if (!address) return;
