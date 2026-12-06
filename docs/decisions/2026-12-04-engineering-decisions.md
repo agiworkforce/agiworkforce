@@ -219,3 +219,24 @@ identifiers.
   minimum of 2026-11-22.
 - **Open.** Whether Free gets Cloud turns in the editor is open question 18 and is not settled
   here. Tracked as VSCODE-SIGNED-OUT-EMPTY-STATE-NO-SIGNIN-01 and VSCODE-FOUR-STEP-INTRO-01.
+
+## E54 Request admission keeps the documented fail-open for the workspace lockdown
+
+- **Decision.** The incident lockdown check on request admission (`assertTenantNotLockedDown`,
+  `isTenantLockedDown` and the workspace lookup in `assertWorkspaceNotLockedDown`) fails open: an
+  unreadable override table or a failed or slow workspace lookup admits the request and is logged.
+  Fail-closed stays where an irreversible path depends on the state: organization erasure creates
+  the lockdown override before it deletes anything and stops, with the workspace retained, when it
+  cannot (`lockdownTenantForErasure`).
+- **Basis.** `docs/architecture/auth-and-authorization.md` (the gates' failure modes, "Fail open by
+  design") and the header of `apps/web/lib/feature-flags/tenant-lockdown.ts` state that the switch
+  may only take a workspace down deliberately. Failing closed would turn a flag-store outage or a
+  2-second workspace lookup into a 503 for every authenticated account, personal Free accounts with
+  no workspace included, to guard against a manual operator action on one workspace. The strict
+  `failClosed` read stays in the flag store for the consumers that need it. Founder-vetoable lead
+  decision: if the founder prefers a closed gate, the change is the `failClosed` option in
+  `isTenantLockedDown` plus a bounded retry on the workspace lookup, with the document and its two
+  pinning tests in `api-auth.test.ts` changed in the same commit.
+- **Consequence.** During a flag-store outage an operator-locked workspace is not refused until the
+  store is readable again; the outage is logged at error level by the flag store and each failed
+  or timed-out workspace lookup at warning level. Tracked as WEB-WORKSPACE-ERASURE-LOCKDOWN-01.

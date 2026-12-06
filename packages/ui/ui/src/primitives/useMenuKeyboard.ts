@@ -14,6 +14,10 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
  * listeners and would otherwise consume the event first, walking focus out of
  * the open menu. A React handler on the panel loses that race in a real
  * browser while still passing in jsdom, which has no competing listener.
+ *
+ * Several menus can be open at once (a row menu and its portalled flyout), and
+ * every one of them listens on the document. A menu leaves the keys to the one
+ * that holds focus, so arrows move inside the flyout and Escape closes only it.
  */
 export function useMenuKeyboard({
   open,
@@ -53,6 +57,14 @@ export function useMenuKeyboard({
     [items],
   );
 
+  const focusIsInAnotherMenu = useCallback((): boolean => {
+    const panel = panelRef.current;
+    const active = document.activeElement;
+    if (!panel || !active) return false;
+    const owner = active.closest('[role="menu"]');
+    return owner !== null && !panel.contains(owner) && !owner.contains(panel);
+  }, [panelRef]);
+
   useIsomorphicLayoutEffect(() => {
     if (!open || !autoFocusFirstItem) return;
     focusItem(0);
@@ -61,6 +73,7 @@ export function useMenuKeyboard({
   useIsomorphicLayoutEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' && focusIsInAnotherMenu()) return;
       if (event.key === 'Escape') {
         event.stopPropagation();
         onClose();
@@ -84,5 +97,5 @@ export function useMenuKeyboard({
     };
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [open, onClose, focusItem, items, triggerRef]);
+  }, [open, onClose, focusItem, items, triggerRef, focusIsInAnotherMenu]);
 }

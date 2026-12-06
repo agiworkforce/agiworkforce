@@ -163,3 +163,63 @@ test('branching on a fork product name fails', () => {
     checkIdeCoreNeutral(root).some((entry) => /branches on an editor's product name/.test(entry)),
   );
 });
+
+function withoutRestriction(key) {
+  return (source) => {
+    const manifest = JSON.parse(source);
+    manifest.capabilities.untrustedWorkspaces.restrictedConfigurations =
+      manifest.capabilities.untrustedWorkspaces.restrictedConfigurations.filter(
+        (entry) => entry !== `agiWorkforce.${key}`,
+      );
+    return JSON.stringify(manifest, null, 2);
+  };
+}
+
+for (const [label, spelling] of [
+  ['double quotes', 'getUserScoped<string>("apiEndpoint", '],
+  ['an inferred generic', "getUserScoped('apiEndpoint', "],
+  ['a template literal', 'getUserScoped<string>(`apiEndpoint`, '],
+  ['a nested generic', "getUserScoped<Record<string, string>>('apiEndpoint', "],
+]) {
+  test(`a trust-scoped read spelled with ${label} still needs its restriction (AUDIT-IDE-TRUST-SETTING-SYNTAX-01)`, () => {
+    const root = fixture({
+      [ADAPTER_CONFIG_PATH]: (source) => {
+        assert.ok(source.includes("getUserScoped<string>('apiEndpoint', "));
+        return source.replace("getUserScoped<string>('apiEndpoint', ", spelling);
+      },
+      [VSCODE_MANIFEST_PATH]: withoutRestriction('apiEndpoint'),
+    });
+    assert.ok(
+      checkIdeCoreNeutral(root).some((entry) =>
+        /refuses a workspace value for apiEndpoint/.test(entry),
+      ),
+    );
+  });
+}
+
+test('a key forwarded through a helper parameter still needs its restriction', () => {
+  assert.ok(
+    trustScopedSettings(readFileSync(path.join(REPO_ROOT, ADAPTER_CONFIG_PATH), 'utf8')).includes(
+      'autoApplyFixes',
+    ),
+  );
+  const root = fixture({ [VSCODE_MANIFEST_PATH]: withoutRestriction('autoApplyFixes') });
+  assert.ok(
+    checkIdeCoreNeutral(root).some((entry) =>
+      /refuses a workspace value for autoApplyFixes/.test(entry),
+    ),
+  );
+});
+
+test('a trust-scoped key named only in a comment or a string is not a read', () => {
+  assert.deepEqual(
+    trustScopedSettings(
+      [
+        "// getUserScoped<string>('ghost', '')",
+        "const text = \"getUserScoped<string>('ghost', '')\";",
+        "function f() { return getUserScoped<string>('real', ''); }",
+      ].join('\n'),
+    ),
+    ['real'],
+  );
+});

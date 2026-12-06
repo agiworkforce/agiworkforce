@@ -2,15 +2,21 @@ import { useEffect, useCallback, useRef, useState } from 'react';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { useUserSettings } from '@features/settings/hooks/use-settings-queries';
 import {
+  SESSION_HEARTBEAT_INTERVAL_MS,
+  SESSION_HEARTBEAT_PATH,
   SESSION_TIMEOUT_OFF,
   resolveSessionTimeout,
 } from '@agiworkforce/cloud-contracts/account-security';
 import { logger } from '@shared/lib/logger';
+import { clearCsrfToken, getCsrfToken } from '@/lib/client/csrf';
 
 const ACTIVITY_STORAGE_KEY = 'agi_last_activity';
 const WARNING_TIME_BEFORE_TIMEOUT_MS = 2 * 60 * 1000;
 const ACTIVITY_CHECK_INTERVAL_MS = 30 * 1000;
 const ACTIVITY_THROTTLE_MS = 5 * 1000;
+const HEARTBEAT_TIMEOUT_MS = 10 * 1000;
+// A failure is retried on the next input, since the minute was not used; a run of them waits it out.
+const HEARTBEAT_RETRIES_BEFORE_WAIT = 3;
 
 const ACTIVITY_EVENTS: (keyof WindowEventMap)[] = [
   'mousedown',
@@ -55,6 +61,51 @@ function getStoredActivity(): number | null {
     // localStorage might not be available
   }
   return null;
+}
+
+type HeartbeatOutcome = 'recorded' | 'refused' | 'failed';
+
+/**
+ * Tells the server that this page is being used, so its own idle check, which only sees requests,
+ * never ends a session whose person is reading or typing. Only a transport failure or a stale CSRF
+ * token counts as `failed`: the next input tries again at once, up to a few times in a row. A
+ * refusal (the session is gone, or the endpoint is busy) waits out the interval instead of asking
+ * on every input.
+ */
+async function postHeartbeat(signal: AbortSignal): Promise<HeartbeatOutcome> {
+  try {
+    const response = await fetch(SESSION_HEARTBEAT_PATH, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'x-csrf-token': await getCsrfToken() },
+      signal,
+    });
+    if (response.ok) return 'recorded';
+    if (response.status === 403) {
+      clearCsrfToken();
+      return 'failed';
+    }
+    return response.status === 401 || response.status === 429 ? 'refused' : 'failed';
+  } catch {
+    return 'failed';
+  }
+}
+
+// A request that never settles would hold the one heartbeat slot for the life of the tab.
+async function sendHeartbeat(): Promise<HeartbeatOutcome> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<HeartbeatOutcome>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve('failed');
+    }, HEARTBEAT_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([postHeartbeat(controller.signal), timedOut]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function resolveLastActivity(inMemory: number, now: number): number {
@@ -106,6 +157,9 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
   const lastActivityMemoryRef = useRef<number>(Date.now());
   const wasWarningActiveRef = useRef<boolean>(false);
   const hasLoggedOutRef = useRef<boolean>(false);
+  const nextHeartbeatAtRef = useRef<number>(0);
+  const heartbeatInFlightRef = useRef<boolean>(false);
+  const consecutiveFailuresRef = useRef<number>(0);
   const callbacksRef = useRef({ onTimeout, onWarning, onSessionExtended });
 
   useEffect(() => {
@@ -120,6 +174,20 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     setLastActivity(now);
   }, []);
 
+  const reportActivity = useCallback((now: number) => {
+    if (heartbeatInFlightRef.current || now < nextHeartbeatAtRef.current) return;
+    heartbeatInFlightRef.current = true;
+    void sendHeartbeat().then((outcome) => {
+      heartbeatInFlightRef.current = false;
+      consecutiveFailuresRef.current =
+        outcome === 'failed' ? consecutiveFailuresRef.current + 1 : 0;
+      if (outcome !== 'failed' || consecutiveFailuresRef.current >= HEARTBEAT_RETRIES_BEFORE_WAIT) {
+        nextHeartbeatAtRef.current = now + SESSION_HEARTBEAT_INTERVAL_MS;
+        consecutiveFailuresRef.current = 0;
+      }
+    });
+  }, []);
+
   const updateActivity = useCallback(() => {
     const now = Date.now();
 
@@ -128,6 +196,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     }
 
     recordActivity(now);
+    reportActivity(now);
 
     setState((prev) => {
       if (prev.isWarningActive) {
@@ -145,7 +214,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
         lastActivity: now,
       };
     });
-  }, [recordActivity]);
+  }, [recordActivity, reportActivity]);
 
   const extendSession = useCallback(() => {
     const now = Date.now();
