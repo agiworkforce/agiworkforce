@@ -1,3 +1,10 @@
+---
+id: "DOC-70-qa-frontend-audit-claude-capabilities"
+type: "qa"
+title: "Claude chat capabilities (self-reported)"
+last_reviewed: "2026-11-24"
+revision: "f51d16e747"
+---
 # Claude chat capabilities (self-reported)
 
 Status: Current

@@ -10,6 +10,7 @@ import {
 import {
   blockingUsageWindow,
   describeUsageNotice,
+  nearLimitRecovery,
   planQuotaRecovery,
   purchasedCreditsView,
   quotaBlockWindow,
@@ -284,7 +285,10 @@ describe('limit recovery by plan', () => {
 
   it('sends Free to plans, and a plan with no self-serve step to its usage', () => {
     expect(getNextUpgradeTier('free')).not.toBeNull();
-    expect(planQuotaRecovery('free')).toEqual({ action: 'upgrade', href: '/pricing' });
+    expect(planQuotaRecovery('free')).toEqual({
+      action: 'upgrade',
+      href: '/upgrade?from=chrome-extension',
+    });
     for (const plan of ['team', 'enterprise']) {
       expect(getNextUpgradeTier(plan), plan).toBeNull();
       expect(planQuotaRecovery(plan), plan).toEqual({
@@ -292,5 +296,22 @@ describe('limit recovery by plan', () => {
         href: '/settings/usage',
       });
     }
+  });
+});
+
+describe('the near-limit notice before sales open', () => {
+  it('offers View usage where the exhausted state would offer a top-up', () => {
+    for (const plan of ['basic', 'pro', 'max', 'max_15x']) {
+      expect(planQuotaRecovery(plan), plan).toMatchObject({ action: 'top_up' });
+      expect(nearLimitRecovery(plan), plan).toEqual({
+        action: 'view_usage',
+        href: '/settings/usage',
+      });
+    }
+  });
+
+  it('leaves every other recovery as it was', () => {
+    expect(nearLimitRecovery('free')).toEqual(planQuotaRecovery('free'));
+    expect(nearLimitRecovery('enterprise')).toEqual(planQuotaRecovery('enterprise'));
   });
 });

@@ -106,7 +106,7 @@ describe('the slash popover opened from the composer button', () => {
       'Mention file from this project…',
       'Clear conversation',
       'Rewind',
-      'Developer session history',
+      'Chats',
     ]);
     expect(sectionLabels('Model')).toEqual(['Switch model…', 'Effort', 'Mode', 'Account & usage…']);
     expect(document.activeElement).toBe(filter());
@@ -240,7 +240,7 @@ describe('the slash popover opened from the composer button', () => {
   it('opens the sessions sheet from Developer session history', () => {
     boot();
     openPanel();
-    clickAction('Developer session history');
+    clickAction('Chats');
 
     expect((document.getElementById('sessionsSheet') as HTMLElement).hidden).toBe(false);
   });

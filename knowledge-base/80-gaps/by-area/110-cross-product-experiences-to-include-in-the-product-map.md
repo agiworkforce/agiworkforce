@@ -816,13 +816,13 @@ revision: "f51d16e747"
 
 ## GAP-F110-09-NOTBUILT
 
-**Cloud coding sessions: not built on Web, CLI, VS Code, Chrome**
+**Cloud coding sessions: not built on Web, CLI, VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, CLI, VS Code, Chrome
+- Apps: Web, CLI, VS Code
 - Features: [F110-09](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-09-cloud-coding-sessions.md)
-- Requirement items: S110.12, S110.13, S110.22, S110.23
-- Detail: Web: S110.13, S110.22; CLI: S110.13, S110.23; VS Code: S110.13; Chrome: S110.12, S110.13, S110.22, S110.23
+- Requirement items: S110.13, S110.22, S110.23
+- Detail: Web: S110.13, S110.22; CLI: S110.13, S110.23; VS Code: S110.13
 
 ## GAP-F110-09-PARTLY
 

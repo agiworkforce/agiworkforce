@@ -9,7 +9,7 @@ revision: "f51d16e747"
 ---
 # Requirement items: 85. Personalization and data settings
 
-26 items. Each is an established requirement: the acceptance criterion recorded for it in the project's capability ledger (`audit/ledger/ecosystem-capability-ledger.jsonl`). The status per app is what reading the code found; a result from a real run is given where one exists.
+28 items. Each is an established requirement: the acceptance criterion recorded for it in the project's capability ledger (`audit/ledger/ecosystem-capability-ledger.jsonl`). The status per app is what reading the code found; a result from a real run is given where one exists.
 
 ## S85.01
 
@@ -226,3 +226,17 @@ revision: "f51d16e747"
 - Seen in a real run: Web UI_ONLY
 - Feature: [F085-01 Profile and account deletion](../../20-features/085-personalization-and-data-settings/F085-01-profile-and-account-deletion.md)
 - Competitor trace: CAP-settings-25, CAP-privacy-and-data-controls-15
+
+## S85.27
+
+**Media model preference.** The account chooses the image model and the video model that chat requests use when they name none, from a list that shows why any model cannot be chosen; every surface's requests obey the saved choice, and a choice that can no longer run falls back to Automatic with a one-line notice.
+
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Feature: [F085-99 Other items in Personalization and data settings](../../20-features/085-personalization-and-data-settings/F085-99-other-items.md)
+
+## S85.28
+
+**Show model name under responses.** A display preference, off by default, shows or hides the answering model's name under each reply; the model stays reachable from the reply's menu either way.
+
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Feature: [F085-99 Other items in Personalization and data settings](../../20-features/085-personalization-and-data-settings/F085-99-other-items.md)

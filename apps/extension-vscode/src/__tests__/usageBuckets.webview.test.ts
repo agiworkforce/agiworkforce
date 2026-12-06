@@ -125,10 +125,10 @@ describe('per-limit usage breakdown in the VS Code meter', () => {
       managedUsageBucketLabel('period'),
     ]);
     expect(payload.buckets.map((row) => row.remainingLabel)).toEqual([
-      '10% left',
-      '60% left',
-      '30% left',
-      '75% left',
+      '90% used',
+      '40% used',
+      '70% used',
+      '25% used',
     ]);
     expect(payload.buckets.map((row) => row.resetsIn)).toEqual([
       'Resets in 2 hours',
@@ -144,7 +144,7 @@ describe('per-limit usage breakdown in the VS Code meter', () => {
 
     expect(meter.bindingBucket).toBe('session');
     expect(meter.remaining).toBeCloseTo(0.1, 5);
-    expect(payload.usageLabel).toBe(`${managedUsageBucketLabel('session')} - 10% left`);
+    expect(payload.usageLabel).toBe(`${managedUsageBucketLabel('session')} - 90% used`);
     expect(payload.resetsIn).toBe('Resets in 2 hours');
     expect(payload.showUpgrade).toBe(true);
     expect(payload.buckets.filter((row) => row.binding).map((row) => row.label)).toEqual([
@@ -163,10 +163,10 @@ describe('per-limit usage breakdown in the VS Code meter', () => {
     expect(document.getElementById('meterBuckets')?.style.display).toBe('block');
     expect(rows[0]?.classList.contains('binding')).toBe(true);
     expect(rows[0]?.textContent).toContain(managedUsageBucketLabel('session'));
-    expect(rows[0]?.textContent).toContain('10% left');
+    expect(rows[0]?.textContent).toContain('90% used');
     expect(rows[0]?.textContent).toContain('Resets in 2 hours');
     expect(rows[3]?.textContent).toContain(managedUsageBucketLabel('period'));
-    expect(rows[3]?.textContent).toContain('75% left');
+    expect(rows[3]?.textContent).toContain('25% used');
     expect(rows[3]?.classList.contains('binding')).toBe(false);
   });
 
@@ -199,6 +199,36 @@ describe('per-limit usage breakdown in the VS Code meter', () => {
     postUsageMeter(payload);
 
     expect(bucketRows()).toHaveLength(0);
+    expect(document.getElementById('meterBuckets')?.style.display).toBe('none');
+  });
+});
+
+describe('per-limit rows stay out of the way until a limit is near', () => {
+  beforeEach(() => {
+    vi.mocked(fetchTierInfo).mockReset();
+    document.head.innerHTML = '';
+    document.body.innerHTML = '';
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'acquireVsCodeApi');
+    vi.restoreAllMocks();
+  });
+
+  it('keeps the one-line banner and hides the rows while every limit is comfortable', async () => {
+    const { payload } = await payloadFromServerSummary({
+      ...RAW_USAGE_SUMMARY,
+      session_usage_percentage: 10,
+      weekly_usage_percentage: 20,
+      flagship_weekly_usage_percentage: 30,
+    });
+    expect(payload.showUpgrade).toBe(false);
+
+    executeWebviewScript();
+    postUsageMeter(payload);
+
+    expect(document.getElementById('usageMeterBanner')?.style.display).toBe('flex');
+    expect(document.getElementById('meterText')?.textContent).toContain('used');
     expect(document.getElementById('meterBuckets')?.style.display).toBe('none');
   });
 });

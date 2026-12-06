@@ -184,8 +184,21 @@ export function planQuotaRecovery(planTier: string): ManagedQuotaRecovery {
   if (isSelfServeIndividualPlanTier(planTier)) {
     return { action: 'top_up', href: '/settings/billing' };
   }
-  if (getNextUpgradeTier(planTier) !== null) return { action: 'upgrade', href: '/pricing' };
+  if (getNextUpgradeTier(planTier) !== null)
+    return { action: 'upgrade', href: '/upgrade?from=chrome-extension' };
   return { action: 'view_usage', href: '/settings/usage' };
+}
+
+/**
+ * The action on the notice shown below the limit. Nothing is sold before sales
+ * open (decision E41), so a plan that could top up is sent to its usage page;
+ * the exhausted state keeps `planQuotaRecovery`.
+ */
+export function nearLimitRecovery(planTier: string): ManagedQuotaRecovery {
+  const recovery = planQuotaRecovery(planTier);
+  return recovery.action === 'top_up'
+    ? { action: 'view_usage', href: '/settings/usage' }
+    : recovery;
 }
 
 export function upgradeToPlanLabel(tier: string): string {

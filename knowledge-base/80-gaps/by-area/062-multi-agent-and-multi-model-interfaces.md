@@ -324,8 +324,8 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: Web, Desktop, CLI, Chrome
 - Features: [F062-03](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-03-per-agent-transcript-and-drill-down.md)
-- Requirement items: S62.06, S62.12
-- Detail: Web: S62.06; Desktop: S62.06; CLI: S62.06; Chrome: S62.06, S62.12
+- Requirement items: S62.06
+- Detail: Web: S62.06; Desktop: S62.06; CLI: S62.06; Chrome: S62.06
 
 ## GAP-F062-03-PARTLY
 

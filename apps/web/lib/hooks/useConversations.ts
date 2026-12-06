@@ -356,6 +356,12 @@ export function toWebConversation(
     ...(conversation.workMode ? { workMode: conversation.workMode } : {}),
     ...(conversation.needsYou ? { needsYou: true } : {}),
     ...(wire.instructions ? { instructions: wire.instructions } : {}),
+    ...(conversation.continuedFrom !== undefined
+      ? { continuedFrom: conversation.continuedFrom }
+      : {}),
+    ...(conversation.continuationSummary !== undefined
+      ? { continuationSummary: conversation.continuationSummary }
+      : {}),
     createdAt: conversation.createdAt,
     updatedAt: conversation.updatedAt,
   };

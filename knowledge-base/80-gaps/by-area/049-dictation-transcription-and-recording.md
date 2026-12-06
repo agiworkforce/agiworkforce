@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 49. Dictation, transcription, and recording
 
-98 open gaps that touch this area. Area page: [20-features/049-dictation-transcription-and-recording](../../20-features/049-dictation-transcription-and-recording/README.md).
+97 open gaps that touch this area. Area page: [20-features/049-dictation-transcription-and-recording](../../20-features/049-dictation-transcription-and-recording/README.md).
 
 ## CMP-C714
 
@@ -813,16 +813,6 @@ revision: "f51d16e747"
 - Features: [F049-09](../../20-features/049-dictation-transcription-and-recording/F049-09-recording-notice-and-consent.md)
 - Detail: Affects: Phone. Work needed: Decide whether Continue satisfies 'must agree'.
 - Evidence: VoiceOnboardingSheet.tsx:202
-
-## GAP-F049-09-NOTBUILT
-
-**Recording notice and consent: not built on Web**
-
-- Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web
-- Features: [F049-09](../../20-features/049-dictation-transcription-and-recording/F049-09-recording-notice-and-consent.md)
-- Requirement items: S49.17
-- Detail: Web: S49.17
 
 ## GAP-F049-09-PARTLY
 

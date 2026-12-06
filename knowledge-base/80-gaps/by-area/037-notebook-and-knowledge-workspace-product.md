@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 37. Notebook and knowledge-workspace product
 
-77 open gaps that touch this area. Area page: [20-features/037-notebook-and-knowledge-workspace-product](../../20-features/037-notebook-and-knowledge-workspace-product/README.md).
+76 open gaps that touch this area. Area page: [20-features/037-notebook-and-knowledge-workspace-product](../../20-features/037-notebook-and-knowledge-workspace-product/README.md).
 
 ## GAP-AREA037-LW09
 
@@ -116,16 +116,6 @@ revision: "f51d16e747"
 - Features: [F037-02](../../20-features/037-notebook-and-knowledge-workspace-product/F037-02-title-description-and-instructions.md)
 - Detail: Affects: All edit surfaces. Work needed: Add counters or inline errors.
 - Evidence: ProjectSettingsDialog.tsx:275-325 shows placeholders only
-
-## GAP-F037-02-NOTBUILT
-
-**Title, description and instructions: not built on Chrome**
-
-- Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Chrome
-- Features: [F037-02](../../20-features/037-notebook-and-knowledge-workspace-product/F037-02-title-description-and-instructions.md)
-- Requirement items: S37.03, S37.15
-- Detail: Chrome: S37.03, S37.15
 
 ## GAP-F037-02-PARTLY
 
@@ -449,13 +439,13 @@ revision: "f51d16e747"
 
 ## GAP-F037-07-NOTBUILT
 
-**Source guide and refresh: not built on CLI, VS Code, Chrome**
+**Source guide and refresh: not built on Web, Desktop, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Web, Desktop, CLI, VS Code, Chrome
 - Features: [F037-07](../../20-features/037-notebook-and-knowledge-workspace-product/F037-07-source-guide-and-refresh.md)
 - Requirement items: S37.12, S37.36
-- Detail: CLI: S37.12, S37.36; VS Code: S37.12, S37.36; Chrome: S37.12, S37.36
+- Detail: Web: S37.12, S37.36; Desktop: S37.12, S37.36; CLI: S37.12, S37.36; VS Code: S37.12, S37.36; Chrome: S37.12, S37.36
 
 ## GAP-F037-08-01
 

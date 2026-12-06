@@ -9,7 +9,11 @@ import { t } from '../../i18n';
 export type ApprovedSiteDefault = BrowserPermissionMode;
 
 export const UNAPPROVED_SITE_DEFAULT_HINT =
-  'Auto is the default: AGI acts on the sites a task needs and asks before it sends or posts, submits personal details, deletes, enters credentials, accepts terms, grants access or downloads, and it never completes a purchase for you. Sites you have not approved are blocked until you allow one for a task, and the in-page assistant and page tools run on approved sites only. Full access skips routine confirmations on approved sites and still asks before protected actions.';
+  'Auto is the default: AGI acts on the sites a task needs and asks before it sends, deletes or enters credentials, and it never completes a purchase for you. Sites you have not approved are blocked until you allow one for a task.';
+
+/** The full list behind the short hint, shown where "How browser access works" opens. */
+export const AUTO_MODE_DISCLOSURE =
+  'Auto is the default: AGI acts on the sites a task needs and asks before it sends or posts, submits personal details, deletes, enters credentials, accepts terms, grants access or downloads, and it never completes a purchase for you. Sites you have not approved are blocked until you allow one for a task, and the in-page assistant and page tools run on approved sites only. Full access skips routine confirmations on approved sites and still asks before protected actions. You can stop a task at any time.';
 
 export function readApprovedSiteDefault(stored: unknown): ApprovedSiteDefault {
   return readBrowserPermissionMode(stored);

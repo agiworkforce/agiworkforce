@@ -17,6 +17,11 @@ Settings, Usage shows each window as the share used and when it resets. A
 is never shown in credits: credits appear only for credits you bought or were
 given.
 
+In the CLI on a paid plan, `agi usage` prints the plan, each window as a
+percentage used with its reset time, and any purchased credits; on {{PLAN.free}} it
+shows the plan and an Upgrade link. A Local or BYOK session is refused
+there, because those sessions are not metered.
+
 Enterprise allowances and billing follow the workspace contract. Use **View
 workspace usage** to see organization consumption; the contract determines the
 applicable allowance rather than a personal-plan percentage bar.

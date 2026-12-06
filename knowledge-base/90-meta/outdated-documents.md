@@ -349,7 +349,7 @@ revision: "f51d16e747"
 
 ## `docs/security/security.md section 1.1 first sentence and 'Website account default'`
 
-- **Outdated:** Describes the Free-plan and website default in terms of 'Skip approvals' wording; the code constant is the policy value 'autonomous'. Wording in the doc is a product label, not the code name. **The code says:** CLOUD_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY = 'autonomous' and WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY aliases it. The document matches in behaviour; only the label differs. (packages/contracts/types/src/tool-approval-policy.ts:13; apps/web/shared/types/toolApprovalPolicy.ts:29; found by SYS-security-and-privacy)
+- **Outdated:** Describes the Free-plan and website default in terms of 'Run actions without asking' wording; the code constant is the policy value 'autonomous'. Wording in the doc is a product label, not the code name. **The code says:** CLOUD_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY = 'autonomous' and WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY aliases it. The document matches in behaviour; only the label differs. (packages/contracts/types/src/tool-approval-policy.ts:13; apps/web/shared/types/toolApprovalPolicy.ts:29; found by SYS-security-and-privacy)
 
 ## `docs/security/security.md section 3 (Accepted risk paragraph)`
 

@@ -21,6 +21,10 @@ import {
   type ChatMessageRow,
 } from '@/lib/server/neon-chat';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import {
+  conversationContinuationSchemaReady,
+  readConversationContinuation,
+} from '@/app/api/llm/v1/chat/completions/lib/conversation-continuation';
 import { isConfiguredManagedModelRoute } from '@/lib/server/model-catalogue';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { TEMPORARY_CHAT_PROJECT_REFUSAL } from '@/lib/temporary-chat-policy';
@@ -127,7 +131,7 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
   const { conversation, version } = withoutVersion(versionedConversation);
 
   try {
-    const [messages, countRows] = await Promise.all([
+    const [messages, countRows, continuation] = await Promise.all([
       db.query<ChatMessageRow>(
         `
           select id, parent_id, role, content, model, provider, input_tokens, output_tokens, created_at, metadata
@@ -143,13 +147,25 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
         'select count(*)::text as total from web_messages where conversation_id = $1 and deleted_at is null',
         [id],
       ),
+      // Resolved live, so a deleted original reads as "an earlier chat". The
+      // header is a nicety: a failure here leaves it off, never the chat.
+      conversationContinuationSchemaReady(db, { cached: true })
+        .then((ready) =>
+          ready
+            ? readConversationContinuation(db, { conversationId: id, userId, organizationId })
+            : null,
+        )
+        .catch((error: unknown) => {
+          logger.warn({ error, conversationId: id }, 'Conversation continuation read failed');
+          return null;
+        }),
     ]);
 
     const total = parseInt(countRows[0]?.total ?? '0', 10);
     const hasMore = offset + messages.length < total;
 
     const response = NextResponse.json({
-      conversation,
+      conversation: continuation ? { ...conversation, ...continuation } : conversation,
       messages: withIsoTimestamps(
         withoutStoredCitationMarkup(
           messages.map((message) =>

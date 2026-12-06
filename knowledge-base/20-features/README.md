@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Feature catalog
 
-1157 features in 106 product areas. Each has a stable identifier that never changes. Columns give the state of the code per app: built, partly, no (not built), n/a. Whether a person has seen it work is on each feature's page.
+1158 features in 106 product areas. Each has a stable identifier that never changes. Columns give the state of the code per app: built, partly, no (not built), n/a. Whether a person has seen it work is on each feature's page.
 
 Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [registry.json](registry.json).
 
@@ -32,7 +32,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 
 The ledger column reads "not verified" in 87 cells whose ledger items are only "not verified" or "not built" with at least one "not verified". Of these, 33 are cells in the table above, 47 are cells where the page reads built or partly built (the catalog follows the page) and 7 are cells where the page says nothing (the catalog shows not built and the cell is open; they are listed in `existence_review.unverified_without_page_reading`).
 
-The pages, `registry.json` and these rows were patched from `existence_resolution`, not rebuilt. A rebuild with `tools/` restores the old columns unless the build reads this resolution and renders "not verified"; that change belongs to the knowledge-base build owner.
+The build reads this resolution from `data/existence-resolution.json` (`tools/01_build_registry.py` applies it to the registry, `tools/02_render_features.py` writes it into `catalog.json` and this section). Change the file, not the pages: a rebuild reproduces them from it.
 
 ## 2. Public website and acquisition screens
 
@@ -1494,6 +1494,7 @@ The pages, `registry.json` and these rows were patched from `existence_resolutio
 | [F085-10](085-personalization-and-data-settings/F085-10-privacy-choices-training-crash-reports-feedback.md) | Privacy choices: training, crash reports, feedback | built | built | built | built | built | built |
 | [F085-11](085-personalization-and-data-settings/F085-11-browsing-access.md) | Browsing access | n/a | built | n/a | n/a | n/a | built |
 | [F085-12](085-personalization-and-data-settings/F085-12-clear-device-data-and-options-that-are-not-offered.md) | Clear device data, and options that are not offered | n/a | partly | built | no | no | n/a |
+| [F085-99](085-personalization-and-data-settings/F085-99-other-items.md) | Other items in Personalization and data settings | built | partly | no | no | no | no |
 
 ## 86. Security and connected-access settings
 

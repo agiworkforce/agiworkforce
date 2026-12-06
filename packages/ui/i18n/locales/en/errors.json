@@ -293,7 +293,8 @@
       "sharedFreeAllowance": "The free model has used up the allowance everyone on the Free plan shares, so this is not a limit on your account. It resets on the provider's schedule. Try again later, or use your own provider key.",
       "interrupted": "The response was interrupted; what arrived is kept.",
       "emptyResponse": "The model returned no response for this turn. Retry, or rephrase your message.",
-      "timeBudget": "This answer needed more time than one run allows and stopped before it was written. Retry to start it again."
+      "timeBudget": "This answer needed more time than one run allows and stopped before it was written. Retry to start it again.",
+      "contextFull": "This chat is full. Start a new chat to keep going."
     },
     "rateLimitWait": "This model is receiving too many requests right now. Try again in {{wait}}, or switch to another model if your plan has one.",
     "incomplete": "This turn didn't complete. No response was received.",
@@ -318,7 +319,8 @@
       "interrupted": "the response stopped part way through; the part that arrived is kept above.",
       "sharedFreeAllowance": "the free model has used up the allowance everyone on the Free plan shares, which is not a limit on your account.",
       "emptyResponse": "no response was returned.",
-      "timeBudget": "this answer needed more time than one run allows and stopped before it was written."
+      "timeBudget": "this answer needed more time than one run allows and stopped before it was written.",
+      "contextFull": "this chat is full."
     },
     "wait": {
       "seconds_one": "about {{count}} second",

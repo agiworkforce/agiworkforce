@@ -1,4 +1,4 @@
-import { classifyManagedQuotaErrorCode } from '@agiworkforce/types';
+import { CONTEXT_WINDOW_FULL_CODE, classifyManagedQuotaErrorCode } from '@agiworkforce/types';
 import {
   statableRetryAfterSeconds,
   statedWait,
@@ -108,6 +108,8 @@ const NO_MODEL_SWITCH_CODES = new Set([
   'insufficient_quota',
   'billing_period_not_renewed',
   'organization_spend_cap_reached',
+  // The cap is the plan's, not the model's: the chat is full on every model.
+  CONTEXT_WINDOW_FULL_CODE,
 ]);
 
 /**

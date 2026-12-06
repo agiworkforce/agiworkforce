@@ -89,8 +89,55 @@ def exists(ref):
     return bool(p) and not p.startswith("http") and (REPO / p).exists()
 
 
+def _hand_maintained():
+    """Pages the build treats as input. Fails closed: a missing list would let a rebuild revert every page on it."""
+    f = KB / "data/hand-maintained.json"
+    if not f.exists(): raise SystemExit("data/hand-maintained.json is missing; without it a rebuild reverts the hand-corrected pages")
+    pages = json.loads(f.read_text()).get("pages")
+    if not pages: raise SystemExit("data/hand-maintained.json lists no pages")
+    missing = [p for p in pages if not (KB / p).is_file()]
+    if missing: raise SystemExit(f"data/hand-maintained.json lists pages that do not exist: {missing}")
+    return set(pages)
+
+
+HAND_MAINTAINED = _hand_maintained()
+
+
+def _corrections():
+    """Hand corrections to rendered pages (data/corrections.json). Fails closed like the page list."""
+    f = KB / "data/corrections.json"
+    if not f.exists(): raise SystemExit("data/corrections.json is missing; without it a rebuild reverts the hand corrections to rendered pages")
+    pages = json.loads(f.read_text()).get("pages")
+    if not pages: raise SystemExit("data/corrections.json lists no pages")
+    for rel, entry in pages.items():
+        if rel in HAND_MAINTAINED: raise SystemExit(f"data/corrections.json corrects {rel}, which data/hand-maintained.json already keeps whole")
+        if not entry.get("hunks") or not all(h.get("from") and "to" in h for h in entry["hunks"]): raise SystemExit(f"data/corrections.json: {rel} has an empty or malformed hunk")
+    return {rel: entry["hunks"] for rel, entry in pages.items()}
+
+
+CORRECTIONS = _corrections()
+
+
+def apply_corrections(rel, text):
+    """Replace each correction's rendered lines with its corrected lines. Every hunk must match exactly once in the rendered text."""
+    hunks = CORRECTIONS.get(rel)
+    if not hunks: return text
+    lines = text.split("\n"); spans = []
+    for h in hunks:
+        n = len(h["from"]); at = [i for i in range(len(lines) - n + 1) if lines[i:i + n] == h["from"]]
+        if len(at) != 1: raise SystemExit(f"data/corrections.json is out of date for {rel}: {len(at)} places render {h['from'][0][:80]!r}; the data behind the page changed, re-review the correction")
+        spans.append((at[0], at[0] + n, h["to"]))
+    spans.sort()
+    if any(a[1] > b[0] for a, b in zip(spans, spans[1:])): raise SystemExit(f"data/corrections.json: corrections of {rel} overlap")
+    for start, end, to in reversed(spans): lines[start:end] = to
+    return "\n".join(lines)
+
+
 def write(rel, text):
+    """Write a built page. A page listed in data/hand-maintained.json is an input, not an output: it is left as it is. Corrections in data/corrections.json are applied to what the build rendered."""
     f = KB / rel
+    if rel in HAND_MAINTAINED: return f
+    text = apply_corrections(rel, text)
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(text if text.endswith("\n") else text + "\n")
     return f
@@ -121,3 +168,16 @@ def roll_up(statuses):
 def live_result(cells, app):
     lv = ((cells or {}).get(app) or {}).get("live")
     return lv.get("result") if isinstance(lv, dict) else None
+
+
+RESOLUTION_BASIS = "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why"
+
+
+def load_existence_resolution():
+    """The hand-maintained resolution of catalog-versus-ledger existence disagreements."""
+    f = KB / "data/existence-resolution.json"
+    if not f.exists(): raise SystemExit("data/existence-resolution.json is missing; without it a rebuild drops the existence review from the registry and catalog")
+    r = json.loads(f.read_text())
+    for key in ("review", "closed_classes", "cells", "ledger_unverified", "readme"):
+        if not r.get(key): raise SystemExit(f"data/existence-resolution.json has no {key}")
+    return {key: r[key] for key in ("review", "closed_classes", "cells", "ledger_unverified", "readme")}
