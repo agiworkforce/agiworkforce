@@ -1365,8 +1365,13 @@ mod tests {
         }
         run(&repo, &["submodule", "add", "-q", "../library", "library"]);
         run(&repo, &["commit", "-q", "-m", "add the submodule"]);
-        std::fs::write(repo.join("library").join("README.md"), "moved\n").unwrap();
-        run(&repo.join("library"), &["commit", "-q", "-am", "move"]);
+        // The submodule checkout is a fresh clone with no identity of its own, and CI runners
+        // have no global one, so the commit inside it names its author here.
+        let checkout = repo.join("library");
+        run(&checkout, &["config", "user.email", "test@example.invalid"]);
+        run(&checkout, &["config", "user.name", "Test"]);
+        std::fs::write(checkout.join("README.md"), "moved\n").unwrap();
+        run(&checkout, &["commit", "-q", "-am", "move"]);
         run(&repo, &["commit", "-q", "-am", "bump the submodule"]);
         let marker = root.join("diff-program-ran");
         let program = root.join("diff-program.sh");
@@ -1378,7 +1383,7 @@ mod tests {
         std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
         run(&repo, &["config", "diff.submodule", "diff"]);
         run(
-            &repo.join("library"),
+            &checkout,
             &["config", "diff.external", &program.display().to_string()],
         );
         (repo, marker)
