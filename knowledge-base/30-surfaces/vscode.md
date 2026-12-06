@@ -92,6 +92,8 @@ All paths are under `apps/extension-vscode/`.
 
 **Device flow.** The extension requests a code with surface `vscode`, opens a browser approval page on the user's own computer (also in a remote window) and polls for the token. The paths and logic come from the shared `@agiworkforce/client-runtime` package. [code] (`src/features/account-auth/deviceAuth.ts`; `packages/client/client-runtime/src/deviceAuthorization.ts`)
 
+**Device code actions.** On both paths (the CLI's login and the extension's own device flow) the sign-in code now also arrives as its own message, "Your sign-in code is <code>", with **Copy code** and **Open browser** buttons, because the progress notification cannot carry buttons. Copy code writes the code to the clipboard; Open browser opens the verification page. The progress notification is now titled "Signing in…" with the line "Approve the code in your browser." and success reads "Signed in." (the dated Free journey table below quotes the earlier "Signed in to AGI Cloud"). Seen in the baseline pass of 2026-12-05 before this change: a toast "Signing in to AGI Cloud…: Approve code <code> in your browser." with only Cancel, and a sidebar that showed the signed-out composer while the code was pending (whether the sidebar changed was not checked). [code] (`src/features/account-auth/deviceCodeActions.ts`, called from `deviceAuth.ts` and `src/features/surfaces/accountAccess.ts`; `src/__tests__/deviceCodeActions.test.ts`), not driven.
+
 **Where the credential lives.** In VS Code `SecretStorage` (`agiWorkforce.apiKey`). The extension can also borrow the CLI's account token (`account/token`) when it holds none, after checking the owner through `GET /api/me?surface=vscode`. [code] (`src/utils/api.ts`)
 
 **Refresh and sign-out.** Expired sessions renew through the shared refresh endpoint. `agi-workforce.signOut` calls `POST /api/auth/logout`, clears the tier and memory caches and also signs the CLI out; when the CLI sign-out fails it says so. [code] (`src/features/account-auth/deviceAuth.ts`; `src/core/commandSetup.ts`)
@@ -151,6 +153,8 @@ A 0.0.2 VSIX packaged from commit `2a321c7b5f` plus two uncommitted changes (the
 | Code Review | Not run: the palette entry appears only with editor text focus. |
 | Local mode | Not run: no Ollama or LM Studio runtime on the test machine. |
 | Sign out | Works: server logout 200, and the CLI reports no authentication afterwards. |
+
+**Refused send, current tree.** The rows above are dated runs and keep their wording. In the current tree a refused Cloud send no longer leaves a red "Not sent" bubble: the webview removes the bubble, puts the prompt back in the composer when it is empty, shows the empty state again if no message remains, and shows the error as one line (`refusedSend` in the error message from `ChatStateManager.ts`, handled in `webviewContent.ts`). The refusal copy and whether Auto is still preselected on Free were not checked. [code] (`src/__tests__/chatStateManager.test.ts`), not driven; the baseline pass of 2026-12-05 saw the old red bubble and card.
 
 ## Shared code
 

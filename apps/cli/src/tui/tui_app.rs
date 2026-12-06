@@ -621,6 +621,9 @@ struct TuiApp {
     remote_label: Option<String>,
     browser: Arc<std::sync::Mutex<crate::browser_bridge::BrowserAvailability>>,
     start_panel: StartPanel,
+    /// When the cached tier was last read for the status line, and whether it
+    /// said Free; see `TuiApp::account_is_free`.
+    free_plan_probe: std::sync::Mutex<Option<(Instant, bool)>>,
 }
 
 struct RemoteLink {
@@ -819,6 +822,7 @@ impl TuiApp {
                 crate::browser_bridge::BrowserAvailability::ShellNotRunning,
             )),
             start_panel,
+            free_plan_probe: std::sync::Mutex::new(None),
         }
     }
 
@@ -2467,7 +2471,7 @@ impl<'a> FrameCtx<'a> {
             privacy_mode: app.session.privacy_mode,
             mode: app.mode,
             effort_label: app.visible_effort_label(),
-            cost_str: crate::output::format_session_credits(app.session.cost_ledger.total_usd),
+            cost_str: app.session_credits_label(),
             notice: app.live_notice(),
             keybindings: &app.keybindings,
         }
@@ -2475,6 +2479,34 @@ impl<'a> FrameCtx<'a> {
 }
 
 impl TuiApp {
+    /// Whether the cached tier says this account is Free. The tier cache fills
+    /// after launch (the first `/api/me` or usage lookup), so the status line
+    /// re-reads it every few seconds instead of fixing the answer at launch.
+    fn account_is_free(&self) -> bool {
+        const REPROBE: Duration = Duration::from_secs(5);
+        let mut probe = self
+            .free_plan_probe
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some((at, free)) = *probe {
+            if at.elapsed() < REPROBE {
+                return free;
+            }
+        }
+        let free = crate::usage_summary::cached_account_is_free();
+        *probe = Some((Instant::now(), free));
+        free
+    }
+
+    /// The running credit total for the status line; empty for a Free account,
+    /// which sees no credit figure anywhere (D-2026-12-02-06).
+    fn session_credits_label(&self) -> String {
+        if self.account_is_free() {
+            return String::new();
+        }
+        crate::output::format_session_credits(self.session.cost_ledger.total_usd)
+    }
+
     /// The status-line notice while it is still within its TTL.
     fn live_notice(&self) -> Option<&str> {
         self.status_notice
@@ -3646,8 +3678,12 @@ fn render_status_bar(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
             return Vec::new();
         }
         let counts = token_counts_label(ctx.total_input_tokens, ctx.total_output_tokens);
-        let full = format!("{counts} · {cost_str} · T{}", ctx.turn_count);
         let short = format!("{counts} · T{}", ctx.turn_count);
+        let full = if cost_str.is_empty() {
+            short.clone()
+        } else {
+            format!("{counts} · {cost_str} · T{}", ctx.turn_count)
+        };
         let shortest = compact_token_counts_label(
             ctx.turn_count,
             ctx.total_input_tokens,
@@ -6592,6 +6628,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
 
         "/usage" => {
             use super::widgets::screen_renderers::{render_usage, UsageSummary};
+            let account = crate::usage_summary::account_report_blocking(app.session.privacy_mode);
             let usage = UsageSummary {
                 input_tokens: app.session.total_input_tokens,
                 output_tokens: app.session.total_output_tokens,
@@ -6601,9 +6638,8 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                 by_model: app.session.cost_ledger.model_breakdown(),
                 turn_count: app.session.cost_ledger.turns,
                 model: crate::model_catalog::display_name(&app.session.model),
-                account_lines: crate::usage_summary::account_lines_blocking(
-                    app.session.privacy_mode,
-                ),
+                account_lines: account.lines,
+                upgrade_only: account.upgrade_only,
             };
             SlashResult::SystemMessage(render_usage(&usage))
         }
@@ -8348,7 +8384,7 @@ async fn send_message_with_prompt(
     let turn_context = app.context_snapshot();
     let turn_context_percent = turn_context.percent;
     let turn_started = Instant::now();
-    let turn_cost_str = crate::output::format_session_credits(app.session.cost_ledger.total_usd);
+    let turn_cost_str = app.session_credits_label();
     let turn_notice = app.live_notice().map(str::to_string);
     let side_query = app
         .session
@@ -12291,6 +12327,51 @@ mod tests {
             "{rendered}"
         );
         assert!(rendered.contains("Your key  ctx ["), "{rendered}");
+    }
+
+    #[test]
+    fn a_free_accounts_footer_reads_tokens_and_turns_with_no_credit_figure() {
+        let statusline = shipped_statusline();
+        let messages: Vec<ChatMessage> = Vec::new();
+        let cells: Vec<ToolCell> = Vec::new();
+        let mut ctx = layout_fixture_ctx(&statusline, &messages, &cells, "High", None);
+        ctx.cost_str = String::new();
+        let mut terminal =
+            Terminal::new(ratatui::backend::TestBackend::new(160, 1)).expect("terminal");
+        terminal
+            .draw(|frame| render_status_bar(frame, Rect::new(0, 0, 160, 1), &ctx))
+            .expect("draw");
+        let rendered = buffer_rows(&terminal, 160);
+        assert!(rendered.contains("in 1.2K · out 567 · T3"), "{rendered}");
+        assert!(!rendered.contains("credit"), "{rendered}");
+    }
+
+    #[test]
+    fn the_session_credit_total_is_withheld_from_a_free_plan_only() {
+        let mut app = minimal_app();
+        app.session.cost_ledger.total_usd = 0.25;
+        let probed = |free: bool| std::sync::Mutex::new(Some((Instant::now(), free)));
+        app.free_plan_probe = probed(true);
+        assert_eq!(app.session_credits_label(), "");
+        app.free_plan_probe = probed(false);
+        assert!(app.session_credits_label().contains("credit"));
+    }
+
+    #[test]
+    fn the_free_plan_probe_is_read_again_once_it_is_stale() {
+        let mut app = minimal_app();
+        app.session.cost_ledger.total_usd = 0.25;
+        let long_ago = Instant::now() - Duration::from_secs(60);
+        // A stale "Free" answer is not trusted: the cache is read again, and
+        // this machine's cache decides, so only the refresh is asserted.
+        app.free_plan_probe = std::sync::Mutex::new(Some((long_ago, true)));
+        let _ = app.account_is_free();
+        let refreshed = app
+            .free_plan_probe
+            .lock()
+            .unwrap()
+            .expect("probe refreshed");
+        assert!(refreshed.0.elapsed() < Duration::from_secs(5));
     }
 
     /// The footer reports the session's own effort, not a hardcoded default.

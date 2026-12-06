@@ -137,4 +137,21 @@ describe('buildReachabilityQuickPickItems', () => {
     expect(buildReachabilityQuickPickItems({ items })).toEqual(items);
     expect(buildReachabilityQuickPickItems({ items, hostModels: [] })).toEqual(items);
   });
+  it('keeps each provider header on the rows it labels when a whole group moves to setup', () => {
+    const sep = (label: string): GroupedQuickPickItem => ({
+      label,
+      kind: vscode.QuickPickItemKind.Separator,
+    });
+    const built = buildReachabilityQuickPickItems({
+      items: [sep('xAI'), item('grok-a'), sep('DeepSeek'), item('ds-flash'), item('ds-pro')],
+      hostModels: [
+        unreachableModel('grok-a', 'xai'),
+        unreachableModel('ds-flash', 'deepseek'),
+        reachableModel('ds-pro', 'deepseek'),
+      ],
+    });
+    const labels = built.map((row) => row.label);
+    expect(labels.slice(0, 2)).toEqual(['DeepSeek', 'ds-pro']);
+    expect(labels).not.toContain('xAI');
+  });
 });

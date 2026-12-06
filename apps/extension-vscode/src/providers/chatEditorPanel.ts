@@ -22,8 +22,10 @@ import { type LocalRuntimePool } from '../integrations/localRuntimePool';
 import { resolveTierSync } from '../integrations/tierResolver';
 import { type DiffDecorationProvider } from './diffDecorationProvider';
 
+const PANEL_TITLE_PATTERN = new RegExp(`^${PRODUCT_NAMES.chat}(?: (\\d+))?$`, 'u');
+
 function panelNumberFromTitle(title: string): number {
-  const match = /^AGI Chat(?: (\d+))?$/u.exec(title.trim());
+  const match = PANEL_TITLE_PATTERN.exec(title.trim());
   if (match === null) return 0;
   return match[1] === undefined ? 1 : Number(match[1]);
 }
@@ -65,7 +67,7 @@ export class ChatEditorPanel {
       ? ChatEditorPanel.chatGroupColumn()
       : (vscode.window.activeTextEditor?.viewColumn ?? vscode.ViewColumn.One);
     const panelNumber = ChatEditorPanel.nextPanelNumber++;
-    const title = panelNumber === 1 ? 'AGI Chat' : `AGI Chat ${panelNumber}`;
+    const title = panelNumber === 1 ? PRODUCT_NAMES.chat : `${PRODUCT_NAMES.chat} ${panelNumber}`;
     const panel = vscode.window.createWebviewPanel(ChatEditorPanel.viewType, title, column, {
       enableScripts: true,
       retainContextWhenHidden: true,

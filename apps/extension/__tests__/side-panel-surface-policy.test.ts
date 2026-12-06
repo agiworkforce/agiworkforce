@@ -287,9 +287,11 @@ describe('Chrome side-panel surface ownership', () => {
     const refreshStart = sidePanelSource.indexOf('function refreshPageHostname', blockedStateStart);
     const blockedStateSource = sidePanelSource.slice(blockedStateStart, refreshStart);
 
-    expect(blockedStateSource).toContain("if (blocked) {\n    blockedEl.classList.add('visible')");
+    expect(blockedStateSource).toContain(
+      "blockedEl.classList.toggle('visible', blocked && managedCloudChatState !== 'signed_out')",
+    );
     expect(sidePanelSource).toContain("role: 'status'");
-    expect(sidePanelSource).toContain('Chrome does not let extensions read or automate this page.');
+    expect(sidePanelSource).toContain("t('spBlockedDesc')");
   });
 
   it('cancels active cloud work before owner, new-chat, temporary-end, current-archive and current-delete transitions', () => {
