@@ -6,7 +6,7 @@ import {
 } from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { MODEL_STORAGE_DIRS } from './modelStoragePaths';
-import { withDsarTemporaryFile } from './dsarTemporaryFile';
+import { purgeDsarTemporaryFiles, withDsarTemporaryFile } from './dsarTemporaryFile';
 import Constants from 'expo-constants';
 import { listConversations } from '@/storage/conversations';
 import { getMessagesForConversation } from '@/storage/messages';
@@ -428,6 +428,8 @@ export async function wipeAllLocalData(options: WipeAllLocalDataOptions = {}): P
   await withdrawSharingWithProviders('this-device');
   const { useAuthStore } = await import('@/src/features/auth/store');
   await useAuthStore.getState().signOutAllAccounts();
+  // Sign-out starts this removal without waiting; a wipe that fails below must not leave an export.
+  await purgeDsarTemporaryFiles();
 
   const { closeDb, deleteSetAsideDatabases, getDb } = await import('@/storage/db');
 

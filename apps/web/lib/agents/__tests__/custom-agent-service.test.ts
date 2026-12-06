@@ -257,86 +257,78 @@ describe('reasoning effort of an agent', () => {
 });
 
 describe('sharing an agent with people', () => {
-  const OTHER = 'user_not_on_the_page';
+  const REMOVED_MEMBER = 'user_who_left_the_workspace';
+  const BEYOND_FIRST_PAGE = 'user_beyond_the_first_hundred';
   const published = () => agentRow({ published_version: 1, published_config: agentConfig() });
 
-  function sharingDb(options: { retained?: readonly string[]; row?: ReturnType<typeof agentRow> }) {
-    const row = options.row ?? published();
+  /** Keeps the grant table in memory and applies the revoke statement's own parameters to it. */
+  function sharingDb(grants: string[]) {
+    const row = published();
     const executed: Array<{ sql: string; params: unknown[] }> = [];
     const db: Record<string, unknown> = {
-      query: async (sql: string, params: unknown[]) => {
-        if (sql.includes('from public.user_agent_access')) {
-          const listed = (params[1] ?? []) as string[];
-          return (options.retained ?? [])
-            .filter((id) => !listed.includes(id))
-            .map((user_id) => ({ user_id }));
-        }
-        return [row];
-      },
+      query: async () => [row],
       execute: async (sql: string, params: unknown[]) => {
         executed.push({ sql, params });
+        if (sql.includes('delete from public.user_agent_access')) {
+          const keep = params[params.length - 1] as string[];
+          const owned = params[1] === OWNER;
+          for (const id of [...grants]) {
+            if (owned && !keep.includes(id)) grants.splice(grants.indexOf(id), 1);
+          }
+        } else if (sql.includes('insert into public.user_agent_access')) {
+          if (!grants.includes(params[1] as string)) grants.push(params[1] as string);
+        }
       },
       transaction: async (work: (tx: never) => Promise<unknown>) => work(db as never),
     };
     return { executed, db: db as never };
   }
 
-  it('revokes only people the caller was shown and unchecked, never anyone off the page', async () => {
-    const { db, executed } = sharingDb({});
-    await shareAgent(db, OWNER, agentRow().id, {
-      visibility: 'people',
-      userIds: [TEAMMATE],
-      listedUserIds: [TEAMMATE, 'user_unchecked'],
-    });
-
-    const revoke = executed.find((call) =>
-      call.sql.includes('delete from public.user_agent_access'),
-    );
-    expect(revoke?.sql).toContain('user_id = any($2::text[])');
-    expect(revoke?.params).toEqual([agentRow().id, [TEAMMATE, 'user_unchecked'], [TEAMMATE]]);
-    expect(revoke?.params).not.toContainEqual(expect.arrayContaining([OTHER]));
-  });
-
-  it('revokes nobody while sharing with people when the caller listed nobody', async () => {
-    const { db, executed } = sharingDb({});
+  it('leaves exactly the selected people granted, wherever the others sit in the workspace', async () => {
+    const grants = [TEAMMATE, REMOVED_MEMBER, BEYOND_FIRST_PAGE];
+    const { db, executed } = sharingDb(grants);
     await shareAgent(db, OWNER, agentRow().id, { visibility: 'people', userIds: [TEAMMATE] });
 
+    expect(grants).toEqual([TEAMMATE]);
     const revoke = executed.find((call) =>
       call.sql.includes('delete from public.user_agent_access'),
     );
-    expect(revoke?.params).toEqual([agentRow().id, [], [TEAMMATE]]);
+    expect(revoke?.params).toEqual([agentRow().id, OWNER, [TEAMMATE]]);
+    expect(revoke?.sql).toContain('not (user_id = any($3::text[]))');
+    expect(revoke?.sql).toMatch(
+      /select id from public\.user_agents where id = \$1 and user_id = \$2/,
+    );
   });
 
-  it('accepts an empty selection when people off the page still hold the agent', async () => {
-    const { db } = sharingDb({ retained: [OTHER] });
-    await expect(
-      shareAgent(db, OWNER, agentRow().id, {
-        visibility: 'people',
-        userIds: [],
-        listedUserIds: [TEAMMATE],
-      }),
-    ).resolves.toBeDefined();
+  it('grants a newly selected person and keeps the one already granted', async () => {
+    const grants = [TEAMMATE];
+    const { db } = sharingDb(grants);
+    await shareAgent(db, OWNER, agentRow().id, {
+      visibility: 'people',
+      userIds: [TEAMMATE, BEYOND_FIRST_PAGE],
+    });
+
+    expect(grants.sort()).toEqual([BEYOND_FIRST_PAGE, TEAMMATE].sort());
   });
 
-  it('still asks for at least one person when nobody would be left with the agent', async () => {
-    const { db } = sharingDb({ retained: [TEAMMATE] });
+  it('asks for at least one person', async () => {
+    const grants = [TEAMMATE];
+    const { db } = sharingDb(grants);
     await expect(
-      shareAgent(db, OWNER, agentRow().id, {
-        visibility: 'people',
-        userIds: [],
-        listedUserIds: [TEAMMATE],
-      }),
+      shareAgent(db, OWNER, agentRow().id, { visibility: 'people', userIds: [] }),
     ).rejects.toThrow('Choose at least one person to share with.');
+    expect(grants).toEqual([TEAMMATE]);
   });
 
   it('clears every grant when the agent moves to the whole workspace', async () => {
-    const { db, executed } = sharingDb({});
+    const grants = [TEAMMATE, REMOVED_MEMBER];
+    const { db, executed } = sharingDb(grants);
     await shareAgent(db, OWNER, agentRow().id, { visibility: 'workspace', userIds: [] });
 
+    expect(grants).toEqual([]);
     const clear = executed.find((call) =>
       call.sql.includes('delete from public.user_agent_access'),
     );
-    expect(clear?.params).toEqual([agentRow().id, OWNER]);
-    expect(clear?.sql).toMatch(/user_id = \$2/);
+    expect(clear?.params).toEqual([agentRow().id, OWNER, []]);
   });
 });
