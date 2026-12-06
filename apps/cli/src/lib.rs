@@ -6325,6 +6325,19 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     cli.model.as_deref(),
                     &app_config.default.model,
                 );
+                // `--provider ollama` with no model runs a model that provider
+                // has installed, not the cloud default.
+                let exec_model_named = [model.as_deref(), cli.model.as_deref()]
+                    .into_iter()
+                    .flatten()
+                    .any(|value| !value.trim().is_empty());
+                let raw_model = local_models::model_for_named_local_provider(
+                    &app_config,
+                    raw_model,
+                    exec_model_named,
+                    provider.as_deref().or(cli.provider.as_deref()),
+                )
+                .await?;
                 let chain = routing::fallback::FallbackChain::parse(&raw_model)
                     .with_fallback(cli.fallback_model.as_deref());
                 let m = chain
@@ -8135,7 +8148,15 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
     } else if let Some(ref explicit_model) = cli.model {
         explicit_model.clone()
     } else {
-        app_config.default.model.clone()
+        // `--provider ollama` with no model runs a model that provider has
+        // installed, not the cloud default.
+        local_models::model_for_named_local_provider(
+            &app_config,
+            app_config.default.model.clone(),
+            false,
+            cli.provider.as_deref(),
+        )
+        .await?
     };
 
     // Parse `-m model1,model2,...` fallback-chain syntax. Without this the

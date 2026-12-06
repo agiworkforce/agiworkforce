@@ -1,4 +1,9 @@
 import { COMPANY_SITE_NAME, PRODUCT_BRAND } from '@agiworkforce/types';
+import {
+  AUTH_ROUTE_PREFIXES,
+  PRODUCT_ROUTE_PREFIXES,
+  SIGN_IN_ENTRY_ROUTES,
+} from '@agiworkforce/types/product-routes';
 
 import { CONTACT_EMAIL, LEGAL_ENTITY } from '@/lib/legal-constants';
 
@@ -28,23 +33,47 @@ export const OG_IMAGE_URL = `${SITE_URL}${OG_IMAGE.url}`;
 
 export const SUPPORT_EMAIL = CONTACT_EMAIL;
 
-export const DISALLOW_APP = [
+const NON_ROUTE_DISALLOW = [
   '/api/',
-  '/admin/',
-  '/auth/',
   '/dashboard/',
   '/account/',
-  '/chat',
-  '/chat/schedules',
-  '/code',
-  '/settings',
-  '/billing',
-  '/chat/projects',
   '/user',
-  '/chat/customize',
   '/dev/',
   '/qa-artifacts',
 ] as const;
+
+/**
+ * robots.txt matches by plain string prefix, so a bare `/open` would also
+ * block `/openapi.json`. Each product and auth prefix is therefore spelled at
+ * the segment boundary the proxy uses: the route itself, the route with a
+ * query, and everything beneath it.
+ */
+function segmentBoundaryPatterns(prefix: string): string[] {
+  return [`${prefix}$`, `${prefix}?`, `${prefix}/`];
+}
+
+const SIGN_IN_ENTRIES: ReadonlySet<string> = new Set(SIGN_IN_ENTRY_ROUTES);
+
+/**
+ * Sign-in entry pages stay crawlable. Each renders with noindex or redirects to
+ * a page that does, and a crawler obeys a noindex only on a page it may fetch;
+ * blocking `/login`, which every marketing page links to, would let its bare
+ * URL appear in results. The rest of the sign-in flow (callbacks, device and
+ * phone handoffs, the identity provider's own path) is blocked.
+ */
+const SIGN_IN_FLOW_BEHIND_ENTRY = AUTH_ROUTE_PREFIXES.filter(
+  (prefix) => !SIGN_IN_ENTRIES.has(prefix),
+);
+
+/**
+ * Paths no crawler should fetch: the signed-in product the proxy sends a
+ * signed-out visitor away from, the sign-in flow behind its entry pages, and
+ * non-page paths.
+ */
+export const DISALLOW_APP: readonly string[] = [
+  ...NON_ROUTE_DISALLOW,
+  ...[...PRODUCT_ROUTE_PREFIXES, ...SIGN_IN_FLOW_BEHIND_ENTRY].flatMap(segmentBoundaryPatterns),
+];
 
 export function absoluteUrl(path: string): string {
   if (!path || path === '/') return SITE_URL;

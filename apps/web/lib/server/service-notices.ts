@@ -90,9 +90,8 @@ function billingBlocked(health: HealthCheckResult): boolean {
 }
 
 const INCIDENT_MESSAGE: Record<ServiceNoticeScope, string> = {
-  product: `${PRODUCT_BRAND} is having a problem right now, and some requests may fail. We are working on it.`,
-  billing:
-    'Billing is having a problem right now, so upgrades and billing changes may not go through. We are working on it.',
+  product: 'Some requests may fail right now. We are working on it.',
+  billing: 'Upgrades and billing changes may fail right now. We are working on it.',
 };
 
 const INCIDENT_TONE: Record<ServiceNoticeScope, ServiceNotice['tone']> = {
@@ -101,9 +100,8 @@ const INCIDENT_TONE: Record<ServiceNoticeScope, ServiceNotice['tone']> = {
 };
 
 const RESTORED_MESSAGE: Record<ServiceNoticeScope, string> = {
-  product: `${PRODUCT_BRAND} is working again after a problem. We are monitoring it and have not called it fully recovered yet.`,
-  billing:
-    'Billing is working again after a problem. We are monitoring it and have not called it fully recovered yet.',
+  product: `${PRODUCT_BRAND} is working again. We are still monitoring it.`,
+  billing: 'Billing is working again. We are still monitoring it.',
 };
 
 export interface IncidentRecovery {

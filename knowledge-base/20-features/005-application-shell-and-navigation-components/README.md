@@ -18,7 +18,7 @@ The shell is the frame around every screen: the header, the left navigation with
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
 | [F005-01](F005-01-header-and-layout-by-screen-size.md) | Header and layout by screen size | partly | partly | partly | built | built | built |
-| [F005-02](F005-02-switch-between-modes-and-workspaces.md) | Switch between modes and workspaces | partly | partly | partly | no | no | no |
+| [F005-02](F005-02-switch-between-modes-and-workspaces.md) | Switch between modes and workspaces | partly | partly | partly | no | no | partly |
 | [F005-03](F005-03-search-and-new-chat-in-the-sidebar.md) | Search and new chat in the sidebar | built | built | built | built | built | built |
 | [F005-04](F005-04-sidebar-lists-pinned-recents-projects-and-date-gro.md) | Sidebar lists: pinned, recents, projects and date groups | built | built | built | partly | partly | partly |
 | [F005-05](F005-05-conversation-and-task-rows.md) | Conversation and task rows | built | built | built | partly | partly | partly |

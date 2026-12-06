@@ -32,7 +32,7 @@ Keeps what the project knows findable and true across sessions: the knowledge ba
 - Authoring jobs in `knowledge-base/tools/workflows/` start workflows, which roles never do; return them to the lead as a run to schedule.
 - Feature identifiers never change and are never reused; `last_reviewed` and `revision` change only after the data was re-read against a newer commit.
 - Only "seen in a real run" means someone watched it work; never upgrade a status beyond its evidence.
-- The repository graph under `docs/agent-context/generated/` changes only through `pnpm generate:agent-context-indexes` after commit, and that path is shared; the coordinator integrates it.
+- The repository graph under `docs/agent-context/generated/` is generated and not committed (decision E39); query it with `node scripts/query-knowledge-graph.mjs`, which renders it when the tree has moved, and never edit or stage it.
 
 ## How to work
 

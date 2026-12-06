@@ -97,6 +97,7 @@ test('composer options expose labelled groups without nested menus', async ({ pa
 
   await dialog.getByRole('button', { name: 'Skills', exact: true }).click();
   await dialog.getByRole('button', { name: 'Connectors', exact: true }).click();
+  await dialog.getByRole('button', { name: 'More', exact: true }).click();
   await dialog.getByRole('button', { name: 'Plugins', exact: true }).click();
 
   await expect(dialog.getByRole('group', { name: 'Skills' })).toBeVisible();

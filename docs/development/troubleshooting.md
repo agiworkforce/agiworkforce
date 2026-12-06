@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-03
+Last updated: 2026-12-05
 
 Symptoms whose cause is not where the error points. Each entry names what to
 check first, so the usual half hour of chasing the wrong layer is skipped.
@@ -33,6 +33,30 @@ inside `apps/web`, never the root binary; mixed runs break `.rejects`.
 
 **`apps/web`'s `tsc --noEmit` dies with SIGABRT.** It exhausts Node's default
 heap; run it with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+**`check:agent-context-indexes` fails.** The generator crashed, its render misses a tracked
+file, or a copy under `docs/agent-context/generated/` was staged (`git rm -r --cached` it). It
+no longer fails because main moved: since decision E39 the render is not committed and there is
+nothing to regenerate before a push. `evidence:affected`, `evidence:record` and
+`scripts/query-knowledge-graph.mjs` render the graph themselves when it is missing or the tree
+has moved; the render needs installed `node_modules` and `cargo` on the path.
+
+**The 40-minute pre-push hook fails at the end on a generated file.** Three
+pushes on 2026-12-04 failed this way after the whole chain had run. Before
+`git push`, regenerate and commit what the change made stale:
+`node scripts/generate-surface-feature-matrix.mjs` after new evidence records, the
+README surface table after a version bump (`node scripts/check-readme-facts.mjs`),
+`scripts/config/package-runtimes.json` after a new package export, and
+`scripts/config/config-keys.json` after an environment read moves. Then run
+those guards alone (seconds each) before the hook.
+
+**CI's Repository guards job fails after a green pre-push hook.** The job runs steps the hook's
+guard chain does not: `check-no-conflict-markers.py`, `check-security-gates.mjs`,
+`check-release-gates.mjs`, `check-no-hardcoded-models.sh`, `check:rust-egress-boundary`,
+`check:web-ui-invariants`, the extension's `check:no-cloud-ipc` and `check:hardcoded-arrays`
+(`.github/workflows/ci.yml`, job Repository guards). On 2026-12-05 PR #658 passed all 235
+hook guards and then failed `check:web-ui-invariants`. Run those steps before pushing a UI
+change.
 
 **Tests time out that pass alone.** Long suites time out under concurrent browser
 or build work and report as assertion failures. Check `uptime` and rerun in

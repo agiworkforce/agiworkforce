@@ -349,9 +349,12 @@ for (const appearance of ['light', 'dark'] as const) {
         while (await dismiss.count()) await dismiss.first().click();
         await expect
           .poll(() =>
-            page
-              .locator('[data-chat-surface]')
-              .evaluate((element) => element.style.getPropertyValue('--agi-product-notice-inset')),
+            page.evaluate(
+              () =>
+                document
+                  .querySelector<HTMLElement>('[data-chat-surface] [data-product-notice-host]')
+                  ?.parentElement?.style.getPropertyValue('--agi-product-notice-inset') ?? null,
+            ),
           )
           .toBe('0px');
         const restored = await page.evaluate(() => ({

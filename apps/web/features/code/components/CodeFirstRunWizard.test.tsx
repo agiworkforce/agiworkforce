@@ -22,10 +22,9 @@ describe('CodeFirstRunWizard', () => {
     const terminalHeading = screen.getByRole('heading', { name: 'Connect your terminal' });
     expect(terminalHeading).toHaveFocus();
     expect(screen.getByText('agi login')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Install the CLI first' })).toHaveAttribute(
-      'href',
-      '/cli',
-    );
+    expect(
+      screen.getByRole('link', { name: `Install the ${PRODUCT_NAMES.cli} first` }),
+    ).toHaveAttribute('href', '/cli');
 
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 

@@ -12,7 +12,7 @@ import { isReleased, surfaceCta } from '@/lib/surface-status';
 import { ChromeSidePanelPreview } from './ChromeSidePanelPreview';
 
 const chromeCta = surfaceCta('chrome');
-const extensionName = `${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.extension}`;
+const extensionName = PRODUCT_NAMES.extension;
 
 export const metadata = buildMetadata({
   title: `${extensionName} for Chrome`,

@@ -1,4 +1,4 @@
-import { PRODUCT_COPYRIGHT_NAME, PRODUCT_NAMES } from './product-names';
+import { PRODUCT_NAMES } from './product-names';
 
 export interface AccountSessionLabelFields {
   browser: string | null;
@@ -8,7 +8,7 @@ export interface AccountSessionLabelFields {
 
 export const HTTP_LIBRARY_AGENTS: ReadonlySet<string> = new Set(['okhttp', 'cfnetwork', 'darwin']);
 
-const APP_SESSION_NAME = `${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.mobile}`;
+const APP_SESSION_NAME = PRODUCT_NAMES.mobile;
 
 const APP_SESSION_PLATFORMS: ReadonlyMap<string, string> = new Map([
   ['android', 'Android'],

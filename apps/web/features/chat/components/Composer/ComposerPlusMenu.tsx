@@ -32,6 +32,7 @@ import {
   Lock,
   Monitor,
   MonitorPlay,
+  MoreHorizontal,
   Paperclip,
   Search,
   ShieldCheck,
@@ -194,6 +195,7 @@ const ROW_LABEL_STUDY = 'Study';
 const STUDY_PATH = '/chat/study';
 const ROW_LABEL_OUTPUT = 'Output';
 const ROW_LABEL_MEMORY = 'Memory';
+const ROW_LABEL_MORE = 'More';
 const ROW_LABEL_TEMPORARY = TEMPORARY_CHAT_LABEL;
 const ROW_LABEL_TEMPORARY_SAVING = `${TEMPORARY_CHAT_LABEL} · saving…`;
 const ROW_LABEL_MANAGE_CONNECTORS = 'Manage in Settings';
@@ -1326,6 +1328,7 @@ function ChatMenu(props: MenuProps) {
     !props.disabledConnectorIds.includes(connectorToggleId(connector));
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [pluginsOpen, setPluginsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [expandedPluginId, setExpandedPluginId] = useState<string | null>(null);
   const [installedPlugins, setInstalledPlugins] = useState<InstalledPlugin[] | null>(null);
   const [pluginsFailed, setPluginsFailed] = useState(false);
@@ -1529,137 +1532,156 @@ function ChatMenu(props: MenuProps) {
       {props.runAsTask && <RunAsTaskRow props={props} />}
 
       {props.hostCanGenerateImage && <ImageRow props={props} />}
-      {props.hostCanGenerateVideo && <VideoRow props={props} />}
-
-      {props.showWorkingFolderRow && <WorkingFolderRow props={props} />}
-
-      <div className={DIVIDER_CLASS} />
-
-      <StudyRow props={props} />
-
-      <OutputRows props={props} />
-
-      <MenuToggleRow
-        icon={Brain}
-        label={ROW_LABEL_MEMORY}
-        checked={props.memoryEnabled}
-        onToggle={props.onToggleMemory}
-        disabled={props.memoryDisabled}
-        title={props.memoryTitle}
-        {...(props.memoryDisabled && props.memoryTitle ? { reason: props.memoryTitle } : {})}
-      />
 
       <button
         type="button"
-        onClick={() => setPluginsOpen((open) => !open)}
-        aria-expanded={pluginsOpen}
+        onClick={() => setMoreOpen((open) => !open)}
+        aria-expanded={moreOpen}
         className={cn(ROW_CLASS, ROW_HOVER_CLASS)}
       >
-        <PluginsGlyph className={GLYPH_CLASS} />
-        <span className="flex-1 text-start">{ROW_LABEL_PLUGINS}</span>
+        <MoreHorizontal className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
+        <span className="flex-1 text-start">{ROW_LABEL_MORE}</span>
         <ChevronRight
           className={cn(
             'h-4 w-4 text-muted-foreground transition-transform',
-            pluginsOpen && 'rotate-90',
+            moreOpen && 'rotate-90',
           )}
         />
       </button>
-      {pluginsOpen && (
-        <div role="group" aria-label={ROW_LABEL_PLUGINS} className="space-y-0.5 pb-1">
-          {pluginsFailed ? (
-            <div role="alert" className={SUBMENU_EMPTY_CLASS}>
-              <p>{PLUGINS_FAILED_COPY}</p>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => setPluginsFailed(false)}
-                className="mt-1 min-h-6 font-medium text-foreground underline underline-offset-2"
-              >
-                {PLUGINS_RETRY_LABEL}
-              </button>
-            </div>
-          ) : installedPlugins === null ? (
-            <div className="flex justify-center py-2">
-              <Spinner size="sm" aria-label={PLUGINS_LOADING_LABEL} />
-            </div>
-          ) : installedPlugins.length === 0 ? (
-            <p className={SUBMENU_EMPTY_CLASS}>{PLUGINS_EMPTY_COPY}</p>
-          ) : (
-            installedPlugins.map((plugin) => {
-              const expanded = expandedPluginId === plugin.id;
-              const pluginSkills = plugin.skills.filter((name) => skillNames.has(name));
-              return (
-                <React.Fragment key={plugin.id}>
+
+      {moreOpen && (
+        <div role="group" aria-label={ROW_LABEL_MORE} className="space-y-0.5">
+          {props.hostCanGenerateVideo && <VideoRow props={props} />}
+
+          {props.showWorkingFolderRow && <WorkingFolderRow props={props} />}
+
+          <StudyRow props={props} />
+
+          <OutputRows props={props} />
+
+          <MenuToggleRow
+            icon={Brain}
+            label={ROW_LABEL_MEMORY}
+            checked={props.memoryEnabled}
+            onToggle={props.onToggleMemory}
+            disabled={props.memoryDisabled}
+            title={props.memoryTitle}
+            {...(props.memoryDisabled && props.memoryTitle ? { reason: props.memoryTitle } : {})}
+          />
+
+          <button
+            type="button"
+            onClick={() => setPluginsOpen((open) => !open)}
+            aria-expanded={pluginsOpen}
+            className={cn(ROW_CLASS, ROW_HOVER_CLASS)}
+          >
+            <PluginsGlyph className={GLYPH_CLASS} />
+            <span className="flex-1 text-start">{ROW_LABEL_PLUGINS}</span>
+            <ChevronRight
+              className={cn(
+                'h-4 w-4 text-muted-foreground transition-transform',
+                pluginsOpen && 'rotate-90',
+              )}
+            />
+          </button>
+          {pluginsOpen && (
+            <div role="group" aria-label={ROW_LABEL_PLUGINS} className="space-y-0.5 pb-1">
+              {pluginsFailed ? (
+                <div role="alert" className={SUBMENU_EMPTY_CLASS}>
+                  <p>{PLUGINS_FAILED_COPY}</p>
                   <button
                     type="button"
                     role="menuitem"
-                    aria-expanded={expanded}
-                    onClick={() => setExpandedPluginId(expanded ? null : plugin.id)}
-                    className={SUBMENU_ROW_CLASS}
+                    onClick={() => setPluginsFailed(false)}
+                    className="mt-1 min-h-6 font-medium text-foreground underline underline-offset-2"
                   >
-                    <span className="flex-1 truncate">{plugin.name}</span>
-                    <ChevronRight
-                      className={cn(
-                        'h-4 w-4 text-muted-foreground transition-transform',
-                        expanded && 'rotate-90',
-                      )}
-                    />
+                    {PLUGINS_RETRY_LABEL}
                   </button>
-                  {expanded &&
-                    (pluginSkills.length > 0 ? (
-                      pluginSkills.map((name) => (
-                        <button
-                          key={name}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => selectSkill(name)}
-                          className={cn(
-                            NESTED_ROW_CLASS,
-                            props.selectedSkillName === name && 'text-primary',
-                          )}
-                        >
-                          <Sparkles className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
-                          <span className="flex-1 truncate">{name}</span>
-                        </button>
-                      ))
-                    ) : (
+                </div>
+              ) : installedPlugins === null ? (
+                <div className="flex justify-center py-2">
+                  <Spinner size="sm" aria-label={PLUGINS_LOADING_LABEL} />
+                </div>
+              ) : installedPlugins.length === 0 ? (
+                <p className={SUBMENU_EMPTY_CLASS}>{PLUGINS_EMPTY_COPY}</p>
+              ) : (
+                installedPlugins.map((plugin) => {
+                  const expanded = expandedPluginId === plugin.id;
+                  const pluginSkills = plugin.skills.filter((name) => skillNames.has(name));
+                  return (
+                    <React.Fragment key={plugin.id}>
                       <button
                         type="button"
                         role="menuitem"
-                        onClick={() => openPlugin(plugin.id)}
-                        className={cn(NESTED_ROW_CLASS, 'text-muted-foreground')}
+                        aria-expanded={expanded}
+                        onClick={() => setExpandedPluginId(expanded ? null : plugin.id)}
+                        className={SUBMENU_ROW_CLASS}
                       >
-                        {ROW_LABEL_OPEN_PLUGIN}
+                        <span className="flex-1 truncate">{plugin.name}</span>
+                        <ChevronRight
+                          className={cn(
+                            'h-4 w-4 text-muted-foreground transition-transform',
+                            expanded && 'rotate-90',
+                          )}
+                        />
                       </button>
-                    ))}
-                </React.Fragment>
-              );
-            })
+                      {expanded &&
+                        (pluginSkills.length > 0 ? (
+                          pluginSkills.map((name) => (
+                            <button
+                              key={name}
+                              type="button"
+                              role="menuitem"
+                              onClick={() => selectSkill(name)}
+                              className={cn(
+                                NESTED_ROW_CLASS,
+                                props.selectedSkillName === name && 'text-primary',
+                              )}
+                            >
+                              <Sparkles className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
+                              <span className="flex-1 truncate">{name}</span>
+                            </button>
+                          ))
+                        ) : (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => openPlugin(plugin.id)}
+                            className={cn(NESTED_ROW_CLASS, 'text-muted-foreground')}
+                          >
+                            {ROW_LABEL_OPEN_PLUGIN}
+                          </button>
+                        ))}
+                    </React.Fragment>
+                  );
+                })
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => openDirectorySettings(props, SETTINGS_SECTION_PLUGINS)}
+                className={SUBMENU_MANAGE_CLASS}
+              >
+                {ROW_LABEL_MANAGE_PLUGINS}
+              </button>
+            </div>
           )}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => openDirectorySettings(props, SETTINGS_SECTION_PLUGINS)}
-            className={SUBMENU_MANAGE_CLASS}
-          >
-            {ROW_LABEL_MANAGE_PLUGINS}
-          </button>
+
+          <div className={DIVIDER_CLASS} />
+
+          {props.showScopeRow && (
+            <MenuToggleRow
+              icon={ListChecks}
+              label={t('agiWork.compose.scopeAdd')}
+              checked={props.scopeOpen}
+              onToggle={props.onToggleScope}
+              disabled={props.scopeDisabled}
+            />
+          )}
+
+          {props.showTemporaryChat && <TemporaryChatRows {...props} />}
         </div>
       )}
-
-      <div className={DIVIDER_CLASS} />
-
-      {props.showScopeRow && (
-        <MenuToggleRow
-          icon={ListChecks}
-          label={t('agiWork.compose.scopeAdd')}
-          checked={props.scopeOpen}
-          onToggle={props.onToggleScope}
-          disabled={props.scopeDisabled}
-        />
-      )}
-
-      {props.showTemporaryChat && <TemporaryChatRows {...props} />}
 
       {/* Last in the list and sticky to the panel's own scrollport, the same
       treatment the Work palette uses for its search field, so the send

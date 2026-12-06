@@ -21,7 +21,7 @@ A person asks a question and the product runs a multi-step research job. It make
 | [F035-02](F035-02-plan-review-questions-and-deliverable.md) | Plan review, questions and deliverable | partly | partly | partly | no | no | no |
 | [F035-03](F035-03-choose-and-restrict-sources.md) | Choose and restrict sources | partly | partly | partly | no | no | no |
 | [F035-04](F035-04-watch-the-run-progress-timeline-sources-and-findin.md) | Watch the run: progress, timeline, sources and findings | partly | partly | partly | no | no | no |
-| [F035-05](F035-05-steer-pause-resume-and-cancel.md) | Steer, pause, resume and cancel | built | built | partly | no | partly | partly |
+| [F035-05](F035-05-steer-pause-resume-and-cancel.md) | Steer, pause, resume and cancel | built | built | partly | no | partly | no |
 | [F035-06](F035-06-partial-report.md) | Partial report | built | built | built | no | no | no |
 | [F035-07](F035-07-report-reader.md) | Report reader | partly | partly | partly | no | no | no |
 | [F035-08](F035-08-history-run-again-and-compare.md) | History, run again and compare | partly | partly | partly | no | no | no |

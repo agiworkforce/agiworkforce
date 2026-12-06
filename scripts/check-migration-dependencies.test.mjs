@@ -221,6 +221,138 @@ test('findMigrationDependencyReferences ignores test files and files outside app
   assert.equal(refs.length, 0);
 });
 
+test('parseDraftMigration reads both create function forms, quoted names included', () => {
+  const text = [
+    '-- 0203 widget functions',
+    'begin;',
+    'create function public.widget_count(p_owner text)',
+    'returns bigint language sql as $$ select 1 $$;',
+    'CREATE OR REPLACE FUNCTION public."widget_total" (p_owner text)',
+    'returns bigint language sql as $$ select 1 $$;',
+    'create or replace function private.widget_secret() returns int language sql as $$ select 1 $$;',
+    'commit;',
+  ].join('\n');
+  const parsed = parseDraftMigration('0203_widget_functions.sql', text);
+  assert.deepEqual(parsed.functions, ['widget_count', 'widget_total']);
+  assert.deepEqual(parsed.tables, []);
+});
+
+const FUNCTION_MIGRATION = {
+  number: 203,
+  fileName: '0203_widget_functions.sql',
+  tables: [],
+  columnsByTable: {},
+  functions: ['widget_count', 'widget_total'],
+};
+
+function functionRefs(files) {
+  const sandbox = makeSandbox(files);
+  return findMigrationDependencyReferences({
+    migrations: [FUNCTION_MIGRATION],
+    filePaths: Object.keys(files).map((rel) => path.join(sandbox, rel)),
+    repoRoot: sandbox,
+  });
+}
+
+test('findMigrationDependencyReferences flags a function called in a select list, a join or a from', () => {
+  const refs = functionRefs({
+    'apps/web/lib/select-list.ts':
+      'export const q = `select snapshot.*, public.widget_count($1) as n from snapshot`;\n',
+    'apps/web/lib/cross-join.ts':
+      'export const q = `select * from t cross join public.widget_total($1::uuid) total`;\n',
+    'apps/web/lib/multi-line.ts':
+      'export const q = `select id\n       from\n         public.widget_count($1)`;\n',
+    'apps/web/lib/bare.ts': "export const q = 'select * from widget_total($1)';\n",
+  });
+  assert.deepEqual(
+    refs.map((ref) => [ref.file, ref.migration, ref.identifiers]),
+    [
+      ['apps/web/lib/bare.ts', 203, ['widget_total()']],
+      ['apps/web/lib/cross-join.ts', 203, ['widget_total()']],
+      ['apps/web/lib/multi-line.ts', 203, ['widget_count()']],
+      ['apps/web/lib/select-list.ts', 203, ['widget_count()']],
+    ],
+  );
+});
+
+test('parseDraftMigration reads a function created without a schema, which lands in public', () => {
+  const text = [
+    'create or replace function widget_count(p_owner text)',
+    'returns bigint language sql as $$ select 1 $$;',
+    'create function "widget_total"() returns bigint language sql as $$ select 1 $$;',
+    'create function audit.widget_audit() returns int language sql as $$ select 1 $$;',
+  ].join('\n');
+  const parsed = parseDraftMigration('0203_widget_functions.sql', text);
+  assert.deepEqual(parsed.functions, ['widget_count', 'widget_total']);
+});
+
+test('findMigrationDependencyReferences flags an unqualified call wherever SQL can make one', () => {
+  const refs = functionRefs({
+    'apps/web/lib/comma-select.ts': 'export const q = `select id, widget_count($1) from t`;\n',
+    'apps/web/lib/coalesce.ts': 'export const q = `select coalesce(widget_count($1), 0)`;\n',
+    'apps/web/lib/where.ts': 'export const q = `select 1 from t where n = widget_total($1)`;\n',
+    'apps/web/lib/lateral.ts':
+      'export const q = `select * from t join lateral widget_count(t.owner) c on true`;\n',
+    'apps/web/lib/comma-from.ts': 'export const q = `select * from t, widget_total($1) w`;\n',
+    'apps/web/lib/values.ts': 'export const q = `insert into t values (widget_count($1))`;\n',
+    'apps/web/lib/regproc.ts': "export const q = `select to_regproc('public.widget_total')`;\n",
+  });
+  assert.deepEqual(
+    refs.map((ref) => [ref.file, ref.identifiers]),
+    [
+      ['apps/web/lib/coalesce.ts', ['widget_count()']],
+      ['apps/web/lib/comma-from.ts', ['widget_total()']],
+      ['apps/web/lib/comma-select.ts', ['widget_count()']],
+      ['apps/web/lib/lateral.ts', ['widget_count()']],
+      ['apps/web/lib/regproc.ts', ['widget_total()']],
+      ['apps/web/lib/values.ts', ['widget_count()']],
+      ['apps/web/lib/where.ts', ['widget_total()']],
+    ],
+  );
+});
+
+test('findMigrationDependencyReferences flags a regprocedure signature naming the function', () => {
+  const refs = functionRefs({
+    'apps/web/lib/probe.ts': "export const SIGNATURE = 'public.widget_count(text)';\n",
+  });
+  assert.deepEqual(refs[0]?.identifiers, ['widget_count()']);
+});
+
+test('findMigrationDependencyReferences ignores a function name with no call, in comments, or in tests', () => {
+  const refs = functionRefs({
+    'apps/web/lib/event.ts':
+      "logger.error({ event: 'widget_count_failed' }, 'widget_count could not be read');\n",
+    'apps/web/lib/prefix.ts': "export const q = 'select public.widget_count_v2($1)';\n",
+    'apps/web/lib/comment.ts':
+      '/** Reads public.widget_count(owner) once 0203 ships. */\nexport const x = 1;\n',
+    'apps/web/lib/widgets.test.ts': "export const q = 'select public.widget_count($1)';\n",
+  });
+  assert.deepEqual(refs, []);
+});
+
+test('findMigrationDependencyReferences reports a function call against each migration that defines it', () => {
+  const sandbox = makeSandbox({
+    'apps/web/lib/caller.ts': "export const q = 'select * from public.widget_count($1)';\n",
+  });
+  const refs = findMigrationDependencyReferences({
+    migrations: [
+      FUNCTION_MIGRATION,
+      {
+        ...FUNCTION_MIGRATION,
+        number: 204,
+        fileName: '0204_widget_count_v2.sql',
+        functions: ['widget_count'],
+      },
+    ],
+    filePaths: [path.join(sandbox, 'apps/web/lib/caller.ts')],
+    repoRoot: sandbox,
+  });
+  assert.deepEqual(
+    refs.map((ref) => ref.migration),
+    [203, 204],
+  );
+});
+
 test('loadAllowlist rejects an entry with no reason', () => {
   const sandbox = makeSandbox({
     [ALLOWLIST_PATH]: {

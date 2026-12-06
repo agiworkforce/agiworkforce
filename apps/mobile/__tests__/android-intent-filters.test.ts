@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { PRODUCT_COPYRIGHT_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { FEATURES } from '../lib/v1FeatureFlags';
 
 const MOBILE_ROOT = path.join(__dirname, '..');
@@ -222,7 +222,7 @@ describe('app.config.js, the name Android shows', () => {
   };
 
   it('labels the launcher icon and the text selection action with the store name', async () => {
-    const storeName = `${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.mobile}`;
+    const storeName = PRODUCT_NAMES.mobile;
     const iosName = (appConfig.expo as { ios?: { infoPlist?: { CFBundleDisplayName?: string } } })
       .ios?.infoPlist?.CFBundleDisplayName;
 
@@ -230,7 +230,9 @@ describe('app.config.js, the name Android shows', () => {
     expect(await generatedAppName()).toBe(storeName);
   }, 60_000);
 
-  it('keeps the registry product name for the Expo app name and the native project', () => {
-    expect((appConfig.expo as unknown as { name: string }).name).toBe(PRODUCT_NAMES.mobile);
+  // The Expo name names the generated Xcode workspace, scheme and target, an
+  // identifier like the bundle id; users see the display name above instead.
+  it('keeps the native project name stable when the product name changes', () => {
+    expect((appConfig.expo as unknown as { name: string }).name).toBe('Mobile');
   });
 });

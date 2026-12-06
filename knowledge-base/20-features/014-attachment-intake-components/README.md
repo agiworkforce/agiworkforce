@@ -23,7 +23,7 @@ A person adds a file, picture, screenshot or web page to the message they are wr
 | [F014-04](F014-04-choose-photos-from-the-photo-library.md) | Choose photos from the photo library | built | built | built | n/a | n/a | built |
 | [F014-05](F014-05-screenshot-and-window-capture.md) | Screenshot and window capture | no | built | n/a | no | no | built |
 | [F014-06](F014-06-attach-a-web-page-by-its-link.md) | Attach a web page by its link | n/a | n/a | n/a | built | built | built |
-| [F014-07](F014-07-attach-from-the-library-a-repository-or-a-folder.md) | Attach from the Library, a repository or a folder | built | built | partly | partly | no | no |
+| [F014-07](F014-07-attach-from-the-library-a-repository-or-a-folder.md) | Attach from the Library, a repository or a folder | built | built | partly | partly | partly | no |
 | [F014-08](F014-08-cloud-drives-audio-and-video.md) | Cloud drives, audio and video | no | no | no | no | no | no |
 | [F014-09](F014-09-see-preview-remove-and-replace-attachments.md) | See, preview, remove and replace attachments | partly | partly | partly | partly | partly | partly |
 | [F014-10](F014-10-upload-progress-retry-and-cancel.md) | Upload progress, retry and cancel | partly | partly | partly | n/a | n/a | n/a |
