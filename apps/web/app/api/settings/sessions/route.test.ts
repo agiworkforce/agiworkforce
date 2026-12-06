@@ -101,6 +101,16 @@ function session(
   };
 }
 
+const { ClerkAPIResponseError } = await import('@clerk/backend/errors');
+
+/** What Clerk answers for a session it no longer holds: a 404 with the typed `resource_not_found` code. */
+function providerSessionGone(): Error {
+  return new ClerkAPIResponseError('Not Found', {
+    data: [{ code: 'resource_not_found', message: 'not found', long_message: 'Session not found' }],
+    status: 404,
+  });
+}
+
 function providerError(status: number, retryAfter?: number): Error {
   return Object.assign(new Error(`provider responded ${status}`), {
     status,
@@ -731,7 +741,7 @@ describe('/api/settings/sessions', () => {
         })
         .mockResolvedValue({ data: [session('sess_current')], totalCount: 1 });
       mockRevokeSession.mockImplementation(async (id: string) => {
-        if (id === 'sess_gone') throw providerError(404);
+        if (id === 'sess_gone') throw providerSessionGone();
         return { status: 'revoked' };
       });
 
