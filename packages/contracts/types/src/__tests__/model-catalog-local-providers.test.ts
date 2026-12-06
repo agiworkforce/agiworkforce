@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getProviderSurface } from '../model-catalog';
 
+type ModelRegistryModule = typeof import('@agiworkforce/model-registry');
+
 // DESKTOP-LOCAL-PROVIDER-TRUST-CLASSIFICATION-DRIFT-01: the local provider list
 // was once a hardcoded ['ollama'] and went stale when LM Studio was added. It is
 // now derived from the harnesses the registry marks as local. The expectations
@@ -89,9 +91,7 @@ describe('local provider classification follows the registry harness trust modes
   });
 
   it('picks up a newly registered local harness without any list being edited', async () => {
-    const actual = await vi.importActual<typeof import('@agiworkforce/model-registry')>(
-      '@agiworkforce/model-registry',
-    );
+    const actual = await vi.importActual<ModelRegistryModule>('@agiworkforce/model-registry');
     vi.resetModules();
     vi.doMock('@agiworkforce/model-registry', () => ({
       ...actual,

@@ -4,7 +4,8 @@
  * that silently skips its file, and a retry that runs a flaky test until it
  * passes. Skips are counted by check-llm-failure-guardrails; empty and
  * vacuous tests by check-test-integrity. A third: a type argument written as
- * `<typeof import('x')>()` on an empty call, which Semgrep cannot parse, so CI's security scan
+ * `<typeof import('x')>()` on an empty call or before a trailing comma (`<typeof import('x')>('x',)`),
+ * which Semgrep cannot parse, so CI's security scan
  * reports the file as unscanned and the gate fails on an incomplete scan.
  */
 import fs from 'node:fs';
@@ -47,6 +48,10 @@ const SCANNER_UNPARSEABLE = [
   {
     regex: /<\s*typeof\s+import\s*\([^)]*\)\s*>\s*\(\s*\)/g,
     label: 'an inline `typeof import()` type argument on an empty call',
+  },
+  {
+    regex: /<\s*typeof\s+import\s*\([^)]*\)\s*>\s*\([^()]*,\s*\)/g,
+    label: 'an inline `typeof import()` type argument on a call with a trailing comma',
   },
 ];
 
