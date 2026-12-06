@@ -515,7 +515,7 @@ fn render_table(rows: &[Vec<String>], header_rows: usize) -> Vec<Line<'static>> 
     out
 }
 
-fn wrap_cols(s: &str, max: usize) -> Vec<String> {
+pub(crate) fn wrap_cols(s: &str, max: usize) -> Vec<String> {
     let mut out = Vec::new();
     let mut line = String::new();
     let mut width = 0usize;
