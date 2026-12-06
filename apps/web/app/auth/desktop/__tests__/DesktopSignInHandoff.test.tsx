@@ -4,8 +4,14 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 const session = vi.hoisted(() => ({ value: { isLoaded: true, isSignedIn: true } }));
 
-vi.mock('@/lib/identity/client', () => ({ useSession: () => session.value }));
-vi.mock('@/lib/client/csrf', () => ({ addCsrfHeaders: async (headers: HeadersInit) => headers }));
+vi.mock('@/lib/identity/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/identity/client')>()),
+  useSession: () => session.value,
+}));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/client/csrf')>()),
+  addCsrfHeaders: async (headers: HeadersInit) => headers,
+}));
 
 import { DesktopSignInHandoff } from '../DesktopSignInHandoff';
 

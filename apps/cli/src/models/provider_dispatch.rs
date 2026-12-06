@@ -238,12 +238,39 @@ pub fn selection_provider_override<'a>(
 /// configured model. Without the middle step every interactive surface handed
 /// the configured vendor to the route decision and asked for its key while the
 /// user was signed in.
+///
+/// A signed-in account whose plan has no Cloud in the CLI, and whose configured
+/// vendor has no key, is not handed that vendor either. The vendor is where a
+/// first run saves the model it chose, and a session on it labelled the user
+/// "Your key" with no key and refused the first message as a plan problem that
+/// no model change could fix. With no override the route decision finds the
+/// plan's own refusal, the one `agi exec` already gives. A vendor with a key,
+/// and every explicit provider, are unchanged.
 pub fn plan_first_provider_override(
+    config: &CliConfig,
     account: &AccountRoute,
     selected_model: &str,
     configured_model: &str,
     configured_provider: &str,
     explicit_provider: Option<&str>,
+) -> Option<String> {
+    plan_first_override(
+        account,
+        selected_model,
+        configured_model,
+        configured_provider,
+        explicit_provider,
+        |vendor| vendor_has_no_key(config, selected_model, vendor),
+    )
+}
+
+fn plan_first_override(
+    account: &AccountRoute,
+    selected_model: &str,
+    configured_model: &str,
+    configured_provider: &str,
+    explicit_provider: Option<&str>,
+    vendor_has_no_key: impl FnOnce(&str) -> bool,
 ) -> Option<String> {
     if let Some(provider) = explicit_provider
         .map(str::trim)
@@ -254,8 +281,20 @@ pub fn plan_first_provider_override(
     if account.runs_managed(selected_model) {
         return Some(provider_name(&Provider::ManagedCloud).to_string());
     }
-    selection_provider_override(selected_model, configured_model, configured_provider, None)
-        .map(str::to_string)
+    let vendor =
+        selection_provider_override(selected_model, configured_model, configured_provider, None)?;
+    if account.plan_refuses_cloud_in_cli() && vendor_has_no_key(vendor) {
+        return None;
+    }
+    Some(vendor.to_string())
+}
+
+/// Whether the vendor a configuration names needs a key this machine does not
+/// hold. A vendor that cannot be resolved is not reported keyless, so the
+/// route decision keeps its own error for it.
+fn vendor_has_no_key(config: &CliConfig, model: &str, vendor: &str) -> bool {
+    resolve_selected_provider(model, Some(vendor))
+        .is_ok_and(|provider| resolve_key(config, &provider).is_err())
 }
 
 // ---------------------------------------------------------------------------
@@ -313,6 +352,22 @@ impl AccountRoute {
 
     pub fn signed_in(&self) -> bool {
         self.signed_in
+    }
+
+    /// A signed-in account whose known plan does not include Cloud in the CLI.
+    /// An unknown plan is not a refusal; the server decides.
+    pub fn plan_refuses_cloud_in_cli(&self) -> bool {
+        self.developer_surface_paywall().is_some()
+    }
+
+    /// The one sentence naming what that plan lacks, or `None` when it does not
+    /// lack it or the plan is not known.
+    pub fn cloud_in_cli_refusal_sentence(&self) -> Option<String> {
+        if !self.signed_in {
+            return None;
+        }
+        crate::plans::plan_refusal(self.tier.as_ref()?, crate::plans::DEVELOPER_SURFACES)
+            .map(|(_, sentence)| sentence)
     }
 
     fn tier_label(&self) -> String {
@@ -1033,7 +1088,15 @@ mod tests {
         let model = plan_model();
         let account = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Max));
         assert_eq!(
-            plan_first_provider_override(&account, &model, &model, "anthropic", None).as_deref(),
+            plan_first_provider_override(
+                &CliConfig::default(),
+                &account,
+                &model,
+                &model,
+                "anthropic",
+                None
+            )
+            .as_deref(),
             Some("managed_cloud")
         );
     }
@@ -1043,13 +1106,98 @@ mod tests {
         let model = plan_model();
         let account = AccountRoute::with(false, None);
         assert_eq!(
-            plan_first_provider_override(&account, &model, &model, "anthropic", None).as_deref(),
+            plan_first_provider_override(
+                &CliConfig::default(),
+                &account,
+                &model,
+                &model,
+                "anthropic",
+                None
+            )
+            .as_deref(),
             Some("anthropic")
         );
         assert_eq!(
-            plan_first_provider_override(&account, &model, "other-model", "anthropic", None),
+            plan_first_provider_override(
+                &CliConfig::default(),
+                &account,
+                &model,
+                "other-model",
+                "anthropic",
+                None
+            ),
             None
         );
+    }
+
+    fn free_account() -> AccountRoute {
+        AccountRoute::with(true, Some(crate::tier_cache::UserTier::Free))
+    }
+
+    #[test]
+    fn a_free_account_with_no_vendor_key_is_not_handed_the_configured_vendor() {
+        let model = plan_model();
+        let route =
+            plan_first_override(&free_account(), &model, &model, "anthropic", None, |_| true);
+        assert_eq!(route, None);
+    }
+
+    #[test]
+    fn a_free_account_with_no_vendor_key_lands_on_the_plan_refusal_not_a_your_key_session() {
+        let model = plan_model();
+        let account = free_account();
+        let route = plan_first_override(&account, &model, &model, "anthropic", None, |_| true);
+        let config = CliConfig::default();
+        let TurnRoute::Blocked { provider, error } =
+            decide_turn_route(&config, &account, &model, route.as_deref())
+        else {
+            panic!("a Free account with no key has no route that runs");
+        };
+        assert_eq!(provider, Some(Provider::ManagedCloud));
+        assert_eq!(
+            error.to_string(),
+            "Your Free plan does not include Cloud in the CLI and VS Code; Premium and higher plans do."
+        );
+    }
+
+    #[test]
+    fn a_free_account_keeps_a_vendor_it_has_a_key_for() {
+        let model = plan_model();
+        let route = plan_first_override(&free_account(), &model, &model, "anthropic", None, |_| {
+            false
+        });
+        assert_eq!(route.as_deref(), Some("anthropic"));
+    }
+
+    #[test]
+    fn a_free_account_keeps_an_explicit_provider_even_without_a_key() {
+        let model = plan_model();
+        let route = plan_first_override(
+            &free_account(),
+            &model,
+            &model,
+            "anthropic",
+            Some("openai"),
+            |_| true,
+        );
+        assert_eq!(route.as_deref(), Some("openai"));
+    }
+
+    #[test]
+    fn a_plan_with_cloud_in_the_cli_keeps_the_vendor_route_it_always_had() {
+        let model = "some-model-the-bundled-table-never-named";
+        let paid = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Pro))
+            .with_plan_models(&["another-model"]);
+        let route = plan_first_override(&paid, model, model, "anthropic", None, |_| true);
+        assert_eq!(route.as_deref(), Some("anthropic"));
+    }
+
+    #[test]
+    fn an_unknown_plan_keeps_the_vendor_route_until_the_plan_is_read() {
+        let model = "some-model-the-bundled-table-never-named";
+        let unknown = AccountRoute::with(true, None).with_plan_models(&["another-model"]);
+        let route = plan_first_override(&unknown, model, model, "anthropic", None, |_| true);
+        assert_eq!(route.as_deref(), Some("anthropic"));
     }
 
     #[test]
@@ -1073,8 +1221,15 @@ mod tests {
             "the wire id runs when the list names the id"
         );
         assert_eq!(
-            plan_first_provider_override(&account, listed, "config-model", "anthropic", None)
-                .as_deref(),
+            plan_first_provider_override(
+                &CliConfig::default(),
+                &account,
+                listed,
+                "config-model",
+                "anthropic",
+                None
+            )
+            .as_deref(),
             Some("managed_cloud")
         );
     }
@@ -1275,8 +1430,15 @@ mod tests {
         let model = plan_model();
         let account = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Max));
         assert_eq!(
-            plan_first_provider_override(&account, &model, &model, "anthropic", Some("ollama"))
-                .as_deref(),
+            plan_first_provider_override(
+                &CliConfig::default(),
+                &account,
+                &model,
+                &model,
+                "anthropic",
+                Some("ollama")
+            )
+            .as_deref(),
             Some("ollama")
         );
     }

@@ -422,16 +422,22 @@ pub async fn probe_ollama(client: &reqwest::Client, base_url: &str) -> LocalProv
             safe_base,
             format!("/api/tags returned HTTP {}", resp.status()),
         ),
-        Err(error) => failed_probe(
-            LocalProbeHealth::Unreachable,
-            "ollama",
-            safe_base,
-            format!(
-                "not reachable: {error}. Start Ollama, then run `ollama pull <model>` if needed."
-            ),
-        ),
+        Err(error) => {
+            // The transport's own text ("error sending request for url ...")
+            // is not something a person can act on; the server is simply not up.
+            tracing::debug!("ollama probe at {safe_base} failed: {error}");
+            failed_probe(
+                LocalProbeHealth::Unreachable,
+                "ollama",
+                safe_base,
+                UNREACHABLE_OLLAMA.to_string(),
+            )
+        }
     }
 }
+
+const UNREACHABLE_OLLAMA: &str = "Start Ollama, then run `ollama pull <model>` if needed.";
+const UNREACHABLE_OPENAI_COMPATIBLE: &str = "Start the local server and load a model.";
 
 pub async fn probe_openai_compatible_local(
     client: &reqwest::Client,
@@ -481,12 +487,15 @@ pub async fn probe_openai_compatible_local(
             safe_base,
             format!("/v1/models returned HTTP {}", resp.status()),
         ),
-        Err(error) => failed_probe(
-            LocalProbeHealth::Unreachable,
-            provider,
-            safe_base,
-            format!("not reachable: {error}. Start the local server and load a model."),
-        ),
+        Err(error) => {
+            tracing::debug!("{provider} probe at {safe_base} failed: {error}");
+            failed_probe(
+                LocalProbeHealth::Unreachable,
+                provider,
+                safe_base,
+                UNREACHABLE_OPENAI_COMPATIBLE.to_string(),
+            )
+        }
     }
 }
 
@@ -579,6 +588,15 @@ fn ollama_capabilities_support_tools(capabilities: &[String]) -> bool {
         .any(|capability| capability.eq_ignore_ascii_case("tools"))
 }
 
+/// A server that is not up is told how to start it; only a server that
+/// answered wrongly carries a technical reason, under its own label.
+fn probe_error_line(health: LocalProbeHealth, error: &str) -> String {
+    match health {
+        LocalProbeHealth::Unreachable => format!("  {error}\n"),
+        _ => format!("  error: {error}\n"),
+    }
+}
+
 pub fn format_probe_report(probes: &[LocalProviderProbe]) -> String {
     let mut out = String::from("Local model servers\n");
     for probe in probes {
@@ -592,7 +610,7 @@ pub fn format_probe_report(probes: &[LocalProviderProbe]) -> String {
             probe.provider, status, probe.base_url
         ));
         if let Some(error) = &probe.error {
-            out.push_str(&format!("  error: {error}\n"));
+            out.push_str(&probe_error_line(probe.health, error));
         }
         if probe.models.is_empty() {
             out.push_str("  models: none discovered\n");
@@ -801,6 +819,46 @@ pub(crate) mod tests {
         assert!(!unreachable.contains(".."), "{unreachable}");
         assert_eq!(unreachable.matches("Start ").count(), 1, "{unreachable}");
         assert!(!unreachable.contains("--model"), "{unreachable}");
+    }
+
+    #[test]
+    fn a_server_that_is_not_up_reports_how_to_start_it_and_no_transport_error() {
+        let probes = [
+            failed_probe(
+                LocalProbeHealth::Unreachable,
+                "ollama",
+                "http://localhost:11434".to_string(),
+                UNREACHABLE_OLLAMA.to_string(),
+            ),
+            failed_probe(
+                LocalProbeHealth::Unreachable,
+                "lmstudio",
+                "http://localhost:1234/v1".to_string(),
+                UNREACHABLE_OPENAI_COMPATIBLE.to_string(),
+            ),
+        ];
+        let report = format_probe_report(&probes);
+        assert!(!report.contains("error sending request"), "{report}");
+        assert!(!report.contains("error:"), "{report}");
+        assert!(
+            report.contains("  Start Ollama, then run `ollama pull <model>` if needed."),
+            "{report}"
+        );
+        assert!(
+            report.contains("  Start the local server and load a model."),
+            "{report}"
+        );
+    }
+
+    #[test]
+    fn a_server_that_answered_wrongly_keeps_its_technical_reason_under_a_label() {
+        let probes = [failed_probe(
+            LocalProbeHealth::Faulty,
+            "ollama",
+            "http://localhost:11434".to_string(),
+            "/api/tags returned HTTP 500".to_string(),
+        )];
+        assert!(format_probe_report(&probes).contains("  error: /api/tags returned HTTP 500"));
     }
 
     #[tokio::test]

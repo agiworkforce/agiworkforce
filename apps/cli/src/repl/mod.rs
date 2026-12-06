@@ -71,6 +71,7 @@ pub async fn run_repl(
 ) -> Result<()> {
     crate::tier_cache::ensure_plan_models_cached().await;
     let provider_override = crate::models::plan_first_provider_override(
+        config,
         &crate::models::AccountRoute::load(),
         model,
         &config.default.model,
