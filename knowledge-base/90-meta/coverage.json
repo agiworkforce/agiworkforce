@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-06",
- "built_at_commit": "0047520ba6",
+ "built_at_commit": "3857ff278a",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "areas": [
@@ -1048,14 +1048,14 @@
    "area": "85",
    "title": "Personalization and data settings",
    "requirement_items": 28,
-   "features": 12,
+   "features": 13,
    "area_page": true,
    "feature_pages_written": 12,
    "test_items": 73,
    "test_items_with_confirmed_path": 66,
    "cells_built_in_code": 76,
    "cells_seen_working": 1,
-   "open_gaps": 107
+   "open_gaps": 108
   },
   {
    "area": "86",

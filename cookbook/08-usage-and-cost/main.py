@@ -46,6 +46,8 @@ print("Assistant:", completion.choices[0].message.content)
 print("X-Quota-Warning:", raw.headers.get("x-quota-warning") or "none")
 
 # 4. Look up what it settled at. It reads "pending" for a moment, so poll.
+# `funding` says who paid: "plan" (then credits is 0, and planSharePercent, when present, is the
+# share of the plan's week) or "credits" (then credits is the cost).
 settled = None
 for _ in range(10):
     settled = usage.get(f"/usage/turns/{idempotency_key}", cast_to=object)

@@ -273,9 +273,11 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
   });
 
   it('answers a repeat close from the closed record and settles nothing twice', async () => {
+    // One clock read: two would bill 61 seconds whenever a millisecond passed between them.
+    const now = Date.now();
     scopeWith({
-      started_at: new Date(Date.now() - 120_000).toISOString(),
-      closed_at: new Date(Date.now() - 60_000).toISOString(),
+      started_at: new Date(now - 120_000).toISOString(),
+      closed_at: new Date(now - 60_000).toISOString(),
       status: 'closed',
     });
 

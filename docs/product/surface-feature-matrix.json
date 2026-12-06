@@ -2018,11 +2018,11 @@
             "unverified": 0
           },
           "verification": {
-            "records": 1,
+            "records": 31,
             "latest": {
               "outcome": "pass",
-              "testedOn": "2026-12-04",
-              "buildTested": "e41c8a720b1df9885f5e799c607dc21d65a992ed"
+              "testedOn": "2026-12-05",
+              "buildTested": "a2d2a2858c759a28fd97b055dcede2dc5e0d7dcc"
             }
           }
         },
@@ -2109,7 +2109,14 @@
             "n/a": 42,
             "unverified": 4
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "partial",
+              "testedOn": "2026-12-06",
+              "buildTested": "fb4d364d8a61fcc4ae9af0ee30cc75a1579071b1"
+            }
+          }
         },
         "api": {
           "state": "present",

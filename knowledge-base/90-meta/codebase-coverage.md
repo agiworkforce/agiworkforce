@@ -18,7 +18,7 @@ Every app, package, service and crate in the project (78 folders), with how many
 | `apps/extension` | 418 | 29 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [chrome](../30-surfaces/chrome.md), [vscode](../30-surfaces/vscode.md) |
 | `apps/extension-vscode` | 433 | 24 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [vscode](../30-surfaces/vscode.md), [api-and-contracts](../40-systems/api-and-contracts.md) |
 | `apps/mobile` | 831 | 27 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [mobile](../30-surfaces/mobile.md), [api-and-contracts](../40-systems/api-and-contracts.md) |
-| `apps/web` | 1109 | 39 | [evidence-and-status](../00-start/evidence-and-status.md), [glossary](../00-start/glossary.md), [product-overview](../00-start/product-overview.md), [system-architecture](../00-start/system-architecture.md) |
+| `apps/web` | 1110 | 39 | [evidence-and-status](../00-start/evidence-and-status.md), [glossary](../00-start/glossary.md), [product-overview](../00-start/product-overview.md), [system-architecture](../00-start/system-architecture.md) |
 | `packages/ai/agent-core` | 6 | 2 | [system-architecture](../00-start/system-architecture.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md) |
 | `packages/ai/model-registry` | 30 | 13 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [vscode](../30-surfaces/vscode.md) |
 | `packages/ai/provider-protocol` | 8 | 2 | [system-architecture](../00-start/system-architecture.md), [inference-providers](../40-systems/inference-providers.md) |
@@ -35,7 +35,7 @@ Every app, package, service and crate in the project (78 folders), with how many
 | `packages/contracts/licensing` | 0 | 2 | [system-architecture](../00-start/system-architecture.md), [subscriptions-entitlements-and-usage](../40-systems/subscriptions-entitlements-and-usage.md) |
 | `packages/contracts/local-runtime` | 51 | 8 | [system-architecture](../00-start/system-architecture.md), [desktop](../30-surfaces/desktop.md), [web](../30-surfaces/web.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md) |
 | `packages/contracts/trust-boundaries` | 1 | 4 | [system-architecture](../00-start/system-architecture.md), [api-and-contracts](../40-systems/api-and-contracts.md), [execution-boundaries](../40-systems/execution-boundaries.md), [security-and-privacy](../40-systems/security-and-privacy.md) |
-| `packages/contracts/types` | 302 | 30 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [chrome](../30-surfaces/chrome.md), [cli](../30-surfaces/cli.md) |
+| `packages/contracts/types` | 303 | 30 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [chrome](../30-surfaces/chrome.md), [cli](../30-surfaces/cli.md) |
 | `packages/guardian/core` | 0 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/guardian/github` | 0 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/platform/artifacts` | 16 | 3 | [system-architecture](../00-start/system-architecture.md), [data-model-and-migrations](../40-systems/data-model-and-migrations.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md) |

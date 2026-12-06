@@ -171,24 +171,19 @@ describe('credit balance in the VS Code meter', () => {
     expect(creditRow()?.textContent).toContain('Off - enable in billing to spend');
   });
 
-  it('points an empty balance at buying credits instead of claiming headroom', async () => {
+  it('shows no credits row for an empty balance', async () => {
     const { payload } = await payloadFromServerSummary({
       ...RAW_USAGE_SUMMARY,
       credit_balance_cents: 0,
       overage_enabled: true,
     });
 
-    expect(payload.credits).toEqual({
-      label: 'Credits',
-      balanceLabel: '0 credits',
-      spendabilityLabel: 'Buy credits to work past a limit',
-      topUpLabel: 'Add credits',
-    });
+    expect(payload.credits).toBeNull();
 
     executeWebviewScript();
     postUsageMeter(payload);
 
-    expect(creditRow()?.textContent).toContain('Buy credits to work past a limit');
+    expect(creditRow()).toBeNull();
   });
 
   it('sends the reader to billing when they ask to add credits', async () => {

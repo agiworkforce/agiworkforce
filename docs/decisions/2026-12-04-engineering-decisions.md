@@ -72,6 +72,44 @@ identifiers.
   eval had concluded success without measuring, and the drift check had not completed since
   2026-10-13.
 
+## E38 Each plan has a context cap; a full Free chat continues in a new chat with a summary
+
+- **Decision.**
+  - **The cap.** Every plan carries a per-chat context cap in the billing catalog
+    (`chatContext` in `BillingPlanProductLimits`, `packages/contracts/types/src/billing-catalog.ts`):
+    - Free: 32,000 input tokens, provisional until the turn-one measurement in the spec passes;
+    - Basic: 128,000;
+    - Premium and Team: 256,000;
+    - Max, Ultra, Team Premium and Enterprise: the model's own window.
+  - **The resolver.** One resolver takes the smallest of the model's window, the plan cap and, on
+    Free, Basic, Premium and Team, the model's lowest long-context price threshold, so those plans
+    never pay the long-context rate. The top plans may cross a threshold, and their usage pays for
+    it.
+  - **Free at the cap.** The turn is refused before any provider call with `context_window_full`.
+    A one-line card above the composer offers New chat and Upgrade, and there is no automatic
+    compaction. New chat opens a conversation headed "Continued from <title>" with a link back.
+    It carries a summary written by the compaction summariser and stored on the new conversation's
+    own row (migration 0464). A Free request that names no conversation (the CLI, the API) is
+    trimmed to the cap instead of refused.
+  - **Paid plans** keep automatic compaction in the same chat.
+  - **The rest** (the copy, the API, the per-surface scope and the acceptance criteria) is in
+    `docs/specs/plan-context-window/`.
+- **Basis.**
+  - **The founder's request.** In a capture the brief dates 2026-12-05, he showed ChatGPT Free's context-full card and asked
+    for the same by plan, with cost-saving behaviour as the default.
+  - **The leaders.** They agree that windows grow with the plan (ChatGPT, Gemini). ChatGPT Free
+    blocks with this card. Claude's paid plans compact in place and charge it to usage. What
+    ChatGPT's paid plans show and what Claude Free does are unknown
+    (`docs/research/context-window-limits-2026-12-04.md`).
+  - **Cost.** Two models Free can reach charge more past 100K and 272K input tokens, and nothing
+    bounded a Free chat before this.
+  - **Prior decisions.**
+    - The card shows no meter, count or reset time (D-2026-12-02-06).
+    - New chat is always a way on, so Upgrade is never the only one (D-2026-12-01-06).
+    - The cap is a per-chat feature limit, not a usage amount, so it does not touch D-2026-12-02-05,
+      which keeps Free's usage above Basic's until 2027-01-01. Upgrade sells longer chats as a
+      feature, as ChatGPT's card does.
+
 ## E39 Whole-repository agent-context indexes are rendered, not committed
 
 - **Decision.** `docs/agent-context/generated/` (contract registry, dependency graph, module
@@ -113,3 +151,71 @@ identifiers.
   hit a modify/delete conflict once and resolve it with `git rm -r --cached`. Model-ID masking
   of the graph in `check:model-id-literals` and the directory's exclusion in
   `check:developer-paths` are removed, since neither guard scans ignored files.
+
+## E40 Chrome on Free chats with page context and no browser tools
+
+- **Decision.** A Free account in the Chrome side panel chats with the page's text as context, but
+  the panel sends no caller tool definitions on its chat turns, so no `read_page` or `browser_task`
+  tool reaches the model. Browser tools in chat need a paid plan. An unread plan sends no tools
+  either, and the composer stays closed until the plan is read
+  (`planAllowsChatBrowserTools` in `apps/extension/src/features/computer-use/chatBrowserTools.ts`,
+  used by `callerToolsAllowedForPlan` in `side_panel.ts`). The extension changes to match the
+  server, not the other way round.
+- **Founder-vetoable.** This narrows E35 and sits against the founder's instruction of 2026-12-03
+  that no surface is held back for paid users: cloud chat stays on Free, browser tools do not. The
+  founder may veto it; the alternative is a server exemption for first-party browser tools on Free
+  (below).
+- **Basis.** The server already refuses any `tools` on a Free turn
+  (`apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`, the "require a paid plan"
+  refusal), so before this change every Free chat on a web page failed: the panel attached browser
+  tools to every turn on a web tab (visual QA of 2026-12-05, build `fb4d364d8a`, local server).
+  Claude in Chrome is offered on paid plans only (Anthropic's "Get started with Claude in Chrome"
+  support article, read 2026-12-05; `docs/research/claude-chrome-ui-reference-2026-10-13.md`).
+- **Alternative not taken.** Free browser actions through a server exemption for first-party browser
+  tools: browser agents use far more inference per turn than chat, so it adds recurring cost
+  against the shared daily Free stop (open question 20), and it widens a shared server policy for
+  one surface.
+- **Follow-up.** `docs/product/commercial.md` (Free On Each Surface, Chrome row) says "Cloud chat in
+  the side panel" and should name the missing browser actions. Whether the panel offers Upgrade on
+  a browser-task request from Free was not verified.
+
+## E41 Chrome's near-limit notice offers View usage until sales open
+
+- **Decision.** The Chrome panel's usage warning below the limit (the 95 percent notice) offers
+  View usage, not Add credits, until sales open on 2027-01-01. When purchases open, the top-up
+  action returns for the plans that can buy it. Red stays for 100 percent.
+- **Basis.** No subscription is sold before 2027-01-01 (R-07 in
+  `docs/decisions/2026-11-28-recorded-founder-instructions.md`), and D-2026-12-01-06 says a limit
+  notice names when it resets and never leaves Upgrade as the only way on. A button that offers a
+  purchase that cannot be made is a dead control (AGENTS.md section 9). The date is the earliest
+  sales date, not a promise that sales open then; the action returns when purchases do.
+- **Where.** `planQuotaRecovery` in `apps/extension/src/features/side-panel/usageWindows.ts` returns
+  `top_up` for self-serve plans. The shared warning (`selectUsageWarning`) also serves other
+  surfaces; change it only after reading their use. Tracked as CHROME-NEAR-LIMIT-ACTION-TOP-UP-01.
+
+## E42 The editor tab of AGI Code is named AGI Code
+
+- **Decision.** The editor chat tab and window title of the VS Code extension read
+  `PRODUCT_NAMES.code` ("AGI Code", and "AGI Code 2" for further panels), not `PRODUCT_NAMES.chat`.
+- **Basis.** D-2026-12-02-15 names each app: AGI Chat is the web chat app and AGI Code is this
+  extension. The tab already reads the registry (`chatEditorPanel.ts`), so the defect is the key it
+  reads, not a typed literal. Founder-vetoable if the founder prefers the chat name inside the
+  editor.
+- **Consequence.** The panel restore key is built from the title, so the change needs a one-time
+  mapping of saved panels titled "AGI Chat". Tracked as VSCODE-EDITOR-TAB-NAME-01.
+
+## E43 A signed-out AGI Code panel offers three ways in and stays usable for Local and own key
+
+- **Decision.** When the editor has no signed-in account, no own provider key and no local model,
+  the sidebar's empty state is a panel with Sign in as the primary action, Use your own key and Use
+  a local model, replacing the small "Sign in" link. The composer is not gated: Local models and the
+  person's own key need no AGI account, and a Cloud send that is refused keeps the prompt in the
+  composer and shows one line (the refused-send path of the same change). The four-screen intro is
+  replaced by this panel and a dismissible checklist.
+- **Basis.** Claude Code's VS Code page (code.claude.com/docs/en/vs-code, read 2026-12-05) opens on
+  a sign-in screen, but it needs a paid plan or a Console account; AGI Code does not, because Free
+  keeps Local and own-key use (`docs/product/commercial.md`, Free On Each Surface;
+  `knowledge-base/30-surfaces/vscode.md`, Sign-in). Copying a hard gate would lock out the owner
+  minimum of 2026-11-22.
+- **Open.** Whether Free gets Cloud turns in the editor is open question 18 and is not settled
+  here. Tracked as VSCODE-SIGNED-OUT-EMPTY-STATE-NO-SIGNIN-01 and VSCODE-FOUR-STEP-INTRO-01.

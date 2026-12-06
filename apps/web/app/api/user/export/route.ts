@@ -25,6 +25,7 @@ import { readRestrictedUserExportSections } from '@/lib/server/restricted-user-e
 import { BETA_INVITE_EXPORT_SECTION } from '@/lib/server/beta-invite-export-section';
 import { requestDataExportArchive } from '@/lib/server/data-export-archive';
 import { chatFileSchemaReady } from '@/lib/server/chat-file-intake/schema';
+import { conversationContinuationSchemaReady } from '@/app/api/llm/v1/chat/completions/lib/conversation-continuation';
 import { requireCsrfToken } from '@/lib/csrf';
 import type {
   DataExportArchiveResponse,
@@ -325,6 +326,12 @@ const conversationExportSchema = z.object({
   created_at: timestampSchema,
   updated_at: timestampSchema,
   deleted_at: nullableTimestampSchema,
+});
+
+const conversationContinuationExportSchema = z.object({
+  conversation_id: z.string(),
+  continued_from_conversation_id: z.string().nullable(),
+  continuation_summary: z.string().nullable(),
 });
 
 const messageExportSchema = z.object({
@@ -2837,6 +2844,28 @@ async function collectUserData(
     ledger,
   });
   exportData['conversations'] = conversations;
+
+  // The summary a New chat with a summary carries (0464) is the subject's own
+  // conversation content, so it is exported with its link. Asked uncached, and
+  // a probe that fails still runs the read, so a missing section is reported
+  // as incomplete rather than skipped.
+  if (await conversationContinuationSchemaReady(db).catch(() => true)) {
+    const continuations = await queryExportRowsAcrossWorkspaces({
+      scopedDbFor,
+      workspaces,
+      sql: `select id as conversation_id, continued_from_conversation_id, continuation_summary
+            from web_conversations
+            where user_id = $1 and is_temporary = false
+              and (continued_from_conversation_id is not null or continuation_summary is not null)
+            order by created_at asc`,
+      values: [user.id],
+      schema: conversationContinuationExportSchema,
+      section: 'conversation_continuations',
+      userId: user.id,
+      ledger,
+    });
+    if (continuations.length > 0) exportData['conversation_continuations'] = continuations;
+  }
 
   exportData['chat_folders'] = await queryExportRows({
     db,

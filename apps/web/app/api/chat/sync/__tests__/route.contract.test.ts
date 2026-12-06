@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+type ContinuationModule =
+  typeof import('@/app/api/llm/v1/chat/completions/lib/conversation-continuation');
+
 type WorkspaceGateModule = typeof import('@/lib/managed-compute-gate');
 
 const { mockChatSyncGate } = vi.hoisted(() => ({
@@ -25,6 +28,17 @@ const CLIENT_UPDATE_REQUIRED_STATUS = ERROR_CODE_TO_HTTP_STATUS[ErrorCode.CLIENT
 vi.mock('server-only', () => ({}));
 
 const { mockQuery } = vi.hoisted(() => ({ mockQuery: vi.fn() }));
+
+const { mockContinuationReady } = vi.hoisted(() => ({
+  mockContinuationReady: vi.fn(async (..._args: unknown[]) => false),
+}));
+vi.mock(
+  '@/app/api/llm/v1/chat/completions/lib/conversation-continuation',
+  async (importOriginal) => ({
+    ...(await importOriginal<ContinuationModule>()),
+    conversationContinuationSchemaReady: mockContinuationReady,
+  }),
+);
 
 vi.mock('@/lib/rate-limit', () => ({
   withRateLimit: vi.fn(async () => null),
@@ -143,7 +157,63 @@ function makePost(body: unknown) {
 }
 
 describe('GET /api/chat/sync, shared cloud contract', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockContinuationReady.mockResolvedValue(false);
+  });
+
+  it('resolves continued_from live in one statement once 0464 is present, null for a deleted original', async () => {
+    const continuation = { ...conversationRow, id: '018f6f2a-0000-7000-8000-0000000000c1' };
+    const orphan = { ...conversationRow, id: '018f6f2a-0000-7000-8000-0000000000c2' };
+    mockContinuationReady.mockResolvedValue(true);
+    mockQuery
+      .mockResolvedValueOnce([conversationRow, continuation, orphan])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { id: continuation.id, visible_id: CONV_ID, visible_title: 'Quarterly plan' },
+        { id: orphan.id, visible_id: null, visible_title: 'stale' },
+      ]);
+
+    const res = await GET(makeGet());
+    expect(res.status).toBe(200);
+    const body = ChatSyncPullResponseSchema.parse(await res.json());
+
+    expect(mockQuery).toHaveBeenCalledTimes(4);
+    expect(body.conversations.map((row) => row.continued_from)).toEqual([
+      null,
+      { conversation_id: CONV_ID, title: 'Quarterly plan' },
+      { conversation_id: null, title: null },
+    ]);
+  });
+
+  it('sends the delta unchanged on a database without 0464', async () => {
+    mockQuery
+      .mockResolvedValueOnce([conversationRow])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
+
+    const res = await GET(makeGet());
+    const body = (await res.json()) as { conversations: Record<string, unknown>[] };
+
+    expect(mockQuery).toHaveBeenCalledTimes(3);
+    expect(body.conversations[0]).not.toHaveProperty('continued_from');
+  });
+
+  it('sends the delta unchanged when the schema probe itself fails', async () => {
+    mockContinuationReady.mockRejectedValue(new Error('probe unavailable'));
+    mockQuery
+      .mockResolvedValueOnce([conversationRow])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
+
+    const res = await GET(makeGet());
+    const body = (await res.json()) as { conversations: Record<string, unknown>[] };
+
+    expect(res.status).toBe(200);
+    expect(mockQuery).toHaveBeenCalledTimes(3);
+    expect(body.conversations[0]).not.toHaveProperty('continued_from');
+  });
 
   it('pull page with rows parses against ChatSyncPullResponseSchema', async () => {
     mockQuery

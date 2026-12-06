@@ -3,12 +3,16 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 // Every path the runner derives from the home directory lands in a throwaway one.
 const HOME = fs.mkdtempSync(path.join(tmpdir(), 'remote-job-home-'));
 process.env.HOME = HOME;
+const scratchDirs = [HOME];
+after(() => {
+  for (const dir of scratchDirs) fs.rmSync(dir, { recursive: true, force: true });
+});
 
 const {
   EXIT_OUTPUT_CLOSED,
@@ -37,7 +41,9 @@ const SCRIPT = fileURLToPath(new URL('./remote-job.mjs', import.meta.url));
 const FAKE_KEY = 'e2b_fake_key_for_tests_0123456789';
 
 function scratch(prefix) {
-  return fs.mkdtempSync(path.join(tmpdir(), prefix));
+  const dir = fs.mkdtempSync(path.join(tmpdir(), prefix));
+  scratchDirs.push(dir);
+  return dir;
 }
 
 function sh(cwd, ...args) {
@@ -193,7 +199,9 @@ test('slots: a third runner is refused; dead or expired owners are reclaimed', (
 
 /**
  * Six processes race for two slots. Each holds what it got until every one has answered and
- * the parent closes its stdin, so a slow starter can never find a winner already gone.
+ * the parent closes its stdin, so a slow starter can never find a winner already gone. Any
+ * failure kills the survivors: a runner left waiting on its stdin keeps this file, and the
+ * pre-push chain that runs it, alive forever.
  */
 async function race(dir) {
   const moduleUrl = new URL('./remote-job.mjs', import.meta.url).href;
@@ -204,29 +212,40 @@ async function race(dir) {
       stdio: ['pipe', 'pipe', 'inherit'],
     }),
   );
-  const answers = await Promise.all(
-    procs.map(
-      (proc) =>
-        new Promise((resolve, reject) => {
-          let out = '';
-          proc.on('error', reject);
-          proc.on('exit', (code) => reject(new Error(`child exited early (${code}): ${out}`)));
-          proc.stdout.on('data', (chunk) => {
-            out += chunk;
-            if (out === 'won' || out === 'refused') resolve(out);
-          });
-        }),
-    ),
-  );
-  await Promise.all(
-    procs.map((proc) => {
-      proc.removeAllListeners('exit');
-      const exited = new Promise((resolve) => proc.on('exit', resolve));
-      proc.stdin.end();
-      return exited;
-    }),
-  );
-  return answers.filter((answer) => answer === 'won').length;
+  let timer;
+  try {
+    const answers = await Promise.race([
+      Promise.all(
+        procs.map(
+          (proc) =>
+            new Promise((resolve, reject) => {
+              let out = '';
+              proc.on('error', reject);
+              proc.on('exit', (code) => reject(new Error(`child exited early (${code}): ${out}`)));
+              proc.stdout.on('data', (chunk) => {
+                out += chunk;
+                if (out === 'won' || out === 'refused') resolve(out);
+              });
+            }),
+        ),
+      ),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('runners did not all answer in 30 s')), 30_000);
+      }),
+    ]);
+    await Promise.all(
+      procs.map((proc) => {
+        proc.removeAllListeners('exit');
+        const exited = new Promise((resolve) => proc.on('exit', resolve));
+        proc.stdin.end();
+        return exited;
+      }),
+    );
+    return answers.filter((answer) => answer === 'won').length;
+  } finally {
+    clearTimeout(timer);
+    for (const proc of procs) if (proc.exitCode === null && proc.signalCode === null) proc.kill();
+  }
 }
 
 test('slots are atomic across processes: six concurrent runners, two win', async () => {

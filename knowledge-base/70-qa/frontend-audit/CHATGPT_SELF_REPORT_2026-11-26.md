@@ -1,3 +1,10 @@
+---
+id: "DOC-70-qa-frontend-audit-chatgpt-self-report-2026-11-26"
+type: "qa"
+title: "ChatGPT self-report, 2026-11-26"
+last_reviewed: "2026-11-24"
+revision: "f51d16e747"
+---
 # ChatGPT self-report, 2026-11-26
 
 Status: Reference. Owner: Siddhartha.

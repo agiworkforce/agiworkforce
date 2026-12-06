@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gap register
 
-10602 open gaps, each with an identifier, its source, the kind of evidence behind it, and the features and requirement items it affects. Machine-readable: [gaps.jsonl](gaps.jsonl). One page per product area is in [by-area/](by-area/).
+10603 open gaps, each with an identifier, its source, the kind of evidence behind it, and the features and requirement items it affects. Machine-readable: [gaps.jsonl](gaps.jsonl). One page per product area is in [by-area/](by-area/).
 
 | Kind of gap | Count | Evidence |
 |---|---:|---|
@@ -15,7 +15,7 @@ revision: "f51d16e747"
 | missing compared with Claude or ChatGPT | 1729 | competitor evidence |
 | partly there compared with Claude or ChatGPT | 1097 | competitor evidence |
 | behind a competitor | 849 | competitor evidence |
-| not built on an app | 724 | read in the code |
+| not built on an app | 725 | read in the code |
 | defect found by reading code | 296 | read in the code |
 | looks wrong in the code | 258 | read in the code |
 | problem seen in the running app | 237 | seen in a real run |

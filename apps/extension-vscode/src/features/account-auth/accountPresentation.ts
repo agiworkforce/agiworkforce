@@ -60,7 +60,7 @@ export function buildAccountIdentityItems(
       ? {
           label: `$(account) ${identity.displayName}`,
           description: identity.email ?? 'Signed-in account',
-          detail: 'Identity used for Managed Cloud access in this editor',
+          detail: 'Signs you in from this editor',
         }
       : {
           label: '$(account) Account identity unavailable',
@@ -72,7 +72,7 @@ export function buildAccountIdentityItems(
           description: describeAccountPlan(identity),
           detail:
             endsOn === undefined
-              ? 'Plan owner and account boundary'
+              ? 'Who owns this plan'
               : `Access remains active through ${endsOn}, then the plan ends`,
         }
       : {
@@ -105,7 +105,7 @@ export function buildTrustReviewItems(
       description: 'AI output can be wrong; inspect changes before accepting them',
     },
     {
-      label: '$(lock) Developer-session boundary: shown in chat',
+      label: '$(lock) Where each chat runs: shown in chat',
       description: boundaryDescription,
     },
     {

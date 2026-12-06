@@ -13,14 +13,14 @@ What has been documented, read in the code, tested by a person, and what is stil
 |---|---:|
 | Product areas | 106 |
 | Requirement items | 3468 |
-| Features with a stable identifier | 1157 |
+| Features with a stable identifier | 1158 |
 | Area pages written from the code | 106 |
 | Feature pages with all ten sections | 1148 |
 | Hands-on test items (item x app) | 7200 |
 | ...with a path whose labels are confirmed in the code | 5818 |
 | Built in the code (item x app) | 7215 |
 | ...seen working by a person | 149 |
-| Open gaps linked to an area | 8545 |
+| Open gaps linked to an area | 8546 |
 
 ## By area
 
@@ -106,7 +106,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 82 | [Usage dashboard and limit UI](../20-features/082-usage-dashboard-and-limit-ui/README.md) | 33 | 12 | yes | 12 | 125 | 114 | 125 | 1 | 107 |
 | 83 | [Billing and subscription screens](../20-features/083-billing-and-subscription-screens/README.md) | 33 | 11 | yes | 11 | 77 | 68 | 77 | 0 | 86 |
 | 84 | [General and appearance settings](../20-features/084-general-and-appearance-settings/README.md) | 27 | 13 | yes | 12 | 57 | 55 | 58 | 0 | 94 |
-| 85 | [Personalization and data settings](../20-features/085-personalization-and-data-settings/README.md) | 28 | 12 | yes | 12 | 73 | 66 | 76 | 1 | 107 |
+| 85 | [Personalization and data settings](../20-features/085-personalization-and-data-settings/README.md) | 28 | 13 | yes | 12 | 73 | 66 | 76 | 1 | 108 |
 | 86 | [Security and connected-access settings](../20-features/086-security-and-connected-access-settings/README.md) | 26 | 12 | yes | 12 | 69 | 68 | 69 | 1 | 103 |
 | 87 | [Enterprise administration screens](../20-features/087-enterprise-administration-screens/README.md) | 42 | 13 | yes | 12 | 81 | 78 | 81 | 0 | 187 |
 | 88 | [Support, trust, and policy product](../20-features/088-support-trust-and-policy-product/README.md) | 32 | 12 | yes | 11 | 81 | 69 | 81 | 6 | 81 |
@@ -135,10 +135,10 @@ What has been documented, read in the code, tested by a person, and what is stil
 
 ## Checks on this knowledge base
 
-- Pages: 2080 (9 without a metadata header).
-- Links checked: 28003; broken: 0.
-- References to project files checked: 37175; not found: 95 ({'00-start': 11, '20-features': 1, '30-surfaces': 24, '40-systems': 43, '50-competitors': 6, '60-engineering': 2, '70-qa': 8}).
+- Pages: 2081 (0 without a metadata header).
+- Links checked: 28013; broken: 0.
+- References to project files checked: 37173; not found: 93 ({'00-start': 11, '20-features': 1, '30-surfaces': 24, '40-systems': 42, '50-competitors': 6, '60-engineering': 1, '70-qa': 8}).
 - Duplicate identifiers: 0.
-- Relationship map: 24989 nodes, 87846 edges.
+- Relationship map: 24993 nodes, 87863 edges.
 
 Details: [checks.json](checks.json).

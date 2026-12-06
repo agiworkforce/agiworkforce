@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Requirement items by area
 
-3466 requirement items in 106 areas. Identifiers (for example `S13.10`) are the project's own and are used everywhere in this knowledge base.
+3468 requirement items in 106 areas. Identifiers (for example `S13.10`) are the project's own and are used everywhere in this knowledge base.
 
 | # | Area | Items |
 |---:|---|---:|
@@ -91,7 +91,7 @@ revision: "f51d16e747"
 | 82 | [Usage dashboard and limit UI](capabilities/082-usage-dashboard-and-limit-ui.md) | 33 |
 | 83 | [Billing and subscription screens](capabilities/083-billing-and-subscription-screens.md) | 33 |
 | 84 | [General and appearance settings](capabilities/084-general-and-appearance-settings.md) | 27 |
-| 85 | [Personalization and data settings](capabilities/085-personalization-and-data-settings.md) | 26 |
+| 85 | [Personalization and data settings](capabilities/085-personalization-and-data-settings.md) | 28 |
 | 86 | [Security and connected-access settings](capabilities/086-security-and-connected-access-settings.md) | 26 |
 | 87 | [Enterprise administration screens](capabilities/087-enterprise-administration-screens.md) | 42 |
 | 88 | [Support, trust, and policy product](capabilities/088-support-trust-and-policy-product.md) | 32 |
