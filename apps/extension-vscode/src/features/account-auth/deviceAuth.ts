@@ -22,6 +22,7 @@ import {
 import { boundedRefusalText } from '../../utils/accountRefusal';
 import { getExtensionUserAgent } from '../../platform/version';
 import { describeRemoteEnvironment } from '../../platform/remoteEnvironment';
+import { offerDeviceCodeActions } from './deviceCodeActions';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const ACCOUNT_UNAVAILABLE_FALLBACK =
@@ -215,15 +216,16 @@ export async function signInToAgiCloud(
       });
   }
 
+  offerDeviceCodeActions(authorization.userCode, authorization.verificationUrl);
   return vscode.window.withProgress<boolean>(
     {
       location: vscode.ProgressLocation.Notification,
-      title: 'Signing in to AGI Cloud…',
+      title: 'Signing in…',
       cancellable: true,
     },
     async (progress, cancelToken) => {
       progress.report({
-        message: `Approve code ${authorization.userCode}. ${whereTheBrowserOpens}`,
+        message: `Approve the code in your browser. ${whereTheBrowserOpens}`,
       });
       const deadline = Date.now() + authorization.expiresInMs;
       let pollIntervalMs = authorization.pollIntervalMs;
@@ -240,15 +242,15 @@ export async function signInToAgiCloud(
         }
         if (result.kind === 'approved') {
           await setAccountToken(secrets, result.token, result.expiresAt, result.refreshToken);
-          vscode.window.showInformationMessage('Signed in to AGI Cloud.');
+          vscode.window.showInformationMessage('Signed in.');
           return true;
         }
         if (result.kind === 'denied') {
-          vscode.window.showWarningMessage('AGI Cloud sign-in was denied.');
+          vscode.window.showWarningMessage('Sign-in was denied.');
           return false;
         }
         if (result.kind === 'expired') {
-          vscode.window.showWarningMessage('AGI Cloud sign-in expired. Start again.');
+          vscode.window.showWarningMessage('Sign-in expired. Start again.');
           return false;
         }
         if (result.kind === 'rejected') {
@@ -257,7 +259,7 @@ export async function signInToAgiCloud(
         }
       }
 
-      vscode.window.showWarningMessage('AGI Cloud sign-in timed out. Please try again.');
+      vscode.window.showWarningMessage('Sign-in timed out. Please try again.');
       return false;
     },
   );

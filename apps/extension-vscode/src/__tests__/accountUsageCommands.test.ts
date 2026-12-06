@@ -155,6 +155,21 @@ describe('account usage in the editor', () => {
     }
   });
 
+  it('keeps the billed credits row for a plan account whose turns all ran on the plan', async () => {
+    const counter = getTokenCounter();
+    counter.addMeasuredUsage(500_000, 100_000, true);
+    counter.recordBilledRequest(12);
+    const handlers = registerHandlers(new ExtensionContext());
+
+    await handlers.get('agi-workforce.showAccountUsage')?.();
+
+    const labels = lastQuickPickItems().map((item) => item.label);
+    expect(labels).toContain('Session usage');
+    expect(labels).toContain('$(credit-card) Billed this session');
+    expect(labels).not.toContain('$(graph) Total tokens');
+    expect(labels).not.toContain('$(request-changes) Requests this session');
+  });
+
   it('breaks settled credits down by product area before the model breakdown', async () => {
     const handlers = registerHandlers(new ExtensionContext());
 
@@ -236,22 +251,19 @@ describe('compare plans command', () => {
     vi.mocked(fetchAccountIdentity).mockResolvedValue(IDENTITY);
   });
 
-  it("marks the account's plan and states what each plan adds over it", async () => {
+  it("titles the picker with the account's plan and offers only plans above it", async () => {
     const handlers = registerHandlers(new ExtensionContext());
 
     await handlers.get('agi-workforce.comparePlans')?.();
 
     const items = lastQuickPickItems();
-    const current = items.find(
-      (item) => item.label === `$(check) ${BILLING_PLAN_PRICING.max_15x.label}`,
-    );
-    expect(current?.description).toMatch(/^Your plan · /u);
+    expect(items.some((item) => item.label.startsWith('$(check)'))).toBe(false);
     expect(items.find((item) => item.label === 'Enterprise')?.detail).toBe(
-      `Adds over ${BILLING_PLAN_PRICING.max_15x.label}: ${BILLING_PLAN_CAPABILITY_LABELS.team_admin}, ${BILLING_PLAN_CAPABILITY_LABELS.enterprise_controls}`,
+      `${BILLING_PLAN_CAPABILITY_LABELS.team_admin}, ${BILLING_PLAN_CAPABILITY_LABELS.enterprise_controls}`,
     );
-    expect(items.find((item) => item.label === BILLING_PLAN_PRICING.pro.label)?.detail).toBe(
-      `No features beyond ${BILLING_PLAN_PRICING.max_15x.label}`,
-    );
+    for (const plan of ['free', 'basic', 'pro', 'max', 'max_15x'] as const) {
+      expect(items.some((item) => item.label === BILLING_PLAN_PRICING[plan].label)).toBe(false);
+    }
   });
 
   it('falls back to the cached plan when the account cannot be read', async () => {
@@ -262,11 +274,13 @@ describe('compare plans command', () => {
 
     await handlers.get('agi-workforce.comparePlans')?.();
 
-    expect(
-      lastQuickPickItems().some(
-        (item) => item.label === `$(check) ${BILLING_PLAN_PRICING.pro.label}`,
-      ),
-    ).toBe(true);
+    const labels = lastQuickPickItems().map((item) => item.label);
+    expect(labels).toContain(BILLING_PLAN_PRICING.max.label);
+    expect(labels).not.toContain(BILLING_PLAN_PRICING.pro.label);
+    expect(labels).not.toContain(BILLING_PLAN_PRICING.free.label);
+    expect(vi.mocked(vscode.window.showQuickPick).mock.lastCall?.[1]).toMatchObject({
+      title: expect.stringContaining(BILLING_PLAN_PRICING.pro.label),
+    });
   });
 
   it('opens web pricing for prices and checkout', async () => {

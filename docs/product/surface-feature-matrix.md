@@ -272,7 +272,7 @@ this document.
 - **mobile**: present. `apps/mobile/app/(app)/settings/cloud-billing.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 61 mapped (35 done, 1 partial, 3 missing, 22 n/a). Verified: partial on 2026-12-05 at 5c375b26c9.
 - **cli**: present. `apps/cli/src/usage_summary.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 61 mapped (20 done, 41 n/a). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/integrations/tierResolver.ts`, reached by `apps/extension-vscode/src/extension.ts` (import). Ledger: 61 mapped (22 done, 39 n/a). Verified: no record.
-- **chrome**: unverified. Settled by: A side-panel element that shows the plan or the remaining quota. apps/extension/src/features/cloud-bridge reaches the account, but nothing was found rendering its plan. Ledger: 61 mapped (15 done, 42 n/a, 4 unverified). Verified: no record.
+- **chrome**: unverified. Settled by: A side-panel element that shows the plan or the remaining quota. apps/extension/src/features/cloud-bridge reaches the account, but nothing was found rendering its plan. Ledger: 61 mapped (15 done, 42 n/a, 4 unverified). Verified: partial on 2026-12-06 at fb4d364d8a.
 - **api**: present. `apps/web/app/api/usage/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 61 mapped (24 done, 1 missing, 36 n/a). Verified: no record.
 
 ### Help

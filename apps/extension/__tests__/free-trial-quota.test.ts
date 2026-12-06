@@ -224,6 +224,7 @@ describe('getManagedModelAccess', () => {
     overrides: Partial<{
       plan_tier: string;
       subscription_status: string;
+      effective_plan_tier: string;
       usage_percentage: number;
       has_usage_remaining: boolean;
     }> = {},
@@ -333,6 +334,46 @@ describe('getManagedModelAccess', () => {
         headers: expect.objectContaining({ Authorization: 'Bearer session-token' }),
       }),
     );
+  });
+
+  it('takes the entitled plan from the server when it states one, as for seats and grace', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        accessResponse({
+          data: [{ id: 'model-a' }],
+          x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: ['auto'] },
+        }),
+      )
+      .mockResolvedValueOnce(
+        activeUsageResponse({
+          plan_tier: 'enterprise',
+          subscription_status: 'past_due',
+          effective_plan_tier: 'enterprise',
+        }),
+      );
+
+    await expect(getManagedModelAccess('session-token')).resolves.toMatchObject({
+      subscriptionTier: 'enterprise',
+    });
+
+    fetchMock
+      .mockResolvedValueOnce(
+        accessResponse({
+          data: [{ id: 'model-a' }],
+          x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: ['auto'] },
+        }),
+      )
+      .mockResolvedValueOnce(
+        activeUsageResponse({
+          plan_tier: 'team',
+          subscription_status: 'active',
+          effective_plan_tier: 'free',
+        }),
+      );
+
+    await expect(getManagedModelAccess('session-token')).resolves.toMatchObject({
+      subscriptionTier: 'free',
+    });
   });
 
   it('fails closed to Free when a retained paid plan is no longer entitled', async () => {
