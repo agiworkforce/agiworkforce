@@ -7,7 +7,7 @@ import {
 } from '@agiworkforce/client-runtime';
 import * as vscode from 'vscode';
 import * as http from 'http';
-import { randomUUID } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 import * as https from 'https';
 import { URL } from 'url';
 import { getModelMetrics } from '../features/model-picker/modelMetrics';
@@ -221,6 +221,7 @@ const ACCOUNT_TOKEN_EXPIRED_KEY = 'agiWorkforce.accountTokenExpired';
 const ACCOUNT_REFRESH_TOKEN_KEY = 'agiWorkforce.accountRefreshToken';
 const SHARED_ACCOUNT_SESSION_KEY = 'agiWorkforce.sharedAccountSession';
 const SHARED_ACCOUNT_DISABLED = 'disabled';
+const ACCOUNT_RENEWAL_LEASE_KEY = 'agiWorkforce.accountRenewalLease';
 const DEFAULT_ENDPOINT = __CONFIG_DEFAULTS.apiEndpoint;
 
 export async function getApiKey(secrets: vscode.SecretStorage): Promise<string | undefined> {
@@ -560,6 +561,83 @@ export function renewAccountSession(
   return promise;
 }
 
+/**
+ * The server rotates the renewal credential on first use and revokes the whole
+ * session family when a used one comes back. Every editor window shares one
+ * SecretStorage, so two windows that find the session expired and renew
+ * together would sign each other out. The window that holds this lease is the
+ * only one that renews; the rest wait, then find the session already renewed.
+ * SecretStorage has no atomic write, so a window confirms its claim after a
+ * short settle, and a lease left by a window that died expires on its own.
+ */
+const RENEWAL_LEASE_TTL_MS = 30_000;
+const RENEWAL_LEASE_SETTLE_MS = 100;
+const RENEWAL_LEASE_POLL_MS = 200;
+const RENEWAL_LEASE_MAX_POLLS = 200;
+
+interface RenewalLease {
+  owner: string;
+  expiresAt: number;
+}
+
+function parseRenewalLease(raw: string | undefined): RenewalLease | null {
+  try {
+    const value = JSON.parse(raw ?? 'null') as Partial<RenewalLease> | null;
+    return value && typeof value.owner === 'string' && typeof value.expiresAt === 'number'
+      ? (value as RenewalLease)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function acquireRenewalLease(
+  secrets: vscode.SecretStorage,
+  owns: () => boolean,
+): Promise<{ release: () => Promise<void> } | 'busy' | 'superseded'> {
+  const owner = randomBytes(16).toString('hex');
+  try {
+    for (let poll = 0; poll < RENEWAL_LEASE_MAX_POLLS; poll++) {
+      const held = parseRenewalLease(await secrets.get(ACCOUNT_RENEWAL_LEASE_KEY));
+      if (held !== null && held.expiresAt > Date.now()) {
+        await pause(RENEWAL_LEASE_POLL_MS);
+        if (!owns()) return 'superseded';
+        continue;
+      }
+      await secrets.store(
+        ACCOUNT_RENEWAL_LEASE_KEY,
+        JSON.stringify({ owner, expiresAt: Date.now() + RENEWAL_LEASE_TTL_MS }),
+      );
+      await pause(RENEWAL_LEASE_SETTLE_MS);
+      if (!owns()) {
+        await releaseRenewalLease(secrets, owner);
+        return 'superseded';
+      }
+      if (parseRenewalLease(await secrets.get(ACCOUNT_RENEWAL_LEASE_KEY))?.owner === owner) {
+        return { release: () => releaseRenewalLease(secrets, owner) };
+      }
+    }
+    return 'busy';
+  } catch {
+    // A secret store that cannot hold the lease must not stop the renewal.
+    return { release: () => Promise.resolve() };
+  }
+}
+
+async function releaseRenewalLease(secrets: vscode.SecretStorage, owner: string): Promise<void> {
+  try {
+    if (parseRenewalLease(await secrets.get(ACCOUNT_RENEWAL_LEASE_KEY))?.owner === owner) {
+      await secrets.delete(ACCOUNT_RENEWAL_LEASE_KEY);
+    }
+  } catch {
+    // The lease expires on its own.
+  }
+}
+
 async function rotateAccountSession(
   secrets: vscode.SecretStorage,
   generation: number,
@@ -578,46 +656,53 @@ async function rotateAccountSession(
 
   const { refreshDeviceSession } = await import('../features/account-auth/deviceAuth');
   if (!owns()) return 'superseded';
-  if (
-    (await secrets.get(ACCOUNT_TOKEN_KEY)) !== observedToken ||
-    (await getAccountRefreshToken(secrets)) !== refreshToken
-  ) {
-    return 'superseded';
-  }
-  const result = await refreshDeviceSession(getCloudWebOrigin(), refreshToken);
+  const lease = await acquireRenewalLease(secrets, owns);
+  if (lease === 'superseded') return 'superseded';
+  if (lease === 'busy') return 'unavailable';
+  try {
+    if (
+      (await secrets.get(ACCOUNT_TOKEN_KEY)) !== observedToken ||
+      (await getAccountRefreshToken(secrets)) !== refreshToken
+    ) {
+      return 'superseded';
+    }
+    const result = await refreshDeviceSession(getCloudWebOrigin(), refreshToken);
 
-  if (result.kind === 'renewed') {
-    const applied = await runExclusive(secrets, async () => {
-      if (!owns()) return false;
-      await storeAccountSession(secrets, result.token, result.expiresAt, result.refreshToken);
-      heldAccountUnavailable = undefined;
-      return true;
-    });
-    return applied ? 'renewed' : 'superseded';
-  }
-  if (result.kind === 'revoked') {
-    const applied = await runExclusive(secrets, async () => {
-      if (!owns() || (await getAccountRefreshToken(secrets)) !== refreshToken) return false;
-      await wipeAccountSession(secrets);
-      await secrets.store(ACCOUNT_TOKEN_EXPIRED_KEY, '1');
-      return true;
-    });
-    if (!applied) return 'superseded';
-    notifyAccountTierMayHaveChanged();
-    return 'revoked';
-  }
-  if (result.kind === 'account-unavailable') {
+    if (result.kind === 'renewed') {
+      const applied = await runExclusive(secrets, async () => {
+        if (!owns()) return false;
+        await storeAccountSession(secrets, result.token, result.expiresAt, result.refreshToken);
+        heldAccountUnavailable = undefined;
+        return true;
+      });
+      return applied ? 'renewed' : 'superseded';
+    }
+    if (result.kind === 'revoked') {
+      const applied = await runExclusive(secrets, async () => {
+        if (!owns() || (await getAccountRefreshToken(secrets)) !== refreshToken) return false;
+        await wipeAccountSession(secrets);
+        await secrets.store(ACCOUNT_TOKEN_EXPIRED_KEY, '1');
+        return true;
+      });
+      if (!applied) return 'superseded';
+      notifyAccountTierMayHaveChanged();
+      return 'revoked';
+    }
+    if (result.kind === 'account-unavailable') {
+      if (!owns()) return 'superseded';
+      heldAccountUnavailable = result.message;
+      void vscode.window.showWarningMessage(result.message, 'Sign in again').then((action) => {
+        if (action === 'Sign in again') {
+          void vscode.commands.executeCommand('agi-workforce.signIn');
+        }
+      });
+      return 'account-unavailable';
+    }
     if (!owns()) return 'superseded';
-    heldAccountUnavailable = result.message;
-    void vscode.window.showWarningMessage(result.message, 'Sign in again').then((action) => {
-      if (action === 'Sign in again') {
-        void vscode.commands.executeCommand('agi-workforce.signIn');
-      }
-    });
-    return 'account-unavailable';
+    return result.kind === 'terms-required' ? 'terms-required' : 'unavailable';
+  } finally {
+    await lease.release();
   }
-  if (!owns()) return 'superseded';
-  return result.kind === 'terms-required' ? 'terms-required' : 'unavailable';
 }
 
 export type RejectedAccountTokenReview =

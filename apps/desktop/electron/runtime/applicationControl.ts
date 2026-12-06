@@ -39,6 +39,9 @@ const OWN_WINDOW_REFUSED = `That spot is on ${PRODUCT_NAMES.desktop}'s own windo
 
 const OWN_FRONT_REFUSED = `${PRODUCT_NAMES.desktop} is in front, so typing would land in its own window. Click the app you want to type in first.`;
 
+const NO_APP_REFUSED =
+  'AGI could not tell which app this step would reach, so it did not run. Click the app you want to work in, take a new screenshot and try again.';
+
 const KEYBOARD_STEPS: ReadonlySet<string> = new Set(['computer_type', 'computer_key']);
 
 function isShellApp(bundleId: string): boolean {
@@ -152,7 +155,7 @@ export async function gateApplications(
 ): Promise<ReadonlySet<string>> {
   const asked = new Set<string>();
   for (const app of await targetsOf(command, args)) {
-    if (!app) continue;
+    if (!app) throw new ComputerUseRefused('failed', NO_APP_REFUSED);
     refuseOwnWindow(command, app);
     const key = targetKey(app);
     if (asked.has(key)) continue;
@@ -166,6 +169,8 @@ export async function gateApplications(
  * Prompts and reviews are awaited after the apps are approved, so the app a
  * step reaches can change meanwhile. This reads the targets again just before
  * the input and refuses any app that was not approved or is no longer allowed.
+ * A target that cannot be named is refused too: no app means no approval to
+ * check, and the input would still land somewhere.
  */
 export async function confirmApplicationsUnchanged(
   command: string,
@@ -173,7 +178,7 @@ export async function confirmApplicationsUnchanged(
   approved: ReadonlySet<string>,
 ): Promise<void> {
   for (const app of await targetsOf(command, args)) {
-    if (!app) continue;
+    if (!app) throw new ComputerUseRefused('failed', NO_APP_REFUSED);
     refuseOwnWindow(command, app);
     if (!approved.has(targetKey(app))) {
       throw new ComputerUseRefused(

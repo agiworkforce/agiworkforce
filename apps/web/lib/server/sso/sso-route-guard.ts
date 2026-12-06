@@ -2,6 +2,11 @@ import 'server-only';
 
 import { NextResponse, type NextRequest } from 'next/server';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import {
+  ENTERPRISE_SSO_COMING_SOON_CODE,
+  ENTERPRISE_SSO_COMING_SOON_MESSAGE,
+  enterpriseSsoReleased,
+} from '@agiworkforce/types';
 import { getClerkAuthUser } from '@/lib/api-auth';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { logger } from '@/lib/logger';
@@ -23,10 +28,26 @@ export interface SSOPrincipal {
   db: DatabaseAdapter;
 }
 
+/**
+ * Enterprise single sign-on is Coming soon (decision D-2026-12-01-12): until the
+ * release state in @agiworkforce/types is turned on, no SSO admin route may read
+ * or change a connection, whatever the caller's plan or role.
+ */
+export function ssoComingSoonRefusal(): Response | null {
+  if (enterpriseSsoReleased()) return null;
+  return NextResponse.json(
+    { error: ENTERPRISE_SSO_COMING_SOON_MESSAGE, code: ENTERPRISE_SSO_COMING_SOON_CODE },
+    { status: 403 },
+  );
+}
+
 export async function authorizeSSORequest(
   request: NextRequest,
   endpoint: string,
 ): Promise<{ principal: SSOPrincipal; response: null } | { principal: null; response: Response }> {
+  const comingSoon = ssoComingSoonRefusal();
+  if (comingSoon) return { principal: null, response: comingSoon };
+
   let userId: string;
   try {
     ({ userId } = await getClerkAuthUser(request));

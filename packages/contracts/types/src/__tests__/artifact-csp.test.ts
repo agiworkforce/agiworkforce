@@ -183,3 +183,18 @@ describe('artifact CSP resource egress', () => {
     }
   });
 });
+
+describe('artifact DNS egress', () => {
+  it('turns DNS prefetch off in the sandbox response, the renderer page and the artifact frame', () => {
+    const config = JSON.parse(readFileSync(SANDBOX_DEPLOYMENT_PATH, 'utf8')) as {
+      headers: Array<{ headers: Array<{ key: string; value: string }> }>;
+    };
+    const header = config.headers
+      .flatMap((rule) => rule.headers)
+      .find(({ key }) => key.toLowerCase() === 'x-dns-prefetch-control');
+    expect(header?.value).toBe('off');
+    const meta = /<meta http-equiv="x-dns-prefetch-control" content="off"/g;
+    // The renderer document, and the shim it prepends to every artifact frame.
+    expect(rendererHtml.match(meta)).toHaveLength(2);
+  });
+});

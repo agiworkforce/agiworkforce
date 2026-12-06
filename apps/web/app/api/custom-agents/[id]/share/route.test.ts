@@ -147,6 +147,7 @@ describe('/api/custom-agents/[id]/share', () => {
     expect(mocks.shareAgent).toHaveBeenCalledWith(expect.anything(), OWNER, AGENT_ID, {
       visibility: 'people',
       userIds: [TEAMMATE],
+      listedUserIds: [TEAMMATE],
     });
     expect(mocks.recordWorkspaceAuditEvent).toHaveBeenCalledWith(
       expect.anything(),
@@ -158,6 +159,40 @@ describe('/api/custom-agents/[id]/share', () => {
       }),
     );
     expect(((await response.json()) as { visibility: string }).visibility).toBe('people');
+  });
+
+  it('PUT lets a save decide only about the people the panel listed', async () => {
+    const LISTED = Array.from({ length: 100 }, (_, index) => `user_listed_${index}`);
+    mocks.listWorkspaceMembers.mockResolvedValue({
+      data: [OWNER, ...LISTED].map((userId) => ({ userId, name: null, email: null })),
+    });
+
+    await PUT(
+      agentRequest(PATH, 'PUT', { visibility: 'people', userIds: [LISTED[0]] }),
+      agentContext(),
+    );
+
+    expect(mocks.shareAgent).toHaveBeenCalledWith(expect.anything(), OWNER, AGENT_ID, {
+      visibility: 'people',
+      userIds: [LISTED[0]],
+      listedUserIds: LISTED,
+    });
+  });
+
+  it('PUT lists nobody, so revokes nobody, for an owner who has left the workspace', async () => {
+    mocks.readWorkspaceMember.mockResolvedValue(null);
+
+    await PUT(
+      agentRequest(PATH, 'PUT', { visibility: 'people', userIds: [TEAMMATE] }),
+      agentContext(),
+    );
+
+    expect(mocks.shareAgent).toHaveBeenCalledWith(expect.anything(), OWNER, AGENT_ID, {
+      visibility: 'people',
+      userIds: [TEAMMATE],
+      listedUserIds: [],
+    });
+    expect(mocks.listWorkspaceMembers).not.toHaveBeenCalled();
   });
 
   it('PUT refuses a visibility the product does not have', async () => {

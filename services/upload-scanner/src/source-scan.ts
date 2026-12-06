@@ -89,13 +89,26 @@ const PDF_OUTSIDE_TAIL = Math.max(
   '>>'.length + PDF_STREAM_GAP_MAX + PDF_STREAM_KEYWORD.length,
 );
 const PDF_TOKEN_AT_END = new RegExp(`(?:${PDF_TOKEN_ALTERNATION})$`);
-const PDF_INSIDE_TAIL = PDF_STREAM_END.length - 1;
+// A stream whose dictionary names a filter is compressed, and random bytes hold
+// `/JS` and a delimiter about once in 20 MB, so only an unfiltered body is read
+// for the tokens. The marks below are read only where the lexer is outside a
+// string, comment or hex string, so a forged `(/Filter)` in a string is not one.
+const PDF_FILTER_NAME = '/Filter';
+const PDF_FILTER_KEY = `${PDF_FILTER_NAME}(?=[^A-Za-z0-9_])`;
+const PDF_OBJECT_KEYWORD = '(?<![A-Za-z0-9_])(?:end)?obj(?=[^A-Za-z0-9_])';
+const PDF_OBJECT_END = 'endobj';
+const PDF_STREAM_TOKENS = new RegExp(PDF_TOKEN);
+const PDF_INSIDE_TAIL = Math.max(
+  PDF_STREAM_END.length - 1,
+  PDF_OBJECT_END.length - 1,
+  ...PDF_ACTIVE_TOKENS.map((token) => token.length),
+);
 
 type PdfLexState = 'normal' | 'comment' | 'string' | 'hex';
 type PdfScanState = PdfLexState | 'stream';
 
 const PDF_LEXER_EVENTS: Readonly<Record<PdfLexState, string>> = {
-  normal: `${PDF_TOKEN}|${PDF_STREAM_OPENER}|%|\\(|<<|<(?=[^<])`,
+  normal: `${PDF_TOKEN}|${PDF_FILTER_KEY}|${PDF_OBJECT_KEYWORD}|${PDF_STREAM_OPENER}|%|\\(|<<|<(?=[^<])`,
   comment: `${PDF_TOKEN}|[\\r\\n]`,
   string: `${PDF_TOKEN}|\\\\[()\\\\]|[()]`,
   hex: `${PDF_TOKEN}|>`,
@@ -130,6 +143,7 @@ export function createPdfActiveContentDetector(): {
   let depth = 0;
   let tail = '';
   let found = false;
+  let filtered = false;
   return {
     push: (chunk) => {
       if (found) return;
@@ -139,11 +153,26 @@ export function createPdfActiveContentDetector(): {
       for (;;) {
         if (state === 'stream') {
           const end = text.indexOf(PDF_STREAM_END, at);
+          const objectEnd = text.indexOf(PDF_OBJECT_END, at);
+          // An object that ends before its stream does is no stream the
+          // lexer can follow, so whatever it hides is not skipped.
+          if (objectEnd !== -1 && (end === -1 || objectEnd < end)) {
+            found = true;
+            return;
+          }
+          if (!filtered) {
+            const body = end === -1 ? text.slice(at) : `${text.slice(at, end)}\n`;
+            if (PDF_STREAM_TOKENS.test(body)) {
+              found = true;
+              return;
+            }
+          }
           if (end === -1) {
             tail = text.slice(Math.max(at, text.length - PDF_INSIDE_TAIL));
             return;
           }
           state = 'normal';
+          filtered = false;
           at = end + PDF_STREAM_END.length;
           continue;
         }
@@ -156,12 +185,17 @@ export function createPdfActiveContentDetector(): {
         }
         at = pattern.lastIndex;
         const event = match[0];
+        if (event === PDF_FILTER_NAME) {
+          filtered = true;
+          continue;
+        }
         if (event.startsWith('/')) {
           found = true;
           return;
         }
         if (state === 'normal') {
-          if (event === '%') state = 'comment';
+          if (event.endsWith('obj')) filtered = false;
+          else if (event === '%') state = 'comment';
           else if (event === '(') {
             state = 'string';
             depth = 1;
