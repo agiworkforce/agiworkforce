@@ -5818,13 +5818,22 @@ mod tests {
                 .collect::<Vec<_>>(),
             expected
         );
-        for (descriptor, path) in &pinned {
+        // The git metadata kept read-only inside the root is held as well
+        // (`--ro-bind-fd`), so every descriptor the arguments name is held,
+        // and nothing else is.
+        let read_only: Vec<(&str, &str)> = held
+            .args
+            .windows(3)
+            .filter(|op| op[0] == "--ro-bind-fd")
+            .map(|op| (op[1].as_str(), op[2].as_str()))
+            .collect();
+        for (descriptor, path) in pinned.iter().chain(&read_only) {
             assert_eq!(
                 std::fs::read_link(format!("/proc/self/fd/{descriptor}")).unwrap(),
                 Path::new(path)
             );
         }
-        assert_eq!(held.descriptors.len(), 2);
+        assert_eq!(held.descriptors.len(), pinned.len() + read_only.len());
         assert!(held.unprotected.iter().all(|path| !expected.contains(path)));
         assert!(naming(&held.args, &tree.join("outside")).is_empty());
         assert!(
