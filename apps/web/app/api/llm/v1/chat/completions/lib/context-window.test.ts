@@ -25,7 +25,10 @@ import {
   DROPPED_HISTORY_MARKER,
   fitsModelContextWindow,
   keptPrefixLength,
+  planContextSizing,
   planContextTrim,
+  planMechanicalTrim,
+  stepContextSizing,
   trimMessagesToContextWindow,
   withDenseScriptFloor,
   type TrimmableMessage,
@@ -118,9 +121,9 @@ describe('applyDroppedSpanReplacement', () => {
 });
 
 describe('trimMessagesToContextWindow', () => {
-  it('matches planContextTrim + applyDroppedSpanReplacement(DROPPED_HISTORY_MARKER)', () => {
+  it('matches planMechanicalTrim + applyDroppedSpanReplacement(DROPPED_HISTORY_MARKER)', () => {
     const messages = buildMessages();
-    const plan = planContextTrim(buildMessages(), TEST_MODEL, 256)!;
+    const plan = planMechanicalTrim(buildMessages(), TEST_MODEL, 256)!;
     const expected = applyDroppedSpanReplacement(
       buildMessages(),
       plan,
@@ -154,6 +157,35 @@ describe("trimming to a sizing of the turn's own", () => {
     expect(result?.droppedMessages).toBeGreaterThan(0);
     expect(messages.reduce((sum, message) => sum + bytes(message), 0)).toBeLessThanOrEqual(2_000);
     expect(messages.at(-1)?.content).toBe('latest question');
+  });
+
+  it('leaves room for the omission marker, so inserting it never cuts the end of the newest kept message', () => {
+    const newest = `${'c'.repeat(900)} Last note: the locker code is KESTREL-4817.`;
+    const messages: TrimmableMessage[] = [
+      { role: 'system', content: 'S' },
+      { role: 'user', content: 'a'.repeat(1_000) },
+      { role: 'assistant', content: 'b'.repeat(1_000) },
+      { role: 'user', content: newest },
+      { role: 'assistant', content: 'ok' },
+      { role: 'user', content: 'q?' },
+    ];
+    const total = messages.reduce((sum, message) => sum + bytes(message), 0);
+    // Dropping the oldest message alone leaves 40 tokens of room, less than
+    // the marker inserted afterwards, which would push the turn over.
+    const budgetTokens = total - 1_000 + 40;
+
+    const result = trimMessagesToContextWindow(messages, WIDE_TEST_MODEL, 1_000, {
+      budgetTokens,
+      measure: bytes,
+    });
+
+    expect(result?.droppedMessages).toBeGreaterThan(0);
+    expect(result?.truncatedMessages).toBe(0);
+    expect(messages.some((message) => message.content === newest)).toBe(true);
+    expect(messages.some((message) => message.content === DROPPED_HISTORY_MARKER)).toBe(true);
+    expect(messages.reduce((sum, message) => sum + bytes(message), 0)).toBeLessThanOrEqual(
+      budgetTokens,
+    );
   });
 
   it('leaves the turn alone when it already fits the sizing, whatever the model window says', () => {
@@ -329,5 +361,111 @@ describe('a newest message in a dense script', () => {
     const trim = trimMessagesToContextWindow(messages, WIDE_TEST_MODEL, 1_024);
     expect(trim?.latestUserMessageOverflow).toBe(true);
     expect(messages.at(-1)?.content).toBe(denseNewest);
+  });
+});
+
+describe('the plan context budget', () => {
+  // About 40,000 estimated tokens of history: over Free's 32,000 cap, far
+  // under the wide test model's window.
+  function longHistory(): TrimmableMessage[] {
+    const messages: TrimmableMessage[] = [{ role: 'system', content: 'stay on task' }];
+    for (let turn = 0; turn < 8; turn += 1) {
+      messages.push({ role: 'user', content: `question ${turn} ${'q '.repeat(5_000)}` });
+      messages.push({ role: 'assistant', content: `answer ${turn} ${'a '.repeat(5_000)}` });
+    }
+    messages.push({ role: 'user', content: 'and now?' });
+    return messages;
+  }
+
+  it('bounds a turn by the plan cap below the model window, and by the window above it', () => {
+    expect(
+      planContextSizing({ planTier: 'free', model: WIDE_TEST_MODEL, maxOutputTokens: 1_024 })
+        .budget,
+    ).toMatchObject({ budgetTokens: 32_000, limitedBy: 'plan', whenFull: 'new-chat' });
+    expect(
+      planContextSizing({ planTier: 'free', model: TEST_MODEL, maxOutputTokens: 256 }).budget,
+    ).toMatchObject({ limitedBy: 'model' });
+  });
+
+  it('keeps a tighter sizing a caller passed and its measure, and only lowers a looser one', () => {
+    const measure = () => 1;
+    const tight = planContextSizing({
+      planTier: 'free',
+      model: WIDE_TEST_MODEL,
+      maxOutputTokens: 1_024,
+      sizing: { budgetTokens: 4_000, measure },
+    }).sizing;
+    expect(tight).toEqual({ budgetTokens: 4_000, measure });
+    const loose = planContextSizing({
+      planTier: 'free',
+      model: WIDE_TEST_MODEL,
+      maxOutputTokens: 1_024,
+      sizing: { budgetTokens: 400_000, measure },
+    }).sizing;
+    expect(loose).toEqual({ budgetTokens: 32_000, measure });
+  });
+
+  it('skips a failover candidate whose plan budget the fitted history passes', () => {
+    const messages = longHistory();
+    expect(fitsModelContextWindow(messages, WIDE_TEST_MODEL, 1_024)).toBe(true);
+    expect(fitsModelContextWindow(messages, WIDE_TEST_MODEL, 1_024, { planTier: 'free' })).toBe(
+      false,
+    );
+    expect(fitsModelContextWindow(messages, WIDE_TEST_MODEL, 1_024, { planTier: 'max' })).toBe(
+      true,
+    );
+  });
+
+  describe('per tool-loop step', () => {
+    it('trims a step over the plan budget', () => {
+      const messages = longHistory();
+      const sizing = stepContextSizing({
+        planTier: 'free',
+        model: WIDE_TEST_MODEL,
+        maxOutputTokens: 1_024,
+      });
+
+      const trim = trimMessagesToContextWindow(messages, WIDE_TEST_MODEL, 1_024, sizing);
+
+      expect(trim?.droppedMessages).toBeGreaterThan(0);
+      expect(trim?.estimatedTokensAfter).toBeLessThanOrEqual(32_000);
+      expect(messages.at(-1)?.content).toBe('and now?');
+    });
+
+    it('leaves a step under the budget exactly as it was', () => {
+      const messages = longHistory();
+      const before = messages.map((message) => ({ ...message }));
+      const sizing = stepContextSizing({
+        planTier: 'max',
+        model: WIDE_TEST_MODEL,
+        maxOutputTokens: 1_024,
+      });
+
+      expect(trimMessagesToContextWindow(messages, WIDE_TEST_MODEL, 1_024, sizing)).toBeNull();
+      expect(messages).toEqual(before);
+    });
+
+    it('does not trim a step built without a plan or a promotion, and keeps a promotion ceiling alone', () => {
+      expect(
+        stepContextSizing({ planTier: undefined, model: WIDE_TEST_MODEL, maxOutputTokens: 1_024 }),
+      ).toBeUndefined();
+      const promotionSizing = { budgetTokens: 8_000, measure: () => 1 };
+      expect(
+        stepContextSizing({
+          planTier: undefined,
+          model: WIDE_TEST_MODEL,
+          maxOutputTokens: 1_024,
+          promotionSizing,
+        }),
+      ).toBe(promotionSizing);
+      expect(
+        stepContextSizing({
+          planTier: 'free',
+          model: WIDE_TEST_MODEL,
+          maxOutputTokens: 1_024,
+          promotionSizing,
+        }),
+      ).toBe(promotionSizing);
+    });
   });
 });

@@ -37,10 +37,11 @@ import {
   type BackgroundUsageLease,
 } from '@/lib/services/background-usage-lease';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
-import { getModelEffortOptions, normalizeBillingPlanTier } from '@agiworkforce/types';
+import { normalizeBillingPlanTier } from '@agiworkforce/types';
 import { estimateTokens } from '@agiworkforce/routing';
 import { assertNoLeaks } from '@/lib/leak-detector';
 import { logger } from '@/lib/logger';
+import { disableUtilityCallThinking } from '@/lib/server/utility-call-thinking';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { admitManagedCloudRoute } from '@/lib/server/managed-cloud-routing/admission';
 
@@ -176,7 +177,7 @@ export async function generateTitle(input: TitleGenerationInput): Promise<string
     temperature: 0,
     stream: false,
   });
-  if (getModelEffortOptions(route.modelKey).includes('none')) chatRequest.effort = 'none';
+  disableUtilityCallThinking(chatRequest, route.modelKey);
   // A title is asked once per conversation; caching its prompt would only add the write rate.
   chatRequest.promptCache = { reuse: 'single_use' };
   const wireMode = resolveWireMode(dispatchProvider);
