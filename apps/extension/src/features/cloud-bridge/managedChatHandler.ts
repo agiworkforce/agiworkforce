@@ -62,7 +62,10 @@ import { normalizeAnsweredModel } from './answeredModel';
 import { UUID_PATTERN } from '../../lib/uuid';
 import type { ChromeManagedRoutingMetadata } from '../../types';
 import type { ToolDefinition } from '../computer-use/browserToolDefinitions';
-import { MAX_CHAT_TOOL_RESULT_CHARS } from '../computer-use/chatBrowserTools';
+import {
+  MAX_CHAT_TOOL_RESULT_CHARS,
+  planAllowsChatBrowserTools,
+} from '../computer-use/chatBrowserTools';
 import type { ToolCall, CallerToolContinuation } from '../computer-use/toolHandoff';
 import { CallerToolCustodyError, type ChromeCallerToolCustody } from './callerToolCustody';
 import type { CallerBrowserContext } from './callerBrowserContext';
@@ -788,8 +791,13 @@ export async function executeChromeManagedChat(
     signal: request.signal,
   };
   let latestTaskState: AgentTaskState | undefined;
+  // The plan read above is this turn's own, so a plan that changed after the panel
+  // admitted the stream still sends no tool definition the server would refuse.
   let tools =
-    getModelMetadataById(routing.modelKey)?.capabilities.tools === true ? initialTools : [];
+    getModelMetadataById(routing.modelKey)?.capabilities.tools === true &&
+    planAllowsChatBrowserTools(access.subscriptionTier)
+      ? initialTools
+      : [];
   let custodyAdmitted = false;
   const custodyFailure = (error: unknown): ChromeManagedChatResult => {
     console.warn('[managed-chat] browser task stopped:', error);

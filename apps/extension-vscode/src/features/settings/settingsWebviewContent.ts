@@ -585,18 +585,12 @@ ${LOCAL_CAPABILITY_TABS.map(
       }
 
       .setting-description.danger {
-        /*
-         * Fallback chain, because inputValidation.warningForeground is NOT
-         * defined by the default Dark+ and Light+ themes. With a single
-         * undefined variable the property is invalid-at-computed-value and the
-         * text inherits the ordinary description colour, so a safety warning
-         * rendered as plain body copy and lost the one signal that marks it as a
-         * warning. editorWarning.foreground is defined everywhere.
-         */
-        color: var(
-          --vscode-inputValidation-warningForeground,
-          var(--vscode-editorWarning-foreground, var(--agi-vscode-warning))
-        );
+        /* Foreground, not a warning colour: host warning foregrounds fall under
+           4.5:1 on light themes, and the line is only shown when it applies. */
+        color: var(--vscode-foreground);
+      }
+      .setting-description[hidden] {
+        display: none;
       }
 
       .control-stack {
@@ -1365,7 +1359,7 @@ ${LOCAL_CAPABILITY_TABS.map(
                 <span class="setting-description">
                   Controls when the agent asks before editing files or running commands.
                 </span>
-                <span class="setting-description danger">
+                <span class="setting-description danger" id="agent-mode-bypass-note" hidden>
                   ${escapeHtml(DEVELOPER_AGENT_MODE_LABELS.bypass)} requires a separate risk confirmation before it can activate.
                 </span>
               </div>
@@ -2717,6 +2711,12 @@ ${capabilityTabs}
           }
         }
 
+        function syncBypassNote() {
+          var modeControl = document.getElementById('setting-agent-mode');
+          var note = document.getElementById('agent-mode-bypass-note');
+          if (modeControl && note) note.hidden = modeControl.value !== 'bypass';
+        }
+
         function applySnapshot(nextState) {
           state = nextState;
           document.querySelectorAll('[data-setting]').forEach(function (control) {
@@ -2734,6 +2734,7 @@ ${capabilityTabs}
             control.disabled = false;
             control.removeAttribute('aria-invalid');
           });
+          syncBypassNote();
 
           var modelPreference = document.getElementById('setting-model');
           if (modelPreference) modelPreference.value = String(state.values.model || 'auto');
@@ -3049,6 +3050,7 @@ ${capabilityTabs}
           control.addEventListener('change', function () {
             var key = control.getAttribute('data-setting');
             if (!key) return;
+            if (key === 'agent.mode') syncBypassNote();
             var value = readControlValue(control);
             var problem = describeInvalidValue(control, value);
             if (problem) {

@@ -111,7 +111,7 @@ describe('VS Code first-run onboarding', () => {
     click('onboardingNext');
 
     expect(document.getElementById('onboardingProgress')?.textContent).toBe('Setup · 2 of 4');
-    expect(document.body.textContent).toContain('appear in the Cloud Tasks view');
+    expect(document.body.textContent).toContain('AGI Code: Show Cloud Tasks');
     expect(document.getElementById('onboardingTasks')).toBeNull();
   });
 
