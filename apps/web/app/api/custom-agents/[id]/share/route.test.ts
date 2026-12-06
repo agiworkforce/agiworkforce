@@ -108,6 +108,27 @@ describe('/api/custom-agents/[id]/share', () => {
     });
   });
 
+  it('GET also lists a grantee beyond the first page or gone from the workspace, so a save keeps them', async () => {
+    const BEYOND = 'user_beyond_the_page';
+    const GONE = 'user_who_left';
+    mocks.readAgentAccess.mockResolvedValue(new Set([TEAMMATE, BEYOND, GONE]));
+    mocks.serviceQuery.mockImplementation(async (sql: string) =>
+      sql.includes('from public.profiles')
+        ? [{ id: BEYOND, email: 'beyond@example.com', display_name: 'Beyond' }]
+        : [{ name: 'Acme' }],
+    );
+
+    const body = (await (await GET(agentRequest(PATH), agentContext())).json()) as {
+      members: Array<{ userId: string; name: string; hasAccess: boolean }>;
+    };
+
+    expect(body.members.map((member) => [member.userId, member.name, member.hasAccess])).toEqual([
+      [TEAMMATE, 'teammate@example.com', true],
+      [BEYOND, 'Beyond', true],
+      [GONE, GONE, true],
+    ]);
+  });
+
   it('GET answers a personal agent with no workspace and no people', async () => {
     mocks.requireOwnedAgent.mockResolvedValue(agentRow({ organization_id: null }));
     const response = await GET(agentRequest(PATH), agentContext());
@@ -147,7 +168,6 @@ describe('/api/custom-agents/[id]/share', () => {
     expect(mocks.shareAgent).toHaveBeenCalledWith(expect.anything(), OWNER, AGENT_ID, {
       visibility: 'people',
       userIds: [TEAMMATE],
-      listedUserIds: [TEAMMATE],
     });
     expect(mocks.recordWorkspaceAuditEvent).toHaveBeenCalledWith(
       expect.anything(),
@@ -159,40 +179,6 @@ describe('/api/custom-agents/[id]/share', () => {
       }),
     );
     expect(((await response.json()) as { visibility: string }).visibility).toBe('people');
-  });
-
-  it('PUT lets a save decide only about the people the panel listed', async () => {
-    const LISTED = Array.from({ length: 100 }, (_, index) => `user_listed_${index}`);
-    mocks.listWorkspaceMembers.mockResolvedValue({
-      data: [OWNER, ...LISTED].map((userId) => ({ userId, name: null, email: null })),
-    });
-
-    await PUT(
-      agentRequest(PATH, 'PUT', { visibility: 'people', userIds: [LISTED[0]] }),
-      agentContext(),
-    );
-
-    expect(mocks.shareAgent).toHaveBeenCalledWith(expect.anything(), OWNER, AGENT_ID, {
-      visibility: 'people',
-      userIds: [LISTED[0]],
-      listedUserIds: LISTED,
-    });
-  });
-
-  it('PUT lists nobody, so revokes nobody, for an owner who has left the workspace', async () => {
-    mocks.readWorkspaceMember.mockResolvedValue(null);
-
-    await PUT(
-      agentRequest(PATH, 'PUT', { visibility: 'people', userIds: [TEAMMATE] }),
-      agentContext(),
-    );
-
-    expect(mocks.shareAgent).toHaveBeenCalledWith(expect.anything(), OWNER, AGENT_ID, {
-      visibility: 'people',
-      userIds: [TEAMMATE],
-      listedUserIds: [],
-    });
-    expect(mocks.listWorkspaceMembers).not.toHaveBeenCalled();
   });
 
   it('PUT refuses a visibility the product does not have', async () => {

@@ -31,48 +31,61 @@ import { recordWorkspaceAuditEvent } from '@/lib/workspace-audit';
 export const runtime = 'nodejs';
 
 /**
- * The one page of workspace people the share panel lists, for an owner who still belongs to the
- * workspace. A save may decide only about these people, so it is read from here both to answer a
- * GET and to bound the revocations of a PUT.
+ * The panel lists one page of the workspace plus everyone who already holds the agent, so a save
+ * of exactly the checked people never drops a grant the owner was not shown: a grantee beyond the
+ * page, or one who has since left the workspace, stays listed (and checked) until it is unchecked.
  */
-async function listShareablePeople(row: AgentRow, userId: string) {
-  if (!row.organization_id) return null;
-  const membership = await readWorkspaceMember(serviceDb(), row.organization_id, userId);
-  if (membership?.status !== 'active') return null;
-  const page = await listWorkspaceMembers(serviceDb(), row.organization_id, {
-    limit: AGENT_SHARE_PEOPLE_MAX,
-    afterId: null,
-    email: null,
-  });
-  return {
-    organizationId: row.organization_id,
-    members: page.data.filter((member) => member.userId !== userId),
-  };
-}
-
 async function shareState(
   db: Parameters<typeof readAgentAccess>[0],
   userId: string,
   row: AgentRow,
 ): Promise<AgentShareResponse> {
-  const people = await listShareablePeople(row, userId);
-  if (!people) return { visibility: row.visibility, workspaceName: null, members: [] };
-  const [access, organizations] = await Promise.all([
+  const none = { visibility: row.visibility, workspaceName: null, members: [] };
+  if (!row.organization_id) return none;
+  const membership = await readWorkspaceMember(serviceDb(), row.organization_id, userId);
+  if (membership?.status !== 'active') return none;
+  const [access, page, organizations] = await Promise.all([
     readAgentAccess(db, row.id),
+    listWorkspaceMembers(serviceDb(), row.organization_id, {
+      limit: AGENT_SHARE_PEOPLE_MAX,
+      afterId: null,
+      email: null,
+    }),
     serviceDb().query<{ name: string | null }>(
       `select name from public.organizations where id = $1 limit 1`,
-      [people.organizationId],
+      [row.organization_id],
     ),
   ]);
+  const listed = page.data.filter((member) => member.userId !== userId);
+  const shown = new Set(page.data.map((member) => member.userId));
+  const offPage = [...access].filter((id) => id !== userId && !shown.has(id));
+  const profiles = offPage.length
+    ? await serviceDb().query<{ id: string; email: string | null; display_name: string | null }>(
+        `select id, email, display_name from public.profiles where id = any($1::text[])`,
+        [offPage],
+      )
+    : [];
+  const profileOf = new Map(profiles.map((profile) => [profile.id, profile]));
   return {
     visibility: row.visibility,
     workspaceName: organizations[0]?.name ?? null,
-    members: people.members.map((member) => ({
-      userId: member.userId,
-      name: member.name ?? member.email ?? member.userId,
-      email: member.email,
-      hasAccess: access.has(member.userId),
-    })),
+    members: [
+      ...listed.map((member) => ({
+        userId: member.userId,
+        name: member.name ?? member.email ?? member.userId,
+        email: member.email,
+        hasAccess: access.has(member.userId),
+      })),
+      ...offPage.map((id) => {
+        const profile = profileOf.get(id);
+        return {
+          userId: id,
+          name: profile?.display_name ?? profile?.email ?? id,
+          email: profile?.email ?? null,
+          hasAccess: true,
+        };
+      }),
+    ],
   };
 }
 
@@ -93,11 +106,7 @@ async function handlePut(request: NextRequest, context: AgentRouteContext) {
   if ('limited' in opened) return opened.limited;
   const { db, userId } = opened.scope;
   const input = await readAgentBody(request, AgentShareRequestSchema);
-  const listed = await listShareablePeople(await requireOwnedAgent(db, userId, agentId), userId);
-  const row = await shareAgent(db, userId, agentId, {
-    ...input,
-    listedUserIds: listed?.members.map((member) => member.userId) ?? [],
-  });
+  const row = await shareAgent(db, userId, agentId, input);
   await recordWorkspaceAuditEvent(db, request, {
     userId,
     eventType: 'agent_shared',
