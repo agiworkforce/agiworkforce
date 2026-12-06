@@ -69,6 +69,7 @@ import {
   type SourceSurface,
   isAcceptedAttachmentType,
 } from '@agiworkforce/types';
+import { selectIsFreePlan, useTierStore } from '../../stores/tierStore';
 import { FileKindIcon } from './FileKindIcon';
 import { FileTextPreview, useFileTextPreview } from './FileTextPreview';
 import { MediaJobsSection, type MediaJobsTransport } from './MediaJobsSection';
@@ -388,6 +389,16 @@ export interface LibraryViewProps {
   /** Opens this item once it appears in the loaded page, for a deep link that names one. */
   initialItemId?: string | null;
   overlayContainerId?: string;
+  /** The person is on the Free plan, so no usage meter is drawn. A host that knows
+   *  the plan passes it; one that does not falls back to the shared tier store. */
+  isFreePlan?: boolean;
+}
+
+/** The share of the file storage cap in use, or null when there is no cap to measure against. */
+export function storageUsedPercent(usedBytes: number, limitBytes: number | null): number | null {
+  if (limitBytes === null || limitBytes <= 0) return null;
+  const percent = Math.round((usedBytes / limitBytes) * 100);
+  return Math.min(100, usedBytes > 0 ? Math.max(1, percent) : percent);
 }
 
 export function LibraryView({
@@ -397,7 +408,10 @@ export function LibraryView({
   initialTab = null,
   initialItemId = null,
   overlayContainerId,
+  isFreePlan,
 }: LibraryViewProps) {
+  const tierIsFree = useTierStore(selectIsFreePlan);
+  const showStorageMeter = !(isFreePlan ?? tierIsFree);
   const { isSignedIn } = transport;
   const isAuthReady = transport.isAuthReady !== false;
   const requestedTab = initialTab ?? initialTabFor(initialSurface);
@@ -412,6 +426,8 @@ export function LibraryView({
   const [downloads, setDownloads] = useState<{ usedBytes: number; limitBytes: number } | null>(
     null,
   );
+  const storagePercent =
+    storageUsedBytes === null ? null : storageUsedPercent(storageUsedBytes, storageLimitBytes);
   const [folders, setFolders] = useState<LibraryFolder[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasResolvedPage, setHasResolvedPage] = useState(false);
@@ -953,22 +969,12 @@ export function LibraryView({
           <h1 className="font-[var(--chat-font-sans)] text-display text-[var(--chat-text-primary)] max-md:font-medium">
             Library
           </h1>
-          {storageUsedBytes !== null ? (
+          {showStorageMeter && storagePercent !== null ? (
             <p
               data-testid="library-storage-used"
-              className="text-xs text-[var(--chat-text-secondary)]"
+              className="text-base text-[var(--chat-text-secondary)]"
             >
-              {storageLimitBytes !== null
-                ? `${formatBytes(storageUsedBytes, 1)} of ${formatBytes(storageLimitBytes, 0)} file storage used`
-                : `${formatBytes(storageUsedBytes, 1)} of file storage used`}
-            </p>
-          ) : null}
-          {downloads !== null ? (
-            <p
-              data-testid="library-downloads-used"
-              className="text-xs text-[var(--chat-text-secondary)]"
-            >
-              {`${formatBytes(downloads.usedBytes, 1)} of ${formatBytes(downloads.limitBytes, 1)} file downloads used this month`}
+              {`${storagePercent}% of file storage used`}
             </p>
           ) : null}
         </div>

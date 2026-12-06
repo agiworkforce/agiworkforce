@@ -22,17 +22,24 @@ describe('Code rail header layout', () => {
     expect(body).toContain('text-overflow: ellipsis');
   });
 
-  it('gives the Chat/Code switch the strip beside the window controls and moves the rest below it', () => {
+  it('keeps the first row an empty strip beside the window controls and moves the title below it', () => {
     const row = ruleBody(new RegExp(`${WINDOW_CONTROLS}\\s+\\.railTop\\[[^\\]]+\\] \\{`));
-    const segmented = ruleBody(new RegExp(`${WINDOW_CONTROLS}[^{]*\\.segmented \\{`));
     const title = ruleBody(new RegExp(`${WINDOW_CONTROLS}[^{]*\\.railTitle \\{`));
-    const actions = ruleBody(new RegExp(`${WINDOW_CONTROLS}[^{]*\\.railTopActions \\{`));
 
     expect(row).toContain('display: grid');
     expect(row).toContain('var(--agi-window-title-strip)');
-    expect(segmented).toContain('grid-row: 1');
-    expect(segmented).toContain('var(--agi-window-title-strip-inset)');
     expect(title).toContain('grid-row: 2');
-    expect(actions).toContain('display: contents');
+  });
+
+  // Regression for desktop VQ-5: the switch was two unlabelled icons squeezed into
+  // the strip beside the history controls, where a labelled one cannot fit.
+  it('draws the labelled Home and Code switch as a full-width group, never inside the strip', () => {
+    const group = ruleBody(/^\.surfaceSwitch \{/m);
+    const segment = ruleBody(/^\.surfaceSegment \{/m);
+
+    expect(group).toContain('grid-template-columns: 1fr 1fr');
+    expect(segment).toContain('font-size: 14px');
+    expect(css).not.toMatch(/\.segmented\b/);
+    expect(css).not.toMatch(/\.railTopActions\b/);
   });
 });

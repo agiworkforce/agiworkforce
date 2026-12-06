@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   HOST_NAVIGATION_CHANNELS,
   HOST_SHORTCUT_CHOICES,
+  HOST_ZOOM_CHANNELS,
   NO_HOST_SHORTCUT,
 } from '@agiworkforce/local-runtime-contract';
 import { ELECTRON_IPC_CHANNELS } from '../../src/lib/tauri-electron/bridgeContract';
@@ -691,5 +692,31 @@ describe('the window navigation channels', () => {
       /Untrusted/u,
     );
     expect(stranger.navigationHistory.goBack).not.toHaveBeenCalled();
+  });
+});
+
+// Regression for desktop VQ-1: main holds the zoom, so it answers the page; the
+// push when it changes is covered in windowZoom.test.ts.
+describe('the window zoom channels', () => {
+  function zoomSender(factor: number, url?: string) {
+    const frame = { url: url ?? 'https://agiworkforce.com/chat' };
+    return { senderFrame: frame, sender: { mainFrame: frame, getZoomFactor: () => factor } };
+  }
+
+  it("answers the page with the asking window's own zoom factor", async () => {
+    const read = handlers.get(HOST_ZOOM_CHANNELS.read);
+    if (!read) throw new Error('the zoom channel was never registered');
+
+    await expect(read(zoomSender(1.44), undefined)).resolves.toBe(1.44);
+    await expect(read(zoomSender(0.5787), undefined)).resolves.toBe(0.5787);
+  });
+
+  it('refuses a caller that is not the app page', async () => {
+    const read = handlers.get(HOST_ZOOM_CHANNELS.read);
+    if (!read) throw new Error('the zoom channel was never registered');
+
+    await expect(read(zoomSender(1.2, 'https://example.com/'), undefined)).rejects.toThrow(
+      /Untrusted/u,
+    );
   });
 });

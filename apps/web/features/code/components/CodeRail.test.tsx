@@ -170,3 +170,20 @@ describe('CodeRail session groups', () => {
     expect(screen.queryByRole('region', { name: CODE_COPY.sessionsIdle })).toBeNull();
   });
 });
+
+// Regression for desktop VQ-5: Code mode replaced the labelled Home and Code
+// switch with two unlabelled icons, so the way back to Home lost its name.
+describe('CodeRail surface switch', () => {
+  it('names both surfaces and links Home back to chat', () => {
+    render(<Harness />);
+
+    const group = screen.getByRole('group', { name: CODE_COPY.surfaceSwitch });
+    const home = within(group).getByRole('link', { name: 'Home' });
+    expect(home).toHaveAttribute('href', '/chat');
+    expect(home).toHaveTextContent('Home');
+
+    const code = within(group).getByText('Code');
+    expect(code).toHaveAttribute('aria-current', 'page');
+    expect(code).toHaveTextContent('Code');
+  });
+});

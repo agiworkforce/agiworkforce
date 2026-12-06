@@ -93,6 +93,23 @@ export function ModelRow({
       : nested || drawsProviderMark
         ? null
         : model.providerLabel;
+  // State is plain text on the second line, not a pill beside the name: beside
+  // the name it cut "Apple Intelligence Built in" to "Buil…" on a narrow phone
+  // (mobile/VQ-5). A ready model says nothing; the check marks the chosen one.
+  const stateLabel = isLocked
+    ? isSignInLock
+      ? 'Sign in'
+      : NATIVE_PURCHASES_AVAILABLE
+        ? 'Upgrade'
+        : 'Not included'
+    : outage || isUnavailable
+      ? 'Unavailable'
+      : isLocal && isFailed
+        ? 'Retry'
+        : isLocal && installStatus.status === 'download_required'
+          ? 'Download'
+          : null;
+  const secondLine = [origin, stateLabel].filter(Boolean).join(' · ');
   const visiblySelected = isSelected && (!isLocal || isReady) && !isLocked;
   const progressPercent = Math.round(installStatus.progress * 100);
   const unavailableHint =
@@ -215,29 +232,26 @@ export function ModelRow({
             </View>
           )}
 
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                color: visiblySelected ? colors.teal : colors.textPrimary,
+                fontSize: typeScale.body,
+                fontWeight: '600',
+              }}
+            >
+              {model.name}
+            </Text>
+            {secondLine ? (
               <Text
+                testID="model-row-origin"
                 numberOfLines={1}
-                style={{
-                  flexShrink: 1,
-                  color: visiblySelected ? colors.teal : colors.textPrimary,
-                  fontSize: typeScale.body,
-                  fontWeight: '600',
-                }}
+                style={{ color: colors.textMuted, fontSize: typeScale.footnote, marginTop: 1 }}
               >
-                {model.name}
+                {secondLine}
               </Text>
-              {origin ? (
-                <Text
-                  testID="model-row-origin"
-                  numberOfLines={1}
-                  style={{ flex: 1, color: colors.textMuted, fontSize: typeScale.footnote }}
-                >
-                  {origin}
-                </Text>
-              ) : null}
-            </View>
+            ) : null}
             {retirementLabel ? (
               <Text
                 testID="model-row-retirement"
@@ -250,12 +264,8 @@ export function ModelRow({
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-            {isLocal && isReady ? <Badge label="Ready" color="green" /> : null}
             {isLocal && installStatus.status === 'download_required' ? (
-              <>
-                <Badge label="Download" color="gray" />
-                <Download size={14} color={colors.textMuted} />
-              </>
+              <Download size={16} color={colors.textMuted} />
             ) : null}
             {isLocal && isDownloading ? (
               <>
@@ -265,24 +275,7 @@ export function ModelRow({
                 <LoadingIndicator size="small" />
               </>
             ) : null}
-            {isLocal && isFailed ? <Badge label="Retry" color="yellow" /> : null}
-            {isLocal && isUnavailable ? <Badge label="Device" color="gray" /> : null}
-            {outage ? <Badge label="Unavailable" color="gray" /> : null}
-            {isLocked ? (
-              <>
-                <Badge
-                  label={
-                    isSignInLock
-                      ? 'Sign in'
-                      : NATIVE_PURCHASES_AVAILABLE
-                        ? 'Upgrade'
-                        : 'Not included'
-                  }
-                  color="yellow"
-                />
-                <Lock size={14} color={colors.agentWarning} />
-              </>
-            ) : null}
+            {isLocked ? <Lock size={14} color={colors.textMuted} /> : null}
             {visiblySelected ? <Check size={17} color={colors.teal} /> : null}
             {isFavorite ? (
               <Star size={14} color={colors.agentWarning} fill={colors.agentWarning} />

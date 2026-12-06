@@ -322,7 +322,7 @@ describe('Settings page', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     const { getByLabelText } = render(<SettingsTabScreen />);
 
-    for (const label of ['Email', 'Security and login', PLAN_ROW, 'Shared Links', 'Workspace']) {
+    for (const label of ['Account', 'Security and login', PLAN_ROW, 'Shared Links', 'Workspace']) {
       expect(getByLabelText(`${label}. Sign in`)).toBeTruthy();
     }
   });
@@ -596,7 +596,8 @@ describe('Settings page', () => {
 
     expect(cloud.getByText('Device')).toBeTruthy();
     expect(cloud.getByText('Assistant')).toBeTruthy();
-    expect(cloud.getByText('Account')).toBeTruthy();
+    // The section heading and the row that opens the profile page are both named Account.
+    expect(cloud.getAllByText('Account').length).toBeGreaterThan(0);
     expect(cloud.getByText(PLAN_ROW)).toBeTruthy();
     expect(cloud.getByText('Connectors')).toBeTruthy();
   });
@@ -609,7 +610,7 @@ describe('Settings page', () => {
     fireEvent.press(screen.getByTestId('chat.mode-toggle.cloud'));
 
     expect(useChatAppModeStore.getState().appMode).toBe('cloud');
-    expect(screen.getByText('Account')).toBeTruthy();
+    expect(screen.getAllByText('Account').length).toBeGreaterThan(0);
     expect(mockPush).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByTestId('chat.mode-toggle.local'));

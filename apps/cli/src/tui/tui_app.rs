@@ -652,12 +652,8 @@ impl TuiApp {
     fn new(session: AgentSession, config: CliConfig) -> Self {
         // Restore the persisted theme before the first frame. Without this the
         // picker recoloured the running TUI and the choice died at restart.
-        let theme_choice = config
-            .ui
-            .theme
-            .as_deref()
-            .and_then(super::widgets::theme_picker::ThemeChoice::from_arg)
-            .unwrap_or(super::widgets::theme_picker::ThemeChoice::Dark);
+        let theme_choice =
+            super::widgets::theme_picker::ThemeChoice::initial(config.ui.theme.as_deref());
         crate::tui::terminal_palette::set_active_theme(theme_choice.applied() as u8);
         let terminal_title_config = config.ui.terminal_title.clone().unwrap_or_default();
 
@@ -2499,10 +2495,16 @@ impl TuiApp {
         free
     }
 
-    /// The running credit total for the status line; empty for a Free account,
-    /// which sees no credit figure anywhere (D-2026-12-02-06).
+    /// The running credit total for the status line. Empty for a Free account,
+    /// which sees no credit figure anywhere (D-2026-12-02-06), and for a Managed
+    /// session, whose plan is stated in percent and never in credits (owner
+    /// decision 2026-12-02): the figure here read "0.36 credits" under a turn
+    /// that said "no credits billed".
     fn session_credits_label(&self) -> String {
-        if self.account_is_free() {
+        if self.account_is_free()
+            || provider_access_mode(&self.session.provider)
+                == crate::design_system::AccessMode::Cloud
+        {
             return String::new();
         }
         crate::output::format_session_credits(self.session.cost_ledger.total_usd)
@@ -3931,7 +3933,7 @@ fn render_overlay(
     let max_scroll = lines.len().saturating_sub(visible_lines) as u16;
     let scroll = scroll_offset.min(max_scroll);
     let para = Paragraph::new(lines)
-        .style(Style::default().bg(super::terminal_palette::ui_surface_elevated()))
+        .style(super::terminal_palette::ui_surface_style())
         .scroll((scroll, 0));
     frame.render_widget(para, overlay_area);
 }
@@ -5329,6 +5331,20 @@ fn handle_effort_picker_key(app: &mut TuiApp, key: KeyEvent) -> InputAction {
     }
 }
 
+/// The account section of the in-session usage screen: the plan and its
+/// windows, with a pointer to the request history rather than the history
+/// itself. A month of request counts under the windows pushed them off a
+/// small terminal.
+fn account_lines_with_history_pointer(
+    account: &crate::usage_summary::AccountReport,
+) -> Vec<String> {
+    let mut lines = account.lines.clone();
+    if !account.history.is_empty() {
+        lines.push("  Requests by model and day: run `agi usage` in a terminal.".to_string());
+    }
+    lines
+}
+
 fn theme_set_message(
     choice: super::widgets::theme_picker::ThemeChoice,
     saved: Result<std::path::PathBuf>,
@@ -5685,7 +5701,11 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                 // Open the interactive model picker overlay.
                 let all = available_picker_models();
                 let current = app.model_name.clone();
-                app.model_picker.open(&all, &current);
+                app.model_picker.open_in_mode(
+                    &all,
+                    &current,
+                    Some(provider_access_mode(&app.session.provider)),
+                );
                 app.model_picker.effort = app.effort;
                 SlashResult::SystemMessage(String::new()) // picker UI handles confirmation
             } else {
@@ -6639,8 +6659,10 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                 by_model: app.session.cost_ledger.model_breakdown(),
                 turn_count: app.session.cost_ledger.turns,
                 model: crate::model_catalog::display_name(&app.session.model),
-                account_lines: account.lines,
+                account_lines: account_lines_with_history_pointer(&account),
                 upgrade_only: account.upgrade_only,
+                managed: provider_access_mode(&app.session.provider)
+                    == crate::design_system::AccessMode::Cloud,
             };
             SlashResult::SystemMessage(render_usage(&usage))
         }
@@ -7038,6 +7060,7 @@ pub async fn run(
     crate::tier_cache::ensure_plan_models_cached().await;
     crate::tools::enable_interactive_questions();
     let effective_provider_override = crate::models::plan_first_provider_override(
+        config,
         &crate::models::AccountRoute::load(),
         model,
         &config.default.model,
@@ -7217,6 +7240,19 @@ pub async fn run(
     .await;
 
     let mut app = TuiApp::new(session, config.clone());
+    // A plan without Cloud in the CLI that holds no vendor key lands on the
+    // Managed route and is refused at the first message. Say so at the start,
+    // with Upgrade, instead of after a message was typed.
+    if app.session.provider == crate::models::Provider::ManagedCloud {
+        if let Some(notice) =
+            crate::plans::cloud_in_cli_notice(&crate::models::AccountRoute::load())
+        {
+            app.chat_messages.push(ChatMessage {
+                role: ChatRole::System,
+                text: notice,
+            });
+        }
+    }
     if let Some(temperature) = config.default.temperature {
         if crate::model_catalog::model_rejects_sampling_parameters(&app.session.model) {
             app.chat_messages.push(ChatMessage {
@@ -12355,6 +12391,24 @@ mod tests {
         app.free_plan_probe = probed(true);
         assert_eq!(app.session_credits_label(), "");
         app.free_plan_probe = probed(false);
+        assert!(app.session_credits_label().contains("credit"));
+    }
+
+    #[test]
+    fn a_managed_session_footer_carries_no_credit_figure() {
+        let mut app = minimal_app();
+        app.session.cost_ledger.total_usd = 0.25;
+        app.free_plan_probe = std::sync::Mutex::new(Some((Instant::now(), false)));
+        app.session.provider = crate::models::Provider::ManagedCloud;
+        assert_eq!(app.session_credits_label(), "");
+    }
+
+    #[test]
+    fn a_your_key_session_footer_keeps_its_cost_figure() {
+        let mut app = minimal_app();
+        app.session.cost_ledger.total_usd = 0.25;
+        app.free_plan_probe = std::sync::Mutex::new(Some((Instant::now(), false)));
+        app.session.provider = crate::models::Provider::Anthropic;
         assert!(app.session_credits_label().contains("credit"));
     }
 
