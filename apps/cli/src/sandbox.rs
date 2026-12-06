@@ -3539,12 +3539,15 @@ mod tests {
         assert!(!profile.contains("(allow file-read*)\n"));
 
         manager.sandbox_type = SandboxType::LinuxBubblewrap;
-        let ws = workspace_dir.display();
-        assert!(bubblewrap_prefix(&manager)
-            .expect("bwrap args")
-            .0
-            .join(" ")
-            .contains(&format!("--ro-bind {ws}/.agiworkforce {ws}/.agiworkforce")));
+        let config = workspace_dir.join(".agiworkforce").display().to_string();
+        let (args, _held) = bubblewrap_prefix(&manager).expect("bwrap args");
+        // A bubblewrap that takes descriptors binds the folder it checked
+        // (`--ro-bind-fd`); one that does not binds it by path.
+        assert!(
+            args.windows(3).any(|op| op[2] == config
+                && (op[0] == "--ro-bind-fd" || (op[0] == "--ro-bind" && op[1] == config))),
+            "{config} is writable by a shell command: {args:?}"
+        );
     }
 
     /// The CLI protects its whole config folder and hides the token files
