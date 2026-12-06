@@ -762,15 +762,20 @@ pub(crate) fn configured_git_command_blocking(
 }
 
 /// `dir` when it is the root of a bare repository: its own git directory,
-/// with `HEAD`, `objects` and `refs` in it, no `.git` of its own (git would
-/// choose that over any layout beside it), and `core.bare = true` in a plain
+/// with `HEAD`, `objects` and `refs` in it, no `.git` in it or in any folder
+/// above it (git would choose that over a layout inside a work tree), and
+/// `core.bare = true` in a plain
 /// `config` that includes nothing and names no work tree. Host git refuses to
 /// discover a bare layout (`safe.bareRepository=explicit`), but a bare
 /// repository the person opened at its root is named outright, which is what
 /// [`name_bare_git_dir`] does. A layout planted inside a work tree, which
 /// points `core.worktree` back out, never passes: it is not bare.
 pub fn bare_git_dir(dir: &Path) -> Option<PathBuf> {
-    if std::fs::symlink_metadata(dir.join(".git")).is_ok() {
+    let canonical = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    if canonical
+        .ancestors()
+        .any(|folder| std::fs::symlink_metadata(folder.join(".git")).is_ok())
+    {
         return None;
     }
     for entry in ["HEAD", "objects", "refs"] {
@@ -826,7 +831,7 @@ pub fn bare_git_dir(dir: &Path) -> Option<PathBuf> {
             _ => {}
         }
     }
-    bare.then(|| std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf()))
+    bare.then_some(canonical)
 }
 
 /// Name `dir` as the git directory of `command`, a host git built by this
@@ -1506,6 +1511,40 @@ mod tests {
             .unwrap();
         assert_eq!(
             std::fs::canonicalize(found).unwrap(),
+            std::fs::canonicalize(repo.path().join(".git")).unwrap()
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_bare_layout_planted_in_a_subfolder_of_a_work_tree_is_not_named() {
+        let repo = tempfile::tempdir().unwrap();
+        test_support::init_repo(repo.path());
+        let sub = repo.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        plant_bare_layout_at(&sub);
+        assert_eq!(bare_git_dir(&sub), None);
+        let mut command = configured_git_command_blocking(&sub).unwrap();
+        name_bare_git_dir(&mut command, &sub);
+        assert!(!command
+            .get_args()
+            .any(|arg| arg == std::ffi::OsStr::new("--git-dir")));
+        let output = Git::at(&crate::runner::TokioCommandRunner, &sub)
+            .run(["rev-parse", "--absolute-git-dir"], None)
+            .await
+            .unwrap();
+        assert!(
+            !output.status.success(),
+            "host git refuses the planted layout instead of using it: {}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        assert!(String::from_utf8_lossy(&output.stderr).contains("bare repository"));
+        let from_the_top = Git::at(&crate::runner::TokioCommandRunner, repo.path())
+            .text(["rev-parse", "--absolute-git-dir"])
+            .await
+            .unwrap();
+        assert_eq!(
+            std::fs::canonicalize(from_the_top).unwrap(),
             std::fs::canonicalize(repo.path().join(".git")).unwrap()
         );
     }
