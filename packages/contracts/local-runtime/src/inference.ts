@@ -1,4 +1,6 @@
-import { isLoopbackHostname } from '@agiworkforce/types';
+import { isLoopbackHostname, LOCAL_MODEL_ID_PREFIX } from '@agiworkforce/types';
+
+export { LOCAL_MODEL_ID_PREFIX };
 
 export const LOCAL_INFERENCE_COMMANDS = [
   'local_model_servers',
@@ -23,16 +25,6 @@ export const LOCAL_MODEL_SERVER_LABELS: Record<LocalModelServerId, string> = {
 export function isLocalModelServerId(value: string): value is LocalModelServerId {
   return (LOCAL_MODEL_SERVERS as readonly string[]).includes(value);
 }
-
-/**
- * The prefix that separates a model running on this machine from every model
- * the managed catalogue publishes.
- *
- * A local model is discovered from whatever the user has pulled, so it can
- * never be a catalogue entry. The prefix is what lets the send path decide the
- * trust boundary from the id alone, before any request is built.
- */
-export const LOCAL_MODEL_ID_PREFIX = 'local:';
 
 export function localModelId(serverId: LocalModelServerId, name: string): string {
   return `${LOCAL_MODEL_ID_PREFIX}${serverId}/${name}`;

@@ -1,17 +1,17 @@
 {
  "built_on": "2026-12-06",
- "built_at_commit": "0047520ba6",
+ "built_at_commit": "3857ff278a",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
   {
-   "id": "'REF-evidence-and-status'",
-   "type": "'reference'",
-   "title": "'Evidence labels and status words'",
+   "id": "REF-evidence-and-status",
+   "type": "reference",
+   "title": "Evidence labels and status words",
    "path": "00-start/evidence-and-status.md",
    "words": 602,
    "has_metadata": true,
-   "last_reviewed": "'2026-11-24'",
+   "last_reviewed": "2026-11-24",
    "revision": ""
   },
   {
@@ -25,13 +25,13 @@
    "revision": "f51d16e747"
   },
   {
-   "id": "'OVERVIEW-product'",
-   "type": "'overview'",
-   "title": "'Product overview'",
+   "id": "OVERVIEW-product",
+   "type": "overview",
+   "title": "Product overview",
    "path": "00-start/product-overview.md",
    "words": 934,
    "has_metadata": true,
-   "last_reviewed": "'2026-11-24'",
+   "last_reviewed": "2026-11-24",
    "revision": ""
   },
   {
@@ -45,13 +45,13 @@
    "revision": "f51d16e747"
   },
   {
-   "id": "'REQ-README'",
-   "type": "'index'",
-   "title": "'Requirements'",
+   "id": "REQ-README",
+   "type": "index",
+   "title": "Requirements",
    "path": "10-requirements/README.md",
    "words": 557,
    "has_metadata": true,
-   "last_reviewed": "'2026-12-05'",
+   "last_reviewed": "2026-12-05",
    "revision": ""
   },
   {
@@ -859,7 +859,7 @@
    "type": "requirements",
    "title": "Requirement items: Personalization and data settings",
    "path": "10-requirements/capabilities/085-personalization-and-data-settings.md",
-   "words": 1642,
+   "words": 1804,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1145,13 +1145,13 @@
    "revision": "f51d16e747"
   },
   {
-   "id": "'REQ-principles'",
-   "type": "'requirements'",
-   "title": "'Product principles'",
+   "id": "REQ-principles",
+   "type": "requirements",
+   "title": "Product principles",
    "path": "10-requirements/principles.md",
    "words": 608,
    "has_metadata": true,
-   "last_reviewed": "'2026-11-24'",
+   "last_reviewed": "2026-11-24",
    "revision": ""
   },
   {
@@ -3589,7 +3589,7 @@
    "type": "feature",
    "title": "Live information cards (weather, sports, markets, company, flights, packages)",
    "path": "20-features/022-rich-answers-and-structured-result-widgets/F022-05-live-information-cards-weather-sports-markets-comp.md",
-   "words": 1869,
+   "words": 1885,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3599,7 +3599,7 @@
    "type": "feature",
    "title": "Shopping, travel and booking",
    "path": "20-features/022-rich-answers-and-structured-result-widgets/F022-06-shopping-travel-and-booking.md",
-   "words": 2894,
+   "words": 2910,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3639,7 +3639,7 @@
    "type": "feature",
    "title": "Study cards and quizzes",
    "path": "20-features/022-rich-answers-and-structured-result-widgets/F022-10-study-cards-and-quizzes.md",
-   "words": 2603,
+   "words": 2619,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10895,11 +10895,21 @@
    "revision": "f51d16e747"
   },
   {
+   "id": "F085-99",
+   "type": "feature",
+   "title": "Other items in Personalization and data settings",
+   "path": "20-features/085-personalization-and-data-settings/F085-99-other-items.md",
+   "words": 285,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
+  },
+  {
    "id": "AREA-085",
    "type": "area",
    "title": "Personalization and data settings",
    "path": "20-features/085-personalization-and-data-settings/README.md",
-   "words": 1943,
+   "words": 1967,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13789,7 +13799,7 @@
    "type": "catalog",
    "title": "Feature catalog",
    "path": "20-features/README.md",
-   "words": 28084,
+   "words": 28102,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13809,7 +13819,7 @@
    "type": "surface",
    "title": "chrome app",
    "path": "30-surfaces/chrome.md",
-   "words": 3616,
+   "words": 3726,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -13835,21 +13845,21 @@
    "revision": "a331aff2e6"
   },
   {
-   "id": "'SURF-mobile'",
-   "type": "'surface'",
-   "title": "'mobile app'",
+   "id": "SURF-mobile",
+   "type": "surface",
+   "title": "mobile app",
    "path": "30-surfaces/mobile.md",
    "words": 4141,
    "has_metadata": true,
-   "last_reviewed": "'2026-12-05'",
-   "revision": "'a331aff2e6'"
+   "last_reviewed": "2026-12-05",
+   "revision": "a331aff2e6"
   },
   {
    "id": "SURF-vscode",
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 5293,
+   "words": 5545,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14019,7 +14029,7 @@
    "type": "system",
    "title": "Repository layout and guards",
    "path": "40-systems/repository-and-guards.md",
-   "words": 4068,
+   "words": 4070,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14259,7 +14269,7 @@
    "type": "competitor-trace",
    "title": "Projects",
    "path": "50-competitors/projects.md",
-   "words": 9133,
+   "words": 9150,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14439,7 +14449,7 @@
    "type": "engineering",
    "title": "Deployment",
    "path": "60-engineering/deployment.md",
-   "words": 3336,
+   "words": 3338,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14505,13 +14515,13 @@
    "revision": "f51d16e747"
   },
   {
-   "id": "'QA-README'",
-   "type": "'qa'",
-   "title": "'QA: testing the apps like a person'",
+   "id": "QA-README",
+   "type": "qa",
+   "title": "QA: testing the apps like a person",
    "path": "70-qa/README.md",
    "words": 1110,
    "has_metadata": true,
-   "last_reviewed": "'2026-12-05'",
+   "last_reviewed": "2026-12-05",
    "revision": ""
   },
   {
@@ -14725,64 +14735,64 @@
    "revision": "qa/web 6e86917682"
   },
   {
-   "id": "DOC-70-qa-fable-r3-review-md",
-   "type": "page",
+   "id": "DOC-70-qa-fable-r3-review",
+   "type": "qa",
    "title": "Revision 3 review of the 25 November architecture assessment",
    "path": "70-qa/fable-r3-review.md",
-   "words": 1596,
-   "has_metadata": false,
-   "last_reviewed": "",
-   "revision": ""
+   "words": 1616,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
   },
   {
-   "id": "DOC-70-qa-frontend-audit-capability-matrix-md",
-   "type": "page",
+   "id": "DOC-70-qa-frontend-audit-capability-matrix",
+   "type": "qa",
    "title": "Chat capability matrix: AGI Workforce against ChatGPT and Claude",
    "path": "70-qa/frontend-audit/CAPABILITY_MATRIX.md",
-   "words": 833,
-   "has_metadata": false,
-   "last_reviewed": "",
-   "revision": ""
+   "words": 853,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
   },
   {
-   "id": "DOC-70-qa-frontend-audit-chatgpt-self-report-2026-11-26-md",
-   "type": "page",
+   "id": "DOC-70-qa-frontend-audit-chatgpt-self-report-2026-11-26",
+   "type": "qa",
    "title": "ChatGPT self-report, 2026-11-26",
    "path": "70-qa/frontend-audit/CHATGPT_SELF_REPORT_2026-11-26.md",
-   "words": 677,
-   "has_metadata": false,
-   "last_reviewed": "",
-   "revision": ""
+   "words": 691,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
   },
   {
-   "id": "DOC-70-qa-frontend-audit-chat-system-prompt-plan-md",
-   "type": "page",
+   "id": "DOC-70-qa-frontend-audit-chat-system-prompt-plan",
+   "type": "qa",
    "title": "Chat system prompt plan",
    "path": "70-qa/frontend-audit/CHAT_SYSTEM_PROMPT_PLAN.md",
-   "words": 3094,
-   "has_metadata": false,
-   "last_reviewed": "",
-   "revision": ""
+   "words": 3109,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
   },
   {
-   "id": "DOC-70-qa-frontend-audit-claude-capabilities-md",
-   "type": "page",
+   "id": "DOC-70-qa-frontend-audit-claude-capabilities",
+   "type": "qa",
    "title": "Claude chat capabilities (self-reported)",
    "path": "70-qa/frontend-audit/CLAUDE_CAPABILITIES.md",
-   "words": 414,
-   "has_metadata": false,
-   "last_reviewed": "",
-   "revision": ""
+   "words": 429,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
   },
   {
-   "id": "DOC-70-qa-frontend-audit-claude-code-prompts-md",
-   "type": "page",
+   "id": "DOC-70-qa-frontend-audit-claude-code-prompts",
+   "type": "qa",
    "title": "Claude Code prompts for what is still open on Web",
    "path": "70-qa/frontend-audit/CLAUDE_CODE_PROMPTS.md",
-   "words": 2039,
-   "has_metadata": false,
-   "last_reviewed": "",
-   "revision": ""
+   "words": 2060,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
   },
   {
    "id": "DOC-70-qa-frontend-audit-frontend-audit-and-fixes-md",
@@ -14805,34 +14815,34 @@
    "revision": ""
   },
   {
-   "id": "DOC-70-qa-frontend-audit-office-skills-reference-md",
-   "type": "page",
+   "id": "DOC-70-qa-frontend-audit-office-skills-reference",
+   "type": "qa",
    "title": "Office file skills: reference and design for AGI Workforce",
    "path": "70-qa/frontend-audit/OFFICE_SKILLS_REFERENCE.md",
-   "words": 2268,
-   "has_metadata": false,
-   "last_reviewed": "",
-   "revision": ""
+   "words": 2288,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
   },
   {
-   "id": "DOC-70-qa-frontend-audit-parity-bar-md",
-   "type": "page",
+   "id": "DOC-70-qa-frontend-audit-parity-bar",
+   "type": "qa",
    "title": "Chat parity bar: Claude and ChatGPT",
    "path": "70-qa/frontend-audit/PARITY_BAR.md",
-   "words": 1679,
-   "has_metadata": false,
-   "last_reviewed": "",
-   "revision": ""
+   "words": 1696,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
   },
   {
-   "id": "DOC-70-qa-frontend-audit-provider-plan-md",
-   "type": "page",
+   "id": "DOC-70-qa-frontend-audit-provider-plan",
+   "type": "qa",
    "title": "Provider plan: what ChatGPT, Claude and Perplexity use",
    "path": "70-qa/frontend-audit/PROVIDER_PLAN.md",
-   "words": 768,
-   "has_metadata": false,
-   "last_reviewed": "",
-   "revision": ""
+   "words": 787,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
   },
   {
    "id": "DOC-70-qa-product-improvement-plan",
@@ -15025,14 +15035,14 @@
    "revision": "f51d16e747"
   },
   {
-   "id": "'DOC-70-qa-setup-web'",
-   "type": "'setup'",
-   "title": "'Running the Web app locally'",
+   "id": "DOC-70-qa-setup-web",
+   "type": "setup",
+   "title": "Running the Web app locally",
    "path": "70-qa/setup/web.md",
    "words": 556,
    "has_metadata": true,
-   "last_reviewed": "'2026-11-24'",
-   "revision": "'f51d16e747'"
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
   },
   {
    "id": "DOC-70-qa-start-here-controlling-apps-on-macos",
@@ -15045,14 +15055,14 @@
    "revision": "f51d16e747"
   },
   {
-   "id": "'DOC-70-qa-start-here-free-launch-readiness'",
-   "type": "'qa-method'",
-   "title": "'Free launch readiness'",
+   "id": "DOC-70-qa-start-here-free-launch-readiness",
+   "type": "qa-method",
+   "title": "Free launch readiness",
    "path": "70-qa/start-here/free-launch-readiness.md",
    "words": 2390,
    "has_metadata": true,
-   "last_reviewed": "'2026-12-05'",
-   "revision": "'2a321c7b5f'"
+   "last_reviewed": "2026-12-05",
+   "revision": "2a321c7b5f"
   },
   {
    "id": "DOC-70-qa-start-here-how-to-test-like-a-human",
@@ -15075,14 +15085,14 @@
    "revision": "f51d16e747"
   },
   {
-   "id": "'DOC-70-qa-start-here-where-things-stand'",
-   "type": "'qa-method'",
-   "title": "'Where things stand'",
+   "id": "DOC-70-qa-start-here-where-things-stand",
+   "type": "qa-method",
+   "title": "Where things stand",
    "path": "70-qa/start-here/where-things-stand.md",
    "words": 1148,
    "has_metadata": true,
-   "last_reviewed": "'2026-12-05'",
-   "revision": "'16bb58ce3b'"
+   "last_reviewed": "2026-12-05",
+   "revision": "16bb58ce3b"
   },
   {
    "id": "DOC-70-qa-test-plans-readme",
@@ -20429,7 +20439,7 @@
    "type": "gap-list",
    "title": "Gaps: Personalization and data settings",
    "path": "80-gaps/by-area/085-personalization-and-data-settings.md",
-   "words": 5673,
+   "words": 5738,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20685,13 +20695,13 @@
    "revision": "f51d16e747"
   },
   {
-   "id": "'META-audiences'",
-   "type": "'meta'",
-   "title": "'How each team uses this knowledge base'",
+   "id": "META-audiences",
+   "type": "meta",
+   "title": "How each team uses this knowledge base",
    "path": "90-meta/audiences.md",
    "words": 548,
    "has_metadata": true,
-   "last_reviewed": "'2026-11-24'",
+   "last_reviewed": "2026-11-24",
    "revision": ""
   },
   {
@@ -20699,7 +20709,7 @@
    "type": "coverage",
    "title": "Codebase coverage",
    "path": "90-meta/codebase-coverage.md",
-   "words": 889,
+   "words": 891,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20725,13 +20735,13 @@
    "revision": "f51d16e747"
   },
   {
-   "id": "'META-maintenance-guide'",
-   "type": "'meta'",
-   "title": "'Maintenance guide'",
+   "id": "META-maintenance-guide",
+   "type": "meta",
+   "title": "Maintenance guide",
    "path": "90-meta/maintenance-guide.md",
-   "words": 1361,
+   "words": 1790,
    "has_metadata": true,
-   "last_reviewed": "'2026-12-05'",
+   "last_reviewed": "2026-12-05",
    "revision": ""
   },
   {
@@ -20739,7 +20749,7 @@
    "type": "meta",
    "title": "Project documents found out of date",
    "path": "90-meta/outdated-documents.md",
-   "words": 6574,
+   "words": 6478,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20755,13 +20765,13 @@
    "revision": "deb9293924"
   },
   {
-   "id": "'META-retrieval-proposal'",
-   "type": "'proposal'",
-   "title": "'Optional: retrieval and graph infrastructure'",
+   "id": "META-retrieval-proposal",
+   "type": "proposal",
+   "title": "Optional: retrieval and graph infrastructure",
    "path": "90-meta/retrieval-proposal.md",
    "words": 498,
    "has_metadata": true,
-   "last_reviewed": "'2026-11-24'",
+   "last_reviewed": "2026-11-24",
    "revision": ""
   },
   {
@@ -20775,13 +20785,13 @@
    "revision": "f51d16e747"
   },
   {
-   "id": "'KB-README'",
-   "type": "'readme'",
-   "title": "'AGI Workforce knowledge base'",
+   "id": "KB-README",
+   "type": "readme",
+   "title": "AGI Workforce knowledge base",
    "path": "README.md",
    "words": 1168,
    "has_metadata": true,
-   "last_reviewed": "'2026-11-24'",
+   "last_reviewed": "2026-11-24",
    "revision": ""
   },
   {
@@ -20799,7 +20809,7 @@
    "type": "index",
    "title": "Index of every page",
    "path": "index.md",
-   "words": 3209,
+   "words": 3191,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

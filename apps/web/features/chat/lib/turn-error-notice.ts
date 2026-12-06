@@ -1,3 +1,4 @@
+import { CONTEXT_WINDOW_FULL_CODE, isContextWindowFullCode } from '@agiworkforce/types';
 import { translateUi, translateUiPlural } from '@agiworkforce/ui/translate';
 import { FREE_QUOTA_EXHAUSTED_CODE } from '@/features/models/lib/free-quota-types';
 import {
@@ -76,6 +77,7 @@ export type IncompleteTurnCause =
   | 'modelRestriction'
   | 'contextLength'
   | 'messageLength'
+  | 'contextFull'
   | 'outputLimit'
   | 'attachment'
   | 'toolCall'
@@ -114,6 +116,7 @@ export const INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE: Readonly<Record<string, Incomp
   model_not_available: 'planRestriction',
   context_length_exceeded: 'contextLength',
   message_too_long: 'messageLength',
+  [CONTEXT_WINDOW_FULL_CODE]: 'contextFull',
   max_output_tokens_exceeded: 'outputLimit',
   attachment_too_large: 'attachment',
   unsupported_attachment: 'attachment',
@@ -144,6 +147,7 @@ const INCOMPLETE_TURN_MESSAGE_BY_CAUSE: Readonly<Record<IncompleteTurnCause, str
     'This conversation is too long for the selected model. Start a new chat, remove some attachments, or choose a model with a larger context window.',
   messageLength:
     'This message is too long for the selected model. Shorten it or send it in parts, or choose a model with a larger context window.',
+  contextFull: 'This chat is full. Start a new chat to keep going.',
   outputLimit:
     "The answer reached this model's maximum length and stopped there. Ask for a shorter answer, or split the request.",
   attachment:
@@ -168,6 +172,17 @@ const INCOMPLETE_TURN_MESSAGE_BY_CAUSE: Readonly<Record<IncompleteTurnCause, str
     'This answer needed more time than one run allows and stopped before it was written. Retry to start it again.',
   emptyResponse: 'The model returned no response for this turn. Retry, or rephrase your message.',
 };
+
+/**
+ * A turn refused because the chat reached its plan's context cap. The card
+ * above the composer owns its next move (New chat, Upgrade), so the failure
+ * row keeps its reason and offers no Retry: a resend is refused the same way.
+ */
+export function isContextWindowFullTurn(message: TurnMessage | undefined | null): boolean {
+  if (message?.role !== 'assistant' || message.isStreaming) return false;
+  const errorCode = (message.metadata as { errorCode?: unknown } | undefined)?.errorCode;
+  return typeof errorCode === 'string' && isContextWindowFullCode(errorCode);
+}
 
 export function turnNeedsTwoFactor(message: TurnMessage | undefined | null): boolean {
   const errorCode = (message?.metadata as { errorCode?: unknown } | undefined)?.errorCode;
@@ -294,7 +309,8 @@ const PROVIDER_NOT_CONFIGURED_CODE = 'provider_not_configured';
  */
 export function assistantErrorContent(message: string, code?: string): string {
   if (code === FREE_QUOTA_EXHAUSTED_CODE || code === PROVIDER_NOT_CONFIGURED_CODE) return message;
-  if (code && INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE[code] === 'messageLength') {
+  const cause = code ? INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE[code] : undefined;
+  if (cause === 'messageLength' || cause === 'contextFull') {
     return `${ASSISTANT_ERROR_LEAD}${message}`;
   }
   return `${ASSISTANT_ERROR_LEAD}${message}\n\n${ASSISTANT_ERROR_ADVICE}`;

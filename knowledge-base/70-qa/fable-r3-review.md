@@ -1,3 +1,10 @@
+---
+id: "DOC-70-qa-fable-r3-review"
+type: "qa"
+title: "Revision 3 review of the 25 November architecture assessment"
+last_reviewed: "2026-11-24"
+revision: "f51d16e747"
+---
 # Revision 3 review of the 25 November architecture assessment
 
 Model: Fable 5.2 (`(model name)-2`), 26 November 2026. No code read or changed: this rests on the 25 November report ("the report", with its abbreviations CR, RP, RUN, EXE, STORE, DOCK, AUTO, PRICING, CAT) and the plan. Anything about the code that the report does not cite is marked unverified.

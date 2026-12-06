@@ -12673,6 +12673,9 @@
 {"id": "file:apps/mobile/__tests__/DataControlsLocalChats.test.tsx", "type": "file", "title": "apps/mobile/__tests__/DataControlsLocalChats.test.tsx", "path": "apps/mobile/__tests__/DataControlsLocalChats.test.tsx"}
 {"id": "test:apps/mobile/__tests__/RecentSearchesWipe.test.ts", "type": "test", "title": "apps/mobile/__tests__/RecentSearchesWipe.test.ts", "path": "apps/mobile/__tests__/RecentSearchesWipe.test.ts"}
 {"id": "store:mobile-mmkv", "type": "store", "title": "", "path": ""}
+{"id": "F085-99", "type": "feature", "title": "Other items in Personalization and data settings", "path": "20-features/085-personalization-and-data-settings/F085-99-other-items.md"}
+{"id": "file:apps/web/app/api/me/routing-preferences/media-models/route.ts", "type": "file", "title": "apps/web/app/api/me/routing-preferences/media-models/route.ts", "path": "apps/web/app/api/me/routing-preferences/media-models/route.ts"}
+{"id": "file:packages/contracts/types/src/display-preferences.ts", "type": "file", "title": "packages/contracts/types/src/display-preferences.ts", "path": "packages/contracts/types/src/display-preferences.ts"}
 {"id": "F086-01", "type": "feature", "title": "Sign-in methods and password", "path": "20-features/086-security-and-connected-access-settings/F086-01-sign-in-methods-and-password.md"}
 {"id": "file:apps/web/app/api/settings/password/route.ts", "type": "file", "title": "apps/web/app/api/settings/password/route.ts", "path": "apps/web/app/api/settings/password/route.ts"}
 {"id": "file:apps/web/features/settings/components/Settings/PasswordEditor.tsx", "type": "file", "title": "apps/web/features/settings/components/Settings/PasswordEditor.tsx", "path": "apps/web/features/settings/components/Settings/PasswordEditor.tsx"}
@@ -21219,6 +21222,7 @@
 {"id": "GAP-F085-12-02", "type": "gap", "title": "CLI and VS Code have no local wipe.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F085-12-03", "type": "gap", "title": "Mobile wipe deletes permanently without a Trash step, while AGENTS.md section 9 says an agent never destroys user data; here the user acts explicitly, so this is allowed.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F085-12-04", "type": "gap", "title": "The brief says Clear browser data is not applicable anywhere, but Desktop offers it.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F085-99-NOTBUILT", "type": "gap", "title": "Other items in Personalization and data settings: not built on Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F086-01-NOTBUILT", "type": "gap", "title": "Sign-in methods and password: not built on VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F086-01-01", "type": "gap", "title": "Phone cannot add or remove a sign-in method.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F086-01-02", "type": "gap", "title": "No forgotten-password reset found in the settings area although the brief requires it.", "path": "80-gaps/gaps.jsonl"}

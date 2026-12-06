@@ -280,6 +280,37 @@ describe('executeChromeManagedChat tool continuation', () => {
     },
   );
 
+  it('drops the tool definitions when the plan read for this turn is Free', async () => {
+    const streamChat = vi
+      .fn<
+        (
+          messages: FreeTrialMessage[],
+          token: string,
+          options?: ManagedChatStreamOptions,
+        ) => AsyncGenerator<FreeTrialChunk>
+      >()
+      .mockImplementation(() => stream({ type: 'text', text: 'Hello.' }, { type: 'done' }));
+    const result = await executeChromeManagedChat(
+      {
+        id: 'stream-free-plan',
+        text: 'What does this page say?',
+        modelSelection: 'auto',
+        tools: chatBrowserToolDefinitions('act'),
+      },
+      dependencies({
+        streamChat,
+        getModelAccess: vi.fn(async () => ({
+          subscriptionTier: 'free',
+          modelIds: ADMITTED,
+          allowedAutoModes: ['auto'],
+        })),
+      }),
+    );
+    expect(result.status).toBe('success');
+    expect(streamChat).toHaveBeenCalledOnce();
+    expect(streamChat.mock.calls[0]![2]?.tools ?? []).toEqual([]);
+  });
+
   it('continues a long tool leg with a fresh session token, not the one the turn began with', async () => {
     const streamChat = vi
       .fn<

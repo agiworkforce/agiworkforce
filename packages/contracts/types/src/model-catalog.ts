@@ -168,7 +168,11 @@ export function getRegistryRoute(routeId: string): RegistryRoute | null {
   const routes = modelRegistry.routes as Readonly<Record<string, RegistryRoute>>;
   return routes[routeId] ?? null;
 }
-import { requireBillingPlanTier, type BillingPlanTier } from './billing-catalog';
+import {
+  getPlanChatContext,
+  requireBillingPlanTier,
+  type BillingPlanTier,
+} from './billing-catalog';
 import { CENTS_PER_USD, MICROUSD_PER_USD } from './credits';
 import type { Provider } from './provider';
 import type { ModelInfo } from './provider-adapter';
@@ -3333,7 +3337,10 @@ export function getPlanContextWindowTokens(plan: string | null | undefined): num
     if (!canAccessModelForSubscriptionTier(modelId, plan)) continue;
     largest = Math.max(largest, getModelMetadataById(modelId)?.contextWindow ?? 0);
   }
-  return largest > 0 ? largest : null;
+  if (largest <= 0) return null;
+  // A chat on this plan never grows past its cap, whatever the model's window.
+  const cap = getPlanChatContext(plan).maxInputTokens;
+  return typeof cap === 'number' ? Math.min(largest, cap) : largest;
 }
 
 export function getModelContextLimits(modelIds?: string[]): Record<string, number> {

@@ -1088,7 +1088,7 @@ mod tests {
             let screen = account_report_blocking(mode);
             assert!(
                 screen.lines.iter().any(|line| line.contains(&refusal)),
-                "{screen:?}"
+                "the usage screen must carry the refusal"
             );
             // `upgrade_only` follows the machine's cached tier here, so it is
             // pinned through `unavailable_for` instead of by this lookup.

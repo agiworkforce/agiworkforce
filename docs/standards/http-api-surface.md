@@ -40,7 +40,11 @@ Three are accepted, and they are not interchangeable. The security schemes in
 
 **Session token.** `Authorization: Bearer <session token>`, a Clerk session JWT or
 a first-party device token. Browser requests may present the session cookie. A
-session token is accepted by every operation in the bundle. An API key is
+session token is accepted by every operation in the bundle except the four
+workspace-key routes that resolve their caller with `resolveComplianceCaller`
+(audit, audit export and the two legal-hold routes, see "Workspace
+administration"), which take a session cookie but refuse a bearer session token.
+An API key is
 rejected wherever a route does not ask for a scope (`getClerkAuthUser` throws
 `ApiKeyScopeError`, `apps/web/lib/api-auth.ts`).
 
@@ -64,7 +68,7 @@ keys issued before scopes existed.
 workspace console under Audit, Workspace API keys (`apps/web/lib/server/admin-api-keys.ts`).
 It acts for the workspace rather than a person, needs an active Team or
 Enterprise plan, and works only on the ten workspace administration routes
-listed below, five of which the bundle does not describe. Its issuer picks its scopes and an optional expiry at issue; neither
+listed below, which the bundle describes. Its issuer picks its scopes and an optional expiry at issue; neither
 changes afterwards. A call from outside the workspace IP allow list answers `403`
 `IP_NOT_ALLOWED`. Writes made with it need no CSRF token
 (`apps/web/lib/server/service-principals/caller.ts`).
@@ -76,7 +80,15 @@ These are the only routes that accept a personal API key
 fails when a route that asks for a scope is missing from the OpenAPI bundle. It
 infers the chat gateway's scope from the text `runAuthGate(` in a handler, so it
 cannot see a later call in the same handler that refuses keys (see "Long-running
-turns"), and it does not cover workspace keys.
+turns"). It does not cover workspace keys; `apps/web/lib/server/service-principals/__tests__/openapi-coverage.test.ts`
+does, by reading handler source text. It fails when a route that accepts a
+workspace key is missing from the bundle or lacks the scope its handler asks for,
+when a handler's permission differs from the access table, when an access-table
+row has no handler behind it, when a route lists `BearerAuth` although its handler
+refuses a bearer token that is not a workspace key, and when a module outside the
+three key-caller modules names a key helper or imports one of them. It reads only
+the forms in "Forms the workspace-key test reads" below and throws on any other
+way of naming or importing a key helper, with the limits stated there.
 
 `GET /api/llm/v1/models` also answers a request with no `Authorization` header,
 with the list a signed-out visitor may see; a header that fails to authenticate
@@ -156,23 +168,73 @@ handlers resolve the caller with `resolveWorkspaceApiCaller`. A key that lacks t
 scope answers `403` and lists the scopes it carries. A revoked, expired or
 unknown key answers `401`.
 
-A workspace key also reaches these `GET` routes, which the bundle does not
-describe. Their handlers resolve the caller with `resolveComplianceCaller`
-(`apps/web/lib/server/compliance-caller.ts:41-70`) or, for service principals,
-`resolveWorkspaceApiCaller`; the grants are in
-`apps/web/lib/server/service-principals/route-access.ts:24-116`:
+A workspace key also reaches these `GET` routes. Their handlers resolve the
+caller with `resolveComplianceCaller`
+(`apps/web/lib/server/compliance-caller.ts`) or, for service principals,
+`resolveWorkspaceApiCaller`; the grants for the latter are in
+`apps/web/lib/server/service-principals/route-access.ts`. The scopes are the
+canonical names a key carries and a `403` lists; the handlers pass their legacy
+aliases (`audit.read`, `content.govern`, `identity.read`), which resolve to them.
 
-| Path                                                           | Methods | Workspace scope  |
-| -------------------------------------------------------------- | ------- | ---------------- |
-| `/api/settings/organization/audit`                             | `GET`   | `audit.read`     |
-| `/api/settings/organization/audit/export`                      | `GET`   | `audit.read`     |
-| `/api/settings/organization/legal-holds/{holdId}/export`       | `GET`   | `content.govern` |
-| `/api/settings/organization/legal-holds/{holdId}/preservation` | `GET`   | `content.govern` |
-| `/api/settings/organization/service-principals`                | `GET`   | `identity.read`  |
+| Path                                                           | Methods | Workspace scope          | Also takes              |
+| -------------------------------------------------------------- | ------- | ------------------------ | ----------------------- |
+| `/api/settings/organization/audit`                             | `GET`   | `admin.audit.view`       | session cookie          |
+| `/api/settings/organization/audit/export`                      | `GET`   | `admin.audit.view`       | session cookie          |
+| `/api/settings/organization/legal-holds/{holdId}/export`       | `GET`   | `feature.content.govern` | session cookie          |
+| `/api/settings/organization/legal-holds/{holdId}/preservation` | `GET`   | `feature.content.govern` | session cookie          |
+| `/api/settings/organization/service-principals`                | `GET`   | `admin.identity.view`    | session token or cookie |
+
+`resolveComplianceCaller` answers `401` to any `Bearer` token that is not a
+workspace key, so the first four routes accept a workspace key or an interactive
+session cookie on a request with no bearer token, never a session bearer token. The two exports stream `application/x-ndjson`: the audit
+export one event per line, the legal-hold export one `{type, data}` record per
+line followed by a `manifest` and a `custody` line.
 
 `PATCH` on service principals is declared `members-only` and refuses a
-workspace key whatever its scopes. The preservation route calls
-`resolveComplianceCaller` directly and is not in the route-access table.
+workspace key whatever its scopes; the bundle does not describe that method. The
+preservation route calls `resolveComplianceCaller` directly and is not in the
+route-access table.
+
+### Forms the workspace-key test reads
+
+`openapi-coverage.test.ts` reads source text, not behaviour, so it covers the forms
+below and throws on the other ways of reaching a key that it can recognise. It does not
+run a handler and cannot see a key helper reached through a computed name,
+`module.exports` or a module outside the web root. A new export of the three
+key-caller modules below is pinned by name (`KEY_CALLER_SEAM_EXPORTS`), so a
+wrapper added there fails the test until it is listed on purpose; the test cannot
+tell whether a listed wrapper accepts a key, so that review is a person's.
+
+- A route file lives under `app/api`. One outside it that names a key helper
+  throws.
+- Every method a key route exports (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`,
+  `HEAD`; `OPTIONS` is a preflight answer and is ignored) is written as
+  `export const M = withErrorHandler(fn)`, `export function M` or
+  `export { fn as M }`. `export *`, a destructured export, a method assigned in
+  another form, and a key helper imported under another name throw. A method the
+  bundle does not describe fails the test, so a new `HEAD` or `POST` has to be
+  described.
+- A route that uses the access table calls `resolveWorkspaceApiCaller(request,
+ROUTE, 'M')` once, inside the top-level function its method `M` runs, with
+  `ROUTE` equal to the file's own `/api/...` path and `'M'` equal to the method it
+  exports. A call anywhere else, a mismatched method or path, a method with no
+  call, or an exported method that cannot be tied to one handler function throws,
+  because the key is granted the permission of the method the literal names.
+- A route that does not use the table calls `resolveComplianceCaller(request,
+'<permission>', ...)` with one literal permission, never also
+  `resolveWorkspaceApiCaller`, and every exported method counts as key-reachable
+  at that permission. A mention that is not such a call, a second permission,
+  `verifyAdminApiKey` and `isAdminApiKeyToken` throw.
+- Every row of `WORKSPACE_ROUTE_ACCESS` has a handler that resolves a caller for
+  it, so a row cannot outlive its route or its resolver call.
+- No file imports or re-exports a route that names a key helper, by a relative or
+  `@`-aliased specifier, a dynamic `import()` or `require`. A specifier the scan
+  cannot resolve throws. Share a handler from a module outside both routes.
+- Outside route files, only `lib/server/admin-api-keys.ts`,
+  `lib/server/compliance-caller.ts` and `lib/server/service-principals/caller.ts`
+  may name a key helper or import one of them. The scan covers the whole web root except
+  `node_modules`, `.next`, `.turbo`, test directories, test files and `.d.ts`
+  declaration files (which hold no runtime code).
 
 ## Errors
 
@@ -219,20 +281,21 @@ under `apps/web/app/api` (dynamic segments normalised, `OPTIONS` ignored):
 | Measure                                              | Result                                                                         |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
 | Route handler files                                  | 628                                                                            |
-| Paths in the bundle                                  | 30, each with a matching route handler                                         |
+| Paths in the bundle                                  | 35, each with a matching route handler                                         |
 | Documented paths with no route (stale)               | none                                                                           |
-| Operations documented against handler methods        | 36 of 902                                                                      |
-| Documented path whose method is not described        | `PATCH /api/me`                                                                |
-| Routes an API key can reach and the bundle omits     | 5, all workspace-key `GET` routes (listed above)                               |
+| Operations documented against handler methods        | 41 of 902                                                                      |
+| Documented path whose method is not described        | `PATCH /api/me`, `PATCH /api/settings/organization/service-principals`         |
+| Routes an API key can reach and the bundle omits     | none                                                                           |
 | Routes outside the bundle, no authentication         | 35 (for example health, the model catalogue, release feeds, retired endpoints) |
 | Routes outside the bundle, machine callers           | 65 (cron, webhooks, provider callbacks)                                        |
 | Routes outside the bundle, session lifecycle         | 5                                                                              |
-| Routes outside the bundle, workspace API key         | 5                                                                              |
 | Routes outside the bundle, signed-in first-party use | 488                                                                            |
 
 The counts are a dated measurement, not a guarantee. The contract test enforces
 bundle coverage only for personal-key scopes it can read from the handler text;
-nothing enforces it for workspace keys. Whether every one of the 488 residual
+`openapi-coverage.test.ts` (under `apps/web/lib/server/service-principals/__tests__`)
+enforces it for workspace keys, from the route-access table and the handlers that
+name a key helper. Whether every one of the 488 residual
 routes refuses both kinds of key was not checked route by route and is unknown.
 Routes outside the bundle are the first-party apps' own calls and carry no public description. Whether they
 carry the compatibility promises below is not decided in a recorded decision.
@@ -255,4 +318,8 @@ a scope requirement are breaking, and go through
 
 A new route an API key may call passes `apiKeyScope` to the auth gate and is
 added to `apps/web/public/openapi.json` in the same change; the contract test
-fails on one that is not.
+fails on one that is not. A new route a workspace API key may call is granted in
+`WORKSPACE_ROUTE_ACCESS` (or calls `resolveComplianceCaller` with a literal
+permission), is written in one of the forms above, and is added to the bundle with
+`WorkspaceApiKeyAuth` and its `x-agi-workspace-scope`; the workspace-key test fails
+on one that is not.

@@ -1,3 +1,10 @@
+---
+id: "DOC-70-qa-frontend-audit-office-skills-reference"
+type: "qa"
+title: "Office file skills: reference and design for AGI Workforce"
+last_reviewed: "2026-11-24"
+revision: "f51d16e747"
+---
 # Office file skills: reference and design for AGI Workforce
 
 Status: Draft for owner review. Nothing here is built yet.

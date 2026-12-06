@@ -12,7 +12,7 @@ TYPES = [("70-qa/test-plans/", "test-plan"), ("70-qa/setup/", "setup"), ("70-qa/
 n = 0
 for f in sorted(KB.rglob("*.md")):
     rel = f.relative_to(KB).as_posix()
-    if rel.startswith(("data/", "tools/")) or f.is_symlink(): continue
+    if rel.startswith(("data/", "tools/")) or f.is_symlink() or rel in HAND_MAINTAINED: continue
     text = f.read_text(errors="ignore")
     if text.startswith("---\n"): continue
     title = (re.search(r"^# (.+)$", text, re.M) or [None, f.stem.replace("-", " ")])[1]

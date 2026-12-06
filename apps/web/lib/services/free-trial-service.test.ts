@@ -531,10 +531,12 @@ describe('beginFreeTrialRequest', () => {
   it('refuses a request id it has already reserved instead of reserving it twice', async () => {
     await beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 2_000 });
 
+    // Marked as a repeat, so a resend is never read as the account's Free limit.
     await expect(beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 2_000 })).resolves.toEqual({
       ok: false,
       code: 'budget_reached',
       resetAt: null,
+      repeated: expect.stringMatching(/^(in_progress|settled)$/),
     });
     expect(executed('insert into public.free_daily_usage_reservations')).toHaveLength(1);
   });

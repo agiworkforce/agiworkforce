@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 85. Personalization and data settings
 
-107 open gaps that touch this area. Area page: [20-features/085-personalization-and-data-settings](../../20-features/085-personalization-and-data-settings/README.md).
+108 open gaps that touch this area. Area page: [20-features/085-personalization-and-data-settings](../../20-features/085-personalization-and-data-settings/README.md).
 
 ## CMP-C461
 
@@ -999,3 +999,13 @@ revision: "f51d16e747"
 - Features: [F085-12](../../20-features/085-personalization-and-data-settings/F085-12-clear-device-data-and-options-that-are-not-offered.md)
 - Requirement items: S85.23
 - Detail: CLI: S85.23; VS Code: S85.23
+
+## GAP-F085-99-NOTBUILT
+
+**Other items in Personalization and data settings: not built on Desktop, Mobile, CLI, VS Code, Chrome**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: Desktop, Mobile, CLI, VS Code, Chrome
+- Features: [F085-99](../../20-features/085-personalization-and-data-settings/F085-99-other-items.md)
+- Requirement items: S85.27, S85.28
+- Detail: Desktop: S85.28; Mobile: S85.27, S85.28; CLI: S85.27, S85.28; VS Code: S85.27, S85.28; Chrome: S85.27, S85.28

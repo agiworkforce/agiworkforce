@@ -163,6 +163,9 @@ function harness(activePersistenceEntry?: {
   const pendingDocuments: { assetId: string; mimeType: string; name: string }[] = [];
   const dependencies = {
     _ctx: context,
+    managedModelAccess: { subscriptionTier: 'pro' },
+    callerToolsAllowedForPlan: () => true,
+    callerToolsAllowedForStream: () => true,
     parseCallerBrowserContext,
     originHasHostPermission: vi.fn(async () => false),
     captureCallerBrowserContext: vi.fn(async (source, documentId, assertCurrent) => {

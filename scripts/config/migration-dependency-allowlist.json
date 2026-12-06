@@ -45,6 +45,26 @@
       "file": "apps/web/lib/services/plugin-marketplace-installation-service.ts",
       "migration": 468,
       "reason": "Writes plugin_marketplace_installations.source_commit_sha and skills_content_hash when a marketplace plugin is installed or updated. Migration 0468 is applied before this build is promoted."
+    },
+    {
+      "file": "apps/web/app/api/chat/conversations/[id]/continuations/route.ts",
+      "migration": 464,
+      "reason": "New chat with a summary writes and reads web_conversations.continued_from_conversation_id, continuation_summary and continuation_summary_untrusted. Apply 0464 before this code reaches production. The route asks conversationContinuationSchemaReady before any statement that names those columns and answers 503 continuation_unavailable while they are absent, so no other route changes."
+    },
+    {
+      "file": "apps/web/app/api/llm/v1/chat/completions/lib/conversation-continuation.ts",
+      "migration": 464,
+      "reason": "Apply 0464 before this code reaches production. The statements here that name the 0464 columns are resolveContinuedFrom and readConversationContinuation; their only callers, the chat sync pull and the conversation read, ask conversationContinuationSchemaReady first (a failed probe counts as absent) and send the response they sent before when it answers false. The probe reads information_schema, never the new columns."
+    },
+    {
+      "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts",
+      "migration": 464,
+      "reason": "Apply 0464 before this code reaches production. A turn's ownership statement selects continuation_summary and continuation_summary_untrusted only after conversationContinuationSchemaReady answers true (a failed probe counts as absent); without 0464 it is the statement it always was, and the summary is simply not injected."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 464,
+      "reason": "Apply 0464 before this code reaches production. The conversation_continuations section reads continued_from_conversation_id and continuation_summary only when an uncached conversationContinuationSchemaReady probe answers true; without 0464 the section is skipped and the rest of the export is unchanged. A probe that fails still runs the read, so a missing column is reported as an incomplete section instead of an export that silently omits the data."
     }
   ]
 }
