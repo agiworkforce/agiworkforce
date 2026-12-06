@@ -35,6 +35,8 @@ export const COMPOSER_FILES_EMPTY_COPY = 'No files in your library yet.';
 export const COMPOSER_FILES_LOADING_LABEL = 'Loading files';
 export const COMPOSER_FILES_UNAVAILABLE_COPY = 'The library could not be loaded.';
 export const COMPOSER_FILES_ATTACH_FAILED_COPY = 'That file could not be added. Try again.';
+export const LIBRARY_FILE_TOO_LARGE_MESSAGE =
+  'This file is too large to add from the Library. Download it, then add it from your device.';
 export const COMPOSER_FILES_ATTACH_LABEL_PREFIX = 'Attach';
 export const LIBRARY_PATH = '/library';
 export const LIBRARY_API_PATH = '/api/library';
@@ -47,6 +49,7 @@ const QUERY_PARAM = 'q';
 const LIMIT_PARAM = 'limit';
 const SORT_PARAM = 'sort';
 const VIDEO_MIME_PREFIX = 'video/';
+const PAYLOAD_TOO_LARGE_STATUS = 413;
 
 const PANEL_CLASS = 'w-[min(22rem,calc(100vw-1rem))] rounded-xl p-1.5';
 const SEARCH_WRAP_CLASS = 'relative px-1 pb-1.5 pt-1';
@@ -133,6 +136,10 @@ function libraryFileErrorMessage(
   retryAfterSeconds: number | null,
   limit: LibraryFileLimit | null,
 ): string {
+  // The files route answers a plain fetch of a file above the inline limit with 413, and every
+  // composer entry point (this menu, the plus menu, the @ mention) reads the bytes with one, so
+  // the refusal says what to do instead of reading as a failure that a retry could fix.
+  if (status === PAYLOAD_TOO_LARGE_STATUS) return LIBRARY_FILE_TOO_LARGE_MESSAGE;
   if (limit) {
     const reset = formatUsageResetIn(limit.resetsAt);
     return reset ? `${limit.reason} ${reset}.` : limit.reason;

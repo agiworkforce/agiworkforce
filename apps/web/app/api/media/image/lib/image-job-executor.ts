@@ -369,13 +369,13 @@ interface ResolvedImage {
 }
 
 /**
- * Provider output as bytes. A URL is fetched only when those bytes are needed
- * for the library, which is the same condition under which they are screened.
+ * Provider output as bytes. A URL is fetched whether or not the library stores
+ * it, because the output screen reads bytes and an image handed back by URL is
+ * delivered as surely as one that is stored.
  */
 async function resolveGeneratedImageBytes(
   images: readonly GeneratedImage[],
 ): Promise<{ resolved: ResolvedImage[]; failures: string[] }> {
-  const wantsRemoteBytes = isImageStorageConfigured();
   const outcomes = await Promise.all(
     images.map(
       async (img, idx): Promise<{ idx: number; resolved?: ResolvedImage; error?: string }> => {
@@ -391,7 +391,6 @@ async function resolveGeneratedImageBytes(
             };
           }
           if (!img.url) return { idx, error: 'provider returned neither image bytes nor a URL' };
-          if (!wantsRemoteBytes) return { idx };
           const fetched = await bytesFromUrl(img.url);
           return { idx, resolved: { idx, bytes: fetched.data, contentType: fetched.contentType } };
         } catch (err) {
@@ -405,7 +404,7 @@ async function resolveGeneratedImageBytes(
   const failures: string[] = [];
   for (const outcome of outcomes) {
     if (outcome.resolved) resolved.push(outcome.resolved);
-    else if (outcome.error) failures.push(`image ${outcome.idx}: ${outcome.error}`);
+    else failures.push(`image ${outcome.idx}: ${outcome.error ?? 'no bytes were resolved'}`);
   }
   return { resolved, failures };
 }
@@ -428,25 +427,35 @@ function markResolvedImages(
   return { marked, failures };
 }
 
+type OutputScreenStop =
+  | { kind: 'refused'; verdict: Extract<GeneratedMediaModeration, { allowed: false }> }
+  | { kind: 'unavailable'; error: string };
+
 /**
  * The output half of the safety floor, ahead of the library and of settlement:
  * a refused candidate is never stored, never delivered and never charged for.
+ * A screen that cannot run stops the attempt the same way, so nothing reaches
+ * the library or the caller unscreened.
  */
 async function screenGeneratedImages(
   job: ImageGenerationJob,
   resolved: readonly ResolvedImage[],
-): Promise<Extract<GeneratedMediaModeration, { allowed: false }> | null> {
+): Promise<OutputScreenStop | null> {
   for (const image of resolved) {
-    const verdict = await moderateGeneratedMedia({
-      userId: job.userId,
-      organizationId: job.organizationId,
-      media: 'image',
-      operation: job.operation,
-      bytes: image.bytes,
-      mimeType: image.contentType,
-      prompt: job.prompt,
-    });
-    if (!verdict.allowed) return verdict;
+    const verdict: GeneratedMediaModeration | { unavailable: string } =
+      await moderateGeneratedMedia({
+        userId: job.userId,
+        organizationId: job.organizationId,
+        media: 'image',
+        operation: job.operation,
+        bytes: image.bytes,
+        mimeType: image.contentType,
+        prompt: job.prompt,
+      }).catch((err: unknown) => ({
+        unavailable: err instanceof Error ? err.message : String(err),
+      }));
+    if ('unavailable' in verdict) return { kind: 'unavailable', error: verdict.unavailable };
+    if (!verdict.allowed) return { kind: 'refused', verdict };
   }
   return null;
 }
@@ -776,29 +785,49 @@ async function executeImageGenerationJobAttempt(input: {
   const generatedAt = new Date().toISOString();
   const { resolved, failures: resolveFailures } = await resolveGeneratedImageBytes(result.images);
 
-  const refusal = resolveFailures.length > 0 ? null : await screenGeneratedImages(job, resolved);
-  if (refusal) {
-    recordMediaSafety({ media: 'image', decision: 'blocked', reason: refusal.reason });
+  // Screened before anything else reads the bytes, including when another image
+  // of the batch failed to resolve: every image that resolved is one the library
+  // or the caller could otherwise receive.
+  const screenStop = await screenGeneratedImages(job, resolved);
+  if (screenStop) {
+    const refused = screenStop.kind === 'refused' ? screenStop.verdict : null;
+    recordMediaSafety({
+      media: 'image',
+      decision: 'blocked',
+      reason: refused ? refused.reason : 'output_screen_unavailable',
+    });
+    if (!refused) {
+      logger.error(
+        {
+          userId: job.userId,
+          jobId: job.id,
+          error: screenStop.kind === 'unavailable' ? screenStop.error : null,
+        },
+        'Generated image output screen could not run; nothing from this attempt is delivered',
+      );
+    }
     await recordUndeliveredImageCost(
       job,
       result.images.length,
-      'output_moderation',
+      refused ? 'output_moderation' : 'output_screen_unavailable',
       result.cost?.providerCostMicrousd,
     );
     const failed = await closeAttemptAsFailed({
       db: input.db,
       job,
       claimToken,
-      publicError: refusal.refusal,
-      reason: 'output_moderation',
-      retryable: false,
+      publicError: refused
+        ? refused.refusal
+        : 'The image was generated but could not be checked before delivery, so it was not saved or charged. Try again.',
+      reason: refused ? 'output_moderation' : 'output_screen_unavailable',
+      retryable: !refused,
     });
     return {
       job: failed,
       images: [],
       providerModel: result.model,
       provenance: [],
-      failureKind: 'moderation',
+      failureKind: refused ? 'moderation' : 'persistence',
     };
   }
 
@@ -817,8 +846,11 @@ async function executeImageGenerationJobAttempt(input: {
   });
 
   const { marked, failures: markFailures } = markResolvedImages(resolved, provenance);
+  // A batch with an image that did not resolve closes as failed below, so its
+  // other images are not stored: the library would keep rows for an attempt
+  // that reports nothing saved, and a retry would store them again.
   const persisted: PersistedImages =
-    markFailures.length > 0
+    resolveFailures.length > 0 || markFailures.length > 0
       ? { assetIds: [], images: result.images, failures: [] }
       : await persistGeneratedImages({
           db: input.db,

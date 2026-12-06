@@ -45,6 +45,7 @@ import {
 import { JobCancelledError, acknowledgeJobCancellation } from '../lib/jobs/cancellation.ts';
 import { DEFAULT_DATA_REGION, DATA_REGION_IDS } from '@agiworkforce/compliance';
 import { topLevelStatements } from '../../../scripts/lib/sql-statements.mjs';
+import * as projectReadAccess from '../lib/server/project-read-access.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const lifecycleMigrationFile = '0419_project_knowledge_object_lifecycle.sql';
@@ -182,6 +183,47 @@ const helper = (filename, name) => {
   assert(match, `Missing authoritative helper ${name}`);
   return match[0];
 };
+const tableDefinition = (filename, name) => {
+  const match = fs
+    .readFileSync(path.join(root, 'apps/web/db/neon', filename), 'utf8')
+    .match(new RegExp(`create table if not exists public\\.${name} \\([\\s\\S]*?\\n\\);`, 'i'));
+  assert(match, `Missing authoritative table ${name}`);
+  return match[0];
+};
+// The statement under test is read from the product source, so each `${NAME}` in it must be
+// the real exported constant; an unresolved placeholder fails here, never inside the database.
+function resolveSourceSql(template) {
+  return template.replace(/\$\{([^}]*)\}/g, (_placeholder, name) => {
+    const value = Object.hasOwn(projectReadAccess, name) ? projectReadAccess[name] : undefined;
+    assert.equal(typeof value, 'string', `Unresolved \${${name}} in SQL read from source`);
+    return value;
+  });
+}
+// Parameter order of the registration insert in project-knowledge-files.ts: project, caller and
+// admitted workspace first (the scope predicate's $1..$3), then the file columns.
+const registrationParameters = ({
+  projectId,
+  userId,
+  organizationId,
+  fileName,
+  bytes,
+  key,
+  text,
+  targets,
+}) => [
+  projectId,
+  userId,
+  organizationId,
+  fileName,
+  'text/plain',
+  bytes.byteLength,
+  createHash('sha256').update(bytes).digest('hex'),
+  null,
+  'web',
+  key,
+  text,
+  JSON.stringify(targets),
+];
 async function organizations(connection) {
   await connection.query(
     fs.readFileSync(path.join(root, 'apps/web/db/neon/0015_organizations.sql'), 'utf8'),
@@ -348,6 +390,9 @@ try {
   await db.query(helper('0200_organization_permission_grid.sql', 'app_has_org_permission'));
   await db.query(helper('0272_active_membership_authorization.sql', 'app_row_is_visible'));
   await db.query('reset check_function_bodies');
+  await db.query(tableDefinition('0086_org_shared_ecosystem.sql', 'organization_shared_projects'));
+  await db.query(tableDefinition('0086_org_shared_ecosystem.sql', 'organization_project_access'));
+  await db.query(helper('0200_organization_permission_grid.sql', 'app_org_resource_is_readable'));
   const legalHoldPreserves = fs.readFileSync(
     path.join(root, 'apps/web/db/neon/0416_legal_hold_preserves.sql'),
     'utf8',
@@ -907,24 +952,30 @@ try {
     path.join(root, 'apps/web/lib/server/project-knowledge-files.ts'),
     'utf8',
   );
-  const registrationSql = registrationSource.match(
-    /const \[row\] = await tx\.query<Record<string, unknown>>\(\s*`([\s\S]*?)`/,
-  )[1];
+  assert.match(
+    registrationSource,
+    /import \{[^}]*\bREADABLE_PROJECT_SCOPE_SQL\b[^}]*\} from '@\/lib\/server\/project-read-access';/,
+  );
+  const registrationSql = resolveSourceSql(
+    registrationSource.match(
+      /const \[row\] = await tx\.query<Record<string, unknown>>\(\s*`([\s\S]*?)`/,
+    )[1],
+  );
   const localKey = localSealed.key;
   const [registered] = (
-    await db.query(registrationSql, [
-      a,
-      'partial.txt',
-      'text/plain',
-      localBytes.byteLength,
-      createHash('sha256').update(localBytes).digest('hex'),
-      null,
-      'web',
-      'user-a',
-      localKey,
-      'isolated fixture text',
-      JSON.stringify(localSealed.targets),
-    ])
+    await db.query(
+      registrationSql,
+      registrationParameters({
+        projectId: a,
+        userId: 'user-a',
+        organizationId: null,
+        fileName: 'partial.txt',
+        bytes: localBytes,
+        key: localKey,
+        text: 'isolated fixture text',
+        targets: localSealed.targets,
+      }),
+    )
   ).rows;
   const localFile = registered.id;
   assert.deepEqual((await object(db, localKey)).targets, localSealed.targets);
@@ -1011,19 +1062,19 @@ try {
       });
       assert(sealed);
       const [row] = (
-        await db.query(registrationSql, [
-          projectId,
-          `${name}.txt`,
-          'text/plain',
-          bytes.byteLength,
-          createHash('sha256').update(bytes).digest('hex'),
-          null,
-          'web',
-          owner,
-          sealed.key,
-          name,
-          JSON.stringify(sealed.targets),
-        ])
+        await db.query(
+          registrationSql,
+          registrationParameters({
+            projectId,
+            userId: owner,
+            organizationId: org,
+            fileName: `${name}.txt`,
+            bytes,
+            key: sealed.key,
+            text: name,
+            targets: sealed.targets,
+          }),
+        )
       ).rows;
       if (retire)
         assert.equal(
