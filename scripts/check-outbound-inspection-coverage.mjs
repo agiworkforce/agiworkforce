@@ -4,7 +4,12 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { declaredChannels, scannerChannels, wiredChannels } from './lib/outbound-inspection.mjs';
+import {
+  declaredChannels,
+  inspectionBehaviour,
+  scannerChannels,
+  wiredChannels,
+} from './lib/outbound-inspection.mjs';
 import { sourceFiles } from './lib/workspace-cache-scope.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,14 +40,21 @@ const channels = declaredChannels(moduleSource);
 if (channels === null || channels.length === 0) {
   failures.push(`OutboundChannel is unreadable in ${MODULE}; there is no vocabulary to check`);
 } else {
-  for (const required of [
-    { pattern: /resolveMode/, detail: 'reads the workspace policy before it decides' },
-    { pattern: /mode = 'block'|policy = \{ mode: 'block'/, detail: 'falls back to block' },
-    { pattern: /recordAuditEvent/, detail: 'records what it blocked or redacted' },
-    { pattern: /dlp_content_blocked/, detail: 'names the block in the trail' },
-  ]) {
-    if (!required.pattern.test(moduleSource)) {
-      failures.push(`${MODULE} no longer ${required.detail}`);
+  // Read from the body of inspectOutboundContent itself: a comment or another
+  // function in the module performs none of this for the content it inspects.
+  const behaviour = inspectionBehaviour(moduleSource);
+  if (behaviour === null) {
+    failures.push(`${MODULE} no longer declares inspectOutboundContent`);
+  } else {
+    for (const required of [
+      { key: 'readsPolicy', detail: 'reads the workspace policy before it decides' },
+      { key: 'fallsBackToBlock', detail: 'falls back to block' },
+      { key: 'recordsAudit', detail: 'records what it blocked or redacted' },
+      { key: 'namesBlock', detail: 'names the block in the trail' },
+    ]) {
+      if (!behaviour[required.key]) {
+        failures.push(`${MODULE} no longer ${required.detail}`);
+      }
     }
   }
 

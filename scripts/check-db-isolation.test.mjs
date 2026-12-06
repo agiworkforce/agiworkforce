@@ -809,3 +809,169 @@ test('a baselined file may not grow past its allowance', () => {
   assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}`);
   assert.match(result.stderr, /baseline allows 1/);
 });
+
+// AUDIT-DB-RLS-HISTORICAL-TEXT-CREDIT-01: the decision is the schema the ordered,
+// comment-free migrations leave behind, not text that once said "enable".
+for (const [label, files] of [
+  [
+    'an enable inside a block comment',
+    {
+      [`${NEON}/0001_holidays.sql`]: `${UNDECIDED_TABLE}\n/*\nalter table public.holiday_plans enable row level security;\n*/\n`,
+    },
+  ],
+  [
+    'an enable inside a line comment',
+    {
+      [`${NEON}/0001_holidays.sql`]: `${UNDECIDED_TABLE}\n-- alter table public.holiday_plans enable row level security;\n`,
+    },
+  ],
+  [
+    'an enable a later migration disables',
+    {
+      [`${NEON}/0001_holidays.sql`]: `${UNDECIDED_TABLE}\nalter table public.holiday_plans enable row level security;\n`,
+      [`${NEON}/0002_holidays_off.sql`]:
+        'alter table public.holiday_plans disable row level security;\n',
+    },
+  ],
+  [
+    'an enable on a table a later migration drops and recreates',
+    {
+      [`${NEON}/0001_holidays.sql`]: `${UNDECIDED_TABLE}\nalter table public.holiday_plans enable row level security;\n`,
+      [`${NEON}/0002_holidays_again.sql`]: `drop table public.holiday_plans;\n${UNDECIDED_TABLE}`,
+    },
+  ],
+  [
+    'force without enable',
+    {
+      [`${NEON}/0001_holidays.sql`]: `${UNDECIDED_TABLE}\nalter table public.holiday_plans force row level security;\n`,
+    },
+  ],
+]) {
+  test(`${label} is not an isolation decision`, () => {
+    const result = runOnSandbox(files);
+    assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}${result.stderr}`);
+    assert.match(result.stderr, /holiday_plans/);
+    assert.match(result.stderr, /no isolation decision/);
+  });
+}
+
+test('an enable that a later migration re-applies after disabling is a decision', () => {
+  const result = runOnSandbox({
+    [`${NEON}/0001_holidays.sql`]: `${UNDECIDED_TABLE}\nalter table public.holiday_plans disable row level security;\n`,
+    [`${NEON}/0002_holidays_on.sql`]:
+      "-- the policy ships here; a string such as 'disable row level security' is not SQL\nalter table public.holiday_plans enable row level security;\n",
+  });
+  assert.equal(result.status, 0, `expected pass, got:\n${result.stderr}`);
+});
+
+test('a commented-out drop does not retire a table', () => {
+  const result = runOnSandbox({
+    [`${NEON}/0001_holidays.sql`]: UNDECIDED_TABLE,
+    [`${NEON}/0002_maybe_drop.sql`]: '-- drop table public.holiday_plans;\n',
+  });
+  assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}${result.stderr}`);
+  assert.match(result.stderr, /holiday_plans/);
+});
+
+// AUDIT-DB-SCOPE-TOKEN-AS-PREDICATE-01: a scope column counts only where SQL
+// evaluates it as a condition, never in a select list or a SQL comment.
+for (const [label, query] of [
+  ['a projection', '`select owner_id from shared_sessions`'],
+  ['a SQL block comment', '`select id from shared_sessions /* owner_id */ order by created_at`'],
+  ['a SQL line comment', '`select id from shared_sessions where true -- owner_id = $1\n`'],
+  ['a tautology', '`select id from shared_sessions where owner_id = owner_id`'],
+  ['a returning list', '`delete from shared_sessions where created_at < now() returning owner_id`'],
+  ['a quoted value', "`select id from shared_sessions where kind = 'owner_id'`"],
+]) {
+  test(`an owner column in ${label} does not scope a statement`, () => {
+    const result = runOnSandbox({
+      [`${NEON}/0001_shares.sql`]: SHARES_MIGRATION,
+      'apps/web/lib/shares.ts': [
+        "import { getNeonDb } from './db';",
+        'export async function listShares() {',
+        '  const db = getNeonDb();',
+        `  return db.query(${query});`,
+        '}',
+      ].join('\n'),
+    });
+    assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}${result.stderr}`);
+    assert.match(result.stderr, /no owner constraint/);
+  });
+}
+
+test('owner and workspace columns in a projection scope neither', () => {
+  const result = runOnSandbox({
+    [`${NEON}/0001_conversations.sql`]: CONVERSATIONS_MIGRATION,
+    'apps/web/lib/chats.ts': [
+      "import { getNeonDb } from './db';",
+      'export async function listChats() {',
+      '  const db = getNeonDb();',
+      '  return db.query(`select user_id, organization_id from web_conversations`);',
+      '}',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}${result.stderr}`);
+  assert.match(result.stderr, /no owner constraint/);
+});
+
+test('an owner predicate behind a reversed comparison or an IN list still scopes', () => {
+  const result = runOnSandbox({
+    [`${NEON}/0001_shares.sql`]: SHARES_MIGRATION,
+    'apps/web/lib/shares.ts': [
+      "import { getNeonDb } from './db';",
+      'export async function listShares(ownerIds: string[]) {',
+      '  const db = getNeonDb();',
+      '  await db.query(`select id from shared_sessions where $1 = owner_id`, [ownerIds[0]]);',
+      '  return db.query(`select id from shared_sessions where owner_id = any($1::text[])`, [ownerIds]);',
+      '}',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 0, `expected pass, got:\n${result.stderr}`);
+});
+
+test('a SQL fragment kept in a constant is judged where it is spliced', () => {
+  const module = (where) =>
+    [
+      "import { getNeonDb } from './db';",
+      'const SHARE_SELECT = `select s.id, (select count(*) from shared_sessions c where c.owner_id = s.owner_id) as n',
+      '  from shared_sessions s`;',
+      'export async function listShares(ownerId: string) {',
+      '  const db = getNeonDb();',
+      `  return db.query(\`\${SHARE_SELECT} ${where}\`, [ownerId]);`,
+      '}',
+    ].join('\n');
+  const scoped = runOnSandbox({
+    [`${NEON}/0001_shares.sql`]: SHARES_MIGRATION,
+    'apps/web/lib/shares.ts': module('where s.owner_id = $1'),
+  });
+  assert.equal(scoped.status, 0, `expected pass, got:\n${scoped.stderr}`);
+  const unscoped = runOnSandbox({
+    [`${NEON}/0001_shares.sql`]: SHARES_MIGRATION,
+    'apps/web/lib/shares.ts': module('order by s.id'),
+  });
+  assert.equal(unscoped.status, 1, `expected failure, got:\n${unscoped.stdout}`);
+  assert.match(unscoped.stderr, /no owner constraint/);
+});
+
+test('a device installation read by its account_id owner column is owner-constrained', () => {
+  const result = runOnSandbox({
+    [`${NEON}/0001_installations.sql`]: `create table if not exists public.device_installations (
+  id uuid primary key default gen_random_uuid(),
+  account_id text not null,
+  device_id text not null
+);
+alter table public.device_installations enable row level security;
+`,
+    'apps/web/lib/installs.ts': [
+      "import { getNeonDb } from './db';",
+      'export async function listInstalls(accountId: string) {',
+      '  const db = getNeonDb();',
+      '  await db.query(`select id from device_installations where account_id = $1`, [accountId]);',
+      '  return db.query(`select account_id from device_installations where id = $1`, ["d"]);',
+      '}',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}`);
+  assert.match(result.stderr, /where id = \$1/);
+  assert.doesNotMatch(result.stderr, /where account_id = \$1/);
+});

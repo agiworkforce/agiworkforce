@@ -16,6 +16,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rootIndex = process.argv.indexOf('--root');
 const scanRoot = rootIndex >= 0 ? path.resolve(process.argv[rootIndex + 1]) : repoRoot;
@@ -25,6 +27,12 @@ const EXTRA_FILES = ['apps/web/proxy.ts'];
 const SKIPPED_DIRS = new Set(['node_modules', '.next', 'dist', 'build', 'coverage', '__tests__']);
 
 const CSP_HEADER = /Content-Security-Policy/i;
+/**
+ * A module writes the header when it names it as a header, a key or a `set`
+ * argument or a meta element's http-equiv, not when a sentence mentions it.
+ */
+const HEADER_NAME = /^Content-Security-Policy$/i;
+const META_HEADER = /http-equiv=\\?["']?Content-Security-Policy/i;
 const SCRIPT_SRC = /script-src([^;`'"]*(?:'[^']*'[^;`'"]*)*)/i;
 const SANDBOXED = /default-src\s+'none'/i;
 const HOST_BOUNDED_DIRECTIVE =
@@ -76,34 +84,81 @@ export function everyHostSources(policy) {
   return found;
 }
 
+function isLiteral(node) {
+  return (
+    ts.isStringLiteral(node) ||
+    ts.isNoSubstitutionTemplateLiteral(node) ||
+    ts.isTemplateExpression(node)
+  );
+}
+
+/** The literal as written between its quotes, interpolations and escapes included. */
+function literalBody(node, sourceFile) {
+  return node.getText(sourceFile).slice(1, -1);
+}
+
+function endsTheExpression(node) {
+  return (
+    ts.isSourceFile(node) ||
+    ts.isBlock(node) ||
+    ts.isVariableStatement(node) ||
+    ts.isExpressionStatement(node) ||
+    ts.isReturnStatement(node) ||
+    ts.isFunctionDeclaration(node) ||
+    ts.isFunctionExpression(node) ||
+    ts.isArrowFunction(node) ||
+    ts.isPropertyAssignment(node) ||
+    ts.isJsxAttribute(node)
+  );
+}
+
 /**
- * Every string and template literal in a module that carries policy directives.
- * A policy is often assembled from one literal per directive and joined, so the
- * module, not the literal, is the scope that answers for the whole policy.
+ * The policy a literal belongs to: the array it is one element of, the way a
+ * policy is assembled one directive per element and joined, or else the literal
+ * on its own. Two literals elsewhere in the module are two policies.
  */
-export function policyLiterals(source) {
-  const literals = [];
-  let index = 0;
-  while (index < source.length) {
-    const quote = /['"`]/.exec(source.slice(index));
-    if (!quote) break;
-    const start = index + quote.index;
-    const mark = source[start];
-    let cursor = start + 1;
-    while (cursor < source.length) {
-      if (source[cursor] === '\\') {
-        cursor += 2;
-        continue;
-      }
-      if (source[cursor] === mark) break;
-      if (mark !== '`' && source[cursor] === '\n') break;
-      cursor += 1;
-    }
-    const body = source.slice(start + 1, cursor);
-    if (/-src|frame-ancestors/.test(body)) literals.push(body);
-    index = cursor + 1;
+function policyOf(node) {
+  for (
+    let current = node.parent;
+    current && !endsTheExpression(current);
+    current = current.parent
+  ) {
+    if (ts.isArrayLiteralExpression(current)) return current;
   }
-  return literals;
+  return node;
+}
+
+/**
+ * Every policy a module writes in code, each as the directive-carrying literals
+ * it is assembled from, and whether the module emits the header at all. Only parsed literals count: a policy quoted in a comment
+ * is no policy, and a default-src 'none' in some other literal does not sandbox
+ * this one.
+ */
+export function policies(source, fileName = 'module.tsx') {
+  const kind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kind);
+  const units = new Map();
+  let namesHeader = false;
+  const visit = (node) => {
+    if (isLiteral(node)) {
+      const body = literalBody(node, sourceFile);
+      if (HEADER_NAME.test(body) || META_HEADER.test(body)) namesHeader = true;
+      if (/-src|frame-ancestors/.test(body)) {
+        const unit = policyOf(node);
+        if (!units.has(unit)) units.set(unit, []);
+        units.get(unit).push(body);
+      }
+      if (!ts.isTemplateExpression(node)) return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return { namesHeader, policies: [...units.values()] };
+}
+
+/** Every directive-carrying literal in a module, in the order written. */
+export function policyLiterals(source, fileName = 'module.tsx') {
+  return policies(source, fileName).policies.flat();
 }
 
 function main() {
@@ -119,7 +174,7 @@ function main() {
   }
 
   const failures = [];
-  let policies = 0;
+  let scriptSources = 0;
   let wildcards = 0;
   let cspFiles = 0;
 
@@ -127,30 +182,32 @@ function main() {
     const rel = path.relative(scanRoot, file).split(path.sep).join('/');
     const source = fs.readFileSync(file, 'utf8');
 
-    if (CSP_HEADER.test(source)) {
+    const emitted = CSP_HEADER.test(source) ? policies(source, rel) : null;
+    if (emitted?.namesHeader) {
       cspFiles += 1;
-      const literals = policyLiterals(source);
-      const sandboxed = literals.some((literal) => SANDBOXED.test(literal));
-      for (const policy of literals) {
-        for (const { directive, source } of everyHostSources(policy)) {
+      for (const literals of emitted.policies) {
+        const sandboxed = literals.some((literal) => SANDBOXED.test(literal));
+        for (const policy of literals) {
+          for (const { directive, source } of everyHostSources(policy)) {
+            failures.push(
+              `${rel} emits a Content-Security-Policy whose ${directive} admits every host with ${source}. ` +
+                `That directive decides where injected markup can load code, connect or frame content ` +
+                `from, so name the hosts instead.`,
+            );
+          }
+          const directive = scriptSourceOf(policy);
+          if (directive === null) continue;
+          scriptSources += 1;
+          const unsafe = [...directive.matchAll(/'(unsafe-inline|unsafe-eval)'/g)].map(
+            (match) => match[1],
+          );
+          if (unsafe.length === 0 || sandboxed) continue;
           failures.push(
-            `${rel} emits a Content-Security-Policy whose ${directive} admits every host with ${source}. ` +
-              `That directive decides where injected markup can load code, connect or frame content ` +
-              `from, so name the hosts instead.`,
+            `${rel} emits a Content-Security-Policy whose script-src admits ${unsafe.join(' and ')}. ` +
+              `An injected script then runs with the page's own origin and session. Drop it, guard it ` +
+              `on NODE_ENV, or make the document a sandbox by giving the same policy default-src 'none'.`,
           );
         }
-        const directive = scriptSourceOf(policy);
-        if (directive === null) continue;
-        policies += 1;
-        const unsafe = [...directive.matchAll(/'(unsafe-inline|unsafe-eval)'/g)].map(
-          (match) => match[1],
-        );
-        if (unsafe.length === 0 || sandboxed) continue;
-        failures.push(
-          `${rel} emits a Content-Security-Policy whose script-src admits ${unsafe.join(' and ')}. ` +
-            `An injected script then runs with the page's own origin and session. Drop it, guard it ` +
-            `on NODE_ENV, or make the document a sandbox by giving the same policy default-src 'none'.`,
-        );
       }
     }
 
@@ -185,7 +242,7 @@ function main() {
     }
   }
 
-  if (policies === 0) {
+  if (scriptSources === 0) {
     console.error(
       'check-security-response-headers: no Content-Security-Policy was found, which cannot be right.',
     );
@@ -194,7 +251,7 @@ function main() {
 
   if (failures.length === 0) {
     console.log(
-      `check-security-response-headers: ${cspFiles} modules set a policy, ${policies} script-src ` +
+      `check-security-response-headers: ${cspFiles} modules set a policy, ${scriptSources} script-src ` +
         `directives, ${wildcards} wildcard CORS origin(s), none credentialed, TLS verified everywhere.`,
     );
     process.exit(0);

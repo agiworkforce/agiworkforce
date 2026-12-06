@@ -115,3 +115,41 @@ test('holds over the repository it guards', () => {
   assert.ok(scanned > 0);
   assert.deepEqual(failures, []);
 });
+
+// AUDIT-DB-SCOPE-TOKEN-AS-PREDICATE-01 (memory): account and workspace have to be
+// conditions the statement evaluates.
+for (const [label, statement, problem] of [
+  [
+    'a tautological account predicate',
+    'select id, content from user_memories where user_id = user_id and organization_id = $2',
+    /no user_id predicate/,
+  ],
+  [
+    'an account predicate inside a SQL comment',
+    'select id, content from user_memories where organization_id = $2 /* and user_id = $1 */',
+    /no user_id predicate/,
+  ],
+  [
+    'a projected workspace column',
+    'select id, content, organization_id from user_memories where user_id = $1',
+    /without a workspace predicate/,
+  ],
+  [
+    'a workspace predicate inside a SQL comment',
+    'select id, content from user_memories where user_id = $1 -- and organization_id = $2\n',
+    /without a workspace predicate/,
+  ],
+  [
+    'a workspace helper named inside a quoted value',
+    "select id, content from user_memories where user_id = $1 and kind = 'workspaceMemoryPredicate('",
+    /without a workspace predicate/,
+  ],
+]) {
+  test(`fails a request-scoped read with ${label}`, () => {
+    const problems = auditStatement(statement, { requestScoped: true });
+    assert.ok(
+      problems.some((entry) => problem.test(entry)),
+      problems.join('; ') || 'no problem',
+    );
+  });
+}

@@ -3,6 +3,13 @@ import fs from 'node:fs';
 import { stripComments } from './lib/module-graph.mjs';
 import { USER_OWNED_TABLES } from './lib/db-isolation-tables.mjs';
 import { expandProjectReadScope } from './lib/project-scope-sql.mjs';
+import {
+  maskSqlText,
+  sqlConstrainsColumn,
+  sqlPredicateCalls,
+  sqlPredicateRegions,
+  sqlUnscopedRelations,
+} from './lib/project-context-boundary.mjs';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -25,10 +32,17 @@ const SCOPE_TOKENS = [
   'session_id',
 ];
 
-const SCOPE_TOKEN_RE = new RegExp(`\\b(?:${SCOPE_TOKENS.join('|')})\\b`);
-
-function mentionsScopeToken(lowercasedSql) {
-  return SCOPE_TOKEN_RE.test(lowercasedSql);
+// A scope column counts only where the statement evaluates it: a WHERE, JOIN
+// ON or HAVING comparison, or the column list an INSERT writes. In a select
+// list, a RETURNING list, a quoted value or a SQL comment it constrains nothing.
+function constrainsByScope(sql, table) {
+  if (sqlConstrainsColumn(sql, SCOPE_TOKENS)) return true;
+  const conditions = sqlPredicateRegions(sql).join('\n');
+  if (SELF_ID_TABLES.has(table) && SELF_ID_PREDICATE_RE.test(conditions)) return true;
+  const ownerColumn = TABLE_OWNER_COLUMNS.get(table);
+  return Boolean(
+    ownerColumn && (ownerColumn.test(conditions) || ownerColumn.test(maskSqlText(sql))),
+  );
 }
 
 // profiles has no user_id column, its primary key IS the tenant id
@@ -49,11 +63,16 @@ function mentionsSelfIdPredicate(sql, tables) {
 // A referral row names two accounts, so either column is its owner, a Slack installation
 // belongs to the person who installed it, and a site viewer grant belongs to the site owner
 // who invited the address, which an insert writes (0372 lets only that owner insert it).
+// A device installation belongs to the account that registered it, `account_id` (0234).
 // Restricted to these tables:
 // a column spelled like an owner elsewhere proves nothing about who owns the row.
 const TABLE_OWNER_COLUMNS = new Map([
   ['referrals', /\b(?:referrer_id|referred_user_id)\s*=/i],
   ['slack_installations', /\binstalled_by_user_id\s*=/i],
+  [
+    'device_installations',
+    /\baccount_id\s*=|\binsert\s+into\s+(?:public\.)?device_installations\s*\([^)]*\baccount_id\b/i,
+  ],
   [
     'published_artifact_viewers',
     /\binvited_by_user_id\s*=|\binsert\s+into\s+(?:public\.)?published_artifact_viewers\s*\([^)]*\binvited_by_user_id\b/i,
@@ -85,7 +104,12 @@ const WORKSPACE_SCOPED_TABLES = new Set([
   'external_resource_references',
 ]);
 
-const ORGANIZATION_SCOPE_TOKEN_RE = /\b(?:organization_id|org_id|current_app_org_id)\b/;
+function constrainsByWorkspace(sql) {
+  return (
+    sqlConstrainsColumn(sql, ['organization_id', 'org_id']) ||
+    sqlPredicateCalls(sql, ['current_app_org_id'])
+  );
+}
 
 // workspaceMemoryPredicate() in apps/web/lib/services/managed-memory-context-service.ts
 // renders `organization_id is not distinct from $n::uuid`, and READABLE_PROJECT_SCOPE_SQL
@@ -1471,6 +1495,36 @@ function opensABody(source, open) {
   return false;
 }
 
+/**
+ * The statements to judge: a SQL fragment held in a module constant and
+ * spliced into other templates (`${PROMPT_SELECT} where p.user_id = $1`) is
+ * judged at each place it is spliced, with the rest of that statement, rather
+ * than alone. A constant nothing splices is judged as written.
+ */
+function withFragmentsAtUseSites(source) {
+  const entries = [];
+  for (const statement of extractStatements(source)) {
+    const declared = /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=]*)?=\s*$/.exec(
+      source.slice(Math.max(0, statement.index - 200), statement.index),
+    );
+    const name = declared?.[1];
+    const uses = name
+      ? [...source.matchAll(new RegExp(`\`([^\`]*\\$\\{\\s*${name}\\s*\\}[^\`]*)\``, 'g'))]
+      : [];
+    if (uses.length === 0) {
+      entries.push(statement);
+      continue;
+    }
+    for (const use of uses) {
+      entries.push({
+        sql: use[1].replace(new RegExp(`\\$\\{\\s*${name}\\s*\\}`), statement.sql),
+        index: use.index,
+      });
+    }
+  }
+  return entries;
+}
+
 function enclosingDeclaration(decls, index) {
   let found = null;
   for (const d of decls) {
@@ -1559,7 +1613,7 @@ for (const file of files) {
   if (exemptions.some((a) => !a.tables)) continue;
   const decls = declarationIndex(maskLiterals(source));
 
-  for (const { sql: sourceSql, index } of extractStatements(source)) {
+  for (const { sql: sourceSql, index } of withFragmentsAtUseSites(source)) {
     const sql = expandProjectReadScope(sourceSql, source, rel, root);
     const where = enclosingDeclaration(decls, index);
     const exemptTables = new Set(
@@ -1575,8 +1629,7 @@ for (const file of files) {
 
     const workspaceTables = tables.filter((t) => WORKSPACE_SCOPED_TABLES.has(t));
     if (
-      workspaceTables.length > 0 &&
-      !ORGANIZATION_SCOPE_TOKEN_RE.test(lower) &&
+      sqlUnscopedRelations(sql, workspaceTables, constrainsByWorkspace).length > 0 &&
       !carriesWorkspacePredicateHelper(sql, source, rel) &&
       !workspaceScopeExempt(rel)
     ) {
@@ -1589,7 +1642,7 @@ for (const file of files) {
       );
     }
 
-    if (mentionsScopeToken(lower)) continue;
+    if (sqlUnscopedRelations(sql, tables, constrainsByScope).length === 0) continue;
     if (mentionsSelfIdPredicate(sql, tables)) continue;
     if (mentionsTableOwnerColumn(sql, tables)) continue;
     const interpolated = scopingInterpolations(sql, lower);
@@ -1644,6 +1697,50 @@ if (workspaceVerdict.regressions.length > 0 || workspaceVerdict.improvements.len
 const TENANT_COLUMN =
   /^(?:[a-z0-9_]*_)?(?:user_id|owner_id|organization_id|org_id|account_id|member_id)$/;
 
+/**
+ * The SQL with `--` and nested block comments blanked, line breaks kept, and
+ * quoted text left alone so a `--` inside a string is not a comment.
+ */
+function stripSqlComments(sql) {
+  const out = sql.split('');
+  let i = 0;
+  while (i < sql.length) {
+    const c = sql[i];
+    if (c === "'" || c === '"') {
+      i += 1;
+      while (i < sql.length) {
+        if (sql[i] === c && sql[i + 1] === c) i += 2;
+        else if (sql[i] === c) {
+          i += 1;
+          break;
+        } else i += 1;
+      }
+    } else if (c === '-' && sql[i + 1] === '-') {
+      while (i < sql.length && sql[i] !== '\n') out[i++] = ' ';
+    } else if (c === '/' && sql[i + 1] === '*') {
+      let depth = 0;
+      while (i < sql.length) {
+        if (sql[i] === '/' && sql[i + 1] === '*') {
+          depth += 1;
+          out[i] = ' ';
+          out[i + 1] = ' ';
+          i += 2;
+        } else if (sql[i] === '*' && sql[i + 1] === '/') {
+          depth -= 1;
+          out[i] = ' ';
+          out[i + 1] = ' ';
+          i += 2;
+          if (depth === 0) break;
+        } else {
+          if (sql[i] !== '\n') out[i] = ' ';
+          i += 1;
+        }
+      }
+    } else i += 1;
+  }
+  return out.join('');
+}
+
 function readSchema(dir) {
   const tables = new Map();
   const dropped = new Set();
@@ -1653,13 +1750,30 @@ function readSchema(dir) {
     .readdirSync(dir)
     .filter((f) => f.endsWith('.sql'))
     .sort();
+  const rlsEvents =
+    /\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s+(enable|disable)\s+row\s+level\s+security\b|\bdrop\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)/gi;
 
   for (const name of files) {
-    const sql = fs.readFileSync(path.join(dir, name), 'utf8');
+    const sql = stripSqlComments(fs.readFileSync(path.join(dir, name), 'utf8'));
 
-    for (const m of sql.matchAll(
-      /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s*\(([\s\S]*?)\n\s*\)\s*;/gi,
-    )) {
+    // Creates and drops apply in statement order, so a table dropped and created
+    // again in one migration is live, and one created then dropped is not.
+    const lifecycle = [
+      ...[
+        ...sql.matchAll(
+          /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s*\(([\s\S]*?)\n\s*\)\s*;/gi,
+        ),
+      ].map((m) => ({ index: m.index, create: m })),
+      ...[
+        ...sql.matchAll(/drop\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)/gi),
+      ].map((m) => ({ index: m.index, drop: m[1].toLowerCase() })),
+    ].sort((a, b) => a.index - b.index);
+    for (const event of lifecycle) {
+      if (event.drop) {
+        dropped.add(event.drop);
+        continue;
+      }
+      const m = event.create;
       const table = m[1].toLowerCase();
       dropped.delete(table);
       const columns = [...m[2].matchAll(/^\s{2,}([a-z_][a-z0-9_]*)\s+[a-z]/gim)].map((c) =>
@@ -1671,21 +1785,18 @@ function readSchema(dir) {
     }
 
     for (const m of sql.matchAll(
-      /drop\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)/gi,
-    )) {
-      dropped.add(m[1].toLowerCase());
-    }
-
-    for (const m of sql.matchAll(
       /alter\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s+add\s+column\s+(?:if\s+not\s+exists\s+)?([a-z_][a-z0-9_]*)/gi,
     )) {
       tables.get(m[1].toLowerCase())?.columns.add(m[2].toLowerCase());
     }
 
-    for (const m of sql.matchAll(
-      /alter\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s+(?:enable|force)\s+row\s+level\s+security/gi,
-    )) {
-      rlsEnabled.add(m[1].toLowerCase());
+    // In statement order: ENABLE turns row security on, DISABLE turns it off, and
+    // dropping the table takes it away with the table. FORCE only extends an
+    // enabled policy to the owner, so on its own it decides nothing.
+    for (const m of sql.matchAll(rlsEvents)) {
+      if (m[3]) rlsEnabled.delete(m[3].toLowerCase());
+      else if (m[2].toLowerCase() === 'enable') rlsEnabled.add(m[1].toLowerCase());
+      else rlsEnabled.delete(m[1].toLowerCase());
     }
   }
 

@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 import { createResolver, stripComments } from './lib/module-graph.mjs';
+import { maskSqlText } from './lib/project-context-boundary.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rootIndex = process.argv.indexOf('--root');
@@ -60,9 +61,13 @@ export const RESOLVING_TERMINALS = [
   ['apps/web/lib/resources/resource-acl.ts', 'canPerformOnOrganization'],
 ];
 
-/** How a handler acts on a resolved permission set. */
-const DECIDES_ON_SET =
-  /\.has\(\s*'[a-z][a-z.]*\.[a-z]+'\s*\)|\bmissingOrganizationPermissions\s*\(|\bhasOrganizationPermission\s*\(|\bcanPerformOnOrganization\s*\(/;
+/** How a handler acts on a resolved permission set: a call it runs, never text. */
+const DECIDING_CALLS = new Set([
+  'missingOrganizationPermissions',
+  'hasOrganizationPermission',
+  'canPerformOnOrganization',
+]);
+const PERMISSION_ID = /^[a-z][a-z.]*\.[a-z]+$/;
 
 /**
  * Routes whose write is gated by a per-command row policy rather than by a
@@ -81,6 +86,8 @@ export const RLS_ENFORCED_ROUTES = new Map([
 ]);
 
 const MIGRATIONS = path.join(WEB, 'db/neon');
+const SCOPED_CONNECTION_MODULE = 'apps/web/lib/server/rls-db.ts';
+const UNSCOPED_CONNECTIONS = new Set(['getNeonDb', 'getNeonChatDb', 'getStripeWebhookDb']);
 const PERMISSION_SQL_HELPERS = [
   'app_has_org_permission',
   'app_org_resource_is_manageable',
@@ -128,7 +135,6 @@ export const PRIMARY_OWNER_ROLE_READS = new Map([
 ]);
 
 const ROLE_COMPARISON = /\brole\s*(?:===|!==)\s*'(?:owner|admin|member|viewer)'/;
-const AREA_LEVEL_CALL = /\badminPermissionLevel\s*\([\s\S]{0,200}?,\s*['"`]([a-z]+)['"`]\s*\)/g;
 const PERMISSION_LITERAL = /'([a-z][a-z]*(?:\.[a-z]+)+)'/g;
 
 const resolveSpecifier = createResolver({ '@/*': WEB });
@@ -254,13 +260,48 @@ export const PERMISSIONS_NO_DECISION_ASKS = new Map([
 
 const modules = new Map();
 
+function unwrap(node) {
+  let current = node;
+  while (
+    current &&
+    (ts.isParenthesizedExpression(current) ||
+      ts.isAwaitExpression(current) ||
+      ts.isAsExpression(current) ||
+      ts.isNonNullExpression(current) ||
+      ts.isSatisfiesExpression(current))
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+/**
+ * The identifiers a node runs or hands to something that runs them: a callee,
+ * or a call argument (a handler passed to a wrapper), directly or as a value in
+ * an object literal argument. `void name`, a string and a name only read as
+ * data are not edges, because nothing about them executes the function.
+ */
 function referencedIdentifiers(node) {
   const names = new Set();
+  const addValue = (value) => {
+    const inner = unwrap(value);
+    if (!inner) return;
+    if (ts.isIdentifier(inner)) names.add(inner.text);
+    else if (ts.isObjectLiteralExpression(inner)) {
+      for (const property of inner.properties) {
+        if (ts.isShorthandPropertyAssignment(property)) names.add(property.name.text);
+        else if (ts.isPropertyAssignment(property)) addValue(property.initializer);
+      }
+    }
+  };
   const visit = (child) => {
-    if (ts.isIdentifier(child)) names.add(child.text);
+    if (ts.isCallExpression(child) || ts.isNewExpression(child)) {
+      addValue(child.expression);
+      for (const argument of child.arguments ?? []) addValue(argument);
+    }
     ts.forEachChild(child, visit);
   };
-  ts.forEachChild(node, visit);
+  visit(node);
   return names;
 }
 
@@ -274,7 +315,13 @@ function analyzeModule(file) {
     true,
     ts.ScriptKind.TSX,
   );
-  const module = { file, imports: new Map(), symbols: new Map(), starExports: [] };
+  const module = {
+    file,
+    imports: new Map(),
+    symbols: new Map(),
+    nodes: new Map(),
+    starExports: [],
+  };
   modules.set(file, module);
 
   for (const statement of tree.statements) {
@@ -315,6 +362,7 @@ function analyzeModule(file) {
     }
     if (ts.isFunctionDeclaration(statement) && statement.name) {
       module.symbols.set(statement.name.text, referencedIdentifiers(statement));
+      module.nodes.set(statement.name.text, statement);
     } else if (ts.isVariableStatement(statement)) {
       for (const declaration of statement.declarationList.declarations) {
         if (!ts.isIdentifier(declaration.name)) continue;
@@ -327,6 +375,8 @@ function analyzeModule(file) {
           names.add(declaration.initializer.text);
         }
         module.symbols.set(declaration.name.text, names);
+        if (declaration.initializer)
+          module.nodes.set(declaration.name.text, declaration.initializer);
       }
     }
   }
@@ -377,6 +427,73 @@ function reachFrom(file, symbol, stack) {
   return found;
 }
 
+/** The module's own functions a set of handlers runs, the handlers included. */
+function localReach(module, roots) {
+  const reached = new Set();
+  const queue = roots.filter((name) => module.nodes.has(name));
+  while (queue.length > 0) {
+    const name = queue.pop();
+    if (reached.has(name)) continue;
+    reached.add(name);
+    for (const next of module.symbols.get(name) ?? []) {
+      if (module.nodes.has(next) && !module.imports.has(next)) queue.push(next);
+    }
+  }
+  return [...reached].map((name) => module.nodes.get(name));
+}
+
+function someCall(nodes, predicate) {
+  let found = false;
+  const visit = (node) => {
+    if (found) return;
+    if (ts.isCallExpression(node) && predicate(node)) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  for (const node of nodes) visit(node);
+  return found;
+}
+
+/** True when a handler runs a test of the permission set it resolved. */
+function decidesOnSet(nodes) {
+  return someCall(nodes, (call) => {
+    const callee = unwrap(call.expression);
+    if (ts.isIdentifier(callee)) return DECIDING_CALLS.has(callee.text);
+    if (ts.isPropertyAccessExpression(callee) && callee.name.text === 'has') {
+      const [first] = call.arguments;
+      return Boolean(first && ts.isStringLiteralLike(first) && PERMISSION_ID.test(first.text));
+    }
+    return false;
+  });
+}
+
+/**
+ * Why a row-policy route's write is not on the connection the policies govern,
+ * or null: the handlers have to open the scoped connection imported from its
+ * owner, and run nothing on a connection that bypasses row security.
+ */
+function scopedConnectionFailure(module, handlers) {
+  const nodes = localReach(module, handlers);
+  const calls = (predicate) =>
+    someCall(nodes, (call) => {
+      const callee = unwrap(call.expression);
+      return ts.isIdentifier(callee) && predicate(module.imports.get(callee.text));
+    });
+  const scoped = calls(
+    (binding) =>
+      binding?.imported === 'getUserScopedDb' &&
+      binding.target !== null &&
+      relative(binding.target) === SCOPED_CONNECTION_MODULE,
+  );
+  if (!scoped) return 'writes on a connection row policies do not govern';
+  if (calls((binding) => binding !== undefined && UNSCOPED_CONNECTIONS.has(binding.imported))) {
+    return 'writes on a connection row policies do not govern (it also opens a BYPASSRLS one)';
+  }
+  return null;
+}
+
 function listRouteFiles(directory, files = []) {
   let entries;
   try {
@@ -409,6 +526,91 @@ function permissionsAsked(source) {
   return asked;
 }
 
+function isDataWrapper(node) {
+  return (
+    ts.isArrayLiteralExpression(node) ||
+    ts.isObjectLiteralExpression(node) ||
+    ts.isPropertyAssignment(node) ||
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isConditionalExpression(node) ||
+    ts.isBinaryExpression(node) ||
+    ts.isSpreadElement(node)
+  );
+}
+
+/**
+ * Permission ids a file hands to a call, directly or through a constant that
+ * something reads, plus both halves of every area asked for its level. A
+ * comment, `void 'id'`, an unused constant and a type annotation consult
+ * nothing.
+ */
+export function executablePermissionLiterals(source) {
+  const tree = ts.createSourceFile(
+    'route.tsx',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const referenced = new Map();
+  const countReferences = (node) => {
+    if (ts.isIdentifier(node)) {
+      const parent = node.parent;
+      const declares =
+        (ts.isVariableDeclaration(parent) && parent.name === node) ||
+        (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+        (ts.isPropertyAssignment(parent) && parent.name === node);
+      if (!declares) referenced.set(node.text, (referenced.get(node.text) ?? 0) + 1);
+    }
+    ts.forEachChild(node, countReferences);
+  };
+  countReferences(tree);
+
+  const found = new Set();
+  const position = (literal) => {
+    let node = literal;
+    while (node.parent) {
+      const parent = node.parent;
+      if (
+        (ts.isCallExpression(parent) || ts.isNewExpression(parent)) &&
+        (parent.arguments ?? []).includes(node)
+      ) {
+        return true;
+      }
+      if (ts.isVariableDeclaration(parent) && parent.initializer === node) {
+        return ts.isIdentifier(parent.name) && (referenced.get(parent.name.text) ?? 0) > 0;
+      }
+      if (!isDataWrapper(parent)) return false;
+      node = parent;
+    }
+    return false;
+  };
+  const visit = (node) => {
+    if (ts.isStringLiteralLike(node) && PERMISSION_ID.test(node.text) && position(node)) {
+      found.add(node.text);
+    }
+    if (ts.isCallExpression(node)) {
+      const callee = unwrap(node.expression);
+      const last = node.arguments[node.arguments.length - 1];
+      if (
+        ts.isIdentifier(callee) &&
+        callee.text === 'adminPermissionLevel' &&
+        last &&
+        ts.isStringLiteralLike(last) &&
+        /^[a-z]+$/.test(last.text)
+      ) {
+        found.add(`admin.${last.text}.view`);
+        found.add(`admin.${last.text}.manage`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return found;
+}
+
 /** Canonical ids some server file names, with a legacy key counting as its canonical. */
 export function consultedPermissions(roots, alias) {
   const consulted = new Set();
@@ -426,14 +628,8 @@ export function consultedPermissions(roots, alias) {
         continue;
       }
       if (!/\.tsx?$/.test(entry.name) || entry.name.includes('.test.')) continue;
-      const source = stripComments(fs.readFileSync(full, 'utf8'));
-      for (const literal of permissionsAsked(source)) {
+      for (const literal of executablePermissionLiterals(fs.readFileSync(full, 'utf8'))) {
         consulted.add(alias.get(literal) ?? literal);
-      }
-      // Asking an area for its level consults both halves of it at once.
-      for (const [, area] of source.matchAll(AREA_LEVEL_CALL)) {
-        consulted.add(`admin.${area}.view`);
-        consulted.add(`admin.${area}.manage`);
       }
     }
   };
@@ -456,10 +652,14 @@ function tableHasPermissionWritePolicy(table) {
     `create policy[\\s\\S]{0,200}?on public\\.${table} for (?:delete|update|insert|all)[\\s\\S]*?;`,
     'gi',
   );
+  const helperCall = new RegExp(
+    `\\b(?:public\\.)?(?:${PERMISSION_SQL_HELPERS.join('|')})\\s*\\(`,
+    'i',
+  );
   for (const name of names.sort()) {
-    const source = stripComments(fs.readFileSync(path.join(MIGRATIONS, name), 'utf8'));
+    const source = maskSqlText(fs.readFileSync(path.join(MIGRATIONS, name), 'utf8'));
     for (const match of source.matchAll(policy)) {
-      if (PERMISSION_SQL_HELPERS.some((helper) => match[0].includes(helper))) return true;
+      if (helperCall.test(match[0])) return true;
     }
   }
   return false;
@@ -492,8 +692,9 @@ function main() {
       const table = RLS_ENFORCED_ROUTES.get(routeRelative);
       if (table) {
         seenRlsEnforced.add(routeRelative);
-        if (!/\bgetUserScopedDb\s*\(/.test(source)) {
-          unpoliced.push(`${routeRelative}: writes on a connection row policies do not govern`);
+        const connectionFailure = scopedConnectionFailure(analyzeModule(file), handlers);
+        if (connectionFailure) {
+          unpoliced.push(`${routeRelative}: ${connectionFailure}`);
         } else if (!tableHasPermissionWritePolicy(table)) {
           unpoliced.push(`${routeRelative}: ${table} has no write policy that asks the grid`);
         }
@@ -508,7 +709,7 @@ function main() {
         uncovered.push(`${routeRelative} [${handlers.join(', ')}]`);
         continue;
       }
-      if (!kinds.has('asserting') && !DECIDES_ON_SET.test(source)) {
+      if (!kinds.has('asserting') && !decidesOnSet(localReach(analyzeModule(file), handlers))) {
         unacted.push(`${routeRelative} [${handlers.join(', ')}]`);
         continue;
       }

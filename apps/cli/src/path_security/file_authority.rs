@@ -51,6 +51,8 @@ struct OperationHooks {
     after_staging_write: std::sync::Mutex<Option<Box<dyn FnOnce() + Send>>>,
     before_write_open: std::sync::Mutex<Option<Box<dyn FnOnce() + Send>>>,
     after_write_open: std::sync::Mutex<Option<Box<dyn FnOnce() + Send>>>,
+    after_in_place_write: std::sync::Mutex<Option<Box<dyn FnOnce() + Send>>>,
+    fail_in_place_write: std::sync::atomic::AtomicBool,
     #[cfg(unix)]
     before_directory_sync: std::sync::Mutex<Option<Box<dyn FnOnce(&File) + Send>>>,
     fail_directory_sync: std::sync::atomic::AtomicBool,
@@ -306,13 +308,17 @@ impl DirectoryAuthority {
             Err(error) => return Err(error.into()),
         };
         let mut authorized_writer = None;
+        // What the file holds now, when it could be read: put back if the
+        // in-place write below fails.
+        let mut previous: Option<Vec<u8>> = None;
         anyhow::ensure!(
             revision.is_none() || existing.is_some(),
             "The file was removed since it was opened"
         );
         if let Some(metadata) = &existing {
             validate_regular(metadata, u64::MAX)?;
-            if file_matches(&parent, &leaf, metadata, bytes, limit) {
+            previous = read_existing(&parent, &leaf, metadata, limit).ok();
+            if previous.as_deref() == Some(bytes) {
                 return Ok(false);
             }
             anyhow::ensure!(
@@ -348,6 +354,7 @@ impl DirectoryAuthority {
                     .take(limit.saturating_add(1))
                     .read_to_end(&mut current)?;
                 anyhow::ensure!(current.len() as u64 <= limit && revision_of(&current) == expected, "The file changed since it was opened. Reload it or keep your unsaved edits separately.");
+                previous = Some(current);
                 file.seek(SeekFrom::Start(0))?;
             }
             authorized_writer = Some(file);
@@ -357,9 +364,39 @@ impl DirectoryAuthority {
                 let opened = Metadata::from_file(&file)?;
                 validate_regular(&opened, u64::MAX)?;
                 validate_named_file(&parent, &leaf, &opened)?;
-                file.set_len(0)?;
-                file.write_all(bytes)?;
-                file.sync_all()?;
+                // The new bytes go over the old ones and the file is cut to
+                // length afterwards, so no moment leaves it empty; a failure
+                // puts the old bytes back. The file keeps its identity and
+                // mode, which a replacement by rename would not.
+                let written = (|| -> std::io::Result<()> {
+                    file.seek(SeekFrom::Start(0))?;
+                    file.write_all(bytes)?;
+                    #[cfg(test)]
+                    if let Some(action) = self.hooks.after_in_place_write.lock().unwrap().take() {
+                        action();
+                    }
+                    #[cfg(test)]
+                    if self
+                        .hooks
+                        .fail_in_place_write
+                        .swap(false, std::sync::atomic::Ordering::SeqCst)
+                    {
+                        return Err(std::io::Error::other("the write failed"));
+                    }
+                    file.set_len(bytes.len() as u64)?;
+                    file.sync_all()
+                })();
+                if let Err(error) = written {
+                    if let Some(previous) = &previous {
+                        let _ = (|| -> std::io::Result<()> {
+                            file.seek(SeekFrom::Start(0))?;
+                            file.write_all(previous)?;
+                            file.set_len(previous.len() as u64)?;
+                            file.sync_all()
+                        })();
+                    }
+                    return Err(error.into());
+                }
                 validate_regular(&Metadata::from_file(&file)?, u64::MAX)?;
                 validate_named_file(&parent, &leaf, &opened)?;
                 return Ok(true);
@@ -638,27 +675,28 @@ fn validate_named_file(parent: &File, leaf: &Path, opened: &Metadata) -> Result<
     Ok(())
 }
 
+fn read_existing(parent: &File, leaf: &Path, expected: &Metadata, limit: u64) -> Result<Vec<u8>> {
+    let mut options = OpenOptions::new();
+    options.read(true).follow(FollowSymlinks::No).nonblock(true);
+    let file = confined::open(parent, leaf, &options)?;
+    let opened = Metadata::from_file(&file)?;
+    validate_regular(&opened, limit)?;
+    anyhow::ensure!(
+        same_identity(expected, &opened),
+        "the comparison file changed"
+    );
+    let mut current = Vec::new();
+    file.take(limit.saturating_add(1))
+        .read_to_end(&mut current)?;
+    anyhow::ensure!(
+        current.len() as u64 <= limit,
+        "the comparison exceeds its bound"
+    );
+    Ok(current)
+}
+
 fn file_matches(parent: &File, leaf: &Path, expected: &Metadata, bytes: &[u8], limit: u64) -> bool {
-    let read = (|| -> Result<Vec<u8>> {
-        let mut options = OpenOptions::new();
-        options.read(true).follow(FollowSymlinks::No).nonblock(true);
-        let file = confined::open(parent, leaf, &options)?;
-        let opened = Metadata::from_file(&file)?;
-        validate_regular(&opened, limit)?;
-        anyhow::ensure!(
-            same_identity(expected, &opened),
-            "the comparison file changed"
-        );
-        let mut current = Vec::new();
-        file.take(limit.saturating_add(1))
-            .read_to_end(&mut current)?;
-        anyhow::ensure!(
-            current.len() as u64 <= limit,
-            "the comparison exceeds its bound"
-        );
-        Ok(current)
-    })();
-    read.is_ok_and(|current| current == bytes)
+    read_existing(parent, leaf, expected, limit).is_ok_and(|current| current == bytes)
 }
 
 fn validate_regular(metadata: &Metadata, limit: u64) -> Result<()> {

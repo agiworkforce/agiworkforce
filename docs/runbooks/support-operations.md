@@ -285,9 +285,12 @@ may be quoted to a customer as one.
 (`/admin#feedback`) and its Support tab, and read the support inbox. Bug
 reports from signed-in accounts and new tickets arrive in the inbox by mail;
 signed-out reports and all other feedback arrive only in the Feedback tab. A
-bug-report mail goes out after the reporter's reply, at most ten an hour per
-account (`bug-report-email` in `apps/web/lib/rate-limit.ts`), and is skipped
-when the rate limiter cannot be reached, so the tab is the complete list. Check `/status` and the alerts in
+bug-report mail goes out after the reporter's reply, within two hourly limits
+that both fail closed (`apps/web/lib/rate-limit.ts`): one per account
+(`bug-report-email`) and one every reporter shares (`bug-report-email-global`),
+so many accounts together cannot flood the inbox. A report over either limit, or
+made while the rate limiter cannot be reached, is stored and not mailed, so the
+tab is the complete list. Check `/status` and the alerts in
 `docs/runbooks/incident-response.md` before treating a burst of similar
 reports as separate bugs.
 

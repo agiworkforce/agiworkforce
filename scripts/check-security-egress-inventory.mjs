@@ -22,10 +22,17 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 import {
+  calledNames,
+  hostBearingExpressions,
+  isClientModule,
   moduleScopeFunctions,
   outboundFetchCalls,
+  parseModule,
   sourceFilesUnder,
+  unwrapExpression,
 } from './lib/url-fetch-egress.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -59,213 +66,276 @@ const SHARED = 'apps/web/lib/url-fetch/guarded-fetch.ts';
  */
 const TOOL_SURFACES = ['apps/web/lib/url-fetch', 'apps/web/lib/web-search'];
 
-const SHARED_CALLS = ['guardedFetch(', 'credentialedFetch('];
+const SHARED_CALLS = ['guardedFetch', 'credentialedFetch'];
 const MCP_POLICY_MARKER = 'McpEgressPolicy';
 
 /** Any one of these resolves the host and refuses an address inside the network. */
-const VETTING = [
-  'assertResolvedPublicHostname',
-  'validateEgressUrl',
-  'guardedFetch(',
-  'credentialedFetch(',
-];
+const VETTING = ['assertResolvedPublicHostname', 'validateEgressUrl', ...SHARED_CALLS];
 
 /** A module that admits the URL only when its own allowlist recognises it. */
-const ALLOWLIST_PREDICATE = /\bis(?:Trusted|Allowed|Permitted)[A-Za-z]*Url\s*\(/;
+const ALLOWLIST_PREDICATE = /^is(?:Trusted|Allowed|Permitted)[A-Za-z]*Url$/;
 
 const SAFE_REDIRECTS = ['manual', 'error'];
-const CLIENT_MODULE = /^\s*['"]use client['"]\s*;?\s*$/m;
-const IDENTIFIER = /[A-Za-z_$][\w$]*/;
-const MAX_BINDING_DEPTH = 4;
 
 function relative(file) {
   return path.relative(scanRoot, file).split(path.sep).join('/');
 }
 
-/**
- * The identifiers an expression is built from, reading through a template
- * literal to the root of each interpolation.
- */
-export function expressionRoots(expression) {
-  const text = expression.trim().replace(/^(?:await|new|typeof|void)\s+/, '');
-  if (/^['"]/.test(text)) return [];
-  if (text.startsWith('`')) return templateRoots(text);
-  const root = IDENTIFIER.exec(text);
-  return root ? [root[0]] : [];
-}
+/** Names every module can reach without declaring them. */
+const GLOBAL_NAMES = new Set(['process', 'globalThis', 'URL', 'String', 'Number']);
+const MAX_BINDING_DEPTH = 8;
 
-const HOLE = '';
-const PATH_START = /[/?#]/;
-
-/** Where the authority ends in a reference whose holes stand for unknown text. */
-function authorityEnd(reference) {
-  const scheme = reference.indexOf('://');
-  let start;
-  if (scheme !== -1 && !PATH_START.test(reference.slice(0, scheme))) start = scheme + 3;
-  else if (reference.startsWith('//')) start = 2;
-  else if (reference.startsWith('/')) return 0;
-  else start = 0;
-  const end = reference.slice(start).search(PATH_START);
-  return end === -1 ? reference.length : start + end;
-}
-
-/**
- * Only the holes that can still name a machine count. Once the path begins,
- * every later hole writes a path, a query or a fragment, and none of those
- * reaches anywhere the earlier text did not already point.
- */
-function templateRoots(text) {
-  const body = text.slice(1, text.lastIndexOf('`'));
-  const holes = [];
-  let reference = '';
-  let at = 0;
-  while (at < body.length) {
-    const hole = body.indexOf('${', at);
-    if (hole === -1) {
-      reference += body.slice(at);
-      break;
-    }
-    reference += body.slice(at, hole);
-    let depth = 1;
-    let end = hole + 2;
-    for (; end < body.length && depth > 0; end += 1) {
-      if (body[end] === '{') depth += 1;
-      else if (body[end] === '}') depth -= 1;
-    }
-    holes.push({ at: reference.length, inner: body.slice(hole + 2, end - 1).trim() });
-    reference += HOLE;
-    at = end;
-  }
-  const limit = authorityEnd(reference);
-  return holes
-    .filter((hole) => hole.at < limit)
-    .map((hole) => IDENTIFIER.exec(hole.inner)?.[0])
-    .filter(Boolean);
-}
-
-const MODULE_DECLARATION =
-  /^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|class)\s+(\w+)|^(?:export\s+)?(?:const|let|var)\s+(\w+)/gm;
-const IMPORTED = /import\s+(?:type\s+)?(?:\{([^}]*)\}|(\w+))\s*from\s*['"]/g;
-
-/** Names this module owns: declared at its top level, or imported into it. */
-export function moduleScopeNames(source) {
-  const names = new Set(['process', 'globalThis', 'URL', 'String', 'Number']);
-  MODULE_DECLARATION.lastIndex = 0;
-  let match;
-  while ((match = MODULE_DECLARATION.exec(source)) !== null) {
-    names.add(match[1] ?? match[2]);
-  }
-  IMPORTED.lastIndex = 0;
-  while ((match = IMPORTED.exec(source)) !== null) {
-    if (match[2]) {
-      names.add(match[2]);
-      continue;
-    }
-    for (const part of match[1].split(',')) {
-      const name = part
-        .trim()
-        .split(/\s+as\s+/)
-        .pop()
-        ?.trim();
-      if (name) names.add(name);
-    }
-  }
-  return names;
-}
-
-function localBinding(name, enclosing) {
-  const declaration = new RegExp(`(?:const|let|var)\\s+${name}\\s*(?::[^=\\n]+)?=\\s*([^;\\n]+)`);
-  return declaration.exec(enclosing)?.[1] ?? null;
-}
-
-/** The parameter names of a function, in the order the call sites fill them. */
-export function parameterNames(header) {
-  const open = header.indexOf('(');
-  if (open === -1) return [];
-  let depth = 0;
-  let close = open;
-  for (; close < header.length; close += 1) {
-    if (header[close] === '(') depth += 1;
-    else if (header[close] === ')') {
-      depth -= 1;
-      if (depth === 0) break;
-    }
-  }
-  return splitArguments(header.slice(open + 1, close)).map(
-    (part) => IDENTIFIER.exec(part.trim())?.[0] ?? '',
+function isFunctionLike(node) {
+  return (
+    ts.isFunctionDeclaration(node) ||
+    ts.isFunctionExpression(node) ||
+    ts.isArrowFunction(node) ||
+    ts.isMethodDeclaration(node)
   );
 }
 
-/** Splits on the commas that separate arguments, not the ones nested inside them. */
-export function splitArguments(text) {
-  const parts = [];
-  let depth = 0;
-  let start = 0;
-  let quote = null;
-  for (let at = 0; at < text.length; at += 1) {
-    const char = text[at];
-    if (quote) {
-      if (char === '\\') at += 1;
-      else if (char === quote) quote = null;
-      continue;
-    }
-    if (char === "'" || char === '"' || char === '`') quote = char;
-    else if ('([{'.includes(char)) depth += 1;
-    else if (')]}'.includes(char)) depth -= 1;
-    else if (char === ',' && depth === 0) {
-      parts.push(text.slice(start, at));
-      start = at + 1;
-    }
-  }
-  parts.push(text.slice(start));
-  return parts.filter((part) => part.trim().length > 0);
+function bindingNames(name) {
+  if (ts.isIdentifier(name)) return [name.text];
+  return name.elements.flatMap((element) =>
+    ts.isOmittedExpression(element) ? [] : bindingNames(element.name),
+  );
 }
 
-/** What every call site inside this module passes for one parameter of one function. */
-function argumentsPassedFor(source, functionName, position) {
-  const needle = `${functionName}(`;
-  const passed = [];
-  for (let at = source.indexOf(needle); at !== -1; at = source.indexOf(needle, at + 1)) {
-    const before = source[at - 1];
-    if (before && /[\w.$]/.test(before)) continue;
-    if (/(?:function|const|let|var)\s+$/.test(source.slice(Math.max(0, at - 24), at))) continue;
-    let depth = 0;
-    let end = at + functionName.length;
-    for (; end < source.length; end += 1) {
-      if (source[end] === '(') depth += 1;
-      else if (source[end] === ')') {
-        depth -= 1;
-        if (depth === 0) break;
+/** What a statement list declares under `name`, if anything. */
+function declarationIn(statements, name) {
+  for (const statement of statements) {
+    if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (!bindingNames(declaration.name).includes(name)) continue;
+        return {
+          kind: 'variable',
+          initializer: ts.isIdentifier(declaration.name) ? (declaration.initializer ?? null) : null,
+        };
       }
+    } else if (
+      (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) &&
+      statement.name?.text === name
+    ) {
+      return { kind: 'declared' };
+    } else if (ts.isImportDeclaration(statement) && statement.importClause) {
+      const clause = statement.importClause;
+      const bound = [
+        clause.name?.text,
+        ...(clause.namedBindings && ts.isNamedImports(clause.namedBindings)
+          ? clause.namedBindings.elements.map((element) => element.name.text)
+          : clause.namedBindings
+            ? [clause.namedBindings.name.text]
+            : []),
+      ];
+      if (bound.includes(name)) return { kind: 'declared' };
     }
-    const argument = splitArguments(source.slice(at + needle.length, end))[position];
-    if (argument === undefined) return null;
-    passed.push(argument);
   }
-  return passed.length > 0 ? passed : null;
+  return null;
 }
 
 /**
- * True when every identifier the target is built from is one this module owns,
- * following a local binding to what it was assigned and a parameter back to
- * what this module's own call sites pass for it.
+ * Where an identifier is declared, read outward from the use: a parameter of
+ * an enclosing function, a local, or a name at module scope.
  */
-export function targetIsRepoChosen(expression, context, depth = 0) {
+export function resolveIdentifier(identifier) {
+  const name = identifier.text;
+  for (let scope = identifier.parent; scope; scope = scope.parent) {
+    if (isFunctionLike(scope)) {
+      const index = scope.parameters.findIndex((parameter) =>
+        bindingNames(parameter.name).includes(name),
+      );
+      if (index !== -1) {
+        const parameter = scope.parameters[index];
+        return {
+          kind: 'parameter',
+          fn: scope,
+          index,
+          destructured: !ts.isIdentifier(parameter.name),
+          initializer: parameter.initializer ?? null,
+        };
+      }
+    }
+    const statements =
+      ts.isSourceFile(scope) || ts.isBlock(scope) || ts.isModuleBlock(scope)
+        ? scope.statements
+        : null;
+    if (!statements) continue;
+    const found = declarationIn(statements, name);
+    if (found) return { ...found, moduleScope: ts.isSourceFile(scope) };
+  }
+  return null;
+}
+
+/** The name call sites use for a function: its own, or the const it is assigned to. */
+function functionName(fn) {
+  if ((ts.isFunctionDeclaration(fn) || ts.isFunctionExpression(fn)) && fn.name) return fn.name.text;
+  const holder = fn.parent;
+  if (holder && ts.isVariableDeclaration(holder) && ts.isIdentifier(holder.name)) {
+    return holder.name.text;
+  }
+  return null;
+}
+
+function callSites(sourceFile, name) {
+  const sites = [];
+  const visit = (node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === name
+    ) {
+      sites.push(node);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return sites;
+}
+
+function rootIdentifier(node) {
+  let current = unwrapExpression(node);
+  while (current) {
+    if (ts.isIdentifier(current)) return current;
+    if (
+      ts.isPropertyAccessExpression(current) ||
+      ts.isElementAccessExpression(current) ||
+      ts.isCallExpression(current) ||
+      ts.isNewExpression(current) ||
+      ts.isNonNullExpression(current)
+    ) {
+      current = unwrapExpression(current.expression);
+      continue;
+    }
+    return null;
+  }
+  return null;
+}
+
+/**
+ * True when every part of the target that can name a machine is this
+ * repository's choice: a literal, a name declared at module scope or imported,
+ * a local built out of such names, or a parameter every call site in this
+ * module fills with one. A template or `new URL(path, base)` is read through to
+ * the parts that reach the authority, so a host interpolated into a fixed
+ * scheme is judged by where the host came from.
+ */
+export function targetIsRepoChosen(node, sourceFile, depth = 0) {
   if (depth > MAX_BINDING_DEPTH) return false;
-  const roots = expressionRoots(expression);
-  if (roots.length === 0) return true;
-  return roots.every((name) => {
-    if (context.moduleNames.has(name)) return true;
-    const bound = localBinding(name, context.enclosing);
-    if (bound !== null) return targetIsRepoChosen(bound, context, depth + 1);
-    const position = context.parameters.indexOf(name);
-    if (position === -1 || !context.functionName) return false;
-    const passed = argumentsPassedFor(context.source, context.functionName, position);
-    if (passed === null) return false;
-    return passed.every((argument) =>
-      targetIsRepoChosen(argument, { ...context, enclosing: context.source }, depth + 1),
-    );
+  return hostBearingExpressions(node).every((part) => {
+    const expression = unwrapExpression(part);
+    if (ts.isStringLiteralLike(expression)) return true;
+    const root = rootIdentifier(expression);
+    if (!root) return false;
+    const declared = resolveIdentifier(root);
+    if (declared === null) return GLOBAL_NAMES.has(root.text);
+    if (declared.kind === 'declared') return true;
+    if (declared.kind === 'variable') {
+      if (declared.moduleScope) return true;
+      return declared.initializer !== null
+        ? targetIsRepoChosen(declared.initializer, sourceFile, depth + 1)
+        : false;
+    }
+    if (declared.destructured) return false;
+    const name = functionName(declared.fn);
+    if (name === null) return false;
+    const sites = callSites(sourceFile, name);
+    if (sites.length === 0) return false;
+    return sites.every((site) => {
+      const argument = site.arguments[declared.index];
+      if (argument) return targetIsRepoChosen(argument, sourceFile, depth + 1);
+      return declared.initializer !== null
+        ? targetIsRepoChosen(declared.initializer, sourceFile, depth + 1)
+        : false;
+    });
   });
+}
+
+/** True when the module names `name` in code: an import, a type, a value. */
+function referencesName(sourceFile, name) {
+  let found = false;
+  const visit = (node) => {
+    if (found) return;
+    if (ts.isIdentifier(node) && node.text === name) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return found;
+}
+
+/**
+ * True when the module asks its own allowlist about a value in executable code.
+ * The allowlist is often applied where a URL is selected rather than where it
+ * is dialled, so the module is the scope that answers for it; a predicate that
+ * is only named in a comment or a string, or only declared, admits nothing.
+ */
+export function callsAllowlist(sourceFile) {
+  let found = false;
+  const visit = (node) => {
+    if (found) return;
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      ALLOWLIST_PREDICATE.test(node.expression.text) &&
+      node.arguments.length > 0
+    ) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return found;
+}
+
+/** `row.endpoint` for a plain member path, else the root name the value is built from. */
+function subjectPath(part) {
+  let current = unwrapExpression(part);
+  const names = [];
+  while (current && ts.isPropertyAccessExpression(current)) {
+    names.unshift(current.name.text);
+    current = unwrapExpression(current.expression);
+  }
+  if (current && ts.isIdentifier(current)) return [current.text, ...names].join('.');
+  const root = rootIdentifier(part);
+  return root ? root.text : null;
+}
+
+function subjectPaths(node) {
+  return hostBearingExpressions(node).map(subjectPath).filter(Boolean);
+}
+
+/** One subject is the other, or a member of it: `url` and `url.hostname` name one value. */
+function sameSubject(left, right) {
+  return left === right || left.startsWith(`${right}.`) || right.startsWith(`${left}.`);
+}
+
+/**
+ * The vetting calls made in `scope` before `index`, each with the names its
+ * subject is built from. A vetting call after the dial, or one asked about a
+ * different value than the one dialled, vets nothing.
+ */
+function vettingBefore(scope, index) {
+  const found = [];
+  const visit = (node) => {
+    if (node.pos >= index) return;
+    if (ts.isCallExpression(node) && node.end <= index && node.arguments.length > 0) {
+      const callee = node.expression;
+      const name = ts.isIdentifier(callee)
+        ? callee.text
+        : ts.isPropertyAccessExpression(callee)
+          ? callee.name.text
+          : null;
+      if (name && VETTING.includes(name)) {
+        found.push({ name, subjects: subjectPaths(node.arguments[0]) });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(scope);
+  return found;
 }
 
 function inToolSurface(rel) {
@@ -300,9 +370,10 @@ function main() {
       failures.push(`${surface} is missing, so nothing proves its outbound calls are bounded`);
       continue;
     }
-    const reaches = sourceFilesUnder(dir).some((file) =>
-      SHARED_CALLS.some((call) => fs.readFileSync(file, 'utf8').includes(call)),
-    );
+    const reaches = sourceFilesUnder(dir).some((file) => {
+      const called = calledNames(parseModule(fs.readFileSync(file, 'utf8'), file));
+      return SHARED_CALLS.some((name) => called.has(name));
+    });
     if (!reaches) {
       failures.push(
         `${surface} never calls guardedFetch, so the shared vetting is not in its path`,
@@ -314,11 +385,19 @@ function main() {
     const rel = relative(file);
     if (TRANSPORT.includes(rel)) continue;
     const source = fs.readFileSync(file, 'utf8');
-    if (CLIENT_MODULE.test(source)) continue;
+    // Every outbound callee and every fetch alias spells fetch, and the MCP
+    // rule needs its marker; a module with neither has nothing to measure.
+    if (!/fetch/i.test(source) && !source.includes(MCP_POLICY_MARKER)) continue;
+    const sourceFile = parseModule(source, rel);
+    if (isClientModule(source, rel, sourceFile)) continue;
+    const moduleCalls = calledNames(sourceFile);
 
     // An MCP dial carries the user's credential to a server the user named, so
     // the hops are this process's to follow and never the SDK's.
-    if (source.includes(MCP_POLICY_MARKER) && !SHARED_CALLS.some((call) => source.includes(call))) {
+    if (
+      referencesName(sourceFile, MCP_POLICY_MARKER) &&
+      !SHARED_CALLS.some((name) => moduleCalls.has(name))
+    ) {
       failures.push(
         `${rel} hands the MCP client a fetch of its own, so the client follows redirects this ` +
           `process never vets and carries the credential wherever they lead. Route it through ` +
@@ -326,26 +405,17 @@ function main() {
       );
     }
 
-    const calls = outboundFetchCalls(source);
+    const calls = outboundFetchCalls(source, rel, sourceFile);
     if (calls.length === 0) continue;
 
-    const functions = moduleScopeFunctions(source);
-    const moduleNames = moduleScopeNames(source);
+    const functions = moduleScopeFunctions(source, rel, sourceFile);
+    const allowlisted = callsAllowlist(sourceFile);
 
     for (const call of calls) {
-      if (!call.target) continue;
       callCount += 1;
 
       const holder = functions.find((fn) => call.index >= fn.start && call.index < fn.end);
-      const enclosing = holder ? source.slice(holder.start, holder.end) : source;
-      const context = {
-        source,
-        moduleNames,
-        enclosing,
-        functionName: holder?.name ?? null,
-        parameters: holder ? parameterNames(source.slice(holder.start, holder.end)) : [],
-      };
-      if (targetIsRepoChosen(call.target, context)) continue;
+      if (targetIsRepoChosen(call.targetNode, call.targetNode.getSourceFile())) continue;
 
       outsideCount += 1;
       const site = `${rel}::${holder ? holder.name : '<module scope>'}`;
@@ -361,9 +431,20 @@ function main() {
       }
 
       // The allowlist is often applied where the URL is selected rather than
-      // where it is dialled, so the module is the scope that answers for it.
-      if (ALLOWLIST_PREDICATE.test(source)) continue;
-      if (!VETTING.some((name) => enclosing.includes(name))) {
+      // where it is dialled, so the module is the scope that answers for it,
+      // but only for a value the predicate was actually asked about.
+      if (allowlisted) continue;
+      const targets = subjectPaths(call.targetNode);
+      const vetted = new Set(
+        vettingBefore(holder ? holder.node : sourceFile, call.index)
+          .filter((vetting) =>
+            targets.some((target) =>
+              vetting.subjects.some((subject) => sameSubject(target, subject)),
+            ),
+          )
+          .map((vetting) => vetting.name),
+      );
+      if (vetted.size === 0) {
         failures.push(
           `${site} fetches ${target}, a target that arrived from outside this module, without ` +
             `resolving the host first. An address inside the deployment's own network reaches ` +
@@ -374,8 +455,7 @@ function main() {
       }
       if (
         !SAFE_REDIRECTS.includes(call.redirect ?? '') &&
-        !enclosing.includes('guardedFetch(') &&
-        !enclosing.includes('credentialedFetch(')
+        !SHARED_CALLS.some((name) => vetted.has(name))
       ) {
         failures.push(
           `${site} vets its first hop and then follows redirects with ` +

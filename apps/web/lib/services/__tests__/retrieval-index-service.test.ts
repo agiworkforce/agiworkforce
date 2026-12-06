@@ -617,12 +617,15 @@ describe('library_file documents of large chat files', () => {
     asset: LibraryAsset | null;
     claimed?: Record<string, unknown>;
     schemaAbsent?: boolean;
+    /** Runs as a statement arrives, before it is answered: a competing run committing meanwhile. */
+    beforeStatement?: (sql: string, prep: FakePreparationDb) => void;
   }) {
     const prep = new FakePreparationDb();
     const storage = createCountingStorage();
     const statements: Array<{ sql: string; params: unknown[] }> = [];
     const run = async (sql: string, params: unknown[] = []): Promise<unknown[]> => {
       statements.push({ sql, params });
+      options.beforeStatement?.(sql, prep);
       if (/chat_file_|to_regclass|information_schema/.test(sql)) return prep.query(sql, params);
       if (sql.includes('external_resource_references')) return [{ google: false }];
       if (sql.includes("set status = 'indexing'")) return [options.claimed ?? LIBRARY_DOCUMENT];
@@ -933,6 +936,77 @@ describe('library_file documents of large chat files', () => {
 
     expect(Math.max(...insertedChunks(statements).ends)).toBe(1_000);
     expect(prep.rowForAsset(ASSET_ID)?.['indexed_chars']).toBe('1000');
+  });
+
+  it('records the indexed characters inside the chunk-write transaction, after the chunks and behind the per-person lock', async () => {
+    const { db, prep, storage, statements } = libraryDb({ asset: LARGE_FILE });
+    await seedPreparation(prep, storage, { text: textOf(5_000) });
+    const windows: Array<[number, number]> = [];
+    const realTransaction = db.transaction.bind(db);
+    db.transaction = (async (callback: Parameters<typeof realTransaction>[0]) => {
+      const from = statements.length;
+      try {
+        return await realTransaction(callback);
+      } finally {
+        windows.push([from, statements.length]);
+      }
+    }) as typeof db.transaction;
+
+    await indexRetrievalDocument(db, LIBRARY_DOCUMENT.id, 'run-1', { preparation: { storage } });
+
+    const at = (match: string) => statements.findIndex((entry) => entry.sql.includes(match));
+    const insert = at('insert into retrieval_chunks');
+    const lock = at('pg_advisory_xact_lock');
+    const record = at('set indexed_chars');
+    expect(insert).toBeGreaterThanOrEqual(0);
+    expect(lock).toBeGreaterThan(insert);
+    expect(record).toBeGreaterThan(lock);
+    expect(statements[lock]?.params[0]).toBe(`agi:chat-file-index-cap:${OWNER}`);
+    expect(windows.some(([from, to]) => from <= insert && record < to)).toBe(true);
+    expect(prep.rowForAsset(ASSET_ID)?.['indexed_chars']).toBe('5000');
+  });
+
+  it('rolls the run back for a retry when another file of the person took the allowance first', async () => {
+    const OTHER = '77777777-7777-4777-8777-777777777777';
+    const cap = CHAT_LARGE_FILE_POLICY.preparation.maxIndexedCharsPerUser;
+    const { db, prep, storage, statements } = libraryDb({
+      asset: LARGE_FILE,
+      beforeStatement: (sql, fake) => {
+        if (!sql.includes('pg_advisory_xact_lock')) return;
+        const other = fake.rowForAsset(OTHER);
+        if (other) other['indexed_chars'] = String(cap - 1_000);
+      },
+    });
+    await seedPreparation(prep, storage, { text: textOf(5_000) });
+    await seedPreparation(prep, storage, { assetId: OTHER, text: 'other file', indexedChars: 0 });
+
+    const outcome = await indexRetrievalDocument(db, LIBRARY_DOCUMENT.id, 'run-1', {
+      preparation: { storage },
+    });
+
+    expect(outcome).toMatchObject({ kind: 'failed' });
+    expect(statements.some((entry) => entry.sql.includes('set indexed_chars'))).toBe(false);
+    expect(prep.rowForAsset(ASSET_ID)?.['indexed_chars']).toBe('0');
+    const failure = statements.filter((entry) => entry.sql.includes("then 'indexed'")).at(-1);
+    expect(failure?.params[1]).toBe(false);
+  });
+
+  it("still lowers a file's record when the person is already over the cap, so an excess can shrink", async () => {
+    const cap = CHAT_LARGE_FILE_POLICY.preparation.maxIndexedCharsPerUser;
+    const { db, prep, storage } = libraryDb({ asset: LARGE_FILE });
+    await seedPreparation(prep, storage, { text: textOf(500), indexedChars: 2_000 });
+    await seedPreparation(prep, storage, {
+      assetId: '77777777-7777-4777-8777-777777777777',
+      text: 'other file',
+      indexedChars: cap + 5_000,
+    });
+
+    const outcome = await indexRetrievalDocument(db, LIBRARY_DOCUMENT.id, 'run-1', {
+      preparation: { storage },
+    });
+
+    expect(outcome).toMatchObject({ kind: 'indexed' });
+    expect(prep.rowForAsset(ASSET_ID)?.['indexed_chars']).toBe('0');
   });
 
   it('stamps each chunk with the page it starts on', async () => {
