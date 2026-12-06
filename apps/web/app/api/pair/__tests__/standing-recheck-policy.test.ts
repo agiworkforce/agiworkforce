@@ -45,6 +45,10 @@ function fakeDb() {
         live_credential: null,
       }));
     }
+    if (sql.includes('select id::text as device_id, name')) {
+      // readRequestingDeviceId: the signed-in desktop that starts a pairing.
+      return [{ device_id: DESKTOP, name: 'Desktop' }];
+    }
     if (sql.includes('FROM subscriptions')) {
       return mocks.ownPlan
         ? [
@@ -122,6 +126,9 @@ vi.mock('@/lib/server/data-region', async (importOriginal) => ({
 }));
 vi.mock('@/lib/server/identity', async (importOriginal) => ({
   ...(await importOriginal<IdentityModule>()),
+  // initiate refuses a start from a device the registry cannot name; the session
+  // id is what device-credential-link resolves to the registered desktop.
+  getRequestIdentity: async () => ({ userId: USER, sessionId: `sess_${DESKTOP}` }),
   getIdentityProvider: () => ({
     name: 'clerk',
     getSession: async (sessionId: string) => ({
