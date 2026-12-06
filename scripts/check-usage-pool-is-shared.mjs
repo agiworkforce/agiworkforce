@@ -3,6 +3,9 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+
+import { maskSqlText, sqlConstrainsColumn } from './lib/project-context-boundary.mjs';
 
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -91,17 +94,67 @@ export function poolStatements(source) {
   return statements;
 }
 
+/** The columns a statement groups or partitions its rows by. */
+function groupingLists(statement) {
+  const text = maskSqlText(statement).toLowerCase();
+  return [
+    ...text.matchAll(
+      /\b(?:group|partition)\s+by\b([\s\S]*?)(?=\border\s+by\b|\bhaving\b|\blimit\b|\boffset\b|\bwindow\b|\bunion\b|\breturning\b|\)|;|$)/g,
+    ),
+  ].map((match) => match[1]);
+}
+
+/** Each aggregate FILTER (WHERE ...) condition, which splits a sum wherever it sits. */
+function aggregateFilters(statement) {
+  const text = maskSqlText(statement).toLowerCase();
+  return [...text.matchAll(/\bfilter\s*\(\s*where\b([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map(
+    (match) => `where ${match[1]}`,
+  );
+}
+
+/**
+ * A statement splits the pool when it constrains, filters or groups by a
+ * surface: a comparison in a WHERE, FILTER, JOIN or HAVING clause, or a
+ * GROUP BY or PARTITION BY list. The name in a select list, a quoted value or a
+ * comment splits nothing.
+ */
 export function surfaceSplits(source) {
   const found = [];
   for (const statement of poolStatements(source)) {
-    const lower = statement.toLowerCase();
+    const grouping = groupingLists(statement);
     for (const predicate of SURFACE_PREDICATES) {
-      if (new RegExp(`\\b${predicate}\\b`).test(lower)) {
+      const grouped = grouping.some((list) => new RegExp(`\\b${predicate}\\b`).test(list));
+      const filtered = aggregateFilters(statement).some((filter) =>
+        sqlConstrainsColumn(filter, [predicate]),
+      );
+      if (grouped || filtered || sqlConstrainsColumn(statement, [predicate])) {
         found.push({ predicate, statement: statement.slice(0, 200) });
       }
     }
   }
   return found;
+}
+
+/**
+ * The SQL a file holds: a migration whole, and in code only the text of its
+ * string and template literals, each its own statement, so code and prose
+ * around a query never reach the SQL reader.
+ */
+export function sqlTextOf(file, source) {
+  if (SQL_EXTENSIONS.has(path.extname(file))) return source;
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const literals = [];
+  const visit = (node) => {
+    if (ts.isStringLiteralLike(node)) literals.push(node.text);
+    else if (ts.isTemplateExpression(node)) {
+      literals.push(
+        node.head.text + node.templateSpans.map((span) => `\${}${span.literal.text}`).join(''),
+      );
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return literals.join(';\n');
 }
 
 export function checkUsagePoolIsShared(repoRoot = REPO_ROOT) {
@@ -111,7 +164,7 @@ export function checkUsagePoolIsShared(repoRoot = REPO_ROOT) {
     const source = readFileSync(path.join(repoRoot, file), 'utf8');
     if (!POOL_TABLES.some((table) => source.includes(table))) continue;
     scanned += 1;
-    for (const split of surfaceSplits(source)) {
+    for (const split of surfaceSplits(sqlTextOf(file, source))) {
       violations.push({ file, ...split });
     }
   }

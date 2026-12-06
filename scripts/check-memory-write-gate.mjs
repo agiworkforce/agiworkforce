@@ -4,10 +4,18 @@ import path from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
+import ts from 'typescript';
+
+import { calleeName, gateCoverage, parseSource } from './lib/eval-safety-floor.mjs';
+
 export const GATE_MODULE = 'apps/web/lib/services/managed-memory-context-service.ts';
 
-/** The two entry points that read both policies and run the eligibility gate. */
-const GATE_CALLS = [/\bmemoryWriteAdmission\s*\(/, /\bwriteConsolidatedMemory\s*\(/];
+/**
+ * The shared admission that reads both policies and runs the eligibility gate.
+ * `writeConsolidatedMemory` in the gate module runs it before its own write, so
+ * a caller of that writes nothing here and needs no gate of its own.
+ */
+const GATE = 'memoryWriteAdmission';
 
 const SQL_VERB = /\b(select|insert|update|delete|with)\b/i;
 
@@ -47,13 +55,39 @@ export function createsMemoryText(statement) {
   return UPDATE.test(statement) && WRITES_CONTENT.test(statement.replace(BLANKS_CONTENT, ''));
 }
 
+function sqlText(node) {
+  if (ts.isNoSubstitutionTemplateLiteral(node) || ts.isStringLiteral(node)) return node.text;
+  if (ts.isTemplateExpression(node)) return node.getText().slice(1, -1);
+  return null;
+}
+
+/**
+ * The writes of memory text in one module, each with whether an awaited
+ * admission decision stops it on refusal: by leaving before the write, or by
+ * deciding which items join the collection the write takes. A gate in a
+ * comment or a string is not a call, and a decision nothing reads stops nothing.
+ */
+export function memoryWrites(source, fileName = 'module.ts') {
+  const isWrite = (node) => {
+    const text = sqlText(node);
+    return text !== null && createsMemoryText(text);
+  };
+  return gateCoverage(parseSource(source, fileName), {
+    gates: [GATE],
+    refusal: 'verdict',
+    perItem: true,
+    isWrite,
+  }).sites;
+}
+
 export function auditSource(relativePath, source) {
   if (relativePath === GATE_MODULE) return [];
-  const creating = extractSqlLiterals(source).filter(createsMemoryText);
-  if (creating.length === 0) return [];
-  if (GATE_CALLS.some((call) => call.test(source))) return [];
+  const open = memoryWrites(source, relativePath).filter((site) => !site.covered);
+  if (open.length === 0) return [];
   return [
-    `${relativePath}: ${creating.length} statement(s) create memory text without reaching the shared gate\n    ${creating[0].trim().replace(/\s+/g, ' ').slice(0, 140)}`,
+    `${relativePath}: ${open.length} statement(s) create memory text without reaching the shared gate through a decision that stops them\n    ${open
+      .map((site) => `${site.unit}:${site.line}`)
+      .join(', ')}`,
   ];
 }
 
@@ -83,17 +117,28 @@ function listFiles(directory) {
 }
 
 /**
- * A module may write the SQL itself, as the import store and the sync push do,
- * as long as the route that drives it decided through the gate first.
+ * A module may write the SQL itself, as the import store does, as long as
+ * every call to its writing function from the route that drives it is stopped
+ * by an admission decision there.
  */
-function drivenByAGatedCaller(repoRoot, relativePath) {
+function drivenByAGatedCaller(repoRoot, relativePath, writers) {
   const importSpecifier = relativePath.replace(/^apps\/web\//, '@/').replace(/\.[cm]?tsx?$/, '');
+  const wanted = new Set(writers);
+  let calls = 0;
   for (const file of listFiles(path.join(repoRoot, 'apps/web'))) {
     const source = fs.readFileSync(file, 'utf8');
     if (!source.includes(importSpecifier)) continue;
-    if (GATE_CALLS.some((call) => call.test(source))) return true;
+    const callerPath = path.relative(repoRoot, file);
+    const { sites } = gateCoverage(parseSource(source, callerPath), {
+      gates: [GATE],
+      refusal: 'verdict',
+      perItem: true,
+      isWrite: (node) => ts.isCallExpression(node) && wanted.has(calleeName(node) ?? ''),
+    });
+    calls += sites.length;
+    if (sites.some((site) => !site.covered)) return false;
   }
-  return false;
+  return calls > 0;
 }
 
 export function auditRepository(repoRoot) {
@@ -104,9 +149,11 @@ export function auditRepository(repoRoot) {
     const source = fs.readFileSync(file, 'utf8');
     if (!source.includes('user_memories')) continue;
     const problems = auditSource(relativePath, source);
-    if (extractSqlLiterals(source).some(createsMemoryText)) writers += 1;
+    const sites = memoryWrites(source, relativePath);
+    if (sites.length > 0) writers += 1;
     if (problems.length === 0) continue;
-    if (drivenByAGatedCaller(repoRoot, relativePath)) continue;
+    const open = [...new Set(sites.filter((site) => !site.covered).map((site) => site.unit))];
+    if (drivenByAGatedCaller(repoRoot, relativePath, open)) continue;
     failures.push(...problems);
   }
   return { writers, failures };

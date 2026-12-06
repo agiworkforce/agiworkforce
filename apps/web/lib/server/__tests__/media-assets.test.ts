@@ -24,7 +24,10 @@ const INSERT_MEDIA_ASSET_SQL = `insert into public.media_assets
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15, $16,
        $17::boolean or exists (
          select 1 from public.web_conversations c
-          where c.id = $15::uuid and coalesce(c.is_temporary, false)
+          where c.id = $15::uuid
+            and c.user_id = $1
+            and c.organization_id is not distinct from $2::uuid
+            and coalesce(c.is_temporary, false)
        ))
      returning id`;
 

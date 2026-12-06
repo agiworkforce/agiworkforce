@@ -6,6 +6,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const DOCUMENT = 'docs/security/security.md';
@@ -31,6 +33,69 @@ const ASSERTION =
   /\b(never|always|every|cannot|refuses?|fails? closed|fail-closed|enforced|no [a-z-]+ (?:is|are|may|can|exists|enters|reaches)|must (?:never|not|be|say|have|stay|reinstall)|is not|does not|are not|only|excludes)\b/i;
 
 const ID_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const SCRIPT_KINDS = new Map([
+  ['.ts', ts.ScriptKind.TS],
+  ['.mts', ts.ScriptKind.TS],
+  ['.cts', ts.ScriptKind.TS],
+  ['.tsx', ts.ScriptKind.TSX],
+  ['.js', ts.ScriptKind.JS],
+  ['.mjs', ts.ScriptKind.JS],
+  ['.cjs', ts.ScriptKind.JS],
+  ['.jsx', ts.ScriptKind.JSX],
+]);
+
+const HASH_COMMENT_EXTENSIONS = new Set(['.yml', '.yaml', '.sh', '.toml', '.py']);
+
+function isJsDocNode(node) {
+  return node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode;
+}
+
+export function scriptKindFor(fileName) {
+  return SCRIPT_KINDS.get(path.extname(fileName));
+}
+
+/**
+ * The source with every comment blanked and every other character, line and
+ * offset kept, so text a guard credits is text the program contains. TypeScript
+ * and JavaScript, JSX included, are read through the compiler's own tokens, so
+ * a `//` in a string, a regular expression or JSX text survives. YAML, shell,
+ * TOML and Python lose whole-line comments and comments after whitespace.
+ * Anything else is returned as it is.
+ */
+export function withoutComments(source, fileName) {
+  const extension = path.extname(fileName);
+  const kind = SCRIPT_KINDS.get(extension);
+  if (kind !== undefined) {
+    const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kind);
+    const out = [...source];
+    const blank = (range) => {
+      for (let index = range.pos; index < range.end; index += 1) {
+        if (out[index] !== '\n') out[index] = ' ';
+      }
+    };
+    const visit = (node) => {
+      if (isJsDocNode(node)) return;
+      const children = node.getChildren(sourceFile);
+      if (children.length > 0) {
+        for (const child of children) visit(child);
+        return;
+      }
+      if (node.kind === ts.SyntaxKind.JsxText) return;
+      for (const range of ts.getTrailingCommentRanges(source, node.pos) ?? []) blank(range);
+      for (const range of ts.getLeadingCommentRanges(source, node.pos) ?? []) blank(range);
+    };
+    visit(sourceFile);
+    return out.join('');
+  }
+  if (HASH_COMMENT_EXTENSIONS.has(extension)) {
+    return source
+      .split('\n')
+      .map((line) => line.replace(/(^|\s)#(?![!{]).*$/u, (_, lead) => lead))
+      .join('\n');
+  }
+  return source;
+}
 
 function normalise(text) {
   return text.replace(/\s+/g, ' ').trim();
@@ -118,15 +183,123 @@ function fileExists(root, relative) {
   return fs.existsSync(target) && fs.statSync(target).isFile();
 }
 
+function parseScript(file, source) {
+  return ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, scriptKindFor(file));
+}
+
+function walk(node, visit) {
+  visit(node);
+  ts.forEachChild(node, (child) => walk(child, visit));
+}
+
+const DECLARATION_KINDS = [
+  ts.isFunctionDeclaration,
+  ts.isClassDeclaration,
+  ts.isInterfaceDeclaration,
+  ts.isTypeAliasDeclaration,
+  ts.isEnumDeclaration,
+  ts.isEnumMember,
+  ts.isVariableDeclaration,
+  ts.isBindingElement,
+  ts.isMethodDeclaration,
+  ts.isPropertyDeclaration,
+  ts.isPropertyAssignment,
+  ts.isPropertySignature,
+  ts.isExportSpecifier,
+];
+
+/**
+ * Names the file's code declares or uses. An import clause alone is not a use:
+ * a file that imports a control and never calls it does not implement it, and a
+ * comment or a string is not code at all.
+ */
+export function codeNames(file, source) {
+  const names = new Set();
+  walk(parseScript(file, source), (node) => {
+    if (DECLARATION_KINDS.some((is) => is(node))) {
+      const name = node.name;
+      if (name && (ts.isIdentifier(name) || ts.isStringLiteral(name))) names.add(name.text);
+      return;
+    }
+    if (ts.isIdentifier(node) && !ts.findAncestor(node, ts.isImportDeclaration)) {
+      names.add(node.text);
+    }
+  });
+  return names;
+}
+
+const TEST_CALLS = new Set(['test', 'it', 'describe', 'suite']);
+
+function calleeRoot(expression) {
+  let current = expression;
+  while (ts.isCallExpression(current) || ts.isPropertyAccessExpression(current)) {
+    current = current.expression;
+  }
+  return ts.isIdentifier(current) ? current.text : null;
+}
+
+function isTestCall(node) {
+  return ts.isCallExpression(node) && TEST_CALLS.has(calleeRoot(node.expression));
+}
+
+function isAssertion(node) {
+  if (!ts.isCallExpression(node)) return false;
+  const root = calleeRoot(node.expression);
+  if (root !== null && /^(?:expect|assert)/.test(root)) return true;
+  return (
+    ts.isPropertyAccessExpression(node.expression) &&
+    root === 't' &&
+    /^(?:assert|plan)$/.test(node.expression.name.text)
+  );
+}
+
+function asserts(node) {
+  let found = false;
+  walk(node, (child) => {
+    if (!found && isAssertion(child)) found = true;
+  });
+  return found;
+}
+
+/**
+ * The test and describe calls whose title contains `name`, each with whether its
+ * body asserts anything. A title in a comment is not a call and is not found.
+ */
+export function testsNamed(file, source, name) {
+  const found = [];
+  walk(parseScript(file, source), (node) => {
+    if (!isTestCall(node)) return;
+    const [title, ...rest] = node.arguments;
+    if (!title || !ts.isStringLiteralLike(title) || !title.text.includes(name)) return;
+    found.push({ title: title.text, asserts: rest.some(asserts) });
+  });
+  return found;
+}
+
+function hasCode(file, source) {
+  return withoutComments(source, file).trim().length > 0;
+}
+
 function checkReference(root, reference, label, failures, where) {
   const [relative, symbol] = reference.split('#');
   if (!fileExists(root, relative)) {
     failures.push(`${where}: ${label} "${relative}" does not exist`);
     return;
   }
-  if (!symbol) return;
   const contents = fs.readFileSync(path.join(root, relative), 'utf8');
-  if (!contents.includes(symbol)) {
+  if (!symbol) {
+    if (!hasCode(relative, contents)) {
+      failures.push(`${where}: ${label} "${relative}" has no code`);
+    }
+    return;
+  }
+  // A script file names an identifier its code declares or uses; anything else,
+  // a workflow key, a shell function or a code fragment, must be in its code.
+  const found =
+    scriptKindFor(relative) !== undefined && /^[A-Za-z_$][\w$]*$/.test(symbol)
+      ? codeNames(relative, contents).has(symbol)
+      : withoutComments(contents, relative).includes(symbol);
+  if (!found) {
     failures.push(`${where}: ${label} "${relative}" no longer contains "${symbol}"`);
   }
 }
@@ -141,18 +314,32 @@ function checkProof(root, proof, failures, where) {
     failures.push(`${where}: proof kind "${kind}" is neither "guard" nor "test"`);
     return;
   }
-  if (!fileExists(root, file)) {
+  if (typeof file !== 'string' || !fileExists(root, file)) {
     failures.push(`${where}: proof file "${file}" does not exist`);
     return;
   }
+  const contents = fs.readFileSync(path.join(root, file), 'utf8');
   if (kind === 'guard') {
     if (!/^scripts\/check-[a-z0-9-]+\.mjs$/.test(file)) {
       failures.push(`${where}: guard proof "${file}" is not a scripts/check-*.mjs guard`);
       return;
     }
+    if (!hasCode(file, contents)) {
+      failures.push(`${where}: guard "${file}" has no code, so it checks nothing`);
+    }
     const selfTest = file.replace(/\.mjs$/, '.test.mjs');
     if (!fileExists(root, selfTest)) {
       failures.push(`${where}: guard "${file}" has no self-test at "${selfTest}"`);
+      return;
+    }
+    const testSource = fs.readFileSync(path.join(root, selfTest), 'utf8');
+    const guardName = path.posix.basename(file);
+    const runsGuard = withoutComments(testSource, selfTest).includes(guardName);
+    const assertingTests = testsNamed(selfTest, testSource, '').filter((found) => found.asserts);
+    if (!runsGuard || assertingTests.length === 0) {
+      failures.push(
+        `${where}: self-test "${selfTest}" has no asserting test that runs ${guardName}`,
+      );
     }
     return;
   }
@@ -160,9 +347,11 @@ function checkProof(root, proof, failures, where) {
     failures.push(`${where}: test proof "${file}" names no test`);
     return;
   }
-  const contents = fs.readFileSync(path.join(root, file), 'utf8');
-  if (!contents.includes(name)) {
+  const matches = testsNamed(file, contents, name);
+  if (matches.length === 0) {
     failures.push(`${where}: test "${name}" no longer exists in "${file}"`);
+  } else if (!matches.some((found) => found.asserts)) {
+    failures.push(`${where}: test "${name}" in "${file}" asserts nothing`);
   }
 }
 

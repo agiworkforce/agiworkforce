@@ -273,6 +273,41 @@ pub const MANAGED_USAGE_LIMIT_CODES: [&str; 12] = [
     "billing_period_not_renewed",
 ];
 
+/// The `UsageLimit` code for a provider whose own quota or billing is spent.
+/// The managed codes above name a window AGI Workforce meters; this one names
+/// the reader's account at the provider, which no wait reopens.
+pub const PROVIDER_QUOTA_EXHAUSTED_CODE: &str = "provider_quota_exhausted";
+
+/// Error codes and types providers put on a 429 that means the account's
+/// quota or billing is spent, not that requests are arriving too fast:
+/// OpenAI and the hosts that copy it put `insufficient_quota` in `error.type`
+/// (its `error.code` then names the cause, such as `credit_balance_exhausted`
+/// or `organization_spend_limit_exceeded`), and Moonshot sends
+/// `exceeded_current_quota_error`. Both are in the providers' own error
+/// tables (developers.openai.com error codes, platform.kimi.ai errors).
+const SPENT_QUOTA_CODES: [&str; 2] = ["insufficient_quota", "exceeded_current_quota_error"];
+
+/// The provider's own sentence when a 429 body says the account's quota or
+/// billing is spent. `None` for an ordinary rate limit, whose body carries no
+/// such code, so the caller keeps its retry handling.
+pub fn spent_quota_message(body: &str) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(body.trim()).ok()?;
+    let named = |node: &serde_json::Value| {
+        ["code", "type"].iter().any(|key| {
+            node.get(*key)
+                .and_then(serde_json::Value::as_str)
+                .map(|value| value.trim().to_ascii_lowercase())
+                .is_some_and(|value| SPENT_QUOTA_CODES.contains(&value.as_str()))
+        })
+    };
+    if !(v.get("error").is_some_and(named) || named(&v)) {
+        return None;
+    }
+    Some(humanize_error_body(body).unwrap_or_else(|| {
+        "The provider reports this account's quota or billing is used up.".to_string()
+    }))
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UsageLimitNotice {
     pub code: String,
@@ -400,7 +435,8 @@ fn humanize_auth_error_body(body: &str) -> String {
 /// 2. provider-specific overrides (Anthropic 529, OpenAI 404, Google 400 key)
 /// 3. 401 and upstream 403 → Auth; a managed 403 plan refusal → Paywall, any
 ///    other managed 403 retains its access refusal
-/// 4. 429 → managed-cloud paywall body, else RateLimited (with `Retry-After`)
+/// 4. 429 → managed-cloud paywall body, a provider's spent-quota code
+///    (`UsageLimit`, never retried), else RateLimited (with `Retry-After`)
 /// 5. everything else → Api with a humanized message
 pub fn classify_error_response(
     provider: &str,
@@ -479,6 +515,21 @@ pub fn classify_error_response(
                 };
             }
             let secs = retry_after.and_then(|s| s.trim().parse::<u64>().ok());
+            // A spent quota is the reader's own account, and a retry sends the
+            // same request into the same refusal. The managed gateway's own
+            // upstream quota is the platform's to fix, so it stays a 429 here.
+            if provider != "managed_cloud"
+                && let Some(message) = spent_quota_message(body)
+            {
+                return LlmError::UsageLimit {
+                    provider: provider.to_string(),
+                    code: PROVIDER_QUOTA_EXHAUSTED_CODE.to_string(),
+                    message,
+                    recovery_href: None,
+                    // No wait reopens a spent quota, so none is stated.
+                    retry_after: None,
+                };
+            }
             LlmError::RateLimited {
                 provider: provider.to_string(),
                 retry_after: secs,
@@ -755,6 +806,76 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn a_429_that_names_a_spent_quota_is_a_usage_limit_that_is_never_retried() {
+        let body = r#"{"error":{"message":"You exceeded your current quota, please check your plan and billing details.","type":"insufficient_quota","param":null,"code":"insufficient_quota"}}"#;
+        let err = classify_error_response("openai", "m", 429, Some("1"), body);
+        assert!(
+            matches!(
+                &err,
+                LlmError::UsageLimit { code, message, .. }
+                    if code == PROVIDER_QUOTA_EXHAUSTED_CODE
+                        && message.starts_with("You exceeded your current quota")
+            ),
+            "{err}"
+        );
+        assert!(!err.is_retryable());
+        assert!(
+            matches!(
+                &err,
+                LlmError::UsageLimit {
+                    retry_after: None,
+                    ..
+                }
+            ),
+            "a spent quota states no wait: {err}"
+        );
+    }
+
+    #[test]
+    fn each_spent_quota_code_is_read_from_the_error_or_the_top_level() {
+        for body in [
+            r#"{"error":{"code":"insufficient_quota","message":"out"}}"#,
+            r#"{"error":{"type":"INSUFFICIENT_QUOTA","message":"out"}}"#,
+            r#"{"error":{"type":"insufficient_quota","code":"credit_balance_exhausted","message":"out"}}"#,
+            r#"{"error":{"type":"exceeded_current_quota_error","message":"out"}}"#,
+            r#"{"code":"insufficient_quota","message":"out"}"#,
+        ] {
+            assert_eq!(spent_quota_message(body).as_deref(), Some("out"), "{body}");
+        }
+    }
+
+    #[test]
+    fn an_ordinary_429_body_is_not_a_spent_quota() {
+        for body in [
+            r#"{"error":{"type":"rate_limit_error","message":"Rate limit exceeded"}}"#,
+            r#"{"error":{"code":"rate_limit_exceeded","message":"Rate limit reached for requests"}}"#,
+            "too many requests",
+            "",
+        ] {
+            assert_eq!(spent_quota_message(body), None, "{body}");
+            let err = classify_error_response("openai", "m", 429, Some("2"), body);
+            assert!(
+                matches!(
+                    err,
+                    LlmError::RateLimited {
+                        retry_after: Some(2),
+                        ..
+                    }
+                ),
+                "{body}: {err}"
+            );
+            assert!(err.is_retryable());
+        }
+    }
+
+    #[test]
+    fn the_managed_gateways_own_upstream_quota_stays_a_rate_limit() {
+        let body = r#"{"error":{"code":"insufficient_quota","message":"upstream"}}"#;
+        let err = classify_error_response("managed_cloud", "m", 429, None, body);
+        assert!(matches!(err, LlmError::RateLimited { .. }), "{err}");
     }
 
     // -- Idle timeout display parity with the legacy CLI message --

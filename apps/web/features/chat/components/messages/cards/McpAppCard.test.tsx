@@ -142,6 +142,47 @@ describe('McpAppCard refuses a same-origin sandbox in production', () => {
   });
 });
 
+describe('McpAppCard frames the sandbox proxy without allow-same-origin', () => {
+  it('holds exactly allow-scripts and allow-forms on a dedicated origin, from the first render', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_MCP_APP_SANDBOX_ORIGIN', 'https://apps.sandbox.test');
+    stubServer('<p>app</p>');
+
+    const { container, unmount } = render(<McpAppCard body={BODY} />);
+
+    expect(container.querySelector('iframe')?.getAttribute('sandbox')).toBe(
+      'allow-scripts allow-forms',
+    );
+    await waitFor(() =>
+      expect(container.querySelector('iframe')?.getAttribute('src')).toMatch(
+        /^https:\/\/apps\.sandbox\.test\/api\/mcp-apps\/sandbox/,
+      ),
+    );
+    expect(container.querySelector('iframe')?.getAttribute('sandbox')).toBe(
+      'allow-scripts allow-forms',
+    );
+    unmount();
+  });
+
+  it('keeps the same tokens when the proxy shares the app origin outside production', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('NEXT_PUBLIC_MCP_APP_SANDBOX_ORIGIN', '');
+    stubServer('<p>app</p>');
+
+    const { container, unmount } = render(<McpAppCard body={BODY} />);
+
+    await waitFor(() =>
+      expect(container.querySelector('iframe')?.getAttribute('src')).toContain(
+        '/api/mcp-apps/sandbox',
+      ),
+    );
+    expect(container.querySelector('iframe')?.getAttribute('sandbox')).toBe(
+      'allow-scripts allow-forms',
+    );
+    unmount();
+  });
+});
+
 describe('McpAppCard caps the size of an app resource', () => {
   it('shows the plain tool result when the HTML is over the cap', async () => {
     vi.stubEnv('NEXT_PUBLIC_MCP_APP_SANDBOX_ORIGIN', 'https://apps.sandbox.test');

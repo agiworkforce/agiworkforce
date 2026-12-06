@@ -9,7 +9,10 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 import { readForeignKeys } from './check-resource-metadata.mjs';
+import { calleeName, gateCoverage, parseSource } from './lib/eval-safety-floor.mjs';
 
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -21,19 +24,28 @@ export const SOURCE_ROOTS = Object.freeze(['apps/web/app/', 'apps/web/lib/', 'pa
 
 // The predicate has to be INSIDE the statement that destroys. Importing the
 // gate and deriving a list of held people first is the read-then-delete a hold
-// placed mid-run beats, so it is not accepted here.
-export const IN_STATEMENT = /\$\{[^}]*(?:[Ee]xclusion|notHeld|notHeldById)[^}]*\}/;
+// placed mid-run beats, so it is not accepted here. An interpolation counts
+// only when its value is built by one of the gate's predicate renderers, so a
+// variable named like an exclusion is not one.
+export const HOLD_PREDICATE_BUILDERS = Object.freeze([
+  'legalHoldExclusion',
+  'legalHoldPredicate',
+  'projectContentHoldPredicate',
+  'projectContentHoldFunctionSql',
+]);
 
 // The two paths that legitimately refuse before they start. Both ask an
 // uncapped COUNT, so no workspace can outgrow the answer, and both abandon the
-// whole erasure rather than narrowing it.
+// whole erasure rather than narrowing it. Each counts only as an awaited call
+// whose refusal leaves before the delete runs.
 export const REFUSAL_SYMBOLS = Object.freeze([
   'isSubjectUnderLegalHold',
   'isOrganizationUnderActiveLegalHold',
 ]);
 
 // A module that asks the contract whether its table is holdable and refuses to
-// render a statement without the predicate has answered as firmly.
+// render a statement without the predicate, before it renders it, has
+// answered as firmly.
 export const RENDER_REFUSAL_SYMBOL = 'holdableResourceForTable';
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
@@ -146,19 +158,180 @@ const INDIRECT_DELETE_RE = /delete\s+from\s+(?:only\s+)?(?:public\s*\.\s*)?(\$\{
 
 export const INDIRECT_TABLE = '<computed>';
 
-// The SQL literal a destructive statement lives in, so a predicate elsewhere in
-// the file cannot vouch for a statement that does not carry it.
-export function statementAround(code, index) {
-  for (const quote of ['`', "'", '"']) {
-    const start = code.lastIndexOf(quote, index);
-    if (start === -1) continue;
-    const end = code.indexOf(quote, index);
-    if (end === -1) continue;
-    const span = code.slice(start, end + 1);
-    if (/delete\s+from/i.test(span)) return span;
+function literalText(node) {
+  if (ts.isNoSubstitutionTemplateLiteral(node) || ts.isStringLiteral(node)) return node.text;
+  if (ts.isTemplateExpression(node)) return node.getText();
+  return null;
+}
+
+function isDeleteLiteral(node) {
+  const text = literalText(node);
+  return text !== null && /delete\s+from/i.test(text);
+}
+
+function declarationFor(identifier) {
+  const name = identifier.text;
+  for (let scope = identifier.parent; scope; scope = scope.parent) {
+    const statements =
+      ts.isBlock(scope) || ts.isSourceFile(scope) || ts.isModuleBlock(scope)
+        ? scope.statements
+        : [];
+    for (const statement of statements) {
+      if (ts.isFunctionDeclaration(statement) && statement.name?.text === name) return statement;
+      if (!ts.isVariableStatement(statement)) continue;
+      for (const declaration of statement.declarationList.declarations) {
+        if (ts.isIdentifier(declaration.name) && declaration.name.text === name) return declaration;
+      }
+    }
   }
-  // A statement this cannot isolate is not a statement it can vouch for.
-  return '';
+  return null;
+}
+
+/** Whether an expression's value is rendered by the hold gate's predicate builders. */
+export function derivesFromHoldBuilder(expression, seen = new Set()) {
+  let derived = false;
+  const visit = (node) => {
+    if (derived) return;
+    if (ts.isCallExpression(node)) {
+      const name = calleeName(node);
+      if (HOLD_PREDICATE_BUILDERS.includes(name ?? '')) {
+        derived = true;
+        return;
+      }
+      if (ts.isIdentifier(node.expression)) {
+        const declared = declarationFor(node.expression);
+        const fn =
+          declared && ts.isFunctionDeclaration(declared)
+            ? declared
+            : declared?.initializer &&
+                (ts.isArrowFunction(declared.initializer) ||
+                  ts.isFunctionExpression(declared.initializer))
+              ? declared.initializer
+              : null;
+        if (fn && !seen.has(fn)) {
+          seen.add(fn);
+          if (fn.body && !ts.isBlock(fn.body)) derived = derivesFromHoldBuilder(fn.body, seen);
+          else if (fn.body) {
+            const returns = [];
+            const collect = (current) => {
+              if (current !== fn.body && ts.isFunctionLike(current)) return;
+              if (ts.isReturnStatement(current) && current.expression)
+                returns.push(current.expression);
+              ts.forEachChild(current, collect);
+            };
+            collect(fn.body);
+            derived = returns.some((value) => derivesFromHoldBuilder(value, seen));
+          }
+          if (derived) return;
+        }
+      }
+    }
+    if (
+      ts.isIdentifier(node) &&
+      !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)
+    ) {
+      // A builder handed on as a value, as in `const render = negated ? a : b`.
+      if (HOLD_PREDICATE_BUILDERS.includes(node.text)) {
+        derived = true;
+        return;
+      }
+      const declared = declarationFor(node);
+      if (
+        declared &&
+        ts.isVariableDeclaration(declared) &&
+        declared.initializer &&
+        !seen.has(declared)
+      ) {
+        seen.add(declared);
+        if (derivesFromHoldBuilder(declared.initializer, seen)) {
+          derived = true;
+          return;
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(expression);
+  return derived;
+}
+
+// The excluding form of the predicate, by the names the gate gives it: the
+// positive predicate (`isHeld`, `legalHoldPredicate`) keeps only held rows.
+export const EXCLUDING_NAME = /(?:[Ee]xclusion|notHeld|notHeldById)/;
+
+/**
+ * Whether a destructive literal carries the excluding hold predicate inside
+ * it: an interpolation named as the exclusion whose value the gate rendered.
+ */
+function carriesPredicate(node) {
+  if (!ts.isTemplateExpression(node)) return false;
+  return node.templateSpans.some(
+    (span) =>
+      EXCLUDING_NAME.test(span.expression.getText()) && derivesFromHoldBuilder(span.expression),
+  );
+}
+
+/**
+ * A delete whose table is a module constant names that table, not every table
+ * the module quotes: `delete from public.${PROFILE_TABLE}` deletes profiles.
+ */
+function resolvedTableText(node) {
+  const text = literalText(node);
+  if (!ts.isTemplateExpression(node)) return text;
+  let rendered = node.head.text;
+  for (const span of node.templateSpans) {
+    let value = null;
+    if (ts.isIdentifier(span.expression)) {
+      const declared = declarationFor(span.expression);
+      const constant =
+        declared &&
+        ts.isVariableDeclaration(declared) &&
+        (declared.parent.flags & ts.NodeFlags.Const) !== 0 &&
+        declared.initializer &&
+        (ts.isStringLiteral(declared.initializer) ||
+          ts.isNoSubstitutionTemplateLiteral(declared.initializer));
+      if (constant) value = declared.initializer.text;
+    }
+    rendered += (value ?? '${' + span.expression.getText() + '}') + span.literal.text;
+  }
+  return rendered;
+}
+
+const sourceTexts = new Map();
+
+/**
+ * Whether a production module other than `relativePath` imports, re-exports or
+ * reaches through a namespace an exported function called `name`. A module
+ * that does may call it without the gate this module runs first.
+ */
+function namedElsewhere(repoRoot, files, relativePath, name) {
+  return files.some((file) => {
+    if (file === relativePath) return false;
+    if (!SOURCE_ROOTS.some((root) => file.startsWith(root))) return false;
+    if (!SOURCE_EXTENSIONS.has(path.extname(file)) || isNonProductionPath(file)) return false;
+    const key = `${repoRoot}\0${file}`;
+    if (!sourceTexts.has(key)) sourceTexts.set(key, readSource(repoRoot, file) ?? '');
+    const text = sourceTexts.get(key);
+    if (!text.includes(name)) return false;
+    let reached = false;
+    const visit = (node) => {
+      if (reached) return;
+      if (
+        (ts.isImportSpecifier(node) || ts.isExportSpecifier(node)) &&
+        (node.propertyName ?? node.name).text === name
+      ) {
+        reached = true;
+        return;
+      }
+      if (ts.isPropertyAccessExpression(node) && node.name.text === name) {
+        reached = true;
+        return;
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(parseSource(text, file));
+    return reached;
+  });
 }
 
 /** Every destructive statement in production code, with the file that holds it. */
@@ -170,40 +343,51 @@ export function findDestructiveSites({ repoRoot = REPO_ROOT, files, reach }) {
     if (isNonProductionPath(relativePath)) continue;
     if (relativePath === GATE_PATH) continue;
     const raw = readSource(repoRoot, relativePath);
-    if (raw === null) continue;
+    if (raw === null || !/delete\s+from/i.test(raw)) continue;
     const code = stripComments(raw);
+    const sourceFile = parseSource(raw, relativePath);
 
-    const refuses =
-      REFUSAL_SYMBOLS.some((symbol) => code.includes(symbol)) ||
-      code.includes(RENDER_REFUSAL_SYMBOL);
+    // A refusal that leaves before the delete runs, on every path to it.
+    const { sites: refused } = gateCoverage(sourceFile, {
+      gates: [...REFUSAL_SYMBOLS, RENDER_REFUSAL_SYMBOL],
+      refusal: 'verdict',
+      isWrite: isDeleteLiteral,
+      calledElsewhere: (name) => namedElsewhere(repoRoot, files, relativePath, name),
+    });
+    const refusedAt = new Map(refused.map((site) => [site.node, site.covered]));
 
     const destroyed = new Map();
-    for (const match of code.matchAll(DELETE_RE)) {
-      const table = match[1].toLowerCase();
-      const held = reach.get(table);
-      if (held === undefined) continue;
-      destroyed.set(table, {
-        held: [...held].sort(),
-        gated: refuses || IN_STATEMENT.test(statementAround(code, match.index ?? 0)),
-      });
-    }
-    if (INDIRECT_DELETE_RE.test(code)) {
-      INDIRECT_DELETE_RE.lastIndex = 0;
-      // The registry aiming the statement is in the same module, as a list of
-      // quoted table names, so the reach is what those names reach.
-      const named = new Set();
-      for (const match of code.matchAll(/['"`]([a-z_][a-z0-9_]*)['"`]/g)) {
-        for (const held of reach.get(match[1]) ?? []) named.add(held);
+    const record = (table, held, gated) => {
+      const entry = destroyed.get(table) ?? { held: new Set(), gated: true };
+      for (const name of held) entry.held.add(name);
+      entry.gated = entry.gated && gated;
+      destroyed.set(table, entry);
+    };
+    for (const node of refusedAt.keys()) {
+      const text = resolvedTableText(node);
+      const gated = refusedAt.get(node) || carriesPredicate(node);
+      for (const match of text.matchAll(DELETE_RE)) {
+        const table = match[1].toLowerCase();
+        const held = reach.get(table);
+        if (held !== undefined) record(table, held, gated);
       }
-      if (named.size > 0) {
-        destroyed.set(INDIRECT_TABLE, { held: [...named].sort(), gated: refuses });
+      INDIRECT_DELETE_RE.lastIndex = 0;
+      if (INDIRECT_DELETE_RE.test(text)) {
+        INDIRECT_DELETE_RE.lastIndex = 0;
+        // The registry aiming the statement is in the same module, as a list of
+        // quoted table names, so the reach is what those names reach.
+        const named = new Set();
+        for (const match of code.matchAll(/['"`]([a-z_][a-z0-9_]*)['"`]/g)) {
+          for (const held of reach.get(match[1]) ?? []) named.add(held);
+        }
+        if (named.size > 0) record(INDIRECT_TABLE, named, refusedAt.get(node));
       }
     }
     if (destroyed.size === 0) continue;
 
     for (const table of [...destroyed.keys()].sort()) {
       const entry = destroyed.get(table);
-      sites.push({ file: relativePath, table, held: entry.held, gated: entry.gated });
+      sites.push({ file: relativePath, table, held: [...entry.held].sort(), gated: entry.gated });
     }
   }
   return sites;

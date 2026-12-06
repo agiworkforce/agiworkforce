@@ -5,7 +5,7 @@ import test from 'node:test';
 
 import {
   cronScheduleFailures,
-  fetchArguments,
+  fetchDestinations,
   selfInvokingRoutes,
   vercelCostLoops,
 } from './check-vercel-cost-loops.mjs';
@@ -107,10 +107,32 @@ test('a cron entry missing a field is refused rather than skipped', () => {
   assert.match(failures[0], /no path or no schedule/);
 });
 
-test('a nested call inside the fetch argument is read whole', () => {
-  assert.deepEqual(fetchArguments('fetch(new URL(join(a, b)), { method: "GET" })'), [
-    'new URL(join(a, b)), { method: "GET" }',
+test('the destination is read from the whole target, through a nested constructor', () => {
+  assert.deepEqual(fetchDestinations('fetch(new URL(join(a, b)), { method: "GET" })'), [
+    'join(a, b)',
   ]);
+  assert.deepEqual(fetchDestinations('fetch(new URL("/api/x", request.nextUrl.origin))'), [
+    'request.nextUrl.origin',
+  ]);
+});
+
+test('this deployment named in a header or a query label is not where the request goes (AUDIT-DESKTOP-EGRESS-TEXT-POLICY-01)', () => {
+  for (const call of [
+    "await fetch('https://api.example.com/v1/things', { headers: { Referer: process.env.NEXT_PUBLIC_APP_URL } });",
+    'await fetch(`https://api.example.com/v1/things?from=${process.env.NEXT_PUBLIC_APP_URL}`);',
+    "await fetch('https://api.example.com/v1/things?from=' + process.env.VERCEL_URL);",
+  ]) {
+    assert.deepEqual(run({ routes: { probe: call } }), [], call);
+  }
+});
+
+test('a self-origin target reached through a local binding or an alias is still reported', () => {
+  for (const source of [
+    "const target = `${process.env['NEXT_PUBLIC_APP_URL']}/api/cron/fan-out`;\nawait fetch(target);",
+    'const send = globalThis.fetch;\nawait send(`https://${process.env.VERCEL_URL}/api/x`);',
+  ]) {
+    assert.equal(run({ routes: { probe: source } }).length, 1, source);
+  }
 });
 
 test('this repository has no self-invoking route and no duplicate cron', () => {
