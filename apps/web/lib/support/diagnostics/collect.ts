@@ -24,9 +24,13 @@ export interface DiagnosticsInput {
   recentEvents?: readonly DiagnosticEvent[];
 }
 
-/** The consent line every web form that attaches a bundle shows beside its switch. */
-export const ATTACH_DIAGNOSTICS_CONSENT =
-  'Attach diagnostics: your build, platform and the last few errors this browser recorded. Nothing you were working on is sent.';
+/**
+ * The notice a web form that attaches a bundle shows beside its switch. The switch starts on, so
+ * this is a notice and not consent: it says what is sent and that turning the switch off is how
+ * to leave it out. Review diagnostics shows the bundle itself before it is sent.
+ */
+export const ATTACH_DIAGNOSTICS_NOTICE =
+  'Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off.';
 
 const recentEvents: DiagnosticEvent[] = [];
 

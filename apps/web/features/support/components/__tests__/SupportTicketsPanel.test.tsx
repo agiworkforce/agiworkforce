@@ -6,6 +6,7 @@ vi.mock('@/lib/client/csrf', () => ({ addCsrfHeaders: async () => ({}) }));
 
 import { MAX_TICKET_MESSAGE_CHARS } from '@agiworkforce/cloud-contracts/support';
 import { CONTACT_EMAIL } from '@/lib/legal-constants';
+import { ATTACH_DIAGNOSTICS_NOTICE } from '@/lib/support/diagnostics/collect';
 import { SupportTicketsPanel } from '../SupportTicketsPanel';
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn() }));
@@ -194,6 +195,19 @@ describe('SupportTicketsPanel', () => {
     const created = JSON.parse(String((mocks.fetch.mock.calls[1]?.[1] as RequestInit).body));
     expect(created.subject).toBe('Billing looks wrong');
     expect(created.diagnostics).toBeTruthy();
+  });
+
+  it('words the diagnostics line as a notice beside a switch that starts on', async () => {
+    const user = userEvent.setup();
+    mocks.fetch.mockResolvedValueOnce(jsonResponse({ tickets: [] }));
+    render(<SupportTicketsPanel />);
+
+    await user.click(await screen.findByRole('button', { name: 'Raise a ticket' }));
+
+    const toggle = screen.getByRole('checkbox', { name: ATTACH_DIAGNOSTICS_NOTICE });
+    expect(toggle).toBeChecked();
+    expect(ATTACH_DIAGNOSTICS_NOTICE).toMatch(/on unless you turn it off/i);
+    expect(ATTACH_DIAGNOSTICS_NOTICE).not.toMatch(/nothing you were working on/i);
   });
 
   it('counts the characters typed against the ticket limit', async () => {

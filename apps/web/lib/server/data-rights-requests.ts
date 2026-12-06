@@ -113,7 +113,6 @@ export function referenceForSubmission(submissionToken: string): string {
 }
 
 interface StoredRequestRow extends RequestRow {
-  user_id: string | null;
   contact_email: string;
 }
 
@@ -136,16 +135,16 @@ export async function createDataRightsRequest(
     if (inserted[0]) return { ...toRequest(inserted[0]), replayed: false };
 
     const [existing] = await db.query<StoredRequestRow>(
-      `select reference, user_id, contact_email, request_type, status, created_at, resolved_at
+      `select reference, contact_email, request_type, status, created_at, resolved_at
          from public.data_rights_requests
-        where reference = $1`,
-      [reference],
+        where reference = $1
+          and user_id is not distinct from $2`,
+      [reference, input.userId],
     );
     if (
       !existing ||
       existing.request_type !== input.requestType ||
-      existing.contact_email !== input.contactEmail ||
-      existing.user_id !== input.userId
+      existing.contact_email !== input.contactEmail
     ) {
       throw new DataRightsSubmissionConflictError();
     }

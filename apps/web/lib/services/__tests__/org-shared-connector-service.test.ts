@@ -123,6 +123,9 @@ describe('shareConnector', () => {
       /from public\.user_custom_connectors\s+where id = \$2\s+and user_id = \$3/i,
     );
     expect(insert!.sql).toMatch(
+      /from public\.user_custom_connectors\s+where id = \$2\s+and user_id = \$3\s+and organization_id = \$1/i,
+    );
+    expect(insert!.sql).toMatch(
       /public\.assert_org_resource_limit\('org_shared_connectors', \$1, \$5\)/i,
     );
     expect(insert!.params[0]).toBe(ORG);

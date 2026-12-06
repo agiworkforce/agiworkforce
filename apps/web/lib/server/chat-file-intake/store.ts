@@ -521,7 +521,7 @@ export async function endIntake(
     from: readonly ChatFileIntakeState[];
     ending: IntakeEnding;
     nowMs: number;
-    userId?: string;
+    userId: string;
   },
 ): Promise<EndedIntake | null> {
   const { ending } = input;
@@ -530,6 +530,7 @@ export async function endIntake(
        select id, state as prior_state
          from public.chat_file_intakes
         where id = $1::uuid
+          and user_id = $9
         for update
      )
      update public.chat_file_intakes as i
@@ -543,7 +544,7 @@ export async function endIntake(
       where i.id = prior.id
         and prior.prior_state = any($8::text[])
         and ($2::text is null or i.workflow_run_id = $2)
-        and ($9::text is null or i.user_id = $9)
+        and i.user_id = $9
       returning ${COLUMNS}, prior.prior_state`,
     [
       input.intakeId,
@@ -554,7 +555,7 @@ export async function endIntake(
       ending.state === 'cancelled' ? ending.cancelReason : null,
       iso(input.nowMs),
       input.from,
-      input.userId ?? null,
+      input.userId,
     ],
   );
   const row = rows[0];

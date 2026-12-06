@@ -5,6 +5,7 @@ import {
   RESOURCE_DELETION_POLICIES,
   RESOURCE_RECOVERY_WINDOW_DAYS,
   cascadeConsequence,
+  derivedRecordPurgeStatements,
   resourceDeletionPolicy,
   resourcePurgeStatement,
 } from '../deletion-policies';
@@ -187,6 +188,24 @@ describe('resource deletion semantics', () => {
       const policy = resourceDeletionPolicy(table);
       expect(policy).not.toBeNull();
       expect(() => resourcePurgeStatement(policy!, null)).toThrow(
+        /can be placed under legal hold/u,
+      );
+    }
+  });
+
+  it('removes derived records only for a table no hold can name', () => {
+    const policy = resourceDeletionPolicy('media_assets');
+    const purged = [{ owner: 'user-1', key: 'asset-1' }];
+    const [statement] = derivedRecordPurgeStatements(policy!, purged);
+    expect(statement?.sql).toContain('delete from public.file_lineage as derived');
+    expect(statement?.params).toEqual([['user-1'], ['asset-1']]);
+
+    for (const table of ['web_conversations', 'media_assets']) {
+      const held = {
+        ...policy!,
+        derivedRecords: [{ ...policy!.derivedRecords[0]!, table }],
+      };
+      expect(() => derivedRecordPurgeStatements(held, purged)).toThrow(
         /can be placed under legal hold/u,
       );
     }
