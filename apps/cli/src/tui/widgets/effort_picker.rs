@@ -19,7 +19,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Clear, List, ListItem};
 
 use crate::design_system::Effort;
-use crate::tui::terminal_palette::{ui_accent, ui_muted, ui_on_light, ui_surface_elevated};
+use crate::tui::terminal_palette::{ui_accent, ui_muted, ui_on_light, ui_surface_style};
 
 // ---------------------------------------------------------------------------
 // Public state
@@ -165,7 +165,7 @@ pub fn render(frame: &mut ratatui::Frame, area: Rect, state: &EffortPickerState)
     let block = Block::default()
         .borders(Borders::ALL)
         .border_style(Style::default().fg(ui_muted()))
-        .style(Style::default().bg(ui_surface_elevated()))
+        .style(ui_surface_style())
         .title(" Effort ");
     frame.render_widget(block, popup_area);
 

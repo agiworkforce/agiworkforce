@@ -2782,6 +2782,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 .map(|provider| models::provider_name(&provider).to_string()),
         };
         let plan_first = models::plan_first_provider_override(
+            &self.config,
             &account,
             &model,
             &self.config.default.model,
