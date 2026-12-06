@@ -590,6 +590,40 @@ export interface HostNavigation {
 }
 
 /**
+ * The IPC channels behind `HostBridge.zoom`: `read` is invoked by the page,
+ * `changed` is sent by the shell after it changes the window's zoom.
+ */
+export const HOST_ZOOM_CHANNELS = {
+  read: 'agi:zoom-read',
+  changed: 'agi:zoom-changed',
+} as const;
+
+/** The page's zoom factor: 1 is 100%, and the shell steps it by 1.2 either way. */
+export const DEFAULT_HOST_ZOOM_FACTOR = 1;
+
+/**
+ * Whether a value from the shell is a zoom factor a layout can divide by.
+ * Anything else is read as no zoom, so a malformed message cannot collapse the
+ * reserved title strip to nothing or blow it up.
+ */
+export function isHostZoomFactor(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+/**
+ * The zoom factor of the window hosting the page, as the shell holds it.
+ *
+ * The page cannot work this out for itself: `outerWidth / innerWidth` is a
+ * ratio of two sizes measured at different moments, and after a window resize
+ * it reads a stale zoom until the next resize, which left the title-strip
+ * controls over the window buttons.
+ */
+export interface HostZoom {
+  read(): Promise<number>;
+  onChange(callback: (factor: number) => void): () => void;
+}
+
+/**
  * What asking the shell to restart into a downloaded update did: `restarting`
  * when the app is quitting to install it, `deferred` when the user chose to
  * keep work that a restart would stop, and `not-ready` when no downloaded
@@ -665,6 +699,12 @@ export interface HostBridge {
    * back and forward only when this exists.
    */
   readonly navigation?: HostNavigation;
+  /**
+   * Present only in a shell that holds the window's zoom factor for the page.
+   * The page falls back to estimating it from the window's sizes when this is
+   * absent, which is what a shell that predates it needs.
+   */
+  readonly zoom?: HostZoom;
 }
 
 declare global {

@@ -71,6 +71,20 @@ describe('ServiceNoticesBanner', () => {
     expect(screen.queryByTestId('service-notice')).toBeNull();
   });
 
+  // mobile/VQ-11: a boxed card with an icon and an outlined button took two lines on a Pro and
+  // three on an iPhone SE. The notice is one line and its link is plain text.
+  it('draws one line with a plain link, no box and no icon', async () => {
+    (api.get as jest.Mock).mockResolvedValue(NOTICE_RESPONSE);
+    renderBanner();
+
+    const message = await screen.findByText(NOTICE_RESPONSE.notices[0]!.message);
+    expect(message.props.numberOfLines).toBe(1);
+    const banner = StyleSheet.flatten(screen.getByTestId('service-notice').props.style);
+    expect(banner.borderWidth).toBeUndefined();
+    expect(screen.getByRole('link', { name: 'Details' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();
+  });
+
   it.each(['background', 'inactive'] as const)(
     'skips refresh while %s and fetches when the app becomes active',
     async (state) => {

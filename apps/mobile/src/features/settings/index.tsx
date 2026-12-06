@@ -65,7 +65,7 @@ import { UserAvatar } from '@/src/shared/components/UserAvatar';
 import { CLOUD_CODE_SCREEN_TITLE } from '@/src/features/cloud-code/presentation';
 import { FEEDBACK_SCREEN_TITLE } from '@/src/features/feedback/presentation';
 import {
-  EMAIL_SCREEN_TITLE,
+  ACCOUNT_SCREEN_TITLE,
   MEDIA_SCREEN_TITLE,
   NOTIFICATIONS_SCREEN_TITLE,
   SECURITY_LOGIN_SCREEN_TITLE,
@@ -141,6 +141,8 @@ type RowTone = 'default' | 'cloud' | 'danger';
 interface SettingsRow {
   key: string;
   label: string;
+  /** Extra search words; the label alone does not say everything the page holds. */
+  keywords?: readonly string[];
   icon: LucideIcon;
   value?: string;
   loading?: boolean;
@@ -624,7 +626,9 @@ export default function SettingsTabScreen() {
         rows: [
           {
             key: 'account-email',
-            label: EMAIL_SCREEN_TITLE,
+            label: ACCOUNT_SCREEN_TITLE,
+            // The page was titled "Email" until mobile/VQ-9; people still search for it so.
+            keywords: ['email', 'profile'],
             icon: UserRound,
             value:
               clerkUser?.primaryEmailAddress?.emailAddress ??

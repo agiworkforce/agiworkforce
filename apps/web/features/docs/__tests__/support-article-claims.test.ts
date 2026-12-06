@@ -252,9 +252,24 @@ describe('current CLI help articles distinguish implementation from release avai
     expect(refreshEnd).toBeGreaterThan(refreshStart);
     const ensure = cache.slice(ensureStart, refreshStart);
     expect(ensure).toContain('ManagedRequestContext::capture()');
+    // Signed in and admitted by the privacy mode, startup reads the plan through
+    // tier_for_send, which answers from the disk cache or this process's last read
+    // and asks the server only when neither has it.
     expect(ensure).toMatch(
-      /if context\.jwt\.is_none\(\)\s*\|\| context\s*\.with_current\(\|\| plan_models_for\(&context\)\)\s*\.flatten\(\)\s*\.is_some\(\)\s*\{\s*return;\s*\}\s*refresh_plan_models_cache\(&context\)\.await;/u,
+      /if !plan_models_fetch_admitted\(crate::account_privacy_mode\(\)\)\s*\{\s*return;\s*\}/u,
     );
+    expect(ensure).toMatch(
+      /if context\.jwt\.is_none\(\)\s*\{\s*return;\s*\}\s*(?:\/\/[^\n]*\n\s*)*let _ = tier_for_send\(\)\.await;/u,
+    );
+    const sendStart = cache.indexOf('pub(crate) async fn tier_for_send()');
+    const sendEnd = cache.indexOf('pub(crate) async fn reread_tier_before_refusal()', sendStart);
+    expect(sendStart).toBeGreaterThan(-1);
+    expect(sendEnd).toBeGreaterThan(sendStart);
+    const send = cache.slice(sendStart, sendEnd);
+    const cachedRead = send.indexOf('read_tier_for(&context)');
+    const serverRead = send.indexOf('resolve_user_tier_for(&context)');
+    expect(cachedRead).toBeGreaterThan(-1);
+    expect(serverRead).toBeGreaterThan(cachedRead);
     const refresh = cache.slice(refreshStart, refreshEnd);
     expect(refresh).toContain(
       'crate::models::gateway_models::discover_gateway_models_for(context).await',
