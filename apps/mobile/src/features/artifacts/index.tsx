@@ -39,6 +39,7 @@ import {
   ArtifactFullScreen,
   rendersAsPage,
 } from '@/src/features/chat/components/ArtifactFullScreen';
+import { ArtifactAudienceLine } from '@/src/features/chat/components/ArtifactAudienceChip';
 import { ReportSheet, type ReportTarget } from '@/src/features/chat/components/ReportFlagButton';
 import { FULL_SCREEN_TOUCH_TARGET } from '@/src/features/chat/chrome/fullScreenChrome';
 import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
@@ -453,6 +454,7 @@ function ArtifactCard({ artifact, width, onPress, style }: ArtifactCardProps) {
       <Text className="text-sm mt-1" style={{ color: c.textMuted }} numberOfLines={1}>
         {ageLabel}
       </Text>
+      <ArtifactAudienceLine artifactId={artifact.id} />
     </Pressable>
   );
 }
