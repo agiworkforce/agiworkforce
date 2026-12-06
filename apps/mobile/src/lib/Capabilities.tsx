@@ -183,15 +183,30 @@ export function CapabilityUnavailable({
   reason,
   onDismiss,
   dismissLabel = 'Go back',
+  planLine,
 }: {
   label: string;
   reason?: CapabilityDenialReason | null;
   onDismiss?: () => void;
   dismissLabel?: string;
+  /**
+   * For a page that is a settings list rather than a full screen: when the plan
+   * leaves the capability out, say it in this one line, left-aligned and sized to
+   * its text, instead of a centred title and body that fill the page
+   * (mobile/VQ-6). Any other reason keeps the full notice.
+   */
+  planLine?: string;
 }) {
   const c = useThemeColors();
   const styles = useMemo(() => createUnavailableStyles(c), [c]);
   const copy = unavailableCopy(label, reason);
+  if (planLine && reason && PURCHASE_REMEDY_REASONS.has(reason)) {
+    return (
+      <View style={styles.line} testID="capability.unavailable">
+        <Text style={styles.lineText}>{planLine}</Text>
+      </View>
+    );
+  }
   return (
     <View style={styles.container} testID="capability.unavailable">
       <Text style={styles.title}>{copy.title}</Text>
@@ -212,6 +227,14 @@ export function CapabilityUnavailable({
 
 function createUnavailableStyles(colors: ColorScheme) {
   return StyleSheet.create({
+    line: {
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    lineText: {
+      color: colors.textSecondary,
+      fontSize: typeScale.subhead,
+    },
     container: {
       flex: 1,
       alignItems: 'center',

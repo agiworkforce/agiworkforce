@@ -786,4 +786,75 @@ describe('library share trust boundary', () => {
   });
 });
 
+describe('LibraryView storage line by plan', () => {
+  const STORAGE_LINE = 'library-storage-used';
+
+  function respondWithStorage() {
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith('/api/projects')) return projectsResponse([]);
+      return {
+        ok: true,
+        json: async () => ({
+          items: [makeItem()],
+          has_more: false,
+          next_offset: null,
+          storage_used_bytes: 250,
+          storage_limit_bytes: 1000,
+        }),
+      } as Response;
+    });
+  }
+
+  function setSubscription(tier: string | null) {
+    useBillingStore.setState({
+      subscription:
+        tier === null
+          ? null
+          : ({
+              tier,
+              display_name: tier,
+              status: 'active',
+              current_period_end: null,
+              plan_name: tier,
+            } as never),
+    });
+  }
+
+  afterEach(() => {
+    useBillingStore.setState({ subscription: null });
+  });
+
+  it('shows the percent of storage used for a paid account', async () => {
+    respondWithStorage();
+    setSubscription('pro');
+    render(<LibraryView />);
+    expect(await screen.findByTestId(STORAGE_LINE)).toHaveTextContent('25% of file storage used');
+  });
+
+  it('draws no storage line for a Free account', async () => {
+    respondWithStorage();
+    setSubscription('free');
+    render(<LibraryView />);
+    await screen.findByText('report.pdf');
+    expect(screen.queryByTestId(STORAGE_LINE)).toBeNull();
+  });
+
+  it('draws no storage line for BYOK, which the shared tier rule counts as free', async () => {
+    respondWithStorage();
+    setSubscription('byok');
+    render(<LibraryView />);
+    await screen.findByText('report.pdf');
+    expect(screen.queryByTestId(STORAGE_LINE)).toBeNull();
+  });
+
+  it('draws no storage line while the plan is unknown', async () => {
+    respondWithStorage();
+    setSubscription(null);
+    render(<LibraryView />);
+    await screen.findByText('report.pdf');
+    expect(screen.queryByTestId(STORAGE_LINE)).toBeNull();
+  });
+});
+
 type ImportedModule0 = typeof import('@features/projects/services/project-knowledge-upload');

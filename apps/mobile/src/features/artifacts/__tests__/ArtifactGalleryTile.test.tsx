@@ -79,6 +79,21 @@ const code: MobileArtifact = {
   provenance: OWNER,
 };
 
+const page: MobileArtifact = {
+  id: 'tile-page',
+  messageId: 'msg-page',
+  title: 'Landing page',
+  kind: 'code',
+  language: 'html',
+  content: '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">',
+  ageLabel: 'just now',
+  createdAt: new Date().toISOString(),
+  sourceLabel: 'Chat',
+  accentColor: '#000003',
+  previewLines: ['<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">'],
+  provenance: OWNER,
+};
+
 const picture: MobileArtifact = {
   id: 'generated-image-msg-tile',
   title: 'Generated image',
@@ -113,6 +128,21 @@ describe('artifact gallery tiles', () => {
     expect(StyleSheet.flatten(kind.props.style).backgroundColor).toBeUndefined();
     expect(screen.queryByTestId(`artifact-kind-${picture.id}`)).toBeNull();
     expect(Badge).not.toHaveBeenCalled();
+  });
+
+  // mobile/VQ-8: a tile of a web page showed `<!doctype html>` as its picture, and a
+  // Published pill sat on half the tiles.
+  it('show a plain glyph for a page, never its source, and no audience pill', () => {
+    useArtifactStore.setState({ artifacts: [page, code], cloudArtifacts: [] });
+    const screen = render(<ArtifactsGalleryScreen />);
+
+    expect(screen.getByTestId(`artifact-glyph-${page.id}`)).toBeTruthy();
+    expect(screen.getByTestId(`artifact-kind-${page.id}`).props.children).toBe('HTML');
+    expect(screen.queryByText('<!doctype html>')).toBeNull();
+    expect(screen.queryByTestId(`artifact-preview-${page.id}`)).toBeNull();
+    expect(screen.queryByText('Published')).toBeNull();
+    // Code a person reads as text keeps its first lines.
+    expect(screen.getByTestId(`artifact-preview-${code.id}`)).toBeTruthy();
   });
 
   it('keep the preview clear of the kind label', () => {

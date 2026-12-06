@@ -12,6 +12,8 @@ export interface SettingsSearchEntry {
 interface SearchableRow {
   key: string;
   label: string;
+  /** Other words a person types for this row, such as "email" for the Account page. */
+  keywords?: readonly string[];
   route?: string;
   onPress: () => void;
 }
@@ -55,7 +57,8 @@ export function settingsSearchEntries({
   for (const section of sections) {
     if (!section.title) continue;
     for (const row of section.rows) {
-      if (!row.label.toLocaleLowerCase().includes(needle)) continue;
+      const terms = [row.label, ...(row.keywords ?? [])];
+      if (!terms.some((term) => term.toLocaleLowerCase().includes(needle))) continue;
       if (row.route) {
         if (seenRoutes.has(row.route)) continue;
         seenRoutes.add(row.route);

@@ -16,7 +16,13 @@ import {
   LIBRARY_DEFAULT_PAGE_SIZE,
   MAX_CHAT_ATTACHMENT_BYTES,
 } from '@agiworkforce/cloud-contracts';
-import { LibraryView, isLibraryTab, type LibraryTransport } from '../LibraryView';
+import {
+  LibraryView,
+  isLibraryTab,
+  storageUsedPercent,
+  type LibraryTransport,
+} from '../LibraryView';
+import { useTierStore } from '../../../stores/tierStore';
 
 function jsonResponse(body: unknown, ok = true): Response {
   return {
@@ -107,10 +113,10 @@ describe('shared LibraryView', () => {
     }
   });
 
-  it('shows storage and this month’s downloads against the plan caps', async () => {
+  describe('the storage line (desktop/VQ-6)', () => {
     const gib = 1024 ** 3;
-    const transport = makeTransport({
-      listPage: vi.fn(async () =>
+    const meterPage = (extra: Record<string, number> = {}) =>
+      vi.fn(async () =>
         jsonResponse({
           items: [ITEM],
           has_more: false,
@@ -119,15 +125,85 @@ describe('shared LibraryView', () => {
           storage_limit_bytes: 62 * gib,
           download_used_bytes: gib,
           download_limit_bytes: 13 * gib,
+          ...extra,
         }),
-      ),
-    });
-    render(<LibraryView transport={transport} />);
+      );
 
-    expect((await screen.findByTestId('library-storage-used')).textContent).toContain('62');
-    expect((await screen.findByTestId('library-downloads-used')).textContent).toMatch(
-      /of 13(\.0)? GB file downloads used this month/,
-    );
+    afterEach(() => {
+      useTierStore.setState({ tier: 'byok' });
+    });
+
+    it('says one line in percent on a paid plan, with no byte counts and no downloads meter', async () => {
+      render(
+        <LibraryView transport={makeTransport({ listPage: meterPage() })} isFreePlan={false} />,
+      );
+
+      expect((await screen.findByTestId('library-storage-used')).textContent).toBe(
+        '3% of file storage used',
+      );
+      expect(screen.queryByTestId('library-downloads-used')).toBeNull();
+    });
+
+    it('draws no meter at all on the Free plan', async () => {
+      render(<LibraryView transport={makeTransport({ listPage: meterPage() })} isFreePlan />);
+
+      await screen.findAllByText('quarterly-report.pdf');
+      expect(screen.queryByTestId('library-storage-used')).toBeNull();
+      expect(screen.queryByTestId('library-downloads-used')).toBeNull();
+      expect(screen.queryByText(/file storage used|downloads used/)).toBeNull();
+    });
+
+    it('takes the plan from the shared tier store when the host does not pass it', async () => {
+      useTierStore.setState({ tier: 'basic' });
+      const { unmount } = render(
+        <LibraryView transport={makeTransport({ listPage: meterPage() })} />,
+      );
+      expect(await screen.findByTestId('library-storage-used')).toBeTruthy();
+      unmount();
+
+      useTierStore.setState({ tier: 'free' });
+      render(<LibraryView transport={makeTransport({ listPage: meterPage() })} />);
+      await screen.findAllByText('quarterly-report.pdf');
+      expect(screen.queryByTestId('library-storage-used')).toBeNull();
+    });
+
+    it('lets the host override the tier store', async () => {
+      useTierStore.setState({ tier: 'free' });
+      render(
+        <LibraryView transport={makeTransport({ listPage: meterPage() })} isFreePlan={false} />,
+      );
+
+      expect(await screen.findByTestId('library-storage-used')).toBeTruthy();
+    });
+
+    it('draws nothing on a paid plan with no cap to measure against', async () => {
+      const listPage = vi.fn(async () =>
+        jsonResponse({
+          items: [ITEM],
+          has_more: false,
+          next_offset: null,
+          storage_used_bytes: 2 * gib,
+        }),
+      );
+      render(<LibraryView transport={makeTransport({ listPage })} isFreePlan={false} />);
+
+      await screen.findAllByText('quarterly-report.pdf');
+      expect(screen.queryByTestId('library-storage-used')).toBeNull();
+    });
+
+    it.each([
+      [0, 62, 0],
+      [1, 62 * gib, 1],
+      [31 * gib, 62 * gib, 50],
+      [70 * gib, 62 * gib, 100],
+    ])('rounds %s of %s bytes to %s percent', (used, limit, percent) => {
+      expect(storageUsedPercent(used, limit)).toBe(percent);
+    });
+
+    it('has no percent without a positive cap', () => {
+      expect(storageUsedPercent(5, null)).toBeNull();
+      expect(storageUsedPercent(5, 0)).toBeNull();
+    });
   });
 
   it('never fetches when the host reports a signed-out session', async () => {

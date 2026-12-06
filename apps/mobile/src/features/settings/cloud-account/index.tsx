@@ -37,7 +37,7 @@ import {
   CloudAccountRequired,
   SettingsScreenShell,
 } from '@/src/features/settings/Common';
-import { EMAIL_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
+import { ACCOUNT_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
 import { beginCloudPostAuthIntentForDestination } from '@/src/features/auth/services/postAuthIntent';
 import { useAuthStore } from '@/src/features/auth/store';
 import { forgetRememberedAccount } from '@/src/features/auth/services/rememberedAccount';
@@ -108,7 +108,7 @@ export default function CloudAccountScreen() {
 
   if (!isClerkLoaded || !isClerkSignedIn) {
     return (
-      <SettingsScreenShell title={EMAIL_SCREEN_TITLE}>
+      <SettingsScreenShell title={ACCOUNT_SCREEN_TITLE}>
         <CloudAccountRequired
           isLoading={!isClerkLoaded}
           onSignIn={() =>
@@ -701,7 +701,7 @@ function SignedInCloudAccount() {
   ]);
 
   return (
-    <SettingsScreenShell title={EMAIL_SCREEN_TITLE}>
+    <SettingsScreenShell title={ACCOUNT_SCREEN_TITLE}>
       {stepUpModal}
       <View
         style={{
@@ -824,18 +824,12 @@ function SignedInCloudAccount() {
               <Pencil size={13} color={colors.textMuted} />
             </Pressable>
           )}
-          <Text
-            numberOfLines={1}
-            style={{ color: colors.textMuted, fontSize: typeScale.footnote, marginTop: 2 }}
-          >
-            {userEmail || 'Signed in'}
-          </Text>
         </View>
       </View>
 
       <SettingsInfo
-        title="Session management and account security"
-        body={userEmail ? `Signed in as ${userEmail}` : 'Manage your AGI Cloud account.'}
+        title="Sessions and security"
+        body="Manage your AGI Cloud account."
         icon={UserRound}
       />
 

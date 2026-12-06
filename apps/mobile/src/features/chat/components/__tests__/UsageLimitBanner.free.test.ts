@@ -1,4 +1,7 @@
-import { usageWarningFromSnapshot } from '@/src/features/chat/components/UsageLimitBanner';
+import {
+  usageLimitLine,
+  usageWarningFromSnapshot,
+} from '@/src/features/chat/components/UsageLimitBanner';
 import type { UsageSnapshot } from '@/services/usage';
 
 function snapshot(planTier: string): UsageSnapshot {
@@ -33,5 +36,20 @@ describe('usage warning from a usage snapshot', () => {
     const headline = usageWarningFromSnapshot(snapshot('pro'))?.headline ?? '';
     expect(headline).toMatch(/limit reached$/);
     expect(headline).not.toMatch(/credit/i);
+  });
+});
+
+describe('the usage notice line (mobile/VQ-2)', () => {
+  it('says Free limit and the reset on one short line', () => {
+    const at = new Date(Date.now() + (2 * 60 + 49) * 60 * 1000 + 30_000).toISOString();
+    const warning = usageWarningFromSnapshot({ ...snapshot('free'), sessionResetAt: at });
+    expect(warning && usageLimitLine(warning)).toBe('Free limit reached. Resets in 2 hr 49 min');
+  });
+
+  it('keeps a paid headline as it is and drops the reset when none is known', () => {
+    const warning = usageWarningFromSnapshot(snapshot('pro'));
+    expect(warning && usageLimitLine(warning)).toMatch(/limit reached$/);
+    const free = usageWarningFromSnapshot(snapshot('free'));
+    expect(free && usageLimitLine(free)).toBe('Free limit reached');
   });
 });
