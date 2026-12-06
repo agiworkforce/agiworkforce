@@ -200,6 +200,16 @@ Legal and compliance review:
     self-assessed report from step 5 of `docs/compliance/accessibility.md`, no cost; (B) a paid
     third-party audit, stronger for procurement.
 
+Founder business decisions, from the visual QA of 2026-12-06:
+
+32. **Computer use on Free.** Free's Desktop shows an "Any app" computer-use switch that it can turn
+    on, while Claude offers computer use on paid individual plans only (Claude help page, read
+    2026-11-19, `docs/research/desktop-leaders-2026-11-19.md`) and `docs/product/commercial.md` does not
+    list it among the things Free lacks. Options: (A) paid-only, Upgrade on Free, no added cost and
+    the leaders' practice; (B) keep it on Free on a Local model or the person's own key only, no
+    managed inference cost but a Free surface that can act on the whole machine; (C) keep it on Free
+    on managed models, which adds recurring inference cost for the longest and costliest turns.
+
 ## From the security fix program of 2026-12-05
 
 The fixes of this program changed behaviour in the places below. Each needs an
@@ -207,7 +217,7 @@ answer before the work that depends on it can claim to be finished.
 
 Founder business decisions:
 
-32. **Screen steps under the trifecta (S-F62).** On the cloud computer, opening
+33. **Screen steps under the trifecta (S-F62).** On the cloud computer, opening
     an address nobody showed now asks once outside content and a private source
     are both in the run, but typed text and the other screen steps still run
     unasked (`docs/security/security.md`, 1.1 and 1.1e). Should screen steps such
@@ -215,7 +225,7 @@ Founder business decisions:
     private, so escalating every step after the first capture would ask on every
     click; the page reading already asks before submissions, sends and payments.
     The rule stays as it is until this is answered.
-33. **Remote Control from a plain browser.** The pairing claim is now refused
+34. **Remote Control from a plain browser.** The pairing claim is now refused
     for a client that cannot name a registered device (`apps/web/app/api/pair/claim/route.ts`),
     and `DEVICE_SURFACES` has no `web` entry
     (`packages/contracts/cloud-contracts/src/device-registry.ts`), so
@@ -225,7 +235,7 @@ Founder business decisions:
     browser registers like every other device and a revoked sign-in reaches it; (B)
     have the relay store the claiming identity session in the pairing, with no
     registry entry, at the cost of the relay holding a session identifier.
-34. **Railway relay proxy settings.** The signaling relay refuses to start in
+35. **Railway relay proxy settings.** The signaling relay refuses to start in
     production until `TRUST_PROXY` is declared `true` or `false`
     (`services/signaling-server/src/client-ip.ts`). Fly declares `true` with
     `TRUSTED_PROXY_HOPS=2` (`fly.toml`). Railway does not publish which header
@@ -234,14 +244,14 @@ Founder business decisions:
     deploy, the value and the hop count must be measured on the live service and
     declared; a guessed count would give every client one shared limit. Is a
     Railway relay still planned?
-35. **App Lock reset on a phone with a device lock (F071-12).** The reset now
+36. **App Lock reset on a phone with a device lock (F071-12).** The reset now
     erases Local data, signs out and restarts the app at setup, so someone who
     cannot unlock App Lock loses their Local chats; a phone with no device lock
     keeps them
     (`apps/mobile/app/_layout.tsx`). This is the stricter promise, chosen so a
     person holding only the unlocked phone cannot read Local data. Confirm it, or
     choose the looser reset that keeps Local chats.
-36. **Live-voice billing after the fix (S-F88).** Settlement now charges at least
+37. **Live-voice billing after the fix (S-F88).** Settlement now charges at least
     the backend's allowance for the seconds billed, because the tab's backend
     usage report is untrusted and the sweep has none
     (`apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts`).
@@ -251,14 +261,14 @@ Founder business decisions:
 
 Legal and compliance review:
 
-37. **Refund policy text for Team charges.** A plan charge whose subscription
+38. **Refund policy text for Team charges.** A plan charge whose subscription
     also funds seated members' credits now goes to review instead of an instant
     refund, on the unused-seven-day path and the statutory-withdrawal path
     (`apps/web/lib/services/billing-refund-service.ts`). `/refund-policy` still
     says withdrawals and unused refunds are refunded as soon as the person
     confirms. The wording is being drafted separately; until it lands, the page
     over-promises for seated Team charges.
-38. **Code proxy calls that settle above their hold (S-F71).** A Code session
+39. **Code proxy calls that settle above their hold (S-F71).** A Code session
     provider-proxy call whose real cost exceeds its reservation has the
     settlement refused (`settlement_refused_above_hold` in
     `apps/web/lib/services/managed-usage-request-service.ts`), and the

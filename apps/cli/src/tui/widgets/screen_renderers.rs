@@ -749,6 +749,9 @@ pub struct UsageSummary {
     /// A Free account sees the plan and Upgrade only: no session credit
     /// estimate or other figure beside it (D-2026-12-02-06).
     pub upgrade_only: bool,
+    /// A Managed session states its plan in percent, never in credits (owner
+    /// decision 2026-12-02), so it shows no credit estimate for the session.
+    pub managed: bool,
 }
 
 pub fn render_usage(usage: &UsageSummary) -> String {
@@ -763,7 +766,12 @@ pub fn render_usage(usage: &UsageSummary) -> String {
     if !body.is_empty() {
         body.push(String::new());
     }
-    body.push("  Session estimate (priced locally, not the billed figure)".to_string());
+    let estimate_start = body.len();
+    body.push(if usage.managed {
+        "  This session".to_string()
+    } else {
+        "  Session estimate (priced locally, not the billed figure)".to_string()
+    });
     body.extend(vec![
         format!(
             "    Input tokens:        {:>9}",
@@ -781,18 +789,23 @@ pub fn render_usage(usage: &UsageSummary) -> String {
             "    Cache write tokens:  {:>9}",
             fmt_number(usage.cache_write_tokens as u64)
         ),
-        format!(
-            "    Estimated credits:   {:>9}",
-            crate::cost_ledger::format_usd_as_credits(usage.estimated_cost_usd)
-        ),
         format!("    Turn count:          {:>9}", usage.turn_count),
         format!("    Model:               {}", usage.model),
     ]);
-    body.extend(
-        crate::usage_summary::session_model_lines(&usage.by_model)
-            .into_iter()
-            .map(|line| format!("    {line}")),
-    );
+    if !usage.managed {
+        body.insert(
+            estimate_start + 5,
+            format!(
+                "    Estimated credits:   {:>9}",
+                crate::cost_ledger::format_usd_as_credits(usage.estimated_cost_usd)
+            ),
+        );
+        body.extend(
+            crate::usage_summary::session_model_lines(&usage.by_model)
+                .into_iter()
+                .map(|line| format!("    {line}")),
+        );
+    }
     body.extend([
         String::new(),
         format!(
@@ -1383,6 +1396,48 @@ mod tests {
     }
 
     #[test]
+    fn a_managed_usage_screen_states_the_plan_in_percent_and_no_session_credits() {
+        let usage = UsageSummary {
+            input_tokens: 12_345,
+            output_tokens: 8_910,
+            estimated_cost_usd: 0.2347,
+            by_model: vec![("fixture-render-model".to_string(), 0.2347)],
+            turn_count: 15,
+            model: "fixture-render-model".into(),
+            account_lines: vec![
+                "Account usage".into(),
+                "  Plan: Premium".into(),
+                "  Weekly: 8% used, resets in 1d 12h".into(),
+            ],
+            managed: true,
+            ..UsageSummary::default()
+        };
+        let s = render_usage(&usage);
+        assert!(s.contains("Weekly: 8% used"), "{s}");
+        assert!(s.contains("Input tokens:"), "{s}");
+        for forbidden in ["credit", "46.94", "By model", "priced locally"] {
+            assert!(!s.contains(forbidden), "{forbidden}: {s}");
+        }
+    }
+
+    #[test]
+    fn the_plan_windows_lead_the_usage_screen() {
+        let usage = UsageSummary {
+            account_lines: vec![
+                "Account usage".into(),
+                "  Plan: Premium".into(),
+                "  Weekly: 8% used".into(),
+            ],
+            managed: true,
+            ..UsageSummary::default()
+        };
+        let s = render_usage(&usage);
+        let weekly = s.find("Weekly: 8% used").expect("windows shown");
+        let session = s.find("This session").expect("session shown");
+        assert!(weekly < session, "{s}");
+    }
+
+    #[test]
     fn usage_renders_tokens_cost_and_model() {
         let usage = UsageSummary {
             input_tokens: 12_345,
@@ -1399,6 +1454,7 @@ mod tests {
                 "  Weekly: 18% used, resets in 1d 12h".into(),
             ],
             upgrade_only: false,
+            managed: false,
         };
         let s = render_usage(&usage);
         assert!(s.contains("Usage"));

@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-06",
- "built_at_commit": "3857ff278a",
+ "built_at_commit": "628f2cbcc9",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -1289,7 +1289,7 @@
    "type": "feature",
    "title": "Sign in to your account",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-01-sign-in-to-your-account.md",
-   "words": 5259,
+   "words": 5263,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13829,7 +13829,7 @@
    "type": "surface",
    "title": "cli app",
    "path": "30-surfaces/cli.md",
-   "words": 3518,
+   "words": 3597,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -13839,7 +13839,7 @@
    "type": "surface",
    "title": "desktop app",
    "path": "30-surfaces/desktop.md",
-   "words": 4525,
+   "words": 4640,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -13849,7 +13849,7 @@
    "type": "surface",
    "title": "mobile app",
    "path": "30-surfaces/mobile.md",
-   "words": 4141,
+   "words": 4254,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"

@@ -303,6 +303,10 @@ pub struct AgentSession {
     pub messages: Vec<Message>,
     pub model: String,
     pub provider: Provider,
+    /// How the managed route was reached. A session built on a managed route
+    /// that was blocked at build never sends to AGI Cloud on a plan that
+    /// cannot be read; switching to a managed model on purpose clears it.
+    pub managed_origin: models::ManagedRouteOrigin,
     pub total_input_tokens: u32,
     pub total_output_tokens: u32,
     pub total_cache_read_tokens: u32,
@@ -762,18 +766,31 @@ impl AgentSession {
         provider_override: Option<&str>,
     ) -> Result<Self> {
         let config = crate::config::CliConfig::load().unwrap_or_default();
-        let provider = models::select_turn_route(
+        let route = models::select_session_route(
             &config,
             &models::AccountRoute::load(),
             model,
             provider_override,
         )?;
-        Ok(Self::new_with_provider(
+        Ok(Self::new_on_route(
             model,
             sys_context,
             custom_system_prompt,
-            provider,
+            route,
         ))
+    }
+
+    /// A session on a route [`models::select_session_route`] chose.
+    pub fn new_on_route(
+        model: &str,
+        sys_context: &SystemContext,
+        custom_system_prompt: Option<&str>,
+        route: models::SessionRoute,
+    ) -> Self {
+        let mut session =
+            Self::new_with_provider(model, sys_context, custom_system_prompt, route.provider);
+        session.managed_origin = route.managed_origin;
+        session
     }
 
     pub fn new_with_provider(
@@ -838,6 +855,7 @@ impl AgentSession {
             messages: vec![system_message],
             model: model.to_string(),
             provider,
+            managed_origin: models::ManagedRouteOrigin::Chosen,
             total_input_tokens: 0,
             total_output_tokens: 0,
             total_cache_read_tokens: 0,
@@ -1172,6 +1190,7 @@ impl AgentSession {
         }
         self.model = model.to_string();
         self.provider = next_provider;
+        self.managed_origin = models::ManagedRouteOrigin::Chosen;
         Ok(())
     }
 
@@ -1188,6 +1207,7 @@ impl AgentSession {
         {
             self.model = model.to_string();
             self.provider = models::Provider::ManagedCloud;
+            self.managed_origin = models::ManagedRouteOrigin::Chosen;
             return Ok(());
         }
         self.switch_model(model)
@@ -1226,6 +1246,7 @@ impl AgentSession {
             .with_context(|| format!("'{provider_name}' is not a local model provider"))?;
         self.model = model.to_string();
         self.provider = provider;
+        self.managed_origin = models::ManagedRouteOrigin::Chosen;
         Ok(())
     }
 
@@ -1269,6 +1290,7 @@ impl AgentSession {
         }
         self.model = model.to_string();
         self.provider = models::Provider::ManagedCloud;
+        self.managed_origin = models::ManagedRouteOrigin::Chosen;
         self.set_privacy_mode(PrivacyMode::Managed);
         if !leaves_history_behind {
             return Ok(ManagedModelSwitch::SameSession);

@@ -7,6 +7,13 @@ import { useSettingsStore } from '@/stores/settingsStore';
 
 const HINT_BOTTOM_OFFSET = 52;
 const HINT_HEIGHT = 36;
+/**
+ * The hint is drawn from inside the narrow send-button slot. An absolutely
+ * positioned box with no width is measured against that slot's width, which
+ * clipped the chip to "T.." (mobile/VQ-1). The wrapper therefore carries a
+ * width of its own and the chip sizes to its text inside it.
+ */
+export const VOICE_INTRO_HINT_MAX_WIDTH = 240;
 export const VOICE_INTRO_HINT_VISIBLE_MS = 8000;
 
 export function useVoiceIntroHintVisible(): boolean {
@@ -42,21 +49,29 @@ export function VoiceIntroHint() {
         position: 'absolute',
         right: 0,
         bottom: HINT_BOTTOM_OFFSET,
-        height: HINT_HEIGHT,
-        justifyContent: 'center',
-        paddingHorizontal: 14,
-        borderRadius: radii.full,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surfaceElevated,
+        width: VOICE_INTRO_HINT_MAX_WIDTH,
+        alignItems: 'flex-end',
       }}
     >
-      <Text
-        numberOfLines={1}
-        style={{ color: colors.textPrimary, fontSize: typeScale.footnote, fontWeight: '500' }}
+      <View
+        testID="chat.composer.voice-hint.chip"
+        style={{
+          flexShrink: 0,
+          height: HINT_HEIGHT,
+          justifyContent: 'center',
+          paddingHorizontal: 14,
+          borderRadius: radii.full,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.surfaceElevated,
+        }}
       >
-        Try voice
-      </Text>
+        <Text
+          style={{ color: colors.textPrimary, fontSize: typeScale.footnote, fontWeight: '500' }}
+        >
+          Try voice
+        </Text>
+      </View>
     </View>
   );
 }
