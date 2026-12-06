@@ -1,9 +1,12 @@
 import { useCallback, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
-import { Gauge, X } from 'lucide-react-native';
+import { useReportUsageLimitNotice } from '@/src/features/chat/hooks/useUsageLimitNoticeVisible';
+import { X } from 'lucide-react-native';
 import { USAGE_RESET_REMINDER_MAX_AHEAD_MS } from '@agiworkforce/cloud-contracts';
 import {
+  FREE_USAGE_LIMIT_NEAR_HEADLINE,
+  FREE_USAGE_LIMIT_REACHED_HEADLINE,
   normalizeUsagePercentage,
   selectUsageWarning,
   type ManagedUsageBucketReading,
@@ -55,6 +58,25 @@ export function usageWarningFromSnapshot(snapshot: UsageSnapshot): ManagedUsageW
 }
 
 export const USAGE_RESET_REMINDER_ACTION = 'Notify me when it resets';
+/** What the control says; the full sentence stays its accessible name. */
+const USAGE_RESET_REMINDER_SHORT = 'Notify me';
+
+/**
+ * The Free headlines are full sentences written for a card. Beside a reset time
+ * they overflow one phone line, so the notice says the same thing in fewer
+ * words (mobile/VQ-2). The words come from the shared headline; only the form
+ * differs, and any other headline is already short.
+ */
+const SHORT_HEADLINES: Readonly<Record<string, string>> = {
+  [FREE_USAGE_LIMIT_REACHED_HEADLINE]: 'Free limit reached',
+  [FREE_USAGE_LIMIT_NEAR_HEADLINE]: 'Close to the Free limit',
+};
+
+/** One line: what happened, then when it ends. */
+export function usageLimitLine(warning: ManagedUsageWarning): string {
+  const headline = SHORT_HEADLINES[warning.headline] ?? warning.headline;
+  return warning.resetLabel ? `${headline}. ${warning.resetLabel}` : headline;
+}
 export const USAGE_RESET_REMINDER_SET = 'We’ll notify you';
 const USAGE_RESET_REMINDER_FAILED = 'The reminder could not be set. Try again in a minute.';
 const USAGE_RESET_REMINDER_REFUSED: Readonly<
@@ -143,9 +165,11 @@ export function UsageLimitBanner({
 }) {
   const colors = useThemeColors();
   const resetReminder = useUsageResetReminder(warning);
+  useReportUsageLimitNotice(warning !== null && warning.percentRemaining <= 0);
   if (!warning) return null;
-  const critical = warning.severity === 'critical';
   const reminderState = resetReminder.reminder?.state ?? null;
+  const reminderError =
+    resetReminder.reminder?.state === 'error' ? resetReminder.reminder.message : null;
 
   return (
     <View testID="chat.usage-limit.column" style={contentColumn('reading')}>
@@ -153,34 +177,33 @@ export function UsageLimitBanner({
         testID="chat.usage-limit"
         accessibilityRole="summary"
         style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
           marginHorizontal: 12,
           marginBottom: 8,
           paddingLeft: 12,
           borderRadius: 12,
           borderWidth: 1,
-          borderColor: critical ? colors.warningBorder : colors.border,
-          backgroundColor: critical ? colors.warningSurface : colors.surfaceElevated,
+          borderColor: colors.border,
+          backgroundColor: colors.surfaceElevated,
         }}
       >
-        <Gauge size={16} color={critical ? colors.agentWarning : colors.textSecondary} />
-        <View style={{ flex: 1, minWidth: 0, paddingVertical: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Text
-            numberOfLines={2}
-            style={{ color: colors.textPrimary, fontSize: typeScale.footnote, fontWeight: '500' }}
+            testID="chat.usage-limit.line"
+            numberOfLines={1}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              color: colors.textPrimary,
+              fontSize: typeScale.footnote,
+              fontWeight: '500',
+            }}
           >
-            {warning.headline}
+            {usageLimitLine(warning)}
           </Text>
-          {warning.resetLabel ? (
-            <Text style={{ color: colors.textSecondary, fontSize: typeScale.caption }}>
-              {warning.resetLabel}
-            </Text>
-          ) : null}
           {resetReminder.available && reminderState === 'set' ? (
             <Text
               testID="chat.usage-limit.reminder-set"
+              numberOfLines={1}
               style={{ color: colors.textSecondary, fontSize: typeScale.caption }}
             >
               {USAGE_RESET_REMINDER_SET}
@@ -197,9 +220,10 @@ export function UsageLimitBanner({
                 disabled: reminderState === 'pending',
                 busy: reminderState === 'pending',
               }}
-              style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
+              style={{ minHeight: 44, justifyContent: 'center' }}
             >
               <Text
+                numberOfLines={1}
                 style={{
                   color: colors.textPrimary,
                   fontSize: typeScale.footnote,
@@ -207,42 +231,52 @@ export function UsageLimitBanner({
                   opacity: reminderState === 'pending' ? 0.6 : 1,
                 }}
               >
-                {USAGE_RESET_REMINDER_ACTION}
+                {USAGE_RESET_REMINDER_SHORT}
               </Text>
             </PressableBox>
           ) : null}
-          {resetReminder.reminder?.state === 'error' ? (
-            <Text
-              testID="chat.usage-limit.reminder-error"
-              style={{ color: colors.textPrimary, fontSize: typeScale.caption }}
+          {actionLabel ? (
+            <PressableBox
+              testID="chat.usage-limit.action"
+              onPress={onAction}
+              accessibilityRole="button"
+              accessibilityLabel={actionLabel}
+              style={{ minHeight: 44, justifyContent: 'center' }}
             >
-              {resetReminder.reminder.message}
-            </Text>
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: colors.textPrimary,
+                  fontSize: typeScale.footnote,
+                  fontWeight: '600',
+                }}
+              >
+                {actionLabel}
+              </Text>
+            </PressableBox>
           ) : null}
-        </View>
-        {actionLabel ? (
           <PressableBox
-            testID="chat.usage-limit.action"
-            onPress={onAction}
+            onPress={onDismiss}
             accessibilityRole="button"
-            accessibilityLabel={actionLabel}
-            style={{ minHeight: 44, justifyContent: 'center' }}
+            accessibilityLabel="Dismiss usage warning"
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Text
-              style={{ color: colors.textPrimary, fontSize: typeScale.footnote, fontWeight: '600' }}
-            >
-              {actionLabel}
-            </Text>
+            <X size={16} color={colors.textSecondary} />
           </PressableBox>
+        </View>
+        {reminderError ? (
+          <Text
+            testID="chat.usage-limit.reminder-error"
+            style={{
+              color: colors.textPrimary,
+              fontSize: typeScale.caption,
+              paddingBottom: 8,
+              paddingRight: 12,
+            }}
+          >
+            {reminderError}
+          </Text>
         ) : null}
-        <PressableBox
-          onPress={onDismiss}
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss usage warning"
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <X size={16} color={colors.textSecondary} />
-        </PressableBox>
       </View>
     </View>
   );

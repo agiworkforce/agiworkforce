@@ -57,6 +57,7 @@ import {
   __resetCloudAccountSessionForTests,
   activateCloudAccount,
 } from '@/src/features/auth/services/cloudAccountSession';
+import { recordPublishedArtifactAudience } from '@/src/features/chat/services/artifactPublishing';
 import type { MobileArtifact } from '../types';
 import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { LARGEST_IOS_TEXT_SCALE, setTextScale } from '@/test-utils/textScale';
@@ -76,6 +77,21 @@ const code: MobileArtifact = {
   sourceLabel: 'Chat',
   accentColor: '#000001',
   previewLines: PREVIEW,
+  provenance: OWNER,
+};
+
+const page: MobileArtifact = {
+  id: 'tile-page',
+  messageId: 'msg-page',
+  title: 'Landing page',
+  kind: 'code',
+  language: 'html',
+  content: '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">',
+  ageLabel: 'just now',
+  createdAt: new Date().toISOString(),
+  sourceLabel: 'Chat',
+  accentColor: '#000003',
+  previewLines: ['<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">'],
   provenance: OWNER,
 };
 
@@ -112,6 +128,36 @@ describe('artifact gallery tiles', () => {
     expect(kind.props.children).toBe('ts');
     expect(StyleSheet.flatten(kind.props.style).backgroundColor).toBeUndefined();
     expect(screen.queryByTestId(`artifact-kind-${picture.id}`)).toBeNull();
+    expect(Badge).not.toHaveBeenCalled();
+  });
+
+  // mobile/VQ-8: a tile of a web page showed `<!doctype html>` as its picture, and a
+  // Published pill sat on half the tiles.
+  it('show a plain glyph for a page, never its source, and no audience pill', () => {
+    useArtifactStore.setState({ artifacts: [page, code], cloudArtifacts: [] });
+    const screen = render(<ArtifactsGalleryScreen />);
+
+    expect(screen.getByTestId(`artifact-glyph-${page.id}`)).toBeTruthy();
+    expect(screen.getByTestId(`artifact-kind-${page.id}`).props.children).toBe('HTML');
+    expect(screen.queryByText('<!doctype html>')).toBeNull();
+    expect(screen.queryByTestId(`artifact-preview-${page.id}`)).toBeNull();
+    expect(screen.queryByText('Published')).toBeNull();
+    // Code a person reads as text keeps its first lines.
+    expect(screen.getByTestId(`artifact-preview-${code.id}`)).toBeTruthy();
+  });
+
+  // Removing the pill must not hide which artifacts anyone with the link can open.
+  it('name the sharing state as a plain line on a shared artifact and nothing on a private one', () => {
+    useArtifactStore.setState({ artifacts: [page, code], cloudArtifacts: [] });
+    recordPublishedArtifactAudience(page.id, 'public');
+    const screen = render(<ArtifactsGalleryScreen />);
+
+    const line = screen.getByTestId(`artifact-audience-${page.id}`);
+    expect(line.props.children).toBe('Published to anyone with the link');
+    const style = StyleSheet.flatten(line.props.style);
+    expect(style.backgroundColor).toBeUndefined();
+    expect(style.fontSize).toBeGreaterThanOrEqual(14);
+    expect(screen.queryByTestId(`artifact-audience-${code.id}`)).toBeNull();
     expect(Badge).not.toHaveBeenCalled();
   });
 

@@ -204,6 +204,11 @@ function artifactReportTarget(
 const REACT_LANGUAGES = new Set(['jsx', 'tsx', 'react']);
 const PREVIEWABLE_LANGUAGES = new Set(['html', 'svg', 'mermaid', ...REACT_LANGUAGES]);
 
+/** Source the viewer draws as a page, so its text is not what the artifact looks like. */
+export function rendersAsPage(language: string | undefined): boolean {
+  return PREVIEWABLE_LANGUAGES.has(language?.toLowerCase() ?? '');
+}
+
 const UNLABELLED_MARKUP_LANGUAGES = new Set(['', 'text', 'txt', 'xml']);
 
 function previewLanguage(artifact: Artifact): string {

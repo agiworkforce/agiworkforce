@@ -114,15 +114,22 @@ fn all_completions_included(completions: &[crate::cost_ledger::CompletionUsage])
 struct CliContextSummarizer<'a> {
     config: &'a CliConfig,
     provider: &'a models::Provider,
+    managed_origin: models::ManagedRouteOrigin,
     model: &'a str,
     usage: Mutex<Option<CompactionUsage>>,
 }
 
 impl<'a> CliContextSummarizer<'a> {
-    fn new(config: &'a CliConfig, provider: &'a models::Provider, model: &'a str) -> Self {
+    fn new(
+        config: &'a CliConfig,
+        provider: &'a models::Provider,
+        managed_origin: models::ManagedRouteOrigin,
+        model: &'a str,
+    ) -> Self {
         Self {
             config,
             provider,
+            managed_origin,
             model,
             usage: Mutex::new(None),
         }
@@ -153,6 +160,7 @@ impl ContextSummarizer for CliContextSummarizer<'_> {
         let result = models::stream_completion(
             self.config,
             self.provider,
+            self.managed_origin,
             self.model,
             &summary_messages,
             self.config.default.max_tokens.clamp(1, 2_048),
@@ -992,7 +1000,12 @@ impl AgentSession {
         compaction_config: &ContextCompactionConfig,
     ) -> ContextCompactionResult {
         let (result, usage) = {
-            let summarizer = CliContextSummarizer::new(config, &self.provider, self.model.as_str());
+            let summarizer = CliContextSummarizer::new(
+                config,
+                &self.provider,
+                self.managed_origin,
+                self.model.as_str(),
+            );
             let result = compact_context(
                 &self.messages,
                 compaction_config,
@@ -1093,7 +1106,12 @@ impl AgentSession {
             ..ContextCompactionConfig::default()
         };
         let (result, usage) = {
-            let summarizer = CliContextSummarizer::new(config, &self.provider, self.model.as_str());
+            let summarizer = CliContextSummarizer::new(
+                config,
+                &self.provider,
+                self.managed_origin,
+                self.model.as_str(),
+            );
             let result = crate::compaction::compact_after(
                 &self.messages,
                 keep,
@@ -1777,6 +1795,7 @@ message -- revise and call `update_plan` again.\n\n",
         );
         Ok(SideQuery {
             provider: self.provider.clone(),
+            managed_origin: self.managed_origin,
             model: self.model.clone(),
             max_tokens: config.effective_max_tokens(&self.model),
             messages,
@@ -1787,6 +1806,7 @@ message -- revise and call `update_plan` again.\n\n",
 #[derive(Clone)]
 pub struct SideQuery {
     provider: models::Provider,
+    managed_origin: models::ManagedRouteOrigin,
     model: String,
     max_tokens: u32,
     messages: Vec<Message>,
@@ -1809,6 +1829,7 @@ impl SideQuery {
         let result = models::stream_completion(
             config,
             &self.provider,
+            self.managed_origin,
             &self.model,
             &messages,
             self.max_tokens,
@@ -2102,6 +2123,7 @@ impl TurnHostAdapter<'_> {
             models::stream_completion(
                 self.config,
                 &self.session.provider,
+                self.session.managed_origin,
                 &self.session.request_model(),
                 &self.session.messages,
                 self.max_tokens,
@@ -2141,6 +2163,7 @@ impl TurnHostAdapter<'_> {
                             match models::stream_completion(
                                 self.config,
                                 &self.session.provider,
+                                self.session.managed_origin,
                                 &self.session.request_model(),
                                 &self.session.messages,
                                 self.max_tokens,
@@ -2210,6 +2233,7 @@ impl TurnHostAdapter<'_> {
                                     models::stream_completion(
                                         self.config,
                                         &self.session.provider,
+                                        self.session.managed_origin,
                                         &self.session.request_model(),
                                         &self.session.messages,
                                         self.max_tokens,
@@ -2250,6 +2274,7 @@ impl TurnHostAdapter<'_> {
         let continuation = match models::stream_completion(
             self.config,
             &self.session.provider,
+            self.session.managed_origin,
             &self.session.request_model(),
             &self.session.messages,
             self.max_tokens,
@@ -2273,6 +2298,7 @@ impl TurnHostAdapter<'_> {
                         models::stream_completion(
                             self.config,
                             &self.session.provider,
+                            self.session.managed_origin,
                             &self.session.request_model(),
                             &self.session.messages,
                             self.max_tokens,
@@ -2343,6 +2369,7 @@ impl TurnHostAdapter<'_> {
                 let retried = models::stream_completion(
                     self.config,
                     &self.session.provider,
+                    self.session.managed_origin,
                     &self.session.request_model(),
                     &self.session.messages,
                     self.max_tokens,

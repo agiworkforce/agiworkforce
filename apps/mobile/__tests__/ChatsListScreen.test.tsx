@@ -318,11 +318,12 @@ describe('ChatsListScreen', () => {
     expect(root(render(<ChatsListScreen />))).toBe(lightColors.surfaceBase);
   });
 
-  it('names the Cloud mode with the contract label', () => {
+  it('labels only the Local history: Cloud is the default and needs no subtitle (mobile/VQ-7)', () => {
     mockAppMode = 'cloud';
     const screen = render(<ChatsListScreen />);
 
-    expect(screen.getByText(PRIVACY_MODE_DISPLAY.managed.label)).toBeTruthy();
+    expect(screen.queryByText(PRIVACY_MODE_DISPLAY.managed.label)).toBeNull();
+    expect(screen.queryByText('Local on this device')).toBeNull();
   });
 
   it('shows a retryable Cloud history error instead of an empty-account message', () => {
@@ -495,6 +496,28 @@ describe('ChatsListScreen', () => {
         { conversationId: 'chat-4', messageId: 'message-4', snippet: 'launch detail' },
       ];
     }
+  });
+
+  // mobile/VQ-7: every chat was a bordered card with a ⋯ button, and a blue New chat pill
+  // floated over the last row.
+  it('draws plain chat rows, with actions on long press and as a screen-reader action', () => {
+    const { getByLabelText, queryByLabelText, getAllByTestId } = render(<ChatsListScreen />);
+    const row = getByLabelText('Open chat: Launch checklist');
+    const style = StyleSheet.flatten(
+      typeof row.props.style === 'function' ? row.props.style({ pressed: false }) : row.props.style,
+    );
+    expect(style.borderWidth).toBeUndefined();
+    expect(queryByLabelText(/^More actions for /)).toBeNull();
+    expect(row.props.accessibilityActions).toEqual([{ name: 'longpress', label: 'More actions' }]);
+
+    fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'longpress' } });
+    expect(getAllByTestId(/^conversation-action-/).length).toBeGreaterThan(0);
+  });
+
+  it('puts New chat in the header, not in a button floating over the list', () => {
+    const { getByLabelText, getAllByLabelText } = render(<ChatsListScreen />);
+    expect(getAllByLabelText('New chat')).toHaveLength(1);
+    expect(getByLabelText('New chat').props.style).not.toHaveProperty('position');
   });
 
   it('offers the same rename, pin and delete actions the drawer has, on a long press', () => {
