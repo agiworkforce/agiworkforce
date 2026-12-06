@@ -1,3 +1,5 @@
+import { PRODUCT_NAMES } from '@agiworkforce/types';
+
 import { normalizeText } from '../retrieval/tokenize';
 
 export const OUT_OF_SCOPE_CATEGORIES = [
@@ -48,6 +50,23 @@ const FEATURE_TALK =
 
 const LEAD_IN =
   /^(?:agi(?: workforce)?|support(?: assistant)?|hey|hi|hello|ok|okay|so|now|then|and|also|just|please|pls|kindly|can you|could you|would you|will you|can u|i need you to|i want you to|i d like you to|i would like you to|help me to|help me|go ahead and|let s|lets)\s+/;
+
+/**
+ * A clause that opens with one of our product names ("AGI Code can't run my script") is a
+ * question about that product. Without this, stripping the "agi" lead-in leaves "code ..."
+ * and the clause reads as a request to write code. It is matched before punctuation is
+ * dropped, so "AGI, code a snake game" still reads as a request addressed to the assistant.
+ */
+const PRODUCT_NAME_OPENING = new RegExp(
+  `^(?:${Object.values(PRODUCT_NAMES)
+    .map((name) =>
+      prepare(normalizeText(name))
+        .split(' ')
+        .map((word) => word.replace(/[+]/g, '\\+'))
+        .join('\\s+'),
+    )
+    .join('|')})\\b`,
+);
 
 const SOCIAL_CHAT =
   /^(?:(?:hello|hi|hey)(?: there| again)?|how are you(?: doing)?(?: today)?|how(?: is| s) your day|(?:(?:can|could) we|let s|lets|i want to) (?:just )?(?:chat|talk)(?: (?:like friends|normally|for fun|about anything|for a while))?)$/;
@@ -288,6 +307,7 @@ export function classifyOutOfScope(text: string): OutOfScopeCategory | null {
 
   const clauses = normalized
     .split(/[.!?;:\n]+/)
+    .filter((raw) => !PRODUCT_NAME_OPENING.test(raw.trim()))
     .map(prepare)
     .filter((clause) => clause.length > 0);
 
