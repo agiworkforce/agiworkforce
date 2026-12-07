@@ -57,7 +57,7 @@ vi.mock('@/lib/identity/useSessionSnapshot', async (original) => {
 });
 
 vi.mock('@/features/auth/step-up-fetch', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/auth/step-up-fetch')>()),
+  ...(await importOriginal<StepUpFetchModule>()),
   requestStepUpGrant: mocks.requestStepUpGrant,
 }));
 
@@ -320,3 +320,4 @@ function renderSecurity() {
     </QueryClientProvider>,
   );
 }
+type StepUpFetchModule = typeof import('@/features/auth/step-up-fetch');
