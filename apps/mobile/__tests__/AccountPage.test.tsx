@@ -148,7 +148,7 @@ describe('Account page', () => {
     } as never);
   });
 
-  it('shows the photo and name, then Email, the plan, Usage, Age and Workspace in that order', () => {
+  it('shows the photo and name, then Account details, the plan, Usage, Age and Workspace in that order', () => {
     signIn();
     const screen = render(<AccountScreen />);
 
@@ -158,7 +158,7 @@ describe('Account page', () => {
       labels(screen).filter((label) => label !== 'Edit profile' && label !== 'Go back'),
     ).toEqual([
       'Change profile photo',
-      'Email. ada@example.com',
+      'Account details. ada@example.com',
       `${PLAN_ROW}. Free`,
       'Usage',
       'Age. Not set',
@@ -171,7 +171,7 @@ describe('Account page', () => {
     const screen = render(<AccountScreen />);
 
     for (const [label, route] of [
-      ['Email. ada@example.com', '/(app)/settings/cloud-account'],
+      ['Account details. ada@example.com', '/(app)/settings/cloud-account'],
       [`${PLAN_ROW}. Free`, '/(app)/settings/cloud-billing'],
       ['Usage', '/(app)/settings/cloud-usage'],
       ['Age. Not set', '/(app)/settings/age'],

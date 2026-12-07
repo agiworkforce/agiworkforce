@@ -40,7 +40,7 @@ const PAIRS: Array<{
     screens: [
       {
         file: 'src/features/settings/cloud-account/index.tsx',
-        usage: 'title={ACCOUNT_SCREEN_TITLE}',
+        usage: 'title={ACCOUNT_DETAILS_SCREEN_TITLE}',
       },
     ],
   },
