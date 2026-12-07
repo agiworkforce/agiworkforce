@@ -784,6 +784,18 @@ pub(super) struct ShellWord {
     pub(super) dynamic: bool,
 }
 
+impl ShellWord {
+    /// True when the shell composes this word at run time and it can come out
+    /// as an option: `$'-delete'`, `-{delete,print}`, `"$FLAG"`, and an
+    /// unquoted glob that starts with a wildcard (`*`, `?`, `[a-z]`), which
+    /// expands to a file named `--pre=sh` when the folder holds one. A glob
+    /// that starts with a literal letter or path (`src/*.rs`) cannot start an
+    /// option, so it is not swept up.
+    pub(super) fn may_become_option(&self) -> bool {
+        self.dynamic && self.text.starts_with(['$', '`', '{', '-', '*', '?', '['])
+    }
+}
+
 /// The words of one command segment, program first, read with the grammar the
 /// command walk uses. A classifier that splits on whitespace instead reads
 /// `'-delete'`, `-"exec"` and `-d'o'` as operands, so a quoted flag looks like
@@ -1335,15 +1347,7 @@ pub(super) fn expands_at(chars: &[char], index: usize) -> bool {
 }
 
 fn is_env_assignment(token: &str) -> bool {
-    let Some((name, _)) = token.split_once('=') else {
-        return false;
-    };
-    !name.is_empty()
-        && name
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    super::argv::is_env_assignment(token)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

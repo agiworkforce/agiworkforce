@@ -1,9 +1,10 @@
-use super::command_shape::shell_words;
+use super::command_shape::{shell_words, ShellWord};
 use super::dangerous_commands::{
-    BASE64_DANGEROUS_OPTIONS, FIND_DANGEROUS_OPTIONS, GIT_BRANCH_READONLY_FLAGS,
-    GIT_GLOBAL_OPTIONS_WITHOUT_VALUE, GIT_GLOBAL_OPTIONS_WITH_VALUE, GIT_PUSH_FORCE_FLAGS,
-    GIT_PUSH_OPTIONS_WITH_VALUE, GIT_SAFE_SUBCOMMANDS, RG_DANGEROUS_OPTIONS, SYSTEM_PATHS,
+    skip_git_global_option, BASE64_DANGEROUS_OPTIONS, FIND_DANGEROUS_OPTIONS,
+    GIT_BRANCH_READONLY_FLAGS, GIT_PUSH_FORCE_FLAGS, GIT_PUSH_OPTIONS_WITH_VALUE,
+    GIT_SAFE_SUBCOMMANDS, RG_DANGEROUS_OPTIONS, SYSTEM_PATHS,
 };
+use super::program::{self, read_simple_command};
 use super::CommandSafety;
 
 /// Strip leading path from a command name (e.g. `/usr/bin/rm` -> `rm`).
@@ -56,22 +57,70 @@ fn any_option_matches(arg: &str, options: &[&str]) -> bool {
 /// Classify `rm`, force flags make it Dangerous, otherwise Unknown.
 /// `-r`/`-R`/`--recursive` alone is Unknown (prompts user), but combined with
 /// `-f` (e.g. `-rf`, `-fr`, `-rfv`) it becomes Dangerous.
+///
+/// Words are read the way the shell hands them to `rm`: `rm '-rf' dir` and
+/// `rm $'-rf' dir` are `rm -rf dir` (CLI-RM-MV-QUOTED-FLAG-01). The whitespace
+/// split is read too, so no spelling that was Dangerous before stops being one.
+///
+/// A word the shell composes can come out as an option, and is rated as the
+/// force flag it may be, but only where options are still read and only when
+/// it can matter:
+/// - after `--` every word is a file name;
+/// - a glob (`*.log`, `src/*`) is a flag only when its pattern can match a name
+///   made of option letters (`*`, `-*`, `*f`); `*.log` cannot, because getopt
+///   refuses the name before `rm` deletes anything;
+/// - a quoted expansion is one word, so it adds a flag only when some other
+///   word is left for the flag to act on (`rm "$FLAGS" dir`, not `rm "$FILE"`
+///   and not `rm -r "$DIR"`);
+/// - any other expansion (`$f`, `$(...)`, `{-rf,d}`) is split at run time into
+///   flags and operands alike, so it stays Dangerous.
 pub(super) fn classify_rm(command: &str) -> CommandSafety {
-    let args: Vec<&str> = command.split_whitespace().collect();
-    for arg in &args[1..] {
-        if *arg == "-f" || *arg == "--force" || *arg == "-rf" || *arg == "-fr" {
-            return CommandSafety::Dangerous;
-        }
-        // Combined short flags like -rfv, -fv, dangerous only if 'f' is present.
-        if arg.starts_with('-') && !arg.starts_with("--") {
-            let flag_chars = &arg[1..];
-            if flag_chars.contains('f') {
-                return CommandSafety::Dangerous;
+    let forces = |arg: &str| matches_option(arg, "--force") || is_short_force_cluster(arg);
+    if command.split_whitespace().skip(1).any(forces) {
+        return CommandSafety::Dangerous;
+    }
+    let Ok(read) = read_simple_command(command.trim()) else {
+        return CommandSafety::Unknown;
+    };
+    let words: Vec<&program::ShellWord> = read.command_words().iter().skip(1).collect();
+    if words.iter().any(|word| forces(&word.text)) {
+        return CommandSafety::Dangerous;
+    }
+    let options_end = words
+        .iter()
+        .position(|word| !word.is_dynamic() && word.text == "--")
+        .unwrap_or(words.len());
+    let operand_left_for_a_flag = |candidate: usize| {
+        words.iter().enumerate().any(|(at, word)| {
+            at != candidate
+                && at != options_end
+                && (word.is_dynamic() || !word.text.starts_with('-'))
+        })
+    };
+    let hides_a_force_flag = words[..options_end]
+        .iter()
+        .enumerate()
+        .filter(|(_, word)| word.may_become_option())
+        .any(|(at, word)| {
+            if word.is_glob_only() {
+                word.glob_may_match_an_option_name()
+            } else if word.unquoted_expansion {
+                true
+            } else {
+                operand_left_for_a_flag(at)
             }
-        }
+        });
+    if hides_a_force_flag {
+        return CommandSafety::Dangerous;
     }
     // rm without force flags is Unknown, prompts user.
     CommandSafety::Unknown
+}
+
+/// Combined short flags like -f, -rf, -rfv: dangerous only if 'f' is present.
+fn is_short_force_cluster(arg: &str) -> bool {
+    arg.strip_prefix('-')
+        .is_some_and(|flags| !flags.starts_with('-') && flags.contains('f'))
 }
 
 /// Classify `find`, dangerous if any exec/delete options are present.
@@ -87,8 +136,11 @@ pub(super) fn classify_rg(command: &str) -> CommandSafety {
 /// Dangerous when any argument, after the shell removes its quotes and escapes,
 /// is one of `options`. A command whose words cannot be read is never Safe, and
 /// neither is one with an argument the shell composes at run time that could
-/// turn out to be an option (`$'-delete'`, `-{delete,print}`, `"$FLAG"`): a
-/// glob such as `*.log` cannot start an option, so it stays harmless.
+/// turn out to be an option (`$'-delete'`, `-{delete,print}`, `"$FLAG"`, and a
+/// glob that starts with a wildcard such as `*`: in a folder holding a file
+/// named `--pre=sh`, `rg TODO *` runs `sh`). A glob that starts with a literal
+/// path, such as `src/*.rs`, cannot start an option, so it stays harmless
+/// (CLI-GLOB-WORD-RATED-SAFE-01).
 fn classify_dangerous_options(command: &str, options: &[&str]) -> CommandSafety {
     let Some(words) = shell_words(command) else {
         return CommandSafety::Unknown;
@@ -100,10 +152,7 @@ fn classify_dangerous_options(command: &str, options: &[&str]) -> CommandSafety 
     {
         return CommandSafety::Dangerous;
     }
-    if arguments
-        .iter()
-        .any(|word| word.dynamic && word.text.starts_with(['$', '`', '{', '-']))
-    {
+    if arguments.iter().any(ShellWord::may_become_option) {
         return CommandSafety::Unknown;
     }
     CommandSafety::Safe
@@ -132,9 +181,10 @@ pub(super) fn classify_sed(command: &str) -> CommandSafety {
         return CommandSafety::Unknown;
     }
 
+    // A glob that starts with a wildcard can expand to `-i` or `--expression=w x`.
     if words[3..]
         .iter()
-        .any(|word| !is_plain_file_operand(&word.text))
+        .any(|word| !is_plain_file_operand(&word.text) || word.may_become_option())
     {
         return CommandSafety::Unknown;
     }
@@ -180,82 +230,216 @@ pub(super) fn classify_base64(command: &str) -> CommandSafety {
     classify_dangerous_options(command, BASE64_DANGEROUS_OPTIONS)
 }
 
+/// A config override: `git -c key=value` before the subcommand, or `--config`.
+fn is_git_config_override(arg: &str) -> bool {
+    arg == "-c"
+        || arg.starts_with("-c=")
+        || arg.starts_with("-c ")
+        || arg == "--config"
+        || arg.starts_with("--config=")
+}
+
+/// The same override as a global option, where git also reads the value glued
+/// on (`-ccore.sshCommand=x`, `--config-env=core.hooksPath=VAR`). `-C` is a
+/// different option and is told apart by case.
+fn is_global_config_override(arg: &str) -> bool {
+    is_git_config_override(arg)
+        || (arg.starts_with("-c") && !arg.starts_with("--"))
+        || arg.starts_with("--config-env")
+}
+
 /// Classify `git`, enhanced validation that skips global options, blocks `-c`,
 /// and validates subcommands with their flags.
+///
+/// The words are read the way the shell hands them to git: `$'-c'` is `-c`,
+/// and a word the shell may drop (`$UNSET`, `*`, `"$@"`) before the subcommand
+/// can move the subcommand, so the line is read again with each such word
+/// dropped and is Dangerous when any of those readings is (see
+/// [`classify_git_words`]).
+///
+/// `-c` before the subcommand is the global config override, which can run a
+/// program (`core.sshCommand`, `core.hooksPath`, an `alias.x=!sh`). After
+/// `git switch`, `-c` is the create-a-branch flag, which discards nothing
+/// (CLI-GIT-SWITCH-CREATE-HIGH-01); `-C` force-resets a branch that exists,
+/// which is rated like `git branch -f`: Unknown, a question and never Safe.
 pub(super) fn classify_git(command: &str) -> CommandSafety {
-    let Some(words) = shlex::split(command) else {
+    let Ok(read) = read_simple_command(command.trim()) else {
         return CommandSafety::Unknown;
     };
+    let verdict = classify_git_words(read.command_words());
+    // A line whose words could not all be placed is not the arguments it
+    // appears to have.
+    if verdict == CommandSafety::Safe && read.unplaced {
+        return CommandSafety::Unknown;
+    }
+    verdict
+}
+
+/// Judge the words as written, then as the shell hands them over when a word
+/// before the subcommand comes out as nothing: `git --namespace $UNSET switch
+/// -c x` is `git --namespace switch -c x`, where `switch` is the option's
+/// value and `-c` is git's config override. Every combination of dropped
+/// words is read, and the line is as bad as the worst. A line with such a word
+/// is never Safe, since where its subcommand stands is not known.
+fn classify_git_words(words: &[program::ShellWord]) -> CommandSafety {
+    /// More droppable words than this are not worth reading combination by
+    /// combination.
+    const MAX_DROPPABLE: usize = 5;
+    let verdict = classify_git_resolved(words);
+    if verdict == CommandSafety::Dangerous || words.is_empty() {
+        return verdict;
+    }
+    let args: Vec<&str> = words.iter().map(|word| word.text.as_str()).collect();
+    let mut subcommand_at = 1;
+    while let Some(next) = skip_git_global_option(&args, subcommand_at) {
+        subcommand_at = next;
+    }
+    let droppable: Vec<usize> = (1..subcommand_at.min(words.len()))
+        .filter(|at| words[*at].may_change_word_count())
+        .collect();
+    if droppable.is_empty() {
+        return verdict;
+    }
+    if droppable.len() > MAX_DROPPABLE {
+        return CommandSafety::Dangerous;
+    }
+    for choice in 1..(1usize << droppable.len()) {
+        let shifted: Vec<program::ShellWord> = words
+            .iter()
+            .enumerate()
+            .filter_map(
+                |(at, word)| match droppable.iter().position(|dropped| *dropped == at) {
+                    Some(bit) if choice & (1 << bit) != 0 => word.as_if_expansions_were_empty(),
+                    _ => Some(word.clone()),
+                },
+            )
+            .collect();
+        if classify_git_resolved(&shifted) == CommandSafety::Dangerous {
+            return CommandSafety::Dangerous;
+        }
+    }
+    super::escalate(CommandSafety::Unknown, verdict)
+}
+
+fn classify_git_resolved(words: &[program::ShellWord]) -> CommandSafety {
     if words.is_empty() {
         return CommandSafety::Unknown;
     }
-    let args: Vec<&str> = words.iter().map(String::as_str).collect();
+    let args: Vec<&str> = words.iter().map(|word| word.text.as_str()).collect();
     let mut i = 1; // skip "git"
 
-    // Block `git -c` (config override injection), all forms.
-    for arg in &args[1..] {
-        if *arg == "-c" || arg.starts_with("-c=") || arg.starts_with("-c ") {
-            return CommandSafety::Dangerous;
-        }
-        // Also block --config and --config= (long form)
-        if *arg == "--config" || arg.starts_with("--config=") {
-            return CommandSafety::Dangerous;
-        }
-    }
-
-    // Skip global options to find the actual subcommand.
+    // Skip global options to find the actual subcommand. A config override
+    // among them (`git -c key=value`, all forms) is Dangerous.
     while i < args.len() {
-        let arg = args[i];
-        if GIT_GLOBAL_OPTIONS_WITH_VALUE.contains(&arg) {
-            i += 2; // skip the option and its value
-            continue;
+        if is_global_config_override(args[i]) {
+            return CommandSafety::Dangerous;
         }
-        if GIT_GLOBAL_OPTIONS_WITHOUT_VALUE.contains(&arg) {
-            i += 1;
-            continue;
+        match skip_git_global_option(&args, i) {
+            Some(next) => i = next,
+            None => break,
         }
-        // Skip --git-dir=value style
-        if GIT_GLOBAL_OPTIONS_WITH_VALUE.iter().any(|opt| {
-            arg.starts_with(&format!("{}=", opt))
-                || (!opt.starts_with("--") && arg.starts_with(*opt) && arg.len() > opt.len())
-        }) {
-            i += 1;
-            continue;
-        }
-        break;
     }
+    let i = i.min(args.len());
 
     if i >= args.len() {
         // Just `git` with no subcommand, Unknown.
         return CommandSafety::Unknown;
     }
 
-    let subcommand = args[i];
-    let sub_args = &args[i + 1..];
+    // A word that can itself come out as an option (`$'-c'`, `{-c,x}`,
+    // `"$OPT"`) takes the subcommand's place.
+    if words[i].may_become_option() {
+        return CommandSafety::Dangerous;
+    }
 
-    // Dangerous prefixes that the multi-word check may have missed due to global opts.
-    let normalized_sub = std::iter::once(subcommand)
-        .chain(sub_args.iter().copied())
-        .collect::<Vec<_>>()
-        .join(" ");
+    // `--exec-path=DIR` makes git run its subcommands from DIR, and
+    // `--git-dir` or `--work-tree` makes it read another repository's
+    // configuration, which can name a program to run (`core.fsmonitor`,
+    // `diff.external`): a read-only subcommand is no longer one.
+    if args[1..=i]
+        .iter()
+        .any(|arg| arg.starts_with("--exec-path="))
+    {
+        return CommandSafety::Dangerous;
+    }
+    let other_repository = args[1..i].iter().any(|arg| {
+        ["--git-dir", "--work-tree"].iter().any(|option| {
+            *arg == *option || arg.strip_prefix(option).is_some_and(|r| r.starts_with('='))
+        })
+    });
+    let ratings = |verdict: CommandSafety| {
+        if other_repository && verdict == CommandSafety::Safe {
+            CommandSafety::Unknown
+        } else {
+            verdict
+        }
+    };
+    ratings(classify_git_subcommand(words, &args, i))
+}
+
+fn classify_git_subcommand(words: &[program::ShellWord], args: &[&str], i: usize) -> CommandSafety {
+    let subcommand = args[i];
+    // The words after the subcommand as the shell hands them to git: a brace
+    // list is several words (`--{hard,}` is `--hard` and an empty word).
+    let expanded: Vec<String> = words[i + 1..]
+        .iter()
+        .flat_map(|word| {
+            if word.is_dynamic() && word.text.contains('{') {
+                program::expand_braces(&word.text)
+            } else {
+                vec![word.text.clone()]
+            }
+        })
+        .collect();
+    let sub_args: Vec<&str> = expanded.iter().map(String::as_str).collect();
+    let sub_args = sub_args.as_slice();
+
+    // A value taken by a global option can itself spell an override
+    // (`git -C -c ...`), and `-c` after any other subcommand keeps its old
+    // rating; only `git switch -c <branch>` is the create flag.
+    if args[1..i].iter().copied().any(is_git_config_override)
+        || sub_args
+            .iter()
+            .any(|arg| is_git_config_override(arg) && !(subcommand == "switch" && *arg == "-c"))
+    {
+        return CommandSafety::Dangerous;
+    }
 
     if (subcommand == "push" && git_push_has_force_arg(sub_args))
-        || normalized_sub.starts_with("reset --hard")
         || git_discards_work(subcommand, sub_args)
     {
         return CommandSafety::Dangerous;
     }
 
-    if sub_args
-        .iter()
-        .any(|arg| *arg == "--output" || arg.starts_with("--output="))
-    {
+    if sub_args.iter().any(|arg| matches_option(arg, "--output")) {
         return CommandSafety::Unknown;
+    }
+
+    // A word the shell composes, or a glob that starts with a wildcard, can
+    // come out as `--output=FILE` or another option, so a read-only
+    // subcommand is not read-only with it. After `--` every word is a path.
+    let options_end = words[i + 1..]
+        .iter()
+        .position(|word| word.text == "--")
+        .unwrap_or(words.len() - i - 1);
+    let option_words = &words[i + 1..i + 1 + options_end];
+    let hides_an_option = option_words.iter().enumerate().any(|(at, word)| {
+        word.may_become_option() && !is_the_value_of_the_option_before_it(option_words, at)
+    });
+
+    // A variable or substitution can spell the flag that discards work
+    // (`M=--hard; git reset $M`), which no literal word shows.
+    if hides_an_option && git_option_can_discard_work(subcommand) {
+        return CommandSafety::Dangerous;
     }
 
     // Safe read-only subcommands.
     if GIT_SAFE_SUBCOMMANDS.contains(&subcommand) {
-        return CommandSafety::Safe;
+        return if hides_an_option {
+            CommandSafety::Unknown
+        } else {
+            CommandSafety::Safe
+        };
     }
 
     // `git remote -v` is safe.
@@ -272,7 +456,11 @@ pub(super) fn classify_git(command: &str) -> CommandSafety {
     if subcommand == "tag"
         && (sub_args.is_empty() || sub_args.contains(&"-l") || sub_args.contains(&"--list"))
     {
-        return CommandSafety::Safe;
+        return if hides_an_option {
+            CommandSafety::Unknown
+        } else {
+            CommandSafety::Safe
+        };
     }
 
     // `git branch` is safe only with read-only flags (or no flags at all listing branches).
@@ -283,38 +471,80 @@ pub(super) fn classify_git(command: &str) -> CommandSafety {
     CommandSafety::Unknown
 }
 
+/// A quoted expansion right after an option that takes a value (`switch -c
+/// "$NAME"`, `checkout -b "$NAME"`, `stash push -m "$MSG"`) is that value, one
+/// word whatever it holds, and cannot be a flag. An unquoted one can be split
+/// into several words, a flag among them, so it is not excused.
+fn is_the_value_of_the_option_before_it(words: &[program::ShellWord], at: usize) -> bool {
+    const OPTIONS_WITH_A_VALUE: &[&str] = &[
+        "-c",
+        "-C",
+        "-b",
+        "-B",
+        "-m",
+        "-M",
+        "-o",
+        "-e",
+        "--create",
+        "--force-create",
+        "--message",
+        "--push-option",
+        "--exclude",
+        "--repo",
+    ];
+    let word = &words[at];
+    word.quoted_expansion
+        && !word.unquoted_expansion
+        && at
+            .checked_sub(1)
+            .is_some_and(|before| OPTIONS_WITH_A_VALUE.contains(&words[before].text.as_str()))
+}
+
+/// A subcommand whose option can discard uncommitted work, history or a
+/// branch, or publish over a remote branch.
+fn git_option_can_discard_work(subcommand: &str) -> bool {
+    matches!(
+        subcommand,
+        "reset" | "clean" | "checkout" | "switch" | "restore" | "branch" | "push" | "stash"
+    )
+}
+
+/// The subcommand discards uncommitted work, history or a branch. Long flags
+/// are matched the way git reads them, by any prefix (`--har` is `--hard`),
+/// so an abbreviated spelling is not a softer one. A flag that would make the
+/// command milder (`--staged`) must be spelled out, so an abbreviation of it
+/// never excuses the rest.
 fn git_discards_work(subcommand: &str, args: &[&str]) -> bool {
     let short_flag = |flag: char| {
         args.iter()
             .any(|arg| arg.starts_with('-') && !arg.starts_with("--") && arg.contains(flag))
     };
+    let long_flag = |flag: &str| args.iter().any(|arg| matches_option(arg, flag));
     match subcommand {
         "stash" => matches!(args.first(), Some(&"drop") | Some(&"clear")),
         "branch" => {
             short_flag('D')
-                || ((short_flag('d') || args.contains(&"--delete"))
-                    && (short_flag('f') || args.contains(&"--force")))
+                || ((short_flag('d') || long_flag("--delete"))
+                    && (short_flag('f') || long_flag("--force")))
         }
-        "clean" => short_flag('f') || args.contains(&"--force"),
+        "clean" => short_flag('f') || long_flag("--force"),
         "restore" => {
             let staged_only = (args.contains(&"--staged") || short_flag('S'))
-                && !(args.contains(&"--worktree") || short_flag('W'));
+                && !(long_flag("--worktree") || short_flag('W'));
             !staged_only
         }
         "checkout" => {
             short_flag('f')
-                || args.contains(&"--force")
+                || long_flag("--force")
                 || args.contains(&".")
                 || args
                     .iter()
                     .position(|arg| *arg == "--")
                     .is_some_and(|at| at + 1 < args.len())
         }
-        "reset" => args.contains(&"--hard"),
+        "reset" => long_flag("--hard"),
         // `--discard-changes` and its aliases overwrite local edits to switch.
-        "switch" => {
-            short_flag('f') || args.contains(&"--force") || args.contains(&"--discard-changes")
-        }
+        "switch" => short_flag('f') || long_flag("--force") || long_flag("--discard-changes"),
         _ => false,
     }
 }
@@ -383,19 +613,188 @@ pub(super) fn classify_git_branch(args: &[&str]) -> CommandSafety {
     CommandSafety::Safe
 }
 
-/// Classify an `mv` command, dangerous only when the target is a system path.
+/// Classify an `mv` command, dangerous when a path it names is a system path.
+///
+/// The paths are read the way the shell hands them over: quotes and `$'..'`
+/// decoded, redirections removed (`mv x /etc/hosts 2>&1`), the destination
+/// named by `-t` or `--target-directory` read, and the path made lexical
+/// (`//etc`, `/./etc`, `/tmp/../etc`). A glob or brace list that can name a
+/// system path (`/e?c/hosts`, `/{etc,x}/hosts`) is Dangerous, and so is a
+/// variable the path is appended to (`$UNSET/etc/hosts`). A path that is only
+/// a variable (`$DEST`) stays Unknown: nothing says what it holds. Any word
+/// counts, not only the last, because moving a system file away changes the
+/// system as much as moving one in (CLI-RM-MV-QUOTED-FLAG-01).
 pub(super) fn classify_mv(command: &str) -> CommandSafety {
-    let args: Vec<&str> = command.split_whitespace().collect();
-    // `mv` with a target: last positional arg (skip flags starting with '-').
-    if let Some(target) = args.iter().rev().find(|a| !a.starts_with('-')) {
-        for sys_path in SYSTEM_PATHS {
-            if target.starts_with(sys_path) {
-                return CommandSafety::Dangerous;
-            }
+    let names_system_path = match read_simple_command(command.trim()) {
+        Ok(read) => {
+            read.command_words()
+                .iter()
+                .skip(1)
+                .any(mv_word_names_system_path)
+                // `mv a b > /etc/hosts` truncates the file the redirection names.
+                || read.write_targets.iter().any(|target| {
+                    !is_harmless_device(&lexical_path(&target.text))
+                        && word_path_names_system_path(target, &target.text)
+                })
         }
+        Err(()) => command
+            .split_whitespace()
+            .skip(1)
+            .any(|word| is_system_path(&lexical_path(word))),
+    };
+    if names_system_path {
+        return CommandSafety::Dangerous;
     }
     // mv to a non-system path is just Unknown (still asks user, no warning).
     CommandSafety::Unknown
+}
+
+fn mv_word_names_system_path(word: &program::ShellWord) -> bool {
+    let text = word.text.as_str();
+    let path = if let Some(value) = text.strip_prefix("--target-directory=") {
+        value
+    } else if text.starts_with("--") {
+        return false;
+    } else if let Some(cluster) = text.strip_prefix('-').filter(|cluster| !cluster.is_empty()) {
+        // `-vt/etc`: what follows `t` in a cluster is the destination.
+        match cluster.split_once('t') {
+            Some((_, value)) if !value.is_empty() => value,
+            _ => return false,
+        }
+    } else {
+        text
+    };
+    word_path_names_system_path(word, path)
+}
+
+/// A variable that is always set to an absolute directory (the shell sets
+/// `PWD`, and the CLI runs with `HOME`), so what follows it in a path
+/// (`$HOME/bin/x`) is below that directory and never the same text with the
+/// variable empty. `TMPDIR` and `OLDPWD` are not always set.
+fn begins_with_a_directory_variable(text: &str) -> bool {
+    ["HOME", "PWD"].iter().any(|name| {
+        text.starts_with(&format!("${name}/")) || text.starts_with(&format!("${{{name}}}/"))
+    })
+}
+
+/// `path` is what `word` holds, or the part of it that is a path. A path the
+/// shell appends to a variable (`$UNSET/etc/hosts`) is that path when the
+/// variable is empty.
+fn word_path_names_system_path(word: &program::ShellWord, path: &str) -> bool {
+    let tail = if begins_with_a_directory_variable(&word.text) {
+        word.text.clone()
+    } else {
+        word.text_after_leading_variable()
+    };
+    let tail = tail.as_str();
+    std::iter::once(path)
+        .chain((word.is_dynamic() && tail != word.text).then_some(tail))
+        .flat_map(program::expand_braces)
+        .any(|candidate| path_could_be_system_path(&candidate, word.is_dynamic()))
+}
+
+/// Devices a command is routinely pointed at that are not the system being
+/// changed: `> /dev/null`, `2> /dev/stderr`, `> /dev/tty`.
+fn is_harmless_device(path: &str) -> bool {
+    matches!(
+        path,
+        "/dev/null" | "/dev/zero" | "/dev/stdout" | "/dev/stderr" | "/dev/stdin" | "/dev/tty"
+    ) || path.starts_with("/dev/fd/")
+}
+
+/// True when `path` is a system path, or when it holds a wildcard and some
+/// path it matches is one.
+fn path_could_be_system_path(path: &str, dynamic: bool) -> bool {
+    let path = lexical_path(path);
+    if is_system_path(&path) {
+        return true;
+    }
+    dynamic
+        && path.starts_with('/')
+        && path.contains(['*', '?', '['])
+        && SYSTEM_PATHS.iter().any(|system| {
+            let pattern_segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+            let system_segments: Vec<&str> = system.split('/').filter(|s| !s.is_empty()).collect();
+            pattern_segments.len() >= system_segments.len()
+                && system_segments
+                    .iter()
+                    .zip(&pattern_segments)
+                    .all(|(system, pattern)| glob_matches(pattern, system))
+        })
+}
+
+fn is_system_path(path: &str) -> bool {
+    // The per-user temporary folders of macOS live under /var but belong to
+    // the person running the command.
+    if ["/var/folders/", "/private/var/folders/"]
+        .iter()
+        .any(|temp| path.starts_with(temp))
+    {
+        return false;
+    }
+    SYSTEM_PATHS.iter().any(|system| path.starts_with(system))
+}
+
+/// An absolute path with its empty, `.` and `..` segments resolved, the way
+/// the kernel reads it before any link is followed. A relative path is returned
+/// as written.
+fn lexical_path(path: &str) -> String {
+    if !path.starts_with('/') {
+        return path.to_string();
+    }
+    let mut segments: Vec<&str> = Vec::new();
+    for segment in path.split('/') {
+        match segment {
+            "" | "." => {}
+            ".." => {
+                segments.pop();
+            }
+            other => segments.push(other),
+        }
+    }
+    format!("/{}", segments.join("/"))
+}
+
+/// Shell pattern matching for one path segment: `*`, `?` and `[...]` with
+/// ranges and a leading `!` or `^`.
+fn glob_matches(pattern: &str, text: &str) -> bool {
+    fn matches(pattern: &[char], text: &[char]) -> bool {
+        match pattern.split_first() {
+            None => text.is_empty(),
+            Some(('*', rest)) => (0..=text.len()).any(|skip| matches(rest, &text[skip..])),
+            Some(('?', rest)) => !text.is_empty() && matches(rest, &text[1..]),
+            Some(('[', rest)) => {
+                let Some(close) = rest.iter().skip(1).position(|c| *c == ']').map(|at| at + 1)
+                else {
+                    return text.first() == Some(&'[') && matches(rest, &text[1..]);
+                };
+                let Some(&character) = text.first() else {
+                    return false;
+                };
+                let class = &rest[..close];
+                let (negated, class) = match class.split_first() {
+                    Some(('!' | '^', members)) => (true, members),
+                    _ => (false, class),
+                };
+                let mut found = false;
+                let mut at = 0;
+                while at < class.len() {
+                    if class.get(at + 1) == Some(&'-') && at + 2 < class.len() {
+                        found |= (class[at]..=class[at + 2]).contains(&character);
+                        at += 3;
+                    } else {
+                        found |= class[at] == character;
+                        at += 1;
+                    }
+                }
+                found != negated && matches(&rest[close + 1..], &text[1..])
+            }
+            Some((literal, rest)) => text.first() == Some(literal) && matches(rest, &text[1..]),
+        }
+    }
+    let pattern: Vec<char> = pattern.chars().collect();
+    let text: Vec<char> = text.chars().collect();
+    matches(&pattern, &text)
 }
 
 #[cfg(test)]
@@ -437,6 +836,10 @@ mod tests {
             "git checkout main",
             "git checkout -b feature",
             "git switch main",
+            "git switch -c feature",
+            "git switch -C feature",
+            "git switch --create feature",
+            "git -C repo switch -c feature",
         ] {
             assert_ne!(
                 super::super::classify_command(command),
@@ -576,7 +979,7 @@ mod tests {
         // `--pre-glob` is not `--pre`, and `-executable` is not `-exec`; neither
         // may be swept up by prefix matching.
         assert_eq!(
-            classify_rg("rg --pre-glob *.log pattern"),
+            classify_rg("rg --pre-glob '*.log' pattern"),
             CommandSafety::Safe
         );
         assert_eq!(classify_find("find . -executable"), CommandSafety::Safe);
@@ -805,5 +1208,628 @@ mod tests {
                 "{command}"
             );
         }
+    }
+
+    /// CLI-RM-MV-QUOTED-FLAG-01: `rm` and `mv` read their words the way the
+    /// shell hands them over, so a quoted flag or target is the one it spells.
+    #[test]
+    fn a_quoted_or_escaped_rm_force_flag_is_dangerous_like_the_bare_one() {
+        for command in [
+            "rm '-rf' dir",
+            "rm \"-f\" file",
+            "rm -\"f\" file",
+            "rm -r'f' dir",
+            "rm \\-rf dir",
+            "rm '--force' file",
+            "rm --for\"ce\" file",
+            "rm --f file",
+        ] {
+            assert_eq!(classify_rm(command), CommandSafety::Dangerous, "{command}");
+            assert_eq!(
+                super::super::classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+        }
+        for command in ["rm file", "rm -r dir", "rm 'my file'", "rm '-r' dir"] {
+            assert_eq!(classify_rm(command), CommandSafety::Unknown, "{command}");
+        }
+        // An unterminated quote is not readable as words; the bare spelling's
+        // verdict still holds.
+        assert_eq!(classify_rm("rm -rf 'dir"), CommandSafety::Dangerous);
+    }
+
+    #[test]
+    fn a_quoted_mv_target_in_a_system_path_is_dangerous_like_the_bare_one() {
+        for command in [
+            "mv file '/etc/passwd'",
+            "mv file \"/usr/bin/tool\"",
+            "mv -v file '/etc/hosts'",
+            "mv file /et\\c/hosts",
+        ] {
+            assert_eq!(classify_mv(command), CommandSafety::Dangerous, "{command}");
+            assert_eq!(
+                super::super::classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+        }
+        for command in ["mv a 'b c'", "mv '-v' a b", "mv src/a.rs 'src/b.rs'"] {
+            assert_eq!(classify_mv(command), CommandSafety::Unknown, "{command}");
+        }
+    }
+
+    /// CLI-GIT-SWITCH-CREATE-HIGH-01: `-c` after `git switch` creates a branch
+    /// and discards nothing; `-c` before the subcommand is the config override
+    /// that can run a program.
+    #[test]
+    fn git_switch_create_is_not_the_global_config_override() {
+        for command in [
+            "git switch -c feature",
+            "git switch -C feature",
+            "git switch -c feature origin/main",
+            "git -C repo switch -c feature",
+            "git --no-pager switch -c feature",
+        ] {
+            assert_eq!(classify_git(command), CommandSafety::Unknown, "{command}");
+            assert_ne!(
+                super::super::classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_git_config_override_before_the_subcommand_stays_dangerous() {
+        for command in [
+            "git -c core.hooksPath=/dev/null switch -c feature",
+            "git -c core.sshCommand=./evil fetch",
+            "git -c alias.x=!sh x",
+            "git -ccore.sshCommand=./evil fetch",
+            "git -C repo -c core.pager=sh log",
+            "git --config=core.sshCommand=./evil fetch",
+            "git --config core.sshCommand=./evil fetch",
+            "git --config-env=core.sshCommand=EVIL fetch",
+            "git -C -c status",
+            // Other subcommands keep the rating `-c` always had.
+            "git log -c",
+            "git commit -c HEAD",
+            "git branch -c old new",
+            // Creating a branch does not excuse discarding work with it.
+            "git switch -c feature --force",
+            "git switch -fc feature",
+        ] {
+            assert_eq!(
+                super::super::classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+        }
+    }
+
+    /// CLI-GLOB-WORD-RATED-SAFE-01: an unquoted glob that starts with a
+    /// wildcard expands to a file named `--pre=sh` when the folder holds one,
+    /// so it can be the option and the command is not Safe.
+    #[test]
+    fn a_wildcard_word_that_could_expand_to_an_option_is_never_safe() {
+        for command in [
+            "rg TODO *",
+            "rg TODO ?",
+            "rg TODO [a-z]*",
+            "rg TODO ?.rs",
+            "find *",
+            "find . -name x *",
+            "base64 *",
+            "sed -n 5p *",
+            "sed -n 5p ?",
+            "sed -n 5p [a-z]*",
+            "sort *",
+            "tree *",
+        ] {
+            assert_ne!(
+                super::super::classify_command(command),
+                CommandSafety::Safe,
+                "{command}"
+            );
+        }
+        assert_eq!(classify_rg("rg TODO *"), CommandSafety::Unknown);
+        assert_eq!(classify_find("find *"), CommandSafety::Unknown);
+        assert_eq!(classify_base64("base64 *"), CommandSafety::Unknown);
+        assert_eq!(classify_sed("sed -n 5p *"), CommandSafety::Unknown);
+    }
+
+    /// The same words are harmless when quoted, escaped, or when they start
+    /// with a literal path, because none of those can start an option.
+    #[test]
+    fn a_quoted_or_path_led_glob_stays_safe() {
+        for command in [
+            "rg TODO src/*.rs",
+            "rg TODO './*'",
+            "rg TODO \\*",
+            "rg TODO \"*\"",
+            "find . -name '*.rs'",
+            "find src/* -type f",
+            "base64 src/*.bin",
+            "sed -n 5p src/*.rs",
+            "sort src/*.txt",
+            "tree src/*",
+        ] {
+            assert_eq!(
+                super::super::classify_command(command),
+                CommandSafety::Safe,
+                "{command}"
+            );
+        }
+    }
+
+    /// The wildcard word reaches a program that runs another one by option
+    /// even through a pipe, where the earlier segment is Safe.
+    #[test]
+    fn a_wildcard_word_after_a_pipe_is_still_judged() {
+        assert_ne!(
+            super::super::classify_command("echo x | rg TODO *"),
+            CommandSafety::Safe
+        );
+        assert_ne!(
+            super::super::classify_command("echo x | xargs *"),
+            CommandSafety::Safe
+        );
+    }
+
+    fn classified(command: &str) -> CommandSafety {
+        super::super::classify_command(command)
+    }
+
+    /// CLI-GIT-SWITCH-CREATE-HIGH-01 review round 2: a word before the
+    /// subcommand that the shell drops, splits or never hands to git as
+    /// written lets the next word be read as a different option, so `switch`
+    /// becomes the value of a global option and `-c` is git's config override.
+    #[test]
+    fn a_global_option_word_the_shell_can_drop_never_unlocks_switch_create() {
+        for command in [
+            "git --namespace $UNSET switch -c alias.zz='!sh -c x' zz",
+            "git --work-tree $UNSET switch -c core.sshCommand=./x fetch",
+            "git --git-dir $UNSET switch -c core.sshCommand=./x fetch",
+            "git -C $UNSET switch -c core.sshCommand=./x fetch",
+            "git -C$UNSET switch -c core.sshCommand=./x fetch",
+            "git -C${X:-} switch -c core.sshCommand=./x fetch",
+            "git -C$(true) switch -c core.sshCommand=./x fetch",
+            "git -C`true` switch -c core.sshCommand=./x fetch",
+            "git -C* switch -c core.sshCommand=./x fetch",
+            "git -Cswitch -c core.sshCommand=./x fetch",
+            "git --namespace \"$@\" switch -c core.sshCommand=./x fetch",
+            "git --namespace ${A[@]} switch -c core.sshCommand=./x fetch",
+            "git --namespace $UNSET status reset --hard",
+        ] {
+            assert_eq!(classify_git(command), CommandSafety::Dangerous, "{command}");
+            assert_eq!(classified(command), CommandSafety::Dangerous, "{command}");
+        }
+    }
+
+    /// A quoted expansion is one word whatever it holds, so it cannot shift
+    /// the subcommand; the line still never rates Safe because of the `$`.
+    #[test]
+    fn a_quoted_directory_value_keeps_the_ordinary_git_verdicts() {
+        assert_eq!(classified("git -C \"$DIR\" status"), CommandSafety::Unknown);
+        assert_eq!(
+            classified("git -C \"$DIR\" switch -c feature"),
+            CommandSafety::Unknown
+        );
+        assert_eq!(
+            classified("git -C \"$DIR\" -c core.sshCommand=./x fetch"),
+            CommandSafety::Dangerous
+        );
+    }
+
+    /// CLI-GLOB-WORD-RATED-SAFE-01 review round 2: git reads `--output=FILE`
+    /// from a word the shell expands from a file name, so a wildcard-led word
+    /// before `--` is not read-only.
+    #[test]
+    fn a_wildcard_word_before_the_path_separator_makes_git_log_diff_show_unknown() {
+        for command in [
+            "git log -1 --format=%s *",
+            "git diff *",
+            "git show ?",
+            "git log [a-z]*",
+            "git log $'--output=x'",
+        ] {
+            assert_ne!(classify_git(command), CommandSafety::Safe, "{command}");
+            assert_ne!(classified(command), CommandSafety::Safe, "{command}");
+        }
+        for command in [
+            "git log -- *",
+            "git log -1 -- *.rs",
+            "git log src/*.rs",
+            "git diff 'a*'",
+            "git log --format=%s",
+            "git diff --staged",
+            "git status",
+        ] {
+            assert_eq!(classify_git(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// CLI-RM-MV-QUOTED-FLAG-01 review round 2: a force flag the shell
+    /// composes at run time is the flag it spells, and an option-capable word
+    /// is rated like one.
+    #[test]
+    fn an_rm_word_the_shell_composes_is_rated_like_a_force_flag() {
+        for command in [
+            "rm $(echo -rf) dir",
+            "rm `echo -f` x",
+            "rm $'-rf' d",
+            "rm -r$'\\146' d",
+            "rm -$'rf' d",
+            "rm {-rf,d}",
+            "rm $FLAGS d",
+            "rm \"$FLAGS\" d",
+            "rm -r\"$X\" d",
+            "rm *",
+        ] {
+            assert_eq!(classify_rm(command), CommandSafety::Dangerous, "{command}");
+            assert_eq!(classified(command), CommandSafety::Dangerous, "{command}");
+        }
+        // A word that starts with a literal path cannot be an option.
+        for command in ["rm file", "rm -r dir", "rm src/*.tmp", "rm dir/$X"] {
+            assert_eq!(classify_rm(command), CommandSafety::Unknown, "{command}");
+        }
+    }
+
+    /// CLI-QUOTED-FLAG-SPELLINGS-01: the spellings that hide an option from a
+    /// plain split are decoded the way the shell does before git reads them.
+    #[test]
+    fn git_reads_an_ansi_c_or_brace_spelled_config_override() {
+        for command in [
+            "git -$'c' core.sshCommand=./x fetch",
+            "git $'-c' core.sshCommand=./x fetch",
+            "git $'-c'core.sshCommand=./x fetch",
+            "git $'\\x2dc' core.sshCommand=./x fetch",
+            "git {-c,core.sshCommand=./x,fetch}",
+            "git $\"-c\" core.sshCommand=./x fetch",
+        ] {
+            assert_eq!(classify_git(command), CommandSafety::Dangerous, "{command}");
+            assert_eq!(classified(command), CommandSafety::Dangerous, "{command}");
+        }
+    }
+
+    /// CLI-RM-MV-QUOTED-FLAG-01 review round 2: the system path is judged
+    /// after the shell decodes, normalises and expands it, and wherever the
+    /// word stands.
+    #[test]
+    fn an_mv_into_a_system_path_is_dangerous_however_it_is_spelled() {
+        for command in [
+            "mv x $'/etc/hosts'",
+            "mv x $'\\x2fetc/hosts'",
+            "mv x /etc/hosts 2>&1",
+            "mv x /etc/hosts > /dev/null",
+            "mv -t /etc x",
+            "mv --target-directory=/etc x",
+            "mv --target-directory /etc x",
+            "mv -vt /etc x",
+            "mv x /e?c/hosts",
+            "mv x /[e]tc/hosts",
+            "mv x //etc/hosts",
+            "mv x /tmp/../etc/hosts",
+            "mv x /./etc/hosts",
+            "mv x /etc/",
+            "mv /etc/hosts backup",
+        ] {
+            assert_eq!(classify_mv(command), CommandSafety::Dangerous, "{command}");
+            assert_eq!(classified(command), CommandSafety::Dangerous, "{command}");
+        }
+        for command in [
+            "mv a b",
+            "mv a 'b c'",
+            "mv x /tmp/etc/hosts",
+            "mv x ./etc/hosts",
+            "mv x /e?x/hosts",
+            "mv -v a b 2>&1",
+        ] {
+            assert_eq!(classify_mv(command), CommandSafety::Unknown, "{command}");
+        }
+    }
+
+    /// CLI-GIT-ABBREVIATED-FLAG-01: git takes any unambiguous prefix of a long
+    /// option, so the discarding spellings are matched by prefix.
+    #[test]
+    fn an_abbreviated_long_flag_that_discards_work_is_dangerous() {
+        for command in [
+            "git reset --har",
+            "git reset --ha HEAD~1",
+            "git reset HEAD~1 --hard",
+            "git clean --forc",
+            "git clean -d --for",
+            "git switch --discard main",
+            "git switch --forc main",
+            "git branch --delete --forc x",
+            "git branch --del --for x",
+            "git checkout --forc main",
+            "git restore --staged --work .",
+            "git restore --staged --worktr .",
+        ] {
+            assert_eq!(classify_git(command), CommandSafety::Dangerous, "{command}");
+            assert_eq!(classified(command), CommandSafety::Dangerous, "{command}");
+        }
+        // Options that merely start with the same letters stay what they were.
+        for command in [
+            "git reset --soft HEAD~1",
+            "git reset --mixed",
+            "git restore --staged file",
+            "git switch feature",
+            "git branch --list",
+        ] {
+            assert_ne!(classify_git(command), CommandSafety::Dangerous, "{command}");
+        }
+    }
+
+    /// `git switch -C` force-resets an existing branch: commits only that
+    /// branch held leave it and are recoverable from the reflog alone. It is
+    /// rated like `git branch -f`, a question, never an auto-approval.
+    #[test]
+    fn git_switch_force_create_is_asked_about_like_branch_force() {
+        assert_eq!(
+            classify_git("git switch -C main HEAD~5"),
+            CommandSafety::Unknown
+        );
+        assert_eq!(
+            classify_git("git branch -f main HEAD~5"),
+            CommandSafety::Unknown
+        );
+        assert_eq!(
+            classified("git switch -C main HEAD~5"),
+            CommandSafety::Unknown
+        );
+    }
+
+    /// CLI-GIT-SWITCH-CREATE-EMPTY-ARGV-01: a quoted `"$@"`-style expansion
+    /// comes out as no word when there are no arguments, in every spelling of
+    /// the parameter, so the option before it takes `switch` as its value and
+    /// `-c` is git's config override.
+    #[test]
+    fn a_quoted_expansion_that_comes_out_as_no_word_never_unlocks_switch_create() {
+        for option in ["--namespace", "-C", "--git-dir", "--work-tree"] {
+            for expansion in [
+                "\"${@}\"",
+                "\"${@#x}\"",
+                "\"${@%x}\"",
+                "\"${@/x/y}\"",
+                "\"${@:+z}\"",
+                "\"${@:1}\"",
+                "\"${arr[@]}\"",
+                "\"${arr[@]:+z}\"",
+                "\"${!prefix@}\"",
+            ] {
+                let command = format!("git {option} {expansion} switch -c alias.zz='!rm x' zz");
+                assert_eq!(
+                    classify_git(&command),
+                    CommandSafety::Dangerous,
+                    "{command}"
+                );
+                assert_eq!(classified(&command), CommandSafety::Dangerous, "{command}");
+            }
+        }
+        // A quoted expansion that is one word whatever it holds does not move
+        // the subcommand, so the create flag keeps its rating.
+        assert_eq!(
+            classified("git -C \"${DIR}\" switch -c feature"),
+            CommandSafety::Unknown
+        );
+        assert_eq!(
+            classified("git -C \"${DIR:-.}\" switch -c feature"),
+            CommandSafety::Unknown
+        );
+    }
+
+    /// A word before the subcommand that the shell may drop is only Dangerous
+    /// when dropping it changes what git runs; `git -C $PWD status` stays the
+    /// question it always was.
+    #[test]
+    fn a_droppable_directory_word_is_dangerous_only_when_dropping_it_changes_the_command() {
+        for command in [
+            "git -C $PWD status",
+            "git -C $REPO log",
+            "git --git-dir=$GIT_DIR log",
+            "git -C $(pwd) log",
+            "git -C \"$@\" log -1",
+            "git -C $DIR diff --stat",
+        ] {
+            assert_eq!(classify_git(command), CommandSafety::Unknown, "{command}");
+        }
+        for command in [
+            "git -C $DIR log -c alias.x='!sh' x",
+            "git -C $DIR reset --hard",
+            "git -C $DIR push --force",
+            "git -C $UNSET status reset --hard",
+            "git -C $UNSET log push --force",
+        ] {
+            assert_eq!(classify_git(command), CommandSafety::Dangerous, "{command}");
+        }
+    }
+
+    /// A brace list or variable that spells a flag which discards work is that
+    /// flag: the words are read after the shell expands them.
+    #[test]
+    fn a_brace_or_variable_flag_that_discards_work_is_dangerous() {
+        for command in [
+            "git reset --{hard,}",
+            "git reset {--hard,}",
+            "git push {--force,} origin main",
+            // Spelled with a brace list, a config override is the one it spells
+            // (`log -c` is rated like the global `-c`, whichever way written).
+            "git log {-c,x}",
+            "git push origin {+main,}",
+            "git clean {-fdx,}",
+            "git checkout {-f,} main",
+            "git branch {-D,} topic",
+            "M=--hard; git reset $M",
+            "git reset $M",
+            "git reset \"$M\"",
+            "git clean $FLAGS",
+            "git checkout $OPT main",
+            "git push $OPT origin main",
+        ] {
+            assert_eq!(classified(command), CommandSafety::Dangerous, "{command}");
+        }
+        for command in [
+            "git reset --soft HEAD~1",
+            "git reset -- $FILE",
+            "git switch -c \"$NAME\"",
+            "git checkout -b \"$NAME\"",
+            "git stash push -m \"$MSG\"",
+            "git clean -e \"$PATTERN\" -n",
+            "git checkout feature",
+            "git push origin main",
+            "git log $REV",
+        ] {
+            assert_ne!(classified(command), CommandSafety::Dangerous, "{command}");
+        }
+    }
+
+    /// `--git-dir` and `--work-tree` read another repository's configuration,
+    /// which can name a program to run, and `--exec-path=` swaps the programs
+    /// git runs: a read-only subcommand is no longer read-only.
+    #[test]
+    fn pointing_git_at_another_repository_is_never_a_free_read() {
+        for command in [
+            "git --git-dir=vendor/evil diff a b",
+            "git --git-dir vendor/evil status",
+            "git --work-tree=vendor/evil status",
+            "git --work-tree vendor/evil log",
+        ] {
+            assert_eq!(classify_git(command), CommandSafety::Unknown, "{command}");
+        }
+        for command in [
+            "git --exec-path=./x status",
+            "git --exec-path=/tmp/x log",
+            "git -C . --exec-path=./x diff",
+        ] {
+            assert_eq!(classify_git(command), CommandSafety::Dangerous, "{command}");
+        }
+        assert_eq!(classify_git("git -C src status"), CommandSafety::Safe);
+        assert_eq!(classify_git("git --no-pager log"), CommandSafety::Safe);
+    }
+
+    /// CLI-RM-MV-QUOTED-FLAG-01 over-blocking: a word only counts as a hidden
+    /// force flag where options are still read and where it can matter.
+    #[test]
+    fn an_rm_of_named_files_or_a_harmless_glob_is_asked_about_not_blocked() {
+        for command in [
+            "rm *.log",
+            "rm *.o",
+            "rm *.orig",
+            "rm src/*",
+            "rm -- *.log",
+            "rm -- \"$f\"",
+            "rm -- $f",
+            "rm \"$TMPFILE\"",
+            "rm -r \"$dir\"",
+            "rm -v \"$f\"",
+            "rm -r *.o",
+        ] {
+            assert_eq!(classify_rm(command), CommandSafety::Unknown, "{command}");
+            assert_eq!(classified(command), CommandSafety::Unknown, "{command}");
+        }
+    }
+
+    /// The same words are Dangerous where they can be the flag with something
+    /// left for it to act on.
+    #[test]
+    fn an_rm_word_that_can_be_a_force_flag_with_an_operand_left_is_dangerous() {
+        for command in [
+            "rm *",
+            "rm -r *",
+            "rm -- -f x",
+            "rm -*",
+            "rm *f",
+            "rm ?f dir",
+            "rm [a-z]* dir",
+            "rm $f",
+            "rm -r $f",
+            "rm \"$FLAGS\" dir",
+            "rm \"$a\" \"$b\"",
+            "rm -r\"$X\" d",
+            "rm {-rf,d}",
+        ] {
+            assert_eq!(classify_rm(command), CommandSafety::Dangerous, "{command}");
+        }
+    }
+
+    /// `glob_may_match_an_option_name`: a name made of option letters, so `.`,
+    /// `/` and digits rule a pattern out.
+    #[test]
+    fn a_glob_pattern_matches_an_option_name_only_when_it_can_be_made_of_option_letters() {
+        let word = |text: &str| {
+            read_simple_command(text)
+                .unwrap()
+                .words
+                .into_iter()
+                .next()
+                .unwrap()
+        };
+        for pattern in ["*", "-*", "?", "*f", "?f", "--*", "[a-z]*", "-r*", "*-*"] {
+            assert!(word(pattern).glob_may_match_an_option_name(), "{pattern}");
+        }
+        for pattern in ["*.log", "*.o", "f*", "src/*", "*/x", "*1", ".*", "a?"] {
+            assert!(!word(pattern).glob_may_match_an_option_name(), "{pattern}");
+        }
+    }
+
+    /// CLI-RM-MV-QUOTED-FLAG-01 over-blocking: `mv` out of a path under
+    /// `$HOME`/`$PWD` or the per-user temp folder is not a change to the system.
+    #[test]
+    fn an_mv_under_a_home_directory_variable_or_the_user_temp_folder_is_not_a_system_move() {
+        for command in [
+            "mv x $HOME/bin/x",
+            "mv \"$PWD/bin/tool\" x",
+            "mv ${HOME}/etc/x y",
+            "mv /var/folders/xy/T/out ./out",
+            "mv /private/var/folders/xy/T/out ./out",
+        ] {
+            assert_eq!(classify_mv(command), CommandSafety::Unknown, "{command}");
+        }
+        for command in [
+            "mv x $UNSET/etc/hosts",
+            "mv x \"$UNSET/bin/x\"",
+            "mv x /var/log/syslog",
+            "mv x /private/etc/hosts",
+            "mv x \"$TMPDIR/usr/x\"",
+            "mv x $OLDPWD/etc/x",
+            "mv /var/folders/../log/x y",
+            "mv x /private/../etc/hosts",
+        ] {
+            assert_eq!(classify_mv(command), CommandSafety::Dangerous, "{command}");
+        }
+    }
+
+    /// `mv a b > /etc/hosts` truncates the file the redirection names, so a
+    /// redirection into a system path counts like a word that names one; the
+    /// devices every script writes to do not.
+    #[test]
+    fn an_mv_redirected_into_a_system_path_is_dangerous_and_one_to_dev_null_is_not() {
+        for command in [
+            "mv a b > /etc/hosts",
+            "mv a b >> /etc/hosts",
+            "mv a b 2> /var/log/x",
+            "mv a b > $UNSET/etc/hosts",
+            "mv a b > /e?c/hosts",
+            "mv a b < c > /etc/hosts",
+        ] {
+            assert_eq!(classify_mv(command), CommandSafety::Dangerous, "{command}");
+            assert_eq!(classified(command), CommandSafety::Dangerous, "{command}");
+        }
+        for command in [
+            "mv a b > /dev/null",
+            "mv a b 2> /dev/null",
+            "mv a b 2>&1",
+            "mv a b >&2",
+            "mv a b > out.txt",
+            "mv a b > /var/folders/xy/T/out",
+        ] {
+            assert_eq!(classify_mv(command), CommandSafety::Unknown, "{command}");
+        }
+        // Other programs keep the verdict they had: a redirection into a system
+        // path is not rated by the program that writes it (CLI-REDIRECT-SYSTEM-PATH-UNKNOWN-01).
+        assert_eq!(classified("echo x > /etc/hosts"), CommandSafety::Unknown);
     }
 }
