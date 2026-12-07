@@ -72,6 +72,13 @@ impl CompactionUsage {
     }
 }
 
+/// Whether a failed call moves on to the next model in the chain: the chain's
+/// own rule, or a provider that says this account's quota is spent, which no
+/// retry on the same model can fix.
+fn rotates_on(chain: &crate::routing::fallback::FallbackChain, error: &CliError) -> bool {
+    chain.should_rotate(error) || error.is_spent_provider_quota()
+}
+
 fn fallback_provider_for(
     current: &crate::models::Provider,
     model: &str,
@@ -114,15 +121,22 @@ fn all_completions_included(completions: &[crate::cost_ledger::CompletionUsage])
 struct CliContextSummarizer<'a> {
     config: &'a CliConfig,
     provider: &'a models::Provider,
+    managed_origin: models::ManagedRouteOrigin,
     model: &'a str,
     usage: Mutex<Option<CompactionUsage>>,
 }
 
 impl<'a> CliContextSummarizer<'a> {
-    fn new(config: &'a CliConfig, provider: &'a models::Provider, model: &'a str) -> Self {
+    fn new(
+        config: &'a CliConfig,
+        provider: &'a models::Provider,
+        managed_origin: models::ManagedRouteOrigin,
+        model: &'a str,
+    ) -> Self {
         Self {
             config,
             provider,
+            managed_origin,
             model,
             usage: Mutex::new(None),
         }
@@ -153,6 +167,7 @@ impl ContextSummarizer for CliContextSummarizer<'_> {
         let result = models::stream_completion(
             self.config,
             self.provider,
+            self.managed_origin,
             self.model,
             &summary_messages,
             self.config.default.max_tokens.clamp(1, 2_048),
@@ -992,7 +1007,12 @@ impl AgentSession {
         compaction_config: &ContextCompactionConfig,
     ) -> ContextCompactionResult {
         let (result, usage) = {
-            let summarizer = CliContextSummarizer::new(config, &self.provider, self.model.as_str());
+            let summarizer = CliContextSummarizer::new(
+                config,
+                &self.provider,
+                self.managed_origin,
+                self.model.as_str(),
+            );
             let result = compact_context(
                 &self.messages,
                 compaction_config,
@@ -1093,7 +1113,12 @@ impl AgentSession {
             ..ContextCompactionConfig::default()
         };
         let (result, usage) = {
-            let summarizer = CliContextSummarizer::new(config, &self.provider, self.model.as_str());
+            let summarizer = CliContextSummarizer::new(
+                config,
+                &self.provider,
+                self.managed_origin,
+                self.model.as_str(),
+            );
             let result = crate::compaction::compact_after(
                 &self.messages,
                 keep,
@@ -1777,6 +1802,7 @@ message -- revise and call `update_plan` again.\n\n",
         );
         Ok(SideQuery {
             provider: self.provider.clone(),
+            managed_origin: self.managed_origin,
             model: self.model.clone(),
             max_tokens: config.effective_max_tokens(&self.model),
             messages,
@@ -1787,6 +1813,7 @@ message -- revise and call `update_plan` again.\n\n",
 #[derive(Clone)]
 pub struct SideQuery {
     provider: models::Provider,
+    managed_origin: models::ManagedRouteOrigin,
     model: String,
     max_tokens: u32,
     messages: Vec<Message>,
@@ -1809,6 +1836,7 @@ impl SideQuery {
         let result = models::stream_completion(
             config,
             &self.provider,
+            self.managed_origin,
             &self.model,
             &messages,
             self.max_tokens,
@@ -2102,6 +2130,7 @@ impl TurnHostAdapter<'_> {
             models::stream_completion(
                 self.config,
                 &self.session.provider,
+                self.session.managed_origin,
                 &self.session.request_model(),
                 &self.session.messages,
                 self.max_tokens,
@@ -2123,7 +2152,7 @@ impl TurnHostAdapter<'_> {
                     .fallback_chain
                     .as_ref()
                     .zip(last_err.downcast_ref::<CliError>())
-                    .map(|(chain, err)| chain.should_rotate(err))
+                    .map(|(chain, err)| rotates_on(chain, err))
                     .unwrap_or(false);
                 if !prefer_fallback {
                     if let Some(cli_err) = last_err.downcast_ref::<CliError>() {
@@ -2141,6 +2170,7 @@ impl TurnHostAdapter<'_> {
                             match models::stream_completion(
                                 self.config,
                                 &self.session.provider,
+                                self.session.managed_origin,
                                 &self.session.request_model(),
                                 &self.session.messages,
                                 self.max_tokens,
@@ -2161,7 +2191,7 @@ impl TurnHostAdapter<'_> {
                     if let Some(chain) = self.session.fallback_chain.clone() {
                         let cli_err_kind = last_err
                             .downcast_ref::<CliError>()
-                            .map(|c| (c.kind(), chain.should_rotate(c)));
+                            .map(|c| (c.kind(), rotates_on(&chain, c)));
                         if let Some((kind, true)) = cli_err_kind {
                             for fallback_model in chain.rotation_after(&self.session.model) {
                                 let prev_model = self.session.model.clone();
@@ -2210,6 +2240,7 @@ impl TurnHostAdapter<'_> {
                                     models::stream_completion(
                                         self.config,
                                         &self.session.provider,
+                                        self.session.managed_origin,
                                         &self.session.request_model(),
                                         &self.session.messages,
                                         self.max_tokens,
@@ -2250,6 +2281,7 @@ impl TurnHostAdapter<'_> {
         let continuation = match models::stream_completion(
             self.config,
             &self.session.provider,
+            self.session.managed_origin,
             &self.session.request_model(),
             &self.session.messages,
             self.max_tokens,
@@ -2273,6 +2305,7 @@ impl TurnHostAdapter<'_> {
                         models::stream_completion(
                             self.config,
                             &self.session.provider,
+                            self.session.managed_origin,
                             &self.session.request_model(),
                             &self.session.messages,
                             self.max_tokens,
@@ -2343,6 +2376,7 @@ impl TurnHostAdapter<'_> {
                 let retried = models::stream_completion(
                     self.config,
                     &self.session.provider,
+                    self.session.managed_origin,
                     &self.session.request_model(),
                     &self.session.messages,
                     self.max_tokens,
@@ -3894,6 +3928,27 @@ async fn settle_document(
 mod tests {
     use super::*;
     use std::collections::HashMap;
+
+    #[test]
+    fn a_spent_provider_quota_rotates_to_the_next_model_but_a_plain_refusal_does_not() {
+        let chain = crate::routing::fallback::FallbackChain::parse("primary-model,backup-model");
+        let spent = CliError::usage_limit(
+            agiworkforce_llm::error::PROVIDER_QUOTA_EXHAUSTED_CODE,
+            "You exceeded your current quota.",
+            None,
+            None,
+        );
+        assert!(rotates_on(&chain, &spent));
+        assert!(rotates_on(&chain, &CliError::rate_limited("openai", None)));
+        assert!(!rotates_on(
+            &chain,
+            &CliError::usage_limit("rolling_weekly_limit_reached", "Limit reached.", None, None)
+        ));
+        assert!(!rotates_on(
+            &chain,
+            &CliError::api("openai", 400, "bad request")
+        ));
+    }
 
     fn renderer_session() -> (
         AgentSession,

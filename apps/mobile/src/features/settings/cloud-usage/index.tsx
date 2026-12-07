@@ -52,6 +52,7 @@ import {
   type UsageOverage,
 } from '@/services/usage';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
+import { usageResetLine } from '@/src/features/settings/plans/usageResetLine';
 import {
   getBillingPlanPricing,
   isFreeBillingPlanTier,
@@ -952,11 +953,7 @@ export default function CloudUsageScreen() {
   if (isCloudModeActive && isFreePlan && !NATIVE_PURCHASES_AVAILABLE) {
     return (
       <SettingsScreenShell title="Usage">
-        <SettingsInfo
-          title="Free plan"
-          body="Usage resets every 5 hours, week and month, and varies by model and task."
-          icon={BarChart3}
-        />
+        <SettingsInfo title="Free plan" body={usageResetLine('free')} icon={BarChart3} />
         <UsageLimitsExplainer body={LIMIT_REACHED_EXPLAINER} />
       </SettingsScreenShell>
     );

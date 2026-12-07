@@ -114,6 +114,10 @@
       "indexed": true
     },
     {
+      "doc": "mobile-on-device-model",
+      "indexed": true
+    },
+    {
       "doc": "models-and-reasoning",
       "indexed": true
     },
@@ -130,6 +134,10 @@
       "indexed": true
     },
     {
+      "doc": "report-a-problem",
+      "indexed": true
+    },
+    {
       "doc": "schedules-and-triggers",
       "indexed": true
     },
@@ -143,6 +151,14 @@
     },
     {
       "doc": "signing-up",
+      "indexed": true
+    },
+    {
+      "doc": "skills",
+      "indexed": true
+    },
+    {
+      "doc": "sync-between-devices",
       "indexed": true
     },
     {
@@ -167,6 +183,10 @@
     },
     {
       "doc": "voice",
+      "indexed": true
+    },
+    {
+      "doc": "vscode-chat",
       "indexed": true
     },
     {
@@ -3598,7 +3618,7 @@
       "doc": "troubleshooting",
       "section": "Search did not run",
       "kind": "prose",
-      "sentence": "Searching your own conversations with Cmd/Ctrl+K reports a failed request as \"Search could not be completed\" with a Retry button and never as no matches; if the search window itself cannot open, it shows \"Search unavailable\" instead, so close it and open it again.",
+      "sentence": "Searching your own conversations with Shift+Ctrl+F (Shift+Cmd+F on macOS) reports a failed request as \"Search could not be completed\" with a Retry button and never as no matches; if the search window itself cannot open, it shows \"Search unavailable\" instead, so close it and open it again.",
       "implementation": ["apps/web/features/chat/components/dialogs/GlobalSearchDialog.tsx"],
       "proof": [
         {
@@ -4360,7 +4380,7 @@
     {
       "id": "cli-bundled-in-desktop-and-offered-by-vscode",
       "doc": "install-the-cli",
-      "section": "Getting the binary",
+      "section": "Your PATH and updates",
       "kind": "prose",
       "sentence": "The Desktop app is built to carry its own copy of `agi` for coding sessions on your machine, and the VS Code extension offers **Install AGI CLI** when it cannot find one.",
       "implementation": [
@@ -6542,7 +6562,7 @@
       "doc": "install-the-cli",
       "section": "Getting the binary",
       "kind": "prose",
-      "sentence": "The [CLI page](https://agiworkforce.com/cli) shows the install command once a signed release is published; until then there is no install command to run.",
+      "sentence": "If it finds no signed release, it says so and shows no command; if it cannot reach the release channel, it offers **Check again**.",
       "implementation": ["apps/web/app/cli/CliInstallCommand.tsx", "apps/web/public/install.sh"],
       "proof": [
         {
@@ -6564,6 +6584,16 @@
           "kind": "test",
           "file": "apps/web/__tests__/surface-page-claims.test.ts",
           "name": "reads the provenance gate install.sh actually enforces"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/cli/CliInstallCommand.test.tsx",
+          "name": "lets a failed lookup retry while exposing the new pending request"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/app/cli/CliInstallCommand.tsx",
+          "text": "Check again"
         }
       ]
     },
@@ -6590,7 +6620,7 @@
     {
       "id": "cli-installer-adds-install-dir-to-path",
       "doc": "install-the-cli",
-      "section": "Getting the binary",
+      "section": "Your PATH and updates",
       "kind": "prose",
       "sentence": "When `~/.agi/bin` is not already on your `PATH`, the installer adds it to your shell's startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash on Linux, your existing `~/.bash_profile`, `~/.bash_login` or `~/.profile` for bash on macOS, `config.fish` for fish) and names the file.",
       "implementation": ["apps/web/public/install.sh#profile_for_shell"],
@@ -7354,7 +7384,7 @@
     {
       "id": "requirements-unreleased-clients-have-no-installer",
       "doc": "system-requirements",
-      "section": "Desktop, CLI and phone apps",
+      "section": "Desktop and phone apps",
       "kind": "prose",
       "sentence": "A client with no release has no installer, so we publish no operating system, memory or disk requirements for it.",
       "implementation": ["apps/web/lib/surface-status.ts#SURFACE_STATUS"],
@@ -8317,6 +8347,21 @@
       ]
     },
     {
+      "id": "usage-credits-cli-usage-refused-when-unmetered",
+      "doc": "usage-and-credits",
+      "section": "How usage is measured",
+      "kind": "prose",
+      "sentence": "A Local or BYOK session is refused there, because those sessions are not metered.",
+      "implementation": ["apps/cli/src/usage_summary.rs#account_lines"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/usage_summary.rs",
+          "name": "a_local_or_byok_session_never_reads_account_usage"
+        }
+      ]
+    },
+    {
       "id": "usage-credits-managed-usage-is-metered",
       "doc": "usage-and-credits",
       "section": "How usage is measured",
@@ -8611,6 +8656,639 @@
           "name": "reports a model as exhausted once the shared allowance cannot fit another turn"
         }
       ]
+    },
+    {
+      "id": "report-screenshot-types-and-size",
+      "doc": "report-a-problem",
+      "section": "Send a report from the web app or AGI Desktop",
+      "kind": "prose",
+      "sentence": "A screenshot can be PNG, JPEG or WebP and must be under 4 MiB.",
+      "implementation": [
+        "apps/web/app/api/feedback/route.ts#storeScreenshot",
+        "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/web/app/api/feedback/route.ts",
+          "text": "Screenshot must be a PNG, JPEG or WebP data URL"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/app/api/feedback/route.ts",
+          "text": "Screenshot must be under 4 MiB"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx",
+          "text": "Attach a PNG, JPEG or WebP image."
+        }
+      ]
+    },
+    {
+      "id": "report-includes-version-browser-and-page",
+      "doc": "report-a-problem",
+      "section": "What a bug report includes",
+      "kind": "prose",
+      "sentence": "Every report includes the AGI release that served it, your browser type, the AGI page you were on and, when a conversation is open, that conversation's ID.",
+      "implementation": [
+        "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx",
+        "apps/web/app/api/feedback/route.ts#feedbackRow"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/feedback/route.test.ts",
+          "name": "stores web composer feedback with bounded diagnostic metadata"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/feedback/route.test.ts",
+          "name": "stores no diagnostics when the reporter sent none, and still names the deploy that served it"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx",
+          "text": "We include your app version, browser type, current AGI page and, when a conversation is open, its ID."
+        }
+      ]
+    },
+    {
+      "id": "report-attaches-no-conversation-content",
+      "doc": "report-a-problem",
+      "section": "What a bug report includes",
+      "kind": "prose",
+      "sentence": "Your prompt and conversation content are not attached.",
+      "implementation": ["apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx",
+          "name": "submits real web feedback without attaching conversation content"
+        }
+      ]
+    },
+    {
+      "id": "report-diagnostics-switch-on-by-default",
+      "doc": "report-a-problem",
+      "section": "What a bug report includes",
+      "kind": "prose",
+      "sentence": "When you choose **Something is broken**, the **Attach diagnostics** switch is on by default.",
+      "implementation": [
+        "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx#DIAGNOSTICS_NOTICE"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx",
+          "name": "attaches the web bundle by default, with the switch and its notice shown"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx",
+          "text": "On unless you turn it off."
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx",
+          "name": "sends no bundle when the reporter turns the switch off"
+        }
+      ]
+    },
+    {
+      "id": "report-signed-in-bug-emailed-to-support",
+      "doc": "report-a-problem",
+      "section": "What a bug report includes",
+      "kind": "prose",
+      "sentence": "When you are signed in, a bug report is also emailed to the AGI support inbox with your message and any diagnostics you attached; sent while signed out, it is only stored.",
+      "implementation": [
+        "apps/web/app/api/feedback/route.ts#submitReport",
+        "apps/web/lib/support/handoff/bug-report-mail.ts#mailBugReportWithinLimits",
+        "apps/web/lib/support/handoff/escalation-email.ts#notifyTeamOfBugReport"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/feedback/route.test.ts",
+          "name": "emails the support team about a signed-in bug report once it is stored"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/feedback/route.test.ts",
+          "name": "keeps a signed-out bug report in the inbox without emailing anyone"
+        }
+      ]
+    },
+    {
+      "id": "report-diagnostics-redacted-before-storage",
+      "doc": "report-a-problem",
+      "section": "What a bug report includes",
+      "kind": "prose",
+      "sentence": "Secrets in recorded errors are redacted before the report is stored.",
+      "implementation": [
+        "apps/web/app/api/feedback/route.ts#submitReport",
+        "apps/web/lib/support/diagnostics/schema.ts#normalizeDiagnostics"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/feedback/route.test.ts",
+          "name": "stores the kind and the consented diagnostics, with the server facts and no query string"
+        }
+      ]
+    },
+    {
+      "id": "billing-what-free-includes-open-to-every-account",
+      "doc": "billing-and-plans",
+      "section": "What Free includes",
+      "kind": "prose",
+      "sentence": "{{PLAN.free}} is open to every account, with no waitlist and no invite code.",
+      "implementation": [
+        "apps/web/lib/managed-compute-gate.ts#isManagedComputePrivateBetaEnabled",
+        "apps/web/db/neon/0462_free_plan_open_to_every_account.sql"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/managed-compute-gate.test.ts",
+          "name": "is open by default (public alpha, no private-beta gate)"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/db/neon/free-plan-open-to-every-account-migration.test.ts",
+          "name": "gives every Free account exactly the Free plan windows the plan table owns"
+        }
+      ]
+    },
+    {
+      "id": "billing-what-free-includes-usage-view-is-upgrade-only",
+      "doc": "billing-and-plans",
+      "section": "What Free includes",
+      "kind": "prose",
+      "sentence": "On {{PLAN.free}}, Settings, Usage shows only **Upgrade**, never a meter.",
+      "implementation": [
+        "apps/web/features/settings/sections/UsageSection.tsx",
+        "apps/web/lib/support/agent/corpus/index.ts#PLAN_LABEL_TOKENS"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/settings/sections/__tests__/UsageSection.test.tsx",
+          "name": "shows a free account an upgrade prompt and no usage meters"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/features/settings/sections/UsageSection.tsx",
+          "text": "{isFreePlan ? 'Upgrade for more models and features' : 'Plan usage limits'}"
+        }
+      ]
+    },
+    {
+      "id": "billing-what-free-includes-limit-kinds",
+      "doc": "billing-and-plans",
+      "section": "What Free includes",
+      "kind": "prose",
+      "sentence": "A {{PLAN.free}} account also has its own limits: usage over a day, a week and a month, a daily and weekly count of file uploads and of web searches, and a cap on projects and stored knowledge.",
+      "implementation": [
+        "packages/contracts/types/src/managed-usage-limits.ts#MANAGED_USAGE_LIMITS",
+        "packages/contracts/types/src/billing-catalog.ts#getBillingPlanProductLimits"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/managed-usage-limits.test.ts",
+          "name": "gives Free 1,500 a day, 1,800 a week and 2,000 a month"
+        },
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/plan-feature-counts.test.ts",
+          "name": "counts images, searches and uploads a day and a week, Deep Research a week and a month"
+        },
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/billing-catalog.test.ts",
+          "name": "uses the founder-set project and custom MCP limits"
+        },
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/plan-feature-counts.test.ts",
+          "name": "sets chats at once, scheduled tasks and the storage the price share allows"
+        }
+      ]
+    },
+    {
+      "id": "skills-free-has-no-office-file-skills",
+      "doc": "skills",
+      "section": "Pick a skill for a message",
+      "kind": "prose",
+      "sentence": "On {{PLAN.free}}, the skills that make Word, PowerPoint, Excel or PDF files are not offered; skills that make text files still are.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.ts#skillsForPlanFormats",
+        "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts#textFilesOnlyTurn"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.test.ts",
+          "name": "leaves the Word, Excel, PowerPoint and PDF skills out of a text-files-only catalog"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts",
+          "name": "does not offer the Office skills on a Free turn"
+        }
+      ]
+    },
+    {
+      "id": "skills-assistant-may-load-without-a-pick",
+      "doc": "skills",
+      "section": "Let the assistant choose",
+      "kind": "prose",
+      "sentence": "You do not have to pick a skill.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts#applyImplicitManagedSkillOffer"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts",
+          "name": "offers every skill as an index and the skill tool on a turn with another tool attached"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts",
+          "name": "gives an unrelated prompt the same index, so the model decides what to load"
+        }
+      ]
+    },
+    {
+      "id": "skills-not-available-in-a-mobile-local-chat",
+      "doc": "skills",
+      "section": "In AGI Mobile and the CLI",
+      "kind": "prose",
+      "sentence": "Skills are not available in a Local chat on the phone.",
+      "implementation": [
+        "apps/mobile/src/features/chat/components/ChatInput.tsx#SkillMentionPalette"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/mobile/src/features/chat/components/__tests__/ChatInput.skillMention.test.tsx",
+          "name": "offers nothing in Local mode, where skills are not available"
+        }
+      ]
+    },
+    {
+      "id": "skills-chrome-lists-only-your-own",
+      "doc": "skills",
+      "section": "In the Chrome side panel",
+      "kind": "prose",
+      "sentence": "The list shows only the skills you own; **Manage skills** opens your skill settings on the web.",
+      "implementation": ["apps/extension/src/features/cloud-bridge/skillsClient.ts#fetchOwnSkills"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension/__tests__/skills-client.test.ts",
+          "name": "lists only the skills the account owns, like the web Skills menu"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/extension/src/side_panel.ts",
+          "text": "/settings/skills?from=chrome-extension"
+        }
+      ]
+    },
+    {
+      "id": "skills-selected-skill-not-available",
+      "doc": "skills",
+      "section": "When a skill is refused",
+      "kind": "prose",
+      "sentence": "**The selected skill is not available.** Pick the skill again from the list, or check **Manage skills** to see whether it is switched on.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts#applyManagedSkillSelection",
+        "apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx#Manage skills"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts",
+          "text": "The selected skill is not available."
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill.test.ts",
+          "name": "fails explicitly when the selected name is absent instead of silently falling back"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts",
+          "name": "refuses to load an uninstalled skill by explicit name with the standard not-found response"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/directory/__tests__/useDirectoryAdapter.test.tsx",
+          "name": "turns a skill off through the uninstall route and back on through install"
+        }
+      ]
+    },
+    {
+      "id": "skills-model-without-tools-is-refused",
+      "doc": "skills",
+      "section": "When a skill is refused",
+      "kind": "prose",
+      "sentence": "If the chat says the selected model cannot load skills, choose a model that supports tools and send again.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts#skill_model_unsupported"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts",
+          "text": "The selected model cannot load skills. Choose a tool-capable model."
+        }
+      ]
+    },
+    {
+      "id": "sync-chrome-history-needs-every-turn-in-managed-cloud",
+      "doc": "sync-between-devices",
+      "section": "Open a chat on another device",
+      "kind": "prose",
+      "sentence": "A conversation from the Chrome side panel joins that history only when every turn ran in Managed Cloud.",
+      "implementation": [
+        "apps/extension/src/features/background/conversation-history.ts#isCloudPersistenceEligible"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension/__tests__/conversation-cloud-sync-state.test.ts",
+          "name": "is ineligible for an unstamped message, a mixed thread, and after a sticky block"
+        }
+      ]
+    },
+    {
+      "id": "sync-mobile-local-mode-is-not-synced",
+      "doc": "sync-between-devices",
+      "section": "What stays on one device",
+      "kind": "prose",
+      "sentence": "A Local chat in AGI Mobile is not synced while the app is in Local mode.",
+      "implementation": ["apps/mobile/services/cloudSyncEngine.ts#isManagedSyncEnabled"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/cloud-sync-engine.test.ts",
+          "name": "is true only in cloud mode"
+        },
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/cloud-sync-engine.test.ts",
+          "name": "makes ZERO network calls in local mode"
+        }
+      ]
+    },
+    {
+      "id": "sync-temporary-chats-are-never-synced",
+      "doc": "sync-between-devices",
+      "section": "What stays on one device",
+      "kind": "prose",
+      "sentence": "Temporary chats are never synced; see [Temporary chats](https://agiworkforce.com/help/temporary-chats).",
+      "implementation": [
+        "apps/web/app/api/chat/sync/route.ts#is_temporary",
+        "apps/mobile/services/cloudSyncEngine.ts#syncNow"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/web/app/api/chat/sync/route.ts",
+          "text": "server_version > $2 and is_temporary = false"
+        },
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/cloud-sync-artifact-push.test.ts",
+          "name": "never sends another account's edits or an artifact from a temporary chat"
+        }
+      ]
+    },
+    {
+      "id": "mobile-model-downloads-over-wifi-by-default",
+      "doc": "mobile-on-device-model",
+      "section": "Download a model",
+      "kind": "prose",
+      "sentence": "By default a model downloads only over Wi-Fi.",
+      "implementation": [
+        "apps/mobile/src/features/model-picker/installStore.ts#allowCellularDownloads",
+        "apps/mobile/services/modelDownload.ts#assertDownloadAllowed"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/model-install-lifecycle.test.ts",
+          "name": "defaults to Wi-Fi only"
+        },
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/model-download-policy.test.ts",
+          "name": "refuses a Wi-Fi-only download on cellular and names the setting that lifts it"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/mobile/app/(app)/settings/storage.tsx",
+          "text": "Off waits for Wi-Fi. Models are several gigabytes."
+        }
+      ]
+    },
+    {
+      "id": "mobile-model-download-needs-free-space",
+      "doc": "mobile-on-device-model",
+      "section": "Download a model",
+      "kind": "prose",
+      "sentence": "If the phone does not have enough free space for a model, the download does not start.",
+      "implementation": ["apps/mobile/services/modelDownload.ts#assertDownloadAllowed"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/model-download-policy.test.ts",
+          "name": "refuses a model larger than the free space and reports both numbers"
+        },
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/model-download-policy.test.ts",
+          "name": "refuses one byte below the model size plus required headroom"
+        }
+      ]
+    },
+    {
+      "id": "mobile-local-chat-cannot-use-a-cloud-model",
+      "doc": "mobile-on-device-model",
+      "section": "Chat with the model",
+      "kind": "prose",
+      "sentence": "A Local chat cannot use a Cloud model.",
+      "implementation": ["apps/mobile/stores/chat/chatExecutionStore.ts#Local Mode chat"],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/mobile/stores/chat/chatExecutionStore.ts",
+          "text": "This is a Local Mode chat. Start a separate AGI Cloud chat to use Cloud models."
+        },
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/chatStore.test.ts",
+          "name": "restores the removed turns in place and never reaches Cloud when the Local chat holds a Cloud model"
+        }
+      ]
+    },
+    {
+      "id": "mobile-model-cannot-be-deleted-while-replying",
+      "doc": "mobile-on-device-model",
+      "section": "Remove a model or free space",
+      "kind": "prose",
+      "sentence": "You cannot delete a model while it is replying; try again when it finishes.",
+      "implementation": [
+        "apps/mobile/services/modelDownload.ts#MODEL_BUSY_REMOVAL_MESSAGE",
+        "apps/mobile/services/modelDownload.ts#deleteDownloadedModel"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/mobile/services/modelDownload.ts",
+          "text": "This model is replying now. Try again when it finishes."
+        },
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/executorch-model-lifecycle.test.ts",
+          "name": "refuses with a clear message and keeps everything while a reply is running"
+        }
+      ]
+    },
+    {
+      "id": "mobile-clear-cache-leaves-chats-and-models",
+      "doc": "mobile-on-device-model",
+      "section": "Remove a model or free space",
+      "kind": "prose",
+      "sentence": "**Clear cache** removes temporary files; your conversations and downloaded models are not affected.",
+      "implementation": ["apps/mobile/app/(app)/settings/storage.tsx#handleClearCache"],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/mobile/app/(app)/settings/storage.tsx",
+          "text": "Your conversations and downloaded models are not affected."
+        }
+      ]
+    },
+    {
+      "id": "mobile-delete-everything-cannot-be-undone",
+      "doc": "mobile-on-device-model",
+      "section": "Delete everything",
+      "kind": "prose",
+      "sentence": "**Delete everything**, under **Danger Zone**, deletes all conversations, memory, settings and downloaded models from the phone, and it cannot be undone.",
+      "implementation": [
+        "apps/mobile/src/features/settings/data-controls/useEraseDeviceData.ts#eraseDeviceData",
+        "apps/mobile/services/dsarExport.ts#wipeAllLocalData"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/mobile/src/features/settings/data-controls/useEraseDeviceData.ts",
+          "text": "This permanently deletes all conversations, memory, settings, and downloaded models from this device. This action cannot be undone."
+        },
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/local-data-wipe-order.test.ts",
+          "name": "removes every model folder and the copies of stores set aside after a restore"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-restricted-mode-does-not-start-the-runtime",
+      "doc": "vscode-chat",
+      "section": "What chat needs before it can answer",
+      "kind": "prose",
+      "sentence": "In Restricted Mode the chat does not start the AGI CLI, so it cannot answer until you trust the workspace.",
+      "implementation": [
+        "apps/extension-vscode/package.json#untrustedWorkspaces",
+        "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts#workspace-untrusted"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/package.json",
+          "text": "Until the workspace is trusted, the local AGI CLI runtime is not started"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+          "text": "AGI keeps project files and tools disabled while VS Code is in Restricted Mode."
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-virtual-workspaces-are-not-supported",
+      "doc": "vscode-chat",
+      "section": "What chat needs before it can answer",
+      "kind": "prose",
+      "sentence": "Virtual workspaces are not supported, because the CLI works on files on disk.",
+      "implementation": ["apps/extension-vscode/package.json#virtualWorkspaces"],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/package.json",
+          "text": "AGI Code runs the AGI CLI against a checkout on disk"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-free-models-are-local-or-own-key",
+      "doc": "vscode-chat",
+      "section": "Choose a model",
+      "kind": "prose",
+      "sentence": "On a {{PLAN.free}} account the editor chat cannot use Managed Cloud models or Auto, and the picker shows them locked, but models on your computer and on your own provider key still work.",
+      "implementation": [
+        "apps/extension-vscode/src/features/model-picker/modelConstants.ts#isManagedModelAccessBlocked",
+        "apps/extension-vscode/src/features/model-picker/modelConstants.ts#hostRunnableOffPlan"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts",
+          "name": "denies managed-cloud models when signed out entirely"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts",
+          "name": "keeps Auto off Free even when the CLI holds a key"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts",
+          "name": "admits a Free or Basic model the CLI runs on the user's own key"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts",
+          "name": "keeps only models the CLI reports reachable on a key or a local runtime"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/modelPickerTierGate.test.ts",
+          "name": "unlocks the own-key row in the grouped picker and leaves the rest behind the upgrade"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-retry-refuses-while-streaming",
+      "doc": "vscode-chat",
+      "section": "If a reply fails",
+      "kind": "prose",
+      "sentence": "It refuses to resend while an answer is still streaming.",
+      "implementation": [
+        "apps/extension-vscode/src/features/chat/retry.ts#RETRY_LAST_MESSAGE_COMMAND"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/chatRetry.test.ts",
+          "name": "refuses while an answer is still streaming, and says what to do"
+        }
+      ]
     }
   ],
   "unproven": [
@@ -8896,6 +9574,17 @@
       "sentence": "Providers ship and retire models constantly, so the picker in the product is the current source of truth, never a number in a document.",
       "implementation": ["apps/web/lib/catalog-scopes.ts"],
       "why": "editorial-rule"
+    },
+    {
+      "id": "requirements-blocked-notifications-not-asked-again",
+      "doc": "system-requirements",
+      "section": "Allow blocked notifications",
+      "kind": "prose",
+      "sentence": "If you blocked notifications for AGI, the browser will not ask again.",
+      "implementation": [
+        "apps/web/features/notifications/components/BrowserNotificationStatus.tsx"
+      ],
+      "why": "external-fact"
     }
   ]
 }

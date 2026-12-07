@@ -21,3 +21,6 @@ export function formatConnectorName(connectorId: string): string {
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
 }
+
+/** The one line a Connectors page shows when the plan leaves connectors out (mobile/VQ-6). */
+export const CONNECTORS_NOT_IN_PLAN_LINE = 'Connectors aren’t included in your plan.';

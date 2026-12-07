@@ -48,6 +48,7 @@ const mocks = vi.hoisted(() => ({
   enabledPluginIds: vi.fn(),
   persistRoutingDecision: vi.fn(),
   compactionCalls: [] as string[][],
+  forceContextFull: false,
 }));
 
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
@@ -123,6 +124,17 @@ vi.mock('./context-compaction', async (importOriginal) => {
     ...actual,
     compactContextWindow: (input: Parameters<typeof actual.compactContextWindow>[0]) => {
       mocks.compactionCalls.push(input.messages.map((message) => message.content));
+      if (mocks.forceContextFull) {
+        return Promise.resolve({
+          droppedMessages: 0,
+          truncatedMessages: 0,
+          estimatedTokensBefore: 40_000,
+          estimatedTokensAfter: 40_000,
+          budgetTokens: 32_000,
+          contextFull: true as const,
+          limitedBy: 'plan' as const,
+        });
+      }
       return actual.compactContextWindow({
         ...input,
         sizing: {
@@ -141,6 +153,7 @@ import {
   messageLengthRefusal,
   processRequest,
 } from './request-processor';
+import { resetConversationContinuationSchemaProbeForTests } from './conversation-continuation';
 
 const proSubscription = {
   id: 'sub-pro',
@@ -217,6 +230,8 @@ beforeEach(() => {
     if (typeof mock === 'function') mock.mockReset();
   }
   mocks.compactionCalls.length = 0;
+  mocks.forceContextFull = false;
+  resetConversationContinuationSchemaProbeForTests();
 
   mocks.enforceSafety.mockResolvedValue({ enabled: false, allowed: true });
   mocks.hydrate.mockResolvedValue(undefined);
@@ -507,5 +522,116 @@ describe('estimateManagedPromptTokens', () => {
     expect(
       estimateManagedPromptTokens({ model: narrow.id, messages: [{ content: 'hello there' }] }),
     ).toBe(Math.ceil('hello there'.length / 3.5) + 4);
+  });
+});
+
+describe('a chat that reached its plan context cap', () => {
+  it('is refused with context_window_full before any provider call, and its reservation released at zero', async () => {
+    mocks.forceContextFull = true;
+
+    const result = await processRequest(
+      completionRequest(
+        'long-chat-context-full',
+        [...longHistory(100, 2), { role: 'user', content: 'One more question.' }],
+        true,
+      ),
+      auth(),
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.response.status).toBe(400);
+    const error = (await result.response.json()) as {
+      error: {
+        type: string;
+        code: string;
+        message: string;
+        context_window: { continue_with_summary: boolean; show_upgrade_cta: boolean };
+      };
+    };
+    expect(error.error).toEqual({
+      type: 'invalid_request_error',
+      code: 'context_window_full',
+      message: 'This chat is full. Start a new chat to keep going.',
+      context_window: { continue_with_summary: true, show_upgrade_cta: true },
+    });
+    expect(mocks.finalizeManagedUsage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        actualCostCents: 0,
+        attempt: { outcome: 'failed', errorClass: 'context_window_full' },
+      }),
+    );
+  });
+
+  it('keeps the larger-model hint when a ceiling tighter than the plan is the bound', async () => {
+    const result = await processRequest(
+      completionRequest(
+        'long-chat-too-long-for-plan',
+        [{ role: 'user', content: 'm'.repeat(FIT_BUDGET_TOKENS * CHARS_PER_TOKEN * 2) }],
+        true,
+      ),
+      auth(),
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    const error = await errorOf(result.response);
+    expect(error.code).toBe('message_too_long');
+    expect(error.message).toBe(
+      'This message is too long for the selected model. Shorten it or send it in parts, or choose a model with a larger context window.',
+    );
+  });
+});
+
+describe('a chat that continues a full one', () => {
+  it('carries the stored summary into the prompt inside the untrusted summarised-history fence', async () => {
+    mocks.scopedQuery.mockImplementation(async (sql: string) => {
+      const text = String(sql);
+      if (text.includes('information_schema.columns') && text.includes('continuation_summary')) {
+        return [{ present: 3 }];
+      }
+      if (text.includes('from web_conversations') && text.includes('c.continuation_summary')) {
+        return [
+          {
+            ...savedConversationRows(text)[0],
+            continuation_summary: 'They picked Lisbon in May.',
+            continuation_summary_untrusted: true,
+          },
+        ];
+      }
+      return savedConversationRows(text);
+    });
+
+    const result = await processRequest(
+      completionRequest('long-chat-continuation', [{ role: 'user', content: 'And hotels?' }], true),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const block = result.llmRequest.messages.find((message) =>
+      message.content.includes('They picked Lisbon in May.'),
+    );
+    expect(block?.role).toBe('system');
+    expect(block?.content).toContain('<summarized_untrusted_history>');
+    expect(result.untrustedContextPresent).toBe(true);
+    const firstNonSystem = result.llmRequest.messages.findIndex(
+      (message) => message.role !== 'system',
+    );
+    expect(result.llmRequest.messages.indexOf(block!)).toBeLessThan(firstNonSystem);
+  });
+
+  it('asks a database without 0464 the ownership statement it always asked', async () => {
+    await processRequest(
+      completionRequest('long-chat-no-0464', [{ role: 'user', content: 'Hello' }], true),
+      auth(),
+    );
+
+    const ownership = mocks.scopedQuery.mock.calls
+      .map(([sql]) => String(sql))
+      .find((sql) => sql.includes('select c.id, c.project_id'));
+    expect(ownership).toBeDefined();
+    expect(ownership).not.toContain('continuation_summary');
   });
 });

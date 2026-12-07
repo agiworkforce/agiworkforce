@@ -314,13 +314,21 @@ function lastPrompt(): { title: string; message: string } {
   return { title, message };
 }
 
-function cloudAutoLabel(mode: (typeof AUTO_MODES)[number]): string {
-  const description =
-    mode.id === DEFAULT_AUTO_MODE_ID
-      ? ROUTING_PROFILE_CHOICE_OPTIONS.find((option) => option.choice === 'auto')!.description
-      : mode.description;
-  return `${mode.name}: ${description}`;
+// The default Auto row says "Picks a model for each message" in Local and in Cloud alike: the
+// registry's longer sentence was cut mid-word on an iPhone SE (mobile/VQ-5).
+function autoModeDescription(mode: (typeof AUTO_MODES)[number]): string {
+  return mode.id === DEFAULT_AUTO_MODE_ID
+    ? ROUTING_PROFILE_CHOICE_OPTIONS.find((option) => option.choice === 'auto')!.description
+    : mode.description;
 }
+
+function cloudAutoLabel(mode: (typeof AUTO_MODES)[number]): string {
+  return `${mode.name}: ${autoModeDescription(mode)}`;
+}
+
+const DEFAULT_AUTO_LABEL = cloudAutoLabel(
+  AUTO_MODES.find((mode) => mode.id === DEFAULT_AUTO_MODE_ID)!,
+);
 
 function revealRow(
   screen: ReturnType<typeof renderPicker>,
@@ -469,7 +477,7 @@ describe('ModelPickerSheet', () => {
     const { getAllByText } = renderPicker();
 
     for (const mode of AUTO_MODES) {
-      expect(getAllByText(mode.description).length).toBeGreaterThanOrEqual(1);
+      expect(getAllByText(autoModeDescription(mode)).length).toBeGreaterThanOrEqual(1);
     }
   });
 
@@ -495,9 +503,7 @@ describe('ModelPickerSheet', () => {
     useModelStore.setState({ selectedModel: DEFAULT_AUTO_MODE_ID });
     const { getByLabelText } = renderPicker();
 
-    const autoCard = getByLabelText(
-      'Auto: Automatically routes each message to the best model for the task, your plan, and cost',
-    );
+    const autoCard = getByLabelText(DEFAULT_AUTO_LABEL);
     expect(autoCard.props.accessibilityState.selected).toBe(true);
   });
 
@@ -1414,11 +1420,7 @@ describe('ModelPickerSheet', () => {
   it('selects Auto when tapped in Local mode', () => {
     const { getByLabelText } = renderPicker();
 
-    fireEvent.press(
-      getByLabelText(
-        'Auto: Automatically routes each message to the best model for the task, your plan, and cost',
-      ),
-    );
+    fireEvent.press(getByLabelText(DEFAULT_AUTO_LABEL));
 
     expect(useModelStore.getState().selectedModel).toBe(DEFAULT_AUTO_MODE_ID);
   });
@@ -1427,11 +1429,7 @@ describe('ModelPickerSheet', () => {
     useModelStore.setState({ selectedModel: DEFAULT_AUTO_MODE_ID });
     const { getByLabelText, queryByText } = renderPicker();
 
-    fireEvent.press(
-      getByLabelText(
-        'Auto: Automatically routes each message to the best model for the task, your plan, and cost',
-      ),
-    );
+    fireEvent.press(getByLabelText(DEFAULT_AUTO_LABEL));
 
     expect(queryByText('With thinking')).toBeNull();
   });

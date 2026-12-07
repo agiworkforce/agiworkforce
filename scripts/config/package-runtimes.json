@@ -196,6 +196,7 @@
       "./control-receipts": "universal",
       "./cron": "universal",
       "./crypto": "universal",
+      "./deployment-environment": "universal",
       "./display-name": "universal",
       "./fence": "universal",
       "./format": "universal",

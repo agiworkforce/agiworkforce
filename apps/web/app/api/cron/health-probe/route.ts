@@ -13,6 +13,11 @@ import {
 } from '@/lib/server/health-check';
 import { clearIncident, notifyIncident } from '@/lib/server/incident/dispatch';
 import type { AlertSeverity, PageOutcome } from '@/lib/server/incident/pager';
+import {
+  heartbeatSignalBeforeAlert,
+  heartbeatSignalForProbe,
+  sendUptimeHeartbeat,
+} from '@/lib/observability/uptime-heartbeat';
 
 export const runtime = 'nodejs';
 
@@ -102,13 +107,22 @@ function buildAlert(
   return { subject, text: lines.join('\n') };
 }
 
+interface DispatchedAlert {
+  summary: ProbeSummary;
+  heartbeatSent: boolean;
+}
+
 async function dispatchAlert(
   severity: AlertSeverity,
   result: HealthCheckResult,
   failed: string[],
-): Promise<ProbeSummary> {
+): Promise<DispatchedAlert> {
   const { subject, text } = buildAlert(severity, result, failed);
-  const dispatched = await notifyIncident({ key: INCIDENT_KEY, severity, subject, text });
+  const earlySignal = heartbeatSignalBeforeAlert(severity);
+  const [dispatched] = await Promise.all([
+    notifyIncident({ key: INCIDENT_KEY, severity, subject, text }),
+    earlySignal ? sendUptimeHeartbeat(earlySignal) : null,
+  ]);
 
   if (dispatched.paged === 'unconfigured') {
     logger.warn(
@@ -133,14 +147,34 @@ async function dispatchAlert(
   );
 
   return {
-    status: result.status,
-    alerted: true,
-    delivery: dispatched.delivery,
-    severity,
-    paged: dispatched.paged,
-    escalationLevel: dispatched.level,
-    ...(dispatched.reason ? { reason: dispatched.reason } : {}),
+    summary: {
+      status: result.status,
+      alerted: true,
+      delivery: dispatched.delivery,
+      severity,
+      paged: dispatched.paged,
+      escalationLevel: dispatched.level,
+      ...(dispatched.reason ? { reason: dispatched.reason } : {}),
+    },
+    heartbeatSent: earlySignal !== null,
   };
+}
+
+/**
+ * Every run that reached a conclusion tells the external heartbeat monitor, so
+ * a deployment, scheduler or alert path that has gone silent is noticed by
+ * something that does not share its fate. A run skipped for low power,
+ * refused for a bad secret, or holding a first miss sends nothing; a critical
+ * page already sent its signal beside the alert.
+ */
+async function respond(
+  summary: ProbeSummary,
+  status: number,
+  heartbeatSent = false,
+): Promise<NextResponse> {
+  const signal = heartbeatSent ? null : heartbeatSignalForProbe(summary);
+  if (signal) await sendUptimeHeartbeat(signal);
+  return NextResponse.json(summary, { status });
 }
 
 async function runHealthChecksWithTimeout(): Promise<HealthCheckResult | typeof TIMED_OUT> {
@@ -160,7 +194,7 @@ async function runHealthChecksWithTimeout(): Promise<HealthCheckResult | typeof 
 }
 
 async function pageProbeFailure(cause: string): Promise<NextResponse> {
-  const summary = await dispatchAlert(
+  const { summary, heartbeatSent } = await dispatchAlert(
     'critical',
     {
       status: 'unhealthy',
@@ -181,10 +215,7 @@ async function pageProbeFailure(cause: string): Promise<NextResponse> {
     },
     [`health-probe (${cause})`],
   );
-  return NextResponse.json(
-    { ...summary, status: 'probe_failed' satisfies ProbeSummary['status'] },
-    { status: 500 },
-  );
+  return respond({ ...summary, status: 'probe_failed' }, 500, heartbeatSent);
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -218,11 +249,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   if (result.status === 'healthy') {
     await recordFailureStreak(true);
     await clearIncident(INCIDENT_KEY);
-    return NextResponse.json({
-      status: result.status,
-      alerted: false,
-      delivery: 'not_needed',
-    } satisfies ProbeSummary);
+    return respond({ status: result.status, alerted: false, delivery: 'not_needed' }, 200);
   }
 
   const streak = await recordFailureStreak(false);
@@ -231,15 +258,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       { status: result.status, streak },
       'Health probe miss did not repeat on the next run yet; holding the page',
     );
-    return NextResponse.json({
-      status: result.status,
-      alerted: false,
-      delivery: 'not_needed',
-    } satisfies ProbeSummary);
+    return respond({ status: result.status, alerted: false, delivery: 'not_needed' }, 200);
   }
 
   const severity: AlertSeverity = result.status === 'unhealthy' ? 'critical' : 'warning';
-  const summary = await dispatchAlert(severity, result, failingChecks(result));
+  const { summary, heartbeatSent } = await dispatchAlert(severity, result, failingChecks(result));
 
-  return NextResponse.json(summary, { status: summary.delivery === 'delivered' ? 200 : 500 });
+  return respond(summary, summary.delivery === 'delivered' ? 200 : 500, heartbeatSent);
 }

@@ -2,7 +2,7 @@
 
 Status: Active
 Owner: Fable (architect) with the founder
-Last updated: 2026-09-06
+Last updated: 2026-12-05
 
 Every major product or architecture decision is recorded here in one shape: question, evidence,
 current implementation, options, decision, why, tradeoff, reversibility, revisit trigger. Early
@@ -136,8 +136,8 @@ go at the top. Model names are omitted by rule; families and slots only.
   frontier route whose provider answered 400 "credit balance is too low"; failover classified it
   billing_exhausted, which is in the never-rotate set so an unfunded account does not spend
   elsewhere in silence; the transcript showed "Failed: 400" followed by raw provider JSON and a
-  Retry that could not succeed; the unit economics doc shows spend is capped per dollar by the
-  reservation ceilings regardless of provider.
+  Retry that could not succeed; the unit economics doc (held privately under D-2026-12-02-18)
+  shows spend is capped per dollar by the reservation ceilings regardless of provider.
 - Current implementation: never rotate on billing_exhausted; the failure row prints the error
   text as received.
 - Options: keep never-rotate for every request; rotate for every request; rotate only when the
@@ -164,8 +164,8 @@ go at the top. Model names are omitted by rule; families and slots only.
 - Evidence: the catalogue projection built for D-09 returned 18 of 388 chat models on every
   plan; tierAllowedModels names 18, and the access check answers false for the other 370, so the
   same registry that grew by 349 entries in a day is invisible to the web picker and refused on
-  send; the unit economics doc shows spend is capped per dollar by the reservation ceilings and
-  the premium share, not per model.
+  send; the private unit economics doc shows spend is capped per dollar by the reservation
+  ceilings and the premium share, not per model.
 - Current implementation: an allow list per tier consulted by the picker, request-processor and
   managed-failover through one function.
 - Options: keep the allow list (a catalogue of 18); invert it into an override list admitting
@@ -261,8 +261,9 @@ go at the top. Model names are omitted by rule; families and slots only.
 - Question: how hundreds of models feel simple on the composer while power users keep control.
 - Evidence: both leaders show a few models with an effort or mode control and no catalogue; the
   coding tool the founder pointed at groups a catalogue by provider behind favourites and search;
-  the gateway sync added 349 entries in one day and broke every flat rendering it touched; the unit
-  economics doc shows two paid tiers buy budget, not a wider model list, which the picker must say.
+  the gateway sync added 349 entries in one day and broke every flat rendering it touched; the
+  private unit economics doc shows two paid tiers buy budget, not a wider model list, which the
+  picker must say.
 - Current implementation: a flat list with search, an effort row and capability glyphs; the switch
   dialog was removed in 0c2b851c7; Auto keeps the conversation's model (D-06).
 - Options: modes over models only; a provider grouped catalogue as the primary picker; Auto first

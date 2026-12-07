@@ -73,7 +73,7 @@ describe('landing, the Desktop surface card', () => {
    */
   it('describes the Electron app rather than the Tauri build', () => {
     const source = collapsed(LANDING);
-    expect(source).toContain(`${PRODUCT_NAMES.desktop} for macOS`);
+    expect(source).toContain('${PRODUCT_NAMES.desktop} for macOS');
     expect(source).not.toMatch(/built in Rust|AppImage|Linux x64/u);
   });
 

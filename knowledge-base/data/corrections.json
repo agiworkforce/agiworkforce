@@ -1,0 +1,755 @@
+{
+ "note": "Corrections made by hand to pages the build renders (steps 2 to 4), kept as input so a rebuild reproduces them. Each hunk replaces the lines the build renders (from) with the corrected lines (to); tools/kb_lib.write() applies them before the page is written and stops when a hunk's lines are not found exactly once, so a change in the data behind a page is re-reviewed, not overwritten. When the data behind a page is corrected in data/raw/, delete its entry. A page whose hand correction covers the whole page belongs in data/hand-maintained.json instead.",
+ "pages": {
+  "10-requirements/established-requirements.md": {
+   "why": "Basic plan price follows the billing catalog ($8)",
+   "hunks": [
+    {
+     "from": [
+      "| REQ-plan-catalog | Public plan names and prices are owned by billing-catalog.ts. Plan IDs: local-only, byok, free, basic ($7), pro (label Premium, $20), max (label Max, $100), max_15x (label Ultra, $200), team ($25 per seat, $240 yearly), team_premium ($125 per seat), enterprise (contract). Display names changed while stored IDs stayed. | [requirement] commercial.md Plan Presentation | [code] packages/contracts/types/src/billing-catalog.ts:167-231 (BILLING_PLAN_PRICING). Relationship names: plan:local-only, plan:byok, plan:free, plan:basic, plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise. |"
+     ],
+     "to": [
+      "| REQ-plan-catalog | Public plan names and prices are owned by billing-catalog.ts. Plan IDs: local-only, byok, free, basic ($8), pro (label Premium, $20), max (label Max, $100), max_15x (label Ultra, $200), team ($25 per seat, $240 yearly), team_premium ($125 per seat), enterprise (contract). Display names changed while stored IDs stayed. | [requirement] commercial.md Plan Presentation | [code] packages/contracts/types/src/billing-catalog.ts:167-231 (BILLING_PLAN_PRICING). Relationship names: plan:local-only, plan:byok, plan:free, plan:basic, plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise. |"
+     ]
+    }
+   ]
+  },
+  "20-features/002-public-website-and-acquisition-screens/F002-07-pricing-plans-and-usage-explanations.md": {
+   "why": "Basic plan price follows the billing catalog ($8)",
+   "hunks": [
+    {
+     "from": [
+      "- All plan prices, labels, seat limits and surface visibility come from the shared billing catalog: Free $0, Basic $7, Premium $20, Max $100, Ultra $200 per month, Team $25 per seat monthly or $240 yearly, Team Premium seat $125 or $1200, Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-231; MIN_PURCHASABLE_SEATS=2 at :157)."
+     ],
+     "to": [
+      "- All plan prices, labels, seat limits and surface visibility come from the shared billing catalog: Free $0, Basic $8, Premium $20, Max $100, Ultra $200 per month, Team $25 per seat monthly or $240 yearly, Team Premium seat $125 or $1200, Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-231; MIN_PURCHASABLE_SEATS=2 at :157)."
+     ]
+    }
+   ]
+  },
+  "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md": {
+   "why": "Basic plan price follows the billing catalog ($8)",
+   "hunks": [
+    {
+     "from": [
+      "- Catalog defines 10 tiers with labels and prices: Free $0; Basic $7; Premium $20; Max $100; Ultra $200 (INR 399/1999/9999/19999); Team $25 per seat monthly or $240 yearly; Team Premium $125 monthly or $1200 yearly; Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-232)"
+     ],
+     "to": [
+      "- Catalog defines 10 tiers with labels and prices: Free $0; Basic $8; Premium $20; Max $100; Ultra $200 (INR 399/1999/9999/19999); Team $25 per seat monthly or $240 yearly; Team Premium $125 monthly or $1200 yearly; Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-232)"
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Labels read Free, Basic, Premium, Max, Ultra; web prices equal the catalog ($7, $20, $100, $200); CLI and VS Code list the same labels in the same order"
+     ],
+     "to": [
+      "  - Expected: Labels read Free, Basic, Premium, Max, Ultra; web prices equal the catalog ($8, $20, $100, $200); CLI and VS Code list the same labels in the same order"
+     ]
+    }
+   ]
+  },
+  "50-competitors/subscriptions-and-plans.md": {
+   "why": "Basic plan price follows the billing catalog ($8)",
+   "hunks": [
+    {
+     "from": [
+      "**Current implementation, as this trace read it on 2026-11-24: built.** Basic $7, Premium $20, Max $100, Ultra $200 defined once; shown on web pricing, desktop and mobile plan lists. Purchase is closed by the waitlist gate. The feature pages and the ledger may say otherwise per app; follow the item links."
+     ],
+     "to": [
+      "**Current implementation, as this trace read it on 2026-11-24: built.** Basic $8, Premium $20, Max $100, Ultra $200 defined once; shown on web pricing, desktop and mobile plan lists. Purchase is closed by the waitlist gate. The feature pages and the ledger may say otherwise per app; follow the item links."
+     ]
+    }
+   ]
+  },
+  "20-features/022-rich-answers-and-structured-result-widgets/F022-04-maps-and-places.md": {
+   "why": "Code file renamed or removed; the page cites the file that exists",
+   "hunks": [
+    {
+     "from": [
+      "| component | PlacesMapCard | `apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx` (not found) | Places map, list, popup, empty and unavailable text |"
+     ],
+     "to": [
+      "| component | PlacesCard | `apps/web/features/chat/components/messages/cards/PlacesCard.tsx` | Google Places list with no map (Maps Platform terms), Google Maps credit, rows from `map/PlaceRow.tsx` |"
+     ]
+    },
+    {
+     "from": [
+      "| test | PlacesMapCard test | `apps/web/features/chat/components/messages/cards/PlacesMapCard.test.tsx` (not found) | Places card |"
+     ],
+     "to": [
+      "| test | PlacesCard test | `apps/web/features/chat/components/messages/cards/PlacesCard.test.tsx` | Places card |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/chat/components/messages/cards/PlacesMapCard.test.tsx` (not found): Places card (file exists)"
+     ],
+     "to": [
+      "- `apps/web/features/chat/components/messages/cards/PlacesCard.test.tsx`: Places card (file exists)"
+     ]
+    }
+   ]
+  },
+  "20-features/058-mcp-and-interactive-extension-products/F058-05-turn-a-server-on-or-off.md": {
+   "why": "Code file removed; the page no longer cites it",
+   "hunks": [
+    {
+     "from": [
+      "| component | ComposerPluginsMenu | `apps/web/features/chat/components/Composer/ComposerPluginsMenu.tsx` (not found) | Composer toggles. |"
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-02-usage-allowance-and-the-multiplier-baseline-5x-15x.md": {
+   "why": "Test files renamed or removed; the page cites the files that exist",
+   "hunks": [
+    {
+     "from": [
+      "- `packages/contracts/types/src/__tests__/billing-revenue.test.ts`: Revenue scaling; contents not read"
+     ],
+     "to": [
+      "- `packages/contracts/types/src/__tests__/billing-revenue.test.ts`: Payment-cost policy and channel sellability (channel scaling retired 2026-11-28)"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/lib/server/__tests__/managed-usage-policy.revenue.test.ts` (not found): Revenue-scaled caps; contents not read"
+     ],
+     "to": [
+      "- `apps/web/lib/server/__tests__/managed-usage-policy.entitlement.test.ts`: Caps are the catalog entitlement on every channel"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/billing/lib/__tests__/plan-display-revenue.test.ts` (not found): Plan display with revenue context; contents not read"
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/083-billing-and-subscription-screens/F083-04-tax-billing-address-and-tax-id.md": {
+   "why": "Test file removed; the page no longer cites it",
+   "hunks": [
+    {
+     "from": [
+      "- `apps/web/features/billing/lib/__tests__/localized-included-tax.test.ts` (not found): Included-tax label.",
+      "- `apps/web/lib/server/__tests__/localized-pricing-service.test.ts`: Tax behaviour match for checkout readiness."
+     ],
+     "to": [
+      "- `apps/web/lib/server/__tests__/localized-pricing-service.test.ts`: USD base price for every country; checkout readiness by lookup key."
+     ]
+    }
+   ]
+  },
+  "20-features/087-enterprise-administration-screens/F087-11-usage-budgets-and-spend-limits.md": {
+   "why": "Test file renamed; the page cites the file that exists",
+   "hunks": [
+    {
+     "from": [
+      "- `apps/web/lib/services/__tests__/managed-usage-request-service.spend-cap.test.ts` (not found): Policy cap refusal, audit, funding org lookup failure"
+     ],
+     "to": [
+      "- `apps/web/db/neon/organization-spend-ceiling.live.test.ts`: the organization spend ceiling at reservation against real PostgreSQL (customer limit, workspace policy cap, contract ceiling, billing states, concurrent members, injected faults)"
+     ]
+    }
+   ]
+  },
+  "20-features/100-commercial-and-administrative-components/F100-01-plans-prices-and-what-a-plan-allows.md": {
+   "why": "Code and test files removed; the page cites the files that exist",
+   "hunks": [
+    {
+     "from": [
+      "| service | regional-pricing | `apps/web/lib/regional-pricing.ts` (not found) | Country to currency and localized price resolution (lines 53, 61). |"
+     ],
+     "to": [
+      "| service | stripe-price-registry | `apps/web/lib/stripe-price-registry.ts` | Finds each plan's Stripe price by lookup key; regional pricing retired 2026-11-28. |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/lib/__tests__/regional-pricing.test.ts` (not found): By file name: country to currency pricing. Contents not read."
+     ],
+     "to": [
+      "- `apps/web/lib/__tests__/pricing.test.ts`: One USD price point per catalog key; checkout closed for a mismatched price."
+     ]
+    }
+   ]
+  },
+  "20-features/100-commercial-and-administrative-components/F100-02-limits-rate-and-spend-controls.md": {
+   "why": "Test file renamed; the page cites the file that exists",
+   "hunks": [
+    {
+     "from": [
+      "- `apps/web/lib/services/__tests__/managed-usage-request-service.spend-cap.test.ts` (not found): By file name: the policy spend cap at reservation. Contents not read."
+     ],
+     "to": [
+      "- `apps/web/db/neon/organization-spend-ceiling.live.test.ts`: the organization spend ceiling at reservation against real PostgreSQL (customer limit, workspace policy cap, contract ceiling, billing states, concurrent members, injected faults)"
+     ]
+    }
+   ]
+  },
+  "20-features/103-data-and-persistence-categories/F103-02-workspaces-members-and-policy.md": {
+   "why": "Admin page renamed; the page cites the page that exists",
+   "hunks": [
+    {
+     "from": [
+      "- Web: Settings pages /settings/team, /settings/general, /settings/privacy and the admin console (apps/web/app/settings; apps/web/features/admin/pages/AdminConsolePage.tsx). Exact visible labels of the workspace policy screens: unknown, not opened."
+     ],
+     "to": [
+      "- Web: Settings pages /settings/team, /settings/general, /settings/privacy and the organisation admin pages under /admin such as directory sync (apps/web/app/settings; apps/web/features/admin/pages/DirectorySyncAdminPage.tsx). Exact visible labels of the workspace policy screens: unknown, not opened."
+     ]
+    },
+    {
+     "from": [
+      "| component | AdminConsolePage | `apps/web/features/admin/pages/AdminConsolePage.tsx` (not found) | Admin screen (labels not opened). |"
+     ],
+     "to": [
+      "| component | DirectorySyncAdminPage | `apps/web/features/admin/pages/DirectorySyncAdminPage.tsx` | Organisation admin directory sync screen under /admin. |"
+     ]
+    }
+   ]
+  },
+  "20-features/105-developer-platform-and-console/F105-08-rate-limits-and-budget-caps.md": {
+   "why": "Test file renamed; the page cites the file that exists",
+   "hunks": [
+    {
+     "from": [
+      "- `apps/web/lib/services/__tests__/managed-usage-request-service.spend-cap.test.ts` (not found): name only; file not opened"
+     ],
+     "to": [
+      "- `apps/web/db/neon/organization-spend-ceiling.live.test.ts`: the organization spend ceiling at reservation against real PostgreSQL (customer limit, workspace policy cap, contract ceiling, billing states, concurrent members, injected faults)"
+     ]
+    }
+   ]
+  },
+  "20-features/107-discovery-social-and-public-content-products/F107-12-moderation-queue-for-platform-staff.md": {
+   "why": "Admin page renamed; the page cites the page that exists",
+   "hunks": [
+    {
+     "from": [
+      "**What it does.** Gives operators three tools: a content report queue (Content report queue panel in /admin), a rights-notice queue ('Rights notices' in the /operator content tab), and a takedown panel ('Public content takedown') (apps/web/features/admin/pages/AdminConsolePage.tsx:303; apps/web/features/admin/pages/OperatorDashboardPage.tsx:501-503)."
+     ],
+     "to": [
+      "**What it does.** Gives operators three tools: a content report queue (Content report queue panel), a rights-notice queue ('Rights notices'), and a takedown panel ('Public content takedown'), all in the Safety and trust section of the founder console at /admin (apps/web/features/admin/pages/OperatorDashboardPage.tsx:443-446)."
+     ]
+    },
+    {
+     "from": [
+      "- Web: /admin page, section 'Content report queue' (title id content-report-queue-title) (AdminConsolePage.tsx:303; ContentReportQueuePanel.tsx:162-168)."
+     ],
+     "to": [
+      "- Web: /admin page, section 'Content report queue' (title id content-report-queue-title) (OperatorDashboardPage.tsx:444; ContentReportQueuePanel.tsx:102-106)."
+     ]
+    },
+    {
+     "from": [
+      "| screen | AdminConsolePage | `apps/web/features/admin/pages/AdminConsolePage.tsx` (not found) | Mounts the report queue. |",
+      "| screen | OperatorDashboardPage | `apps/web/features/admin/pages/OperatorDashboardPage.tsx` | Mounts notices and takedown on tab content. |"
+     ],
+     "to": [
+      "| screen | OperatorDashboardPage | `apps/web/features/admin/pages/OperatorDashboardPage.tsx` | The founder console at /admin; its Safety and trust section mounts the report queue, notices and takedown. |"
+     ]
+    }
+   ]
+  },
+  "50-competitors/rich-content-rendering.md": {
+   "why": "Code file renamed; the page cites the file that exists",
+   "hunks": [
+    {
+     "from": [
+      "- Code: `apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx` (not found); `apps/mobile/src/features/chat/components/MapFenceSurface.tsx`"
+     ],
+     "to": [
+      "- Code: `apps/web/features/chat/components/messages/cards/PlacesCard.tsx`; `apps/mobile/src/features/chat/components/MapFenceSurface.tsx`"
+     ]
+    }
+   ]
+  },
+  "50-competitors/search.md": {
+   "why": "Code file renamed; the page cites the file that exists",
+   "hunks": [
+    {
+     "from": [
+      "- Code: `apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx` (not found); `apps/web/features/chat/components/messages/cards/ProductComparisonCard.tsx`"
+     ],
+     "to": [
+      "- Code: `apps/web/features/chat/components/messages/cards/PlacesCard.tsx`; `apps/web/features/chat/components/messages/cards/ProductComparisonCard.tsx`"
+     ]
+    }
+   ]
+  },
+  "20-features/010-modal-and-dialog-inventory/F010-03-archive-and-delete.md": {
+   "why": "Dialog copy now says chat, not conversation",
+   "hunks": [
+    {
+     "from": [
+      "aliases: [\"Archive\", \"Unarchive\", \"Delete conversation\", \"Delete project\", \"Permanently delete\", \"Recently deleted\", \"S10.05\", \"S10.06\", \"S10.07\"]"
+     ],
+     "to": [
+      "aliases: [\"Archive\", \"Unarchive\", \"Delete chat\", \"Delete conversation\", \"Delete project\", \"Permanently delete\", \"Recently deleted\", \"S10.05\", \"S10.06\", \"S10.07\"]"
+     ]
+    },
+    {
+     "from": [
+      "- Web delete dialog: title 'Delete conversation?', body names the chat in quotes (or 'This conversation'), confirm button 'Delete conversation' (apps/web/shared/components/layout/sidebar-session-actions.ts:100-110)."
+     ],
+     "to": [
+      "- Web delete dialog: title 'Delete chat?', body names the chat in quotes (or 'This chat'), confirm button 'Delete chat' (apps/web/shared/components/layout/sidebar-session-actions.ts:100-110)."
+     ]
+    }
+   ]
+  },
+  "20-features/038-learning-and-study-products/F038-08-progress-and-weak-topics.md": {
+   "why": "Dialog copy now says chat, not conversation",
+   "hunks": [
+    {
+     "from": [
+      "- Each web row shows the topic, then 'Mode · Level' and ' · running' for open sessions; buttons 'Leave study mode' (open) or 'Resume study mode' (ended) and a delete icon 'Delete conversation' (StudyPage.tsx:314-361)."
+     ],
+     "to": [
+      "- Each web row shows the topic, then 'Mode · Level' and ' · running' for open sessions; buttons 'Leave study mode' (open) or 'Resume study mode' (ended) and a delete icon 'Delete chat' (StudyPage.tsx:314-361)."
+     ]
+    }
+   ]
+  },
+  "20-features/082-usage-dashboard-and-limit-ui/F082-01-plan-and-billing-period.md": {
+   "why": "Usage copy shows plan usage, not credits",
+   "hunks": [
+    {
+     "from": [
+      "- Web: when a paid period ended and has not renewed, the period meter says 'Your billing period ended and has not renewed yet, so there are no credits to use. Check Billing.' (apps/web/features/settings/sections/UsageSection.tsx:299-300, 1211-1214, 1393-1395)."
+     ],
+     "to": [
+      "- Web: when a paid period ended and has not renewed, the period meter says 'Your billing period ended and has not renewed yet, so there is no plan usage available. Check Billing.' (apps/web/features/settings/sections/UsageSection.tsx:299-300, 1211-1214, 1393-1395)."
+     ]
+    }
+   ]
+  },
+  "20-features/012-new-chat-experience/F012-04-task-shortcuts-and-mode-explanation.md": {
+   "why": "Web has a Work toggle in the + menu, no Chat | Work switch",
+   "hunks": [
+    {
+     "from": [
+      "One-step ways to set up the next message and explanations of the modes. Web and Desktop have the Chat | Work switch with hover explanations and a slash menu with descriptions and examples. CLI explains each permission mode. Chrome has page action chips. Mobile has no task chips file; modes sit in the Add to chat sheet."
+     ],
+     "to": [
+      "One-step ways to set up the next message and explanations of the modes. Web and Desktop have no Chat | Work switch (the server decides chat or work per turn), a Work toggle in the + menu, and a slash menu with descriptions and examples. CLI explains each permission mode. Chrome has page action chips. Mobile has no task chips file; modes sit in the Add to chat sheet."
+     ]
+    },
+    {
+     "from": [
+      "- Web and Desktop (Electron): segmented control 'Chat' | 'Work' on the composer; slash menu by typing / (ChatComposerNew.tsx:6169-6200; SlashCommandMenu.tsx)."
+     ],
+     "to": [
+      "- Web and Desktop (Electron): no mode switch on the composer; a Work toggle in the + menu; slash menu by typing / (ChatComposerNew.tsx; SlashCommandMenu.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "- Web Chat | Work switch with titles and placeholder (ChatComposerNew.tsx:326-342,6169-6200)."
+     ],
+     "to": [
+      "- Web Work toggle in the + menu (ChatComposerNew.tsx handleToggleRunAsTask; ComposerPlusMenu.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "| component | ChatComposerNew mode switch | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Chat / Work segmented control, titles, placeholders. |"
+     ],
+     "to": [
+      "| component | ChatComposerNew run-as-task toggle | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | The composer has no Chat / Work switch; the server decides chat or work per turn, and the + menu carries a Work toggle. |"
+     ]
+    },
+    {
+     "from": [
+      "| component | AgiWorkIntroDialog | `apps/web/features/chat/components/AgiWorkIntroDialog.tsx` (not found) | Intro dialog shown in Work mode on the empty chat. |"
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/020-markdown-and-text-rendering/F020-02-code-blocks.md": {
+   "why": "Shell blocks carry no not-executed caption",
+   "hunks": [
+    {
+     "from": [
+      "- Shell commands are labelled as examples that have not run (web)."
+     ],
+     "to": [
+      "- Shell commands carry no run or not-run caption; they render as ordinary code blocks (web)."
+     ]
+    },
+    {
+     "from": [
+      "- Web shell blocks (bash, sh, shell, zsh) show 'These commands are examples only; they have not been executed.' (CodeBlock.tsx:229-239)."
+     ],
+     "to": [
+      "- Web shell blocks (bash, sh, shell, zsh) show no caption about whether the commands ran; the block renders as any other code block (CodeBlock.tsx, FencedCodeBlock)."
+     ]
+    },
+    {
+     "from": [
+      "5. On web, a bash block shows the 'examples only' notice."
+     ],
+     "to": [
+      "5. On web, a bash block renders as an ordinary code block with no caption about execution."
+     ]
+    }
+   ]
+  },
+  "20-features/021-code-blocks-and-executable-code-presentation/F021-02-copy-and-download-a-code-block.md": {
+   "why": "Shell blocks carry no not-executed caption",
+   "hunks": [
+    {
+     "from": [
+      "- Web: shell blocks (bash, sh, shell, zsh) show 'These commands are examples only; they have not been executed.' (CodeBlock.tsx:31,229-239; test AnswerSurfaces.test.tsx:297)."
+     ],
+     "to": [
+      "- Web: shell blocks (bash, sh, shell, zsh) show no execution caption (CodeBlock.tsx; test AnswerSurfaces.test.tsx asserts the absence)."
+     ]
+    },
+    {
+     "from": [
+      "- Shell code is labelled as not executed. (source: CodeBlock.tsx:229-239)"
+     ],
+     "to": [
+      "- Shell code carries no executed or not-executed label. (source: CodeBlock.tsx)"
+     ]
+    }
+   ]
+  },
+  "20-features/007-layout-systems/F007-03-code-workspace-and-several-sessions-at-once.md": {
+   "why": "Code usage dashboard removed; the ring and warning remain",
+   "hunks": [
+    {
+     "from": [
+      "| Subscription | Code usage components exist (apps/web/features/code/components/CodeUsageDashboard.tsx) but their rules were not read: unknown. The layout has no entitlement check found. |"
+     ],
+     "to": [
+      "| Subscription | Code usage is shown by the usage ring and warning in apps/web/features/code/components/CodeComposer.tsx (the separate usage dashboard was removed in c09f188b1f); their rules were not read: unknown. The layout has no entitlement check found. |"
+     ]
+    }
+   ]
+  },
+  "20-features/066-coding-workspace-frontend/F066-08-usage-and-context-window-indicator.md": {
+   "why": "Code usage dashboard removed; the ring and warning remain",
+   "hunks": [
+    {
+     "from": [
+      "aliases: [\"Usage ring\", \"UsageRing\", \"Usage menu\", \"Context window bar\", \"Plan usage limits\", \"CodeUsageWarning\", \"CodeUsageDashboard\", \"Context-usage indicator (S66.27)\", \"Usage/cost indicator (S66.28)\", \"token counter\"]"
+     ],
+     "to": [
+      "aliases: [\"Usage ring\", \"UsageRing\", \"Usage menu\", \"Context window bar\", \"Plan usage limits\", \"CodeUsageWarning\", \"Context-usage indicator (S66.27)\", \"Usage/cost indicator (S66.28)\", \"token counter\"]"
+     ]
+    },
+    {
+     "from": [
+      "- Usage dashboard: a collapsible block on the Code page (CloudCodePage.tsx:2762, component CodeUsageDashboard.tsx). The popover link 'See detailed breakdown' goes to Settings, Usage (CodeComposer.tsx:1640-1646; code-surface.ts:29)."
+     ],
+     "to": [
+      "- Usage history: the Code page shows no usage dashboard (removed 2026-11-30 to match Claude Code's start screen); history lives in Settings, Usage, reached from the ring popover's 'See detailed breakdown' link (CodeComposer.tsx UsageRing; code-surface.ts CODE_ROUTES.usage)."
+     ]
+    },
+    {
+     "from": [
+      "- Web: ring, popover, plan bars, free-plan Upgrade-only, warning banner and dashboard (CodeComposer.tsx:1521-1680; CodeUsageDashboard.tsx)."
+     ],
+     "to": [
+      "- Web: ring, popover, plan bars, free-plan Upgrade-only and warning banner (CodeComposer.tsx UsageRing and CodeUsageWarning)."
+     ]
+    },
+    {
+     "from": [
+      "| component | CodeUsageDashboard | `apps/web/features/code/components/CodeUsageDashboard.tsx` (not found) | Usage history block on the Code page; fetches /api/usage/history. |"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- `apps/web/features/code/components/CodeUsageDashboard.test.tsx` (not found): Usage dashboard block."
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md": {
+   "why": "Gate ranks as the code orders them now",
+   "hunks": [
+    {
+     "from": [
+      "5. A Slack send from an unattended run with untrusted content in context is denied rather than asked (gate rank 8)."
+     ],
+     "to": [
+      "5. A Slack send from an unattended run with untrusted content in context is denied rather than asked (gate rank 10)."
+     ]
+    },
+    {
+     "from": [
+      "- [inferred] A saved 'Always allow' lets a send run without a prompt (tool-call-gate.ts:88-92), except under the untrusted-content-plus-private-data escalation (rank 3)."
+     ],
+     "to": [
+      "- [inferred] A saved 'Always allow' lets a send run without a prompt (tool-call-gate.ts:88-92), except under the untrusted-content-plus-private-data escalation (rank 5)."
+     ]
+    }
+   ]
+  },
+  "20-features/092-tool-calling-and-agent-loop-components/F092-05-approvals-and-pauses.md": {
+   "why": "Gate ranks as the code orders them now",
+   "hunks": [
+    {
+     "from": [
+      "- Approval mode 'auto' is used when the turn offers only tools the policy auto-approves; combined with rank 9, those run unasked [inferred from tool-loop-routing.ts:144-151]."
+     ],
+     "to": [
+      "- Approval mode 'auto' is used when the turn offers only tools the policy auto-approves; combined with rank 11, those run unasked [inferred from tool-loop-routing.ts:144-151]."
+     ]
+    }
+   ]
+  },
+  "20-features/091-model-and-inference-components/F091-05-retries-fallback-and-provider-errors.md": {
+   "why": "Failover and admission as the routing owner does them now",
+   "hunks": [
+    {
+     "from": [
+      "| If still failed, createFailoverPlan.next decides: never-rotate classes stop; free lane re-enters its stage; same-route transient retry; OpenRouter route-retry for the same model; then the next admissible candidate. | our servers | managed-failover.ts:880-994 |"
+     ],
+     "to": [
+      "| If still failed, createFailoverPlan.next decides: never-rotate classes stop (an exhausted provider account may move an unpinned turn to another route of the same model, and Auto once to another model); free lane re-enters its stage; same-route transient retry; then the next planned candidate the turn's policy snapshot still admits. A pinned route is never left, and a turn with no snapshot does not rotate. | our servers | managed-failover.ts (`billingRotationScope`, `hopRefused`) |"
+     ]
+    },
+    {
+     "from": [
+      "| Permissions | Workspace model policy checked for every hop, including the OpenRouter route-retry (managed-failover.ts:734-775). |"
+     ],
+     "to": [
+      "| Permissions | Every hop is re-admitted against the turn's policy snapshot by the routing owner's route rules (workspace policy on developer and transport, ZDR, legal exclusion, region, cost guard, qualification) and the operator kill switches (`explainManagedHopAdmission` in routing-request.ts). The OpenRouter route-retry was removed on 2026-11-29. |"
+     ]
+    }
+   ]
+  },
+  "20-features/063-routines-schedules-and-triggers/F063-08-cost-and-safety-controls-caps-notifications-approv.md": {
+   "why": "Citation of owner decision R-05 corrected",
+   "hunks": [
+    {
+     "from": [
+      "- Free usage screens show only Upgrade, never meters (owner decision); credits shown on the routine card are for paid routines. (source: doc: R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md (not opened here; cited fromdex))"
+     ],
+     "to": [
+      "- Free usage screens show only Upgrade, never meters (owner decision); credits shown on the routine card are for paid routines. (source: R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md (not opened here))"
+     ]
+    }
+   ]
+  },
+  "20-features/022-rich-answers-and-structured-result-widgets/F022-07-drafts-contacts-and-tasks.md": {
+   "why": "Card title is Message",
+   "hunks": [
+    {
+     "from": [
+      "- Ask for a chat message reply, get a 'Chat message' card, copy it."
+     ],
+     "to": [
+      "- Ask for a chat message reply, get a 'Message' card, copy it."
+     ]
+    }
+   ]
+  },
+  "20-features/004-signed-in-application-destinations/F004-11-agents-custom-assistants.md": {
+   "why": "Re-review of 2026-11-30: AGI Agents phase 1",
+   "hunks": [
+    {
+     "from": [
+      "last_reviewed: \"2026-11-24\""
+     ],
+     "to": [
+      "last_reviewed: \"2026-11-30\""
+     ]
+    },
+    {
+     "from": [
+      "Agents are the person's own assistants with their own instructions, conversation starters, model, tools, files and limits. On the web a list page and an editor create, edit, publish, share and delete them through /api/custom-agents; the phone has screens too. The CLI's agents are a different thing: local files."
+     ],
+     "to": [
+      "Agents are the person's own assistants with their own instructions, conversation starters, model, tools, permissions, files and limits, and (since AGI Agents phase 1, 2026-11-30) one ongoing thread per person, their own memory and a live status. On the web the Agents home lists them with status, creates the personal assistant, starts from templates and opens each agent's thread; the settings page edits, publishes, shares and deletes them through /api/custom-agents. The phone has screens too. The CLI's agents are a different thing: local files."
+     ]
+    },
+    {
+     "from": [
+      "- Web: /chat/agents list titled 'Agents', 'New agent' and 'Import' buttons; /chat/agents/new and /chat/agents/<id> editor (apps/web/features/agents/components/AgentsPage.tsx:188); nav entry /chat/agents (apps/web/shared/components/layout/app-nav-items.ts:175)."
+     ],
+     "to": [
+      "- Web sidebar: the person's assistant is the first row under New chat, then up to three agents they have a thread with; a dot after the name shows Working, Needs input, Ready for review or Paused (read out with the name). 'Agents' is a direct sidebar row, no longer under More (apps/web/shared/components/layout/app-nav-items.ts; apps/web/features/agents/lib/agent-nav.ts).",
+      "- /chat/agents: the Agents home (apps/web/features/agents/components/AgentsPage.tsx).",
+      "- /chat/agents/<id>: opens the person's thread with the agent (POST /api/custom-agents/<id>/thread) and replaces itself with /chat/<thread id>; notifications of kind agent link here (apps/web/features/agents/components/AgentThreadOpener.tsx).",
+      "- /chat/agents/<id>/edit: the agent's settings (the editor); /chat/agents/new creates one."
+     ]
+    },
+    {
+     "from": [
+      "- Signed in. No plan check found."
+     ],
+     "to": [
+      "- Signed in. No plan check for agents; the cloud computer environment needs the flag and a Max or Ultra plan, enforced by the computer routes, not by the editor."
+     ]
+    },
+    {
+     "from": [
+      "- List: heading 'Agents', text 'Assistants with their own instructions, tools and files.', empty state 'No agents yet' with 'Create an agent'; per row 'Edit <name>' and 'Chat with <name>' (apps/web/features/agents/components/AgentsPage.tsx:158).",
+      "- Editor: description 'What it does, in one line', Icon, Colour, instructions, 'Conversation starters' (up to 6), model, 'Web search', 'Code execution', 'Image generation', 'Websites', 'Connectors', skills and daily limits with 'No limit' placeholders (apps/web/features/agents/components/AgentConfigForm.tsx:392).",
+      "- Manage panel: transfer ownership, retire, delete ('Delete agent') (apps/web/features/agents/components/AgentManagePanel.tsx:239).",
+      "- Panels for knowledge files, publish, deployments."
+     ],
+     "to": [
+      "- Agents home: heading 'Agents', 'Import' and 'New agent'. Without an assistant, a 'Your assistant' block with 'Create assistant'. 'Your agents' and 'Shared with you' list one row per agent: icon, name (a link to its thread), a status pill when not Idle, and one line that is 'Now: <task>' while it works or 'Last: <task> · <age>' from its newest run, else its description; owners get a 'Settings for <name>' button. 'Start from a template' lists the catalog until the person has four agents of their own; a template opens the person's existing copy or makes one.",
+      "- Agent thread (/chat/<thread id>): the header shows the agent's icon, name and status pill instead of the chat title menu; the trailing controls are Take over (only for a cloud computer agent), '<name> settings' and the panel button. The panel (a side panel, a sheet on a phone) has tabs Activity (runs with status, a run opens in Tasks), Upcoming (the agent's routines and next time), Memory (list, Delete, Delete all, 'Use memory' switch), Outputs (files the agent made, each opens in the Library) and Computer (cloud computer agents only). A message sent while the agent works redirects that run: the field reads 'Tell <name> what to change' and the message is steered into the run whatever the follow-up setting; attachments wait for the run to end. Results and updates the agent posts appear as cards.",
+      "- Settings (editor): identity, behaviour, model and tools, 'Permissions' with 'When it acts' (Same as my account, or one of the account's three levels) and 'Where it works' (Cloud or Cloud computer, chosen at creation and shown read-only after), connectors and skills, knowledge files, publish and sharing, and Manage: transfer, retire and 'Delete'.",
+      "- Delete asks first: 'Its memories and routines are deleted and cannot be restored. Its thread moves to Recently deleted. Finished files and chats are kept. Actions it already took in other apps cannot be undone.'",
+      "- Tasks board: an 'Agent' filter in the Board layout; /tasks?agent=<id> opens it filtered."
+     ]
+    },
+    {
+     "from": [
+      "1. Open Agents; press 'New agent'.",
+      "2. Fill in name, instructions, starters, model and tools.",
+      "3. Save; the agent appears in the list.",
+      "4. Press 'Chat with <name>' to use it, or edit, publish or share.",
+      "5. To remove, open Manage and Delete; the confirm says it is deleted for everyone and cannot be recovered."
+     ],
+     "to": [
+      "1. Open Agents from the sidebar; press 'Create assistant'. Its thread opens and it is pinned in the sidebar.",
+      "2. Talk to it. While it works, a new message changes its course; its panel shows the run, its memory and its files.",
+      "3. For another job, start from a template or 'New agent', set permissions and where it works, save, then 'Chat'.",
+      "4. To remove one, open its settings, 'Delete', confirm. Its thread is in Settings, Recently deleted."
+     ]
+    },
+    {
+     "from": [
+      "- 'Loading agents' skeleton; error with 'Try again'; import errors; delete confirmation text."
+     ],
+     "to": [
+      "- 'Loading agents' skeleton; errors with 'Try again'; '/chat/agents/<id>' for an agent that cannot be opened says so with 'Try again' and 'Back to Agents'."
+     ]
+    },
+    {
+     "from": [
+      "- Daily turn limit and monthly credit limit per agent (apps/web/lib/services/custom-agent-service.ts:50)."
+     ],
+     "to": [
+      "- Daily turn limit and monthly credit limit per agent (apps/web/lib/services/custom-agent-service.ts:50); per person and agent, the memory switch on the thread row."
+     ]
+    },
+    {
+     "from": [
+      "- Web list and editor pages (apps/web/app/chat/agents/page.tsx:1)."
+     ],
+     "to": [
+      "- Web Agents home, thread opener, settings page and agent thread chrome (apps/web/app/chat/agents; apps/web/features/agents), the agent roster shared by the sidebar, the chat page, the home and the task board (apps/web/features/agents/stores/agent-roster-store.ts)."
+     ]
+    },
+    {
+     "from": [
+      "| config | app-nav-items | `apps/web/shared/components/layout/app-nav-items.ts` | Nav entry for /chat/agents. |"
+     ],
+     "to": [
+      "| config | app-nav-items | `apps/web/shared/components/layout/app-nav-items.ts` | Agents entry and the pinned agent rows. |",
+      "| screen | AgentThreadOpener | `apps/web/features/agents/components/AgentThreadOpener.tsx` | /chat/agents/[id]: opens the thread. |",
+      "| component | AgentThreadHeader | `apps/web/features/agents/components/AgentThreadHeader.tsx` | Agent identity, status and controls in the chat header. |",
+      "| component | AgentThreadPanel | `apps/web/features/agents/components/AgentThreadPanel.tsx` | Activity, Upcoming, Memory, Outputs, Computer. |",
+      "| store | agent-roster-store | `apps/web/features/agents/stores/agent-roster-store.ts` | One roster read with presence and thread. |",
+      "| test | agents journey | `apps/web/e2e/agi-agents-journey.spec.ts` | Phase 1 journey steps without a provider. |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/features/agents/__tests__/AgentsPage.test.tsx`: List page."
+     ],
+     "to": [
+      "- `apps/web/features/agents/__tests__/AgentsPage.test.tsx`: Agents home (roster, now line, assistant, templates, import).",
+      "- `apps/web/e2e/agi-agents-journey.spec.ts`: create the assistant and see it pinned, redirect a running run, delete a memory, a result card, delete a second agent and find its thread in Recently deleted, the task board agent filter (local build, seeded account)."
+     ]
+    }
+   ]
+  },
+  "20-features/039-memory-product/F039-08-project-scoped-and-agent-scoped-memory.md": {
+   "why": "Re-review of 2026-11-30: agent-scoped memory",
+   "hunks": [
+    {
+     "from": [
+      "last_reviewed: \"2026-11-24\""
+     ],
+     "to": [
+      "last_reviewed: \"2026-11-30\""
+     ]
+    },
+    {
+     "from": [
+      "A memory can be tied to one project so only that project's chats use it, and a project can refuse account memories. Done on web, mobile and CLI (with limits); the desktop Tauri build keeps separate device folder notes. Memory kept by a custom agent apart from personal memory does not exist in any app."
+     ],
+     "to": [
+      "A memory can be tied to one project so only that project's chats use it, and a project can refuse account memories. Done on web, mobile and CLI (with limits); the desktop Tauri build keeps separate device folder notes. Since AGI Agents phase 1 (2026-11-30) each agent also keeps its own memory per person, apart from account memory; on the web the person lists and deletes it in the agent's panel (Memory tab)."
+     ]
+    },
+    {
+     "from": [
+      "- CLI /memory add [global|project|local] edits CLAUDE.md instruction files, not account project memory (apps/cli/src/repl/registry.rs:1938)."
+     ],
+     "to": [
+      "- CLI /memory add [global|project|local] edits CLAUDE.md instruction files, not account project memory (apps/cli/src/repl/registry.rs:1938).",
+      "- Web, agent memory: in an agent's thread, the panel button (or the status pill) opens the agent panel; its Memory tab lists what the agent saved, with 'Delete' per item, 'Delete all memory' and a 'Use memory' switch. Each delete asks first and names the loss ('<agent> never uses it again. This cannot be undone.'). Account memory is not listed there and is never deleted from there (apps/web/features/agents/components/AgentThreadPanel.tsx; packages/ui/unified-chat/src/components/agents/AgentPanel.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "- Agent-specific memory (S39.25): searched memory code in apps/web/lib/services, apps/cli/src/agents.rs and the web agents folders; no memory scoped to an agent id was found, and user_memories has no agent column in the migrations read (0135, 0203, 0285 mention agent only inside a provenance record)."
+     ],
+     "to": [
+      "- Agent-specific memory (S39.25) outside the web: the mobile, VS Code, Chrome and CLI apps have no agent Memory view yet. On the web it is built: user_memories.agent_id (migration 0454), GET and DELETE /api/custom-agents/[id]/memory (list, delete one, delete all, validated with AgentMemoryListResponseSchema in cloud-contracts), and the person's switch on their thread row (PATCH /api/custom-agents/[id]/thread, memoryEnabled). A plain chat never reads agent memory; an agent reads account memory only while 'Use my memory' is on."
+     ]
+    },
+    {
+     "from": [
+      "8. No UI claims an agent has its own memory."
+     ],
+     "to": [
+      "8. An agent's Memory tab lists only that agent's memories for the signed-in person; deleting one there leaves account memory and other agents' memory unchanged."
+     ]
+    },
+    {
+     "from": [
+      "- **No agent-specific memory in any app** Affects: All apps; users of custom agents. Evidence: No code found (S39.25 brief status missing in all six apps). Work needed: Product decision and data model (scope column or table) before building"
+     ],
+     "to": [
+      "- **Agent memory has no view outside the web** Affects: mobile, VS Code, Chrome and CLI users of agents. Evidence: the web Memory tab (AgentThreadPanel.tsx) is the only reader of /api/custom-agents/[id]/memory. Work needed: mobile WP10 and the Phase 3 app tasks. Edit, pin, 'Use in all my agents' and import are Phase 2 (tasks.md 2.2)."
+     ]
+    }
+   ]
+  },
+  "20-features/003-authentication-and-onboarding-screens/F003-01-sign-in-to-your-account.md": {
+   "why": "The Desktop hand-off page now reads Open <Desktop name> to finish signing in (apps/web/app/auth/desktop/DesktopSignInHandoff.tsx)",
+   "hunks": [
+    {
+     "from": [
+      "- Browser page for Desktop: Return to Desktop with an Open <Desktop name> button (apps/web/app/auth/desktop/DesktopSignInHandoff.tsx:19-22)."
+     ],
+     "to": [
+      "- Browser page for Desktop: \"Open <Desktop name> to finish signing in\" with an Open <Desktop name> button (apps/web/app/auth/desktop/DesktopSignInHandoff.tsx:19-22)."
+     ]
+    }
+   ]
+  },
+  "20-features/catalog.json": {
+   "why": "Code usage dashboard removed; the alias is dropped",
+   "hunks": [
+    {
+     "from": [
+      "    \"CodeUsageWarning\",",
+      "    \"CodeUsageDashboard\","
+     ],
+     "to": [
+      "    \"CodeUsageWarning\","
+     ]
+    }
+   ]
+  }
+ }
+}

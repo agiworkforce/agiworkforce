@@ -5,7 +5,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { isFreeFundingClass, type FreeFundingClass } from '@/lib/billing/funding-class';
 import { deploymentEnvironment } from '@/lib/config/runtime-environment';
 import { logger } from '@/lib/logger';
-import { pageOnCall, type PageOutcome } from '@/lib/server/incident/pager';
+import { notifyIncident } from '@/lib/server/incident/dispatch';
 
 import { FREE_USAGE_FEATURES, type FreeUsageFeature } from './free-usage-constants';
 
@@ -315,39 +315,145 @@ function usd(microusd: number | null): string {
 }
 
 /**
- * Pages the owner through PAGER_WEBHOOK_URL when a global Free budget line
- * trips (D-2026-12-02-08). A scaled line pages once when it closes below its
- * ceiling, where newly active accounts reopen it, and once more when it closes
- * at its ceiling, where nothing does until the period ends (migration 0462).
- * Best-effort like every page; the caller retries an alert that was not paged.
+ * How many of a line's largest committers a tripped stop's alert lists,
+ * whatever their share, so an attack made of holds each under the share
+ * (0463's cap is below it) still shows who held the line.
  */
-export async function pageFreeUsageStop(alert: FreeAlertRow): Promise<PageOutcome> {
-  const environment = deploymentEnvironment();
-  const outcome = await pageOnCall(
-    'warning',
-    `[AGI WARNING] ${environment} Free budget stop ${alert.at_ceiling ? 'at its ceiling' : 'tripped'} · ${alert.line_id}`,
-    [
-      `Environment: ${environment}`,
-      `Budget line: ${alert.line_id}`,
-      `Period starting: ${alert.period_day} (UTC)`,
-      `Committed: ${usd(asMicrousd(alert.committed_microusd))} of ${usd(asMicrousd(alert.limit_microusd))}`,
-      '',
-      alert.at_ceiling
-        ? 'The line is at its ceiling: Free requests it covers are refused until its period ends.'
-        : 'The line is below its ceiling: it reopens as newly active Free accounts raise it, and pages again if it closes at its ceiling.',
-    ].join('\n'),
-    undefined,
-    'free-usage-budget',
+export const FREE_STOP_ALERT_TOP_ACCOUNTS = 5;
+
+/** One account's commitment to a budget line in one period (0463, `free_usage_account_shares`). */
+export interface FreeAccountShare {
+  lineId: string;
+  periodDay: string;
+  userId: string;
+  committedMicrousd: number | null;
+  limitMicrousd: number | null;
+  /** The line's `account_alert_pct`. */
+  alertPct: number;
+  /** Committed more than `alertPct` of the line's limit for the period. */
+  overShare: boolean;
+}
+
+interface FreeAccountShareRow {
+  line_id: string;
+  period_day: string;
+  user_id: string;
+  committed_microusd: number | string;
+  limit_microusd: number | string;
+  alert_pct: number | string;
+  over_share: boolean;
+}
+
+/**
+ * The accounts over their line's share in one period, plus the `top` largest
+ * committers of each line whatever their share (0 for the accounts over it
+ * only): one line and period, or every active line in its current period when
+ * both are null. A hold counts only while it is open. Uses the unscoped
+ * handle: the function is closed to app_rls.
+ */
+export async function readFreeAccountShares(
+  db: DatabaseAdapter,
+  input: { lineId: string | null; periodDay: string | null; top: number },
+): Promise<FreeAccountShare[]> {
+  const rows = await db.query<FreeAccountShareRow>(
+    `select line_id, period_start::text as period_day, user_id, committed_microusd,
+            limit_microusd, alert_pct, over_share
+       from public.free_usage_account_shares($1, $2::date, $3)`,
+    [input.lineId, input.periodDay, Math.max(0, Math.trunc(input.top))],
   );
-  if (outcome !== 'paged') {
+  return rows.map((row) => ({
+    lineId: row.line_id,
+    periodDay: row.period_day,
+    userId: row.user_id,
+    committedMicrousd: asMicrousd(row.committed_microusd),
+    limitMicrousd: asMicrousd(row.limit_microusd),
+    alertPct: Number(row.alert_pct),
+    overShare: row.over_share === true,
+  }));
+}
+
+function sharePercent(account: FreeAccountShare): string {
+  if (account.committedMicrousd === null || !account.limitMicrousd) return 'unknown share';
+  return `${Math.round((account.committedMicrousd / account.limitMicrousd) * 100)}% of the line`;
+}
+
+function heavyAccountLines(accounts: readonly FreeAccountShare[] | null): string[] {
+  if (accounts === null) {
+    return [
+      'Accounts behind the stop: could not be read at this sweep; see the free_usage_account_share_outlier log.',
+    ];
+  }
+  if (accounts.length === 0) {
+    return ['Accounts behind the stop: no account had an amount committed at this sweep.'];
+  }
+  const over = accounts.filter((account) => account.overShare).length;
+  return [
+    `Accounts over ${accounts[0]?.alertPct ?? 'their'}% of the line at this sweep: ${over === 0 ? 'none' : over}.`,
+    'Largest committers at this sweep (a hold counts only while it is open, so settled turns show their spend):',
+    ...accounts.map(
+      (account) =>
+        `- ${account.userId}: ${usd(account.committedMicrousd)} committed, ${sharePercent(account)}${account.overShare ? ', over the share' : ''}`,
+    ),
+  ];
+}
+
+/**
+ * Raises a tripped global Free budget line (D-2026-12-02-08) as an incident,
+ * so it reaches every configured channel: the on-call email, the pager, the
+ * incident channel and the out-of-band transport. A scaled line raises once
+ * when it closes below its ceiling, where newly active accounts reopen it, and
+ * once more when it closes at its ceiling, where nothing does until the period
+ * ends (migration 0462); each state of each period is its own incident, so the
+ * alert row's claim and settle de-duplicate it and escalation restarts every
+ * period. The text lists the line's largest committers at the sweep and
+ * which of them are over the line's share (0463). It stays
+ * off the public status mirror: the amounts and account IDs are internal, and
+ * a spend stop is not an outage. Returns whether anyone was reached; the
+ * caller raises an undelivered alert again on the next sweep.
+ */
+export async function pageFreeUsageStop(
+  alert: FreeAlertRow,
+  heavyAccounts: readonly FreeAccountShare[] | null = [],
+  now: Date = new Date(),
+): Promise<boolean> {
+  const environment = deploymentEnvironment();
+  const result = await notifyIncident(
+    {
+      key: `free-usage-stop:${alert.line_id}:${alert.period_day}:${alert.at_ceiling ? 'ceiling' : 'below-ceiling'}`,
+      severity: 'warning',
+      subject: `[AGI WARNING] ${environment} Free budget stop ${alert.at_ceiling ? 'at its ceiling' : 'tripped'} · ${alert.line_id}`,
+      text: [
+        `Environment: ${environment}`,
+        `Budget line: ${alert.line_id}`,
+        `Period starting: ${alert.period_day} (UTC)`,
+        `Committed: ${usd(asMicrousd(alert.committed_microusd))} of ${usd(asMicrousd(alert.limit_microusd))}`,
+        '',
+        alert.at_ceiling
+          ? 'The line is at its ceiling: Free requests it covers are refused until its period ends.'
+          : 'The line is below its ceiling: it reopens as newly active Free accounts raise it, and alerts again if it closes at its ceiling.',
+        '',
+        ...heavyAccountLines(heavyAccounts),
+      ].join('\n'),
+      source: 'free-usage-budget',
+      publishStatus: false,
+    },
+    now,
+  );
+  const delivered = result.delivery === 'delivered';
+  if (!delivered) {
     logger.error(
-      { event: 'free_usage_budget_stop_unpaged', lineId: alert.line_id, outcome },
-      outcome === 'unconfigured'
-        ? 'PAGER_WEBHOOK_URL is unset · a tripped Free budget stop reached no one'
-        : 'A tripped Free budget stop could not be paged; the next sweep tries again',
+      {
+        event: 'free_usage_budget_stop_unpaged',
+        lineId: alert.line_id,
+        paged: result.paged,
+        channel: result.channel,
+        outOfBand: result.outOfBand,
+        reason: result.reason,
+      },
+      'A tripped Free budget stop reached no one on any incident channel; the next sweep tries again',
     );
   }
-  return outcome;
+  return delivered;
 }
 
 interface BreakerAlertRow {
@@ -356,6 +462,26 @@ interface BreakerAlertRow {
   kind: string;
   committed_microusd: number | string;
   threshold_microusd: number | string;
+}
+
+/** The accounts a trip alert names; null when they could not be read, so the alert still goes out. */
+async function heavyAccountsFor(
+  db: DatabaseAdapter,
+  alert: FreeAlertRow,
+): Promise<FreeAccountShare[] | null> {
+  try {
+    return await readFreeAccountShares(db, {
+      lineId: alert.line_id,
+      periodDay: alert.period_day,
+      top: FREE_STOP_ALERT_TOP_ACCOUNTS,
+    });
+  } catch (error) {
+    logger.error(
+      { error, lineId: alert.line_id },
+      '[free-usage] the accounts behind a tripped stop could not be read',
+    );
+    return null;
+  }
 }
 
 /**
@@ -394,7 +520,9 @@ export async function raiseFreeUsageAlerts(db: DatabaseAdapter, limit = 50): Pro
         ? '[free-usage] a global Free budget line is spent; its class is cut off'
         : '[free-usage] a global Free budget line crossed an alert threshold',
     );
-    const delivered = spent ? (await pageFreeUsageStop(alert)) === 'paged' : true;
+    const delivered = spent
+      ? await pageFreeUsageStop(alert, await heavyAccountsFor(db, alert))
+      : true;
     await db.execute('select public.free_usage_settle_alert($1, $2::date, $3, $4, $5)', [
       alert.line_id,
       alert.period_day,
@@ -425,6 +553,10 @@ export async function raiseFreeUsageAlerts(db: DatabaseAdapter, limit = 50): Pro
  * Cost-outlier detection for Free accounts, from the reservation ledger only
  * (no new signal is collected): an account that spent at least this many
  * times its class median over the window, and at least the floor, is flagged.
+ * A second rule, which needs no median, flags any account that committed more
+ * than its budget line's `account_alert_pct` of the line's current period
+ * (migration 0463): when a few heavy accounts are most of a quiet day's
+ * spenders, the median is their own spend and the first rule names no one.
  */
 export const FREE_USAGE_OUTLIER_POLICY = Object.freeze({
   windowHours: 24,
@@ -432,21 +564,97 @@ export const FREE_USAGE_OUTLIER_POLICY = Object.freeze({
   floorMicrousd: 500_000,
 });
 
-/** Logs each Free cost outlier as an error-level event for the operator. */
+const SHARE_OUTLIER_LOGGED_KEY_PREFIX = 'free-usage:share-outlier-logged:';
+/** Two days, so a key outlives its line's daily period; the period is in the key. */
+const SHARE_OUTLIER_LOGGED_TTL_SECONDS = 2 * 24 * 60 * 60;
+
+/** The key-value port the sweep uses to log an account over its share once per line and period. */
+export interface FreeShareOutlierLogStore {
+  set(
+    key: string,
+    value: unknown,
+    options: { onlyIfAbsent: true; ttlSeconds: number },
+  ): Promise<boolean>;
+}
+
+/**
+ * Whether this sweep is the first to see the account over its share in this
+ * line's period. A missing or failing store answers yes: a repeated log line
+ * is better than an account never named.
+ */
+async function firstShareSighting(
+  store: FreeShareOutlierLogStore | null,
+  account: FreeAccountShare,
+): Promise<boolean> {
+  if (!store) return true;
+  try {
+    return await store.set(
+      `${SHARE_OUTLIER_LOGGED_KEY_PREFIX}${account.lineId}:${account.periodDay}:${account.userId}`,
+      '1',
+      { onlyIfAbsent: true, ttlSeconds: SHARE_OUTLIER_LOGGED_TTL_SECONDS },
+    );
+  } catch (error) {
+    logger.warn({ error }, '[free-usage] share outlier de-duplication unavailable; logging anyway');
+    return true;
+  }
+}
+
+/**
+ * Logs each Free cost outlier, by either rule, as an error-level event for the
+ * operator. The median rule logs on every sweep; an account over its line's
+ * share is logged once per line and period when `store` can remember it.
+ */
 export async function flagFreeUsageCostOutliers(
   db: DatabaseAdapter,
   nowMs: number = Date.now(),
+  store: FreeShareOutlierLogStore | null = null,
 ): Promise<number> {
-  const rows = await db.query<{
-    user_id: string;
-    funding_class: string;
-    spent_microusd: number | string;
-    median_microusd: number | string;
-  }>('select * from public.free_usage_cost_outliers($1, $2, $3)', [
-    new Date(nowMs - FREE_USAGE_OUTLIER_POLICY.windowHours * 3_600_000).toISOString(),
-    FREE_USAGE_OUTLIER_POLICY.medianMultiple,
-    FREE_USAGE_OUTLIER_POLICY.floorMicrousd,
+  // Each rule runs on its own, so a failure of one still leaves the other's
+  // accounts named; only when both fail does the sweep see an error.
+  const [shares, medians] = await Promise.allSettled([
+    readFreeAccountShares(db, { lineId: null, periodDay: null, top: 0 }),
+    db.query<{
+      user_id: string;
+      funding_class: string;
+      spent_microusd: number | string;
+      median_microusd: number | string;
+    }>('select * from public.free_usage_cost_outliers($1, $2, $3)', [
+      new Date(nowMs - FREE_USAGE_OUTLIER_POLICY.windowHours * 3_600_000).toISOString(),
+      FREE_USAGE_OUTLIER_POLICY.medianMultiple,
+      FREE_USAGE_OUTLIER_POLICY.floorMicrousd,
+    ]),
   ]);
+  if (shares.status === 'rejected' && medians.status === 'rejected') throw shares.reason;
+  for (const [rule, outcome] of [
+    ['line_share', shares],
+    ['class_median', medians],
+  ] as const) {
+    if (outcome.status === 'rejected') {
+      logger.error(
+        { error: outcome.reason, rule },
+        '[free-usage] a cost-outlier rule could not run',
+      );
+    }
+  }
+  const shareOutliers =
+    shares.status === 'fulfilled' ? shares.value.filter((account) => account.overShare) : [];
+  const rows = medians.status === 'fulfilled' ? medians.value : [];
+  for (const account of shareOutliers) {
+    if (!(await firstShareSighting(store, account))) continue;
+    logger.error(
+      {
+        event: 'free_usage_account_share_outlier',
+        rule: 'line_share',
+        userId: account.userId,
+        lineId: account.lineId,
+        periodStart: account.periodDay,
+        committedMicrousd: account.committedMicrousd,
+        limitMicrousd: account.limitMicrousd,
+        alertPct: account.alertPct,
+      },
+      '[free-usage] a Free account committed more than its share of a shared budget line',
+    );
+  }
   for (const row of rows) {
     logger.error(
       {
@@ -456,11 +664,12 @@ export async function flagFreeUsageCostOutliers(
         spentMicrousd: asMicrousd(row.spent_microusd),
         medianMicrousd: asMicrousd(row.median_microusd),
         windowHours: FREE_USAGE_OUTLIER_POLICY.windowHours,
+        rule: 'class_median',
       },
       '[free-usage] a Free account spent far above its class median',
     );
   }
-  return rows.length;
+  return shareOutliers.length + rows.length;
 }
 
 const NETWORK_SPEND_KEY_PREFIX = 'free-usage:network-spend:';

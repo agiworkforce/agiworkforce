@@ -24,7 +24,7 @@ The public website is where a stranger first learns what AGI Workforce does, see
 | [F002-05](F002-05-integration-and-plugin-directories.md) | Integration and plugin directories | partly | n/a | n/a | n/a | n/a | n/a |
 | [F002-06](F002-06-skill-template-and-assistant-directories.md) | Skill, template and assistant directories | partly | n/a | n/a | n/a | n/a | n/a |
 | [F002-07](F002-07-pricing-plans-and-usage-explanations.md) | Pricing, plans and usage explanations | built | n/a | n/a | n/a | n/a | n/a |
-| [F002-08](F002-08-enterprise-and-sales-contact.md) | Enterprise and sales contact | partly | n/a | no | no | n/a | n/a |
+| [F002-08](F002-08-enterprise-and-sales-contact.md) | Enterprise and sales contact | partly | n/a | partly | no | n/a | n/a |
 | [F002-09](F002-09-release-notes-and-changelog.md) | Release notes and changelog | built | n/a | n/a | built | n/a | n/a |
 | [F002-10](F002-10-docs-help-and-service-status.md) | Docs, help and service status | built | n/a | n/a | n/a | n/a | n/a |
 | [F002-11](F002-11-company-legal-and-cookies.md) | Company, legal and cookies | built | n/a | built | n/a | n/a | n/a |

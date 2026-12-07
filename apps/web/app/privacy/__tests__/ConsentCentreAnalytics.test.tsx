@@ -169,6 +169,21 @@ describe('consent centre analytics withdrawal reaches the analytics gate', () =>
     expect(analyticsDisabledFlag()).toBe(true);
   });
 
+  it('does not turn analytics on in this browser from an account grant older than the cookie notice', async () => {
+    stubConsentApi([{ purpose: ANALYTICS_PURPOSE, granted: true }]);
+
+    render(
+      <>
+        <ConsentCentre optedOutBySignal={false} />
+        <AnalyticsConsentGate trackingId={TRACKING_ID} />
+      </>,
+    );
+
+    await waitFor(() => expect(analyticsButton().textContent).toBe('Withdraw consent'));
+    expect(readCookiePreferences()).toBeNull();
+    expect(gaScripts()).toHaveLength(0);
+  });
+
   it('shows a grant from before the analytics notice as not given and asks again', async () => {
     const { posted } = stubConsentApi([
       { purpose: ANALYTICS_PURPOSE, granted: true, noticeVersion: '2026-09-29' },

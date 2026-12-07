@@ -484,6 +484,44 @@ describe('GET /api/user/export completeness', () => {
     }
   });
 
+  it('exports the summary and link a New chat with a summary carries, once 0464 is present', async () => {
+    const continuation = {
+      conversation_id: '0190a000-0000-7000-8000-0000000000cc',
+      continued_from_conversation_id: '0190a000-0000-7000-8000-0000000000aa',
+      continuation_summary: 'They picked Lisbon in May.',
+    };
+    mockQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes('information_schema.columns') && sql.includes('continuation_summary')) {
+        return [{ present: 3 }];
+      }
+      if (sql.includes('continuation_summary\n') && sql.includes('from web_conversations')) {
+        return [continuation];
+      }
+      return [];
+    });
+
+    const response = await GET(exportRequest());
+    const body = await response.json();
+
+    expect(body.status).toBe('complete');
+    expect(body.data.conversation_continuations).toEqual([continuation]);
+  });
+
+  it('reads no continuation columns on a database without 0464', async () => {
+    const response = await GET(exportRequest());
+    const body = await response.json();
+
+    expect(body.status).toBe('complete');
+    expect(body.data).not.toHaveProperty('conversation_continuations');
+    expect(
+      mockQuery.mock.calls.filter(
+        ([sql]) =>
+          String(sql).includes('continuation_summary') &&
+          !String(sql).includes('information_schema.columns'),
+      ),
+    ).toEqual([]);
+  });
+
   it('marks the chat file section unavailable when the schema cannot be probed', async () => {
     mockQuery.mockImplementation(async (sql: string) => {
       if (sql.includes('to_regclass(')) throw new Error('connection reset');

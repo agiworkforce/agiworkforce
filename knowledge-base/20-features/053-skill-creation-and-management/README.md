@@ -28,7 +28,7 @@ A skill is a short instruction file (SKILL.md, with optional reference files and
 | [F053-09](F053-09-input-and-output-declarations-and-surfaces.md) | Input and output declarations and surfaces | no | no | no | no | no | no |
 | [F053-10](F053-10-skill-composition-and-versions.md) | Skill composition and versions | partly | partly | partly | no | no | no |
 | [F053-11](F053-11-recorded-skills-demonstration-and-voice-teaching.md) | Recorded skills (demonstration and voice teaching) | partly | partly | no | partly | no | no |
-| [F053-12](F053-12-testing-results-and-measurement.md) | Testing, results and measurement | partly | no | no | no | no | no |
+| [F053-12](F053-12-testing-results-and-measurement.md) | Testing, results and measurement | no | no | no | no | no | no |
 
 Requirement items for this area: [10-requirements/capabilities/053-skill-creation-and-management.md](../../10-requirements/capabilities/053-skill-creation-and-management.md).
 

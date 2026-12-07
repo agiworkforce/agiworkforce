@@ -146,6 +146,13 @@ export const useChatCloudMessageStore = create<CloudMessageState>()(
               ...(serverVersion !== undefined ? { serverVersion } : {}),
               ...(activeLeafMessageId !== undefined ? { activeLeafMessageId } : {}),
               ...(c.unread === undefined && local?.unread ? { unread: true } : {}),
+              // Only the conversation detail carries the continuation link and summary.
+              ...(c.continuedFrom === undefined && local?.continuedFrom !== undefined
+                ? { continuedFrom: local.continuedFrom }
+                : {}),
+              ...(c.continuationSummary === undefined && local?.continuationSummary !== undefined
+                ? { continuationSummary: local.continuationSummary }
+                : {}),
             };
             if (dirtyIds.includes(c.id)) {
               if (local) {

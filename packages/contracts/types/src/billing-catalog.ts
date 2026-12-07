@@ -555,6 +555,24 @@ function downloadCapBytes(monthlyPriceUsd: number): number {
   return Math.floor(((monthlyPriceUsd * DOWNLOAD_COST_SHARE_OF_PRICE) / rate) * BYTES_PER_GIB);
 }
 
+/**
+ * How large one chat may grow on a plan, counted as the assembled input of a
+ * turn (system prompt, memory and reference blocks, history and the latest
+ * message, not the reply). A feature limit, not usage: nothing resets.
+ * `resolveChatContextBudget` (chat-context-budget.ts) applies it per model.
+ */
+export interface BillingPlanChatContext {
+  /** A token cap, or `'model-window'` when the model's own window is the only bound. */
+  maxInputTokens: number | 'model-window';
+  /**
+   * `'stay-below'` keeps input under every long-context price threshold of the
+   * model; `'metered'` lets the plan's usage pay the higher rate.
+   */
+  longContextPricing: 'stay-below' | 'metered';
+  /** `'new-chat'` refuses a full chat and offers a new one; `'compact'` summarises in place. */
+  whenFull: 'new-chat' | 'compact';
+}
+
 export interface BillingPlanProductLimits {
   projects: BillingPlanLimit;
   customMcpServers: BillingPlanLimit;
@@ -580,9 +598,37 @@ export interface BillingPlanProductLimits {
   maxChatFileBytes: number;
   dailyChatFileUploadBytes: number;
   maxConcurrentChatFileIntakes: number;
+  chatContext: BillingPlanChatContext;
 }
 
 const ATTACHMENTS_PER_MESSAGE = 20;
+
+// E38 (docs/decisions/2026-12-04-engineering-decisions.md) and
+// docs/specs/plan-context-window/spec.md R1. Free's 32,000 is provisional
+// until the spec's fixed-overhead measurement passes.
+const FREE_CHAT_CONTEXT: BillingPlanChatContext = {
+  maxInputTokens: 32_000,
+  longContextPricing: 'stay-below',
+  whenFull: 'new-chat',
+};
+
+const BASIC_CHAT_CONTEXT: BillingPlanChatContext = {
+  maxInputTokens: 128_000,
+  longContextPricing: 'stay-below',
+  whenFull: 'compact',
+};
+
+const PREMIUM_CHAT_CONTEXT: BillingPlanChatContext = {
+  maxInputTokens: 256_000,
+  longContextPricing: 'stay-below',
+  whenFull: 'compact',
+};
+
+const MODEL_WINDOW_CHAT_CONTEXT: BillingPlanChatContext = {
+  maxInputTokens: 'model-window',
+  longContextPricing: 'metered',
+  whenFull: 'compact',
+};
 
 const BYTES_PER_MIB = 1024 ** 2;
 
@@ -701,6 +747,7 @@ const MAX_PLAN_PRODUCT_LIMITS: BillingPlanProductLimits = {
   maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
   ...MAX_PLAN_FEATURE_COUNTS,
   ...PAID_LARGE_CHAT_FILES,
+  chatContext: MODEL_WINDOW_CHAT_CONTEXT,
 };
 
 export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
@@ -722,6 +769,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
     ...UNCOUNTED_PLAN_FEATURES,
     ...NO_LARGE_CHAT_FILES,
+    chatContext: MODEL_WINDOW_CHAT_CONTEXT,
   },
   byok: {
     projects: 'unlimited',
@@ -739,6 +787,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
     ...UNCOUNTED_PLAN_FEATURES,
     ...NO_LARGE_CHAT_FILES,
+    chatContext: MODEL_WINDOW_CHAT_CONTEXT,
   },
   free: {
     projects: 5,
@@ -756,6 +805,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
     ...FREE_PLAN_FEATURE_COUNTS,
     ...NO_LARGE_CHAT_FILES,
+    chatContext: FREE_CHAT_CONTEXT,
   },
   basic: {
     projects: 'unlimited',
@@ -775,6 +825,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     ...PAID_LARGE_CHAT_FILES,
     dailyChatFileUploadBytes: 2 * BYTES_PER_GIB,
     maxConcurrentChatFileIntakes: 3,
+    chatContext: BASIC_CHAT_CONTEXT,
   },
   pro: {
     projects: 'unlimited',
@@ -794,6 +845,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     ...PAID_LARGE_CHAT_FILES,
     dailyChatFileUploadBytes: 10 * BYTES_PER_GIB,
     maxConcurrentChatFileIntakes: 3,
+    chatContext: PREMIUM_CHAT_CONTEXT,
   },
   max: MAX_PLAN_PRODUCT_LIMITS,
   max_15x: {
@@ -815,6 +867,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     ...ULTRA_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
     dailyChatFileUploadBytes: 50 * BYTES_PER_GIB,
+    chatContext: MODEL_WINDOW_CHAT_CONTEXT,
   },
   team: {
     projects: 'unlimited',
@@ -832,6 +885,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
     ...PREMIUM_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
+    chatContext: PREMIUM_CHAT_CONTEXT,
   },
   team_premium: {
     ...MAX_PLAN_PRODUCT_LIMITS,
@@ -855,6 +909,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     ...MAX_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
     dailyChatFileUploadBytes: 50 * BYTES_PER_GIB,
+    chatContext: MODEL_WINDOW_CHAT_CONTEXT,
   },
 });
 
@@ -1176,6 +1231,40 @@ export interface ManagedQuotaBlockPresentation {
 export const BILLING_PERIOD_NOT_RENEWED_CODE = 'billing_period_not_renewed';
 
 /**
+ * A chat reached its plan's context cap on a plan whose `chatContext.whenFull`
+ * is `'new-chat'`. Refused before any provider call. Deliberately not a
+ * managed quota block: every client turns those into an Upgrade-only paywall,
+ * and this one offers New chat first (spec plan-context-window R4).
+ */
+export const CONTEXT_WINDOW_FULL_CODE = 'context_window_full';
+
+export function isContextWindowFullCode(code: string | null | undefined): boolean {
+  return typeof code === 'string' && code.trim().toLowerCase() === CONTEXT_WINDOW_FULL_CODE;
+}
+
+export function getPlanChatContext(plan: string | null | undefined): BillingPlanChatContext {
+  const parsed = parseBillingPlanTier(plan);
+  // An unrecognised plan gets the strictest cap: the cap guards spend.
+  return BILLING_PLAN_PRODUCT_LIMITS[parsed.status === 'plan' ? parsed.plan : 'free'].chatContext;
+}
+
+/**
+ * Whether a self-serve plan above this one holds longer chats, so a full-chat
+ * card may offer Upgrade. Team and Enterprise have no self-serve step up.
+ */
+export function chatContextUpgradeAvailable(plan: string | null | undefined): boolean {
+  const current = getPlanChatContext(plan).maxInputTokens;
+  if (current === 'model-window') return false;
+  const next = getNextUpgradeTier(plan);
+  if (next === null) return false;
+  const ladder = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER as readonly BillingPlanTier[];
+  return ladder.slice(ladder.indexOf(next)).some((tier) => {
+    const cap = BILLING_PLAN_PRODUCT_LIMITS[tier].chatContext.maxInputTokens;
+    return cap === 'model-window' || cap > current;
+  });
+}
+
+/**
  * An explicitly chosen model costs more than the plan usage left this period,
  * while a lighter model still fits. The pick is never swapped for that model:
  * the refusal names it as `alternative_model` and the person chooses.
@@ -1201,7 +1290,7 @@ const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentatio
       showResetTime: false,
       suggestStandardModel: true,
       clearedByCredits: false,
-      reason: 'That model requires a paid plan. Choose a free model or upgrade.',
+      reason: 'That model requires a paid plan. Choose an everyday model or upgrade.',
     },
     free_trial_feature_unavailable: {
       kind: 'free_trial',

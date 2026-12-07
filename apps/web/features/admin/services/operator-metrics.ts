@@ -2,6 +2,10 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 import { creditsFromMicrousd } from '@agiworkforce/types';
+import {
+  describeDiagnostics,
+  supportDiagnosticsSchema,
+} from '@agiworkforce/cloud-contracts/support';
 
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
@@ -28,8 +32,10 @@ export interface OperatorOverview {
 
 const FEEDBACK_CONTEXT_FIELDS = [
   'source',
+  'type',
   'platform',
   'version',
+  'server_release',
   'feedback_context',
   'finish_reason',
   'conversation_id',
@@ -53,6 +59,7 @@ export interface FeedbackRow {
   pagePath: string | null;
   screenshotKey: string | null;
   context: FeedbackReportContext;
+  diagnostics: string | null;
   triageStatus: FeedbackTriageStatus;
   triagedAt: string | null;
   triagedBy: string | null;
@@ -68,6 +75,15 @@ function feedbackReportContext(metadata: Record<string, unknown> | null): Feedba
     }
   }
   return context;
+}
+
+/**
+ * Re-validated on read: the row is shared with older writers, so only a bundle
+ * that still matches the contract is shown, as the summary support exports.
+ */
+function feedbackDiagnosticsSummary(metadata: Record<string, unknown> | null): string | null {
+  const parsed = supportDiagnosticsSchema.safeParse(metadata?.['diagnostics']);
+  return parsed.success ? describeDiagnostics(parsed.data) : null;
 }
 
 export interface UserRow {
@@ -198,6 +214,7 @@ export async function readRecentFeedback(limit = 50): Promise<FeedbackRow[]> {
     screenshotKey:
       typeof row.metadata?.['screenshot_key'] === 'string' ? row.metadata['screenshot_key'] : null,
     context: feedbackReportContext(row.metadata),
+    diagnostics: feedbackDiagnosticsSummary(row.metadata),
     triageStatus: isFeedbackTriageStatus(row.triage_status) ? row.triage_status : 'new',
     triagedAt: row.triaged_at ? new Date(row.triaged_at).toISOString() : null,
     triagedBy: row.triaged_by,

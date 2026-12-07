@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type ObjectStorageModule = typeof import('@/lib/server/object-storage');
+type HostingModule = typeof import('@/lib/server/hosting');
+type NextServerModule = typeof import('next/server');
+type EscalationEmailModule = typeof import('@/lib/support/handoff/escalation-email');
 
 interface FakeDb {
   query: ReturnType<typeof vi.fn>;
@@ -32,8 +35,38 @@ const feedbackRouteMocks = vi.hoisted(() => {
     storageConfigured: vi.fn(() => true),
     putPrivateObject: vi.fn(async ({ key }: { key: string }) => ({ key })),
     deletePrivateObject: vi.fn(async (_key: string) => undefined),
+    notifyTeamOfBugReport: vi.fn(async (..._args: unknown[]) => true),
+    checkRateLimit: vi.fn(
+      async (..._args: unknown[]): Promise<{ success: boolean; countedBySharedStore?: true }> => ({
+        success: true,
+        countedBySharedStore: true,
+      }),
+    ),
+    afterResponse: [] as Array<() => unknown>,
   };
 });
+
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<NextServerModule>()),
+  after: (task: () => unknown) => {
+    feedbackRouteMocks.afterResponse.push(task);
+  },
+}));
+
+async function runAfterResponse(): Promise<void> {
+  for (const task of feedbackRouteMocks.afterResponse.splice(0)) await task();
+}
+
+vi.mock('@/lib/support/handoff/escalation-email', async (importOriginal) => ({
+  ...(await importOriginal<EscalationEmailModule>()),
+  notifyTeamOfBugReport: feedbackRouteMocks.notifyTeamOfBugReport,
+}));
+
+vi.mock('@/lib/server/hosting', async (importOriginal) => ({
+  ...(await importOriginal<HostingModule>()),
+  releaseSha: () => 'server-release-sha',
+  deployEnvironment: () => 'production',
+}));
 
 vi.mock('@/lib/api-auth', () => ({
   getSuspendedAccountUser: vi.fn(async () => null),
@@ -45,6 +78,7 @@ vi.mock('@/lib/api-auth', () => ({
 
 vi.mock('@/lib/rate-limit', () => ({
   withRateLimit: vi.fn().mockResolvedValue(null),
+  checkRateLimit: feedbackRouteMocks.checkRateLimit,
 }));
 
 vi.mock('@/lib/csrf', () => ({
@@ -588,6 +622,241 @@ describe('POST /api/feedback', () => {
 
 // A rating that cannot be traced back to an answer is a number nobody can act
 // on. Both fields are required or the vote is refused, not silently stored.
+describe('a bug report', () => {
+  const bundle = {
+    collectedAt: '2026-12-04T10:00:00.000Z',
+    surface: 'web',
+    appVersion: null,
+    releaseSha: 'client-guess',
+    deployEnv: null,
+    platform: 'test browser',
+    locale: 'en-US',
+    timeZone: 'UTC',
+    viewport: { width: 1440, height: 900 },
+    online: true,
+    pagePath: '/chat/conversation-7?share=secret-token',
+    conversationId: 'conversation-7',
+    recentEvents: [
+      {
+        at: '2026-12-04T09:59:00.000Z',
+        kind: 'request_failed',
+        message: 'POST /api/chat failed with Bearer sk-live-abcdefghijklmnopqrstuvwxyz0123',
+      },
+    ],
+  };
+
+  const bugReport = (extra: Record<string, unknown> = {}) =>
+    request({
+      subject: 'Something is broken · Web chat',
+      message: 'The answer never finished.',
+      metadata: {
+        source: 'web',
+        type: 'bug',
+        platform: 'web',
+        version: '1.2.3',
+        user_agent: 'test browser',
+        page_path: '/chat/conversation-7',
+        conversation_id: 'conversation-7',
+      },
+      ...extra,
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    feedbackRouteMocks.afterResponse.splice(0);
+    feedbackRouteMocks.optionalUser.mockResolvedValue({ userId: 'user-web' });
+  });
+
+  it('stores the kind and the consented diagnostics, with the server facts and no query string', async () => {
+    const rows = feedbackTable();
+
+    const response = await POST(bugReport({ diagnostics: bundle }));
+
+    expect(response.status).toBe(200);
+    const metadata = rows[0]?.metadata ?? {};
+    expect(metadata['type']).toBe('bug');
+    expect(metadata['server_release']).toBe('server-release-sha');
+    expect(metadata['diagnostics']).toMatchObject({
+      surface: 'web',
+      releaseSha: 'server-release-sha',
+      deployEnv: 'production',
+      pagePath: '/chat/conversation-7',
+      conversationId: 'conversation-7',
+    });
+    expect(JSON.stringify(metadata)).not.toContain('sk-live-abcdefghijklmnopqrstuvwxyz0123');
+    expect(JSON.stringify(metadata)).not.toContain('secret-token');
+  });
+
+  it('keeps the report and drops a bundle that does not validate', async () => {
+    const rows = feedbackTable();
+
+    const response = await POST(bugReport({ diagnostics: { surface: 'nowhere' } }));
+
+    expect(response.status).toBe(200);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.metadata).not.toHaveProperty('diagnostics');
+  });
+
+  it('stores no diagnostics when the reporter sent none, and still names the deploy that served it', async () => {
+    const rows = feedbackTable();
+
+    await POST(bugReport());
+
+    expect(rows[0]?.metadata).not.toHaveProperty('diagnostics');
+    expect(rows[0]?.metadata['server_release']).toBe('server-release-sha');
+  });
+
+  it('emails the support team about a signed-in bug report once it is stored', async () => {
+    const rows = feedbackTable();
+
+    await POST(bugReport({ diagnostics: bundle }));
+    await runAfterResponse();
+
+    expect(rows).toHaveLength(1);
+    expect(feedbackRouteMocks.checkRateLimit).toHaveBeenCalledWith(
+      expect.anything(),
+      'bug-report-email',
+      'user:user-web',
+    );
+    expect(feedbackRouteMocks.checkRateLimit).toHaveBeenCalledWith(
+      expect.anything(),
+      'bug-report-email-global',
+      'bug-report-email:all-reporters',
+    );
+    expect(feedbackRouteMocks.notifyTeamOfBugReport).toHaveBeenCalledTimes(1);
+    expect(feedbackRouteMocks.notifyTeamOfBugReport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-web',
+        source: 'web',
+        appVersion: '1.2.3',
+        serverRelease: 'server-release-sha',
+        pagePath: '/chat/conversation-7',
+        conversationId: 'conversation-7',
+        screenshotAttached: false,
+        diagnostics: expect.objectContaining({ releaseSha: 'server-release-sha' }),
+      }),
+    );
+  });
+
+  it('keeps a signed-out bug report in the inbox without emailing anyone', async () => {
+    feedbackRouteMocks.optionalUser.mockResolvedValue(null);
+    const rows = feedbackTable();
+
+    const response = await POST(bugReport());
+    await runAfterResponse();
+
+    expect(response.status).toBe(200);
+    expect(rows).toHaveLength(1);
+    expect(feedbackRouteMocks.notifyTeamOfBugReport).not.toHaveBeenCalled();
+  });
+
+  it('answers once the report is stored, without waiting for the support email', async () => {
+    const rows = feedbackTable();
+    feedbackRouteMocks.notifyTeamOfBugReport.mockImplementationOnce(
+      () => new Promise<boolean>(() => undefined),
+    );
+
+    const response = await POST(bugReport());
+
+    expect(response.status).toBe(200);
+    expect(rows).toHaveLength(1);
+    expect(feedbackRouteMocks.afterResponse).toHaveLength(1);
+  });
+
+  it('keeps the report and skips the email when the mail ceiling refuses it', async () => {
+    const rows = feedbackTable();
+    feedbackRouteMocks.checkRateLimit.mockResolvedValueOnce({ success: false });
+
+    const response = await POST(bugReport());
+    await runAfterResponse();
+
+    expect(response.status).toBe(200);
+    expect(rows).toHaveLength(1);
+    expect(feedbackRouteMocks.notifyTeamOfBugReport).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['refuses it', async () => ({ success: false })],
+    ['passes it without the shared store counting it', async () => ({ success: true })],
+    [
+      'throws',
+      async () => {
+        throw new Error('limiter down');
+      },
+    ],
+  ])(
+    'keeps the report and skips the email when the ceiling shared by every reporter %s',
+    async (_case, sharedBucket) => {
+      const rows = feedbackTable();
+      feedbackRouteMocks.checkRateLimit
+        .mockResolvedValueOnce({ success: true, countedBySharedStore: true })
+        .mockImplementationOnce(sharedBucket);
+
+      const response = await POST(bugReport());
+      await runAfterResponse();
+
+      expect(response.status).toBe(200);
+      expect(rows).toHaveLength(1);
+      expect(feedbackRouteMocks.notifyTeamOfBugReport).not.toHaveBeenCalled();
+    },
+  );
+
+  it('emails nobody about feedback that is not a bug report', async () => {
+    feedbackTable();
+
+    await POST(
+      request({
+        subject: 'Feature request · Web chat',
+        message: 'Please add folders.',
+        metadata: {
+          source: 'web',
+          type: 'feature',
+          platform: 'web',
+          version: '1.2.3',
+          user_agent: 'test',
+        },
+      }),
+    );
+    await runAfterResponse();
+
+    expect(feedbackRouteMocks.notifyTeamOfBugReport).not.toHaveBeenCalled();
+  });
+
+  it('emails nobody when the report could not be stored', async () => {
+    feedbackRouteMocks.query.mockRejectedValueOnce(new Error('database down'));
+
+    const response = await POST(bugReport());
+    await runAfterResponse();
+
+    expect(response.status).toBe(500);
+    expect(feedbackRouteMocks.notifyTeamOfBugReport).not.toHaveBeenCalled();
+  });
+
+  it('still answers success when the email could not be sent', async () => {
+    feedbackTable();
+    feedbackRouteMocks.notifyTeamOfBugReport.mockResolvedValueOnce(false);
+
+    const response = await POST(bugReport());
+
+    expect(response.status).toBe(200);
+  });
+
+  it('refuses a kind it does not know', async () => {
+    feedbackTable();
+
+    const response = await POST(
+      request({
+        subject: 'x',
+        message: 'y',
+        metadata: { type: 'complaint', platform: 'web', version: '1', user_agent: 'test' },
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(feedbackRouteMocks.query).not.toHaveBeenCalled();
+  });
+});
+
 describe('response ratings', () => {
   it('refuses a rating with no message to attribute it to', async () => {
     const res = await POST(
@@ -978,6 +1247,16 @@ describe('thumbs-down details', () => {
     expect(feedbackRouteMocks.putPrivateObject).not.toHaveBeenCalled();
     expect(feedbackRouteMocks.execute).not.toHaveBeenCalled();
     expect(feedbackRouteMocks.query).not.toHaveBeenCalled();
+  });
+
+  it('refuses a rating that carries diagnostics, and stores nothing', async () => {
+    feedbackTable();
+
+    const response = await POST(rating({}, { diagnostics: { surface: 'web' } }));
+
+    expect(response.status).toBe(400);
+    expect(feedbackRouteMocks.query).not.toHaveBeenCalled();
+    expect(feedbackRouteMocks.notifyTeamOfBugReport).not.toHaveBeenCalled();
   });
 
   it('refuses a rating that carries logs, and stores nothing', async () => {

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-30
+Last updated: 2026-12-04
 
 Until 2026-09-18 the only rollback in this repository was a step inside the job
 that deployed, and that step still exists. It fires on `failure()` of the same
@@ -36,7 +36,7 @@ migrations:
 
 0. Build the candidate deployment without promoting it, so no migration is applied for code that
    does not build (`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-03).
-1. Take a Neon backup branch of production, then apply every pending migration
+1. Apply every pending migration (no backup or rehearsal branch, D-2026-12-03-02)
    with `pnpm db:migrate -- apply --target production --confirm-production`.
    Record the new applied-through number in
    `scripts/config/production-migrations-applied.json`.
@@ -123,11 +123,17 @@ Add `--dry-run` to resolve the target and print it without acting. Add
 
 ## The drill
 
-`Recovery Drills` (`.github/workflows/db-restore-drill.yml`) runs weekly. Its
-`release-rollback-drill` job self-tests the resolver, then runs
-`rollback.mjs --drill`, which resolves the deployment production would revert to
-and records a `rollback_drill` row. It never acts: `--drill` forces dry run, so
-the only Vercel calls are a project read and a deployment listing.
+`Rollback Drill` (`.github/workflows/rollback-drill.yml`) runs weekly
+(cron `43 5 * * 1`, Mondays 05:43 UTC) and on `workflow_dispatch`. Its job
+self-tests the resolver, then runs `rollback.mjs --drill`, which resolves the
+deployment production would revert to and records a `rollback_drill` row. It
+never acts: `--drill` forces dry run, so the only Vercel calls are a project read
+and a deployment listing. It reads its credentials from the reviewer-free,
+`main`-only environment `production-web-readonly` and fails with a NOT RUN line
+until that holds them (`CI-ROLLBACK-DRILL-CONFIG-MISSING-01`); the setup is
+`docs/development/ci-and-deploys.md`, "Scheduled checks that need credentials".
+The logical restore drill in `Recovery Drills` (`db-restore-drill.yml`) is a
+separate workflow.
 
 `/admin/releases` flags the drill as stale after 35 days. A drill that has never
 succeeded reads "the rollback path is untested", which is the true statement

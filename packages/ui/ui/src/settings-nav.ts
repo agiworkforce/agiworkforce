@@ -160,13 +160,15 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
   { key: 'connectors', label: 'Connectors', icon: Plug, keywords: ['mcp', 'integration'] },
   {
     key: 'agi-code',
-    label: 'Code',
+    // This package cannot import the name registry; apps/desktop's settings-ia
+    // test holds these two labels to PRODUCT_NAMES.code and PRODUCT_NAMES.extension.
+    label: 'AGI Code',
     icon: Code2,
     keywords: ['cli', 'claude.md', 'agents.md', 'instructions', 'code agent', 'vs code'],
   },
   {
     key: 'agi-in-chrome',
-    label: 'Extension',
+    label: 'AGI Extension',
     icon: Globe,
     keywords: ['browser', 'extension', 'bridge', 'native messaging', 'pairing'],
   },

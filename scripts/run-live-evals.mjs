@@ -3,26 +3,26 @@ import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { missingEnvironment, reportNotRun } from './lib/ci-prerequisites.mjs';
+import { requireCiSecrets } from './require-ci-secrets.mjs';
 
 export function runLiveEvals({
   env = process.env,
   spawnImpl = spawnSync,
-  report = reportNotRun,
+  requireSecrets = requireCiSecrets,
 } = {}) {
-  const missing = missingEnvironment(['ANTHROPIC_API_KEY'], env);
-  if (missing.length > 0) {
-    report(
-      {
-        title: 'Live model quality',
-        reason: `Missing repository secret: ${missing.join(', ')}. No live corpus was measured.`,
-        unblockedBy: 'Add a funded ANTHROPIC_API_KEY repository secret and rerun this workflow.',
-        flawId: 'CI-LIVE-EVAL-CREDENTIAL-MISSING-01',
-      },
-      { env },
-    );
-    return 0;
-  }
+  // A run without the key measured nothing, so it fails rather than passing
+  // with a warning nobody is notified about.
+  const prerequisites = requireSecrets(
+    {
+      check: 'Live model quality',
+      names: ['ANTHROPIC_API_KEY'],
+      ownerAction:
+        'Add a funded ANTHROPIC_API_KEY repository secret (audit/decisions/founder-actions.md, "[CI] Funded ANTHROPIC_API_KEY secret"), then rerun "AI output quality evals" from the Actions tab.',
+      flawId: 'CI-LIVE-EVAL-CREDENTIAL-MISSING-01',
+    },
+    { env },
+  );
+  if (prerequisites !== 0) return prerequisites;
 
   const result = spawnImpl('pnpm', ['exec', 'vitest', 'run', 'tools/evals'], {
     env: { ...env, AGIWORKFORCE_LIVE_TEST: '1' },

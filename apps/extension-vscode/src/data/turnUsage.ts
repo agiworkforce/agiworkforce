@@ -8,14 +8,19 @@ export interface CompletedTurnUsage {
   readonly inputTokens: number;
   readonly outputTokens: number;
   readonly managedRequestIds?: readonly string[];
+  /** The thread's trust mode when known: a managed turn is plan usage even with no request ids. */
+  readonly trustMode?: 'local' | 'byok' | 'managed' | 'unknown';
 }
 
 export function recordCompletedTurnUsage(
   secrets: vscode.SecretStorage,
   usage: CompletedTurnUsage,
 ): void {
-  getTokenCounter().addMeasuredUsage(usage.inputTokens, usage.outputTokens);
-  if (usage.managedRequestIds !== undefined && usage.managedRequestIds.length > 0) {
+  const hasManagedRequestIds =
+    usage.managedRequestIds !== undefined && usage.managedRequestIds.length > 0;
+  const managedPlan = hasManagedRequestIds || usage.trustMode === 'managed';
+  getTokenCounter().addMeasuredUsage(usage.inputTokens, usage.outputTokens, managedPlan);
+  if (usage.managedRequestIds !== undefined && hasManagedRequestIds) {
     void reportBilledTurn(secrets, usage.managedRequestIds);
   }
 }

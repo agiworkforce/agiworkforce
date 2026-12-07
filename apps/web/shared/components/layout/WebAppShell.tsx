@@ -625,12 +625,8 @@ export function WebAppShell({
     onProjectCreate: handleProjectCreate,
   };
 
-  // The shell ends where the consent banner begins rather than running under
-  // it: the banner is fixed and takes pointer events, so padding the scroll
-  // container would still leave whatever scrolls into that strip unreachable.
   return (
     <div className="fixed inset-0 flex overflow-hidden bg-[var(--chat-bg)] text-[var(--chat-text-primary)]">
-      <ProductNoticeHost />
       {/* Destructive-action confirm (delete conversation / delete project). */}
       {destructiveConfirmDialog}
       {upgradeDialogs}
@@ -682,6 +678,7 @@ export function WebAppShell({
           </header>
         )}
 
+        <ProductNoticeHost />
         {/* Content area, scrolls inside the shell (the outer wrapper is fixed). */}
         <div
           id="main-content"

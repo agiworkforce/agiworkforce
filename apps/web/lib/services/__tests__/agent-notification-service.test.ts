@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
@@ -113,7 +114,11 @@ describe('notifyAgentRunEvent, in-app feed', () => {
 
 describe('notifyAgentRunEvent, wording of a failed run', () => {
   it.each([
-    ['agiwork', 'Work task failed', 'Your Work task stopped before it finished.'],
+    [
+      'agiwork',
+      `${PRODUCT_NAMES.work} task failed`,
+      `Your ${PRODUCT_NAMES.work} task stopped before it finished.`,
+    ],
     ['research', 'Research failed', 'Your research stopped before it finished.'],
   ])('names what failed for a %s run', async (workMode, title, message) => {
     await notifyAgentRunEvent(callerDb, { ...notice, event: 'failed', toolName: null, workMode });

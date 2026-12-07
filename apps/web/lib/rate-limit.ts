@@ -12,7 +12,8 @@ import {
   resolveRedisOutagePolicy,
 } from './redis-outage-policy';
 import { GUEST_CHAT_CONFIG } from './guest-chat/config';
-import { getKeyValueRateLimiter, getKeyValueStore } from './server/key-value';
+import type { KeyValueProvider } from '@agiworkforce/key-value';
+import { getKeyValueProvider, getKeyValueRateLimiter, getKeyValueStore } from './server/key-value';
 import { BLOCK_APPEAL_PATH, logRateLimitExceeded } from './security-audit';
 
 export { REDIS_OUTAGE_POLICY_ENV, resolveRedisOutagePolicy } from './redis-outage-policy';
@@ -148,6 +149,21 @@ export const rateLimitConfigs = {
     limit: 120,
     window: '1 h',
     failClosed: false,
+  },
+  // A bug report is stored even when the limiter is down; the email to the
+  // support inbox is not, so an outage cannot spend the mail provider's quota.
+  'bug-report-email': {
+    limit: 10,
+    window: '1 h',
+    failClosed: true,
+  },
+  // One bucket every reporter shares, so many accounts together cannot flood
+  // the support inbox or spend the mail provider's quota. Its caller sends only
+  // on an answer the shared store counted (see `countedBySharedStore`).
+  'bug-report-email-global': {
+    limit: 60,
+    window: '1 h',
+    failClosed: true,
   },
   'mobile-content-report': {
     limit: 20,
@@ -1097,9 +1113,27 @@ export interface RateLimitInfo {
   reset: number;
   headers: Record<string, string>;
   identifier: string;
+  /**
+   * Set only when the shared store counted this request. An in-memory count,
+   * a quota-exhausted fallback or a fail-open pass leaves it unset, so a caller
+   * whose ceiling must hold across every instance refuses whatever lacks it.
+   */
+  countedBySharedStore?: true;
 }
 
 type RateLimitConfigEntry = (typeof rateLimitConfigs)[RateLimitKey];
+
+/** Whether every instance of the deployment counts against the same buckets. */
+function isSharedAcrossInstances(provider: KeyValueProvider): boolean {
+  switch (provider) {
+    case 'upstash':
+    case 'redis':
+      return true;
+    case 'memory':
+    case 'none':
+      return false;
+  }
+}
 
 function inMemoryRateLimitInfo(
   key: RateLimitKey,
@@ -1207,6 +1241,7 @@ export async function checkRateLimit(
       reset: resetAtMs,
       headers,
       identifier: id,
+      ...(isSharedAcrossInstances(getKeyValueProvider()) ? { countedBySharedStore: true } : {}),
     };
   } catch (error) {
     logger.error({ error, key, identifier }, 'Rate limiting check error');

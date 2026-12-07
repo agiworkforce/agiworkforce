@@ -36,7 +36,7 @@ Before a push, the pre-push hook runs the guard chain and then lint plus type-ch
 
 ## Commands
 
-All root scripts are in file:package.json (lines 140-441) [code]. The inventory `docs/agent-context/commands.json` (lastUpdated 2026-11-09) lists the same commands per surface [code].
+All root scripts are in file:package.json (lines 140-441) [code]. The inventory `docs/agent-context/commands.json` (lastUpdated 2026-12-02) lists the same commands per surface [code].
 
 ### Repo-wide
 
@@ -130,7 +130,7 @@ When prose and code disagree, code wins (AGENTS.md section 2).
 
 - AGENTS.md section 12 describes the separate Vitest major as an apps/web issue only. In code, apps/desktop also uses Vitest 5, and the root, Chrome and VS Code packages use Vitest 4 [code]. The risk applies to desktop too.
 - AGENTS.md says `pnpm typecheck` covers only desktop; confirmed (package.json:401). commands.json has no entry for the heap flag; the web `typecheck` entry is a bare command [code].
-- commands.json (lastUpdated 2026-11-09) does not list some scripts that exist, for example `check:script-tests`, `check:readme-facts`, mobile `test:local` and `test:handles`, desktop `test:smoke` and `test:gpui:search`, or the VS Code `test:integration:vsix` variants [code, compared by reading]. The full guard chain membership is not reproduced in any doc; it exists only in package.json:397.
+- commands.json (lastUpdated 2026-12-02) does not list some scripts that exist, for example `check:script-tests`, `check:readme-facts`, mobile `test:local` and `test:handles`, desktop `test:smoke` and `test:gpui:search`, or the VS Code `test:integration:vsix` variants [code, compared by reading]. The full guard chain membership is not reproduced in any doc; it exists only in package.json:397.
 - docs/development/agent-workflow.md is dated 2026-09-19 and does not mention the clean-worktree pre-push, the heavy-job wrappers, or the guard chain's re-run-alone rule.
 - No document read states which guards run in CI versus only locally [unknown]; ci.yml was only grepped for the heap flag.
 - Status of the full suites (passing or failing today) is not recorded anywhere I read [unknown].
@@ -178,5 +178,5 @@ When prose and code disagree, code wins (AGENTS.md section 2).
 ## Project documents found out of date
 
 - `AGENTS.md section 12 (Vitest bullet)`: Describes the separate Vitest major as specific to apps/web. The code says: apps/desktop also declares vitest ^5.1.0, while the root, apps/extension and apps/extension-vscode use ^4.1.12. (apps/web/package.json:207; apps/desktop/package.json:182; package.json:469; apps/extension/package.json:72)
-- `docs/agent-context/commands.json`: Inventory (lastUpdated 2026-11-09) omits scripts that exist, such as check:script-tests, check:readme-facts, mobile test:local and test:handles, desktop test:smoke and test:gpui:search, and VS Code test:integration:vsix. The code says: These scripts are defined in package.json and the app manifests. (package.json:363, 436; apps/mobile/package.json:46-47; apps/desktop/package.json:37, 57; apps/extension-vscode/package.json:1577)
+- `docs/agent-context/commands.json`: Inventory (lastUpdated 2026-12-02; the omissions below were found on 2026-11-24 and not rechecked) omits scripts that exist, such as check:script-tests, check:readme-facts, mobile test:local and test:handles, desktop test:smoke and test:gpui:search, and VS Code test:integration:vsix. The code says: These scripts are defined in package.json and the app manifests. (package.json:363, 436; apps/mobile/package.json:46-47; apps/desktop/package.json:37, 57; apps/extension-vscode/package.json:1577)
 - `docs/development/agent-workflow.md`: Last updated 2026-09-19; the verification ladder does not mention the clean-worktree pre-push, the heavy-job wrappers or the guard chain's run-alone and re-run rules. The code says: Pre-push uses scripts/prepush-clean-worktree.sh, and the guard chain re-runs failed guards alone. (.husky/pre-push; scripts/run-guard-chain.mjs:150-190)

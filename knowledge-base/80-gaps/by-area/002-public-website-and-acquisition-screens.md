@@ -365,13 +365,13 @@ revision: "f51d16e747"
 
 ## GAP-F002-08-NOTBUILT
 
-**Enterprise and sales contact: not built on Web, Mobile, CLI**
+**Enterprise and sales contact: not built on Web**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Mobile, CLI
+- Apps: Web
 - Features: [F002-08](../../20-features/002-public-website-and-acquisition-screens/F002-08-enterprise-and-sales-contact.md)
-- Requirement items: S2.24, S2.35, S2.36, S2.37
-- Detail: Web: S2.37; Mobile: S2.24, S2.35, S2.36, S2.37; CLI: S2.24, S2.35, S2.36, S2.37
+- Requirement items: S2.37
+- Detail: Web: S2.37
 
 ## GAP-F002-08-PARTLY
 

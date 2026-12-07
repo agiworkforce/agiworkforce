@@ -322,6 +322,39 @@ export function resourcePurgeStatement(
   };
 }
 
+// A derived record is removed because its source row was purged, and the purge
+// already kept every held source. That only holds while the derived table is
+// itself outside the holdable stores: a hold could name it and this statement
+// carries no predicate, so a table that becomes holdable has to be handled
+// here before it can be named in a policy.
+function derivedRecordPurgeStatement(
+  record: DerivedRecordRelation,
+  owners: readonly string[],
+  keys: readonly string[],
+): ResourcePurgeStatement {
+  const table = assertIdentifier(record.table, 'derived record table');
+  if (holdableResourceForTable(table) !== null) {
+    throw new Error(
+      `${table} can be placed under legal hold and this derived-record purge carries no hold ` +
+        'predicate, so it would destroy preserved records.',
+    );
+  }
+  const owner = assertIdentifier(record.ownerColumn, 'derived record owner column');
+  const matches = record.columns
+    .map(
+      (column) => `derived.${assertIdentifier(column, 'derived record column')} = purged.purge_key`,
+    )
+    .join(' or ');
+  return {
+    sql: `delete from public.${table} as derived
+    using unnest($1::text[], $2::text[]) as purged(owner_id, purge_key)
+    where derived.${owner} = purged.owner_id
+      and (${matches})
+   returning derived.${owner} as owner_id`,
+    params: [owners, keys],
+  };
+}
+
 export function derivedRecordPurgeStatements(
   policy: ResourceDeletionPolicy,
   purged: ReadonlyArray<{ readonly owner: string; readonly key: string }>,
@@ -329,24 +362,7 @@ export function derivedRecordPurgeStatements(
   if (purged.length === 0) return [];
   const owners = purged.map((row) => row.owner);
   const keys = purged.map((row) => row.key);
-  return policy.derivedRecords.map((record) => {
-    const table = assertIdentifier(record.table, 'derived record table');
-    const owner = assertIdentifier(record.ownerColumn, 'derived record owner column');
-    const matches = record.columns
-      .map(
-        (column) =>
-          `derived.${assertIdentifier(column, 'derived record column')} = purged.purge_key`,
-      )
-      .join(' or ');
-    return {
-      sql: `delete from public.${table} as derived
-    using unnest($1::text[], $2::text[]) as purged(owner_id, purge_key)
-    where derived.${owner} = purged.owner_id
-      and (${matches})
-   returning derived.${owner} as owner_id`,
-      params: [owners, keys],
-    };
-  });
+  return policy.derivedRecords.map((record) => derivedRecordPurgeStatement(record, owners, keys));
 }
 
 /**

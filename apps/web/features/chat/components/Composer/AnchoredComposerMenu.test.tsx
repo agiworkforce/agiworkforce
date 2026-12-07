@@ -154,3 +154,37 @@ describe('AnchoredComposerMenu width', () => {
     expect(panel.style.left).toBe('24px');
   });
 });
+
+describe('AnchoredComposerMenu overflow', () => {
+  it('is opaque and shows a fade while rows remain below the fold', async () => {
+    function OverflowHarness() {
+      const anchorRef = useRef<HTMLDivElement>(null);
+      return (
+        <div>
+          <div ref={anchorRef} data-testid="anchor" />
+          <AnchoredComposerMenu anchorRef={anchorRef} open label={MENU_LABEL}>
+            <button type="button">{FIRST_ITEM_LABEL}</button>
+            <button type="button">{SECOND_ITEM_LABEL}</button>
+          </AnchoredComposerMenu>
+        </div>
+      );
+    }
+    const metrics = { scrollHeight: 600, clientHeight: 300, scrollTop: 0 };
+    for (const key of ['scrollHeight', 'clientHeight', 'scrollTop'] as const) {
+      vi.spyOn(HTMLElement.prototype, key, 'get').mockImplementation(function (this: HTMLElement) {
+        return this.getAttribute('role') === 'dialog' ? metrics[key] : 0;
+      });
+    }
+
+    render(<OverflowHarness />);
+
+    const panel = await screen.findByRole('dialog', { name: MENU_LABEL });
+    expect(panel).toHaveClass('bg-popover');
+    expect(panel.className).not.toMatch(/backdrop-blur|bg-popover\//);
+    await waitFor(() => expect(screen.getByTestId('composer-menu-more-below')).toBeInTheDocument());
+
+    metrics.scrollTop = 300;
+    fireEvent.scroll(panel);
+    await waitFor(() => expect(screen.queryByTestId('composer-menu-more-below')).toBeNull());
+  });
+});

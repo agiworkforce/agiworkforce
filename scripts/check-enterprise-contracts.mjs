@@ -10,6 +10,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -23,6 +24,7 @@ export const ROUTE_DIR = 'apps/web/app/api/settings/organization/billing-contrac
 export const AGREEMENT_TABLE = 'organization_commercial_agreements';
 
 const MUTATING_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
+const HANDLER_METHODS = ['GET', 'HEAD', ...MUTATING_METHODS];
 const SELF_SERVE_SOURCES = ['billing-catalog', 'product-plan', 'BILLING_PLAN_PRICING'];
 const FLOAT_PATTERNS = [
   ['parseFloat', /\bparseFloat\s*\(/],
@@ -152,8 +154,108 @@ export function readAgreementSchema(repoRoot = REPO_ROOT) {
   return { columns: [...columns].sort(), statuses, statusSource };
 }
 
-function routeExports(source) {
-  return MUTATING_METHODS.filter((method) => new RegExp(`export const ${method}\\b`).test(source));
+function parse(source) {
+  return ts.createSourceFile('module.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+}
+
+function exportModifier(node) {
+  return (
+    ts.canHaveModifiers(node) &&
+    (ts.getModifiers(node) ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
+  );
+}
+
+function unwrap(node) {
+  let current = node;
+  while (
+    current &&
+    (ts.isParenthesizedExpression(current) ||
+      ts.isAwaitExpression(current) ||
+      ts.isAsExpression(current) ||
+      ts.isNonNullExpression(current))
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+/** The names a node calls, or hands to a call as a callback. */
+function calledNames(node) {
+  const names = new Set();
+  const visit = (child) => {
+    if (ts.isCallExpression(child) || ts.isNewExpression(child)) {
+      for (const value of [child.expression, ...(child.arguments ?? [])]) {
+        const inner = unwrap(value);
+        if (inner && ts.isIdentifier(inner)) names.add(inner.text);
+      }
+    }
+    ts.forEachChild(child, visit);
+  };
+  visit(node);
+  return names;
+}
+
+/**
+ * A module's top-level functions and values by name, and its exports by the
+ * name they leave under: declarations, `export const`, and export lists.
+ */
+function moduleBindings(source) {
+  const locals = new Map();
+  const exported = new Map();
+  for (const statement of parse(source).statements) {
+    if (ts.isFunctionDeclaration(statement) && statement.name) {
+      locals.set(statement.name.text, statement);
+      if (exportModifier(statement)) exported.set(statement.name.text, statement.name.text);
+    } else if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (!ts.isIdentifier(declaration.name) || !declaration.initializer) continue;
+        locals.set(declaration.name.text, declaration.initializer);
+        if (exportModifier(statement)) {
+          exported.set(declaration.name.text, declaration.name.text);
+        }
+      }
+    } else if (
+      ts.isExportDeclaration(statement) &&
+      !statement.moduleSpecifier &&
+      statement.exportClause &&
+      ts.isNamedExports(statement.exportClause)
+    ) {
+      for (const element of statement.exportClause.elements) {
+        exported.set(element.name.text, (element.propertyName ?? element.name).text);
+      }
+    }
+  }
+  return { locals, exported };
+}
+
+/** Every name the handler runs, following the module's own functions. */
+function reachedCalls(locals, start) {
+  const calls = new Set();
+  const seen = new Set();
+  const queue = [start];
+  while (queue.length > 0) {
+    const name = queue.pop();
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const node = locals.get(name);
+    if (!node) continue;
+    for (const called of calledNames(node)) {
+      calls.add(called);
+      if (locals.has(called)) queue.push(called);
+    }
+  }
+  return calls;
+}
+
+/** Each HTTP handler the route exports, with every name its execution calls. */
+export function routeHandlers(source) {
+  const { locals, exported } = moduleBindings(source);
+  const handlers = new Map();
+  for (const method of HANDLER_METHODS) {
+    const local = exported.get(method);
+    if (local) handlers.set(method, reachedCalls(locals, local));
+  }
+  return handlers;
 }
 
 /** Service functions that write an audit event of their own. */
@@ -161,11 +263,9 @@ function auditedServiceFunctions(repoRoot) {
   const audited = new Set();
   for (const file of listFiles(repoRoot, SERVICE_DIR)) {
     if (file.includes('__tests__')) continue;
-    const source = read(repoRoot, file) ?? '';
-    const chunks = source.split(/\nexport (?:async )?function /).slice(1);
-    for (const chunk of chunks) {
-      const name = /^([A-Za-z0-9_]+)/.exec(chunk)?.[1];
-      if (name && chunk.includes('recordAuditEvent(')) audited.add(name);
+    const { locals, exported } = moduleBindings(read(repoRoot, file) ?? '');
+    for (const [name, local] of exported) {
+      if (reachedCalls(locals, local).has('recordAuditEvent')) audited.add(name);
     }
   }
   return audited;
@@ -251,18 +351,18 @@ export function checkEnterpriseContracts(repoRoot = REPO_ROOT) {
   const audited = auditedServiceFunctions(repoRoot);
   for (const file of listFiles(repoRoot, ROUTE_DIR)) {
     if (!file.endsWith('route.ts')) continue;
-    const source = read(repoRoot, file) ?? '';
-    if (!source.includes('requireMemberPermission(')) {
-      problems.push(
-        `${file}: reads or changes a contract without checking a workspace permission.`,
-      );
-    }
-    for (const method of routeExports(source)) {
-      if (!source.includes('requireCsrfToken(')) {
+    const handlers = routeHandlers(read(repoRoot, file) ?? '');
+    for (const [method, calls] of handlers) {
+      if (!calls.has('requireMemberPermission')) {
+        problems.push(
+          `${file}: ${method} reads or changes a contract without checking a workspace permission.`,
+        );
+      }
+      if (!MUTATING_METHODS.includes(method)) continue;
+      if (!calls.has('requireCsrfToken')) {
         problems.push(`${file}: ${method} changes a contract with no CSRF check.`);
       }
-      const callsAudited = [...audited].some((name) => new RegExp(`\\b${name}\\(`).test(source));
-      if (!callsAudited) {
+      if (![...audited].some((name) => calls.has(name))) {
         problems.push(
           `${file}: ${method} changes a contract through nothing that writes an audit event.`,
         );

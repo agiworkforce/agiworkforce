@@ -8,6 +8,7 @@ import {
 } from './object-storage';
 
 const ENV_KEYS = [
+  'AGI_STORAGE_ENVIRONMENT',
   OBJECT_STORAGE_PUBLIC_BASE_URL_ENV,
   'CLOUDFLARE_R2_ACCOUNT_ID',
   'CLOUDFLARE_R2_ACCESS_KEY_ID',
@@ -31,6 +32,7 @@ describe('private object-storage configuration', () => {
     process.env['CLOUDFLARE_R2_ACCOUNT_ID'] = 'account';
     process.env['CLOUDFLARE_R2_ACCESS_KEY_ID'] = 'access';
     process.env['CLOUDFLARE_R2_SECRET_ACCESS_KEY'] = 'secret';
+    process.env['AGI_STORAGE_ENVIRONMENT'] = 'test';
     process.env['CLOUDFLARE_R2_BUCKET_NAME'] = 'public-media';
     process.env['CLOUDFLARE_R2_PRIVATE_BUCKET_NAME'] = 'private-video';
 
@@ -49,6 +51,7 @@ describe('getPresignedPrivateUploadUrl', () => {
     process.env['CLOUDFLARE_R2_ACCOUNT_ID'] = 'account';
     process.env['CLOUDFLARE_R2_ACCESS_KEY_ID'] = 'access';
     process.env['CLOUDFLARE_R2_SECRET_ACCESS_KEY'] = 'secret';
+    process.env['AGI_STORAGE_ENVIRONMENT'] = 'test';
     process.env['CLOUDFLARE_R2_BUCKET_NAME'] = 'public-media';
     process.env['CLOUDFLARE_R2_PRIVATE_BUCKET_NAME'] = 'private-media';
   }

@@ -59,8 +59,10 @@
 }
 
 /* Beside the window buttons and history controls the first row has room for
-   the Chat/Code switch alone, so the title and the tools take a second row
-   that starts at the rail edge. */
+   nothing, so it stays the empty strip and the title and the tools take a second
+   row that starts at the rail edge. The labelled Home and Code switch is too
+   wide for what is left of the strip, so it sits below the header, as it does
+   in the sidebar on Home. */
 :global(html[data-desktop-host^='electron-darwin'][data-host-navigation])
   .railTop[data-sidebar-region='header-first-row'] {
   display: grid;
@@ -69,21 +71,6 @@
   align-items: center;
   min-height: 0;
   padding-left: 4px;
-}
-
-:global(html[data-desktop-host^='electron-darwin'][data-host-navigation])
-  .railTop[data-sidebar-region='header-first-row']
-  .railTopActions {
-  display: contents;
-}
-
-:global(html[data-desktop-host^='electron-darwin'][data-host-navigation])
-  .railTop[data-sidebar-region='header-first-row']
-  .segmented {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  justify-self: start;
-  margin-left: calc(var(--agi-window-title-strip-inset) - var(--code-rail-padding) - 4px);
 }
 
 :global(html[data-desktop-host^='electron-darwin'][data-host-navigation])
@@ -100,32 +87,36 @@
   grid-row: 2;
 }
 
-.segmented {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--chat-radius-md);
-  background: var(--chat-surface-hover);
-}
-
-.segment {
+/* The same labelled switch the sidebar shows on Home, in the same place. */
+.surfaceSwitch {
   display: grid;
-  width: 26px;
-  height: 22px;
-  place-items: center;
-  border: 0;
-  border-radius: var(--chat-radius-sm);
-  background: transparent;
-  color: var(--chat-text-secondary);
-  cursor: pointer;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin: 0 4px 8px;
+  padding: 2px;
+  border: 1px solid var(--chat-border-subtle);
+  border-radius: var(--chat-radius-md);
 }
 
-.segment:hover {
+.surfaceSegment {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--chat-radius-sm);
+  color: var(--chat-text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.surfaceSegment:hover {
+  background: var(--chat-surface-hover);
   color: var(--chat-text-primary);
 }
 
-.segmentActive {
-  background: var(--chat-surface-elevated);
+.surfaceSegmentActive {
+  background: var(--chat-surface-hover);
   color: var(--chat-text-primary);
 }
 
@@ -179,12 +170,6 @@
 .railSubRow {
   padding-left: 34px;
   font-size: 14px;
-}
-
-.railTopActions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
 }
 
 .railTitleGroup {

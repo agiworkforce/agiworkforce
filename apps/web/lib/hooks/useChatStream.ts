@@ -5579,6 +5579,23 @@ export function useChatStream(
             if (errorCode === 'free_trial_token_budget_reached') {
               useFreeTrialStore.getState().markLimitReached();
             }
+            // The composer reads the reset time from the account block and
+            // lifts the Free limit when it passes; without the block the
+            // refusal would stay with no time on it.
+            const trialBilling = useBillingStore.getState().subscription;
+            const trialLimit = resolveQuotaPaywallSlot({
+              code: errorCode,
+              message: errorMessage,
+              planTier: trialBilling?.tier,
+              subscriptionSource: trialBilling?.subscription_source,
+              ...(error instanceof ChatApiError && error.recovery.length > 0
+                ? { recovery: error.recovery }
+                : {}),
+              ...(error instanceof ChatApiError && error.resetAt ? { resetAt: error.resetAt } : {}),
+            });
+            if (trialLimit && isAccountWideUsageBlock(trialLimit)) {
+              useChatStore.getState().setAccountUsageBlock(trialLimit);
+            }
             updateMessage(
               assistantMessageId,
               { isStreaming: false, metadata: priorMetadata },

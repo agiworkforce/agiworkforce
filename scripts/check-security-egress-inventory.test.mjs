@@ -6,13 +6,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import {
-  expressionRoots,
-  moduleScopeNames,
-  parameterNames,
-  splitArguments,
-  targetIsRepoChosen,
-} from './check-security-egress-inventory.mjs';
+import { targetIsRepoChosen } from './check-security-egress-inventory.mjs';
+import { outboundFetchCalls } from './lib/url-fetch-egress.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const guard = path.join(repoRoot, 'scripts/check-security-egress-inventory.mjs');
@@ -307,57 +302,159 @@ test('an MCP policy that hands the client a fetch of its own fails', () => {
   );
 });
 
-test('expressionRoots reads through a template to each interpolation', () => {
-  assert.deepEqual(expressionRoots('`${base}/x/${id}`'), ['base']);
-  assert.deepEqual(expressionRoots('`https://fixed.example/x/${id}`'), []);
-  assert.deepEqual(expressionRoots('row.endpoint'), ['row']);
-  assert.deepEqual(expressionRoots('new URL(target)'), ['URL']);
-  assert.deepEqual(expressionRoots("'https://fixed.example'"), []);
+function expectRefused(files, pattern = /without resolving the host first/) {
+  withTree(files, (root) => {
+    const { code, output } = runGuard(root);
+    assert.equal(code, 1, output);
+    assert.match(output, pattern);
+  });
+}
+
+test('a caller-supplied host interpolated into a fixed scheme is refused (AUDIT-EGRESS-TEMPLATE-TARGET-CENSUS-01)', () => {
+  expectRefused({
+    'apps/web/lib/notifier.ts': `
+export async function deliver(row: { host: string }) {
+  return fetch(\`https://\${row.host}/send\`, { method: 'POST' });
+}
+`,
+  });
 });
 
-test('only the interpolations that can still name a host count', () => {
-  assert.deepEqual(expressionRoots('`/api/items/${id}`'), []);
-  assert.deepEqual(expressionRoots('`${scheme}://${host}/path/${id}`'), ['scheme', 'host']);
-  assert.deepEqual(expressionRoots('`https://${host}/path/${id}`'), ['host']);
-  assert.deepEqual(expressionRoots('`//${host}/path`'), ['host']);
-  assert.deepEqual(expressionRoots('`${BASE}/repos/${encodeURIComponent(ref)}`'), ['BASE']);
+test('wrapping a caller-supplied target in a URL constructor does not make it the repository own', () => {
+  expectRefused({
+    'apps/web/lib/notifier.ts': `
+export async function deliver(row: { endpoint: string }) {
+  return fetch(new URL(row.endpoint), { method: 'POST' });
+}
+`,
+  });
 });
 
-test('moduleScopeNames collects declarations and every import form', () => {
-  const names = moduleScopeNames(`
-import base from './base';
-import { alpha, beta as gamma } from './pair';
-const DELTA = 1;
-function epsilon() {}
-`);
-  for (const name of ['base', 'alpha', 'gamma', 'DELTA', 'epsilon']) {
-    assert.equal(names.has(name), true, name);
+test('a relative path resolved against a module base is the repository own choice', () => {
+  withTree(
+    {
+      'apps/web/lib/vendor.ts': `
+const BASE = 'https://vendor.example.com/v1/';
+
+export function client(fetchImpl: typeof fetch = fetch) {
+  async function get(path: string) {
+    const url = new URL(path, BASE);
+    return fetchImpl(url);
   }
-  assert.equal(names.has('beta'), false);
-});
-
-test('splitArguments ignores commas nested inside an argument', () => {
-  assert.deepEqual(
-    splitArguments('url, { headers: { a: 1, b: 2 }, body: f(1, 2) }').map((part) => part.trim()),
-    ['url', '{ headers: { a: 1, b: 2 }, body: f(1, 2) }'],
+  return { quote: () => get('quote'), history: (id: string) => get(\`history/\${id}\`) };
+}
+`,
+    },
+    (root) => assert.equal(runGuard(root).code, 0),
   );
 });
 
-test('parameterNames reads the parameters a call site fills', () => {
-  assert.deepEqual(parameterNames('async function send(url: string, body: Buffer) {'), [
-    'url',
-    'body',
-  ]);
+test('an allowlist predicate named only in a comment admits nothing (AUDIT-DESKTOP-EGRESS-TEXT-POLICY-01)', () => {
+  expectRefused({
+    'apps/web/lib/assets.ts': `
+// Callers are expected to check isAllowedUrl(url) first.
+export async function head(url: string) {
+  const response = await fetch(url, { method: 'HEAD' });
+  return response.ok;
+}
+`,
+  });
+});
+
+test('a vetting call named only in a comment, or made after the dial, vets nothing', () => {
+  expectRefused({
+    'apps/web/lib/notifier.ts': `
+export async function deliver(row: { endpoint: string }) {
+  // assertResolvedPublicHostname(row.endpoint) happens upstream
+  return fetch(row.endpoint, { method: 'POST', redirect: 'manual' });
+}
+`,
+  });
+  expectRefused({
+    'apps/web/lib/notifier.ts': `
+import { assertResolvedPublicHostname } from '@/lib/egress-policy';
+
+export async function deliver(row: { endpoint: string }) {
+  const response = await fetch(row.endpoint, { method: 'POST', redirect: 'manual' });
+  await assertResolvedPublicHostname(row.endpoint);
+  return response;
+}
+`,
+  });
+});
+
+test('resolving one value and dialling another vets nothing', () => {
+  expectRefused(
+    {
+      'apps/web/lib/notifier.ts': `
+import { assertResolvedPublicHostname } from '@/lib/egress-policy';
+
+export async function deliver(row: { endpoint: string; callback: string }) {
+  await assertResolvedPublicHostname(row.callback);
+  return fetch(row.endpoint, { method: 'POST', redirect: 'manual' });
+}
+`,
+    },
+    /arrived from outside this module/,
+  );
+});
+
+test('a client directive inside a comment does not excuse a server module', () => {
+  expectRefused({
+    'apps/web/lib/notifier.ts': `/*
+'use client'
+*/
+export async function deliver(row: { endpoint: string }) {
+  return fetch(row.endpoint, { method: 'POST' });
+}
+`,
+  });
+});
+
+test('the global fetch reached through a member or an alias is still an outbound call (AUDIT-DESKTOP-EGRESS-CALLEE-OMISSION-01)', () => {
+  for (const body of [
+    'return globalThis.fetch(row.endpoint);',
+    'const send = fetch;\n  return send(row.endpoint);',
+    'const { fetch: send } = globalThis;\n  return send(row.endpoint);',
+    'const send = globalThis.fetch.bind(globalThis);\n  return send(row.endpoint);',
+  ]) {
+    expectRefused({
+      'apps/web/lib/notifier.ts': `
+export async function deliver(row: { endpoint: string }) {
+  ${body}
+}
+`,
+    });
+  }
+});
+
+test('a helper is judged at every call site in the module, through a parameter', () => {
+  const [call] = outboundFetchCalls(
+    `
+const BASE = 'https://reports.example.com';
+async function readJson(url: string) {
+  return fetch(url);
+}
+export const load = () => readJson(\`\${BASE}/daily\`);
+export const leak = (row: { url: string }) => readJson(row.url);
+`,
+    'reports.ts',
+  );
+  assert.equal(targetIsRepoChosen(call.targetNode, call.targetNode.getSourceFile()), false);
 });
 
 test('targetIsRepoChosen follows a local binding back to a module constant', () => {
-  const context = {
-    source: '',
-    moduleNames: new Set(['BASE']),
-    enclosing: 'const target = `${BASE}/x`;',
-    functionName: 'send',
-    parameters: [],
-  };
-  assert.equal(targetIsRepoChosen('target', context), true);
-  assert.equal(targetIsRepoChosen('somethingElse', context), false);
+  const [call] = outboundFetchCalls(
+    "const BASE = 'https://x.example';\nexport async function send() {\n  const target = `${BASE}/x`;\n  return fetch(target);\n}\n",
+    'send.ts',
+  );
+  assert.equal(targetIsRepoChosen(call.targetNode, call.targetNode.getSourceFile()), true);
+});
+
+test('a parameter that shadows a module constant is judged as the parameter', () => {
+  const [call] = outboundFetchCalls(
+    "const endpoint = 'https://x.example';\nexport function send(endpoint: string) {\n  return fetch(endpoint);\n}\n",
+    'send.ts',
+  );
+  assert.equal(targetIsRepoChosen(call.targetNode, call.targetNode.getSourceFile()), false);
 });

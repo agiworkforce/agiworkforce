@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-02",
- "built_at_commit": "618d4a7bbf",
+ "built_on": "2026-12-05",
+ "built_at_commit": "2e7dac00d2",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "areas": [
@@ -327,7 +327,7 @@
    "test_items_with_confirmed_path": 108,
    "cells_built_in_code": 133,
    "cells_seen_working": 0,
-   "open_gaps": 118
+   "open_gaps": 117
   },
   {
    "area": "27",
@@ -340,7 +340,7 @@
    "test_items_with_confirmed_path": 41,
    "cells_built_in_code": 58,
    "cells_seen_working": 0,
-   "open_gaps": 99
+   "open_gaps": 98
   },
   {
    "area": "28",
@@ -405,7 +405,7 @@
    "test_items_with_confirmed_path": 9,
    "cells_built_in_code": 16,
    "cells_seen_working": 0,
-   "open_gaps": 56
+   "open_gaps": 54
   },
   {
    "area": "33",
@@ -470,7 +470,7 @@
    "test_items_with_confirmed_path": 56,
    "cells_built_in_code": 66,
    "cells_seen_working": 0,
-   "open_gaps": 77
+   "open_gaps": 76
   },
   {
    "area": "38",
@@ -613,7 +613,7 @@
    "test_items_with_confirmed_path": 79,
    "cells_built_in_code": 97,
    "cells_seen_working": 0,
-   "open_gaps": 111
+   "open_gaps": 112
   },
   {
    "area": "49",
@@ -626,7 +626,7 @@
    "test_items_with_confirmed_path": 33,
    "cells_built_in_code": 50,
    "cells_seen_working": 0,
-   "open_gaps": 98
+   "open_gaps": 97
   },
   {
    "area": "50",
@@ -756,7 +756,7 @@
    "test_items_with_confirmed_path": 146,
    "cells_built_in_code": 161,
    "cells_seen_working": 0,
-   "open_gaps": 131
+   "open_gaps": 130
   },
   {
    "area": "60",
@@ -886,7 +886,7 @@
    "test_items_with_confirmed_path": 12,
    "cells_built_in_code": 14,
    "cells_seen_working": 3,
-   "open_gaps": 44
+   "open_gaps": 45
   },
   {
    "area": "70",
@@ -1048,14 +1048,14 @@
    "area": "85",
    "title": "Personalization and data settings",
    "requirement_items": 28,
-   "features": 12,
+   "features": 13,
    "area_page": true,
    "feature_pages_written": 12,
    "test_items": 73,
    "test_items_with_confirmed_path": 66,
    "cells_built_in_code": 76,
    "cells_seen_working": 1,
-   "open_gaps": 107
+   "open_gaps": 108
   },
   {
    "area": "86",

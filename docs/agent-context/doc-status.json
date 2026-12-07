@@ -1,9 +1,10 @@
 {
   "version": 2,
-  "lastUpdated": "2026-11-11",
+  "lastUpdated": "2026-12-04",
   "currentSourcesOfTruth": [
     "AGENTS.md",
     "CLAUDE.md",
+    "docs/README.md",
     "ARCHITECTURE.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
@@ -26,6 +27,10 @@
     "docs/architecture/cache-rules.md",
     "docs/architecture/derived-state.md",
     "docs/architecture/release-architecture.md",
+    "docs/architecture/database.md",
+    "docs/architecture/auth-and-authorization.md",
+    "docs/architecture/memory-and-context.md",
+    "docs/architecture/chat-turn-pipeline.md",
     "docs/compliance/enterprise-operations.md",
     "docs/runbooks/support-operations.md"
   ],

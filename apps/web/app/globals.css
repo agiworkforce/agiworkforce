@@ -1452,7 +1452,7 @@ html[data-contrast='more'] *:focus-visible {
   --agi-phone: #000;
   --agi-shadow-lift: 0 40px 100px -50px rgba(0, 0, 0, 0.9);
 
-  --agi-text-xs: 0.75rem;
+  --agi-text-xs: 0.875rem;
   --agi-text-sm: 0.875rem;
   --agi-text-label: 0.9375rem;
   --agi-text-md: 1rem;

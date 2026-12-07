@@ -36,9 +36,11 @@ line below drifts from the billing catalog.
 
 ## Web plans, for reference only
 
-These plans are sold for the AGI Cloud web product, not in the app. An account
-that already holds one gets that plan's access after signing in to AGI Mobile.
-None of these lines, names or prices belongs in either store listing.
+These are the paid plans of the AGI Cloud web product, never sold in the app.
+None is on sale before 2027-01-01 (R-07 in
+`docs/decisions/2026-11-28-recorded-founder-instructions.md`). An account that
+already holds one gets that plan's access after signing in to AGI Mobile. None
+of these lines, names or prices belongs in either store listing.
 
 - Basic, $8/mo.
 - Premium, $20/mo.

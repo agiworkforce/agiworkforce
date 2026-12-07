@@ -3,7 +3,10 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { approvalRequirement } from '../src/features/computer-use/approvalPolicy';
-import { UNAPPROVED_SITE_DEFAULT_HINT } from '../src/features/options/site-permission-policy';
+import {
+  AUTO_MODE_DISCLOSURE,
+  UNAPPROVED_SITE_DEFAULT_HINT,
+} from '../src/features/options/site-permission-policy';
 import catalog from '../_locales/en/messages.json';
 
 const messages = catalog as Record<string, { message: string }>;
@@ -19,6 +22,7 @@ const PURCHASE_COPY: Array<[string, string]> = [
   ['spAutonomyFullAccessTooltip', messages['spAutonomyFullAccessTooltip']!.message],
   ['spFullAccessNotice', messages['spFullAccessNotice']!.message],
   ['the unapproved-site hint', UNAPPROVED_SITE_DEFAULT_HINT],
+  ['the browser-access disclosure', AUTO_MODE_DISCLOSURE],
 ];
 
 describe('what the autonomy copy says about purchases', () => {

@@ -251,7 +251,7 @@ function AutoModeRow({
         </Text>
         <Text
           style={{ color: colors.textMuted, fontSize: typeScale.caption, marginTop: 2 }}
-          numberOfLines={2}
+          numberOfLines={1}
         >
           {description}
         </Text>
@@ -894,7 +894,7 @@ export function ModelPickerSheet({
                 key={mode.id}
                 mode={mode}
                 description={
-                  (modelScope === 'cloud' && mode.id === DEFAULT_AUTO_MODE_ID
+                  (mode.id === DEFAULT_AUTO_MODE_ID
                     ? AUTO_ROUTING_PROFILE_OPTION?.description
                     : undefined) ?? mode.description
                 }

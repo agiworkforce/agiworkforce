@@ -94,6 +94,7 @@ import type {
 } from './types';
 import { parseBrowserUploadBinding } from './features/computer-use/userFileUpload';
 import {
+  PRODUCT_NAMES,
   canUseBillingPlanCapability,
   classifyManagedQuotaErrorCode,
   evaluateSitePolicy,
@@ -110,6 +111,9 @@ import {
   EFFORT_LABEL,
   isEntitledSubscriptionStatus,
   getNextUpgradeTier,
+  capabilityUpgradeTier,
+  quotaUpgradeTier,
+  upgradeOfferTier,
   normalizeModelId,
   getProviderDisplayLabel,
   messageKindForAgentEvent,
@@ -122,6 +126,7 @@ import {
   type Effort,
   type InteractiveCard,
   type InteractiveCardResponsePayload,
+  type ManagedQuotaBlockPresentation,
   type ManagedUsageWarning,
   type ModelSpeed,
   type RoutingTaskType,
@@ -231,6 +236,8 @@ import {
   MAX_CHAT_TOOL_CALLS_PER_HANDOFF,
   MAX_CHAT_TOOL_RESULT_CHARS,
   browserTaskGoalWithUserRequest,
+  createCallerToolsLatch,
+  planAllowsChatBrowserTools,
   parseChatBrowserToolCall,
   type ChatBrowserToolTier,
 } from './features/computer-use/chatBrowserTools';
@@ -289,6 +296,7 @@ import {
   applyStreamFailure,
   isEmptyAssistantTurn,
   mergeMessageSources,
+  classifyStreamFailure,
   streamFailureText,
   type StreamFailureDetail,
   hydrateStoredChatMessage,
@@ -465,6 +473,7 @@ import {
 import {
   blockingUsageWindow,
   describeUsageNotice,
+  nearLimitRecovery,
   planQuotaRecovery,
   purchasedCreditsView,
   quotaBlockWindow,
@@ -731,6 +740,7 @@ let managedCloudGateAction: ManagedCloudGateAction = 'none';
 let managedCloudGateActionLabel = '';
 let managedCloudGateHref = '';
 let managedCloudCheckFailed = false;
+let restrictedPageActive = false;
 
 function usesInlineCloudGate(): boolean {
   return managedCloudChatState === 'signed_out' || managedCloudCheckFailed;
@@ -749,7 +759,7 @@ function updateCloudGatePlacement(): void {
   }
   gate?.toggleAttribute('data-sign-in', signIn);
   const title = document.getElementById('sp-cloud-gate-title');
-  const heading = signIn ? t('spGateSignInHeading') : 'AGI Cloud';
+  const heading = signIn ? t('spGateSignInHeading') : PRODUCT_NAMES.extension;
   if (title && title.textContent !== heading) title.textContent = heading;
   const composerShell = document.getElementById('sp-composer-shell');
   if (composerShell) composerShell.hidden = usesInlineCloudGate() && idle;
@@ -769,9 +779,19 @@ function quotaRecoveryLabel(recovery: ManagedQuotaRecovery): string {
 }
 
 function inlineQuotaRecoveryLabel(recovery: ManagedQuotaRecovery): string {
-  if (recovery.action !== 'upgrade' || !managedModelAccess) return quotaRecoveryLabel(recovery);
-  const nextTier = getNextUpgradeTier(managedPlanTier(managedModelAccess));
-  return nextTier ? upgradeToPlanLabel(nextTier) : quotaRecoveryLabel(recovery);
+  return recovery.action === 'upgrade' && recovery.plan
+    ? upgradeToPlanLabel(recovery.plan)
+    : quotaRecoveryLabel(recovery);
+}
+
+function withUpgradePlan(
+  recovery: ManagedQuotaRecovery,
+  block: ManagedQuotaBlockPresentation | null,
+): ManagedQuotaRecovery {
+  if (recovery.action !== 'upgrade' || !managedModelAccess) return recovery;
+  const current = managedPlanTier(managedModelAccess);
+  const plan = block ? quotaUpgradeTier(current, block) : upgradeOfferTier(current);
+  return plan ? { ...recovery, plan } : recovery;
 }
 
 function openQuotaRecovery(recovery: ManagedQuotaRecovery): void {
@@ -827,6 +847,9 @@ function setManagedCloudChatState(
       state === 'signed_out' ? t('spComposerPlaceholderSignedOut') : t('spComposerPlaceholder');
   }
   updateSendButton();
+  document
+    .getElementById('sp-blocked')
+    ?.classList.toggle('visible', restrictedPageActive && state !== 'signed_out');
   if (restoreComposerFocus) input?.focus();
   if (becameReady) {
     checkPendingChat();
@@ -852,6 +875,7 @@ function renderUsageBanner(next: UsageBanner | null): void {
   banner.classList.toggle('visible', next !== null);
   banner.dataset['severity'] = next?.severity ?? '';
   text.textContent = next?.text ?? '';
+  text.title = next?.text ?? '';
   action.textContent = next ? quotaRecoveryLabel(next.recovery) : '';
 }
 
@@ -879,7 +903,7 @@ function applyStreamQuotaWarning(signal: ManagedQuotaWarningSignal): void {
   renderUsageBanner({
     text: describeUsageNotice(warning),
     severity: warning.severity,
-    recovery: planQuotaRecovery(managedPlanTier(managedModelAccess)),
+    recovery: nearLimitRecovery(managedPlanTier(managedModelAccess)),
   });
 }
 
@@ -2393,25 +2417,37 @@ function injectStyles(): void {
       border-bottom-left-radius: var(--corner-compact);
     }
     .sp-bubble-error {
-      background: var(--agi-ext-danger-bg);
-      border-color: var(--agi-ext-danger-border);
-      color: var(--agi-ext-danger-text);
+      background: var(--agi-ext-surface);
+      border-color: var(--agi-ext-border);
+      color: var(--agi-ext-text);
     }
-    /* Failure footer: the reason plus a way to act on it. */
+    /* Failure footer: the reason on its own full-width line, actions on the next.
+       Red marks only the dot, never the sentence or a rule. */
     .sp-bubble-error-footer {
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
+      flex-wrap: wrap;
+      align-items: center;
       gap: 8px;
       margin-top: 6px;
-      padding-top: 6px;
-      border-top: 1px solid var(--agi-ext-danger-border);
     }
     .sp-bubble-error-text {
+      flex: 1 1 100%;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
-      color: var(--agi-ext-danger-text);
+      color: var(--agi-ext-text);
       overflow-wrap: anywhere;
+    }
+    .sp-bubble-error-text::before {
+      content: '';
+      flex-shrink: 0;
+      width: 8px;
+      height: 8px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--agi-ext-danger-fill);
     }
     .sp-bubble-retry-btn {
       flex-shrink: 0;
@@ -3822,15 +3858,18 @@ function injectStyles(): void {
     #sp-onboarding-prompt .sp-composer-notice-action[aria-disabled='true'] { cursor: wait; }
     #sp-mic-notice { flex-wrap: wrap; justify-content: flex-end; color: var(--agi-ext-text); }
     #sp-mic-notice > span { flex-basis: 100%; }
-    #sp-usage-warning[data-severity='warning'] {
-      border-color: var(--agi-ext-warning-border);
-      background: var(--agi-ext-warning-bg);
-      color: var(--agi-ext-warning-text);
+    /* One neutral line at every severity: the sentence carries the meaning, so
+       neither a colour fill nor a second line is added as the limit nears. */
+    #sp-usage-warning > span:first-child {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+    #sp-usage-warning[data-severity='warning'],
     #sp-usage-warning[data-severity='critical'] {
-      border-color: var(--agi-ext-danger-border);
-      background: var(--agi-ext-danger-bg);
-      color: var(--agi-ext-danger-text);
+      border-color: var(--agi-ext-border);
+      background: var(--agi-ext-surface);
+      color: var(--agi-ext-text);
     }
     .sp-composer-notice-action {
       flex-shrink: 0;
@@ -4356,7 +4395,7 @@ function injectStyles(): void {
     #sp-model-selector-btn { display: flex; align-items: center; gap: 4px; background: color-mix(in srgb, var(--agi-ext-accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--agi-ext-accent) 30%, transparent); border-radius: var(--corner-control); padding: 3px 8px; color: var(--agi-ext-accent-text); font-size: var(--type-caption-size); line-height: var(--type-caption-height); font-weight: 500; cursor: pointer; transition: background var(--duration-instant), border-color var(--duration-instant); white-space: nowrap; min-width: 0; max-width: 100%; overflow: hidden; }
     #sp-model-selector-btn:hover { background: color-mix(in srgb, var(--agi-ext-accent) 22%, transparent); border-color: var(--agi-ext-accent); }
     #sp-model-selector-btn:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
-    #sp-model-dropdown { display: none; position: absolute; top: 100%; left: 0; right: auto; margin-top: 4px; min-width: 200px; max-width: calc(100vw - 24px); max-height: 280px; overflow-y: auto; background: var(--agi-ext-surface); border: 1px solid var(--agi-ext-border); border-radius: var(--corner-field); padding: 4px; z-index: var(--z-popover); box-shadow: var(--agi-ext-elevation-3); }
+    #sp-model-dropdown { display: none; position: absolute; top: 100%; left: 0; right: auto; margin-top: 4px; min-width: 200px; max-width: calc(100vw - 24px); max-height: 70vh; overflow-y: auto; background: var(--agi-ext-surface); border: 1px solid var(--agi-ext-border); border-radius: var(--corner-field); padding: 4px; z-index: var(--z-popover); box-shadow: var(--agi-ext-elevation-3); }
     #sp-model-dropdown.open { display: block; }
     .sp-model-option { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 9px; border: 0; border-radius: var(--corner-control); cursor: pointer; background: transparent; transition: background var(--duration-instant); font: inherit; font-size: var(--type-caption-size); line-height: var(--type-caption-height); color: var(--agi-ext-text-muted); text-align: left; }
     .sp-model-option:hover { background: var(--agi-ext-hover); color: var(--agi-ext-text); }
@@ -4905,6 +4944,19 @@ function injectStyles(): void {
       text-align: center;
     }
     #sp-cloud-gate-title { font-size: var(--type-body-large-size); line-height: var(--type-body-large-height); }
+    /* A limit or plan refusal is a sentence and an action, not a titled card, and the
+       composer under it reads as disabled instead of looking ready to type in. */
+    #sp-cloud-gate:not([data-sign-in]):not([data-inline-recovery]).visible {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--space-3, 12px);
+      padding: var(--space-2, 8px) var(--space-3, 12px);
+      text-align: start;
+    }
+    #sp-cloud-gate:not([data-sign-in]) #sp-cloud-gate-title { display: none; }
+    #sp-cloud-gate:not([data-sign-in]):not([data-inline-recovery]) #sp-cloud-gate-message { max-width: none; }
+    #sp-composer-shell:has(#sp-input:disabled) { opacity: 0.6; }
+    #sp-input:disabled { cursor: not-allowed; }
     #sp-cloud-gate-message { font-size: var(--type-caption-size); line-height: var(--type-caption-height); max-width: 260px; }
     #sp-cloud-gate-action { min-height: var(--control-lg); padding: 8px 18px; border-radius: var(--corner-field); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
     #sp-cloud-gate[data-inline-recovery].visible {
@@ -4989,21 +5041,23 @@ function injectStyles(): void {
     }
     #sp-empty-greeting[hidden] { display: none; }
 
+    /* One muted line: AGI cannot read this page, chat still works. */
     #sp-blocked {
-      align-items: flex-start;
-      gap: 10px;
-      padding: 12px;
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-panel);
-      background: var(--agi-ext-surface);
+      align-items: center;
+      gap: 8px;
+      padding: 0 2px;
+      border: 0;
+      background: transparent;
     }
-    #sp-blocked-shield { margin-top: 2px; }
-    #sp-blocked-body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+    #sp-blocked-shield { margin-top: 0; }
+    #sp-blocked-body { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
     #sp-blocked-title {
-      font-size: var(--type-body-size);
-      line-height: var(--type-body-height);
-      font-weight: 600;
-      color: var(--agi-ext-text);
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .sp-agent-page {
       display: none;
@@ -5399,22 +5453,24 @@ function injectStyles(): void {
       max-height: none;
     }
     #sp-recents #sp-drawer-history-search { margin-bottom: 8px; font-size: var(--type-body-size); line-height: var(--type-body-height); }
-    .sp-drawer-history-bullet {
-      width: 6px;
-      height: 6px;
-      flex-shrink: 0;
-      border-radius: var(--corner-pill);
-      background: var(--agi-ext-text-muted);
-    }
+    /* Plain rows: a mark appears only when a chat is not saved in the cloud. */
+    .sp-drawer-history-item { background: transparent; border: 0; }
+    .sp-drawer-history-item:hover { background: var(--agi-ext-hover); }
+    .sp-drawer-history-badge[data-state="cloud"],
+    .sp-drawer-history-bullet { display: none; }
     .sp-drawer-history-open { min-height: 40px; gap: 10px; }
     .sp-drawer-history-title { font-size: var(--type-body-size); line-height: var(--type-body-height); }
-    .sp-drawer-history-item.is-active { background: var(--agi-ext-hover); border-color: var(--agi-ext-border-strong); }
+    .sp-drawer-history-item.is-active { background: var(--agi-ext-hover); }
     .sp-drawer-history-item.is-active .sp-drawer-history-title { font-weight: 600; }
     .sp-drawer-history-date { font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
 
+    @media (max-width: 360px) {
+      /* The model name is worth more than its effort word: drop the word, do not ellipsize the name. */
+      #sp-model-effort-badge { display: none; }
+    }
     @media (max-width: 390px) {
       #sp-header { padding-inline: 10px; }
-      #sp-model-badge { max-width: 132px; }
+      #sp-model-badge { max-width: 100%; }
       #sp-messages { padding-inline: 11px; }
       #sp-input-area { padding-inline: 11px; }
       #sp-composer-shell { padding-inline: 9px; }
@@ -5433,7 +5489,7 @@ function injectStyles(): void {
     /* ── Panel chrome: More popover and conversation title row ── */
     :where(#sp-recents-title, #sp-title-text) { margin: 0; }
     #sp-more-wrap { position: relative; }
-    .sp-more-menu { min-width: 240px; }
+    .sp-more-menu { min-width: min(240px, calc(100vw - 32px)); max-width: calc(100vw - 32px); box-sizing: border-box; }
     .sp-more-account {
       display: flex;
       flex-direction: column;
@@ -5461,6 +5517,7 @@ function injectStyles(): void {
     }
     .sp-more-account-name-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .sp-more-account-name {
+      min-width: 0;
       overflow: hidden;
       color: var(--agi-ext-text);
       font-size: var(--type-body-size);
@@ -6178,7 +6235,12 @@ let composerSkill: string | null = null;
 const videoStarts = new Set<string>();
 const videoPolls = new WeakSet<ChatMessage>();
 const VIDEO_POLL_MAX_FAILURES = 3;
-const VIDEO_UPGRADE_RECOVERY: ManagedQuotaRecovery = { action: 'upgrade', href: '/pricing' };
+const VIDEO_PLAN = capabilityUpgradeTier('video_generation');
+const VIDEO_UPGRADE_RECOVERY: ManagedQuotaRecovery = {
+  action: 'upgrade',
+  href: '/upgrade',
+  ...(VIDEO_PLAN ? { plan: VIDEO_PLAN } : {}),
+};
 
 function canCreateVideos(): boolean {
   return (
@@ -7876,8 +7938,16 @@ async function originHasHostPermission(origin: string): Promise<boolean> {
   return hasBrowserControlHostPermission(origin).catch(() => false);
 }
 
+// The entitled tier, so a lapsed paid plan reads as Free, the way the server judges it.
+function callerToolsAllowedForPlan(): boolean {
+  return planAllowsChatBrowserTools(managedModelAccess?.subscriptionTier);
+}
+
+const callerToolsAllowedForStream = createCallerToolsLatch(callerToolsAllowedForPlan);
+
 async function activeBrowserToolTier(streamId: string): Promise<ChatBrowserToolTier | undefined> {
   if (_ctx.currentStreamId !== streamId) return undefined;
+  if (!callerToolsAllowedForStream(streamId)) return undefined;
   let tab: chrome.tabs.Tab | undefined;
   try {
     [tab] = await chrome.tabs.query(await activePageQuery());
@@ -8736,7 +8806,7 @@ async function handleChatToolHandoff(message: ChatToolHandoffMessage): Promise<v
   if (!stillCurrent()) return;
   const [browserToolTier, browserHistory] = await Promise.all([
     activeBrowserToolTier(streamId),
-    hasHistoryPermission(),
+    callerToolsAllowedForStream(streamId) ? hasHistoryPermission() : Promise.resolve(false),
   ]);
   if (!stillCurrent()) return;
   armManagedStreamInactivityWatchdog(streamId);
@@ -8993,6 +9063,12 @@ function sendMessage(text: string, displayText?: string, explicitBrowserTask = f
         (composerPermissionMode === 'yolo' || !slashCmd) &&
         classifyTaskLocally(prompt, []).type === 'computer-use'))
   ) {
+    // The server refuses browser tools on Free; say so here and keep the prompt.
+    if (!callerToolsAllowedForPlan()) {
+      composerAttachmentNotices = [t('spBrowserTaskNeedsPlan')];
+      updateAttachmentPreview();
+      return false;
+    }
     void startComposerBrowserTask(prompt);
     return true;
   }
@@ -9458,7 +9534,9 @@ function postTurn(
     !payload.editableTarget && selectedModelSupportsChatTools()
       ? activeBrowserToolTier(streamId)
       : Promise.resolve(undefined),
-    !payload.editableTarget && selectedModelSupportsChatTools()
+    !payload.editableTarget &&
+    selectedModelSupportsChatTools() &&
+    callerToolsAllowedForStream(streamId)
       ? hasHistoryPermission()
       : Promise.resolve(false),
   ])
@@ -9902,28 +9980,36 @@ function handleStreamError(
   dismissPendingSiteGrants();
   void taskSiteGrants.releaseTask(id);
   const quotaPresentation = classifyManagedQuotaErrorCode(quota?.code);
-  const resetLabel = quota && quotaPresentation?.showResetTime ? quotaResetLabel(quota.code) : null;
+  const resetLabel =
+    quota && quotaPresentation?.showResetTime
+      ? (formatUsageResetIn(quota.resetAt) ?? quotaResetLabel(quota.code))
+      : null;
   const errorText = streamFailureText(rawErrorText, {
     ...detail,
     ...(resetLabel ? { resetLabel } : {}),
   });
+  const failureKind = classifyStreamFailure(rawErrorText);
   const errorAction =
-    quotaPresentation?.suggestStandardModel === true ||
-    (errorCode !== undefined &&
-      ![
-        'auth_required',
-        'account_suspended',
-        'terms_required',
-        'plan_required',
-        'policy_blocked',
-        'quota_exceeded',
-        'cancelled',
-        'invalid_request',
-        'protocol_error',
-        'declined',
-      ].includes(errorCode))
-      ? 'switch-model'
-      : undefined;
+    failureKind === 'offline'
+      ? undefined
+      : quotaPresentation?.suggestStandardModel === true ||
+          failureKind === 'routing-unavailable' ||
+          failureKind === 'model-unavailable' ||
+          (errorCode !== undefined &&
+            ![
+              'auth_required',
+              'account_suspended',
+              'terms_required',
+              'plan_required',
+              'policy_blocked',
+              'quota_exceeded',
+              'cancelled',
+              'invalid_request',
+              'protocol_error',
+              'declined',
+            ].includes(errorCode))
+        ? 'switch-model'
+        : undefined;
   const streamUsedQuick = quickModeByStreamId.get(id) === true;
   const assistantCloudId = assistantCloudIdByStreamId.get(id);
   const failedRoute = resolvedRouteByStreamId.get(id);
@@ -9955,7 +10041,14 @@ function handleStreamError(
     existing.cloudApprovalError = errorText.slice(0, 500);
     connectorInputResponses.delete(existing.id);
   } else {
-    applyStreamFailure(_ctx.messages, id, errorText, Date.now(), errorAction, quota?.recovery);
+    applyStreamFailure(
+      _ctx.messages,
+      id,
+      errorText,
+      Date.now(),
+      errorAction,
+      quota?.recovery ? withUpgradePlan(quota.recovery, quotaPresentation) : undefined,
+    );
   }
   const failedTurn = _ctx.messages.find((message) => message.id === id);
   if (failedTurn) {
@@ -10990,11 +11083,10 @@ function setBlockedState(blocked: boolean): void {
     restrictedPage: blocked,
   });
 
-  if (blocked) {
-    blockedEl.classList.add('visible');
-  } else {
-    blockedEl.classList.remove('visible');
-  }
+  restrictedPageActive = blocked;
+  // Before sign-in the gate is the only thing to read; the notice would say
+  // something about a page the user has not asked about yet.
+  blockedEl.classList.toggle('visible', blocked && managedCloudChatState !== 'signed_out');
   if (inputEl) {
     inputEl.disabled = !availability.chat || managedCloudChatState !== 'ready';
     if (managedCloudChatState === 'ready') {
@@ -11203,7 +11295,7 @@ function buildUI(): void {
       );
       opt.addEventListener('click', () => {
         closeModelDropdown();
-        chrome.tabs.create({ url: agiWebUrl('/pricing') }).catch(() => {});
+        chrome.tabs.create({ url: agiWebUrl('/upgrade') }).catch(() => {});
       });
       return opt;
     }
@@ -11580,7 +11672,8 @@ function buildUI(): void {
       : `${window.innerHeight - trigger.top + gap}px`;
     modelDropdownEl.style.left = `${left}px`;
     modelDropdownEl.style.marginTop = '0';
-    modelDropdownEl.style.maxHeight = `${Math.max(80, Math.min(280, available - gap))}px`;
+    // The menu takes the room the panel has, so Quick and the rest of the list are not below a fold.
+    modelDropdownEl.style.maxHeight = `${Math.max(160, Math.min(640, available - gap))}px`;
   }
   modelSelectorBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -12239,7 +12332,7 @@ function buildUI(): void {
       accountBlock.appendChild(
         accountMenuItem(
           t('spAccountUpgrade'),
-          () => openWebFromMenu('/pricing?from=chrome-extension'),
+          () => openWebFromMenu('/upgrade?from=chrome-extension'),
           { external: true },
         ),
       );
@@ -13425,11 +13518,19 @@ function buildUI(): void {
     const banner: UsageBanner | null = coveredByPurchased
       ? { text: t('spQuotaUsingPurchased'), severity: 'warning', recovery }
       : warning
-        ? { text: describeUsageNotice(warning), severity: warning.severity, recovery }
+        ? {
+            text: describeUsageNotice(warning),
+            severity: warning.severity,
+            recovery: nearLimitRecovery(managedPlanTier(access)),
+          }
         : null;
     setManagedCloudChatState('ready');
     renderUsageBanner(banner);
   }
+
+  window.addEventListener('online', () => {
+    if (managedCloudChatState === 'unavailable') void refreshCloudAccountUI();
+  });
 
   refreshCloudAccountUI = async function (forceAuthRefresh = false): Promise<void> {
     const refreshGeneration = ++cloudAccountRefreshGeneration;
@@ -13442,7 +13543,7 @@ function buildUI(): void {
       if (refreshGeneration !== cloudAccountRefreshGeneration) return;
       managedModelAccess = null;
       setManagedCloudChatState('unavailable', {
-        message: t('spGateVerifyFailed'),
+        message: navigator.onLine === false ? t('spGateOffline') : t('spGateVerifyFailed'),
         action: 'retry',
         actionLabel: t('spGateRetry'),
         checkFailed: true,
@@ -13544,7 +13645,7 @@ function buildUI(): void {
       }
 
       setManagedCloudChatState('unavailable', {
-        message: t('spGateVerifyFailed'),
+        message: navigator.onLine === false ? t('spGateOffline') : t('spGateVerifyFailed'),
         action: 'retry',
         actionLabel: t('spGateRetry'),
         checkFailed: true,
@@ -13875,7 +13976,7 @@ function buildUI(): void {
     createElementWith({
       tag: 'span',
       id: 'sp-blocked-desc',
-      text: "You can still chat, but Chrome does not let extensions read or automate this page. That covers Chrome's own pages, the Web Store, and pages an administrator has restricted.",
+      text: t('spBlockedDesc'),
     }),
   );
   const blockedRetry = el(
@@ -14265,7 +14366,7 @@ function buildUI(): void {
     'aria-label': 'AGI Cloud access',
   });
   const cloudGateCopy = el('div', { id: 'sp-cloud-gate-copy' });
-  cloudGateCopy.appendChild(el('h2', { id: 'sp-cloud-gate-title' }, 'AGI Cloud'));
+  cloudGateCopy.appendChild(el('h2', { id: 'sp-cloud-gate-title' }, PRODUCT_NAMES.extension));
   cloudGateCopy.appendChild(
     el('div', { id: 'sp-cloud-gate-message', 'aria-live': 'polite' }, managedCloudGateMessage),
   );
@@ -14291,7 +14392,7 @@ function buildUI(): void {
         await chrome.tabs.create({ url: agiWebUrl('/') });
       } else if (action === 'upgrade') {
         await chrome.tabs.create({
-          url: agiWebUrl('/pricing?from=chrome-extension&feature=managed_chat'),
+          url: agiWebUrl('/upgrade?from=chrome-extension&feature=managed_chat'),
         });
       } else if (action === 'billing') {
         await chrome.tabs.create({

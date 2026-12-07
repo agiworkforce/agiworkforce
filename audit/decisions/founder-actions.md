@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-03
+Last updated: 2026-12-05
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -23,6 +23,37 @@ of the UI gap campaign. Each `DEF-` or `REF-` id below is a campaign row still
 waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
+
+## [Free quota] Renew the terms review before 2026-12-31 (2026-12-05)
+
+- The terms review recorded in `apps/web/config/free-pools.json` (`inventory.termsReview`) ends on
+  2026-12-31, the day before the launch target. When it lapses, every free quota model turns off at
+  once (`docs/runbooks/free-quota-models.md`, "Terms review"; `docs/runbooks/post-launch-maintenance.md`).
+  The reminder cron emails platform admins about 14 days ahead.
+- Action: reread the provider's current terms and ask for the renewal; it is a reviewed code change
+  plus a deploy, so it needs your request.
+- Verify: `termsReview.expiresAtMs` is later than the launch date in the deployed build, and a
+  free quota model still serves. Impact: FEATURE-BLOCKING (free quota models), timed to the launch.
+
+## [Security] Rotate the credentials printed on 2026-12-04 (SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01)
+
+- A worker printed its shell environment into a session transcript on 2026-12-04; the output also
+  reached the model provider's context. Exposed: the GitHub token, the Cloudflare API token (DNS
+  and R2), the Apple app-specific password and a desktop update signing key. The session's
+  encryption keys and cron secret do not match production (hash comparison, 2026-12-04).
+- Action: rotate all four in their consoles, update the places that use them (GitHub secrets,
+  local keychain or env files, Vercel if any), and tell engineering which signing key it was
+  (Tauri updater key or Electron signing credential).
+- Verify: the old tokens are revoked in each console. Impact: RELEASE-BLOCKING (public launch).
+
+## [Privacy] Turn on the deleted-items purge in production (WEB-RECENTLY-DELETED-PURGE-DISABLED-01)
+
+- The purge cron answers "disabled" unless `SOFT_DELETED_RESOURCE_PURGE_ENABLED` (or its console
+  lever) is on, so deleted chats, messages, artifacts and projects stay for good, against the
+  published recovery window (`docs/security/security.md` section 5.4).
+- Action: confirm the setting in Vercel Production, or approve engineering setting it at the next
+  deploy. Verify: one `soft_deleted_resources_purged` log line after the next run. Impact:
+  RELEASE-BLOCKING (published privacy promise).
 
 ## [Models] One paid probe before video comes back (decision 1)
 
@@ -73,18 +104,13 @@ Its undecided calls were answered on 2026-11-28 in
   `docs/runbooks/mobile-store-first-release.md`, in order.
 - The gates the 2026-11-16 work added. The full list is runbook section 2, which also holds the
   minimum age, the first iOS credentials, the review account, export compliance and the sales check:
-  1. Merge pull request 602 once its checks pass. The work is committed there,
-     not on `main`, and the tagged release builds the store binaries from `main`.
-  2. Deploy the web app, and apply migrations 0422, 0423 and 0424 to production with it. What the
-     phone needs from that deploy is listed in section 4.2 of the runbook; nothing on the pull request
-     is deployed, and account deletion does not complete without 0423.
-  3. Run the first store build and check that `apps/mobile/native/ios/AGIFoundationModels.swift`
+  1. Run the first store build and check that `apps/mobile/native/ios/AGIFoundationModels.swift`
      compiles on the store image `macos-tahoe-26.5-xcode-26.6` (`apps/mobile/eas.json`). Every build
      so far was a simulator build made with Xcode 27.1.
-  4. On a real iPhone, check the built-in Apple model in Local, Help and Support opened inside the
+  2. On a real iPhone, check the built-in Apple model in Local, Help and Support opened inside the
      app against production, and that one ordinary tap toggles Reduce sensitive content (runbook
      sections 11.1 and 11.2).
-  5. Decide iPad (runbook D2). The build supports iPad, so App Store Connect requires a 13-inch iPad
+  3. Decide iPad (runbook D2). The build supports iPad, so App Store Connect requires a 13-inch iPad
      screenshot and App Review can test on iPad. A layout pass for iPad was made on 2026-11-17, but
      only the first-run screen has been seen on an iPad: the simulator control needs your access
      grant for the iPad simulator before the prepared iPad round and the iPad screenshots can run.
@@ -242,7 +268,7 @@ agent token. This entry is the configuration half of
 5. Windows signing variables `AZURE_ARTIFACT_SIGNING_ENDPOINT`, `AZURE_ARTIFACT_SIGNING_ACCOUNT`, `AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE` and secrets `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`.
 6. `vscode-marketplace`, only after step 2: an Entra federated credential whose subject is exactly the `sub_claim_prefix` that `gh api repos/agiworkforce/agiworkforce/actions/oidc/customization/sub` prints, then `:environment:vscode-marketplace` (on 2026-12-03 `repo:agiworkforce@335345721/agiworkforce@1087257707:environment:vscode-marketplace`; see "[Release] Re-bind what trusts the old repository path"; bound to the environment, and through its tag-only policy to `v-vscode-*` tags), then `VSCODE_MARKETPLACE_AZURE_CLIENT_ID`, `VSCODE_MARKETPLACE_AZURE_TENANT_ID`. Open VSX needs no token: its trusted publisher names repository, workflow and environment `open-vsx`, plus the repository variable `OPEN_VSX_PUBLISH`, which is set only after the lead has added the pinned `ovsx` development dependency (Open VSX step 1). Commands: `docs/runbooks/vscode-marketplace-publish.md`, "First submission" and "Open VSX".
 7. Repository variables `CLERK_PUBLISHABLE_KEY`, `CLERK_FRONTEND_API`, `CLERK_SYNC_HOST`, `CHROME_EXTENSION_PUBLIC_KEY`; `chrome-web-store`, only after step 2: a Google workload-identity provider whose condition admits only this repository's `chrome-web-store` environment on a tag, and `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `CWS_SERVICE_ACCOUNT`. Commands: `docs/runbooks/chrome-web-store-publish.md`, "First submission" step 6.
-8. `mobile-store-release`: still missing secret `EXPO_TOKEN` and variable `ANDROID_APP_LINKS_SHA256_CERT_FINGERPRINTS`; the App Store Connect and Play secrets, `ASC_APP_ID` and the live `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` are set (checked 2026-11-10). Steps: `docs/runbooks/mobile-store-first-release.md`.
+8. `mobile-store-release`: done. Secret `EXPO_TOKEN` and variable `ANDROID_APP_LINKS_SHA256_CERT_FINGERPRINTS` are set alongside the App Store Connect and Play secrets, `ASC_APP_ID` and the live `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` (names read with `gh api`, 2026-12-04). Steps: `docs/runbooks/mobile-store-first-release.md`.
 9. CLI, only after step 2: `AGI_CLI_RELEASE_SIGNING_KEY` (a P-256 key whose public half is pinned in `apps/web/public/install.sh`) as an environment secret of `cli-release`, never a repository secret (`gh secret set AGI_CLI_RELEASE_SIGNING_KEY --env cli-release`); the probe fails if a repository secret of that name exists. Optional `SENTRY_DSN_CLI`, as a repository secret: the build jobs that read it run in no environment, so a `cli-release` copy is never read. The public half is pinned with `node scripts/release/release-signing-key.mjs pin agi-cli-release.pub`, not by hand (`docs/runbooks/cli-release.md`, step 6). The CLI ships only through the signed install script, so it needs no npm token or Homebrew tap. Steps: `docs/runbooks/cli-release.md`.
 
 **Where** GitHub repository settings (environments, secrets, variables); Apple, Azure, Microsoft Entra, Google Cloud, Expo, npm.
@@ -250,7 +276,8 @@ agent token. This entry is the configuration half of
 **How to verify completion** `node scripts/release/check-release-environments.mjs` prints `OK`, then tags `v-cli-0.0.1`, `v-cloud-desktop-1.2.0`, `v-desktop-1.2.1`, `v-vscode-<version in apps/extension-vscode/package.json>`, `v-ext-1.2.0`, `v-mobile-0.0.1` each produce a green release run.
 **What remains after founder action** Pushing the tags and verifying each release (agent).
 **Impact** RELEASE-BLOCKING (CLI, both desktops, VS Code, Chrome, mobile)
-**Status** BLOCKED, FOUNDER ACTION REQUIRED
+**Checked 2026-12-04** (read-only `gh api` GETs and the probe, lead). The actions of step 2 are done but its gate is red: `cli-release`, `vscode-marketplace`, `open-vsx` and `chrome-web-store` each have the owner as required reviewer, administrator bypass off and a tag-only policy, and the `release-tags` ruleset is active on `v-cli-*`, `v-vscode-*` and `v-ext-*`; yet `node scripts/release/check-release-environments.mjs` exits 1 with four failures: environment `public-repos` does not exist, and no active tag ruleset restricts `v-cloud-desktop-*`, `v-desktop-*` or `v-mobile-*`. All four come from the `public-repos` entry the probe contract (`scripts/config/workflow-hardening.json`) gained on 2026-12-01, not from steps 3 to 6, so finishing those steps does not turn the probe green. `public-repos` waits on the front repository name (next entry, step 7; `docs/runbooks/public-front-repo.md`). The desktop tag demand contradicts `docs/runbooks/cli-release.md` step 2, which leaves `v-desktop-*` out of the ruleset because a manual desktop release creates its tag with the Actions token; that conflict is `RELEASE-TAG-PROBE-RUNBOOK-CONFLICT-01` in `audit/registers/known-flaws.md`, and nothing is asked of you until it is settled. Step 7's repository variables `CWS_EXTENSION_ID` and `CHROME_EXTENSION_PUBLIC_KEY` are set; step 9's `v-cli-0.0.1` was published by a green tag run on 2026-11-21. Step 8 is done: `mobile-store-release` holds `EXPO_TOKEN` and `ANDROID_APP_LINKS_SHA256_CERT_FINGERPRINTS`; it allows administrator bypass and admits `main` as well as `v-mobile-*` tags, as `.github/rulesets/environments.json` declares, and the probe does not cover it. Still open for you: `macos-release` does not exist (steps 3 and 4), Windows signing (step 5), the re-binds in the next entry (step 6, the Google side of step 7, and the front repository name that `public-repos` waits on).
+**Status** PARTLY DONE; FOUNDER ACTION REQUIRED (steps 3 to 6 and the next entry); the completion probe stays red until `public-repos` and the desktop tag conflict are settled
 
 ## [Release] Re-bind what trusts the old repository path (repository moved on 2026-12-03)
 
@@ -303,6 +330,71 @@ identity; drop the old one when no release signed before the move is still offer
 **Impact** RELEASE-BLOCKING for the Chrome extension (step 1); NON-BLOCKING for the rest until those publishes.
 **Status** OPEN, FOUNDER ACTION REQUIRED
 
+## [CI] Reviewer-free read-only production environment for the drift check and rollback drill
+
+**Why founder assistance is required**
+`Environment Drift` (`.github/workflows/env-drift.yml`, four times a day) and `Rollback Drill`
+(`.github/workflows/rollback-drill.yml`, weekly, cron `43 5 * * 1`) read production through the
+environment `production-web-readonly` and fail with a NOT RUN line until it exists with its secrets
+(`CI-ENV-DRIFT-UNREVIEWED-CREDENTIAL-MISSING-01`, `CI-ROLLBACK-DRILL-CONFIG-MISSING-01` in
+`audit/registers/known-flaws.md`). The environment returned 404 on 2026-12-04. Creating an environment and holding
+a Vercel account are repository-admin and account actions. The contract the environment must meet, and why each
+secret is shaped as it is, is `docs/development/ci-and-deploys.md`, "Scheduled checks that need credentials"; this
+entry is the one place that holds the setup commands, and the workflows' NOT RUN lines point here.
+**Exact action** Protection first, then secrets. The first scheduled run that names a missing environment makes
+GitHub create it with no branch policy, so step 1 comes before any secret whether or not that run has happened.
+Do not use the "Apply environment protection" walk in `.github/rulesets/README.md`: it rewrites protection on every
+environment the file lists, including the release environments. These commands touch only `production-web-readonly`.
+
+1. Create or update the environment with no reviewer and custom branch policies, add the single policy `main`, then
+   verify:
+
+   ```bash
+   REPO=agiworkforce/agiworkforce
+   printf '{"wait_timer":0,"prevent_self_review":false,"reviewers":[],"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' \
+     | gh api --method PUT "repos/$REPO/environments/production-web-readonly" --input -
+   gh api --method POST "repos/$REPO/environments/production-web-readonly/deployment-branch-policies" \
+     -f name=main -f type=branch
+   gh api "repos/$REPO/environments/production-web-readonly/deployment-branch-policies" \
+     --jq '.branch_policies[] | [.id, .name, .type] | @tsv'
+   ```
+
+   Continue only when the last command prints exactly one line, an id followed by `main` and `branch`. If a
+   scheduled run already created the environment, the same commands set its policy; if the POST answers that
+   `main` already exists, go on to the check. Remove any other policy the check lists with
+   `gh api --method DELETE "repos/$REPO/environments/production-web-readonly/deployment-branch-policies/<id>"`
+   and run the check again. Add no secret until it passes.
+
+2. `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, with the values `production-web` holds:
+   `gh secret set VERCEL_ORG_ID --env production-web-readonly --repo agiworkforce/agiworkforce`, then the
+   same for `VERCEL_PROJECT_ID` (each value is prompted for).
+3. `VERCEL_READ_TOKEN`: a token of a Vercel account whose only team role is Pro Viewer, scoped to the production
+   project, with an expiry, stored only after it passes the acceptance test in `ci-and-deploys.md` (that section,
+   step 3). Never your own token or a copy of `production-web`'s `VERCEL_TOKEN`. Store it with
+   `gh secret set VERCEL_READ_TOKEN --env production-web-readonly --repo agiworkforce/agiworkforce` (the value is
+   prompted for, not typed on the command line).
+4. `AGI_RELEASE_AUDIT_DATABASE_URL`, for the rollback drill only: not yet possible, so create no role and store no
+   URL. `public.append_release_event` (`apps/web/db/neon/0263_release_audit_trail.sql`) runs with the caller's
+   rights, so a role that can call it can also write `public.release_events` directly; engineering first adds the
+   migration that `ci-and-deploys.md` step 4 describes, then the role steps here. Until then `Rollback Drill` stays
+   NOT RUN and `Environment Drift` can run.
+5. `PAGER_WEBHOOK_URL` is settled as an optional secret of this environment, read only by `Environment Drift`. No
+   repository or environment scope readable on 2026-12-04 holds it and no pager vendor exists
+   (`audit/blockers/32-incident-response-open-gaps.md`), so skip it for now; once a vendor exists, store its webhook
+   with `gh secret set PAGER_WEBHOOK_URL --env production-web-readonly --repo agiworkforce/agiworkforce`. Without
+   it, a drift fails the reconcile run and reaches the run notification only.
+
+**Where** GitHub repository settings (environments, secrets); Vercel team members and tokens.
+**Needed input** Repository admin; a Vercel account added to the team with the Viewer role (whether that seat is billed is on Vercel's current pricing page, not checked here).
+**How to verify completion** Once the workflow change naming `production-web-readonly` is on `main` (the
+environment admits only `main`), a manual `workflow_dispatch` run of `Environment Drift` on `main` passes its
+credential step and reconciles production; after the audit-trail role exists, a manual `workflow_dispatch` run of
+`Rollback Drill` on `main` passes.
+**What remains after founder action** The audit-trail role migration and steps (agent); deleting the two flaw rows
+once a run passes (agent).
+**Impact** NON-BLOCKING for every surface; both flaw rows count as release-blocking in `scripts/check-audit-progress.mjs`, and production drift has gone unreconciled since 2026-10-13.
+**Status** OPEN, FOUNDER ACTION REQUIRED (steps 1 to 3)
+
 ## [QwenCloud] Verify provider-funded Free quota for launch
 
 **Why founder assistance is required**
@@ -347,13 +439,37 @@ Production (`vercel env ls production`, names only, 2026-09-16) has no Sentry
 DSN, OTel exporter endpoint, web push VAPID keys, email provider key or sender,
 `AGI_AUTH_PROVIDERS` or `PAGER_WEBHOOK_URL`. The code ships and silently does
 nothing without them. Decision 26 keeps the support widget out of Web v1 launch
-scope, so its flag is not a launch requirement.
-**Exact action** Create or confirm the vendor accounts and set:
-`NEXT_PUBLIC_SENTRY_DSN` and the Sentry release variables;
+scope, so its flag is not a launch requirement. The founder approved free
+Sentry and Better Stack accounts on 2026-12-04; nothing outside the deployment
+watches production until they exist (Free-launch blocker 2 in
+`docs/work/engineering-org/wave-01-discovery.md`).
+**Exact action, monitoring (free accounts, company login)** Follow
+`docs/runbooks/incident-response.md`, External monitoring, Setup:
+
+1. Sentry organization with US data storage, a Next.js project with "Alert me
+   on every new issue"; set `NEXT_PUBLIC_SENTRY_DSN` in Vercel Production only.
+   Optional for readable stacks: `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`,
+   `SENTRY_PROJECT`.
+2. Better Stack heartbeat `health-probe`, every 1 hour with 15 minutes of grace
+   (10 and 15 only if `AGI_DB_LOW_POWER` is unset); its URL goes into Vercel
+   Production as `AGI_UPTIME_HEARTBEAT_URL`, marked sensitive.
+3. Better Stack monitor "URL becomes unavailable" on
+   `https://agiworkforce.com/privacy`, at the shortest free interval. Not
+   `/api/health`: polling it keeps the database awake (runbook, same section).
+4. Alert contact in Better Stack and Sentry: the founder's monitored address,
+   not on the domain `RESEND_API_KEY` sends from.
+5. Confirm `RESEND_API_KEY`, `AGI_SUPPORT_FROM_EMAIL` and
+   `AGI_SUPPORT_FALLBACK_EMAIL` exist in Production. Leave `PAGER_WEBHOOK_URL`
+   unset: its body carries account IDs and ticket summaries and Better Stack is
+   not a recorded subprocessor.
+6. Order a production deployment (the DSN is inlined at build), then run the
+   founder drill in the same runbook section and record its date here.
+
+**Exact action, everything else** Create or confirm the vendor accounts and set:
 `AGI_OTEL_EXPORTER_ENDPOINT`; `WEB_PUSH_VAPID_PUBLIC_KEY`,
 `WEB_PUSH_VAPID_PRIVATE_KEY`; `RESEND_API_KEY`,
 `AGI_NOTIFICATIONS_FROM_EMAIL`; enable Apple and Microsoft connections in Clerk
-and set `AGI_AUTH_PROVIDERS`; `PAGER_WEBHOOK_URL`. Confirm that mail sent to
+and set `AGI_AUTH_PROVIDERS`. Leave `PAGER_WEBHOOK_URL` unset (step 5). Confirm that mail sent to
 `contact@agiworkforce.com` arrives and name the person who monitors it before
 the Web launch. If signed-in ticket notifications will be relied on, also set
 `AGI_SUPPORT_FROM_EMAIL` and `AGI_SUPPORT_FALLBACK_EMAIL`. In GitHub Actions
@@ -362,8 +478,11 @@ secrets, set `SENTRY_DSN_DESKTOP` (desktop release workflows),
 release); each build reports nothing until its secret exists.
 **Where** Vercel project environment, GitHub Actions secrets, Sentry, the tracing backend, Resend, Clerk.
 **Needed input** Vendor choices and about one hour.
-**How to verify completion** A test exception appears in Sentry with the
-release tag; a notification email arrives; a message sent to
+**How to verify completion** Every step of the founder drill in
+`docs/runbooks/incident-response.md` passes: a heartbeat `/fail` and a monitor
+on a 404 page each reach the founder by email, the next probe run shows as a
+heartbeat ping, and a test exception appears in Sentry with the release tag; a
+notification email arrives; a message sent to
 `contact@agiworkforce.com` receives an owner-confirmed acknowledgement; the
 sign-in page shows Apple and Microsoft.
 **What remains after founder action** Live verification of each channel (agent).
@@ -382,7 +501,8 @@ after engineering brings CI below 10% red (currently 44%) so it does not stall e
 **How to verify completion** `gh api repos/{owner}/{repo}/rulesets` lists an active ruleset for main.
 **What remains after founder action** Nothing.
 **Impact** NON-BLOCKING now, required for enterprise readiness
-**Status** WAITING ON ENGINEERING (CI stabilisation), then FOUNDER ACTION
+**Done 2026-12-04** On the founder's approval the lead applied `.github/rulesets/main.json` with the review count at zero (the one-maintainer form in `.github/rulesets/README.md`): ruleset `main-protection` (id 28736473) is active, requiring a pull request, a green and up-to-date `CI complete`, resolved threads, and no deletion or force-push; `main` reports `protected: true`. Secret scanning and push protection were turned on the same day. Emergency changes use the README's break-glass window. Risk accepted: `main` CI was red or cancelled in 18 of its last 24 runs, so flaky lanes now block merges until fixed.
+**Status** DONE
 
 ## [QA] Enterprise QA tenant usable by CI (F14)
 
@@ -688,7 +808,8 @@ The published item's key is visible only in the Web Store dashboard.
 **How to verify completion** `pnpm --filter @agiworkforce/extension package` produces the item id in `CWS_EXTENSION_ID`.
 **What remains after founder action** Exact-package acceptance pass (agent).
 **Impact** FEATURE-BLOCKING (store-exact release only)
-**Status** BLOCKED, FOUNDER ACTION REQUIRED
+**Checked 2026-12-04** The repository variable `CHROME_EXTENSION_PUBLIC_KEY` is set and the store item is public at 0.0.5. The exact-package acceptance pass has not run; see `audit/blockers/35-chrome-web-store-release-blockers.md`.
+**Status** FOUNDER PART DONE; agent acceptance pass open
 
 ## [VS Code] Signed CLI release before the Marketplace listing
 
@@ -701,7 +822,8 @@ credentials that are not in the repository.
 **How to verify completion** In a clean VS Code profile, **Code: Install AGI CLI** installs the published CLI and the extension completes a developer-session turn against it.
 **What remains after founder action** The release pipeline (engineering).
 **Impact** FEATURE-BLOCKING (VS Code developer sessions)
-**Status** BLOCKED, FOUNDER ACTION REQUIRED
+**Checked 2026-12-04** The signed CLI exists: `v-cli-0.0.1` (2026-11-21, six platforms, signed `SHA256SUMS` and Sigstore bundle). The VS Code extension is already public on the Marketplace as a 0.0.1 Preview. Open: the clean-profile install and developer-session check above has no evidence record, and the published 0.0.1 predates the never-run fix on branch `fix/cli-never-run-floor` (blocker 14).
+**Status** FOUNDER PART DONE; agent verification and the fixed CLI release open
 
 ## [Maps] Routing credential for map-card route lines
 
@@ -990,7 +1112,8 @@ version in `apps/cli/Cargo.toml` (Cargo updates `Cargo.lock`) and tagging
 the first signed build as a stable 1.0 rather than a preview.
 **Exact action** Choose `0.0.1` (no change) or `1.0.0`, before runbook step 8.
 **Impact** NON-BLOCKING (either choice can ship)
-**Status** BLOCKED, FOUNDER ACTION REQUIRED
+**Checked 2026-12-04** Settled in practice: the first signed release was tagged `v-cli-0.0.1` on 2026-11-21. The changelog entry that names "CLI v1.0" was not re-checked.
+**Status** SETTLED (0.0.1 shipped); changelog wording to re-check
 
 ## [CLI] Copilot sign-in: stay removed, or add a real route
 
@@ -1017,38 +1140,23 @@ that use.
 
 **Why founder assistance is required**
 Publishing artifacts under the project's signing identity is a release action,
-not an engineering change. The workflows are already correct.
-**Exact action** Cut one CLI release and one desktop release from current
-`main`, so the published assets are produced by the signing workflows, then
-follow the verification transcript on `/download` on each platform.
-**Where** GitHub releases, via `release-cli.yml` and `release-desktop.yml`.
-**Needed input** One release cut per surface, and a pass through the published
-verification steps.
+not an engineering change.
+**Exact action** Push the CLI tag and cut the public desktop release from
+current `main` once their engineering steps are done, then follow the
+verification transcript on `/download` on each platform.
+**Where** GitHub releases, via `release-cli.yml` (`v-cli-<semver>`) and, for the
+public Electron desktop, `release-desktop-cloud.yml` (`v-cloud-desktop-<version>`,
+notarized). The Tauri `release-desktop.yml` is not the public desktop.
 **How to verify completion** `v-cli-<version>` carries `SHA256SUMS` and its
 Sigstore bundle, and `cosign verify-blob` succeeds against the certificate
 identity `release-cli.yml@refs/tags/v-cli-<version>`. The desktop release
-carries a `.sig` beside each artifact and a notarized macOS build, and
-`minisign -Vm` succeeds against the updater public key committed in
-`tauri.conf.json`.
-**What remains after founder action** Nothing. The download controls already
-resolve against the live release API, so they start offering the platforms the
-moment assets exist.
-**The concrete consequence, re-measured 2026-11-11** The CLI has no release
-at all (`gh release list` shows none), so the one documented install route,
-`apps/web/public/install.sh`, stops with "No signed AGI CLI release is
-published yet". `install.sh` also pins no release key yet, so a tag pushed
-today stops at the workflow's pinned-key check before building. Homebrew is not
-a documented route (D-2026-09-15-24) and the tap repository is still private.
-The CLI steps, including a manual build run that proves every platform before
-a key exists, are in `docs/runbooks/cli-release.md`.
-
-**Impact** LAUNCH-BLOCKING (the documented CLI install route has nothing to
-install, and on the verification path a missing file is indistinguishable from
-a tampered one to the user who is checking precisely because they do not trust
-the download)
-**Status** BLOCKED, FOUNDER ACTION REQUIRED
-
-Decided 2026-09-15 (D-2026-09-15-24): public CLI and Electron releases use the signed workflows and no install path is advertised while its assets or signatures are missing; engineering removes the dangling paths from the docs now.
+carries a notarized, stapled `AGI Desktop.app` that passes
+`scripts/release/verify-desktop-mac-release.sh`.
+**State on 2026-12-04** `v-cli-0.0.1` is published; the next CLI release is
+0.0.11 (founder, 2026-12-04) and waits for its pull request to merge and a built
+`agi` check. The desktop has never been released; its ordered steps, including
+an accepted candidate before anything is published, are in
+`audit/blockers/38-desktop-public-release.md`.
 
 ## [QA] Re-grant Accessibility to the process that runs the agents
 
@@ -1180,7 +1288,7 @@ dated and names its recipients.
 **Decided 2026-10-22 (decision 3, DEF-0671)** Counsel rewords the deletion sentence first; set
 `SOFT_DELETED_RESOURCE_PURGE_ENABLED` in production only after a recovery check, because every item
 deleted more than 30 days earlier is then gone for good.
-**Decided 2026-11-11 (CR-049 in `audit/doc-corrections/contradictions-register.md`)** Turn the
+**Decided 2026-11-11 (CX-004 in `audit/registers/contradictions.md`, formerly CR-049)** Turn the
 purge on and keep the privacy text; this replaces rewording first. The recovery check still comes
 first, and the switch reaches production only with a deploy made after it is set
 (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`).
@@ -1549,22 +1657,19 @@ is answered before the App Store submission (runbook sections 8.5, 8.6 and 8.7).
 change the phone build.
 **Status** FOUNDER DECISION REQUIRED
 
-## [Release] Deploy order for migrations 0426 to 0453, and the test-billing wipe (2026-11-30)
+## [Release] Wipe test billing at launch (2026-11-30)
 
 **Why founder assistance is required**
-Only the founder deploys or applies a production migration
+Only the founder runs a production data change
 (`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-01).
-**Exact action** At the next production deploy, follow `docs/runbooks/release-rollback.md`:
-build without promoting, take a Neon backup branch, apply 0426 to 0453 in one run, verify, then
-promote. Migration 0453 (`mandatory_inference_restrictions`) must be applied before the code that
-reads it serves, or every fresh instance refuses all managed inference; code that needs 0436 also
-answers organization members with 503 until 0436 is applied. At launch, after a fresh backup
-branch, run `scripts/ops/wipe-test-billing.mjs` (a dry run is its default; read its report
-before the real run).
-**Where** Vercel, Neon, `scripts/config/production-migrations-applied.json`.
-**Needed input** The go-ahead for the deploy.
-**How to verify completion** `pnpm db:migrate -- verify` passes against production, managed chat
-answers on a fresh instance, and the applied-through number reads 0453 or later.
+**Exact action** At launch, after a fresh backup branch, run `scripts/ops/wipe-test-billing.mjs`
+against production (a dry run is its default; read its report before the real run). Migrations 0426 to 0453, the other half of
+this entry, are applied: production is applied through 0463 (read 2026-12-05,
+`scripts/config/production-migrations-applied.json`).
+**Where** Neon, `scripts/ops/wipe-test-billing.mjs`.
+**Needed input** The go-ahead at launch.
+**How to verify completion** The script's report after the real run shows no test-mode billing
+rows left.
 **What remains after founder action** Nothing in code.
 **Impact** RELEASE-BLOCKING
 **Status** FOUNDER ACTION REQUIRED

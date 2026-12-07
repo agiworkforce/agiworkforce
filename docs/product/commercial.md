@@ -2,15 +2,15 @@
 
 Status: Current
 Owner: Founder + commercial/platform lead
-Last updated: 2026-11-28
+Last updated: 2026-12-04
 
 ## Bootstrap Rule
 
 AGI should not burn founder money on unmanaged cloud usage. Local and BYOK can
 launch first because users bring their own compute or provider key. Managed Free
-compute is in public alpha and enabled for signed-in Free users (founder
-decision, 2026-06-27); `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is an
-incident-response kill-switch only. Paid upgrades remain waitlist/access-code
+compute is open to every signed-in account, with no invitation and no end date
+(D-2026-12-01-01, which replaced the public alpha of 2026-06-27);
+`AGI_MANAGED_COMPUTE_PRIVATE_BETA` is an incident-response kill-switch only. Paid upgrades remain waitlist/access-code
 gated until the founder opens purchasing. The founder said on 2026-11-15 that users cannot buy
 subscriptions until 2027-01-01. The web gate is the upgrade waitlist plus
 `STRIPE_CHECKOUT_ENABLED` (`apps/web/lib/server/billing-waitlist-access.ts`). The ability to meter cost, prevent
@@ -19,20 +19,100 @@ pass the paid-launch gate before self-serve paid acquisition opens.
 
 ## Launch Posture
 
-| Area          | Current posture                                                                                                                                                                            |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Local         | Core differentiation. Free to use where technically available.                                                                                                                             |
-| BYOK          | Explicit provider trust boundary. User pays provider directly.                                                                                                                             |
-| Managed cloud | Free public alpha is enabled for signed-in users. Paid plan acquisition remains waitlist/access-code gated; existing paid entitlements continue to resolve normally. Env kill-switch only. |
-| Mobile v1     | Small on-device Local LLMs plus signed-in Managed Free public alpha. Sells nothing in the app (`nativePurchases: false`); Web paid upgrades remain gated. No Mobile BYOK in v1.            |
-| Web           | Account/chat state through Neon. No Web BYOK. Managed Free is available after sign-in; paid upgrade acquisition remains waitlist/access-code gated.                                        |
-| Desktop       | Electron Cloud chat consumes the shared account entitlement; Desktop Code uses the host-owned developer runtime shared with CLI/VS Code. The two trust domains remain separate.            |
-| CLI/VS Code   | Developer/workspace scoped and entitled through the same account; local credentials stay in the shared host credential broker, with no silent global chat sync.                            |
-| Chrome        | Cloud-only. Eligible Managed Cloud chats automatically mirror to the shared signed-in account conversation history; browser-task state remains local.                                      |
+| Area          | Current posture                                                                                                                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local         | Core differentiation. Free to use where technically available.                                                                                                                                      |
+| BYOK          | Explicit provider trust boundary. User pays provider directly.                                                                                                                                      |
+| Managed cloud | Free is open to every signed-in account (D-2026-12-01-01). Paid plan acquisition remains waitlist/access-code gated; existing paid entitlements continue to resolve normally. Env kill-switch only. |
+| Mobile v1     | Small on-device Local LLMs plus signed-in Managed Free. Sells nothing in the app (`nativePurchases: false`); Web paid upgrades remain gated. No Mobile BYOK in v1.                                  |
+| Web           | Account/chat state through Neon. No Web BYOK. Managed Free is available after sign-in; paid upgrade acquisition remains waitlist/access-code gated.                                                 |
+| Desktop       | Electron Cloud chat consumes the shared account entitlement; Desktop Code uses the host-owned developer runtime shared with CLI/VS Code. The two trust domains remain separate.                     |
+| CLI/VS Code   | Developer/workspace scoped and entitled through the same account; local credentials stay in the shared host credential broker, with no silent global chat sync.                                     |
+| Chrome        | Cloud-only. Eligible Managed Cloud chats automatically mirror to the shared signed-in account conversation history; browser-task state remains local.                                               |
+
+## Free Plan
+
+The founder's decisions of 2026-12-01 and 2026-12-02 set the Free plan; the
+numbers live in `packages/contracts/types/src/managed-usage-limits.ts` and
+`packages/contracts/types/src/billing-catalog.ts`, never here.
+
+- Every account gets Free, counted per account; a shared daily stop that scales
+  with active Free accounts is an emergency brake only (D-2026-12-01-01,
+  D-2026-12-02-08).
+- Free's short window is a rolling 24 hours, not five hours: up to 75% of its
+  month in any 24 hours and 90% in any week (D-2026-12-01-02).
+- Free gets the everyday model class and one open-weight family it can pick;
+  Auto stays on the everyday class (D-2026-12-01-04).
+- Free has no images and no deep research, and a daily count of uploads and web
+  searches (D-2026-12-01-05).
+- Free stays more generous than Basic until 2027-01-01, so upgrade copy sells
+  models and features, not more usage (D-2026-12-02-05).
+- Free's usage screen shows only Upgrade where a plan can be bought or its
+  waitlist joined (R-05, D-2026-12-02-06). One build differs today. Mobile v1
+  sells nothing in the app (`nativePurchases: false`), so its Free usage screen
+  shows the plan and when its usage resets, with no Upgrade; how R-05 applies to
+  a build that sells nothing is an open owner question. The CLI shows a Free
+  account its plan and an Upgrade link only.
+  Where nothing can be bought, a limit notice names when usage resets and never
+  leaves Upgrade as the only way on (D-2026-12-01-06). Usage is a percentage and
+  a reset time, never credits (D-2026-12-01-09).
+
+## Free On Each Surface
+
+The Free launch scope: what a Free account is meant to get on each of the six
+surfaces. Plan capabilities are `BILLING_PLAN_CAPABILITY_TIERS` and the Free counts
+`BILLING_PLAN_PRODUCT_LIMITS.free` in `packages/contracts/types/src/billing-catalog.ts`;
+which capability a Cloud surface needs is `getCloudChatSurfaceCapability` in
+`apps/web/lib/free-chat-surface-policy.ts`. This section says what is in scope, not
+what has shipped or been seen working: release state, evidence levels and known
+limitations per surface are in `knowledge-base/70-qa/start-here/free-launch-readiness.md`,
+and the launch gate is `docs/product/requirements.md` section 23.4.
+
+On the Cloud surfaces (Web, Desktop, Mobile, Chrome), after sign-in, the Free plan
+includes the following wherever the surface has the feature at all; which surface
+has which feature is `docs/product/surface-feature-matrix.md` (Chrome, for
+example, has no skills):
+
+- Cloud chat with Auto and the models Free may pick: the everyday class and one
+  open-weight family; Auto stays on the everyday class (D-2026-12-01-04).
+- Chat tools, with web search and file uploads under a daily count
+  (D-2026-12-01-05); projects, five of them (E34); memory and personalization;
+  skills; sync across those four surfaces; past-chat reference (owner decision
+  2026-10-22, `definition.md` Entitlements).
+- Usage as Upgrade only, and a limit notice that names when usage resets
+  (D-2026-12-02-06, D-2026-12-01-06). Mobile is the exception recorded above.
+
+Not on Free on any surface: image generation and Deep Research
+(D-2026-12-01-05), video generation, connectors and custom MCP servers (owner
+decision 2026-10-22), AGI Work and scheduled tasks, Cloud in the CLI and VS Code,
+Cloud API access, large chat files, team administration and single sign-on (the
+catalog's capability tiers and Free limits), Remote Control (Coming soon on every
+plan, E31 and D-2026-12-01-12), and buying a plan (nothing is sold before
+2027-01-01).
+
+| Surface | Free gets                                                                                                                                           | Free does not get, beyond the list above                                    | Basis                                                        |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Web     | Everything in the Cloud list; the Upgrade dialog shows the paid plans and ends at the waitlist.                                                     | Local or own-key chat (Web has neither).                                    | D-2026-12-01-01; `definition.md` Surface Roles               |
+| Desktop | The Cloud list, through the hosted web app in the Electron window; AGI Code on a Local model or the person's own key, through the bundled CLI host. | Cloud AGI Code (the Free code-harness ceiling is zero).                     | catalog `managed_chat`; owner minimum                        |
+| Mobile  | The Cloud list after sign-in; an on-device Local model with no sign-in.                                                                             | Any purchase in the app (`nativePurchases: false`); own-key chat.           | D-2026-12-01-01; `definition.md` Mobile                      |
+| Chrome  | Cloud chat in the side panel; a conversation whose turns all ran in Managed Cloud appears in the account history on the other Cloud surfaces.       | A usage dashboard (Chrome has none on any plan; limits arrive as refusals). | E35; `definition.md` Continuity                              |
+| CLI     | A Local model or the person's own provider key; sign-in, `agi usage` and plan display.                                                              | Cloud turns: the server refuses them below Premium.                         | catalog `developer_surfaces`; owner minimum                  |
+| VS Code | The CLI-hosted developer session on a Local model, or on the person's own key where the CLI host holds one.                                         | Cloud turns, for the same reason as the CLI.                                | catalog `developer_surfaces`; owner minimum; matrix BYOK row |
+
+"Owner minimum" is what the owner said on 2026-11-22 every Free user must be able
+to do: Web on Cloud, Mobile on Local and Cloud, Desktop AGI Code and the CLI on
+Local and own key, VS Code on Local (`knowledge-base/00-start/product-overview.md`).
+It has no decision record of its own.
+
+E35 grounds Chrome on the founder's instruction of 2026-12-03 that no surface is
+held back for paid users. The catalog still holds Cloud in the CLI and VS Code
+for Premium and up, and no record applies that instruction to them; whether it
+does is founder question 18 in `audit/decisions/open-questions.md`. Until it is
+answered, the table above states what the server enforces.
 
 ## Managed Credit Requirements
 
-Managed Free is open in public alpha (2026-06-27), so these controls must keep
+Managed Free is open to every account (D-2026-12-01-01), so these controls must keep
 pace with Free usage rather than block it. They are also paid-launch gates:
 self-serve paid upgrades do not open until the founder accepts the evidence.
 

@@ -102,6 +102,7 @@ import {
 import { isQuickAskPath } from '@features/chat/lib/new-chat-entry';
 import { DICTATION_STATUS } from '@features/chat/lib/dictation-machine';
 import { useLeaveLocalModel } from '@features/chat/hooks/useLeaveLocalModel';
+import { useFreeTrialStore } from '@features/chat/stores/freeTrialStore';
 import { AttachmentPreview, type AttachmentUploadVisualStatus } from './AttachmentPreview';
 import { AnchoredComposerMenu } from './AnchoredComposerMenu';
 import { MODEL_MENU_WIDTH_CLASS } from './composer-menu';
@@ -700,6 +701,37 @@ const COMPOSER_COMPACT_MEDIA_QUERY = '(max-width: 639px)';
 const COMPOSER_MIN_INLINE_FIELD_PX = 240;
 const COMPOSER_AUTOFOCUS_MEDIA_QUERY = '(min-width: 768px) and (pointer: fine)';
 const USAGE_RESET_TICK_MS = 60_000;
+const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
+/** Reset times this page saw while they were still ahead, until they lift. */
+const resetsSeenAhead = new Set<string>();
+const FREE_LIMIT_NOTICE = 'Free limit reached.';
+const FREE_LIMIT_WEEKDAY_SPAN_MS = 6 * 24 * 60 * 60 * 1000;
+const FREE_LIMIT_TIME_ONLY_SPAN_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * When a Free limit lifts, on the reader's own clock and formatted as Settings
+ * > Usage formats the same reset: the time alone today, the short weekday
+ * within the coming week, the date beyond it.
+ */
+function freeLimitResetNotice(resetAt: string, nowMs: number): string | null {
+  const reset = new Date(resetAt);
+  const resetMs = reset.getTime();
+  if (!Number.isFinite(resetMs) || resetMs <= nowMs) return null;
+  const time: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+  const unbroken = (options: Intl.DateTimeFormatOptions) =>
+    reset.toLocaleString(undefined, options).replace(/\s/g, '\u00a0');
+  if (
+    reset.toDateString() === new Date(nowMs).toDateString() ||
+    resetMs - nowMs < FREE_LIMIT_TIME_ONLY_SPAN_MS
+  ) {
+    return `Limit reached. Resets ${unbroken(time)}`;
+  }
+  const day: Intl.DateTimeFormatOptions =
+    resetMs - nowMs < FREE_LIMIT_WEEKDAY_SPAN_MS
+      ? { weekday: 'short' }
+      : { weekday: 'short', month: 'short', day: 'numeric' };
+  return `Limit reached. Resets ${unbroken({ ...day, ...time })}`;
+}
 const RESTORED_DRAFT_NOTICE = "Couldn't send. Restored here so you can try again.";
 const UPLOAD_CANCELED_NOTICE = 'Upload canceled. Your message is back here to edit or send again.';
 const RESTORED_BLOCKED_SEND_NOTICE =
@@ -727,7 +759,6 @@ const SEND_REASON = {
   unavailable: 'Sending is unavailable right now.',
   modelUnavailable: 'The selected model is unavailable, so this message cannot be sent.',
   attachmentConflict: 'This attachment cannot be sent with the mode that is on.',
-  searchAllowanceChecking: 'Checking whether Free web search is available for this account.',
   searchAllowanceExhausted: 'This Free account has reached its web-search allowance.',
   offline: 'You are offline. Your draft is saved here and can be sent after you reconnect.',
 } as const;
@@ -846,7 +877,7 @@ const ChatComposerNewComponent = ({
   fastModeDisabledByWorkspace = false,
   onModelChange,
   freeTrial,
-  usageBlock,
+  usageBlock: usageBlockProp,
   notice,
   onGenerateImage,
   onGenerateVideo,
@@ -941,7 +972,12 @@ const ChatComposerNewComponent = ({
   const attachLimitNote = `Up to ${attachmentsPerMessage} files, ${chatAttachmentSizeLabel(
     attachmentLimits.maxFileBytes,
   )} each`;
-  const deferredSendRef = useRef(false);
+  const deferredSendRef = useRef<{ invertFollowUp: boolean } | null>(null);
+  const searchDeferredSendRef = useRef<{
+    text: string;
+    attachments: File[];
+    invertFollowUp: boolean;
+  } | null>(null);
   const {
     readingClipboard,
     retire: retireClipboardDraft,
@@ -952,7 +988,8 @@ const ChatComposerNewComponent = ({
     pickerProjectId: projectPicker?.activeProjectId ?? null,
     pickerOwned: projectPicker !== undefined,
     onRetire: () => {
-      deferredSendRef.current = false;
+      deferredSendRef.current = null;
+      searchDeferredSendRef.current = null;
     },
   });
   const {
@@ -975,7 +1012,8 @@ const ChatComposerNewComponent = ({
   });
   const clearAttachments = useCallback(() => {
     retireClipboardDraft();
-    deferredSendRef.current = false;
+    deferredSendRef.current = null;
+    searchDeferredSendRef.current = null;
     clearAttachmentDraft();
   }, [clearAttachmentDraft, retireClipboardDraft]);
   const uploadAttemptId = attachmentUploadAttempt?.id;
@@ -1572,7 +1610,52 @@ const ChatComposerNewComponent = ({
   const handsOverToAuto = freeQuotaChatOffering(composerSelectedModelId) !== null;
   const restrictedFreeChat = promotionalTextOnlyChat && !handsOverToAuto;
   const freeQuotaMediaSelected = freeQuotaSelected && !promotionalTextOnlyChat;
-  const trialExhausted = !freeQuotaSelected && isFreeTrial && (freeTrial?.limitReached ?? false);
+  const usageBlockResetAt = usageBlockProp?.resetAt;
+  const [usageBlockNowMs, setUsageBlockNowMs] = useState(() => Date.now());
+  const [liftedResetAt, setLiftedResetAt] = useState<string | null>(null);
+  /**
+   * A limit lifts at the reset time it named, so the notice that promised it
+   * does not outlast it. Only a reset this page saw while it was still ahead
+   * can lift it, even if the composer was not mounted when it passed: a
+   * refusal whose reset already looks past to this clock is trusted over the
+   * clock.
+   */
+  useEffect(() => {
+    setLiftedResetAt(null);
+    if (!usageBlockResetAt) return;
+    const resetMs = Date.parse(usageBlockResetAt);
+    if (Number.isFinite(resetMs) && resetMs > Date.now()) resetsSeenAhead.add(usageBlockResetAt);
+    const armed = resetsSeenAhead.has(usageBlockResetAt);
+    const tick = () => {
+      const now = Date.now();
+      setUsageBlockNowMs(now);
+      if (armed && now >= resetMs) setLiftedResetAt(usageBlockResetAt);
+    };
+    tick();
+    const interval = setInterval(tick, USAGE_RESET_TICK_MS);
+    const timeout = armed
+      ? setTimeout(tick, Math.min(resetMs - Date.now(), MAX_TIMER_DELAY_MS))
+      : undefined;
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(interval);
+      if (timeout !== undefined) clearTimeout(timeout);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [usageBlockResetAt]);
+  const usageLimitLifted = Boolean(usageBlockResetAt) && liftedResetAt === usageBlockResetAt;
+  useEffect(() => {
+    if (!liftedResetAt) return;
+    resetsSeenAhead.delete(liftedResetAt);
+    useFreeTrialStore.getState().clearLimitReached();
+    const chatState = useChatStore.getState();
+    if (chatState.accountUsageBlock?.resetAt === liftedResetAt) {
+      chatState.setAccountUsageBlock(null);
+    }
+  }, [liftedResetAt]);
+  const usageBlock = usageLimitLifted ? undefined : usageBlockProp;
+  const trialExhausted =
+    !freeQuotaSelected && isFreeTrial && (freeTrial?.limitReached ?? false) && !usageLimitLifted;
   useEffect(() => {
     if (freeQuotaMediaSelected && (imageMode || videoMode)) {
       setComposerToggles({ imageMode: false, videoMode: false });
@@ -1742,9 +1825,9 @@ const ChatComposerNewComponent = ({
     checkFreeSearchAllowance,
     billingUserId,
   );
+  const searchAllowanceChecking = checkFreeSearchAllowance && searchAllowance.status === 'checking';
   const searchAllowanceBlocksSend =
-    checkFreeSearchAllowance &&
-    (searchAllowance.status === 'checking' || searchAllowance.status === 'exhausted');
+    checkFreeSearchAllowance && searchAllowance.status === 'exhausted';
 
   // Managed Web search is ambient (ChatGPT automatic-search behavior). Keep it
   // on whenever the selected model/deployment has an honest search path, and
@@ -3662,7 +3745,12 @@ const ChatComposerNewComponent = ({
       if (localAttachmentConflict) return;
       if (localProjectConflict) return;
       if (attachmentPreparing) {
-        deferredSendRef.current = true;
+        searchDeferredSendRef.current = null;
+        deferredSendRef.current = { invertFollowUp };
+        return;
+      }
+      if (searchAllowanceChecking) {
+        searchDeferredSendRef.current = { text: message, attachments, invertFollowUp };
         return;
       }
       if (trialExhausted) {
@@ -4075,6 +4163,7 @@ const ChatComposerNewComponent = ({
       isTurnActive,
       disabled,
       hasAttachmentConflict,
+      searchAllowanceChecking,
       searchAllowanceBlocksSend,
       localAttachmentConflict,
       localProjectConflict,
@@ -4153,10 +4242,21 @@ const ChatComposerNewComponent = ({
   }, [message, attachments.length, handleSubmit]);
 
   useEffect(() => {
-    if (attachmentPreparing || !deferredSendRef.current) return;
-    deferredSendRef.current = false;
-    handleSubmit();
-  }, [attachmentPreparing, handleSubmit]);
+    const deferred = deferredSendRef.current;
+    if (attachmentPreparing || !deferred) return;
+    deferredSendRef.current = null;
+    submitMessage(deferred.invertFollowUp);
+  }, [attachmentPreparing, submitMessage]);
+
+  // Enter pressed while the Free search allowance is being checked sends once
+  // the check settles, and only the draft that was there when it was pressed.
+  useEffect(() => {
+    const deferred = searchDeferredSendRef.current;
+    if (!deferred || searchAllowanceChecking) return;
+    searchDeferredSendRef.current = null;
+    if (deferred.text !== message || deferred.attachments !== attachments) return;
+    submitMessage(deferred.invertFollowUp);
+  }, [searchAllowanceChecking, message, attachments, submitMessage]);
 
   /**
    * A refresh and a crash both end the document before any cleanup runs, so
@@ -4802,17 +4902,12 @@ const ChatComposerNewComponent = ({
   const expandControlLabel = composerExpanded
     ? tChat('composer.collapseInput', { defaultValue: 'Collapse message input' })
     : tChat('composer.expandInput', { defaultValue: 'Expand message input' });
-  const usageBlockResetAt = usageBlock?.resetAt;
-  const [usageBlockNowMs, setUsageBlockNowMs] = useState(() => Date.now());
-  useEffect(() => {
-    if (!usageBlockResetAt) return;
-    setUsageBlockNowMs(Date.now());
-    const timer = setInterval(() => setUsageBlockNowMs(Date.now()), USAGE_RESET_TICK_MS);
-    return () => clearInterval(timer);
-  }, [usageBlockResetAt]);
   const usageBlockResetLabel = usageBlockResetAt
     ? formatUsageResetIn(usageBlockResetAt, usageBlockNowMs)
     : null;
+  const freeLimitNotice =
+    (usageBlockResetAt ? freeLimitResetNotice(usageBlockResetAt, usageBlockNowMs) : null) ??
+    FREE_LIMIT_NOTICE;
   const [usageResetReminder, setUsageResetReminder] = useState<
     UsageResetReminderOutcome | 'pending' | null
   >(null);
@@ -4898,10 +4993,7 @@ const ChatComposerNewComponent = ({
       return SEND_REASON.attachmentConflict;
     }
     if (localProjectConflict) return LOCAL_MODEL_PROJECT_REFUSAL;
-    if (searchAllowance.status === 'checking' && checkFreeSearchAllowance)
-      return SEND_REASON.searchAllowanceChecking;
-    if (searchAllowance.status === 'exhausted' && checkFreeSearchAllowance)
-      return SEND_REASON.searchAllowanceExhausted;
+    if (searchAllowanceBlocksSend) return SEND_REASON.searchAllowanceExhausted;
     return undefined;
   }, [
     usageBlock,
@@ -4913,8 +5005,7 @@ const ChatComposerNewComponent = ({
     hasAttachmentConflict,
     localAttachmentConflict,
     localProjectConflict,
-    checkFreeSearchAllowance,
-    searchAllowance.status,
+    searchAllowanceBlocksSend,
     online,
   ]);
 
@@ -5513,7 +5604,7 @@ const ChatComposerNewComponent = ({
           tone="danger"
           icon={CircleAlert}
           className="mb-2"
-          message="Free usage limit reached. Upgrade to continue."
+          message={freeLimitNotice}
           {...(onUpgradeRequest
             ? { action: { label: 'Upgrade', onClick: () => onUpgradeRequest() } }
             : {})}
@@ -6161,10 +6252,12 @@ const ChatComposerNewComponent = ({
                   researchEnabled={researchEnabled}
                   researchDisabled={disabled || !researchAllowed || !researchAvailableForModel}
                   researchTitle={
-                    researchNeedsUpgrade
-                      ? 'Upgrade to use Deep Research'
-                      : !billingPolicyReady
-                        ? 'Checking your plan…'
+                    !billingPolicyReady
+                      ? billingPolicyError
+                        ? "Couldn't verify your plan."
+                        : 'Checking your plan…'
+                      : researchNeedsUpgrade
+                        ? 'Upgrade to use Deep Research'
                         : researchDenialTitle
                           ? researchDenialTitle
                           : !researchAvailableForModel
@@ -6175,6 +6268,23 @@ const ChatComposerNewComponent = ({
                     handleResearchToggle();
                     closeMenu();
                   }}
+                  {...(billingPolicyReady && researchNeedsUpgrade && !disabled && onUpgradeRequest
+                    ? {
+                        onResearchUpgrade: () => {
+                          closeMenu();
+                          onUpgradeRequest();
+                        },
+                      }
+                    : {})}
+                  {...(!billingPolicyReady && billingPolicyError && !disabled
+                    ? {
+                        onResearchRetryPlan: () => {
+                          closeMenu();
+                          setLocalNotice("Couldn't verify your plan. Retrying…");
+                          void refreshBillingPolicy();
+                        },
+                      }
+                    : {})}
                   codeExecutionEnabled={codeExecutionEnabled}
                   codeExecutionDisabled={disabled || !modelSupportsCodeExecution}
                   codeExecutionTitle={

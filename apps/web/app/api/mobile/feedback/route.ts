@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -9,6 +9,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { getOptionalAuthUser } from '@/lib/api-auth';
 import { normalizeDiagnostics } from '@/lib/support/diagnostics/schema';
 import { deployEnvironment, releaseSha } from '@/lib/server/hosting';
+import { mailBugReportWithinLimits } from '@/lib/support/handoff/bug-report-mail';
 
 const SafetyRefusalContextSchema = z.object({
   kind: z.literal('safety_refusal'),
@@ -88,6 +89,24 @@ async function handleSubmitFeedback(request: NextRequest) {
   } catch (error) {
     logger.error({ error, userId, type }, 'Failed to store mobile feedback');
     throw createError.internal('Failed to submit feedback');
+  }
+
+  // Signed-out reports stay in the inbox only, and the mail goes after the
+  // response under its own fail-closed ceiling, as on /api/feedback.
+  if (userId && type === 'bug' && !context) {
+    const report = {
+      userId,
+      source: 'mobile',
+      subject: 'Bug report · Mobile',
+      message,
+      appVersion: (client.success ? client.data.appVersion : null) ?? 'unknown',
+      serverRelease: releaseSha() ?? null,
+      pagePath: null,
+      conversationId: null,
+      screenshotAttached: false,
+      diagnostics,
+    };
+    after(() => mailBugReportWithinLimits(request, report));
   }
 
   return NextResponse.json({ success: true });

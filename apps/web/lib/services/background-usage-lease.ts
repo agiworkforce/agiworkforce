@@ -29,7 +29,31 @@ export interface BackgroundUsageLease {
     usage: TokenUsage;
     record: Record<string, unknown>;
   }): Promise<void>;
-  failed(record: Record<string, unknown>): Promise<void>;
+  /**
+   * Settles at zero for the account. `absorbed` is passed when the provider
+   * already returned and billed the call but its answer cannot be used: the
+   * account still pays nothing, and the provider spend is recorded as absorbed
+   * cost rather than lost.
+   */
+  failed(record: Record<string, unknown>, absorbed?: BackgroundUsageAbsorbed): Promise<void>;
+}
+
+export interface BackgroundUsageAbsorbed {
+  provider: string;
+  model: string;
+  routeId?: string | null;
+  usage: TokenUsage;
+  reason: string;
+}
+
+function absorbedMicrousd(absorbed: BackgroundUsageAbsorbed): number {
+  return LLMCostCalculator.calculateCostMicrousd(
+    absorbed.provider,
+    absorbed.model,
+    absorbed.usage,
+    undefined,
+    absorbed.routeId,
+  );
 }
 
 export async function reserveBackgroundUsage(input: {
@@ -74,6 +98,23 @@ export async function reserveBackgroundUsage(input: {
         : {}),
     });
     if (!begun.ok) {
+      // A repeated id is answered as the paid ledger answers it, so a resend
+      // is never mistaken for the account running out of Free usage.
+      const repeated = begun.code === 'budget_reached' ? begun.repeated : undefined;
+      if (repeated === 'in_progress') {
+        throw new ManagedUsageRequestError(
+          'An identical request is already in progress.',
+          409,
+          'idempotency_in_progress',
+        );
+      }
+      if (repeated === 'settled') {
+        throw new ManagedUsageRequestError(
+          'This idempotency key has already reached a terminal state. Start a deliberate new request with a new key.',
+          409,
+          'idempotency_replay',
+        );
+      }
       throw new ManagedUsageRequestError(
         'The Free usage windows cannot cover this call.',
         429,
@@ -102,8 +143,19 @@ export async function reserveBackgroundUsage(input: {
           },
         });
       },
-      failed: async () => {
-        await settleFreeTrialRequest({ reservation, outcome: 'failed' });
+      failed: async (_record, absorbed) => {
+        if (!absorbed || absorbed.usage.totalTokens <= 0) {
+          await settleFreeTrialRequest({ reservation, outcome: 'failed' });
+          return;
+        }
+        await settleFreeTrialRequest({
+          reservation,
+          outcome: 'failed',
+          provider: absorbed.provider,
+          model: absorbed.model,
+          usage: absorbed.usage,
+          cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: absorbedMicrousd(absorbed) },
+        });
       },
     };
   }
@@ -145,13 +197,19 @@ export async function reserveBackgroundUsage(input: {
         usage: record,
       });
     },
-    failed: async (record) => {
+    failed: async (record, absorbed) => {
       await finalizeManagedUsageRequest({
         ...reservation,
         ...attribution,
         outcome: 'failed',
         actualCostCents: 0,
         usage: record,
+        ...(absorbed && absorbed.usage.totalTokens > 0
+          ? {
+              absorbedProviderCostMicrousd: absorbedMicrousd(absorbed),
+              absorbedReason: absorbed.reason,
+            }
+          : {}),
       });
     },
   };

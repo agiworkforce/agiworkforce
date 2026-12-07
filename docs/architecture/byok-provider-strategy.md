@@ -1,25 +1,38 @@
 # BYOK Open Model Provider Strategy
 
 Status: Current
-Owner: Founder + provider/platform lead
-Last updated: 2026-11-10
+Owner: Provider/platform
+Last updated: 2026-12-05
 
 This document defines how AGI should think about BYOK providers, open-weight models, hosted open-model APIs, and local model runtimes before implementation agents add or rank models.
 
-Use this with `docs/product/definition.md`, `audit/prior-audits/parity-implementation-matrix.md`, and `packages/contracts/types/src/models.json`.
+Use this with `docs/product/definition.md`, `audit/prior-audits/parity-implementation-matrix.md`, [`provider-routing.md`](provider-routing.md) (admission, ranking, failover) and [`model-selection.md`](model-selection.md) (what a model change does on each surface). Anything this page calls a target describes intended work, not shipped support.
 
 ## Core Decision
 
 BYOK developer surfaces are not limited to OpenAI, Anthropic, and Google keys.
 
-The released CLI, and VS Code when published, must support three
-BYOK/open-model classes. Public Electron Desktop chat is managed-cloud-only and
-must not expose these routes; a Desktop local coding session runs the CLI and
-reaches them through it:
+The CLI and the VS Code extension, both marked available in
+`apps/web/lib/surface-status.ts:9-11` (marketplace publication was not checked
+for this page), must support three BYOK/open-model classes. Public Electron
+Desktop chat is managed-cloud-only and refuses on-device inference
+(`apps/desktop/electron/runtime/dispatcher.ts:3235-3242`); a Desktop local
+coding session runs the CLI and reaches them through it:
 
 1. Direct frontier/provider keys: OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, Qwen/Alibaba Model Studio, Z.ai/GLM, and Bedrock.
 2. Hosted open-model providers: OpenRouter, NVIDIA NIM, Groq, Hugging Face Inference Providers, Replicate, and selected specialist providers that pass a founder-approved implementation review.
 3. Local runtimes: Ollama, LM Studio, llama.cpp, vLLM, Text Generation Inference, MLX/Apple Silicon local runtimes, and AGI-managed local runtime adapters.
+
+Adapters that exist today are the directories of `packages/ai/providers/`
+(Anthropic, DeepSeek, Google, Groq, LM Studio, MiniMax, Moonshot, NVIDIA,
+Ollama, OpenAI, OpenRouter, Perplexity, Qwen, Vercel AI Gateway, Workers AI, xAI,
+and Zhipu), plus the `factory` composition package that constructs them
+(`packages/ai/providers/README.md`). Every other provider named below, including Mistral, Hugging
+Face, Replicate and Bedrock (a catalog provider entry with no adapter package),
+is a target. A model developer's
+own direct API is not the only route: D-2026-11-30-09 approves MiniMax only
+through an authorized provider or gateway, never through a customer's BYOK
+credential.
 
 The user experience should feel like ChatGPT/Claude, but the execution source can be any capable model/provider combination the user connects.
 
@@ -52,10 +65,12 @@ A recent hosted-open-model measurement paper makes this explicit: production use
 
 ## Current AGI Catalog Position
 
-`packages/contracts/types/src/models.json` is the single live source for the
-current provider and model counts and the exact per-provider entries, read it
-directly; do not restate its numbers here (restated counts drift; a prior
-version of this section carried stale totals).
+`packages/contracts/types/src/models.json` is generated: models are added or
+changed in `packages/ai/model-registry/catalog/models.curation.json` and routes
+in `model-routes.json`, then `pnpm sync:models` regenerates the mirrors,
+including the Rust ones (AGENTS.md section 4). Read provider and model counts
+from the generated file; do not restate them here, because restated counts
+drift.
 
 Founder-excluded providers are not catalogue gaps or future targets. They must not appear in provider enums, setup screens, request adapters, fallback labels, or model-sync output. Bedrock remains a separately reviewed enterprise route and cannot be claimed until model entries, capability metadata, request adapters, tests, and current official documentation prove it.
 
@@ -89,7 +104,7 @@ Founder-excluded providers are not catalogue gaps or future targets. They must n
 
 | Family          | Why it matters for AGI                                                                                                                                                                                                                                                       | Routes to support                                                                                         |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| OpenAI gpt-oss  | OpenAI's open-weight reasoning models, `gpt-oss-120b` and `gpt-oss-20b`, are Apache 2.0 open-weight models for local or hosted infrastructure; OpenAI says they are not served through OpenAI API or ChatGPT.                                                                | Local runtime, NVIDIA NIM, Groq, OpenRouter, Hugging Face providers.                                      |
+| OpenAI gpt-oss  | OpenAI's open-weight reasoning models (the gpt-oss family, a large and a small size) are Apache 2.0 open-weight models for local or hosted infrastructure; OpenAI says they are not served through OpenAI API or ChatGPT.                                                    | Local runtime, NVIDIA NIM, Groq, OpenRouter, Hugging Face providers.                                      |
 | Qwen            | Broad model family for chat, coding, reasoning, vision, and agentic workflows. Qwen3 includes dense and MoE models from 0.6B to 235B; Qwen3-Coder-Next targets coding agents.                                                                                                | Alibaba Model Studio direct, OpenRouter, NVIDIA NIM, Groq, and local runtime where weights are available. |
 | DeepSeek        | Strong cost/performance and reasoning models. The official DeepSeek API currently lists fast and reasoning tiers with 1M context, tool calls, JSON output, thinking/non-thinking modes, and OpenAI/Anthropic-format base URLs. Exact model identifiers remain catalog-owned. | DeepSeek direct, OpenRouter, NVIDIA NIM, and local runtime where weights are available.                   |
 | Z.ai / GLM      | GLM-family models are important open-model/code/function-calling options when verified against current official documentation and live probes.                                                                                                                               | Z.ai direct, OpenRouter, NVIDIA NIM, and approved Hugging Face routes.                                    |
@@ -97,7 +112,7 @@ Founder-excluded providers are not catalogue gaps or future targets. They must n
 | Meta Llama      | Still essential for open-model compatibility, local runtimes, enterprise self-hosting, and many hosted APIs.                                                                                                                                                                 | Local runtime, NVIDIA NIM, Groq, OpenRouter, Bedrock/Vertex where verified.                               |
 | Google Gemma    | Google's open model family remains important across multiple size classes and deployment targets.                                                                                                                                                                            | Local runtime, approved Hugging Face routes, OpenRouter, and Google AI Studio/Vertex where available.     |
 | NVIDIA Nemotron | Key NVIDIA open/reasoning/safety model family, especially for NIM and enterprise/local deployment.                                                                                                                                                                           | NVIDIA NIM, OpenRouter, local/self-host NIM where available.                                              |
-| MiniMax         | Important hosted open-model family when exact active IDs and capabilities are verified.                                                                                                                                                                                      | NVIDIA NIM, OpenRouter, or direct provider only after API/docs verification.                              |
+| MiniMax         | Managed only: approved for AGI Managed Cloud through an authorized commercial provider or gateway, never through a customer's BYOK credential (D-2026-11-30-09).                                                                                                             | No BYOK route. Managed Cloud through an authorized provider or gateway.                                   |
 
 ### P1 Model Families
 
@@ -120,16 +135,14 @@ Developer-surface BYOK should have four clear groups in model/provider setup:
 3. Local runtimes
    - Ollama, LM Studio, llama.cpp, vLLM, TGI, MLX.
 4. AGI Managed Cloud
-   - Managed Free is available after sign-in (founder decision 2026-06-27).
-     New paid subscriptions and upgrades remain waitlist/access-code gated
-     (founder clarification 2026-09-21). Existing paid entitlements continue to
-     resolve normally. `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is an
-     incident-response kill-switch only.
+   - Free is open to every account (D-2026-12-01-01). No plan can be bought
+     before 2027-01-01 (D-2026-12-01-06). `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is an
+     incident-response kill switch only (`apps/web/.env.example`).
 
 The model selector must show:
 
 - provider,
-- route type: direct BYOK, hosted open model, local runtime, managed beta,
+- route type: direct BYOK, hosted open model, local runtime, AGI Managed Cloud,
 - model family,
 - model id,
 - context window,
@@ -231,6 +244,11 @@ But AGI must be honest:
 
 ## Required Research Sources
 
+Listed on 2026-11-10 and not re-read for the 2026-12-05 review, so the
+provider claims above that rest on them (model counts, model lists, context
+sizes) are as of 2026-11-10. The two arXiv identifiers were not re-checked
+and should be treated as unverified.
+
 Official provider/model docs:
 
 - OpenAI Responses API overview: https://developers.openai.com/api/reference/responses/overview
@@ -262,21 +280,15 @@ Official provider/model docs:
 - Hosted open-weight service measurement: https://arxiv.org/abs/2605.02821
 - Artificial Analysis open-source model comparison: https://artificialanalysis.ai/models/open-source
 
-## Next Implementation Step
+## Adding a provider or model
 
-Before adding more models to `packages/contracts/types/src/models.json`, create a model-provider sync task that records:
-
-- official source URL,
-- source checked date,
-- API model id,
-- display name,
-- provider,
-- endpoint class,
-- capabilities,
-- context/output limits,
-- pricing units,
-- retention/privacy claim,
-- deprecation date if any,
-- local-runtime compatibility if any.
-
-Then update the CLI and forthcoming VS Code model selectors to group providers by direct keys, open-model clouds, local runtimes, and managed cloud.
+The model-provider sync this page once proposed exists. A model is added in
+`packages/ai/model-registry/catalog/models.curation.json` with its official
+source and check date, a route in `model-routes.json`, and the operator's
+commercial and retention record in `provider-governance.json`; `pnpm
+sync:models` regenerates the mirrors, and `pnpm sync:models:check` shows drift.
+A new provider also needs its adapter behind `packages/ai/provider-runtime` and
+its capability normalizer (D-2026-11-30-10). The CLI and VS Code model
+selectors grouping providers by direct keys, open-model clouds, local runtimes
+and managed cloud is a target; their current pickers are described in
+[`model-selection.md`](model-selection.md).

@@ -26,11 +26,18 @@ ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_AGI_BOT_PROTECTION=off
 ARG NODE_HEAP_MB=8192
+# Which deployment this build is for: production or preview. `next build` may open a database
+# client, and the data layer refuses a non-loopback database to a build that declares nothing
+# (NODE_ENV never declares one), so a build against a deployed database names its deployment here.
+# Unset, the build is development and reaches only a loopback database. The runtime stage below
+# does not inherit it: a running container sets its own AGI_DEPLOY_ENV.
+ARG AGI_DEPLOY_ENV
 
 ENV AGI_WEB_STANDALONE=1
 ENV AGI_BOT_PROTECTION=${NEXT_PUBLIC_AGI_BOT_PROTECTION}
 ENV NEXT_PUBLIC_AGI_BOT_PROTECTION=${NEXT_PUBLIC_AGI_BOT_PROTECTION}
 ENV AGI_RELEASE_SHA=${AGI_RELEASE_SHA}
+ENV AGI_DEPLOY_ENV=${AGI_DEPLOY_ENV}
 ENV DATABASE_URL=${DATABASE_URL}
 ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}

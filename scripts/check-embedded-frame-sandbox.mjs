@@ -4,6 +4,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 import {
   escapesItsSandbox,
   findCreatedFrames,
@@ -33,6 +35,11 @@ const SCAN_ROOTS = [
 const DEDICATED_ORIGIN_RENDERERS = [
   {
     file: 'apps/web/features/chat/components/SandboxedIframe.tsx',
+    // The frame's src has to start from `origin`, and `origin` has to be the
+    // value `resolver` from `module` returns: the configured sandbox origin.
+    origin: 'sandboxOrigin',
+    resolver: 'getSandboxOrigin',
+    module: '@/lib/artifact-sandbox',
     reason:
       'Renders artifact HTML from NEXT_PUBLIC_ARTIFACT_SANDBOX_ORIGIN, a separate origin that stores no session, so the pair grants reach over an empty origin rather than over the app.',
   },
@@ -50,6 +57,51 @@ const UNDECLARED = [
       'The frame embeds a PDF and its src is narrowed to a data:application/pdf URL, a blob: URL or a same-origin path that ends in .pdf, so it cannot reach another origin today. It carries no sandbox attribute at all, which means the narrowing in pdfSrc is the only thing standing between a mistyped route response and a same-origin script. The component is owned by the chat surface lane.',
   },
 ];
+
+/**
+ * Whether the renderer binds `entry.origin` to the configured resolver it
+ * imports, so the src the exception reads is the dedicated origin and not a
+ * value that merely shares its name.
+ */
+function resolvesOrigin(source, fileName, entry) {
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const imported = sourceFile.statements.some(
+    (statement) =>
+      ts.isImportDeclaration(statement) &&
+      statement.moduleSpecifier.text === entry.module &&
+      statement.importClause?.namedBindings &&
+      ts.isNamedImports(statement.importClause.namedBindings) &&
+      statement.importClause.namedBindings.elements.some(
+        (element) => !element.propertyName && element.name.text === entry.resolver,
+      ),
+  );
+  if (!imported) return false;
+  let bound = false;
+  const visit = (node) => {
+    if (bound) return;
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === entry.origin &&
+      node.initializer &&
+      ts.isCallExpression(node.initializer) &&
+      ts.isIdentifier(node.initializer.expression) &&
+      node.initializer.expression.text === entry.resolver
+    ) {
+      bound = true;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return bound;
+}
 
 const failures = [];
 let frameCount = 0;
@@ -79,8 +131,24 @@ for (const root of SCAN_ROOTS) {
         );
       }
 
+      if (frame.dynamicSandbox) {
+        failures.push(
+          `${name}:${frame.line} sets its sandbox from a value this check cannot read, so the ` +
+            `tokens it grants are unknown. Write the tokens as a literal, or a const literal in ` +
+            `this file.`,
+        );
+        continue;
+      }
       if (!escapesItsSandbox(frame.tokens)) continue;
-      if (dedicated && frame.crossOrigin) continue;
+      // The exception is earned by where the document loads from, read off the
+      // src itself; a title or any other attribute naming the origin earns nothing.
+      if (
+        dedicated &&
+        frame.srcOrigin === dedicated.origin &&
+        resolvesOrigin(source, name, dedicated)
+      ) {
+        continue;
+      }
       failures.push(
         `${name}:${frame.line} combines allow-scripts with allow-same-origin, which lets the ` +
           `framed document reach out of its frame and act as the page`,

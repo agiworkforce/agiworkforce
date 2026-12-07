@@ -6,8 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 import {
   callerByteReads,
+  calledNames,
   deferralIsHonoured,
-  inspectsUploadedBytes,
+  everyByteReadInspected,
+  exportedFunctionNames,
   readsCallerBytes,
   routeFiles,
 } from './lib/upload-ingest.mjs';
@@ -57,14 +59,14 @@ if (!fs.existsSync(modulePath)) {
   process.exit(1);
 }
 
-const moduleSource = fs.readFileSync(modulePath, 'utf8');
+const moduleExports = exportedFunctionNames(fs.readFileSync(modulePath, 'utf8'));
 for (const required of [
-  { pattern: /scanUploadForCredentials/, detail: 'looks for credentials in the bytes' },
-  { pattern: /uploadFindingRejects/, detail: 'decides which findings refuse the upload' },
-  { pattern: /inspectUploadBytes/, detail: 'checks the declared type against the bytes' },
+  { name: 'scanUploadForCredentials', detail: 'looks for credentials in the bytes' },
+  { name: 'uploadFindingRejects', detail: 'decides which findings refuse the upload' },
+  { name: 'inspectUploadBytes', detail: 'checks the declared type against the bytes' },
 ]) {
-  if (!required.pattern.test(moduleSource)) {
-    failures.push(`${MODULE} no longer ${required.detail}`);
+  if (!moduleExports.has(required.name)) {
+    failures.push(`${MODULE} no longer ${required.detail} (no exported ${required.name})`);
   }
 }
 
@@ -83,9 +85,9 @@ function completionIsHonoured(completedBy) {
   const completing = path.join(scanRoot, completingFile(completedBy));
   const source = fs.existsSync(completing) ? fs.readFileSync(completing, 'utf8') : null;
   if (typeof completedBy === 'string') return deferralIsHonoured(source);
-  return (
-    typeof source === 'string' && completedBy.requires.every((name) => callsFunction(source, name))
-  );
+  if (typeof source !== 'string') return false;
+  const called = calledNames(source);
+  return completedBy.requires.every((name) => called.has(name));
 }
 
 const ingesting = [];
@@ -97,7 +99,7 @@ for (const file of routeFiles(path.join(scanRoot, API_ROOT), fs, path)) {
   const route = relative(file);
   ingesting.push(route);
 
-  if (inspectsUploadedBytes(source)) {
+  if (everyByteReadInspected(source)) {
     inspected += 1;
     if (deferredByRoute.has(route)) {
       failures.push(`${route} inspects in place now; remove its deferral entry`);

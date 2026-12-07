@@ -15,6 +15,7 @@ import {
   type SupportTicketThread,
   type TicketStatus,
 } from '@agiworkforce/cloud-contracts/support';
+import { ATTACH_DIAGNOSTICS_NOTICE } from '@/lib/support/diagnostics/collect';
 import type { DiagnosticsExport } from '@/lib/support/diagnostics/export';
 import {
   listSupportTickets,
@@ -171,10 +172,7 @@ function NewTicketForm({
             disabled={submitting}
             onChange={(event) => setIncludeDiagnostics(event.target.checked)}
           />
-          <span>
-            Attach diagnostics: your build, platform and the last few errors this browser recorded.
-            Nothing you were working on is sent.
-          </span>
+          <span>{ATTACH_DIAGNOSTICS_NOTICE}</span>
         </label>
         <div className="flex flex-wrap gap-2">
           <button

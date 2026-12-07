@@ -100,7 +100,9 @@ export function createFakeS3Endpoint(
   const objects = new Map<string, StoredObject>();
   const uploads = new Map<string, PendingUpload>();
   const sent: string[] = [];
-  const client = createS3Client(config, timeouts);
+  // The client's transport is replaced below and never leaves the process, so
+  // it is built as a test store for a test runtime whatever config it mirrors.
+  const client = createS3Client({ ...config, environment: 'test' }, timeouts, 'test');
   let nextUploadId = 1;
 
   const address = (bucket: string | undefined, key: string | undefined): string =>

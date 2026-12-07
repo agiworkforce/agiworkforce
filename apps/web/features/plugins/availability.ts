@@ -4,6 +4,7 @@ import {
   connectorsReleased,
   isPluginEntryInstallable,
   isPluginEntryWebInstallable,
+  PRODUCT_NAMES,
   type ConnectorReleaseState,
   type PluginRegistryEntry,
 } from '@agiworkforce/types';
@@ -138,8 +139,9 @@ export function pluginStatusLabel(
 }
 
 export function pluginCliInstallNote(statuses: SurfaceStatusMap = SURFACE_STATUS): string {
-  if (isReleased('cli', statuses)) return 'Install it with the CLI, using the command below.';
-  return `The command below is for the CLI. ${cliAvailabilityNote(statuses)}`;
+  if (isReleased('cli', statuses))
+    return `Install it with the ${PRODUCT_NAMES.cli}, using the command below.`;
+  return `The command below is for the ${PRODUCT_NAMES.cli}. ${cliAvailabilityNote(statuses)}`;
 }
 
 const CONNECTORS_DECLARED_SENTENCE = 'A plugin declares which connectors it needs.';

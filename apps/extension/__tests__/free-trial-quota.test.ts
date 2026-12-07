@@ -224,6 +224,7 @@ describe('getManagedModelAccess', () => {
     overrides: Partial<{
       plan_tier: string;
       subscription_status: string;
+      effective_plan_tier: string;
       usage_percentage: number;
       has_usage_remaining: boolean;
     }> = {},
@@ -333,6 +334,46 @@ describe('getManagedModelAccess', () => {
         headers: expect.objectContaining({ Authorization: 'Bearer session-token' }),
       }),
     );
+  });
+
+  it('takes the entitled plan from the server when it states one, as for seats and grace', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        accessResponse({
+          data: [{ id: 'model-a' }],
+          x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: ['auto'] },
+        }),
+      )
+      .mockResolvedValueOnce(
+        activeUsageResponse({
+          plan_tier: 'enterprise',
+          subscription_status: 'past_due',
+          effective_plan_tier: 'enterprise',
+        }),
+      );
+
+    await expect(getManagedModelAccess('session-token')).resolves.toMatchObject({
+      subscriptionTier: 'enterprise',
+    });
+
+    fetchMock
+      .mockResolvedValueOnce(
+        accessResponse({
+          data: [{ id: 'model-a' }],
+          x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: ['auto'] },
+        }),
+      )
+      .mockResolvedValueOnce(
+        activeUsageResponse({
+          plan_tier: 'team',
+          subscription_status: 'active',
+          effective_plan_tier: 'free',
+        }),
+      );
+
+    await expect(getManagedModelAccess('session-token')).resolves.toMatchObject({
+      subscriptionTier: 'free',
+    });
   });
 
   it('fails closed to Free when a retained paid plan is no longer entitled', async () => {
@@ -856,9 +897,70 @@ describe('streamFreeChat, plan-limit refusals', () => {
         quota: {
           code: 'rolling_five_hour_limit_reached',
           recovery: { action: 'top_up', href: '/settings/billing' },
+          resetAt: '2026-09-27T14:00:00.000Z',
         },
       },
     ]);
+  });
+
+  it('names when a Free limit lifts, from the refusal itself, in one notice with its upgrade', async () => {
+    const resetsAt = new Date(Date.now() + (5 * 60 + 58) * 60_000 + 30_000).toISOString();
+    fetchMock.mockResolvedValueOnce(
+      makeErrorResponse(
+        429,
+        JSON.stringify({
+          error: {
+            message: 'You have reached the free usage limit on your account.',
+            type: 'insufficient_quota',
+            code: 'free_trial_token_budget_reached',
+            resets_at: resetsAt,
+            recovery: { action: 'upgrade', href: '/pricing' },
+          },
+        }),
+      ),
+    );
+
+    const [failure] = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
+
+    expect(failure).toMatchObject({
+      type: 'error',
+      code: 'quota_exceeded',
+      quota: {
+        code: 'free_trial_token_budget_reached',
+        recovery: { action: 'upgrade', href: '/pricing' },
+        resetAt: resetsAt,
+      },
+    });
+    const message = failure?.type === 'error' ? failure.message : '';
+    expect(streamFailureText(message, { resetLabel: 'Resets in 5 hr 58 min' })).toBe(
+      'You have reached the free usage limit on your account. Resets in 5 hr 58 min.',
+    );
+  });
+
+  it('keeps a refusal that states its own clock time free of a second reset', () => {
+    const shared =
+      "Free cloud usage has reached today's shared limit and is paused until Dec 6, 2026, 00:00 UTC. Upgrade to keep going.";
+    expect(streamFailureText(shared, { resetLabel: 'Resets in 27 hr' })).toBe(shared);
+  });
+
+  it('drops a reset time the refusal states in a form no clock can read', async () => {
+    fetchMock.mockResolvedValueOnce(
+      makeErrorResponse(
+        429,
+        JSON.stringify({
+          error: {
+            type: 'insufficient_quota',
+            code: 'free_trial_token_budget_reached',
+            resets_at: 'soon',
+          },
+        }),
+      ),
+    );
+
+    const [failure] = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
+
+    expect(failure).toMatchObject({ quota: { code: 'free_trial_token_budget_reached' } });
+    expect(failure).not.toHaveProperty('quota.resetAt');
   });
 
   it('states the account limit when a credit refusal carries no sentence', async () => {

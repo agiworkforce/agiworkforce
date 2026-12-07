@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-20
+Last updated: 2026-12-04
 
 `pnpm dev:accounts` makes a named set of accounts on the local stack, one per
 plan and one per lane, so a feature can be tried on any plan without touching
@@ -77,3 +77,52 @@ and stop when any of these is true. There is no override.
 - The Stripe key is missing or is a live-mode key.
 
 `apps/web/scripts/__tests__/dev-accounts.test.ts` covers each refusal.
+
+## Object storage
+
+A local or preview server never writes to production object storage. The
+storage port refuses to build a client, and `/api/uploads/presign` answers 503
+before it hands out an upload address, whenever a remote store is not declared
+for the runtime's own environment. The refusal is logged with the deployment and
+the marker it found, never the endpoint or bucket.
+
+- The runtime is production only when `AGI_DEPLOY_ENV=production`, or when
+  `VERCEL_ENV=production` sits beside `VERCEL_REGION`, which Vercel documents
+  as set at runtime only. A file written by `vercel pull` carries
+  `VERCEL_ENV=production` but no region, so a server started from it, or from a
+  copy of it, is treated as `development`. A compiled build started on a laptop
+  sets `NODE_ENV=production` and is also `development`.
+- `AGI_DEPLOY_ENV` is for self-hosted production only. Never set it in the
+  Vercel project, because `vercel pull` would copy it to disk with the keys,
+  and never set it to `production` in `apps/web/.env.local`.
+- A remote store is declared with `AGI_STORAGE_ENVIRONMENT`, whose value must
+  equal the runtime's environment. Unmarked, or marked `production`, it is
+  refused outside production. Production keeps working unmarked. A value that
+  names no environment refuses storage everywhere, production included, and
+  nothing else.
+- Everywhere else a refused store reads as not configured. Generated media goes
+  to local disk under `next dev` and is reported unavailable in a compiled
+  build, and erasure and cleanup report objects as retained. The refusal is
+  logged once per process. Uploads still answer 503, so remove the keys to use
+  the local-disk option below.
+- A loopback endpoint (`127.0.0.1`, `localhost`, `::1`, `*.localhost`) needs no
+  marker, because nothing else can share it.
+
+Pick one of these for local uploads:
+
+1. **No object storage.** Leave the storage variables unset. Chat attachments
+   and avatars answer that storage is not configured. Under `next dev`, project
+   source files are kept on local disk in `apps/web/.agi-local-media/`.
+2. **A local S3-compatible server**, such as MinIO, on a loopback address. Set
+   `AGI_STORAGE_ENDPOINT` to its loopback URL, `AGI_STORAGE_FORCE_PATH_STYLE=1`,
+   its access key pair, and two distinct buckets in `AGI_STORAGE_BUCKET` and
+   `AGI_STORAGE_PRIVATE_BUCKET`. No marker is needed.
+3. **A development bucket of its own** at the storage provider, with a key that
+   can reach only that bucket, and `AGI_STORAGE_ENVIRONMENT=development`.
+
+Do not keep production storage keys in `apps/web/.env.local` at all. The guard
+stops the write, but keys on disk can still leak or be copied into another
+tool. A preview deployment needs its own bucket and
+`AGI_STORAGE_ENVIRONMENT=preview` in the preview environment, or its uploads are
+refused. The rule and its tests live in
+`packages/platform/object-storage/src/environment-isolation.ts`.

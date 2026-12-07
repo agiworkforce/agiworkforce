@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { enforcesProductionSafeguards } from '@agiworkforce/utils/deployment-environment';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -19,6 +23,8 @@ import { DataLayerConfigError } from '../types';
 const LOCAL_DB = 'postgresql://u:p@127.0.0.1:5432/agiworkforce_dev';
 const TEST_DB = 'postgresql://test:test@127.0.0.1:1/agi_test_must_not_connect?sslmode=require';
 const SHARED_DB = 'postgresql://u:p@ep-little-math-apu2yl8h-pooler.c-7.aws.neon.tech/db';
+// A Vercel production function: the environment and, at runtime only, a region.
+const PRODUCTION_RUNTIME = { VERCEL_ENV: 'production', VERCEL_REGION: 'platform-region' } as const;
 
 function assertIn(env: IsolationEnvironment, connectionString: string): void {
   assertDatabaseEnvironmentIsolation({ connectionString, env });
@@ -39,10 +45,30 @@ describe('resolveRuntimeEnvironment', () => {
     );
   });
 
-  it('prefers the vendor-neutral AGI_DEPLOY_ENV over the platform variable', () => {
+  it('honours AGI_DEPLOY_ENV only off Vercel, in a self-hosted container', () => {
+    expect(
+      resolveRuntimeEnvironment({ AGI_DEPLOY_ENV: 'production', NODE_ENV: 'production' }),
+    ).toBe('production');
     expect(resolveRuntimeEnvironment({ AGI_DEPLOY_ENV: 'production', VERCEL_ENV: 'preview' })).toBe(
-      'production',
+      'preview',
     );
+  });
+
+  it('never takes production from NODE_ENV alone', () => {
+    expect(resolveRuntimeEnvironment({ NODE_ENV: 'production' })).toBe('development');
+  });
+
+  it('takes a Vercel production claim only beside the runtime-only region', () => {
+    expect(
+      resolveRuntimeEnvironment({
+        VERCEL_ENV: 'production',
+        VERCEL_REGION: 'platform-region',
+        NODE_ENV: 'production',
+      }),
+    ).toBe('production');
+    expect(
+      resolveRuntimeEnvironment({ VERCEL: '1', VERCEL_ENV: 'production', NODE_ENV: 'production' }),
+    ).toBe('development');
   });
 
   it('ignores an environment name it does not recognise', () => {
@@ -80,10 +106,65 @@ describe('assertDatabaseEnvironmentIsolation', () => {
     expect(() => assertIn({ NODE_ENV: 'test' }, TEST_DB)).not.toThrow();
   });
 
-  it('allows production against a production database', () => {
+  it('allows a Vercel production runtime against a production database', () => {
     expect(() =>
-      assertIn({ NODE_ENV: 'production', VERCEL_ENV: 'production' }, SHARED_DB),
+      assertIn(
+        { NODE_ENV: 'production', VERCEL_ENV: 'production', VERCEL_REGION: 'platform-region' },
+        SHARED_DB,
+      ),
     ).not.toThrow();
+  });
+
+  it('allows a self-hosted production container against its database', () => {
+    expect(() =>
+      assertIn({ NODE_ENV: 'production', AGI_DEPLOY_ENV: 'production' }, SHARED_DB),
+    ).not.toThrow();
+  });
+
+  it('allows the production build on Vercel, where the region does not exist yet', () => {
+    expect(() =>
+      assertIn(
+        { NODE_ENV: 'production', VERCEL_ENV: 'production', NEXT_PHASE: 'phase-production-build' },
+        SHARED_DB,
+      ),
+    ).not.toThrow();
+  });
+
+  it('rejects a build that names no deployment, such as a laptop build with NODE_ENV alone', () => {
+    expect(() =>
+      assertIn({ NODE_ENV: 'production', NEXT_PHASE: 'phase-production-build' }, SHARED_DB),
+    ).toThrow(DataLayerConfigError);
+  });
+
+  it('rejects a compiled build started locally with the web env file (NODE_ENV alone)', () => {
+    expect(() => assertIn({ NODE_ENV: 'production' }, SHARED_DB)).toThrow(DataLayerConfigError);
+  });
+
+  it('rejects a server started from a pulled production env file without the region', () => {
+    expect(() =>
+      assertIn({ VERCEL: '1', VERCEL_ENV: 'production', NODE_ENV: 'production' }, SHARED_DB),
+    ).toThrow(DataLayerConfigError);
+    expect(() =>
+      assertIn(
+        {
+          VERCEL: '1',
+          VERCEL_ENV: 'production',
+          AGI_DEPLOY_ENV: 'production',
+          NODE_ENV: 'production',
+        },
+        SHARED_DB,
+      ),
+    ).toThrow(DataLayerConfigError);
+  });
+
+  it('refuses database access where the web app still applies production safeguards', () => {
+    for (const env of [
+      { NODE_ENV: 'production' },
+      { VERCEL: '1', VERCEL_ENV: 'production', NODE_ENV: 'production' },
+    ]) {
+      expect(enforcesProductionSafeguards(env)).toBe(true);
+      expect(() => assertIn(env, SHARED_DB)).toThrow(DataLayerConfigError);
+    }
   });
 
   it('allows a preview deployment against its own remote database', () => {
@@ -187,7 +268,7 @@ describe('config key registry', () => {
 
   it('names a key set in an environment it is not allowed in', () => {
     const violations = checkConfigKeys(registry, {
-      NODE_ENV: 'production',
+      ...PRODUCTION_RUNTIME,
       AGI_ALLOW_REMOTE_DATABASE: 'yes',
     });
     expect(violations).toContainEqual(
@@ -200,7 +281,7 @@ describe('config key registry', () => {
   });
 
   it('refuses a secret whose name ships it to the browser, set or not', () => {
-    const violations = checkConfigKeys(registry, { NODE_ENV: 'production' });
+    const violations = checkConfigKeys(registry, { ...PRODUCTION_RUNTIME });
     expect(violations).toEqual([
       expect.objectContaining({
         key: 'NEXT_PUBLIC_SESSION_SIGNING_KEY',
@@ -225,7 +306,7 @@ describe('config key registry', () => {
         requiredIn: ['production'],
       },
     ]);
-    expect(checkConfigKeys(required, { NODE_ENV: 'production' })).toContainEqual(
+    expect(checkConfigKeys(required, { ...PRODUCTION_RUNTIME })).toContainEqual(
       expect.objectContaining({ key: 'CRON_SECRET', reason: 'required_and_unset' }),
     );
     expect(checkConfigKeys(required, { NODE_ENV: 'development' })).toEqual([]);
@@ -242,7 +323,7 @@ describe('config key registry', () => {
         defaultValue: 'info',
       },
     ]);
-    expect(checkConfigKeys(withDefault, { NODE_ENV: 'production' })).toEqual([]);
+    expect(checkConfigKeys(withDefault, { ...PRODUCTION_RUNTIME })).toEqual([]);
   });
 
   it('runs the declared validation over a set value', () => {
@@ -256,10 +337,10 @@ describe('config key registry', () => {
       },
     ]);
     expect(
-      checkConfigKeys(validated, { NODE_ENV: 'production', NEXT_PUBLIC_APP_URL: 'ftp://x' }),
+      checkConfigKeys(validated, { ...PRODUCTION_RUNTIME, NEXT_PUBLIC_APP_URL: 'ftp://x' }),
     ).toContainEqual(expect.objectContaining({ reason: 'invalid_value' }));
     expect(
-      checkConfigKeys(validated, { NODE_ENV: 'production', NEXT_PUBLIC_APP_URL: 'https://x.dev' }),
+      checkConfigKeys(validated, { ...PRODUCTION_RUNTIME, NEXT_PUBLIC_APP_URL: 'https://x.dev' }),
     ).toEqual([]);
   });
 
@@ -275,7 +356,7 @@ describe('config key registry', () => {
       },
     ]);
     expect(
-      checkConfigKeys(deprecated, { NODE_ENV: 'production', OLD_DATABASE_URL: 'postgres://x' }),
+      checkConfigKeys(deprecated, { ...PRODUCTION_RUNTIME, OLD_DATABASE_URL: 'postgres://x' }),
     ).toContainEqual(expect.objectContaining({ reason: 'deprecated_and_set' }));
 
     const orphan = defineConfigKeys([
@@ -287,7 +368,7 @@ describe('config key registry', () => {
         lifecycle: 'deprecated',
       },
     ]);
-    expect(checkConfigKeys(orphan, { NODE_ENV: 'production' })).toContainEqual(
+    expect(checkConfigKeys(orphan, { ...PRODUCTION_RUNTIME })).toContainEqual(
       expect.objectContaining({ reason: 'descriptor_incomplete' }),
     );
   });
@@ -317,7 +398,7 @@ describe('config key registry', () => {
         requiredIn: ['production'],
       },
     ]);
-    const reasons = checkConfigKeys(incomplete, { NODE_ENV: 'production' }).filter(
+    const reasons = checkConfigKeys(incomplete, { ...PRODUCTION_RUNTIME }).filter(
       (violation) => violation.reason === 'descriptor_incomplete',
     );
     expect(reasons.map((violation) => violation.key).sort()).toEqual(['A', 'B', 'C', 'D']);
@@ -353,12 +434,12 @@ describe('deployedValueViolations', () => {
   const cases: Array<[string, IsolationEnvironment, string]> = [
     [
       'a test credential in production',
-      { VERCEL_ENV: 'production', STRIPE_SECRET_KEY: 'sk_test_FAKEFAKEFAKE0001' },
+      { ...PRODUCTION_RUNTIME, STRIPE_SECRET_KEY: 'sk_test_FAKEFAKEFAKE0001' },
       'test_credential',
     ],
     [
       'a restricted test credential in production',
-      { VERCEL_ENV: 'production', STRIPE_SECRET_KEY: 'rk_test_FAKEFAKEFAKE0001' },
+      { ...PRODUCTION_RUNTIME, STRIPE_SECRET_KEY: 'rk_test_FAKEFAKEFAKE0001' },
       'test_credential',
     ],
     [
@@ -368,7 +449,7 @@ describe('deployedValueViolations', () => {
     ],
     [
       'a loopback origin in production',
-      { VERCEL_ENV: 'production', NEXT_PUBLIC_APP_URL: 'http://localhost:3000' },
+      { ...PRODUCTION_RUNTIME, NEXT_PUBLIC_APP_URL: 'http://localhost:3000' },
       'loopback_url',
     ],
     [
@@ -378,7 +459,7 @@ describe('deployedValueViolations', () => {
     ],
     [
       'a placeholder secret in production',
-      { VERCEL_ENV: 'production', STRIPE_SECRET_KEY: 'changeme' },
+      { ...PRODUCTION_RUNTIME, STRIPE_SECRET_KEY: 'changeme' },
       'placeholder',
     ],
     [
@@ -388,7 +469,7 @@ describe('deployedValueViolations', () => {
     ],
     [
       'a repeated character placeholder in production',
-      { VERCEL_ENV: 'production', STRIPE_SECRET_KEY: 'xxxxxxxxxx' },
+      { ...PRODUCTION_RUNTIME, STRIPE_SECRET_KEY: 'xxxxxxxxxx' },
       'placeholder',
     ],
   ];
@@ -401,7 +482,7 @@ describe('deployedValueViolations', () => {
   it('says nothing about the values each environment is entitled to', () => {
     expect(
       deployedValueViolations(registry, {
-        VERCEL_ENV: 'production',
+        ...PRODUCTION_RUNTIME,
         STRIPE_SECRET_KEY: 'sk_live_FAKEFAKEFAKE0001',
         NEXT_PUBLIC_APP_URL: 'https://app.example.com',
       }),
@@ -430,5 +511,34 @@ describe('deployedValueViolations', () => {
       expect(rule.refusedIn.length, name).toBeGreaterThan(0);
       expect(rule.consequence.length, name).toBeGreaterThan(20);
     }
+  });
+});
+
+describe('the self-hosted web image build', () => {
+  const dockerfile = readFileSync(
+    path.resolve(__dirname, '../../../../../apps/web/Dockerfile'),
+    'utf8',
+  );
+  const builder = dockerfile.slice(0, dockerfile.indexOf('FROM ${NODE_RUNTIME_IMAGE}'));
+  const buildCommand = builder.indexOf('RUN pnpm --filter @agiworkforce/web build');
+
+  it('can name its deployment before `next build` runs, and the runtime stage inherits nothing from it', () => {
+    const arg = builder.indexOf('ARG AGI_DEPLOY_ENV');
+    const env = builder.indexOf('ENV AGI_DEPLOY_ENV=${AGI_DEPLOY_ENV}');
+    expect(arg).toBeGreaterThan(-1);
+    expect(env).toBeGreaterThan(arg);
+    expect(buildCommand).toBeGreaterThan(env);
+    expect(dockerfile.slice(builder.length)).not.toMatch(/ARG AGI_DEPLOY_ENV|AGI_DEPLOY_ENV=\$\{/);
+  });
+
+  it('reads a build that names nothing as development, and one that names a deployment as that deployment', () => {
+    const build = { NODE_ENV: 'production', NEXT_PHASE: 'phase-production-build' } as const;
+    // `ENV AGI_DEPLOY_ENV=${AGI_DEPLOY_ENV}` with no build argument leaves the variable empty.
+    expect(resolveRuntimeEnvironment({ ...build, AGI_DEPLOY_ENV: '' })).toBe('development');
+    expect(() => assertIn({ ...build, AGI_DEPLOY_ENV: '' }, SHARED_DB)).toThrow(
+      DataLayerConfigError,
+    );
+    expect(resolveRuntimeEnvironment({ ...build, AGI_DEPLOY_ENV: 'preview' })).toBe('preview');
+    expect(() => assertIn({ ...build, AGI_DEPLOY_ENV: 'preview' }, SHARED_DB)).not.toThrow();
   });
 });

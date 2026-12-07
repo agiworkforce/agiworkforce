@@ -363,9 +363,11 @@ pub struct Cli {
     #[arg(long)]
     no_tui: bool,
 
-    /// Disable OS-level sandboxing for tool execution.
+    /// Disable OS-level sandboxing for tool execution (also AGIWORKFORCE_NO_SANDBOX=1).
     /// On macOS this suppresses Seatbelt; on Linux it suppresses bwrap.
     /// The TUI footer will show a red "no sandbox" indicator when this flag is set.
+    /// Warning: without the sandbox, the command checks are best-effort and
+    /// cannot stop every destructive spelling of a command.
     #[arg(long)]
     no_sandbox: bool,
 
@@ -6323,6 +6325,19 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     cli.model.as_deref(),
                     &app_config.default.model,
                 );
+                // `--provider ollama` with no model runs a model that provider
+                // has installed, not the cloud default.
+                let exec_model_named = [model.as_deref(), cli.model.as_deref()]
+                    .into_iter()
+                    .flatten()
+                    .any(|value| !value.trim().is_empty());
+                let raw_model = local_models::model_for_named_local_provider(
+                    &app_config,
+                    raw_model,
+                    exec_model_named,
+                    provider.as_deref().or(cli.provider.as_deref()),
+                )
+                .await?;
                 let chain = routing::fallback::FallbackChain::parse(&raw_model)
                     .with_fallback(cli.fallback_model.as_deref());
                 let m = chain
@@ -6335,6 +6350,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                 // silently fell back to the default provider (anthropic).
                 crate::tier_cache::ensure_plan_models_cached().await;
                 let exec_provider_override = models::plan_first_provider_override(
+                    &app_config,
                     &models::AccountRoute::load(),
                     &m,
                     &app_config.default.model,
@@ -8133,7 +8149,15 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
     } else if let Some(ref explicit_model) = cli.model {
         explicit_model.clone()
     } else {
-        app_config.default.model.clone()
+        // `--provider ollama` with no model runs a model that provider has
+        // installed, not the cloud default.
+        local_models::model_for_named_local_provider(
+            &app_config,
+            app_config.default.model.clone(),
+            false,
+            cli.provider.as_deref(),
+        )
+        .await?
     };
 
     // Parse `-m model1,model2,...` fallback-chain syntax. Without this the
@@ -9254,6 +9278,7 @@ pub async fn run_oneshot(
 ) -> Result<()> {
     crate::tier_cache::ensure_plan_models_cached().await;
     let resolved_provider_override = models::plan_first_provider_override(
+        config,
         &models::AccountRoute::load(),
         model,
         &config.default.model,

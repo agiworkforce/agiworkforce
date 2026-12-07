@@ -119,7 +119,7 @@ scripts/dev/light-job.sh pnpm --filter @agiworkforce/web test path/to/file.test.
 | Question | Canonical home |
 |---|---|
 | Install steps, Node/pnpm/Rust versions | `package.json` (engines, packageManager), `rust-toolchain.toml`, `.nvmrc`; prose in `CONTRIBUTING.md` (Setup) |
-| Command inventory per app | `docs/agent-context/commands.json` (last updated 2026-11-09) |
+| Command inventory per app | `docs/agent-context/commands.json` (last updated 2026-12-02) |
 | Heavy-job rule | `CLAUDE.md` (Delegation), `scripts/dev/heavy-job.sh`, `scripts/dev/light-job.sh`, `.claude/hooks/heavy-job-gate.py` |
 | Validation rules and what bites | `AGENTS.md` section 12 |
 | Symptoms and fixes | `docs/development/troubleshooting.md` |
@@ -178,7 +178,7 @@ Related knowledge-base pages: SYS-chat-turn-pipeline (what the apps do once runn
 | CLERK_AUTHORIZED_PARTIES is required locally and a pk_test_ Clerk key forces a handshake redirect on authenticated pages. | stated requirement | `docs/development/troubleshooting.md Running the app locally`; `apps/web/lib/validate-env.ts:68` |
 | A shell-exported variable beats .env.local; AGI_KV_PROVIDER=memory avoids the shared key-value store for local chat. | stated requirement | `docs/development/troubleshooting.md`; `apps/web/.env.local.example:52-56` |
 | CONTRIBUTING.md states Rust 1.94.0 but rust-toolchain.toml pins 1.99.1; the code wins. | read in the code | `CONTRIBUTING.md:12`; `rust-toolchain.toml` |
-| The commands inventory file docs/agent-context/commands.json lists per-app commands and was last updated 2026-11-09. | read in the code | `docs/agent-context/commands.json` |
+| The commands inventory file docs/agent-context/commands.json lists per-app commands and was last updated 2026-12-02. | read in the code | `docs/agent-context/commands.json` |
 | GPUI native desktop host needs Node 24, Rust 1.99.1 and the Xcode Metal toolchain on macOS. | stated requirement | `apps/desktop/README.md GPUI build paragraph` |
 | No document records a clean first-run of this setup on a new machine. | unknown | `searched docs/development and app READMEs; none records one` (not found) |
 

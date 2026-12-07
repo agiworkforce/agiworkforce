@@ -12,6 +12,7 @@ import {
 } from '@agiworkforce/ui';
 import { Camera, ImagePlus, MessageSquareText, X } from '@agiworkforce/icons';
 import { getCsrfToken } from '@/lib/client/csrf';
+import { collectDiagnostics } from '@/lib/support/diagnostics/collect';
 import { toUserMessage } from '@/lib/user-error-message';
 import { AGI_WORK_FEEDBACK_LABEL, AGI_WORK_LABEL } from '../../lib/agi-work';
 
@@ -40,6 +41,10 @@ interface ComposerFeedbackDialogProps {
 const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
 const SCREENSHOT_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const CAPTURE_SETTLE_MS = 350;
+// A notice, not consent: the switch starts on, so the line says what is sent
+// and that turning it off is how to leave it out.
+const DIAGNOSTICS_NOTICE =
+  'Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off.';
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -95,12 +100,14 @@ export function ComposerFeedbackDialog({
     typeof navigator !== 'undefined' &&
     typeof navigator.mediaDevices?.getDisplayMedia === 'function';
   const [kind, setKind] = useState<FeedbackKind>('general');
+  const [includeDiagnostics, setIncludeDiagnostics] = useState(true);
   const [message, setMessage] = useState('');
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [screenshotDropped, setScreenshotDropped] = useState(false);
   const isSafetyAppeal = variant === 'safety-appeal';
   const isTaskFeedback = variant === 'task';
+  const isBugReport = variant === 'general' && kind === 'bug';
 
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -185,9 +192,13 @@ export function ComposerFeedbackDialog({
             ...(isTaskFeedback && runId ? { run_id: runId } : {}),
             ...((isSafetyAppeal || isTaskFeedback) && messageId ? { message_id: messageId } : {}),
             ...(isSafetyAppeal && finishReason ? { finish_reason: finishReason } : {}),
+            ...(variant === 'general' ? { type: kind } : {}),
           },
           ...(submittedScreenshot && !isSafetyAppeal
             ? { screenshot: { data_url: submittedScreenshot } }
+            : {}),
+          ...(isBugReport && includeDiagnostics
+            ? { diagnostics: collectDiagnostics({ surface: 'web', conversationId }) }
             : {}),
         }),
       });
@@ -391,12 +402,24 @@ export function ComposerFeedbackDialog({
                   />
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     {isSafetyAppeal
-                      ? 'We include your app version, browser type, current AGI page, and refusal identifiers. Conversation content is not attached.'
+                      ? 'We include your app version, browser type, current AGI page, refusal identifiers and, when a conversation is open, its ID. Conversation content is not attached.'
                       : isTaskFeedback
-                        ? 'We include your app version, browser type, current AGI page, and the identifiers for this task run so we can trace it. Your prompt and conversation content are not attached.'
-                        : 'We include your app version, browser type, and current AGI page so we can diagnose the report. Your prompt and conversation content are not attached.'}
+                        ? "We include your app version, browser type, current AGI page, this task run's identifiers and, when a conversation is open, its ID. Your prompt and conversation content are not attached."
+                        : 'We include your app version, browser type, current AGI page and, when a conversation is open, its ID. Your prompt and conversation content are not attached.'}
                   </p>
                 </div>
+
+                {isBugReport ? (
+                  <label className="flex items-start gap-2 text-xs text-foreground">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={includeDiagnostics}
+                      onChange={(event) => setIncludeDiagnostics(event.target.checked)}
+                    />
+                    <span>{DIAGNOSTICS_NOTICE}</span>
+                  </label>
+                ) : null}
 
                 {errorMessage ? (
                   <p role="alert" className="text-sm text-danger">

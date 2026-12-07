@@ -93,7 +93,7 @@ const PRODUCT_FACTS: { label: string; value: string }[] = [
   ...SURFACE_FACTS,
   {
     label: 'Where inference runs',
-    value: `Three separate routes: Local (models on the user’s own hardware, works offline), BYOK (the user’s own provider key, traffic goes directly to that provider), and Cloud (hosted and metered by AGI). Work does not move between routes without an explicit, labeled action. Chat runs on cloud. Local runs in the CLI. BYOK runs on ${BYOK_SURFACES.label}. ${BYOK_SURFACES.availability}`,
+    value: `Three separate routes: Local (models on the user’s own hardware, works offline), BYOK (the user’s own provider key, traffic goes directly to that provider), and Cloud (hosted and metered by AGI). Work does not move between routes without an explicit, labeled action. ${PRODUCT_NAMES.chat} runs on cloud. Local runs in the ${PRODUCT_NAMES.cli}. BYOK runs on ${BYOK_SURFACES.label}. ${BYOK_SURFACES.availability}`,
   },
   {
     label: 'Managed cloud status',
@@ -105,7 +105,7 @@ const PRODUCT_FACTS: { label: string; value: string }[] = [
   },
   {
     label: 'Model access by plan',
-    value: `Tiered and enforced in shared code, not uniform: free models on ${BILLING_PLAN_PRICING.free.label}, an economy roster from ${BILLING_PLAN_PRICING.basic.label}, further models added on ${BILLING_PLAN_PRICING.pro.label}, and frontier models on ${BILLING_PLAN_PRICING.max.label} and above. A plan cannot reach a model above its tier, so lower plans do not get frontier access.`,
+    value: `Tiered and enforced in shared code, not uniform: everyday models on ${BILLING_PLAN_PRICING.free.label}, an economy roster from ${BILLING_PLAN_PRICING.basic.label}, further models added on ${BILLING_PLAN_PRICING.pro.label}, and frontier models on ${BILLING_PLAN_PRICING.max.label} and above. A plan cannot reach a model above its tier, so lower plans do not get frontier access.`,
   },
   {
     label: 'Pricing posture',
@@ -174,9 +174,9 @@ export default function PressPage() {
                 <Prose size="sm">
                   AGI is an AI assistant designed to work across the web, desktop, and terminal, and
                   to let you choose whether each request runs on your own hardware, on your own
-                  provider key, or on AGI&rsquo;s hosted service. Chat runs on the hosted service.
-                  The CLI runs models on your own hardware, and your own provider key works on{' '}
-                  {BYOK_SURFACES.label}. {surfaceAvailabilitySummary()}
+                  provider key, or on AGI&rsquo;s hosted service. {PRODUCT_NAMES.chat} runs on the
+                  hosted service. The {PRODUCT_NAMES.cli} runs models on your own hardware, and your
+                  own provider key works on {BYOK_SURFACES.label}. {surfaceAvailabilitySummary()}
                 </Prose>
               </Stack>
               <Stack gap="tight">
@@ -188,8 +188,9 @@ export default function PressPage() {
                   choice is that the user selects where inference happens: locally on their own
                   hardware, through their own provider API key, or on AGI&rsquo;s cloud. Those three
                   routes are separate trust boundaries, and work does not move between them without
-                  an explicit, labeled action. Chat runs on cloud. The local route runs in the CLI,
-                  and the provider-key route runs on {BYOK_SURFACES.label}.
+                  an explicit, labeled action. {PRODUCT_NAMES.chat} runs on cloud. The local route
+                  runs in the {PRODUCT_NAMES.cli}, and the provider-key route runs on{' '}
+                  {BYOK_SURFACES.label}.
                 </Prose>
               </Stack>
             </Stack>

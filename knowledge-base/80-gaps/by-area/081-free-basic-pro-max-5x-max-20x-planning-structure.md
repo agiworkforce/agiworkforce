@@ -504,7 +504,7 @@ revision: "f51d16e747"
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F081-02](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-02-usage-allowance-and-the-multiplier-baseline-5x-15x.md)
-- Detail: Affects: Pricing comprehension. Work needed: Make sure pricing copy explains Free is free models only (mobile does: plans/index.tsx:64)
+- Detail: Affects: Pricing comprehension. Work needed: Make sure pricing copy says Free runs on everyday models and sells paid plans on models and features, not more usage (D-2026-12-01-04, D-2026-12-02-05; mobile does: plans/index.tsx:65)
 - Evidence: packages/contracts/types/src/__tests__/managed-usage-limits.test.ts:120-124
 
 ## GAP-F081-02-06

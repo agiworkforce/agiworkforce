@@ -102,6 +102,7 @@ import {
 } from '../../lib/continue-generation';
 import {
   INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE,
+  isContextWindowFullTurn,
   isRefusalFinish,
   isStoppedTurn,
   withTurnErrorReference,
@@ -137,6 +138,7 @@ const STREAM_ERROR_REASON_BY_CAUSE: Readonly<Record<IncompleteTurnCause, string>
   modelRestriction: 'the selected model could not complete this request.',
   contextLength: 'this conversation is too long for the selected model.',
   messageLength: 'this message is too long for the selected model.',
+  contextFull: 'this chat is full.',
   outputLimit: "the answer reached this model's maximum length and stopped there.",
   attachment: 'this model could not read one of the attachments.',
   toolCall: 'the model produced a tool call this request could not accept.',
@@ -273,6 +275,8 @@ export interface ChatMessageListProps {
    */
   onSubmitPrompt?: (prompt: string) => void;
   temporaryChat?: boolean;
+  /** Drawn above the first turn, such as the header of a chat that continues a full one. */
+  transcriptHeader?: React.ReactNode;
   /** Opens the schedule dialog prefilled with the request that produced a reply. */
   onScheduleTurn?: (prompt: string) => void;
   onRegenerateWithModel?: (messageId: string, modelId: string) => void;
@@ -499,12 +503,16 @@ interface MessageGroupRowProps {
   lastTurnFailureReason?: string;
   lastTurnFailureActions?: React.ReactNode;
   resendBlockedMessageIds: ReadonlySet<string>;
+  /** User messages whose reply was refused because the chat is full; see replyIsContextFull. */
+  contextFullRefusedMessageIds: ReadonlySet<string>;
 }
 
 interface MessageRowProps {
   message: ChatMessage;
   isLastMessage?: boolean;
   isResendBlocked: boolean;
+  /** The chat refused this message as full: a resend or a branch from it is refused the same way. */
+  isRefusedAsFull: boolean;
   lastTurnFailureReason?: string;
   lastTurnFailureActions?: React.ReactNode;
   currentTier: UserTier;
@@ -711,6 +719,7 @@ const MessageRow = memo(function MessageRow({
   message,
   isLastMessage,
   isResendBlocked,
+  isRefusedAsFull,
   lastTurnFailureReason,
   lastTurnFailureActions,
   currentTier,
@@ -847,6 +856,10 @@ const MessageRow = memo(function MessageRow({
   // sits under it; only a turn that never ran gives its place to the card.
   const keepsPartialAnswer = paywall?.keepsPartialAnswer === true;
   if (paywall && !keepsPartialAnswer && isAccountWideUsageBlock(paywall)) return null;
+  // A turn the plan's context cap refused has no answer to show, and a resend
+  // is refused the same way: the card above the composer says why and offers
+  // New chat and Upgrade, so no failure row, Regenerate or Branch is drawn.
+  if (isContextWindowFullTurn(message)) return null;
   const paywallCard = paywall ? (
     // The card takes the transcript's column. Rendered bare it spanned the
     // full surface, 206px past the message and composer edges on either side.
@@ -926,7 +939,7 @@ const MessageRow = memo(function MessageRow({
         onReact={onReact && displayRole === 'assistant' ? onReact : undefined}
         onPin={onPin}
         onFenceEdit={onFenceEdit}
-        onBranch={onBranch ? handleBranch : undefined}
+        onBranch={onBranch && !isRefusedAsFull ? handleBranch : undefined}
         isBranching={isBranching}
         branchNavigation={branchNavigation}
         variantInfo={variantInfo}
@@ -1013,6 +1026,7 @@ const MessageGroupRow = memo(
     lastTurnFailureReason,
     lastTurnFailureActions,
     resendBlockedMessageIds,
+    contextFullRefusedMessageIds,
   }: MessageGroupRowProps) => {
     return (
       <div
@@ -1024,6 +1038,7 @@ const MessageGroupRow = memo(
             message={message}
             isLastMessage={isLastGroup && index === group.messages.length - 1}
             isResendBlocked={resendBlockedMessageIds.has(message.id)}
+            isRefusedAsFull={contextFullRefusedMessageIds.has(message.id)}
             {...(isLastGroup && index === group.messages.length - 1
               ? { lastTurnFailureReason, lastTurnFailureActions }
               : {})}
@@ -1104,7 +1119,8 @@ const MessageGroupRow = memo(
       prev.onRegenerateWithModel === next.onRegenerateWithModel &&
       prev.regenerateModelOptions === next.regenerateModelOptions &&
       prev.onSubmitPrompt === next.onSubmitPrompt &&
-      prev.resendBlockedMessageIds === next.resendBlockedMessageIds
+      prev.resendBlockedMessageIds === next.resendBlockedMessageIds &&
+      prev.contextFullRefusedMessageIds === next.contextFullRefusedMessageIds
     );
   },
 );
@@ -1115,6 +1131,7 @@ interface VirtualizedTranscriptRowData {
   groupProps: Omit<MessageGroupRowProps, 'group' | 'isLastGroup'>;
   latestTurnMinHeight: number;
   footer: React.ReactNode;
+  header: React.ReactNode;
 }
 
 type TranscriptRowComponent = (
@@ -1145,6 +1162,7 @@ function transcriptRowPropsEqual(
     return false;
   }
   if (prev.footer !== next.footer) return false;
+  if (next.index === 0 && prev.header !== next.header) return false;
   if (prev.groupProps !== next.groupProps) return false;
 
   return groupContentEqual(prev.groups[next.index], next.groups[next.index]);
@@ -1171,6 +1189,7 @@ const VirtualizedTranscriptRow = memo(function VirtualizedTranscriptRow({
   groupProps,
   latestTurnMinHeight,
   footer,
+  header,
 }: RowComponentProps<VirtualizedTranscriptRowData>) {
   const style = rowStyleWithoutTransform(positionedStyle);
   const groupIndex = index;
@@ -1194,6 +1213,7 @@ const VirtualizedTranscriptRow = memo(function VirtualizedTranscriptRow({
       }
       className="min-w-0"
     >
+      {groupIndex === 0 ? header : null}
       <MessageGroupRow group={group} isLastGroup={isLastGroup} {...groupProps} />
     </div>
   );
@@ -1214,6 +1234,7 @@ function replyBlocksResend(reply: ChatMessage | undefined): boolean {
   return (
     MEDIA_GENERATION_TOOL_TYPES.has(reply.metadata?.['toolType']) ||
     reply.metadata?.['errorCode'] === FREE_QUOTA_EXHAUSTED_CODE ||
+    isContextWindowFullTurn(reply) ||
     freeLimitReason === 'allowance_used' ||
     freeLimitReason === 'allowance_ended'
   );
@@ -1289,6 +1310,7 @@ const ChatMessageListComponent = ({
   onPaywallDismiss,
   enableFollowUpSuggestions = FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT,
   temporaryChat = false,
+  transcriptHeader,
   onScheduleTurn,
   onRegenerateWithModel,
   regenerateModelOptions,
@@ -1487,6 +1509,24 @@ const ChatMessageListComponent = ({
     () => new Set(resendBlockedKey ? resendBlockedKey.split(RESEND_BLOCKED_ID_SEPARATOR) : []),
     [resendBlockedKey],
   );
+  const contextFullRefusedKey = useMemo(
+    () =>
+      messages
+        .filter(
+          (message, index) =>
+            message.role === 'user' && isContextWindowFullTurn(messages[index + 1]),
+        )
+        .map((message) => message.id)
+        .join(RESEND_BLOCKED_ID_SEPARATOR),
+    [messages],
+  );
+  const contextFullRefusedMessageIds = useMemo<ReadonlySet<string>>(
+    () =>
+      new Set(
+        contextFullRefusedKey ? contextFullRefusedKey.split(RESEND_BLOCKED_ID_SEPARATOR) : [],
+      ),
+    [contextFullRefusedKey],
+  );
 
   const lastMessageFingerprint = useMemo(
     () => (lastMessage ? `${lastMessage.id}-${lastMessage.content.length}` : ''),
@@ -1560,7 +1600,11 @@ const ChatMessageListComponent = ({
   // A turn that failed on a thrown error gets the same one row as a mid-stream
   // failure: its reason beside Retry, and nothing above the composer.
   const showTurnFailureRow = Boolean(
-    onRegenerate && !isGenerating && !showStreamErrorNotice && turnRowOwnsFailure(lastMessage),
+    onRegenerate &&
+    !isGenerating &&
+    !showStreamErrorNotice &&
+    !isContextWindowFullTurn(lastMessage) &&
+    turnRowOwnsFailure(lastMessage),
   );
 
   // A turn that failed, was refused, stopped short, or is offering Continue
@@ -1995,7 +2039,7 @@ const ChatMessageListComponent = ({
     if (opening && phase === 'settled' && lastMessage?.role !== 'assistant') return;
     setStreamAnnouncement(
       phase === 'settled'
-        ? useChatStore.getState().accountUsageBlock
+        ? useChatStore.getState().accountUsageBlock || isContextWindowFullTurn(lastMessage)
           ? ''
           : buildStreamAnnouncement(lastMessage)
         : phase === 'awaiting'
@@ -2006,6 +2050,10 @@ const ChatMessageListComponent = ({
 
   useEffect(() => {
     if (isGenerating || lastMessage?.role !== 'assistant') return;
+    if (isContextWindowFullTurn(lastMessage)) {
+      setStreamAnnouncement((current) => (current === NO_RESPONSE_MESSAGE ? '' : current));
+      return;
+    }
     setStreamAnnouncement((current) =>
       current === NO_RESPONSE_MESSAGE ? buildStreamAnnouncement(lastMessage) : current,
     );
@@ -2146,6 +2194,7 @@ const ChatMessageListComponent = ({
       lastTurnFailureReason,
       lastTurnFailureActions,
       resendBlockedMessageIds,
+      contextFullRefusedMessageIds,
     }),
     [
       branchGroupsByMessageId,
@@ -2185,6 +2234,7 @@ const ChatMessageListComponent = ({
       lastTurnFailureReason,
       lastTurnFailureActions,
       resendBlockedMessageIds,
+      contextFullRefusedMessageIds,
     ],
   );
 
@@ -2340,8 +2390,9 @@ const ChatMessageListComponent = ({
       groupProps,
       latestTurnMinHeight: latestTurnReserve,
       footer: transcriptFooter,
+      header: transcriptHeader,
     }),
-    [groups, groupProps, latestTurnReserve, transcriptFooter],
+    [groups, groupProps, latestTurnReserve, transcriptFooter, transcriptHeader],
   );
 
   if (messages.length === 0 && !isLoading) {
@@ -2479,6 +2530,7 @@ export const ChatMessageList = memo(ChatMessageListComponent, (prev, next) => {
     prev.isConversationStreaming === next.isConversationStreaming &&
     prev.enableFollowUpSuggestions === next.enableFollowUpSuggestions &&
     prev.turnErrorActive === next.turnErrorActive &&
+    prev.transcriptHeader === next.transcriptHeader &&
     prev.onRegenerateWithModel === next.onRegenerateWithModel &&
     prev.regenerateModelOptions === next.regenerateModelOptions &&
     prev.messages === next.messages

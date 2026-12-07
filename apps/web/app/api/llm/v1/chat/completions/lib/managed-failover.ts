@@ -101,12 +101,28 @@ import { urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
 import { ProviderFirstTokenDeadlineError } from './provider-deadlines';
 
 /**
+ * A fallback must fit its own plan budget, not only its window: on a plan that
+ * stays below long-context pricing, a fallback with a lower price threshold
+ * would otherwise be sent the history fitted for the primary. A request built
+ * without a plan keeps the window-only check.
+ */
+function failoverPlanBound(
+  processed: Pick<ProcessedRequest, 'subscriptionTier'>,
+  view: Pick<ProcessedRequest, 'llmRequest'>,
+): { planTier: string; tools: unknown } | undefined {
+  return processed.subscriptionTier
+    ? { planTier: processed.subscriptionTier, tools: view.llmRequest.tools }
+    : undefined;
+}
+
+/**
  * Our own first-token deadline expiring is not a provider failure: the route
  * was still working on the request. Re-running the same request elsewhere
  * doubles the spend of the longest, most expensive turns (a maximum-effort
  * reasoning run) and meets the same deadline again, so the turn ends with the
  * timeout instead (E2E-55).
  */
+
 export function isOwnDeadlineExpiry(error: unknown): boolean {
   return (
     error instanceof ProviderFirstTokenDeadlineError ||
@@ -721,7 +737,14 @@ export function createFailoverPlan(
         );
         continue;
       }
-      if (!fitsModelContextWindow(latestView.llmRequest.messages, candidate, processed.maxTokens)) {
+      if (
+        !fitsModelContextWindow(
+          latestView.llmRequest.messages,
+          candidate,
+          processed.maxTokens,
+          failoverPlanBound(processed, latestView),
+        )
+      ) {
         logger.warn(
           { requestId: processed.requestId, model: candidate, provider },
           'Managed failover candidate skipped: the fitted conversation is longer than its context window',
@@ -830,7 +853,12 @@ export function createFailoverPlan(
         continue;
       }
       if (
-        !fitsModelContextWindow(latestView.llmRequest.messages, route.modelKey, processed.maxTokens)
+        !fitsModelContextWindow(
+          latestView.llmRequest.messages,
+          route.modelKey,
+          processed.maxTokens,
+          failoverPlanBound(processed, latestView),
+        )
       ) {
         logger.warn(
           { requestId: processed.requestId, routeId: route.routeId, provider: route.provider },

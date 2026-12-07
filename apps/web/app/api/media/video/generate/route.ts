@@ -55,6 +55,7 @@ import {
 import { parseManagedMediaIdempotencyKey } from '@agiworkforce/utils';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { evaluateManagedComputeSubscriptionAccess } from '@/lib/services/managed-compute-access';
+import { managedComputeAccessRefusalStatus } from '@/lib/services/managed-compute-refusal-status';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 import {
   buildManagedComputeGateResponse,
@@ -974,6 +975,7 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
     ? await evaluateManagedComputeSubscriptionAccess((await callerScope()).db, userId, subscription)
     : null;
   if (subscription && subscriptionAccess && !subscriptionAccess.allowed) {
+    const refusalStatus = managedComputeAccessRefusalStatus(subscriptionAccess);
     return NextResponse.json(
       {
         error: {
@@ -981,11 +983,13 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
           type: 'invalid_request_error',
           code: subscriptionAccess.code,
           current_plan: wirePlanOf(subscription.plan_tier).tier,
-          required_plans: billingPlanCapabilityWireTiers('video_generation'),
+          ...(refusalStatus === 403
+            ? { required_plans: billingPlanCapabilityWireTiers('video_generation') }
+            : {}),
         },
       },
       {
-        status: 403,
+        status: refusalStatus,
         headers: { ...getCorsHeaders(request), ...getSecurityHeaders() },
       },
     );

@@ -202,11 +202,12 @@ pub enum CliError {
     },
     /// On the plan, but the hosted list withholds the model right now.
     ModelUnavailable { model: String },
-    /// AGI Workforce managed-cloud paywall, user's tier cap reached.
-    ///
-    /// HTTP 429 + `{"kind":"paywall", "feature":..., "requiredTier":..., "reason":...}`
-    /// returned by `api/llm/v1/chat/completions` when the user has consumed
-    /// 150 % of their monthly token quota.  Exit code 78 (EX_CONFIG per
+    /// AGI Workforce managed-cloud paywall. Either the tier cap was reached
+    /// (HTTP 429 + `{"kind":"paywall", "feature":..., "requiredTier":..., "reason":...}`
+    /// from `api/llm/v1/chat/completions`), or the plan does not include a
+    /// capability the request needs, in which case `feature` is that
+    /// billing-catalog capability, such as
+    /// [`crate::plans::DEVELOPER_SURFACES`]. Exit code 78 (EX_CONFIG per
     /// sysexits.h, "configuration error requiring user action").
     Paywall {
         feature: String,
@@ -404,6 +405,17 @@ impl fmt::Display for CliError {
             CliError::ModelUnavailable { model } => {
                 write!(f, "'{}' is unavailable on your plan right now.", model)
             }
+            // A plan that lacks the capability is not a spent quota: the
+            // sentence is the refusal itself, and the remedy is in `hint`.
+            CliError::Paywall {
+                feature, reason, ..
+            } if feature == crate::plans::DEVELOPER_SURFACES => {
+                if reason.trim().is_empty() {
+                    f.write_str(&crate::plans::plan_lacks_capability(None, feature))
+                } else {
+                    f.write_str(&remote_text(reason))
+                }
+            }
             CliError::Paywall {
                 feature,
                 required_tier,
@@ -411,8 +423,8 @@ impl fmt::Display for CliError {
             } => {
                 write!(
                     f,
-                    "Cloud chat requires {} plan. Reason: {}\nPlans and availability: {}?from=cli-paywall&tier={}&feature={}",
-                    remote_text(required_tier),
+                    "Cloud chat requires the {} plan. Reason: {}\nPlans and availability: {}?from=cli-paywall&tier={}&feature={}",
+                    remote_text(&crate::plans::plan_label(required_tier)),
                     remote_text(reason),
                     crate::usage_summary::web_link(crate::usage_summary::PRICING_PATH),
                     urlencoding::encode(required_tier),
@@ -629,10 +641,9 @@ impl CliError {
                 detail,
                 ..
             } => stream_failure_hint(*is_retryable, detail),
-            CliError::AccountSignedOut { .. } => {
-                "Run `agi login` to use your AGI plan, or set the provider's own key."
-                    .to_string()
-            }
+            CliError::AccountSignedOut { .. } => format!(
+                "Run `agi login` to use your AGI plan, set the provider's own key, or {LOCAL_MODE_OFFER}."
+            ),
             CliError::PlanExcludesModel {
                 alternative_model, ..
             } => match alternative_model {
@@ -659,12 +670,24 @@ impl CliError {
                          what is available now."
                     .to_string(),
             },
+            CliError::Paywall { feature, .. } if feature == crate::plans::DEVELOPER_SURFACES => {
+                format!(
+                    "Switch to your own provider key with `--provider <name>`, or \
+                     {LOCAL_MODE_OFFER}. Run `agi plans` to see what each plan includes. {}",
+                    plans_and_availability()
+                )
+            }
             CliError::Paywall { .. } => format!(
-                "Run `agi usage` to see when the limit resets, or switch to your own provider \
-                 key with `--provider <name>`. Run `agi plans` to see what each plan includes. \
-                 {}",
+                "{} Run `agi plans` to see what each plan includes. {}",
+                paywall_first_step(usage_screen_names_reset()),
                 plans_and_availability()
             ),
+            quota if quota.is_spent_provider_quota() => {
+                "The provider says this account's quota or billing is used up, so sending \
+                 it again fails the same way. Add credit or raise the limit with the \
+                 provider, or switch with `--provider <name>` or `--fallback-model <model>`."
+                    .to_string()
+            }
             CliError::UsageLimit {
                 recovery_href,
                 resets_in,
@@ -691,16 +714,50 @@ fn plan_alternative(unavailable: &str) -> Option<String> {
         })
 }
 
+/// Whether `agi usage` can say when a limit resets. A Free account's usage
+/// screen is Upgrade-only (D-2026-12-02-06), so for one the hint does not send
+/// the user there.
+fn usage_screen_names_reset() -> bool {
+    !crate::usage_summary::cached_account_is_free()
+}
+
+fn paywall_first_step(usage_names_reset: bool) -> &'static str {
+    if usage_names_reset {
+        "Run `agi usage` to see when the limit resets, or switch to your own provider key with \
+         `--provider <name>`."
+    } else {
+        "Switch to your own provider key with `--provider <name>`."
+    }
+}
+
+fn reset_sentence(resets_in: Option<&str>, usage_names_reset: bool) -> String {
+    match resets_in {
+        Some(resets_in) => format!("It resets in {resets_in}."),
+        None if usage_names_reset => "Run `agi usage` to see when it resets.".to_string(),
+        None => "It resets automatically.".to_string(),
+    }
+}
+
 fn usage_limit_hint(
     recovery_href: Option<&str>,
     resets_in: Option<&str>,
     alternative_model: Option<&str>,
 ) -> String {
-    let mut sentences = Vec::new();
-    match resets_in {
-        Some(resets_in) => sentences.push(format!("It resets in {resets_in}.")),
-        None => sentences.push("Run `agi usage` to see when it resets.".to_string()),
-    }
+    usage_limit_hint_for(
+        recovery_href,
+        resets_in,
+        alternative_model,
+        usage_screen_names_reset(),
+    )
+}
+
+fn usage_limit_hint_for(
+    recovery_href: Option<&str>,
+    resets_in: Option<&str>,
+    alternative_model: Option<&str>,
+    usage_names_reset: bool,
+) -> String {
+    let mut sentences = vec![reset_sentence(resets_in, usage_names_reset)];
     if let Some(model) = alternative_model {
         sentences.push(format!(
             "Your plan also includes {}, which this limit does not cover: switch with `/model {model}` or `--model {model}`.",
@@ -933,6 +990,11 @@ impl CliError {
             CliError::AccountSignedOut { .. } => (TurnFailureCode::AccountSignedOut, None),
             CliError::PlanExcludesModel { .. } => (TurnFailureCode::PlanExcludesModel, None),
             CliError::ModelUnavailable { .. } => (TurnFailureCode::ProviderUnavailable, None),
+            // A plan without the capability is a plan question, not a spent
+            // window: the reader's remedy is the plan, never a wait.
+            CliError::Paywall { feature, .. } if feature == crate::plans::DEVELOPER_SURFACES => {
+                (TurnFailureCode::PlanExcludesModel, None)
+            }
             CliError::Paywall { .. } | CliError::UsageLimit { .. } => {
                 (TurnFailureCode::UsageLimitReached, None)
             }
@@ -1021,6 +1083,11 @@ impl CliError {
     }
 }
 
+/// Local mode needs no account and no plan, so every refusal that turns on the
+/// account offers it.
+const LOCAL_MODE_OFFER: &str =
+    "use Local mode with `--provider ollama` or `--provider lmstudio`, no account needed";
+
 /// Whether upgrades are open or staged is decided by the server at run time,
 /// so a compiled-in hint may state neither: it names the page that knows.
 fn plans_and_availability() -> String {
@@ -1107,6 +1174,11 @@ fn turn_failure_code_for_gateway_code(code: &str) -> Option<TurnFailureCode> {
 /// Default retry delay when no explicit `retry_after` is available.
 const DEFAULT_RETRY_DELAY_SECS: u64 = 2;
 
+/// The longest a turn sleeps on a provider's stated wait before sending again.
+/// A longer wait is a window the person decides about, so the error is shown
+/// with its wait instead of freezing the terminal for it.
+const MAX_AUTOMATIC_RETRY_WAIT_SECS: u64 = 60;
+
 impl CliError {
     /// Returns `true` if the error is transient and the request can be retried.
     ///
@@ -1117,6 +1189,12 @@ impl CliError {
     ///   gateway errors, Anthropic 529)
     /// - `StreamError` when `is_retryable` is set
     pub fn is_retryable(&self) -> bool {
+        if self
+            .stated_wait_secs()
+            .is_some_and(|secs| secs > MAX_AUTOMATIC_RETRY_WAIT_SECS)
+        {
+            return false;
+        }
         match self {
             CliError::RateLimited { .. }
             | CliError::Network { .. }
@@ -1132,26 +1210,39 @@ impl CliError {
         }
     }
 
+    /// Whether the provider answered that this account's own quota or billing
+    /// is spent. Sending the same request again fails the same way, so it is
+    /// not retried, but another model in a fallback chain may be on an account
+    /// that still has quota.
+    pub fn is_spent_provider_quota(&self) -> bool {
+        matches!(
+            self,
+            CliError::UsageLimit { code, .. }
+                if code == agiworkforce_llm::error::PROVIDER_QUOTA_EXHAUSTED_CODE
+        )
+    }
+
+    /// The wait the provider itself stated, in seconds.
+    fn stated_wait_secs(&self) -> Option<u64> {
+        match self {
+            CliError::RateLimited { retry_after, .. } => *retry_after,
+            CliError::StreamError { detail, .. } => detail.retry_after,
+            _ => None,
+        }
+    }
+
     /// Suggested delay before retrying.
     ///
-    /// For `RateLimited` errors, respects the provider's `retry_after` hint.
-    /// Falls back to a 2-second default for all other retryable errors.
+    /// Respects the provider's stated wait, up to
+    /// [`MAX_AUTOMATIC_RETRY_WAIT_SECS`]; an error that states more is not
+    /// retried at all. Falls back to a 2-second default otherwise.
     pub fn retry_delay(&self) -> Duration {
-        match self {
-            CliError::RateLimited {
-                retry_after: Some(secs),
-                ..
-            } => Duration::from_secs(*secs),
-            CliError::StreamError {
-                detail:
-                    StreamFailureDetail {
-                        retry_after: Some(secs),
-                        ..
-                    },
-                ..
-            } => Duration::from_secs(*secs),
-            _ => Duration::from_secs(DEFAULT_RETRY_DELAY_SECS),
-        }
+        Duration::from_secs(
+            self.stated_wait_secs()
+                .map_or(DEFAULT_RETRY_DELAY_SECS, |secs| {
+                    secs.min(MAX_AUTOMATIC_RETRY_WAIT_SECS)
+                }),
+        )
     }
 
     /// Returns `true` if this error represents a context/token overflow,
@@ -1355,9 +1446,10 @@ mod tests {
         .context("while running the turn");
         let text = terminal_text(&error);
         assert!(text.starts_with("while running the turn: No AGI session"));
-        assert!(
-            text.ends_with("Run `agi login` to use your AGI plan, or set the provider's own key.")
-        );
+        assert!(text.ends_with(
+            "Run `agi login` to use your AGI plan, set the provider's own key, or use Local \
+             mode with `--provider ollama` or `--provider lmstudio`, no account needed."
+        ));
         assert_eq!(terminal_text(&anyhow::anyhow!("plain")), "plain");
     }
 
@@ -1533,6 +1625,7 @@ mod tests {
     fn no_hint_offers_a_self_serve_upgrade() {
         for hint in [
             CliError::paywall("chat", "pro", "quota").hint(),
+            CliError::paywall(crate::plans::DEVELOPER_SURFACES, "pro", "").hint(),
             CliError::PlanExcludesModel {
                 model: "fixture-model".to_string(),
                 tier: "free".to_string(),
@@ -1546,6 +1639,61 @@ mod tests {
             assert!(!hint.to_lowercase().contains("upgrade to"), "{hint}");
             assert!(!hint.contains("Upgrade at"), "{hint}");
         }
+    }
+
+    #[test]
+    fn a_plan_without_cloud_in_the_cli_reads_as_its_plan_not_a_spent_quota() {
+        let server_sentence =
+            "Your plan does not include Cloud in the CLI and VS Code. Upgrade to \
+                               Premium, Max, Ultra, Team, or Enterprise to use it.";
+        let error = CliError::paywall(crate::plans::DEVELOPER_SURFACES, "pro", server_sentence);
+        assert_eq!(error.to_string(), server_sentence);
+        assert_eq!(error.kind(), "paywall");
+        assert_eq!(error.exit_class(), ExitClass::Configuration);
+
+        let failure = error.turn_failure();
+        assert_eq!(failure.code, TurnFailureCode::PlanExcludesModel);
+        assert_eq!(
+            failure.action,
+            agiworkforce_protocol::developer_session::TurnFailureAction::UpgradePlan
+        );
+        assert_eq!(failure.message, server_sentence);
+        assert!(!failure.retryable);
+
+        let hint = error.hint();
+        assert!(hint.contains("--provider ollama"), "{hint}");
+        assert!(hint.contains("own provider key"), "{hint}");
+        assert!(!hint.contains("agi usage"), "{hint}");
+        assert!(!hint.contains("resets"), "{hint}");
+    }
+
+    #[test]
+    fn a_plan_refusal_without_a_sentence_still_says_what_the_plan_lacks() {
+        assert_eq!(
+            CliError::paywall(crate::plans::DEVELOPER_SURFACES, "pro", " ").to_string(),
+            "Your plan does not include Cloud in the CLI and VS Code."
+        );
+    }
+
+    #[test]
+    fn a_spent_quota_names_the_plan_it_needs_by_its_display_name() {
+        let shown = CliError::paywall("chat", "pro", "quota").to_string();
+        assert!(
+            shown.starts_with("Cloud chat requires the Premium plan."),
+            "{shown}"
+        );
+        assert!(shown.contains("tier=pro&feature=chat"), "{shown}");
+    }
+
+    #[test]
+    fn signed_out_offers_local_mode_beside_sign_in_and_a_provider_key() {
+        let hint = CliError::AccountSignedOut {
+            model: "fixture-model".to_string(),
+        }
+        .hint();
+        assert!(hint.contains("agi login"), "{hint}");
+        assert!(hint.contains("Local mode"), "{hint}");
+        assert!(hint.contains("--provider ollama"), "{hint}");
     }
 
     fn open_model() -> String {
@@ -1575,6 +1723,26 @@ mod tests {
                 crate::model_catalog::display_name(&model)
             )
         );
+    }
+
+    #[test]
+    fn a_free_limit_with_no_known_reset_does_not_send_the_reader_to_an_upgrade_only_screen() {
+        let hint = usage_limit_hint_for(None, None, None, false);
+        assert_eq!(hint, "It resets automatically.");
+        assert!(!hint.contains("agi usage"), "{hint}");
+        let paid = usage_limit_hint_for(None, None, None, true);
+        assert_eq!(paid, "Run `agi usage` to see when it resets.");
+        assert_eq!(
+            usage_limit_hint_for(None, Some("31m"), None, false),
+            "It resets in 31m."
+        );
+    }
+
+    #[test]
+    fn a_free_plan_required_notice_does_not_send_the_reader_to_agi_usage() {
+        assert!(!paywall_first_step(false).contains("agi usage"));
+        assert!(paywall_first_step(true).contains("agi usage"));
+        assert!(paywall_first_step(false).contains("--provider <name>"));
     }
 
     #[test]
@@ -1843,6 +2011,55 @@ mod tests {
         let text = CliError::context_overflow("fixture-overflow-model", 0, 32_000).to_string();
         assert!(text.contains("32000 token window"), "{text}");
         assert!(!text.contains("0 tokens"), "{text}");
+    }
+
+    #[test]
+    fn a_stated_wait_past_the_cap_is_shown_not_slept() {
+        let long = CliError::rate_limited("anthropic", Some(MAX_AUTOMATIC_RETRY_WAIT_SECS + 1));
+        assert!(!long.is_retryable());
+        assert_eq!(
+            long.retry_delay(),
+            Duration::from_secs(MAX_AUTOMATIC_RETRY_WAIT_SECS)
+        );
+        assert!(long.hint().contains("Wait 61s"), "{}", long.hint());
+
+        let at_cap = CliError::rate_limited("anthropic", Some(MAX_AUTOMATIC_RETRY_WAIT_SECS));
+        assert!(at_cap.is_retryable());
+        assert_eq!(
+            at_cap.retry_delay(),
+            Duration::from_secs(MAX_AUTOMATIC_RETRY_WAIT_SECS)
+        );
+
+        let streamed = CliError::stream_failure(
+            "managed_cloud",
+            "busy",
+            true,
+            StreamFailureDetail {
+                retry_after: Some(3_600),
+                ..StreamFailureDetail::default()
+            },
+        );
+        assert!(!streamed.is_retryable());
+        assert_eq!(
+            streamed.retry_delay(),
+            Duration::from_secs(MAX_AUTOMATIC_RETRY_WAIT_SECS)
+        );
+    }
+
+    #[test]
+    fn a_spent_provider_quota_is_never_retried_and_points_at_the_provider() {
+        let err = CliError::usage_limit(
+            agiworkforce_llm::error::PROVIDER_QUOTA_EXHAUSTED_CODE,
+            "You exceeded your current quota.",
+            None,
+            Some(1),
+        );
+        assert!(!err.is_retryable());
+        assert!(err.is_spent_provider_quota());
+        assert_eq!(err.exit_code(), 78);
+        let hint = err.hint();
+        assert!(hint.contains("quota or billing is used up"), "{hint}");
+        assert!(!hint.contains("agi usage"), "{hint}");
     }
 
     #[test]

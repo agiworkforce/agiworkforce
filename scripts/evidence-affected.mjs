@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
+import { ensureAgentContextIndexes } from './lib/agent-context-graph.mjs';
 import { assessRecord, loadRecords } from './lib/verification-records.mjs';
 
 const GRAPH_DIR = 'docs/agent-context/generated/knowledge-graph/files';
@@ -172,8 +173,8 @@ function summary(report, limit) {
     if (values.length > limit) out.push(`  ... ${values.length - limit} more (--json for all)`);
   };
   out.push(
-    `Changed files: ${report.changed.length} (${report.outsideGraph.length} not in the import graph; ` +
-      'their impact is unknown until the graph is regenerated)',
+    `Changed files: ${report.changed.length} (${report.outsideGraph.length} not in the import graph: ` +
+      'deleted, or untracked until `git add`, so their importers are unknown)',
   );
   list('Tests that import the change', report.tests);
   const bySurface = {};
@@ -218,6 +219,7 @@ function main() {
     return index === -1 ? fallback : args[index + 1];
   };
   const root = git(['rev-parse', '--show-toplevel'], process.cwd());
+  ensureAgentContextIndexes(root);
   const files = loadGraph(root);
   const importers = importersOf(files);
   const memo = new Map();

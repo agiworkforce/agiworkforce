@@ -35,7 +35,7 @@ import { CLI_PLATFORM_LABELS, useCliRelease, type CliAvailability } from './use-
 import type { MacArchitecture } from './detect-architecture';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
-const DESKTOP_APP_PATH = '/Applications/Desktop.app';
+const DESKTOP_APP_PATH = `/Applications/${PRODUCT_NAMES.desktop}.app`;
 
 const SURFACE_HREFS: Record<SurfaceId, string> = {
   web: '/web',
@@ -142,7 +142,7 @@ function MacHero({
         {surfaceNav('desktop').name} for Mac is available · version {version}
       </p>
       <h1 className="agi-dl-title" id="agi-download-hero-title">
-        Desktop for Mac
+        {PRODUCT_NAMES.desktop} for Mac
       </h1>
       <p className="agi-dl-lede">
         {surfaceNav('desktop').description}. One signed and notarized installer for each Mac

@@ -21,8 +21,20 @@ if (connectionString) {
 let serviceDb: DatabaseAdapter;
 
 vi.mock('server-only', () => ({}));
-const pageOnCall = vi.fn();
-vi.mock('@/lib/server/incident/pager', () => ({ pageOnCall }));
+const notifyIncident = vi.fn();
+vi.mock('@/lib/server/incident/dispatch', () => ({ notifyIncident }));
+const DELIVERED = {
+  delivery: 'delivered',
+  paged: 'paged',
+  channel: 'unconfigured',
+  outOfBand: 'unconfigured',
+};
+const UNDELIVERED = {
+  delivery: 'undeliverable',
+  paged: 'unconfigured',
+  channel: 'unconfigured',
+  outOfBand: 'unconfigured',
+};
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => serviceDb,
   getNeonChatDb: () => serviceDb,
@@ -44,7 +56,8 @@ const { summarizeCogsByFundingClass } = await import('@/lib/services/cogs-ledger
 const { recordFreeVoiceSpend } = await import('@/lib/voice/free-voice-program');
 const { withPlanBreakerAllowance } = await import('@/lib/server/plan-spend-breaker');
 const { USER_SCOPED_TABLES } = await import('@/lib/server/account-erasure');
-const { raiseFreeUsageAlerts } = await import('@/lib/early-access/free-usage-program');
+const { raiseFreeUsageAlerts, flagFreeUsageCostOutliers, readFreeAccountShares } =
+  await import('@/lib/early-access/free-usage-program');
 
 const { FREE_TRIAL_MODEL } = await import('@/lib/free-trial-config');
 const { getModelMetadataById } = await import('@agiworkforce/types');
@@ -196,7 +209,7 @@ async function resetFixture(): Promise<void> {
         when 'early_access_credit_month' then 180000000
         when 'early_access_cash_month' then 25000000
         when 'early_access_all_day' then 6000000
-        else 0 end, active = true`,
+        else 0 end, active = true, max_hold_pct = null, account_alert_pct = 25`,
   );
   await serviceDb.execute(
     `update public.free_usage_budget_lines
@@ -779,7 +792,12 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   });
 
   /** Opens Free to every account (0462) with a public stop shaped as given. */
-  async function openPublicFree(stop: { ceiling: number; perAccount: number; floor: number }) {
+  async function openPublicFree(stop: {
+    ceiling: number;
+    perAccount: number;
+    floor: number;
+    maxHoldPct?: number;
+  }) {
     await serviceDb.execute(
       `update public.free_usage_controls set outside_cohort_mode = 'provisional_free',
          cohort_enabled = false, provisional_five_hour_microusd = 7500000,
@@ -787,9 +805,10 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     );
     await serviceDb.execute(
       `update public.free_usage_budget_lines
-          set limit_microusd = $1, per_active_account_microusd = $2, floor_microusd = $3
+          set limit_microusd = $1, per_active_account_microusd = $2, floor_microusd = $3,
+              max_hold_pct = $4
         where id = 'public_free_all_day'`,
-      [stop.ceiling, stop.perAccount, stop.floor],
+      [stop.ceiling, stop.perAccount, stop.floor, stop.maxHoldPct ?? null],
     );
   }
 
@@ -877,25 +896,25 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       reason: 'public_budget_exhausted',
     });
 
-    pageOnCall.mockReset();
-    pageOnCall.mockResolvedValue('unconfigured');
+    notifyIncident.mockReset();
+    notifyIncident.mockResolvedValue(UNDELIVERED);
     await raiseFreeUsageAlerts(serviceDb);
-    expect(pageOnCall).toHaveBeenCalledTimes(1);
+    expect(notifyIncident).toHaveBeenCalledTimes(1);
     const unreported = await serviceDb.query<{ threshold_pct: number }>(
       `select threshold_pct from public.free_usage_budget_alerts
         where reported_at is null order by threshold_pct`,
     );
     expect(unreported.map((row) => row.threshold_pct)).toEqual([100]);
 
-    pageOnCall.mockResolvedValue('paged');
+    notifyIncident.mockResolvedValue(DELIVERED);
     await raiseFreeUsageAlerts(serviceDb);
-    expect(pageOnCall).toHaveBeenCalledTimes(2);
+    expect(notifyIncident).toHaveBeenCalledTimes(2);
     const [left] = await serviceDb.query<{ open: string }>(
       `select count(*)::text as open from public.free_usage_budget_alerts where reported_at is null`,
     );
     expect(left?.open).toBe('0');
     await raiseFreeUsageAlerts(serviceDb);
-    expect(pageOnCall).toHaveBeenCalledTimes(2);
+    expect(notifyIncident).toHaveBeenCalledTimes(2);
   });
 
   it('pages a stop that refuses below 100%, when holds do not divide it', async () => {
@@ -915,11 +934,11 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     );
     expect(trip).toEqual({ committed: '800000', stop: String(STOP) });
 
-    pageOnCall.mockReset();
-    pageOnCall.mockResolvedValue('paged');
+    notifyIncident.mockReset();
+    notifyIncident.mockResolvedValue(DELIVERED);
     await raiseFreeUsageAlerts(serviceDb);
-    expect(pageOnCall).toHaveBeenCalledTimes(1);
-    expect(pageOnCall.mock.calls[0]?.[1]).toContain('public_free_all_day');
+    expect(notifyIncident).toHaveBeenCalledTimes(1);
+    expect(notifyIncident.mock.calls[0]?.[0]?.subject).toContain('public_free_all_day');
   });
 
   it('holds an alert claimed by a sweep away from an overlapping one', async () => {
@@ -1006,12 +1025,196 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       { at_ceiling: true, stop: String(2 * SHARE) },
     ]);
 
-    pageOnCall.mockReset();
-    pageOnCall.mockResolvedValue('paged');
+    notifyIncident.mockReset();
+    notifyIncident.mockResolvedValue(DELIVERED);
     await raiseFreeUsageAlerts(serviceDb);
-    expect(pageOnCall).toHaveBeenCalledTimes(2);
+    expect(notifyIncident).toHaveBeenCalledTimes(2);
     await raiseFreeUsageAlerts(serviceDb);
-    expect(pageOnCall).toHaveBeenCalledTimes(2);
+    expect(notifyIncident).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives every line an account share and keeps the hold cap within its range (0463)', async () => {
+    const lines = await serviceDb.query<{
+      id: string;
+      max_hold_pct: number | null;
+      account_alert_pct: number;
+    }>(
+      `select id, max_hold_pct, account_alert_pct from public.free_usage_budget_lines order by id`,
+    );
+    expect(lines.every((line) => line.account_alert_pct === 25)).toBe(true);
+    await expect(
+      serviceDb.execute(
+        `update public.free_usage_budget_lines set max_hold_pct = 0 where id = 'public_free_all_day'`,
+      ),
+    ).rejects.toThrow(/max_hold_pct_range/);
+  });
+
+  it('caps one hold at its share of the stop and refuses a turn too large for it without a trip', async () => {
+    const STOP = 1_000_000;
+    await openPublicFree({ ceiling: STOP, perAccount: 1, floor: STOP, maxHoldPct: 10 });
+    const [account] = await makeAccounts('ea-public-cap', 1, false);
+
+    const tooLarge = await beginFreeTrialRequest({
+      userId: account!,
+      requestId: 'cap-0001',
+      estimatedMicrousd: 500_000,
+      minimumMicrousd: 150_000,
+      leaseSeconds: 900,
+      provider: PROVIDER,
+      model: MODEL,
+    });
+    expect(tooLarge).toEqual({ ok: false, code: 'budget_reached', resetAt: null });
+
+    const capped = await beginFreeTrialRequest({
+      userId: account!,
+      requestId: 'cap-0002',
+      estimatedMicrousd: 500_000,
+      minimumMicrousd: 20_000,
+      leaseSeconds: 900,
+      provider: PROVIDER,
+      model: MODEL,
+    });
+    expect(capped).toMatchObject({
+      ok: true,
+      reservation: { reservedMicrousd: STOP / 10, heldAtCap: true },
+    });
+    // Without an estimate the hold is the cap, not the whole room.
+    expect(await begin(account!, 'cap-0003')).toMatchObject({
+      ok: true,
+      reservation: { reservedMicrousd: STOP / 10 },
+    });
+    const [alerts] = await serviceDb.query<{ trips: string }>(
+      `select count(*)::text as trips from public.free_usage_budget_alerts where threshold_pct = 100`,
+    );
+    expect(alerts?.trips).toBe('0');
+  });
+
+  it('takes ten accounts with turns in flight to hold a capped stop shut when nothing else is committed', async () => {
+    const STOP = 1_000_000;
+    await openPublicFree({ ceiling: STOP, perAccount: 1, floor: STOP, maxHoldPct: 10 });
+    const accounts = await makeAccounts('ea-public-crowd', 12, false);
+    const results = [];
+    for (const [index, userId] of accounts.entries()) {
+      results.push(
+        await beginFreeTrialRequest({
+          userId,
+          requestId: `crowd-cap-${index}`,
+          estimatedMicrousd: 2 * STOP,
+          minimumMicrousd: 10_000,
+          leaseSeconds: 900,
+          provider: PROVIDER,
+          model: MODEL,
+        }),
+      );
+    }
+    expect(results.filter((result) => result.ok)).toHaveLength(10);
+    expect(results.slice(10)).toEqual([
+      expect.objectContaining({ ok: false, reason: 'public_budget_exhausted' }),
+      expect.objectContaining({ ok: false, reason: 'public_budget_exhausted' }),
+    ]);
+    expect((await counters())['public_free_all_day']).toEqual({ held: STOP, spent: 0 });
+  });
+
+  it('grows the cap with the line as accounts become active, counting the account asking', async () => {
+    // Between floor and ceiling the line is per-account times active accounts.
+    const PER_ACCOUNT = 1_000_000;
+    await openPublicFree({
+      ceiling: 10 * PER_ACCOUNT,
+      perAccount: PER_ACCOUNT,
+      floor: PER_ACCOUNT / 2,
+      maxHoldPct: 10,
+    });
+    const [first, second, third, fourth] = await makeAccounts('ea-public-scale', 4, false);
+    const ask = (userId: string, requestId: string) =>
+      beginFreeTrialRequest({
+        userId,
+        requestId,
+        estimatedMicrousd: 5 * PER_ACCOUNT,
+        minimumMicrousd: 10_000,
+        leaseSeconds: 900,
+        provider: PROVIDER,
+        model: MODEL,
+      });
+
+    // No account is active yet; the first counts itself, so the line is one
+    // account's amount, above the floor, and the cap is a tenth of that.
+    expect(await ask(first!, 'scale-0001')).toMatchObject({
+      ok: true,
+      reservation: { reservedMicrousd: PER_ACCOUNT / 10, heldAtCap: true },
+    });
+    expect((await begin(second!, 'scale-0002', 10_000)).ok).toBe(true);
+    expect((await begin(third!, 'scale-0003', 10_000)).ok).toBe(true);
+    // Three active and the fourth asking: four accounts' amount.
+    expect(await ask(fourth!, 'scale-0004')).toMatchObject({
+      ok: true,
+      reservation: { reservedMicrousd: (4 * PER_ACCOUNT) / 10, heldAtCap: true },
+    });
+    // An account already active is not counted twice.
+    expect(await ask(first!, 'scale-0005')).toMatchObject({
+      ok: true,
+      reservation: { reservedMicrousd: (4 * PER_ACCOUNT) / 10 },
+    });
+  });
+
+  it('names an account over its share of the stop, in the outlier log and in the trip alert', async () => {
+    const STOP = 1_000_000;
+    await openPublicFree({ ceiling: STOP, perAccount: 1, floor: STOP });
+    const [heavy, light, late] = await makeAccounts('ea-public-share', 3, false);
+    expect((await begin(heavy!, 'share-0001', 150_000)).ok).toBe(true);
+    const settledTurn = await begin(heavy!, 'share-0002', 200_000);
+    if (!settledTurn.ok) throw new Error('turn refused');
+    await settleFreeTrialRequest({
+      reservation: settledTurn.reservation,
+      outcome: 'completed',
+      provider: PROVIDER,
+      model: MODEL,
+      usage: { promptTokens: 1_000, completionTokens: 1_000, totalTokens: 2_000 },
+      cost: { tokenMicrousd: 120_000, toolMicrousd: 0 },
+    });
+    expect((await begin(light!, 'share-0003', 200_000)).ok).toBe(true);
+
+    const named = await readFreeAccountShares(serviceDb, { lineId: null, periodDay: null, top: 0 });
+    expect(named.map((account) => account.userId)).toEqual([heavy]);
+    expect(named[0]).toMatchObject({
+      lineId: 'public_free_all_day',
+      limitMicrousd: STOP,
+      alertPct: 25,
+      overShare: true,
+    });
+    expect(named[0]!.committedMicrousd).toBeGreaterThan(STOP / 4);
+    expect(named[0]!.committedMicrousd).toBeLessThan(350_000);
+    expect(await flagFreeUsageCostOutliers(serviceDb)).toBeGreaterThanOrEqual(1);
+
+    const top = await readFreeAccountShares(serviceDb, {
+      lineId: 'public_free_all_day',
+      periodDay: null,
+      top: 5,
+    });
+    expect(top.map((account) => [account.userId, account.overShare])).toEqual([
+      [heavy, true],
+      [light, false],
+    ]);
+
+    // Fill and trip the stop; its alert marks the heavy account over its
+    // share and lists the light one among the largest committers.
+    expect(await begin(late!, 'share-0004', STOP)).toMatchObject({
+      ok: false,
+      reason: 'public_budget_exhausted',
+    });
+    notifyIncident.mockReset();
+    notifyIncident.mockResolvedValue(DELIVERED);
+    await raiseFreeUsageAlerts(serviceDb);
+    const trip = notifyIncident.mock.calls.find(([notification]) =>
+      String(notification.subject).includes('Free budget stop'),
+    )?.[0];
+    expect(trip?.text).toContain('Accounts over 25% of the line at this sweep: 1.');
+    expect(trip?.text).toMatch(new RegExp(`- ${heavy}: .*, over the share`));
+    const lightLine = String(trip?.text)
+      .split('\n')
+      .find((line) => line.startsWith(`- ${light}:`));
+    expect(lightLine).toContain('of the line');
+    expect(lightLine).not.toContain('over the share');
+    expect(trip?.publishStatus).toBe(false);
   });
 
   it('rejects a feature switch the program does not know', async () => {

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner role: CLI lead
-Last updated: 2026-11-24
+Last updated: 2026-12-05
 Kind: app
 Criticality: high
 
@@ -30,8 +30,8 @@ curl -fsSL https://agiworkforce.com/install.sh | bash
 ```
 
 This is the only published install route; there is no npm package, Homebrew
-tap or native Windows installer. Until the first signed release is published
-the installer stops with "No signed AGI CLI release is published yet". Pass
+tap or native Windows installer. Release 0.0.1 (tag `v-cli-0.0.1`) was published on 2026-11-21 and is not announced until a release carries the never-run fix (`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`);
+the installer stops with "No signed AGI CLI release is published yet" only when the agiworkforce.com release feed reports none. Pass
 `--version X.Y.Z` to install a specific release, `--install-dir DIR` to choose
 the folder and `--no-modify-path` to leave your shell profile alone. Builds are
 published for macOS (Apple silicon and Intel), Linux with glibc (x64 and

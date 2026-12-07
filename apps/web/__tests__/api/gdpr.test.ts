@@ -430,12 +430,20 @@ describe('GDPR Data Export API (GET /api/user/export)', () => {
       expect(statements.find((sql) => sql.includes('from web_artifact_versions v'))).toMatch(
         /inner join web_artifacts a[\s\S]*where a\.user_id = \$1/,
       );
+      // A schema probe reads the catalog (information_schema), not any user's rows, so it is
+      // not a collection read; every read of the user's own rows is scoped by their id alone.
+      const continuationRead = statements.find((sql) =>
+        sql.includes('continued_from_conversation_id, continuation_summary'),
+      );
+      if (continuationRead) expect(continuationRead).toMatch(/where user_id = \$1/);
       expect(
         mockNeonQuery.mock.calls
-          .filter(([sql]) =>
-            /web_conversations|web_messages|user_projects|project_knowledge_files|user_memories|web_artifacts|web_artifact_versions/.test(
-              String(sql),
-            ),
+          .filter(
+            ([sql]) =>
+              !/from information_schema\./.test(String(sql)) &&
+              /web_conversations|web_messages|user_projects|project_knowledge_files|user_memories|web_artifacts|web_artifact_versions/.test(
+                String(sql),
+              ),
           )
           .every(([, values]) => JSON.stringify(values) === JSON.stringify([mockUser.id])),
       ).toBe(true);

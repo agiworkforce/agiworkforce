@@ -47,6 +47,58 @@ fn config_folder_label() -> String {
         .unwrap_or_else(|_| "your AGI config folder".to_string())
 }
 
+/// What to run when Ollama lists no models. The command in backticks is always
+/// runnable: with no catalog model to name it shows a placeholder, never a
+/// sentence spliced into the code span.
+fn no_ollama_models_advice(suggested_model: Option<&str>) -> String {
+    let command = match suggested_model {
+        Some(model) => format!("ollama pull {model}"),
+        None => "ollama pull <model>".to_string(),
+    };
+    format!(
+        "No installed Ollama models were detected. Start Ollama and run `{command}`, or enter an installed model name."
+    )
+}
+
+/// Every non-empty line prefixed, so a block printed under a heading lines up
+/// with the rest of the setup text.
+fn indent_lines(text: &str, prefix: &str) -> String {
+    text.lines()
+        .map(|line| {
+            if line.is_empty() {
+                String::new()
+            } else {
+                format!("{prefix}{line}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Columns a menu row never uses: dialoguer's two-column marker, plus two
+/// spare so a row never touches the last column.
+const MENU_ROW_MARGIN: usize = 4;
+
+fn terminal_columns() -> usize {
+    crossterm::terminal::size()
+        .map(|(columns, _)| usize::from(columns))
+        .unwrap_or(80)
+}
+
+/// Menu rows clipped to one terminal row each. dialoguer clears a finished
+/// menu one row per item, so a row that wrapped at 80 columns left its second
+/// half and the prompt line behind, printed twice above the answer.
+fn fit_menu_rows<S: AsRef<str>>(rows: &[S]) -> Vec<String> {
+    fit_menu_rows_to(rows, terminal_columns())
+}
+
+fn fit_menu_rows_to<S: AsRef<str>>(rows: &[S], columns: usize) -> Vec<String> {
+    let widest = columns.saturating_sub(MENU_ROW_MARGIN);
+    rows.iter()
+        .map(|row| crate::tui::truncate_cols(row.as_ref(), widest))
+        .collect()
+}
+
 fn local_pull_hint() -> String {
     match model_catalog::models_for("ollama").first() {
         Some(model) => format!(
@@ -198,7 +250,7 @@ pub fn ensure_current_directory_trusted() -> Result<bool> {
     let choices = trust_prompt_choices(grants_allowed);
     let selection = dialoguer::Select::new()
         .with_prompt("  Do you trust the contents of this directory?")
-        .items(&choices)
+        .items(fit_menu_rows(&choices))
         .default(0)
         .interact()
         .context("Failed to display trust prompt")?;
@@ -259,18 +311,21 @@ pub fn ensure_current_directory_trusted() -> Result<bool> {
     }
 }
 
+/// The connect menu, in the order `auth_choice_for_index` reads it.
+const CONNECT_ROWS: [&str; 5] = [
+    "Local model               Run AI locally, no account required",
+    "Provide your own API key  Pay for what you use (Anthropic, OpenAI, Google)",
+    "Other providers           OpenRouter, NVIDIA, local servers",
+    "AGI cloud                 Sign in to get started, open to everyone",
+    "Skip for now              Configure later with /login",
+];
+
 fn select_auth_provider() -> Result<AuthChoice> {
-    let choices = &[
-        "Local model                      Run AI locally, no account required",
-        "Provide your own API key         Pay for what you use (Anthropic, OpenAI, Google)",
-        "Other providers                  OpenRouter, NVIDIA, local servers",
-        "AGI cloud                        Sign in to get started, open to everyone",
-        "Skip for now                     Configure later with /login",
-    ];
+    let choices = &CONNECT_ROWS;
 
     let selection = dialoguer::Select::new()
         .with_prompt("  Choose how to connect")
-        .items(choices)
+        .items(fit_menu_rows(choices))
         .default(0)
         .interact()
         .context("Failed to display auth menu")?;
@@ -280,16 +335,16 @@ fn select_auth_provider() -> Result<AuthChoice> {
 
 fn select_other_provider() -> Result<AuthChoice> {
     let choices = &[
-        "OpenRouter                       API key, access 200+ models",
-        "NVIDIA NIM                       API key, NVIDIA hosted models",
-        "Ollama (local)                   Connect to locally running Ollama models",
-        "LM Studio (local)                Connect to LM Studio's local OpenAI-compatible server",
+        "OpenRouter                API key, access 200+ models",
+        "NVIDIA NIM                API key, NVIDIA hosted models",
+        "Ollama (local)            Connect to locally running Ollama models",
+        "LM Studio (local)         Connect to LM Studio's local server",
         "Back",
     ];
 
     let selection = dialoguer::Select::new()
         .with_prompt("  Select provider")
-        .items(choices)
+        .items(fit_menu_rows(choices))
         .default(0)
         .interact()
         .context("Failed to display provider menu")?;
@@ -319,7 +374,7 @@ async fn select_local_model(preferred_provider: Option<&str>) -> Result<(String,
             .collect();
         let selection = dialoguer::Select::new()
             .with_prompt("  Choose an installed local model")
-            .items(&labels)
+            .items(fit_menu_rows(&labels))
             .default(0)
             .interact()
             .context("Failed to display local model menu")?;
@@ -328,8 +383,11 @@ async fn select_local_model(preferred_provider: Option<&str>) -> Result<(String,
     }
 
     eprintln!(
-        "\n  {}",
-        ts::muted(crate::local_models::format_probe_report(&probes))
+        "\n{}",
+        ts::muted(indent_lines(
+            &crate::local_models::format_probe_report(&probes),
+            "  "
+        ))
     );
 
     if matches!(preferred_provider, Some("lmstudio")) {
@@ -346,13 +404,10 @@ async fn select_local_model(preferred_provider: Option<&str>) -> Result<(String,
 
     let suggested_pull = crate::model_catalog::models_for("ollama")
         .first()
-        .map(|m| m.id.as_str())
-        .unwrap_or("an Ollama model");
+        .map(|m| m.id.clone());
     eprintln!(
         "  {}",
-        ts::muted(format!(
-            "No installed Ollama models were detected. Start Ollama and run `ollama pull {suggested_pull}`, or enter an installed model name."
-        ))
+        ts::muted(no_ollama_models_advice(suggested_pull.as_deref()))
     );
     let model_id: String = dialoguer::Input::new()
         .with_prompt("  Enter your installed Ollama model name")
@@ -380,6 +435,8 @@ enum AuthChoice {
     /// Already signed in to AGI Cloud from an earlier `agi login`; nothing to
     /// choose and nothing to sign in to again.
     SignedIn,
+    /// The AGI cloud sign-in failed and said so; setup carries on without it.
+    SignInFailed,
 }
 
 /// Pure mapping for the primary login menu (`select_auth_provider`). Index 0 is
@@ -398,6 +455,93 @@ fn auth_choice_for_index(selection: usize) -> AuthChoice {
         2 => AuthChoice::OtherProviders,
         3 => AuthChoice::Provider("agiworkforce"),
         _ => AuthChoice::Skip,
+    }
+}
+
+/// The connect menu without AGI cloud, for an account whose plan does not
+/// include it. Index 3 is "Skip for now".
+fn auth_choice_without_cloud_for_index(selection: usize) -> AuthChoice {
+    match selection {
+        0 => AuthChoice::Local("auto"),
+        1 => AuthChoice::ApiKey,
+        2 => AuthChoice::OtherProviders,
+        _ => AuthChoice::Skip,
+    }
+}
+
+/// The connect menu for a plan that does not include AGI cloud: the same rows
+/// without it. Index 3 is "Skip for now".
+fn connect_rows_without_cloud() -> [&'static str; 4] {
+    [
+        CONNECT_ROWS[0],
+        CONNECT_ROWS[1],
+        CONNECT_ROWS[2],
+        CONNECT_ROWS[4],
+    ]
+}
+
+fn select_auth_provider_without_cloud() -> Result<AuthChoice> {
+    let choices = &connect_rows_without_cloud();
+    let selection = dialoguer::Select::new()
+        .with_prompt("  Choose how to connect")
+        .items(fit_menu_rows(choices))
+        .default(0)
+        .interact()
+        .context("Failed to display auth menu")?;
+    Ok(auth_choice_without_cloud_for_index(selection))
+}
+
+/// Sign in to AGI cloud, then say what the plan includes. A plan without Cloud
+/// in the CLI is never sent on to a cloud model list or saved with a vendor it
+/// holds no key for: it sees its plan, Upgrade, and the Local and own-key
+/// choices. Returns the choice setup carries on with and whether the plan was
+/// the reason it moved on.
+async fn agi_cloud_sign_in(provider: &'static str) -> (AuthChoice, bool) {
+    if let Err(e) = crate::auth::interactive_login_for_provider(Some(provider)).await {
+        eprintln!("{}", setup_failure_line("Authentication failed", &e));
+        eprintln!(
+            "  {}",
+            ts::muted("You can try again later with /login or `agi login`.")
+        );
+        return (AuthChoice::SignInFailed, false);
+    }
+    after_agi_cloud_sign_in()
+}
+
+/// The plan notice as setup prints it: every line word-wrapped to the terminal
+/// and indented under the sign-in line. The Upgrade URL is its own word on its
+/// own line, so a narrow terminal moves it whole instead of cutting it.
+fn plan_notice_rows(notice: &str, columns: usize) -> Vec<String> {
+    const INDENT: &str = "  ";
+    let width = columns
+        .saturating_sub(MENU_ROW_MARGIN + INDENT.len())
+        .max(1);
+    notice
+        .lines()
+        .flat_map(|line| crate::tui::markdown_renderer::wrap_cols(line, width))
+        .map(|row| format!("{INDENT}{row}"))
+        .collect()
+}
+
+/// What setup does for an account signed in to AGI cloud, now or earlier: carry
+/// on when its plan includes Cloud in the CLI, otherwise state the plan and
+/// offer what does work.
+fn after_agi_cloud_sign_in() -> (AuthChoice, bool) {
+    let Some(notice) = crate::plans::cloud_in_cli_notice(&crate::models::AccountRoute::load())
+    else {
+        return (AuthChoice::SignedIn, false);
+    };
+    eprintln!("\n  {} Signed in to AGI Cloud.", ts::success_header("✓"));
+    for row in plan_notice_rows(&notice, terminal_columns()) {
+        eprintln!("{}", ts::muted(row));
+    }
+    eprintln!(
+        "  {}\n",
+        ts::muted("A local model or your own API key still works with this plan.")
+    );
+    match select_auth_provider_without_cloud() {
+        Ok(choice) => (choice, true),
+        Err(_) => (AuthChoice::Skip, true),
     }
 }
 
@@ -594,7 +738,7 @@ fn select_model_for_providers(providers: &[&str]) -> Result<(String, String, boo
     loop {
         let selection = dialoguer::Select::new()
             .with_prompt("  Choose your default model")
-            .items(&items)
+            .items(fit_menu_rows(&items))
             .default(default_idx)
             .interact()
             .context("Failed to display model menu")?;
@@ -634,7 +778,7 @@ fn select_reasoning_effort(model_label: &str) -> Result<String> {
 
     let selection = dialoguer::Select::new()
         .with_prompt("  Reasoning effort")
-        .items(choices)
+        .items(fit_menu_rows(choices))
         .default(2)
         .interact()
         .context("Failed to display reasoning menu")?;
@@ -747,11 +891,11 @@ fn permission_mode_choices() -> [String; 3] {
     [
         (
             crate::tui::MODE_DEFAULT,
-            "Asks before file edits and commands, except read-only ones like ls (recommended)",
+            "Asks first, except read-only commands like ls (recommended)",
         ),
         (
             crate::tui::MODE_AUTO,
-            "File edits and safe commands run, unknown and dangerous ones ask",
+            "Edits and safe commands run, unknown and dangerous ones ask",
         ),
         (crate::tui::MODE_PLAN, "Read-only until you approve a plan"),
     ]
@@ -768,7 +912,7 @@ fn select_permission_mode() -> Result<PermissionMode> {
 
     let selection = dialoguer::Select::new()
         .with_prompt("  Default permission mode")
-        .items(choices)
+        .items(fit_menu_rows(&choices))
         .default(0)
         .interact()
         .context("Failed to display mode menu")?;
@@ -841,6 +985,18 @@ pub async fn run_onboarding() -> Result<bool> {
     };
 
     // Step 4: Execute auth flow
+    let (auth_choice, plan_ended_cloud) = match auth_choice {
+        AuthChoice::Provider(provider)
+            if crate::auth::is_agiworkforce_login_provider(Some(provider)) =>
+        {
+            agi_cloud_sign_in(provider).await
+        }
+        AuthChoice::SignedIn => {
+            crate::tier_cache::ensure_plan_models_cached().await;
+            after_agi_cloud_sign_in()
+        }
+        other => (other, false),
+    };
     let auth_choice = match auth_choice {
         AuthChoice::OtherProviders => match select_other_provider() {
             Ok(choice) => choice,
@@ -909,6 +1065,7 @@ pub async fn run_onboarding() -> Result<bool> {
                 ts::muted("`agi logout` signs out; /login connects another provider.")
             );
         }
+        AuthChoice::SignInFailed => {}
         AuthChoice::OtherProviders | AuthChoice::Skip => {
             eprintln!("\n  {} Skipped authentication.", ts::muted("→"));
             eprintln!(
@@ -920,7 +1077,13 @@ pub async fn run_onboarding() -> Result<bool> {
 
     // Step 5: Model selection, local choice picks a local model so a local-only
     // user never ends up with a cloud default they cannot run offline.
-    let model_selection = if chose_local {
+    // A plan that does not include Cloud in the CLI, with nothing else chosen,
+    // has no model to pick here: every one listed would be saved with a vendor
+    // it holds no key for.
+    let skip_model_step = plan_ended_cloud && matches!(auth_choice, AuthChoice::Skip);
+    let model_selection = if skip_model_step {
+        Err(anyhow::anyhow!("no model is chosen for this plan here"))
+    } else if chose_local {
         select_local_model(preferred_local_provider).await
     } else {
         select_model_for_providers(&model_picker_providers)
@@ -953,6 +1116,13 @@ pub async fn run_onboarding() -> Result<bool> {
                     )
                 );
             }
+        }
+        Err(_) if skip_model_step => {
+            eprintln!("\n  {} No model chosen.", ts::muted("→"));
+            eprintln!(
+                "  {}",
+                ts::muted("Run /model once a local model or your own key is set up.")
+            );
         }
         Err(_) if chose_local => {
             eprintln!("\n  {} No local model selected.", ts::muted("→"));
@@ -1081,8 +1251,10 @@ mod trust_prompt_tests {
 #[cfg(test)]
 mod local_first_run_tests {
     use super::{
-        already_signed_in_to_agi, auth_choice_for_index, other_provider_choice_for_index,
-        AuthChoice,
+        already_signed_in_to_agi, auth_choice_for_index, auth_choice_without_cloud_for_index,
+        connect_rows_without_cloud, fit_menu_rows_to, indent_lines, no_ollama_models_advice,
+        other_provider_choice_for_index, permission_mode_choices, plan_notice_rows,
+        trust_prompt_choices, AuthChoice, CONNECT_ROWS,
     };
 
     #[test]
@@ -1103,6 +1275,96 @@ mod local_first_run_tests {
         )]));
         assert!(!already_signed_in_to_agi(&[entry("anthropic", "active")]));
         assert!(!already_signed_in_to_agi(&[]));
+    }
+
+    /// Terminal rows a menu row takes at `columns`, with dialoguer's marker.
+    fn rendered_rows(row: &str, columns: usize) -> usize {
+        (crate::tui::display_width(row) + 2).div_ceil(columns)
+    }
+
+    #[test]
+    fn every_first_run_menu_row_fits_one_terminal_row_at_80_columns() {
+        let menus: Vec<Vec<String>> = vec![
+            CONNECT_ROWS.iter().map(|row| row.to_string()).collect(),
+            connect_rows_without_cloud()
+                .iter()
+                .map(|row| row.to_string())
+                .collect(),
+            permission_mode_choices().to_vec(),
+            trust_prompt_choices(true)
+                .iter()
+                .map(|row| row.to_string())
+                .collect(),
+        ];
+        for menu in menus {
+            for row in fit_menu_rows_to(menu.as_slice(), 80) {
+                assert_eq!(rendered_rows(&row, 80), 1, "{row:?} wraps at 80 columns");
+            }
+        }
+    }
+
+    #[test]
+    fn no_connect_row_is_clipped_at_80_columns() {
+        for row in CONNECT_ROWS {
+            let fitted = fit_menu_rows_to(&[row], 80);
+            assert_eq!(fitted[0], row, "{row:?} loses words at 80 columns");
+        }
+    }
+
+    #[test]
+    fn the_permission_menu_keeps_its_recommendation_visible_at_80_columns() {
+        let rows = fit_menu_rows_to(&permission_mode_choices(), 80);
+        assert!(rows[0].contains("(recommended)"), "{:?}", rows[0]);
+        assert!(!rows[0].contains('…'), "{:?}", rows[0]);
+    }
+
+    #[test]
+    fn a_wide_terminal_leaves_menu_rows_untouched() {
+        let rows = ["Local model   Run AI locally"];
+        assert_eq!(fit_menu_rows_to(&rows, 200), vec![rows[0].to_string()]);
+    }
+
+    #[test]
+    fn the_ollama_pull_command_is_never_a_sentence() {
+        assert_eq!(
+            no_ollama_models_advice(Some("llama-fixture")),
+            "No installed Ollama models were detected. Start Ollama and run `ollama pull llama-fixture`, or enter an installed model name."
+        );
+        let without = no_ollama_models_advice(None);
+        assert!(without.contains("`ollama pull <model>`"), "{without}");
+        assert!(!without.contains("an Ollama model"), "{without}");
+    }
+
+    #[test]
+    fn a_server_report_is_indented_like_the_setup_text_around_it() {
+        assert_eq!(
+            indent_lines(
+                "Local model servers\n\nollama  not running  url\n  hint\n",
+                "  "
+            ),
+            "  Local model servers\n\n  ollama  not running  url\n    hint"
+        );
+    }
+
+    #[test]
+    fn the_menu_after_a_refused_plan_offers_local_own_key_and_never_cloud() {
+        assert_eq!(
+            auth_choice_without_cloud_for_index(0),
+            AuthChoice::Local("auto")
+        );
+        assert_eq!(auth_choice_without_cloud_for_index(1), AuthChoice::ApiKey);
+        assert_eq!(
+            auth_choice_without_cloud_for_index(2),
+            AuthChoice::OtherProviders
+        );
+        assert_eq!(auth_choice_without_cloud_for_index(3), AuthChoice::Skip);
+        for index in 0..8 {
+            assert_ne!(
+                auth_choice_without_cloud_for_index(index),
+                AuthChoice::Provider("agiworkforce"),
+                "index {index}"
+            );
+        }
     }
 
     #[test]
@@ -1156,6 +1418,53 @@ mod local_first_run_tests {
         assert_eq!(
             other_provider_choice_for_index(1),
             AuthChoice::ApiKeyProvider("nvidia")
+        );
+    }
+
+    #[test]
+    fn the_plan_notice_keeps_the_upgrade_url_whole_on_its_own_row_at_80_and_120_columns() {
+        use crate::models::AccountRoute;
+        use crate::tier_cache::UserTier;
+        let notice =
+            crate::plans::cloud_in_cli_notice(&AccountRoute::with(true, Some(UserTier::Free)))
+                .expect("Free has no Cloud in the CLI");
+        let url = notice
+            .lines()
+            .last()
+            .and_then(|line| line.strip_prefix("Upgrade: "))
+            .expect("the notice ends in the Upgrade URL")
+            .to_string();
+        // A production-length link, whatever the test machine's API base is.
+        let long = notice.replace(&url, "https://agiworkforce.example/pricing");
+        for columns in [80usize, 120] {
+            let rows = plan_notice_rows(&long, columns);
+            assert!(
+                rows.iter().all(|row| row.chars().count() <= columns - 2),
+                "{columns}: {rows:?}"
+            );
+            let with_url: Vec<&String> =
+                rows.iter().filter(|row| row.contains("pricing")).collect();
+            assert_eq!(with_url.len(), 1, "{columns}: {rows:?}");
+            assert_eq!(
+                with_url[0], "  Upgrade: https://agiworkforce.example/pricing",
+                "{columns}: {rows:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_plan_sentence_wraps_on_words_at_80_columns() {
+        let rows = plan_notice_rows(
+            "Your Free plan does not include Cloud in the CLI and VS Code; Premium and higher plans do.\nUpgrade: https://example.test/pricing",
+            80,
+        );
+        assert_eq!(
+            rows,
+            vec![
+                "  Your Free plan does not include Cloud in the CLI and VS Code; Premium and",
+                "  higher plans do.",
+                "  Upgrade: https://example.test/pricing",
+            ]
         );
     }
 

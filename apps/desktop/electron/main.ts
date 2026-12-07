@@ -55,6 +55,7 @@ import {
   DESKTOP_RUNTIME_CHANNEL,
   DESKTOP_RUNTIME_EVENT_CHANNEL,
   HOST_NAVIGATION_CHANNELS,
+  HOST_ZOOM_CHANNELS,
   isHostNavigationDirection,
   type BrowserPairRequestPrompt,
   effectiveAgentNotifications,
@@ -137,11 +138,13 @@ import {
   type NotificationOptionsLike,
 } from './agentNotifications';
 import {
+  deliverableDeepLinks,
   enqueueDeepLink,
   freshDeepLinks,
   loadDeepLinkQueue,
   mergeDeepLinkQueues,
   saveDeepLinkQueue,
+  type DeepLinkReceiver,
   type QueuedDeepLink,
 } from './deepLinkQueue';
 import {
@@ -252,6 +255,7 @@ import {
   NO_PUBLIC_PAGE_BOUNCE,
   applyRemoteWindowPolicy,
   decideCommittedPage,
+  deepLinkReceiverFor,
   isSignedInProductPage,
   openExternally,
   planPublicPageReturn,
@@ -293,6 +297,7 @@ import {
   shouldGrantCloudPermissionCheck,
   shouldGrantCloudPermissionRequest,
 } from './permissionPolicy';
+import { applyZoomLevelToPage } from './windowZoom';
 
 interface ShellWindowEntry {
   win: BrowserWindow;
@@ -652,6 +657,11 @@ function registerIpcHandlers(): void {
     if (direction === 'forward' && history.canGoForward()) history.goForward();
   });
 
+  ipcMain.handle(HOST_ZOOM_CHANNELS.read, async (event) => {
+    if (!isTrustedSender(event)) throw new Error('Untrusted bridge caller.');
+    return event.sender.getZoomFactor();
+  });
+
   ipcMain.on(ELECTRON_IPC_CHANNELS.terminalState, (event, state: unknown) => {
     if (!isTrustedSender(event)) return;
     const reported = terminalStateFrom(state);
@@ -819,12 +829,17 @@ function rendererReady(): boolean {
 
 /**
  * The sign-in completion page is trusted but has no receiver and is replaced
- * by a full navigation once it finishes, so a link sent to it is lost. Only
- * the signed-in product holds one.
+ * by a full navigation once it finishes, so a link sent to it is lost. The
+ * signed-in product holds a receiver, and so does the account-security check,
+ * for the one link that answers it.
  */
+function deepLinkReceiver(): DeepLinkReceiver {
+  if (!mainWindow || !rendererReady()) return 'none';
+  return deepLinkReceiverFor(mainWindow.webContents.getURL(), CLOUD_APP_ORIGIN);
+}
+
 function deepLinkReceiverReady(): boolean {
-  if (!mainWindow || !rendererReady()) return false;
-  return isSignedInProductPage(mainWindow.webContents.getURL(), CLOUD_APP_ORIGIN);
+  return deepLinkReceiver() !== 'none';
 }
 
 /**
@@ -833,11 +848,12 @@ function deepLinkReceiverReady(): boolean {
  * recent: an approval link from yesterday is not something to act on now.
  */
 function flushDeepLinks(): void {
-  if (!mainWindow || !deepLinkReceiverReady()) return;
-  const due = freshDeepLinks(deepLinkQueue, Date.now());
-  deepLinkQueue = [];
+  const receiver = deepLinkReceiver();
+  if (!mainWindow || receiver === 'none') return;
+  const { send, keep } = deliverableDeepLinks(freshDeepLinks(deepLinkQueue, Date.now()), receiver);
+  deepLinkQueue = keep;
   saveDeepLinkQueue(deepLinkQueuePath(), deepLinkQueue);
-  for (const entry of due) mainWindow.webContents.send(ELECTRON_IPC_CHANNELS.deepLink, entry.url);
+  for (const entry of send) mainWindow.webContents.send(ELECTRON_IPC_CHANNELS.deepLink, entry.url);
 }
 
 function configureSession(targetSession: Electron.Session): void {
@@ -1170,7 +1186,7 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
   // but not a relaunch. Reapplying it on every load is what makes View > Zoom
   // In outlive quitting the app.
   win.webContents.on('did-finish-load', () => {
-    if (!win.isDestroyed()) win.webContents.setZoomLevel(getPreferences().zoomLevel);
+    if (!win.isDestroyed()) applyZoomLevelToPage(win.webContents, getPreferences().zoomLevel);
   });
 
   win.on('closed', () => {
@@ -2391,7 +2407,7 @@ function goForward(): void {
 function applyZoomLevel(level: number): void {
   const clamped = clampZoomLevel(level);
   saveSettings({ zoomLevel: clamped });
-  for (const entry of liveWindows()) entry.win.webContents.setZoomLevel(clamped);
+  for (const entry of liveWindows()) applyZoomLevelToPage(entry.win.webContents, clamped);
 }
 
 function stepZoomLevel(steps: number): void {

@@ -580,11 +580,47 @@ export interface StreamFailureDetail {
  * left a reader with no idea when the window reopens and support with nothing
  * to search for.
  */
-export function streamFailureText(errorText: string, detail: StreamFailureDetail = {}): string {
+export type StreamFailureKind = 'offline' | 'routing-unavailable' | 'model-unavailable';
+
+const OFFLINE_FAILURE =
+  /^(?:TypeError:\s*)?(?:Failed to fetch|Load failed|NetworkError\b.*|network error)$/iu;
+// A chosen model names itself in the reason; Auto's reason names only the slot.
+const MODEL_ROUTING_REFUSAL = /\brouting slot\b.*\bfor model\b.*\bnot allowed for tier\b/iu;
+const ROUTING_REFUSAL = /\brouting slot\b.*\bnot allowed for tier\b/iu;
+
+/**
+ * Failures whose raw text is a browser exception or an internal admission
+ * reason, neither of which a reader can act on.
+ */
+export function classifyStreamFailure(errorText: string): StreamFailureKind | undefined {
+  const text = errorText.trim();
+  if (OFFLINE_FAILURE.test(text)) return 'offline';
+  if (MODEL_ROUTING_REFUSAL.test(text)) return 'model-unavailable';
+  if (ROUTING_REFUSAL.test(text)) return 'routing-unavailable';
+  return undefined;
+}
+
+export function streamFailureText(rawErrorText: string, detail: StreamFailureDetail = {}): string {
+  const kind = classifyStreamFailure(rawErrorText);
+  const errorText =
+    kind === 'offline'
+      ? typeof navigator !== 'undefined' && navigator.onLine === false
+        ? t('spStreamOffline')
+        : t('spStreamUnreachable')
+      : kind === 'routing-unavailable'
+        ? t('spStreamAutoUnavailable')
+        : kind === 'model-unavailable'
+          ? t('spStreamModelUnavailable')
+          : rawErrorText;
   const wait = statedWait(detail.retryAfterSeconds);
   const withWait =
     wait && !/\d/.test(errorText) ? t('spStreamTryAgainIn', [errorText, wait]) : errorText;
-  const withReset = detail.resetLabel ? `${withWait} ${detail.resetLabel}.` : withWait;
+  // A refusal that already names its clock time ("paused until Dec 6, 00:00 UTC")
+  // is not given a second, differently worded one.
+  const withReset =
+    detail.resetLabel && !/\b\d{1,2}:\d{2}\b/.test(withWait)
+      ? `${withWait} ${detail.resetLabel}.`
+      : withWait;
   return detail.requestId ? t('spStreamReference', [withReset, detail.requestId]) : withReset;
 }
 

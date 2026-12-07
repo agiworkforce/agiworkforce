@@ -134,6 +134,7 @@ const PRIMARY_ITEMS: PrimaryItem[] = [
     labelKey: 'drawer.schedules',
     icon: CalendarClock,
     route: '/(app)/schedules',
+    folded: true,
   },
   // workMode belongs to a cloud agent run, not a conversation, so AGI Work opens
   // the runs list instead of toggling a session stance.
@@ -708,8 +709,72 @@ export function DrawerContent(props: DrawerContentComponentProps) {
             }}
           />
 
-          {showProjectsSection ? (
+          {pinnedConversations.length > 0 ? (
             <View style={{ marginBottom: 18 }}>
+              <View style={{ minHeight: 32, justifyContent: 'center' }}>
+                <SectionHeading>{t('chat:sidebar.pinned')}</SectionHeading>
+              </View>
+              <View style={{ gap: 1 }}>
+                {pinnedConversations.map((conversation) =>
+                  renderConversationRow(conversation, { showPin: false }),
+                )}
+              </View>
+            </View>
+          ) : null}
+
+          <View>
+            <View
+              style={{
+                minHeight: 44,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <SectionHeading>{t('drawer.recents')}</SectionHeading>
+              <PressableBox
+                onPress={() => setOrganizeOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t('drawer.organizeChats')}
+                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <SlidersHorizontal size={16} color={colors.textMuted} />
+              </PressableBox>
+            </View>
+
+            {recentConversations.length > 0 ? (
+              <View style={{ gap: 1 }}>
+                {recentConversations.map((conversation) => renderConversationRow(conversation))}
+              </View>
+            ) : null}
+            {hasChatRows ? null : (
+              <Text
+                maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
+                style={{
+                  color: colors.textMuted,
+                  fontSize: typeScale.body,
+                  paddingHorizontal: 12,
+                }}
+              >
+                {t('drawer.noRecentChats')}
+              </Text>
+            )}
+            <PressableBox
+              onPress={() => navigate('/(app)/chats')}
+              accessibilityRole="button"
+              accessibilityLabel={t('drawer.seeAllChats')}
+              style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}
+            >
+              <Text
+                maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
+                style={{ color: colors.textMuted, fontSize: typeScale.body }}
+              >
+                {t('drawer.seeAllChats')}
+              </Text>
+            </PressableBox>
+          </View>
+          {showProjectsSection ? (
+            <View style={{ marginTop: 18 }}>
               <PressableBox
                 onPress={() => setProjectsFolded(!projectsFolded)}
                 accessibilityRole="button"
@@ -853,71 +918,6 @@ export function DrawerContent(props: DrawerContentComponentProps) {
               )}
             </View>
           ) : null}
-
-          {pinnedConversations.length > 0 ? (
-            <View style={{ marginBottom: 18 }}>
-              <View style={{ minHeight: 32, justifyContent: 'center' }}>
-                <SectionHeading>{t('chat:sidebar.pinned')}</SectionHeading>
-              </View>
-              <View style={{ gap: 1 }}>
-                {pinnedConversations.map((conversation) =>
-                  renderConversationRow(conversation, { showPin: false }),
-                )}
-              </View>
-            </View>
-          ) : null}
-
-          <View>
-            <View
-              style={{
-                minHeight: 44,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <SectionHeading>{t('drawer.recents')}</SectionHeading>
-              <PressableBox
-                onPress={() => setOrganizeOpen(true)}
-                accessibilityRole="button"
-                accessibilityLabel={t('drawer.organizeChats')}
-                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <SlidersHorizontal size={16} color={colors.textMuted} />
-              </PressableBox>
-            </View>
-
-            {recentConversations.length > 0 ? (
-              <View style={{ gap: 1 }}>
-                {recentConversations.map((conversation) => renderConversationRow(conversation))}
-              </View>
-            ) : null}
-            {hasChatRows ? null : (
-              <Text
-                maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
-                style={{
-                  color: colors.textMuted,
-                  fontSize: typeScale.body,
-                  paddingHorizontal: 12,
-                }}
-              >
-                {t('drawer.noRecentChats')}
-              </Text>
-            )}
-            <PressableBox
-              onPress={() => navigate('/(app)/chats')}
-              accessibilityRole="button"
-              accessibilityLabel={t('drawer.seeAllChats')}
-              style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}
-            >
-              <Text
-                maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
-                style={{ color: colors.textMuted, fontSize: typeScale.body }}
-              >
-                {t('drawer.seeAllChats')}
-              </Text>
-            </PressableBox>
-          </View>
         </ScrollView>
       </View>
 

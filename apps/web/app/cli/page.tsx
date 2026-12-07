@@ -5,7 +5,7 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import { ProductFrame } from '@/features/marketing/components/ProductFrame';
 import { FeatureGrid } from '@/features/marketing/components/LandingSections';
 import { DevBand, FinalCta, TrustTriptych } from '@/features/marketing/components/SurfaceSections';
-import { billingPlanCapabilityPlanLabels } from '@agiworkforce/types';
+import { billingPlanCapabilityPlanLabels, PRODUCT_NAMES } from '@agiworkforce/types';
 import { SURFACE_STATUS } from '../../lib/marketing-constants';
 import { CliInstallCommand, CliReleaseProvider, CliReleaseStatus } from './CliInstallCommand';
 
@@ -96,10 +96,10 @@ function CliPageContent() {
           <div className="agi-fl-hero-split">
             <div className="agi-fl-hero-copy">
               <p className="agi-fl-eyebrow">
-                CLI · <CliReleaseStatus />
+                {PRODUCT_NAMES.cli} · <CliReleaseStatus />
               </p>
               <h1 id="agi-fl-cli-hero-title" className="sr-only">
-                CLI
+                {PRODUCT_NAMES.cli}
               </h1>
               <div className="agi-fl-cta-row">
                 <Link href="/download#cli-downloads" className="agi-fl-cta agi-fl-cta--primary">

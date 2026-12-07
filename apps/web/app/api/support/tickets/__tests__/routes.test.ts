@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/lib/support/tickets/service');
+type DiagnosticsSchemaModule = typeof import('@/lib/support/diagnostics/schema');
 
 type IdentityModule = typeof import('@/lib/server/identity');
 
@@ -30,7 +31,8 @@ vi.mock('@/lib/server/identity', async (importOriginal) => ({
 }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: mocks.requireCsrfToken }));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.withRateLimit }));
-vi.mock('@/lib/support/diagnostics/schema', () => ({
+vi.mock('@/lib/support/diagnostics/schema', async (importOriginal) => ({
+  ...(await importOriginal<DiagnosticsSchemaModule>()),
   normalizeDiagnostics: mocks.normalizeDiagnostics,
 }));
 vi.mock('@/lib/support/tickets/service', async () => {

@@ -4,6 +4,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { sqlConstrainsColumn, sqlUnscopedRelations } from './lib/project-context-boundary.mjs';
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rootIndex = process.argv.indexOf('--root');
 const scanRoot = rootIndex >= 0 ? path.resolve(process.argv[rootIndex + 1]) : repoRoot;
@@ -23,7 +25,7 @@ const WORK_TABLES = [
   'cloud_agent_budgets',
 ];
 
-const SCOPE_COLUMNS = /\b(user_id|workspace_id|organization_id|owner_user_id)\b/;
+const SCOPE_COLUMNS = ['user_id', 'workspace_id', 'organization_id', 'owner_user_id'];
 const STATEMENT = /\b(select|insert|update|delete)\b/i;
 
 // The reaper sweeps runs no caller is waiting on, so it has no owner to scope
@@ -76,22 +78,18 @@ function statements(source) {
 }
 
 /**
- * An insert has to name the owner among its columns; every other statement has
- * to constrain by it after `where`. A scope column in a returning list or a
- * select list is not a boundary, so only those two places count.
+ * Each Work relation a statement reads or writes has to be bound to an owner:
+ * by a comparison in its own query (subqueries included), by the column list
+ * of its own insert, or by a condition of a query that encloses it. A sibling
+ * CTE that names the owner does not scope this relation, and neither does a
+ * scope column in a select or returning list or a SQL comment.
  */
+function unscopedRelations(sql) {
+  return sqlUnscopedRelations(sql, WORK_TABLES, (text) => sqlConstrainsColumn(text, SCOPE_COLUMNS));
+}
+
 function isScoped(sql) {
-  const lower = sql.toLowerCase();
-  const insertAt = lower.search(/insert\s+into\s+public\./);
-  if (insertAt >= 0) {
-    const valuesAt = lower.indexOf('values', insertAt);
-    const columns = valuesAt > 0 ? sql.slice(insertAt, valuesAt) : sql.slice(insertAt);
-    if (SCOPE_COLUMNS.test(columns)) return true;
-  }
-  const returningAt = lower.lastIndexOf('returning');
-  const predicate = returningAt >= 0 ? sql.slice(0, returningAt) : sql;
-  const whereAt = predicate.toLowerCase().indexOf('where');
-  return whereAt >= 0 && SCOPE_COLUMNS.test(predicate.slice(whereAt));
+  return unscopedRelations(sql).length === 0;
 }
 
 const findings = [];
@@ -113,7 +111,7 @@ for (const file of sourceFiles()) {
       findings.push(`${file}: unbounded sweep, needs a staleness bound and a limit: ${excerpt}`);
       continue;
     }
-    findings.push(`${file}: ${excerpt}`);
+    findings.push(`${file}: [${[...new Set(unscopedRelations(sql))].join(', ')}] ${excerpt}`);
   }
 }
 

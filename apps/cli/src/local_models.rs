@@ -45,6 +45,9 @@ struct OllamaTagsResponse {
 struct OllamaShowResponse {
     #[serde(default)]
     capabilities: Vec<String>,
+    /// Set for a model Ollama serves from another host (its cloud models).
+    #[serde(default)]
+    remote_host: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -172,6 +175,208 @@ pub fn select_discovered_model<'a>(
     )
 }
 
+/// The models a run on `provider` may take when none was named, in the order
+/// `agi models scan` and the first-run local picker list them. No cloud model
+/// ever stands in for them.
+pub fn installed_models(probes: &[LocalProviderProbe], provider: &str) -> Result<Vec<String>> {
+    let Some(probe) = probes.iter().find(|probe| probe.provider == provider) else {
+        bail!("{provider} is not a local model server this CLI can scan");
+    };
+    if !probe.running {
+        // An unreachable probe's error already says how to start the server.
+        bail!(
+            "{} at {} is not available: {}",
+            probe.provider,
+            probe.base_url,
+            probe
+                .error
+                .as_deref()
+                .unwrap_or("server did not respond. Start it, then try again.")
+        );
+    }
+    let ids: Vec<String> = discovered_models(std::slice::from_ref(probe))
+        .into_iter()
+        .map(|model| model.id)
+        .collect();
+    if ids.is_empty() {
+        bail!(
+            "{} at {} has no installed models. Pull or load one, then run `agi models scan`, or choose a model with `--model`.",
+            probe.provider,
+            probe.base_url
+        );
+    }
+    Ok(ids)
+}
+
+/// The first installed model that can hold a chat turn on this machine. A
+/// model the server reports as unable to (an embedding model) or as served
+/// from another host (an Ollama cloud model, which would take a Local run off
+/// the machine unasked) is passed over, and so is an Ollama model whose
+/// details cannot be read, since nothing then shows it stays on the machine.
+/// One whose details name no capabilities is taken, since older servers do
+/// not report them.
+pub async fn first_chat_model(
+    client: &reqwest::Client,
+    probes: &[LocalProviderProbe],
+    provider: &str,
+) -> Result<String> {
+    let candidates = installed_models(probes, provider)?;
+    let base_url = probes
+        .iter()
+        .find(|probe| probe.provider == provider)
+        .map(|probe| probe.base_url.as_str())
+        .unwrap_or_default();
+    let lmstudio_types = if provider == "lmstudio" {
+        lmstudio_model_types(client, base_url).await
+    } else {
+        None
+    };
+    for id in &candidates {
+        let chats = match provider {
+            "ollama" => ollama_model_chats(client, base_url, id).await,
+            "lmstudio" => lmstudio_types
+                .as_ref()
+                .and_then(|types| types.get(id))
+                .map(|kind| !is_embedding_type(kind)),
+            _ => None,
+        };
+        if chats != Some(false) {
+            return Ok(id.clone());
+        }
+    }
+    bail!(
+        "{provider} at {base_url} has no model that can be confirmed to chat on this machine ({}). Pull or load a chat model, or choose one with `--model`.",
+        candidates.join(", ")
+    )
+}
+
+/// Whether Ollama says `model` completes text on this machine: `false` for a
+/// model served from another host and, failing closed, for one whose
+/// `/api/show` cannot be read (a cloud model is told apart only there);
+/// `None` when the details name no capabilities.
+async fn ollama_model_chats(client: &reqwest::Client, base_url: &str, model: &str) -> Option<bool> {
+    let safe_base = normalize_ollama_host_root(base_url);
+    if !is_safe_local_base_url(&safe_base) {
+        return Some(false);
+    }
+    let url = format!("{}/api/show", safe_base.trim_end_matches('/'));
+    let Some(response) = client
+        .post(url)
+        .json(&serde_json::json!({ "model": model }))
+        .send()
+        .await
+        .ok()
+        .filter(|response| response.status().is_success())
+    else {
+        return Some(false);
+    };
+    let Ok(body) = response.json::<OllamaShowResponse>().await else {
+        return Some(false);
+    };
+    if body
+        .remote_host
+        .as_deref()
+        .is_some_and(|host| !host.trim().is_empty())
+    {
+        return Some(false);
+    }
+    (!body.capabilities.is_empty()).then(|| {
+        body.capabilities
+            .iter()
+            .any(|capability| capability.eq_ignore_ascii_case("completion"))
+    })
+}
+
+#[derive(Debug, Deserialize)]
+struct LmStudioModelsResponse {
+    #[serde(default)]
+    data: Vec<LmStudioModel>,
+}
+
+#[derive(Debug, Deserialize)]
+struct LmStudioModel {
+    id: String,
+    #[serde(rename = "type")]
+    kind: Option<String>,
+}
+
+/// LM Studio's own model list, which states each model's type (`llm`, `vlm`,
+/// `embeddings`); its OpenAI-compatible list does not. `None` when the server
+/// does not answer it.
+async fn lmstudio_model_types(
+    client: &reqwest::Client,
+    base_url: &str,
+) -> Option<std::collections::HashMap<String, String>> {
+    let safe_base = validated_openai_local_base_url(base_url).ok()?;
+    let root = safe_base.trim_end_matches('/');
+    let root = root.strip_suffix("/v1").unwrap_or(root);
+    let response = client
+        .get(format!("{root}/api/v0/models"))
+        .send()
+        .await
+        .ok()
+        .filter(|response| response.status().is_success())?;
+    let body = response.json::<LmStudioModelsResponse>().await.ok()?;
+    Some(
+        body.data
+            .into_iter()
+            .filter_map(|model| Some((model.id, model.kind?)))
+            .collect(),
+    )
+}
+
+fn is_embedding_type(kind: &str) -> bool {
+    matches!(
+        kind.to_ascii_lowercase().as_str(),
+        "embedding" | "embeddings"
+    )
+}
+
+/// The model a run takes when the command line names a local provider with
+/// `--provider` and no model: `model` itself when it already runs there or was
+/// named, otherwise the first installed model that can chat.
+pub async fn model_for_named_local_provider(
+    config: &CliConfig,
+    model: String,
+    model_was_named: bool,
+    provider_override: Option<&str>,
+) -> Result<String> {
+    if model_was_named {
+        return Ok(model);
+    }
+    let Some(installed) =
+        installed_model_for_named_local_provider(config, &model, provider_override).await?
+    else {
+        return Ok(model);
+    };
+    let provider = provider_override.unwrap_or_default().trim();
+    eprintln!(
+        "Using {installed}, the first model {provider} has installed. Choose another with `--model`."
+    );
+    Ok(installed)
+}
+
+/// The first installed model that can chat on the local provider
+/// `provider_override` names, when `model` cannot run there; `None` when it
+/// can or no local provider is named. A server that is down or has no chat
+/// model is an error, never a cloud model.
+pub async fn installed_model_for_named_local_provider(
+    config: &CliConfig,
+    model: &str,
+    provider_override: Option<&str>,
+) -> Result<Option<String>> {
+    let Some(provider) = crate::models::local_provider_needing_model(model, provider_override)
+    else {
+        return Ok(None);
+    };
+    let client = local_client_builder()
+        .timeout(LOCAL_MODEL_TIMEOUT)
+        .build()
+        .context("failed to build isolated Local discovery client")?;
+    let probes = discover_all_with_client(config, Ok(client.clone())).await;
+    first_chat_model(&client, &probes, provider).await.map(Some)
+}
+
 pub async fn probe_ollama(client: &reqwest::Client, base_url: &str) -> LocalProviderProbe {
     let safe_base = normalize_ollama_host_root(base_url);
     if !is_safe_local_base_url(&safe_base) {
@@ -217,16 +422,22 @@ pub async fn probe_ollama(client: &reqwest::Client, base_url: &str) -> LocalProv
             safe_base,
             format!("/api/tags returned HTTP {}", resp.status()),
         ),
-        Err(error) => failed_probe(
-            LocalProbeHealth::Unreachable,
-            "ollama",
-            safe_base,
-            format!(
-                "not reachable: {error}. Start Ollama, then run `ollama pull <model>` if needed."
-            ),
-        ),
+        Err(error) => {
+            // The transport's own text ("error sending request for url ...")
+            // is not something a person can act on; the server is simply not up.
+            tracing::debug!("ollama probe at {safe_base} failed: {error}");
+            failed_probe(
+                LocalProbeHealth::Unreachable,
+                "ollama",
+                safe_base,
+                UNREACHABLE_OLLAMA.to_string(),
+            )
+        }
     }
 }
+
+const UNREACHABLE_OLLAMA: &str = "Start Ollama, then run `ollama pull <model>` if needed.";
+const UNREACHABLE_OPENAI_COMPATIBLE: &str = "Start the local server and load a model.";
 
 pub async fn probe_openai_compatible_local(
     client: &reqwest::Client,
@@ -276,12 +487,15 @@ pub async fn probe_openai_compatible_local(
             safe_base,
             format!("/v1/models returned HTTP {}", resp.status()),
         ),
-        Err(error) => failed_probe(
-            LocalProbeHealth::Unreachable,
-            provider,
-            safe_base,
-            format!("not reachable: {error}. Start the local server and load a model."),
-        ),
+        Err(error) => {
+            tracing::debug!("{provider} probe at {safe_base} failed: {error}");
+            failed_probe(
+                LocalProbeHealth::Unreachable,
+                provider,
+                safe_base,
+                UNREACHABLE_OPENAI_COMPATIBLE.to_string(),
+            )
+        }
     }
 }
 
@@ -374,6 +588,15 @@ fn ollama_capabilities_support_tools(capabilities: &[String]) -> bool {
         .any(|capability| capability.eq_ignore_ascii_case("tools"))
 }
 
+/// A server that is not up is told how to start it; only a server that
+/// answered wrongly carries a technical reason, under its own label.
+fn probe_error_line(health: LocalProbeHealth, error: &str) -> String {
+    match health {
+        LocalProbeHealth::Unreachable => format!("  {error}\n"),
+        _ => format!("  error: {error}\n"),
+    }
+}
+
 pub fn format_probe_report(probes: &[LocalProviderProbe]) -> String {
     let mut out = String::from("Local model servers\n");
     for probe in probes {
@@ -387,7 +610,7 @@ pub fn format_probe_report(probes: &[LocalProviderProbe]) -> String {
             probe.provider, status, probe.base_url
         ));
         if let Some(error) = &probe.error {
-            out.push_str(&format!("  error: {error}\n"));
+            out.push_str(&probe_error_line(probe.health, error));
         }
         if probe.models.is_empty() {
             out.push_str("  models: none discovered\n");
@@ -521,7 +744,7 @@ fn failed_probe(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     fn installed(provider: &str, id: &str) -> DiscoveredLocalModel {
@@ -531,6 +754,446 @@ mod tests {
             base_url: "http://localhost:1".to_string(),
             source: format!("{provider}:fixture"),
         }
+    }
+
+    fn running(provider: &str, ids: &[&str]) -> LocalProviderProbe {
+        LocalProviderProbe {
+            provider: provider.to_string(),
+            base_url: "http://localhost:1".to_string(),
+            running: true,
+            health: LocalProbeHealth::Running,
+            models: ids.iter().map(|id| installed(provider, id)).collect(),
+            error: None,
+        }
+    }
+
+    #[test]
+    fn a_local_provider_without_a_named_model_takes_its_first_installed_one() {
+        let probes = vec![
+            running("ollama", &["fixture-b:latest", "fixture-a:latest"]),
+            running("lmstudio", &["lmstudio-fixture"]),
+        ];
+        assert_eq!(
+            installed_models(&probes, "ollama").expect("installed")[0],
+            "fixture-a:latest"
+        );
+        assert_eq!(
+            installed_models(&probes, "lmstudio").expect("installed")[0],
+            "lmstudio-fixture"
+        );
+    }
+
+    #[test]
+    fn a_local_provider_with_nothing_installed_says_so_instead_of_a_cloud_model() {
+        let empty = installed_models(&[running("ollama", &[])], "ollama")
+            .expect_err("nothing installed")
+            .to_string();
+        assert!(empty.contains("has no installed models"), "{empty}");
+        assert!(empty.contains("--model"), "{empty}");
+
+        let down = failed_probe(
+            LocalProbeHealth::Unreachable,
+            "ollama",
+            "http://localhost:1".to_string(),
+            "connection refused".to_string(),
+        );
+        let stopped = installed_models(&[down], "ollama")
+            .expect_err("server down")
+            .to_string();
+        assert!(
+            stopped.contains("is not available: connection refused"),
+            "{stopped}"
+        );
+
+        let unreachable = installed_models(
+            &[failed_probe(
+                LocalProbeHealth::Unreachable,
+                "ollama",
+                "http://localhost:1".to_string(),
+                "not reachable: connection refused. Start Ollama, then run `ollama pull <model>` if needed.".to_string(),
+            )],
+            "ollama",
+        )
+        .expect_err("server down")
+        .to_string();
+        assert!(!unreachable.contains(".."), "{unreachable}");
+        assert_eq!(unreachable.matches("Start ").count(), 1, "{unreachable}");
+        assert!(!unreachable.contains("--model"), "{unreachable}");
+    }
+
+    #[test]
+    fn a_server_that_is_not_up_reports_how_to_start_it_and_no_transport_error() {
+        let probes = [
+            failed_probe(
+                LocalProbeHealth::Unreachable,
+                "ollama",
+                "http://localhost:11434".to_string(),
+                UNREACHABLE_OLLAMA.to_string(),
+            ),
+            failed_probe(
+                LocalProbeHealth::Unreachable,
+                "lmstudio",
+                "http://localhost:1234/v1".to_string(),
+                UNREACHABLE_OPENAI_COMPATIBLE.to_string(),
+            ),
+        ];
+        let report = format_probe_report(&probes);
+        assert!(!report.contains("error sending request"), "{report}");
+        assert!(!report.contains("error:"), "{report}");
+        assert!(
+            report.contains("  Start Ollama, then run `ollama pull <model>` if needed."),
+            "{report}"
+        );
+        assert!(
+            report.contains("  Start the local server and load a model."),
+            "{report}"
+        );
+    }
+
+    #[test]
+    fn a_server_that_answered_wrongly_keeps_its_technical_reason_under_a_label() {
+        let probes = [failed_probe(
+            LocalProbeHealth::Faulty,
+            "ollama",
+            "http://localhost:11434".to_string(),
+            "/api/tags returned HTTP 500".to_string(),
+        )];
+        assert!(format_probe_report(&probes).contains("  error: /api/tags returned HTTP 500"));
+    }
+
+    #[tokio::test]
+    async fn a_named_model_or_one_the_local_provider_runs_is_kept_without_a_scan() {
+        let config = CliConfig::default();
+        let cloud = crate::model_catalog::catalog()
+            .all()
+            .iter()
+            .find(|model| model.cloud_eligible)
+            .map(|model| model.id.clone())
+            .expect("the bundled catalog names a cloud model");
+        assert_eq!(
+            model_for_named_local_provider(&config, cloud.clone(), true, Some("ollama"))
+                .await
+                .expect("a named model is the user's choice"),
+            cloud
+        );
+        assert_eq!(
+            model_for_named_local_provider(
+                &config,
+                "fixture-chat:7b".to_string(),
+                false,
+                Some("ollama")
+            )
+            .await
+            .expect("an Ollama-shaped model runs on Ollama"),
+            "fixture-chat:7b"
+        );
+        assert_eq!(
+            model_for_named_local_provider(&config, cloud.clone(), false, None)
+                .await
+                .expect("no provider named"),
+            cloud
+        );
+    }
+
+    #[tokio::test]
+    async fn a_named_lmstudio_provider_runs_the_model_its_server_serves_not_the_cloud_default() {
+        use axum::{routing::get, Json, Router};
+
+        let router = Router::new().route(
+            "/v1/models",
+            get(|| async {
+                Json(serde_json::json!({
+                    "object": "list",
+                    "data": [{"id": "agi-local-default-fixture"}]
+                }))
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind LM Studio fixture");
+        let address = listener.local_addr().expect("fixture address");
+        let server = tokio::spawn(async move {
+            axum::serve(listener, router)
+                .await
+                .expect("serve LM Studio fixture");
+        });
+        let mut config = CliConfig::default();
+        config.providers.insert(
+            "lmstudio".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(format!("http://{address}/v1")),
+            },
+        );
+        let cloud = crate::model_catalog::catalog()
+            .all()
+            .iter()
+            .find(|model| model.cloud_eligible)
+            .map(|model| model.id.clone())
+            .expect("the bundled catalog names a cloud model");
+
+        let chosen = model_for_named_local_provider(&config, cloud, false, Some("lmstudio")).await;
+        server.abort();
+
+        assert_eq!(
+            chosen.expect("the fixture serves a model"),
+            "agi-local-default-fixture"
+        );
+    }
+
+    pub(crate) async fn serve_local_fixture(
+        router: axum::Router,
+    ) -> (String, tokio::task::JoinHandle<()>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind local server fixture");
+        let address = listener.local_addr().expect("fixture address");
+        let server = tokio::spawn(async move {
+            axum::serve(listener, router)
+                .await
+                .expect("serve local server fixture");
+        });
+        (format!("http://{address}"), server)
+    }
+
+    pub(crate) fn ollama_fixture(
+        installed: &'static [(&'static str, &'static [&'static str])],
+    ) -> axum::Router {
+        ollama_fixture_with_unreadable_details(installed, &[])
+    }
+
+    /// An Ollama server whose `/api/show` answers 500 for the models in
+    /// `unreadable`, as a server does when it cannot read a model's details.
+    pub(crate) fn ollama_fixture_with_unreadable_details(
+        installed: &'static [(&'static str, &'static [&'static str])],
+        unreadable: &'static [&'static str],
+    ) -> axum::Router {
+        use axum::{
+            http::StatusCode,
+            response::IntoResponse,
+            routing::{get, post},
+            Json, Router,
+        };
+        Router::new()
+            .route(
+                "/api/tags",
+                get(move || async move {
+                    Json(serde_json::json!({
+                        "models": installed
+                            .iter()
+                            .map(|(name, _)| serde_json::json!({"name": name}))
+                            .collect::<Vec<_>>()
+                    }))
+                }),
+            )
+            .route(
+                "/api/show",
+                post(move |Json(request): Json<serde_json::Value>| async move {
+                    let asked = request["model"].as_str().unwrap_or_default().to_string();
+                    if unreadable.contains(&asked.as_str()) {
+                        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+                    }
+                    let capabilities = installed
+                        .iter()
+                        .find(|(name, _)| *name == asked)
+                        .map(|(_, capabilities)| capabilities.to_vec())
+                        .unwrap_or_default();
+                    if asked.ends_with("-cloud") {
+                        return Json(serde_json::json!({
+                            "capabilities": capabilities,
+                            "remote_host": "https://ollama.com:443",
+                            "remote_model": asked
+                        }))
+                        .into_response();
+                    }
+                    Json(serde_json::json!({ "capabilities": capabilities })).into_response()
+                }),
+            )
+    }
+
+    fn cloud_default() -> String {
+        crate::model_catalog::catalog()
+            .all()
+            .iter()
+            .find(|model| model.cloud_eligible)
+            .map(|model| model.id.clone())
+            .expect("the bundled catalog names a cloud model")
+    }
+
+    #[tokio::test]
+    async fn a_named_ollama_provider_passes_over_cloud_and_embedding_models_to_a_local_chat_model()
+    {
+        let (base, server) = serve_local_fixture(ollama_fixture(&[
+            ("a-fixture:7b-cloud", &["completion", "tools"]),
+            ("bge-fixture:latest", &["embedding"]),
+            ("chat-fixture:latest", &["completion", "tools"]),
+        ]))
+        .await;
+        let mut config = CliConfig::default();
+        config.providers.insert(
+            "ollama".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(base),
+            },
+        );
+
+        let chosen =
+            model_for_named_local_provider(&config, cloud_default(), false, Some("ollama")).await;
+        server.abort();
+
+        assert_eq!(
+            chosen.expect("a chat model is installed"),
+            "chat-fixture:latest"
+        );
+    }
+
+    #[tokio::test]
+    async fn an_ollama_server_that_does_not_report_capabilities_keeps_the_first_model() {
+        let (base, server) = serve_local_fixture(ollama_fixture(&[
+            ("a-fixture:latest", &[]),
+            ("b-fixture:latest", &[]),
+        ]))
+        .await;
+        let mut config = CliConfig::default();
+        config.providers.insert(
+            "ollama".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(base),
+            },
+        );
+
+        let chosen =
+            model_for_named_local_provider(&config, cloud_default(), false, Some("ollama")).await;
+        server.abort();
+
+        assert_eq!(chosen.expect("unknown is taken"), "a-fixture:latest");
+    }
+
+    #[tokio::test]
+    async fn an_ollama_model_whose_details_cannot_be_read_is_never_picked_for_a_local_run() {
+        let (base, server) = serve_local_fixture(ollama_fixture_with_unreadable_details(
+            &[
+                ("a-fixture:7b-cloud", &["completion"]),
+                ("chat-fixture:latest", &["completion"]),
+            ],
+            &["a-fixture:7b-cloud"],
+        ))
+        .await;
+        let mut config = CliConfig::default();
+        config.providers.insert(
+            "ollama".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(base),
+            },
+        );
+
+        let chosen =
+            model_for_named_local_provider(&config, cloud_default(), false, Some("ollama")).await;
+        server.abort();
+
+        assert_eq!(
+            chosen.expect("the readable local model is chosen"),
+            "chat-fixture:latest"
+        );
+    }
+
+    #[tokio::test]
+    async fn an_ollama_server_that_cannot_read_any_model_refuses_instead_of_guessing() {
+        let (base, server) = serve_local_fixture(ollama_fixture_with_unreadable_details(
+            &[("a-fixture:7b-cloud", &["completion"])],
+            &["a-fixture:7b-cloud"],
+        ))
+        .await;
+        let mut config = CliConfig::default();
+        config.providers.insert(
+            "ollama".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(base),
+            },
+        );
+
+        let refused =
+            model_for_named_local_provider(&config, cloud_default(), false, Some("ollama")).await;
+        server.abort();
+
+        let refused = refused
+            .expect_err("no model is confirmed local")
+            .to_string();
+        assert!(refused.contains("can be confirmed to chat"), "{refused}");
+        assert!(refused.contains("--model"), "{refused}");
+    }
+
+    #[tokio::test]
+    async fn an_ollama_server_with_only_embedding_models_says_so() {
+        let (base, server) =
+            serve_local_fixture(ollama_fixture(&[("bge-fixture:latest", &["embedding"])])).await;
+        let mut config = CliConfig::default();
+        config.providers.insert(
+            "ollama".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(base),
+            },
+        );
+
+        let refused =
+            model_for_named_local_provider(&config, cloud_default(), false, Some("ollama")).await;
+        server.abort();
+
+        let refused = refused.expect_err("no model can chat").to_string();
+        assert!(
+            refused.contains("no model that can be confirmed to chat on this machine"),
+            "{refused}"
+        );
+        assert!(refused.contains("bge-fixture:latest"), "{refused}");
+        assert!(refused.contains("--model"), "{refused}");
+    }
+
+    #[tokio::test]
+    async fn a_named_lmstudio_provider_passes_over_an_embedding_model_to_one_that_chats() {
+        use axum::{routing::get, Json, Router};
+
+        let router = Router::new()
+            .route(
+                "/v1/models",
+                get(|| async {
+                    Json(serde_json::json!({
+                        "object": "list",
+                        "data": [{"id": "a-embed-fixture"}, {"id": "b-chat-fixture"}]
+                    }))
+                }),
+            )
+            .route(
+                "/api/v0/models",
+                get(|| async {
+                    Json(serde_json::json!({
+                        "object": "list",
+                        "data": [
+                            {"id": "a-embed-fixture", "type": "embeddings"},
+                            {"id": "b-chat-fixture", "type": "llm"}
+                        ]
+                    }))
+                }),
+            );
+        let (base, server) = serve_local_fixture(router).await;
+        let mut config = CliConfig::default();
+        config.providers.insert(
+            "lmstudio".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(format!("{base}/v1")),
+            },
+        );
+
+        let chosen =
+            model_for_named_local_provider(&config, cloud_default(), false, Some("lmstudio")).await;
+        server.abort();
+
+        assert_eq!(chosen.expect("a chat model is loaded"), "b-chat-fixture");
     }
 
     #[test]

@@ -18,6 +18,7 @@ import {
   COMING_SOON_LABEL,
   SURFACE_NAMES,
   SURFACE_STATUS,
+  isReleased,
 } from '@/lib/marketing-constants';
 import { joinSurfaceNames } from '@/lib/surface-status';
 import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
@@ -28,9 +29,9 @@ const BYOK_RELEASE_SURFACES = [
   { id: 'vscode', label: SURFACE_NAMES.vscode },
 ] as const;
 
-const BYOK_RELEASED_LABELS = BYOK_RELEASE_SURFACES.filter(
-  (surface) => SURFACE_STATUS[surface.id] !== COMING_SOON_LABEL,
-).map((surface) => surface.label);
+const BYOK_RELEASED_LABELS = BYOK_RELEASE_SURFACES.filter((surface) => isReleased(surface.id)).map(
+  (surface) => surface.label,
+);
 
 const BYOK_RELEASE_LABEL = new Intl.ListFormat('en', {
   style: 'long',

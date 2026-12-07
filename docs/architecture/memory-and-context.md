@@ -1,0 +1,147 @@
+# Memory and context
+
+Status: Current
+Owner: Repository maintainers
+Last updated: 2026-12-04
+
+How a Managed Cloud turn decides what it knows beyond the user's message: account memory, past
+chats, project instructions and files, retrieval over indexed documents, and the compacted history
+of a long conversation. Where each piece sits in the request is in `chat-turn-pipeline.md`; what
+may be stored where under Local, BYOK and Managed Cloud is owned by `trust-boundaries.md`.
+
+## What owns what
+
+| Concern                                                      | Owner                                                                                                                                                                     |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Context classes, provenance, trust and per-class policy      | `packages/contracts/context/src/context-source.ts`, `packages/contracts/context/src/provenance.ts`                                                                        |
+| What memory may never hold                                   | `packages/contracts/context/src/memory-content-policy.ts`                                                                                                                 |
+| Instruction precedence (which instruction wins)              | `packages/contracts/context/src/instruction-precedence.ts`, used by web through `apps/web/lib/prompts/instruction-precedence.ts` and `apps/web/lib/context/precedence.ts` |
+| Resolving every source: permission, policy, budget, manifest | `packages/platform/context-engine/src/engine.ts` (`resolveContext`)                                                                                                       |
+| Per-turn manifest storage (`public.context_manifests`)       | `packages/platform/context-engine/src/manifest-store.ts`                                                                                                                  |
+| The web turn's context assembly                              | `apps/web/lib/services/turn-context-service.ts` (`resolveInteractiveTurnContext`)                                                                                         |
+| Account and agent memory: read, rank, write, expire, merge   | `apps/web/lib/services/managed-memory-context-service.ts`                                                                                                                 |
+| Learning memories after a turn                               | `apps/web/lib/services/managed-auto-memory-service.ts`                                                                                                                    |
+| "Remember that" and other explicit memory commands           | `apps/web/lib/services/memory-commands.ts`                                                                                                                                |
+| The model's memory tools                                     | `apps/web/lib/server/tools/memory-tools.ts`                                                                                                                               |
+| Memory management API                                        | `apps/web/app/api/memory/route.ts` and the routes beside it (import, sync, per item)                                                                                      |
+| Account context for a Local turn on a device                 | `apps/web/app/api/memory/local-context/route.ts`                                                                                                                          |
+| Past-chat recall                                             | `apps/web/lib/services/past-chat-context-service.ts`                                                                                                                      |
+| Project instructions, knowledge files, sibling chats         | `apps/web/lib/services/project-context-service.ts`                                                                                                                        |
+| Retrieval index (documents, chunks, retries)                 | `apps/web/lib/services/retrieval-index-service.ts`, run by `apps/web/lib/workflows/retrieval-index-workflow.ts`                                                           |
+| Retrieval embeddings (route resolved through the registry)   | `apps/web/lib/services/retrieval-embedding-service.ts`                                                                                                                    |
+| Retrieval search (full text plus vector)                     | `apps/web/lib/services/retrieval-search-service.ts` over `@agiworkforce/data-layer/search`                                                                                |
+| Long-conversation compaction                                 | `apps/web/app/api/llm/v1/chat/completions/lib/context-compaction.ts`                                                                                                      |
+
+## Data flow: context for one turn
+
+1. The request processor reads the account's memory policy and the workspace's context policy,
+   then calls `resolveInteractiveTurnContext` with the scoped database handle, the turn id, the
+   conversation, its project, whether it is temporary, the surface and the user's latest text.
+2. The service decides which sources the turn may read:
+   - account memory when the policy is on, the chat is not temporary, and memory is requested.
+     The developer API surface must ask for memory explicitly; every other surface has it unless
+     the request turns it off.
+   - past chats when "search past chats" is on, the request has not turned memory off, the
+     surface is not the API, the chat is not temporary and there is query text.
+   - a conversation owned by an agent reads that agent's memory, and the account's only when the
+     person chose that on the agent's thread. The choice is read from the conversation, never from
+     the request.
+   - project instructions, knowledge files and sibling chats when the conversation is in a project.
+3. Each source is a loader handed to `resolveContext`. The engine first admits or refuses each
+   class as a whole: the user's own switch and the temporary-chat exclusion. For each candidate of
+   an admitted class it then applies, in order: the permission check against the actor, the
+   workspace policy check, staleness, cross-source de-duplication by normalized fact, and the
+   loader's own character budget. Loaders are read in budget priority; the surviving items are
+   assembled in authority order, so what survives a tight turn and what the model reads first are
+   separate decisions.
+   - The engine also has a personal-scope exclusion for shared projects (`actor.sharedProject`)
+     and a per-turn token ceiling (`budget`). No caller sets either: the interactive turn
+     (`turn-context-service.ts`), the scheduled agent run and the Slack answer pass an actor with
+     only the user, workspace and project, and no budget. On those turns the class exclusion for
+     shared projects and the token ceiling do not run, and only the per-loader character budgets
+     limit what is read.
+4. The engine returns the items and a manifest of what was considered, included and excluded, and
+   why. Unless the chat is temporary, the manifest is written to `public.context_manifests` after
+   the fact; a failed write is logged and never blocks the turn. A loader that throws is logged and
+   the turn continues without that source.
+5. The request processor places the rendered blocks in the system message by instruction
+   precedence and carries the memory, past-chat and project-file citations to the client.
+6. Before dispatch, `compactContextWindow` fits the transcript to the routed model's window. Older
+   messages are replaced by a running summary cached on the conversation row
+   (`compaction_summary`, added by `apps/web/db/neon/0164_memory_policy_and_context_compaction.sql`).
+   The summary is presented as a record of what was said, never as instructions, and is marked
+   untrusted when the summarized span held tool results from outside the trust boundary.
+
+## Memory
+
+Memories live in `user_memories`, owned by an account, optionally scoped to a workspace, a project
+or an agent, with a source (`web`, `mobile`, `desktop`, or `auto` for learned ones), an optional
+expiry and a pinned flag. Reading loads the live, unexpired rows in scope, leaves out the sources the
+user suppressed, and ranks pinned rows first, then by term overlap with the current message
+(`rankMemoriesByRelevance`), or by recency when there is no message text. The user's exclusion
+phrases are checked on the write paths (learned facts, memory commands and
+`apps/web/lib/services/memory-write-service.ts`), not on read.
+
+Every write goes through `memoryWriteAdmission` or `writeConsolidatedMemory`, which run
+`memoryEligibilityGate`. A write is refused for a temporary chat, when the user or the workspace has
+memory off, for a sensitive topic the user has not opted into, for content the content policy
+prohibits, for a context class that may not generate memory, and for a write marked as coming from a
+Local or BYOK turn, whose content belongs outside managed storage. A writer that names no trust
+mode is treated as Managed Cloud. Writers are the memory API routes,
+the model's memory tools, explicit memory commands, and the post-turn learner
+(`recordManagedAutoMemoryTurn`). The learner matches a pattern list against the turn and, when
+model extraction is switched on, adds a model pass that runs after the response through the
+framework's `after` hook so it adds no latency to the answer. The model pass never runs on a turn
+whose text was withheld (temporary chat, memory off, the API surface) or on a zero-data-retention
+turn. Sweeps
+expire rows past their expiry and merge duplicates (`sweepExpiredMemories`, `consolidateMemories`).
+
+A Local turn on a device can fetch the account's instructions, memory and project context through
+`apps/web/app/api/memory/local-context/route.ts`, a read-only route.
+
+## Retrieval
+
+Project knowledge files, library files, artifacts, research reports and other long-lived documents
+are indexed as `retrieval_documents` with `retrieval_chunks`. The index service moves a document through
+`pending`, `indexing`, `indexed`, `stale` and `failed`, and stops retrying after a fixed number of
+attempts (`RETRIEVAL_MAX_ATTEMPTS`). Search combines full-text rank over each chunk's search vector
+with vector distance when a query embedding is available, and falls back to full text alone when it
+is not. Chat attachments are searched by keyword only. Past-chat recall uses the same search
+provider over the account's conversations.
+
+## Invariants and their guards
+
+| Invariant                                                                       | Enforced by                                          |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Every memory insert passes the eligibility gate                                 | `pnpm check:memory-write-gate`                       |
+| Request-scoped memory SQL names its owner and workspace                         | `pnpm check:memory-isolation`                        |
+| Context reads honour the temporary-chat boundary, or resolve through the engine | `pnpm check:context-temporary-boundary`              |
+| Reads narrowed by project bind an account                                       | `pnpm check:project-context-boundary`                |
+| One resolver decides instruction precedence for every system message            | `pnpm check:prompt-layer-assembly`                   |
+| Searchable source tables index only live rows                                   | `pnpm check:search-index-coverage`                   |
+| A memory write marked Local or BYOK is refused                                  | `memoryEligibilityGate` at runtime (no static guard) |
+
+## Known gaps
+
+- `MEMORY-SENSITIVE-OFF-KEEPS-SAVED-01`: turning sensitive topics off stops new learning but keeps
+  saved sensitive memories and still reads them into chats.
+- `WEB-CHAT-MEMORY-SETTING-SYNC-01`: turning memory off for one chat is stored only in that browser.
+- `WEB-SHARED-PROJECT-MEMORY-AND-UPLOAD-01`: whether project memory accepts members of a shared
+  project, not just its owner, is unverified.
+- Unconfirmed, no register row yet: because no caller marks a turn as inside a shared project,
+  account memory and past chats (both `sensitivity: 'personal'` in
+  `packages/contracts/context/src/context-source.ts`) are not excluded from a member's turn in a
+  shared project. Confirming it needs a turn in a project shared with a second member and a look
+  at its manifest.
+- `MEMORY-COMMANDS-CLI-01`, `MEMORY-COMMANDS-VSCODE-01`: those clients send no memory command, so
+  "Remember that" is passive learning there.
+- `WEB-RETRIEVAL-INDEX-BACKLOG-SINCE-2026-11-09-01`: documents that exhausted their retries during
+  that window stay unindexed until their source changes or they are queued again.
+- `AUDIT-MEMORY-WRITE-GATE-TEXT-CREDIT-01`, `AUDIT-MEMORY-WRITE-CALLER-COVERAGE-01`,
+  `AUDIT-MEMORY-CONTENT-RETURN-SCAN-01`: the memory guards accept text that only names the gate,
+  let one caller exempt every store path, and miss content returned through `select *`.
+
+## Not verified here
+
+Written from source at this commit. No turn was run to observe a manifest, and the ranking and
+budget numbers are left to the code that owns them.

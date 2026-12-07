@@ -13,11 +13,11 @@ import {
   MANAGED_CLOUD_MATURITY,
   MANAGED_CLOUD_ONLY_PLATFORMS,
   RELEASED_DOC_PLATFORMS,
-  publishedMaturity,
 } from '@/lib/support/doc-metadata';
 import {
   RELEASE_NOTES,
   RELEASE_STATE_DATES,
+  releaseNoteMaturity,
   releaseStateLine,
   releasedNoteCount,
 } from '../release-notes-data';
@@ -71,26 +71,26 @@ describe('release notes', () => {
     expect(releaseStateLine(noteFor('2026-09-05'))).toBe(`${cloudLabel} · Web`);
     expect(releaseStateLine(noteFor('2026-02 to 2026-05'))).toBe('Not yet released: Desktop');
     expect(releaseStateLine(noteFor('2026-07-31'))).toBe(
-      `${cloudLabel} · Web · Not yet released: CLI, Desktop`,
+      `${cloudLabel} · CLI, Web · Not yet released: Desktop`,
     );
   });
 
   it('never prints a release as more mature than the managed cloud it runs on', () => {
     expect(MANAGED_CLOUD_STATUS).toBe(`public ${MANAGED_CLOUD_MATURITY}`);
-    // VS Code also runs against the CLI with the user's own provider keys, so it is not bound to
-    // managed cloud and its releases carry their own maturity; the loop below holds each of them
-    // to the managed cloud ceiling anyway. A newly published surface outside managed cloud fails here
+    // The CLI and VS Code also run with the user's own provider keys or a local model, so they are
+    // not bound to managed cloud. A release note speaks to every plan, Cloud included, so each one is
+    // held to the managed cloud ceiling. A newly published surface outside managed cloud fails here
     // until someone decides how its releases are held.
     expect(
       RELEASED_DOC_PLATFORMS.filter((platform) => !MANAGED_CLOUD_ONLY_PLATFORMS.includes(platform)),
-    ).toEqual(['vscode']);
+    ).toEqual(['cli', 'vscode']);
 
     const ceiling = DOC_MATURITIES.indexOf(MANAGED_CLOUD_MATURITY);
     let onReleasedSurface = 0;
     for (const note of RELEASE_NOTES) {
       if (!note.surfaces.some((surface) => RELEASED_DOC_PLATFORMS.includes(surface))) continue;
       onReleasedSurface += 1;
-      const published = publishedMaturity(note.maturity, note.surfaces);
+      const published = releaseNoteMaturity(note);
       expect(DOC_MATURITIES.indexOf(published), note.date).toBeGreaterThanOrEqual(ceiling);
       expect(releaseStateLine(note), note.date).toMatch(
         new RegExp(`^${DOC_MATURITY_LABELS[published]} · `, 'u'),

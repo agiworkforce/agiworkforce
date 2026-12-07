@@ -18,6 +18,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import ts from 'typescript';
+
+import { callsNamed, gateCoverage, parseSource } from './eval-safety-floor.mjs';
+
 export const CLASSIFIER_FILE = 'apps/web/lib/moderation/text-classifier.ts';
 export const MODERATION_INDEX_FILE = 'apps/web/lib/moderation/index.ts';
 export const BASELINE_FILE = 'scripts/config/managed-safety-floor-baseline.json';
@@ -70,42 +74,62 @@ export function walk(repoRoot, relativeRoot) {
   return found;
 }
 
-/** A call, not a mention: an import line or a comment must not count as one. */
-function callIndex(source, name) {
-  const match = new RegExp(`\\b${name}\\s*\\(`).exec(source);
-  return match ? match.index : -1;
+function literalText(node) {
+  return ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) ? node.text : null;
 }
 
+/** The categories the union type declares, read from its literal members. */
 export function declaredCategories(classifier) {
-  const match = /export type ModerationCategory =([\s\S]*?);/.exec(classifier);
-  if (!match) return null;
-  return [...match[1].matchAll(/'([a-z_]+)'/g)].map((entry) => entry[1]).sort();
+  const sourceFile = parseSource(classifier, CLASSIFIER_FILE);
+  const alias = sourceFile.statements.find(
+    (statement) =>
+      ts.isTypeAliasDeclaration(statement) && statement.name.text === 'ModerationCategory',
+  );
+  if (alias === undefined) return null;
+  const members = ts.isUnionTypeNode(alias.type) ? alias.type.types : [alias.type];
+  const categories = [];
+  for (const member of members) {
+    if (!ts.isLiteralTypeNode(member) || !ts.isStringLiteral(member.literal)) return null;
+    categories.push(member.literal.text);
+  }
+  return categories.sort();
 }
 
+function propertyText(object, name) {
+  for (const property of object.properties) {
+    if (!ts.isPropertyAssignment(property)) continue;
+    const key = ts.isIdentifier(property.name) || ts.isStringLiteral(property.name);
+    if (key && property.name.text === name) return literalText(property.initializer);
+  }
+  return null;
+}
+
+/**
+ * The rules the classifier runs: the object elements of the RULES array, each
+ * with a literal id and category. A rule left in a comment is not an element.
+ */
 export function ruleCategories(classifier) {
-  const start = classifier.indexOf('const RULES');
-  if (start === -1) return null;
-  // Past the type annotation: `ModerationRule[]` carries a bracket pair of its
-  // own, and opening on it reads an empty table as the whole rule set.
-  const assignment = classifier.indexOf('=', start);
-  if (assignment === -1) return null;
-  const open = classifier.indexOf('[', assignment);
-  if (open === -1) return null;
-  let depth = 0;
-  let end = open;
-  for (; end < classifier.length; end += 1) {
-    const character = classifier[end];
-    if (character === '[') depth += 1;
-    else if (character === ']') {
-      depth -= 1;
-      if (depth === 0) break;
+  const sourceFile = parseSource(classifier, CLASSIFIER_FILE);
+  let table = null;
+  for (const statement of sourceFile.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name) && declaration.name.text === 'RULES') {
+        table = declaration.initializer ?? null;
+      }
     }
   }
-  const table = classifier.slice(open, end + 1);
-  const rules = [...table.matchAll(/id:\s*'([^']+)',\s*category:\s*'([a-z_]+)'/g)].map((entry) => ({
-    id: entry[1],
-    category: entry[2],
-  }));
+  while (table && (ts.isAsExpression(table) || ts.isSatisfiesExpression?.(table))) {
+    table = table.expression;
+  }
+  if (table === null || !ts.isArrayLiteralExpression(table)) return null;
+  const rules = [];
+  for (const element of table.elements) {
+    if (!ts.isObjectLiteralExpression(element)) continue;
+    const id = propertyText(element, 'id');
+    const category = propertyText(element, 'category');
+    if (id !== null && category !== null) rules.push({ id, category });
+  }
   return rules.length > 0 ? rules : null;
 }
 
@@ -135,24 +159,41 @@ export function auditVocabulary({ declared, rules }) {
   return problems;
 }
 
+function callTo(names) {
+  const wanted = new Set(names);
+  return (node) =>
+    ts.isCallExpression(node) &&
+    (ts.isIdentifier(node.expression)
+      ? wanted.has(node.expression.text)
+      : ts.isPropertyAccessExpression(node.expression) && wanted.has(node.expression.name.text));
+}
+
 /**
  * Modules that turn a request into a managed generation. Selected by the job
- * creators they call, which know nothing about moderation.
+ * creators they call, which know nothing about moderation. A module is gated
+ * before dispatch when every job creation runs after a prompt classification
+ * whose refusal leaves first; see gateCoverage in eval-safety-floor.mjs.
  */
 export function admissionSubjects(repoRoot) {
   const subjects = [];
   for (const file of walk(repoRoot, API_ROOT)) {
     const source = read(repoRoot, file);
     if (source === null) continue;
-    const creators = JOB_CREATORS.filter((creator) => callIndex(source, creator) >= 0);
+    if (!JOB_CREATORS.some((creator) => source.includes(creator))) continue;
+    const sourceFile = parseSource(source, file);
+    const creators = JOB_CREATORS.filter((creator) => callsNamed(sourceFile, creator).length > 0);
     if (creators.length === 0) continue;
-    const gate = callIndex(source, PROMPT_GATE);
-    const firstCreator = Math.min(...creators.map((creator) => callIndex(source, creator)));
+    const { sites } = gateCoverage(sourceFile, {
+      gates: [PROMPT_GATE],
+      refusal: 'verdict',
+      isWrite: callTo(JOB_CREATORS),
+    });
     subjects.push({
       file,
       creators: creators.sort(),
-      gated: gate >= 0,
-      gatedBeforeDispatch: gate >= 0 && gate < firstCreator,
+      gated: callsNamed(sourceFile, PROMPT_GATE).length > 0,
+      gatedBeforeDispatch: sites.length > 0 && sites.every((site) => site.covered),
+      open: sites.filter((site) => !site.covered).map((site) => `${site.unit}:${site.line}`),
     });
   }
   return subjects.sort((left, right) => left.file.localeCompare(right.file));
@@ -161,18 +202,30 @@ export function admissionSubjects(repoRoot) {
 /**
  * Modules that store bytes as an AI-generated asset. Selected by the
  * provenance stamp and the asset write, which also know nothing about
- * moderation.
+ * moderation. Screened means every asset write runs after an output screen
+ * whose refusal leaves first.
  */
 export function deliverySubjects(repoRoot) {
   const subjects = [];
   for (const root of [API_ROOT, SERVICES_ROOT]) {
     for (const file of walk(repoRoot, root)) {
       const source = read(repoRoot, file);
-      if (source === null) continue;
-      if (callIndex(source, PROVENANCE_STAMP) < 0) continue;
-      const writes = ASSET_WRITES.filter((write) => callIndex(source, write) >= 0);
+      if (source === null || !source.includes(PROVENANCE_STAMP)) continue;
+      const sourceFile = parseSource(source, file);
+      if (callsNamed(sourceFile, PROVENANCE_STAMP).length === 0) continue;
+      const writes = ASSET_WRITES.filter((write) => callsNamed(sourceFile, write).length > 0);
       if (writes.length === 0) continue;
-      subjects.push({ file, writes: writes.sort(), screened: callIndex(source, OUTPUT_GATE) >= 0 });
+      const { sites } = gateCoverage(sourceFile, {
+        gates: [OUTPUT_GATE],
+        refusal: 'verdict',
+        isWrite: callTo(ASSET_WRITES),
+      });
+      subjects.push({
+        file,
+        writes: writes.sort(),
+        screened: sites.every((site) => site.covered),
+        open: sites.filter((site) => !site.covered).map((site) => `${site.unit}:${site.line}`),
+      });
     }
   }
   return subjects.sort((left, right) => left.file.localeCompare(right.file));
@@ -223,7 +276,7 @@ export function audit(repoRoot, baseline) {
     }
     if (!subject.gatedBeforeDispatch) {
       problems.push(
-        `${subject.file} classifies the prompt after it has already created the job, so a refused prompt is charged for and dispatched`,
+        `${subject.file} creates a job at ${subject.open.join(', ')} that no prompt classification refuses first, so a refused prompt can be charged for and dispatched`,
       );
     }
   }
@@ -241,7 +294,8 @@ export function audit(repoRoot, baseline) {
   }
   for (const key of compared.grown) {
     problems.push(
-      `${key} stores generated media without screening the bytes through ${OUTPUT_GATE}`,
+      `${key} stores generated media without screening the bytes through ${OUTPUT_GATE}` +
+        ` first (${delivery.find((subject) => subject.file === key)?.open.join(', ')})`,
     );
   }
 

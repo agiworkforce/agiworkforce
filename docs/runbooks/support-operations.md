@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-11
+Last updated: 2026-12-04
 
 How a support request reaches a person, how it is prioritised, escalated and
 answered, and what support may say. Written for whoever answers support, and
@@ -18,13 +18,14 @@ entitlement from memory: it links the page that carries it.
 
 ## 1. Channels, and whether a person reads them
 
-| Channel                           | Who can use it              | Who reads it                                             | State today                                                                                                                                                                                                                                                                                                                                                                                      |
-| --------------------------------- | --------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Help centre and its search        | Anyone                      | Nobody; it answers from the published articles           | Always on; keyword retrieval with no model call                                                                                                                                                                                                                                                                                                                                                  |
-| Email, `contact@agiworkforce.com` | Anyone                      | An owner-designated person, once monitoring is confirmed | The Web v1 published channel; monitoring is an external launch gate                                                                                                                                                                                                                                                                                                                              |
-| Support assistant                 | Anyone, signed in or not    | Nobody; it answers from the help corpus with citations   | On by default; its launcher shows on the help centre and the support page only. It answers questions about the product and refuses anything else, and it stops for the day at the per-visitor, per-account and whole-service ceilings (`support-agent-*` in `apps/web/lib/rate-limit.ts`). `NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED=0` hides it and `SUPPORT_AGENT_ENABLED=0` stops automated answers |
-| Live handoff to a person          | Anyone the assistant serves | A platform operator who is online                        | Off unless `AGI_SUPPORT_LIVE_HANDOFF_ENABLED` is truthy; otherwise an email fallback                                                                                                                                                                                                                                                                                                             |
-| Ticket, in Settings, Help         | Signed-in accounts          | A platform operator, in /operator#support                | Stored; the support inbox is emailed when one is raised; replies show in Settings, Help                                                                                                                                                                                                                                                                                                          |
+| Channel                             | Who can use it                      | Who reads it                                                                      | State today                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Help centre and its search          | Anyone                              | Nobody; it answers from the published articles                                    | Always on; keyword retrieval with no model call                                                                                                                                                                                                                                                                                                                                                  |
+| Email, `contact@agiworkforce.com`   | Anyone                              | An owner-designated person, once monitoring is confirmed                          | The Web v1 published channel; monitoring is an external launch gate                                                                                                                                                                                                                                                                                                                              |
+| Support assistant                   | Anyone, signed in or not            | Nobody; it answers from the help corpus with citations                            | On by default; its launcher shows on the help centre and the support page only. It answers questions about the product and refuses anything else, and it stops for the day at the per-visitor, per-account and whole-service ceilings (`support-agent-*` in `apps/web/lib/rate-limit.ts`). `NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED=0` hides it and `SUPPORT_AGENT_ENABLED=0` stops automated answers |
+| Live handoff to a person            | Anyone the assistant serves         | A platform operator who is online                                                 | Off unless `AGI_SUPPORT_LIVE_HANDOFF_ENABLED` is truthy; otherwise an email fallback                                                                                                                                                                                                                                                                                                             |
+| Ticket, in Settings, Help           | Signed-in accounts                  | A platform operator, in /operator#support                                         | Stored; the support inbox is emailed when one is raised; replies show in Settings, Help and are emailed to the customer                                                                                                                                                                                                                                                                          |
+| In-product feedback and bug reports | Anyone; signed-out reports are kept | A platform administrator, in the founder console's Feedback tab (/admin#feedback) | Stored with a triage status (new, read, resolved). A signed-in bug report from the web app, AGI Desktop or AGI Mobile also emails the support inbox, with diagnostics when they were attached; **Reply with a ticket** turns a report into a ticket the reporter reads in Settings, Help                                                                                                         |
 
 Sources: `apps/web/app/support/page.tsx`,
 `apps/web/features/support/components/SupportWidgetMount.tsx`,
@@ -32,7 +33,9 @@ Sources: `apps/web/app/support/page.tsx`,
 `apps/web/lib/support/agent/policy/out-of-scope.ts`,
 `apps/web/lib/support/handoff/config.ts`,
 `apps/web/lib/support/handoff/presence-service.ts`,
-`apps/web/features/settings/sections/HelpSection.tsx`.
+`apps/web/features/settings/sections/HelpSection.tsx`,
+`apps/web/app/api/feedback/route.ts`, `apps/web/app/api/mobile/feedback/route.ts`,
+`apps/web/features/admin/components/FeedbackInboxPanel.tsx`.
 
 **Automated support boundary.** The assistant retrieves relevant help articles
 and maintained support answers before it can call a model. The support model is
@@ -68,8 +71,9 @@ CSRF, rate-limit and authorization controls are unchanged.
 support inbox with the ticket id, subject, priority, severity, the account id,
 the message with secrets redacted, and a link to /operator#support
 (`apps/web/lib/support/tickets/service.ts`). A platform operator lists open
-tickets there and replies; the reply is stored against the ticket and the
-customer reads it in Settings, Help. It is not emailed to the customer. If the
+tickets there and replies; the reply is stored against the ticket, the
+customer reads it in Settings, Help, and it is emailed to the customer with a
+link back to the ticket (`emailStaffReply`). If the
 notification email fails, the ticket is still stored and the customer is told
 the team was not emailed and given the contact address, so no one is told a
 ticket is waiting when nobody knows about it.
@@ -189,6 +193,15 @@ build facts, a bundle carries the open conversation's id and a short list of
 recent events whose messages are redacted and cut to a fixed length
 (`apps/web/lib/support/diagnostics/schema.ts`).
 
+The web feedback form (account menu, **Get help**, **Send feedback**; AGI
+Desktop's Help menu opens the same form) attaches the bundle to a **Something
+is broken** report behind an **Attach diagnostics** switch that is on by
+default and shows what it holds. `/api/feedback` and `/api/mobile/feedback`
+validate and re-redact it with the same `normalizeDiagnostics` the ticket route
+uses, and the Feedback tab shows it under **Diagnostics**. AGI Mobile, the CLI
+and the VS Code and Chrome extensions do not yet attach a bundle to an
+in-product report; their gaps are listed in section 10.
+
 ## 7. Prepared answers
 
 Each answer names its authority. Change the authority first, then the answer.
@@ -249,9 +262,10 @@ Each answer names its authority. Change the authority first, then the answer.
 Stated so nobody promises it:
 
 - An automated email from support to the customer: no ticket receipt, no
-  handoff confirmation, no follow-up. The handoff fallback and the privacy
-  request form mail the support mailbox, not the requester, so every mail a
-  customer receives from support is written by a person.
+  handoff confirmation, no feedback receipt, no follow-up. The handoff fallback,
+  the privacy request form and a bug report mail the support mailbox, not the
+  requester; the only mail a customer receives from support is a staff reply
+  to a ticket, forwarded as the operator wrote it.
 - A per-customer status feed or incident subscription. `/status` is the same
   page for everyone.
 - A published list of known issues. Current defects are tracked for engineers in
@@ -259,3 +273,85 @@ Stated so nobody promises it:
   not to be quoted to them.
 - An evidence standard for restoring access to an account that has lost every
   sign-in factor (section 5).
+
+## 9. Triaging feedback and bug reports
+
+Written for one person. The targets below are internal working targets for
+the founder, not a promise to customers: `/support` publishes no response
+commitment for Free or the individual paid plans (section 2), and nothing here
+may be quoted to a customer as one.
+
+**Intake, once each working day.** Open the founder console's Feedback tab
+(`/admin#feedback`) and its Support tab, and read the support inbox. Bug
+reports from signed-in accounts and new tickets arrive in the inbox by mail;
+signed-out reports and all other feedback arrive only in the Feedback tab. A
+bug-report mail goes out after the reporter's reply, within two hourly limits
+that both fail closed (`apps/web/lib/rate-limit.ts`): one per account
+(`bug-report-email`) and one every reporter shares (`bug-report-email-global`),
+so many accounts together cannot flood the inbox. A report over either limit, or
+made while the rate limiter cannot be reached, is stored and not mailed, so the
+tab is the complete list. Check `/status` and the alerts in
+`docs/runbooks/incident-response.md` before treating a burst of similar
+reports as separate bugs.
+
+**Severity.** A report takes the severity of the defect it reveals, on the
+ladder the known-flaws register already uses. A customer's contracted priority
+(section 3) decides who answers first; it does not change the defect's
+severity.
+
+| Severity | The report shows                                                                              | Working target                                                                                    |
+| -------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Critical | The service down for many people, data loss or exposure, a security hole, money taken wrongly | Same working day. Move to `incident-response.md`; personal data goes to `personal-data-breach.md` |
+| High     | A main journey (sign-in, chat, files, upgrade) broken for a group of users with no workaround | Triaged within one working day; fixed or a register row with a plan within two                    |
+| Medium   | Broken with a workaround, or for one account or one browser                                   | Triaged within three working days                                                                 |
+| Low      | Cosmetic, wording, or a feature request                                                       | The weekly review                                                                                 |
+
+**Reproduce before recording.** Read the message, the screenshot and the
+diagnostics: the server release says which deploy the reporter was on, the
+recent events show what failed just before. Search
+`audit/registers/known-flaws.md` by path or symptom; when a row exists, add
+nothing new and mark the report read. Otherwise reproduce on a local build with
+a seeded account of the same plan (`pnpm dev:accounts seed`), never in the
+reporter's account; reading their content needs a break-glass grant
+(section 5).
+
+**Record.** A reproduced defect becomes one row in
+`audit/registers/known-flaws.md` (id, severity, symptom, evidence, date,
+surface). The repository is public: the row names the symptom, the code path
+and the date, never the reporter's email, account id, message text or
+screenshot. A report that does not reproduce is marked read with nothing
+recorded, and is reopened if a second report matches it.
+
+**Close the loop.** Mark a report resolved when its fix ships or its question
+is answered. When the reporter needs an answer, **Reply with a ticket** opens a
+ticket in their name; your reply on it shows in their Settings, Help and is
+emailed to them. A fix a user can see
+gets its `CHANGELOG.md` entry, which is what the release notes show.
+
+## 10. Feedback loops for the beta and the public release
+
+**Free launch and staged beta.** Once a week, read every report of the week in
+the Feedback tab, including resolved ones, and write down the counts by kind
+(bug, feature request, general) and by source, and the three most repeated
+themes. Repeated themes become product work in `audit/` per
+`audit/README.md`; a theme that matches a leader's behaviour follows
+`docs/product/competitive-guidance.md`. Response ratings (thumbs up and down)
+appear in the same tab under the subject "Response rated up" or "down" and are
+counted the same way.
+
+**Public release.** The daily intake and the weekly review continue. A
+release's blockers are checked against the week's High and Critical reports
+before it ships (`audit/blockers/`). Incidents are announced on `/status` and
+handled by `incident-response.md`, not answered report by report.
+
+**What each surface sends today.** Engineering owners for the gaps are the
+surface engineers; the change each needs is in the right-hand column.
+
+| Surface     | In-product report                                                               | Diagnostics attached to it                                    | Missing                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web         | Account menu, Get help, Send feedback; Settings, Help ticket                    | Bundle behind a switch, screenshot, version, page             | Nothing for the Free launch                                                                                                                                                          |
+| AGI Desktop | Help menu, Send Feedback opens the web form                                     | As web                                                        | Bundle surface reads `web`, not `desktop`                                                                                                                                            |
+| AGI Mobile  | Settings, Report App Issue (Cloud: `/api/mobile/feedback`; Local: the mail app) | Build, OS, device class, app mode                             | Send `diagnostics` from `apps/mobile/src/features/settings/diagnostics/diagnosticsBundle.ts` behind a switch                                                                         |
+| CLI         | `/bug` and `/feedback` post to `/api/feedback`                                  | Version and platform only                                     | Send `metadata.type` (`bug`, `feature`, `general`) and the `agi doctor` bundle from `apps/cli/src/diagnostics_bundle.rs` after asking; without `type` a CLI bug report is not mailed |
+| VS Code     | Code: Help, Send feedback                                                       | Version, editor and OS; Export diagnostics is a separate file | Send `metadata.type` and the exported bundle with the report in `apps/extension-vscode/src/features/feedback/submitFeedback.ts`                                                      |
+| Chrome      | Options, Contact support opens `/support`; Export diagnostics saves a file      | None in a report                                              | An in-extension report posting to `/api/feedback` with `source: 'chrome'`, `type` and the bundle from `apps/extension/src/features/diagnostics/index.ts`                             |

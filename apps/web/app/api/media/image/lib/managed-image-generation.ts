@@ -45,7 +45,10 @@ import {
 import type { UserScopedDb } from '@/lib/server/rls-db';
 import { sideCallTrainingOptOut } from '@/lib/server/side-call-training-policy';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
-import { evaluateManagedComputeSubscriptionAccess } from '@/lib/services/managed-compute-access';
+import {
+  buildManagedComputeAccessGateResponse,
+  evaluateManagedComputeSubscriptionAccess,
+} from '@/lib/services/managed-compute-access';
 import {
   ManagedUsageRequestError,
   createManagedUsageErrorBody,
@@ -216,21 +219,9 @@ export async function generateManagedImage(
   const subscriptionAccess = subscription
     ? await evaluateManagedComputeSubscriptionAccess((await input.scope()).db, userId, subscription)
     : null;
-  if (subscriptionAccess && !subscriptionAccess.allowed) {
-    return NextResponse.json(
-      {
-        error: {
-          message: subscriptionAccess.reason,
-          type: 'invalid_request_error',
-          code: subscriptionAccess.code,
-        },
-      },
-      {
-        status: 403,
-        headers,
-      },
-    );
-  }
+  const subscriptionRefusal =
+    subscriptionAccess && buildManagedComputeAccessGateResponse(subscriptionAccess, headers);
+  if (subscriptionRefusal) return subscriptionRefusal;
 
   const userTier = entitlement.plan;
   if (!canUseBillingPlanCapability(userTier, 'image_generation')) {

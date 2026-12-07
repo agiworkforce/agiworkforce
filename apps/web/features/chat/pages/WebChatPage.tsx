@@ -109,9 +109,11 @@ import {
   selectUsageWarning,
 } from '@agiworkforce/types';
 import {
+  ContinuedFromHeader,
   UsageWarningBanner,
   isVoiceSessionActive,
   useCapability,
+  type ContinuedFromLinkProps,
 } from '@agiworkforce/unified-chat';
 import {
   isTemporaryConversationById,
@@ -158,6 +160,7 @@ import {
 import { uploadProjectKnowledgeFile } from '@features/projects/services/project-knowledge-upload';
 import { useLocalPersonalContextPrefetch } from '@features/chat/lib/local-personal-context';
 import { conversationHoldsLocalTurns } from '@features/chat/lib/local-turn';
+import { conversationHoldsLocalOrOwnKeyTurns } from '@features/chat/lib/local-origin';
 import { mailScopeConversationId } from '@features/chat/lib/mail-scope-conversation';
 import { CHATS_AND_TASKS_ROUTE } from '@features/chat/components/ChatsAndTasksList';
 import {
@@ -375,6 +378,7 @@ import {
   turnNeedsTwoFactor,
 } from '../lib/turn-error-notice';
 import { TranscriptNotice } from '../components/messages/TranscriptNotice';
+import { ContextWindowFullNotice } from '../components/ContextWindowFullNotice';
 import { ApprovalInbox } from '../components/approvals/ApprovalInbox';
 import { hasPendingApproval } from '../lib/pending-approval';
 import { savedMessageId } from '../lib/pending-message-saves';
@@ -1172,6 +1176,14 @@ interface WebChatPageProps {
    * internal /chat target it renders.
    */
   initialWorkMode?: ComposerWorkMode;
+}
+
+function renderContinuedFromLink({ href, className, children }: ContinuedFromLinkProps) {
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
 }
 
 export default function WebChatPage({ compact = false, initialWorkMode }: WebChatPageProps) {
@@ -7266,6 +7278,42 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     paywallOwnsTurn: showsInlinePaywall,
   });
   const lastChatMessage = chatMessages[chatMessages.length - 1];
+  const continuedFrom = displayedConversation?.continuedFrom;
+  const continuationSummary = displayedConversation?.continuationSummary ?? null;
+  const continuedFromHeader = useMemo(
+    () =>
+      continuedFrom === undefined ? null : (
+        <ContinuedFromHeader
+          continuedFrom={continuedFrom}
+          summary={continuationSummary}
+          hrefFor={conversationHref}
+          renderLink={renderContinuedFromLink}
+        />
+      ),
+    [continuedFrom, continuationSummary],
+  );
+  const refusedChatMessage = chatMessages[chatMessages.length - 2];
+  const contextWindowFullNotice = (
+    <ContextWindowFullNotice
+      className="mb-2"
+      lastMessage={lastChatMessage}
+      refusedText={refusedChatMessage?.role === 'user' ? refusedChatMessage.content : null}
+      conversationId={displayedConversationId}
+      isTemporary={temporaryChatActive}
+      holdsLocalOrOwnKeyMessages={conversationHoldsLocalOrOwnKeyTurns(
+        displayedMessages,
+        displayedConversation?.model,
+      )}
+      planTier={subscriptionTier}
+      onUpgrade={() => handleOpenUpgradeDialog()}
+      onOpenConversation={(conversationId) => router.push(conversationHref(conversationId))}
+      onStartTemporaryChat={(draft) => {
+        handleNewChat();
+        useChatStore.getState().setPendingTemporaryChat(true);
+        if (draft) setComposerPrefill(draft);
+      }}
+    />
+  );
   const turnErrorNotice = useTurnErrorNotice({
     lastMessage: lastChatMessage,
     isLoading: isLoading && !isStreaming,
@@ -7637,7 +7685,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       data-voice-mode={voiceModeActive ? 'true' : undefined}
       className="fixed inset-0 flex overflow-hidden bg-[var(--chat-bg)] text-[var(--chat-text-primary)]"
     >
-      <ProductNoticeHost />
       {/* Dialogs lifted from ChatSidebar to the page level */}
       {/* Destructive-action confirm (delete conversation / delete project). One
           instance for the page; `confirmDestructive` fills in the copy. */}
@@ -7697,10 +7744,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
       {/* Main area + artifact workbench */}
       <div
-        className="flex min-h-0 min-w-0 flex-1 overflow-hidden"
+        className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"
         aria-hidden={sidebarUsesOverlay && mobileNavOpen ? true : undefined}
         inert={sidebarUsesOverlay && mobileNavOpen ? true : undefined}
       >
+        <ProductNoticeHost />
         <div
           id="main-content"
           role="main"
@@ -8193,6 +8241,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                                     regenerateModelOptions={regenerateModelOptions}
                                     turnErrorActive={turnErrorNotice !== null}
                                     temporaryChat={temporaryChatActive}
+                                    transcriptHeader={continuedFromHeader}
                                   />
                                 </ConversationMailSendScope>
                               </ProjectAnswerSaveProvider>
@@ -8222,6 +8271,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                       onReviewApprovals={handleReviewApprovals}
                     />
                     {studyModeIndicator}
+                    {isEmptyChat && continuedFromHeader}
+                    {!isEmptyChat && contextWindowFullNotice}
                     {!isEmptyChat && turnErrorNoticeElement}
                     {usageBanner}
                     {voiceModeActive ? (

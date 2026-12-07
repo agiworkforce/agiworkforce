@@ -59,7 +59,8 @@ This is the owner's minimum, not the full list. The code also gives Free account
 ## Plans and sales
 
 - Free plus paid plans. Names, prices, allowances and how usage is counted: [SYS-subscriptions-entitlements-and-usage](../40-systems/subscriptions-entitlements-and-usage.md).
-- Nothing is sold before 2027-01-01. This is the owner's decision, stated in conversation on 2026-11-15; no project document or code names that date. In the code, checkout is off unless its switches are on, and an upgrade path ends at a waitlist or an access-code screen.
+- Nothing is sold before 2027-01-01. The owner said so on 2026-11-15; `docs/product/commercial.md` (Bootstrap Rule) and `docs/product/definition.md` record it. In the code, checkout is off unless its switches are on, and an upgrade path ends at a waitlist or an access-code screen.
+- Free is open to every signed-in account with no end date (D-2026-12-01-01). What Free gets on each app: `docs/product/commercial.md`, "Free On Each Surface".
 - The first mobile release is free with no in-app purchase and hides Remote Control (owner decisions).
 - 18 and over on every app. The owner's decision, and enforced in the code (see [SYS-authentication-and-identity](../40-systems/authentication-and-identity.md)).
 
@@ -69,7 +70,7 @@ A feature counts only when a person can do it in the real app and it looks and b
 
 ## Where things stand
 
-Counts, per app, of what the code says is built and what a person has seen working: [coverage](../90-meta/coverage.md). The honest summary on 2026-11-24: most of the product exists in code and very little of it has been seen working by a person. In the code, Web is marked available and a production deployment exists, older than main; every other app is marked Coming soon. The owner's position is that nothing has been released to the public yet and no subscription has been sold.
+Counts, per app, of what the code says is built and what a person has seen working: [coverage](../90-meta/coverage.md). The honest summary on 2026-11-24 still holds: most of the product exists in code and very little of it has been seen working by a person. On 2026-12-04 the web was deployed; the Chrome extension (0.0.5) and the VS Code extension (0.0.1 Preview) were in their stores, uploaded by hand; CLI 0.0.1 was on GitHub Releases while the site still said Coming soon; Desktop and the mobile apps were not obtainable. No subscription has been sold. Per app and per launch line, with evidence: [Free launch readiness](../70-qa/start-here/free-launch-readiness.md).
 
 ## Not confirmed by the owner
 
