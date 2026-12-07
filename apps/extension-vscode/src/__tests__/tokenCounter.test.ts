@@ -123,6 +123,35 @@ describe('TokenCounter billed credits', () => {
     expect(bar.tooltip).not.toMatch(DOLLAR_AMOUNT);
   });
 
+  it('leaves tokens a plan paid for out of the readout, the tooltip and the totals', () => {
+    const counter = new TokenCounter();
+    const bar = statusBarOf(counter);
+
+    counter.addMeasuredUsage(600_000, 100_000, true);
+    expect(counter.totalTokens).toBe(0);
+    expect(counter.requestCount).toBe(0);
+    expect(bar.hide).toHaveBeenCalled();
+
+    counter.addMeasuredUsage(900, 300);
+    counter.addMeasuredUsage(600_000, 100_000, true);
+    expect(bar.text).toBe('$(pulse) Tokens: 1.2k');
+    expect(String(bar.tooltip)).toContain('Turns: 1');
+    expect(counter.totalTokens).toBe(1_200);
+  });
+
+  it('lists only the billed credits when every measured turn ran on the plan', () => {
+    const counter = new TokenCounter();
+    const bar = statusBarOf(counter);
+
+    counter.addMeasuredUsage(500_000, 100_000, true);
+    counter.recordBilledRequest(12);
+
+    expect(bar.text).toBe('$(credit-card) Billed: 12 credits');
+    const tooltip = String(bar.tooltip);
+    expect(tooltip).toContain('Billed this session: 12 credits');
+    expect(tooltip).not.toMatch(/Input|Output|Total|Turns/u);
+  });
+
   it('adds each settled turn and names a single credit in the singular', () => {
     const counter = new TokenCounter();
 

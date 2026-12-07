@@ -26,8 +26,11 @@ import {
   type PreparationCoverage,
   type PreparationDb,
   type PreparationRow,
+  recordPreparedIndexedChars,
   type PreparationState,
 } from './progress-store';
+
+const INDEXED_CHARS_LOCK_PREFIX = 'agi:chat-file-index-cap:';
 
 export interface PreparedReaderDeps {
   db: PreparationDb;
@@ -371,6 +374,43 @@ export async function savePreparedPageText(
   const current = await loadPreparation(deps.db, assetId, deps.userId);
   if (current && listed(current, key)) return 'already_saved';
   return current ? 'cap_reached' : 'no_preparation';
+}
+
+export type IndexedCharsRecordOutcome = 'recorded' | 'over_cap' | 'no_preparation';
+
+/**
+ * Records a file's indexed characters only where the person's total still fits the cap, under a
+ * per-person advisory lock, so files of one person indexed at the same time cannot each spend the
+ * same remaining allowance. It must run inside the transaction that writes the file's chunks: the
+ * lock then lasts until they commit, and an `over_cap` answer lets the caller roll them back for a
+ * retry that reads the allowance again. A smaller value than the one recorded always fits.
+ */
+export async function recordIndexedCharsWithinCap(
+  db: PreparationDb,
+  input: {
+    assetId: string;
+    userId: string;
+    indexedChars: number;
+    recordedChars: number;
+    maxIndexedCharsPerUser: number;
+  },
+): Promise<IndexedCharsRecordOutcome> {
+  await db.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+    `${INDEXED_CHARS_LOCK_PREFIX}${input.userId}`,
+  ]);
+  if (input.indexedChars > input.recordedChars) {
+    const total = await sumIndexedCharsForUser(input.userId, { db });
+    if (total - input.recordedChars + input.indexedChars > input.maxIndexedCharsPerUser) {
+      return 'over_cap';
+    }
+  }
+  const recorded = await recordPreparedIndexedChars(
+    db,
+    input.assetId,
+    input.userId,
+    input.indexedChars,
+  );
+  return recorded ? 'recorded' : 'no_preparation';
 }
 
 /** Characters already indexed across the person's prepared chat files, for the per-person cap. */

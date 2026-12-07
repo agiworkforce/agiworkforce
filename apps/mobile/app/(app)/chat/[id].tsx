@@ -32,6 +32,20 @@ import {
 import { trackProductEvent } from '@/services/productAnalytics';
 import { useReplyNoticeFocus } from '@/services/conversationFocus';
 import { ContextWarningChip } from '@/src/features/chat/components/ContextWarningChip';
+import { ContextWindowFullCard } from '@/src/features/chat/components/ContextWindowFullCard';
+import { ContinuedFromDivider } from '@/src/features/chat/components/ContinuedFromDivider';
+import {
+  CONTEXT_FULL_COPY,
+  contextWindowFullState,
+  threadHoldsLocalOrOwnKeyMessages,
+  planRefusesFullChats,
+  refusedTurnDraft,
+} from '@/src/features/chat/contextWindowFull';
+import {
+  ConversationContinuationError,
+  continueConversationWithSummary,
+} from '@/src/features/chat/services/conversationContinuation';
+import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 import {
   dispatchHandedOffSend,
   resolveOnAcceptedSend,
@@ -1649,6 +1663,77 @@ export default function ChatScreen() {
     router.push('/(app)' as Parameters<typeof router.push>[0]);
   }, [router]);
 
+  const contextFull = useMemo(
+    () =>
+      conversationExecutionMode === 'cloud'
+        ? contextWindowFullState({
+            latestMessage,
+            temporary: conversation?.temporary === true,
+            planTier: subscriptionTier,
+            purchasesAvailable: NATIVE_PURCHASES_AVAILABLE,
+            holdsLocalOrOwnKeyMessages: threadHoldsLocalOrOwnKeyMessages(
+              conversationMessages,
+              conversation?.model,
+            ),
+          })
+        : null,
+    [
+      conversation?.temporary,
+      conversation?.model,
+      conversationExecutionMode,
+      conversationMessages,
+      latestMessage,
+      subscriptionTier,
+    ],
+  );
+  // The context-budget hint is measured against the model's window; a plan that
+  // refuses a full chat stops at its own smaller cap and shows the card instead.
+  const contextHintShown =
+    !contextFull &&
+    !(conversationExecutionMode === 'cloud' && planRefusesFullChats(subscriptionTier));
+  const [continuation, setContinuation] = useState<{
+    conversationId: string;
+    pending: boolean;
+    failure: string | null;
+  } | null>(null);
+  const ownContinuation = continuation?.conversationId === id ? continuation : null;
+  const continuingRef = useRef(false);
+  const handleContextFullNewChat = useCallback(async () => {
+    if (!id || !contextFull || continuingRef.current) return;
+    if (!contextFull.continueWithSummary) {
+      handleNewChat();
+      return;
+    }
+    continuingRef.current = true;
+    setContinuation({ conversationId: id, pending: true, failure: null });
+    const draft = refusedTurnDraft(conversationMessages);
+    try {
+      const nextId = await continueConversationWithSummary(id, draft ? { draft } : {});
+      setContinuation(null);
+      router.push({
+        pathname: '/(app)/chat/[id]',
+        params: { id: nextId, ...(draft ? { prompt: draft } : {}) },
+      } as Parameters<typeof router.push>[0]);
+    } catch (error) {
+      setContinuation({
+        conversationId: id,
+        pending: false,
+        failure:
+          error instanceof ConversationContinuationError
+            ? error.userMessage
+            : CONTEXT_FULL_COPY.summaryFailed,
+      });
+    } finally {
+      continuingRef.current = false;
+    }
+  }, [contextFull, conversationMessages, handleNewChat, id, router]);
+  const handleOpenContinuedFrom = useCallback(
+    (conversationId: string) => {
+      router.push(`/(app)/chat/${conversationId}` as Parameters<typeof router.push>[0]);
+    },
+    [router],
+  );
+
   const handleOpenDrawer = useCallback(() => {
     openNearestDrawer(navigation);
   }, [navigation]);
@@ -2575,6 +2660,15 @@ export default function ChatScreen() {
               continuableMessageId={continuableMessageId}
               onContinueMessage={handleContinueMessage}
               onBranch={conversation?.temporary ? undefined : handleBranchFromMessage}
+              header={
+                conversation?.continuedFrom ? (
+                  <ContinuedFromDivider
+                    continuedFrom={conversation.continuedFrom}
+                    summary={conversation.continuationSummary}
+                    onOpenOriginal={handleOpenContinuedFrom}
+                  />
+                ) : null
+              }
               onScheduleMessage={
                 conversationExecutionMode === 'cloud' && !conversation?.temporary
                   ? handleScheduleMessage
@@ -2686,11 +2780,13 @@ export default function ChatScreen() {
             ) : null}
           </View>
         ) : null}
-        <ContextWarningChip
-          modelId={selectedModel}
-          messages={conversationMessages}
-          onStartFreshChat={handleNewChat}
-        />
+        {contextHintShown ? (
+          <ContextWarningChip
+            modelId={selectedModel}
+            messages={conversationMessages}
+            onStartFreshChat={handleNewChat}
+          />
+        ) : null}
 
         <ModelTierWarningBanner onChooseModel={handleChooseModel} />
 
@@ -2708,13 +2804,23 @@ export default function ChatScreen() {
         />
 
         <SendErrorBanner
-          error={providerConsentError ? null : visibleSendError}
+          error={providerConsentError || contextFull ? null : visibleSendError}
           freeCapacity={providerConsentError ? null : freeCapacityError}
           action={sendRecoveryAction}
           detailShownInTurn={failureShownInTurn}
           onRetry={retryFailedSend}
           onDismiss={dismissSendError}
         />
+
+        {contextFull && !voiceInlineVisible && !liveVoiceVisible ? (
+          <ContextWindowFullCard
+            state={contextFull}
+            pending={ownContinuation?.pending === true}
+            failure={ownContinuation?.failure ?? null}
+            onNewChat={() => void handleContextFullNewChat()}
+            onUpgrade={usageLimit.openRecovery}
+          />
+        ) : null}
 
         {/* Composer.
             Hidden in inline voice mode: VoiceInlineBar IS the composer there,

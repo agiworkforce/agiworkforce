@@ -891,6 +891,87 @@ describe('ChatMessageList actions', () => {
     expect(screen.queryByRole('button', { name: 'regenerate' })).not.toBeInTheDocument();
   });
 
+  describe('a turn the chat refused as full', () => {
+    const FULL_ERROR = 'Error: This chat is full. Start a new chat to keep going.';
+
+    function refusedTurn(errorCode: string) {
+      return [
+        makeMessage({ id: 'refused-question', role: 'user', content: 'One more question' }),
+        makeMessage({
+          id: 'refused-reply',
+          role: 'assistant',
+          content: FULL_ERROR,
+          error: FULL_ERROR,
+          metadata: { errorCode },
+        }),
+      ];
+    }
+
+    it('shows no failure row, retry, regenerate or branch, because the card above the composer owns the next move', () => {
+      render(
+        <ChatMessageList
+          messages={refusedTurn('context_window_full')}
+          onRegenerate={vi.fn()}
+          onBranch={vi.fn()}
+        />,
+      );
+
+      expect(screen.queryByTestId('bubble-refused-reply')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('turn-failure-row')).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.queryByText(/This chat is full/)).not.toBeInTheDocument();
+      const question = screen.getByTestId('bubble-refused-question');
+      expect(
+        within(question).queryByRole('button', { name: 'regenerate' }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(question).queryByRole('button', { name: 'branch-refused-question' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('keeps retry and branch on a turn that failed for another reason', () => {
+      render(
+        <ChatMessageList
+          messages={refusedTurn('message_too_long')}
+          onRegenerate={vi.fn()}
+          onBranch={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByTestId('turn-failure-row')).toBeInTheDocument();
+      expect(
+        within(screen.getByTestId('bubble-refused-question')).getByRole('button', {
+          name: 'regenerate',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        within(screen.getByTestId('bubble-refused-question')).getByRole('button', {
+          name: 'branch-refused-question',
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it('does not announce a failed response beside the card', async () => {
+      const streaming = [
+        makeMessage({ id: 'refused-question', role: 'user', content: 'One more question' }),
+        makeMessage({ id: 'refused-reply', role: 'assistant', content: '', isStreaming: true }),
+      ];
+      const { rerender } = render(<ChatMessageList messages={streaming} />);
+      await waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent('Generating response');
+      });
+
+      act(() => {
+        rerender(<ChatMessageList messages={refusedTurn('context_window_full')} />);
+      });
+
+      await waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent('');
+      });
+      expect(screen.queryByText('Response failed')).not.toBeInTheDocument();
+    });
+  });
+
   it('offers the free limit card instead of resending to a model whose free allowance is spent', () => {
     const messages = [
       makeMessage({ id: 'limited-question', role: 'user', content: 'Hello' }),

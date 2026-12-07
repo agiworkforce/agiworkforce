@@ -1,6 +1,7 @@
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 
-export const EMAIL_SCREEN_TITLE = 'Email';
+/** The page and the Settings row that opens it hold the profile, sessions, sync, export and log out, not just an address. */
+export const ACCOUNT_SCREEN_TITLE = 'Account';
 export const SUBSCRIPTION_SCREEN_TITLE = NATIVE_PURCHASES_AVAILABLE ? 'Subscription' : 'Plan';
 export const SHARED_LINKS_SCREEN_TITLE = 'Shared Links';
 export const NOTIFICATIONS_SCREEN_TITLE = 'Notifications';

@@ -233,6 +233,9 @@ test('a complete baseline entry excuses the finding', () => {
   withTree(
     {
       'apps/web/lib/security/retention-sweep.ts': CONTROL_MODULE,
+      // The owner is the production file that owes the call, so it exists and
+      // does not call the control yet.
+      'apps/web/app/api/cron/sweep/route.ts': 'export async function GET() {}\n',
       [BASELINE_PATH]: baseline([
         {
           module: 'apps/web/lib/security/retention-sweep.ts',
@@ -348,4 +351,133 @@ export function second() {
   assert.match(chunks.get('first'), /helperOne/);
   assert.doesNotMatch(chunks.get('first'), /helperTwo/);
   assert.match(chunks.get('second'), /helperTwo/);
+});
+
+// AUDIT-SECURITY-CONTROL-INERT-REACHABILITY-01: a production caller is code that
+// uses the control, not an import nobody reads or a name in a comment or string.
+const INERT_CALLERS = {
+  'a named import the route never uses': `
+import { purgeExpiredRows } from '@/lib/security/retention-sweep';
+
+export async function GET() {
+  return Response.json({ purged: 0 });
+}
+`,
+  'a namespace import whose only mention is a comment': `
+import * as sweep from '@/lib/security/retention-sweep';
+
+export async function GET() {
+  // sweep.purgeExpiredRows([]) runs from the cron worker
+  return Response.json({ purged: 0 });
+}
+`,
+  'a namespace import whose only mention is a string': `
+import * as sweep from '@/lib/security/retention-sweep';
+
+export async function GET() {
+  return Response.json({ note: 'purgeExpiredRows runs elsewhere', sweep: typeof sweep });
+}
+`,
+  'a destructured dynamic import the script never calls': `
+const { purgeExpiredRows } = await import('../apps/web/lib/security/retention-sweep.ts');
+console.log('purgeExpiredRows is wired later');
+`,
+};
+
+test('an inert reference to a control is not a production caller', () => {
+  for (const [shape, source] of Object.entries(INERT_CALLERS)) {
+    const caller = shape.includes('dynamic')
+      ? 'scripts/sweep.mjs'
+      : 'apps/web/app/api/cron/sweep/route.ts';
+    withTree(
+      { 'apps/web/lib/security/retention-sweep.ts': CONTROL_MODULE, [caller]: source },
+      (root) => {
+        const { code, output } = runGuard(root);
+        assert.equal(code, 1, `${shape} was credited as a caller`);
+        assert.match(output, /retention-sweep\.ts::purgeExpiredRows names a control/);
+      },
+    );
+  }
+});
+
+test('a namespace import that calls the control through the namespace is a caller', () => {
+  withTree(
+    {
+      'apps/web/lib/security/retention-sweep.ts': CONTROL_MODULE,
+      'apps/web/app/api/cron/sweep/route.ts': `
+import * as sweep from '@/lib/security/retention-sweep';
+
+export async function GET() {
+  return Response.json({ purged: sweep.purgeExpiredRows([]) });
+}
+`,
+    },
+    (root) => {
+      const { code, output } = runGuard(root);
+      assert.equal(code, 0, output);
+    },
+  );
+});
+
+test('an aliased named import that the route calls is a caller', () => {
+  withTree(
+    {
+      'apps/web/lib/security/retention-sweep.ts': CONTROL_MODULE,
+      'apps/web/app/api/cron/sweep/route.ts': `
+import { purgeExpiredRows as purge } from '@/lib/security/retention-sweep';
+
+export async function GET() {
+  return Response.json({ purged: purge([]) });
+}
+`,
+    },
+    (root) => assert.equal(runGuard(root).code, 0),
+  );
+});
+
+// AUDIT-SECURITY-CONTROL-BASELINE-OWNER-SHAPE-01: an exception names its control in
+// words and the production file that owes the call, which has to exist.
+test('a baseline entry whose control or owner is not text, or names no real production file, fails', () => {
+  for (const [shape, fields] of [
+    ['object control and array owner', { control: {}, owner: [] }],
+    ['blank control', { control: '   ', owner: 'apps/web/app/api/cron/sweep/route.ts' }],
+    [
+      'missing owner file',
+      { control: 'rows are purged', owner: 'apps/web/app/api/cron/gone/route.ts' },
+    ],
+    [
+      'test owner',
+      { control: 'rows are purged', owner: 'apps/web/lib/security/__tests__/sweep.test.ts' },
+    ],
+    ['owner outside the repository', { control: 'rows are purged', owner: '../outside/route.ts' }],
+  ]) {
+    withTree(
+      {
+        'apps/web/lib/security/retention-sweep.ts': CONTROL_MODULE,
+        'apps/web/app/api/cron/sweep/route.ts': 'export async function GET() {}\n',
+        'apps/web/lib/security/__tests__/sweep.test.ts': TEST_FILE,
+        [BASELINE_PATH]: baseline([
+          {
+            module: 'apps/web/lib/security/retention-sweep.ts',
+            name: 'purgeExpiredRows',
+            ...fields,
+          },
+          {
+            module: 'apps/web/lib/security/retention-sweep.ts',
+            name: 'assertNothingDropped',
+            control: 'a run that skips a mandatory workspace fails',
+            owner: 'apps/web/app/api/cron/sweep/route.ts',
+          },
+        ]),
+      },
+      (root) => {
+        const { code, output } = runGuard(root);
+        assert.equal(code, 1, `${shape} was accepted`);
+        assert.match(
+          output,
+          /entry apps\/web\/lib\/security\/retention-sweep\.ts::purgeExpiredRows/,
+        );
+      },
+    );
+  }
 });

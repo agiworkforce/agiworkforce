@@ -310,10 +310,11 @@ export function acquireSlot(
         try {
           owner = JSON.parse(fs.readFileSync(path.join(slot, 'owner.json'), 'utf8'));
         } catch {
-          // A slot without a readable owner is either being written now or was abandoned;
-          // only an old one is reclaimed.
-          const age = now - fs.statSync(slot).mtimeMs;
-          if (age < 60_000) continue;
+          // A slot without a readable owner is being written now, is mid-reclaim by another
+          // runner (removed and not yet recreated), or was abandoned; only an old one is
+          // reclaimed.
+          const age = slotAge(slot, now);
+          if (age === null || age < 60_000) continue;
         }
         if (owner && slotOwnerAlive(owner, now, isAlive)) continue;
         if (!reclaim(slot, now, isAlive)) continue;
@@ -326,6 +327,16 @@ export function acquireSlot(
     }
   }
   return null;
+}
+
+/** Milliseconds since `slot` last changed, or null when another runner has just removed it. */
+function slotAge(slot, now) {
+  try {
+    return now - fs.statSync(slot).mtimeMs;
+  } catch (error) {
+    if (error?.code === 'ENOENT') return null;
+    throw error;
+  }
 }
 
 /**
@@ -352,7 +363,8 @@ function reclaim(slot, now, isAlive) {
     try {
       owner = JSON.parse(fs.readFileSync(path.join(slot, 'owner.json'), 'utf8'));
     } catch {
-      if (fs.existsSync(slot) && now - fs.statSync(slot).mtimeMs < 60_000) return false;
+      const age = slotAge(slot, now);
+      if (age !== null && age < 60_000) return false;
     }
     if (owner && slotOwnerAlive(owner, now, isAlive)) return false;
     fs.rmSync(slot, { recursive: true, force: true });

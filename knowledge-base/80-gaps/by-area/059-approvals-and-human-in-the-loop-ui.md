@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 59. Approvals and human-in-the-loop UI
 
-131 open gaps that touch this area. Area page: [20-features/059-approvals-and-human-in-the-loop-ui](../../20-features/059-approvals-and-human-in-the-loop-ui/README.md).
+130 open gaps that touch this area. Area page: [20-features/059-approvals-and-human-in-the-loop-ui](../../20-features/059-approvals-and-human-in-the-loop-ui/README.md).
 
 ## CMP-C116
 
@@ -1185,16 +1185,6 @@ revision: "f51d16e747"
 - Features: [F059-09](../../20-features/059-approvals-and-human-in-the-loop-ui/F059-09-approve-from-another-device-or-from-a-notification.md)
 - Detail: Affects: CLI users. Work needed: Align with the Cloud approve contract
 - Evidence: code_sessions.rs:118-150; approvals/route.ts:42
-
-## GAP-F059-09-NOTBUILT
-
-**Approve from another device or from a notification: not built on Chrome**
-
-- Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Chrome
-- Features: [F059-09](../../20-features/059-approvals-and-human-in-the-loop-ui/F059-09-approve-from-another-device-or-from-a-notification.md)
-- Requirement items: S59.26, S59.27
-- Detail: Chrome: S59.26, S59.27
 
 ## GAP-F059-09-PARTLY
 

@@ -34,7 +34,11 @@ import { toUserMessage } from '@/services/userMessage';
 import { AddCustomConnectorModal } from './AddCustomConnectorModal';
 import { ApprovalPolicySummary } from './ApprovalPolicySummary';
 import { ConnectorLogo } from './ConnectorLogo';
-import { connectionStatus, formatConnectorName } from './connectorStatus';
+import {
+  CONNECTORS_NOT_IN_PLAN_LINE,
+  connectionStatus,
+  formatConnectorName,
+} from './connectorStatus';
 import { connectorAuthorizationNotice } from './connectorAuthorizationOutcome';
 import { connectorFailureMessage } from './connectorFailureMessage';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
@@ -841,7 +845,11 @@ export default function CloudConnectorsScreen({
         backHref={backHref}
         help={{ docId: 'connectors-and-mcp', label: 'How connectors work' }}
       >
-        <CapabilityUnavailable label="Connectors" reason={connectorsDenial} />
+        <CapabilityUnavailable
+          label="Connectors"
+          reason={connectorsDenial}
+          planLine={CONNECTORS_NOT_IN_PLAN_LINE}
+        />
       </SettingsScreenShell>
     );
   }

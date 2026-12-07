@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CalendarClock, CircleAlert, X } from 'lucide-react-native';
+import { X } from 'lucide-react-native';
 import type { ServiceNotice } from '@agiworkforce/cloud-contracts';
-import { Button } from '@/components/ui/Button';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
@@ -59,14 +58,6 @@ export function ServiceNoticesBanner() {
       !dismissed.includes(entry.id) && (NATIVE_PURCHASES_AVAILABLE || entry.scope !== 'billing'),
   );
   if (!notice) return null;
-  const Icon = notice.kind === 'maintenance' ? CalendarClock : CircleAlert;
-  const iconColor =
-    notice.tone === 'danger'
-      ? colors.agentError
-      : notice.tone === 'warning'
-        ? colors.agentWarning
-        : colors.textSecondary;
-
   return (
     <View
       testID="service-notice-container"
@@ -82,23 +73,30 @@ export function ServiceNoticesBanner() {
     >
       <View
         testID="service-notice"
-        style={[styles.banner, { backgroundColor: colors.surfaceBase, borderColor: colors.border }]}
+        style={[styles.banner, { backgroundColor: colors.surfaceBase }]}
       >
-        <Icon size={18} color={iconColor} />
         <Text
           accessible
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
+          numberOfLines={1}
           style={[styles.message, { color: colors.textPrimary }]}
         >
           {notice.message}
         </Text>
-        <Button
-          title={notice.linkLabel}
-          size="sm"
-          variant="outline"
+        <Pressable
+          testID="service-notice-link"
           onPress={() => void openUntrustedUrlInAppBrowser(noticeUrl(notice.href))}
-        />
+          accessibilityRole="link"
+          accessibilityLabel={notice.linkLabel}
+          style={styles.link}
+        >
+          <Text
+            style={{ color: colors.textPrimary, fontSize: typeScale.subhead, fontWeight: '600' }}
+          >
+            {notice.linkLabel}
+          </Text>
+        </Pressable>
         <Pressable
           onPress={() => dismiss(notice.id)}
           accessibilityRole="button"
@@ -112,18 +110,19 @@ export function ServiceNoticesBanner() {
   );
 }
 
+// One line, as the web notice is (mobile/VQ-11): a boxed card with an icon and an outlined
+// button took two lines on a Pro and three on an iPhone SE, above the header on every Cloud screen.
 const styles = StyleSheet.create({
-  container: { alignItems: 'center', paddingBottom: 8 },
+  container: { alignItems: 'center', paddingBottom: 4 },
   banner: {
     width: '100%',
     maxWidth: 560,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
+    gap: 4,
     borderRadius: 12,
     paddingLeft: 14,
-    paddingVertical: 6,
   },
-  message: { flex: 1, fontSize: typeScale.subhead, lineHeight: 20 },
+  message: { flex: 1, minWidth: 0, fontSize: typeScale.subhead },
+  link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
 });

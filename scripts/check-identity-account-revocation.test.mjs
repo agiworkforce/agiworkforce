@@ -10,7 +10,6 @@ import {
   CONFIG_PATH,
   LIFECYCLE,
   STATUS_VOCABULARY,
-  dominates,
   functionBody,
   ungatedReturns,
 } from './check-identity-account-revocation.mjs';
@@ -274,11 +273,78 @@ test('a missing gate, vocabulary or lifecycle module fails rather than reporting
   });
 });
 
-test('dominance is textual order at no greater depth with no block closed between', () => {
-  const source = 'a{b;c;}d';
-  assert.equal(dominates(source, 2, 4), true);
-  assert.equal(dominates(source, 4, 2), false);
-  assert.equal(dominates(source, 2, 7), false);
+// AUDIT-ACCOUNT-DOMINANCE-TEXT-CREDIT-01: the gate is an awaited call on every
+// path to the return, for the account whose principal the return hands back.
+const DIRECT = `
+export async function viaKey(token: string) {
+  const apiKey = await verifyApiKey(token);
+  if (!apiKey) return null;
+  await assertAccountActive(apiKey.userId);
+  return apiKey;
+}
+`;
+
+test('an awaited gate for the returned principal passes, and removing it fails', () => {
+  assert.deepEqual(ungatedReturns(DIRECT, 'viaKey'), []);
+  assert.deepEqual(
+    ungatedReturns(DIRECT.replace('  await assertAccountActive(apiKey.userId);\n', ''), 'viaKey'),
+    ['return apiKey;'],
+  );
+});
+
+test('an unawaited, unreachable, wrong-principal or string gate does not gate the return', () => {
+  const variants = {
+    unawaited: DIRECT.replace('await assertAccountActive(', 'assertAccountActive('),
+    unreachable: DIRECT.replace(
+      'await assertAccountActive(apiKey.userId);',
+      'if (false) await assertAccountActive(apiKey.userId);',
+    ),
+    wrongPrincipal: DIRECT.replace(
+      'await assertAccountActive(apiKey.userId);',
+      'const other = await lookupOther();\n  await assertAccountActive(other.userId);',
+    ),
+    string: DIRECT.replace(
+      'await assertAccountActive(apiKey.userId);',
+      "const note = 'await assertAccountActive(apiKey.userId)';",
+    ),
+    comment: DIRECT.replace(
+      'await assertAccountActive(apiKey.userId);',
+      '// await assertAccountActive(apiKey.userId);',
+    ),
+    swallowed: DIRECT.replace(
+      'await assertAccountActive(apiKey.userId);',
+      'try {\n    await assertAccountActive(apiKey.userId);\n  } catch {\n    // carry on\n  }',
+    ),
+  };
+  for (const [name, source] of Object.entries(variants)) {
+    assert.deepEqual(ungatedReturns(source, 'viaKey'), ['return apiKey;'], name);
+  }
+});
+
+test('a scope the gate returned does not stand in for the principal', () => {
+  const source = `
+export async function viaKey(token: string) {
+  const apiKey = await verifyApiKey(token);
+  const other = await lookupOther();
+  const scope = await assertAccountActive(other.userId);
+  return { userId: apiKey.userId, scope };
+}
+`;
+  assert.equal(ungatedReturns(source, 'viaKey').length, 1);
+  assert.deepEqual(
+    ungatedReturns(
+      source.replace('assertAccountActive(other.userId)', 'assertAccountActive(apiKey.userId)'),
+      'viaKey',
+    ),
+    [],
+  );
+});
+
+test('the repository gate passes with every funnel return bound to its own account', () => {
+  const source = fs.readFileSync(path.join(repoRoot, ROUTE_GATE), 'utf8');
+  for (const name of ['getClerkAuthUser', 'getCookieSessionAuthUser']) {
+    assert.deepEqual(ungatedReturns(source, name), [], name);
+  }
 });
 
 test('a function body starts after its parameter list, not at a default value', () => {

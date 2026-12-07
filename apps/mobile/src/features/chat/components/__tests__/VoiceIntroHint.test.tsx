@@ -1,6 +1,8 @@
 import React from 'react';
 import { act, render } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import {
+  VOICE_INTRO_HINT_MAX_WIDTH,
   VOICE_INTRO_HINT_VISIBLE_MS,
   VoiceIntroHint,
   dismissVoiceIntroHint,
@@ -54,6 +56,22 @@ describe('VoiceIntroHint', () => {
     expect(
       screen.getByLabelText('Tip: tap the voice button to talk instead of typing'),
     ).toBeTruthy();
+  });
+
+  // mobile/VQ-1: drawn from the narrow send slot, a width-less absolute box was
+  // measured against 36 pt and the chip read "T..". Layout is not computed in
+  // Jest, so this pins the three style facts that keep it from happening again.
+  it('sizes the chip to its text instead of the narrow send slot', () => {
+    const screen = render(<VoiceIntroHint />);
+    const wrapper = StyleSheet.flatten(screen.getByTestId('chat.composer.voice-hint').props.style);
+    const chip = StyleSheet.flatten(
+      screen.getByTestId('chat.composer.voice-hint.chip').props.style,
+    );
+    expect(wrapper.width).toBe(VOICE_INTRO_HINT_MAX_WIDTH);
+    expect(wrapper.alignItems).toBe('flex-end');
+    expect(chip.flexShrink).toBe(0);
+    expect(chip.width).toBeUndefined();
+    expect(screen.getByText('Try voice').props.numberOfLines).toBeUndefined();
   });
 
   it('is dismissed by pressing the voice button', () => {

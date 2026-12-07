@@ -30,6 +30,10 @@ import {
   withoutStoredCitationMarkupRow,
 } from '@/lib/server/stored-assistant-text';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import {
+  conversationContinuationSchemaReady,
+  resolveContinuedFrom,
+} from '@/app/api/llm/v1/chat/completions/lib/conversation-continuation';
 import { jsonbObjectSql } from '@/lib/server/jsonb-object-merge';
 import { withObjectMessageMetadata } from '@/lib/server/message-metadata-repair';
 import { buildChatSyncGateResponse } from '@/lib/managed-compute-gate';
@@ -122,6 +126,13 @@ async function handlePull(request: NextRequest) {
   const conversationsOnly = url.searchParams.get('scope') === CHAT_SYNC_CONVERSATIONS_SCOPE;
 
   try {
+    // Asked beside the pulls, not after them; cached, so most pulls pay nothing.
+    const continuationReady = conversationContinuationSchemaReady(db, { cached: true }).catch(
+      (error: unknown) => {
+        logger.warn({ error, userId }, 'Conversation continuation schema probe failed');
+        return false;
+      },
+    );
     const [conversations, messages, artifacts] = await Promise.all([
       db.query<ConversationDelta>(
         `
@@ -192,9 +203,26 @@ async function handlePull(request: NextRequest) {
       artSaturated,
     );
 
+    // Resolved live per pull, never stored on the delta: a deleted original
+    // reads as null here. A database without 0464 sends the delta as before.
+    const continuedFrom =
+      (await continuationReady) && conversations.length > 0
+        ? await resolveContinuedFrom(db, {
+            userId,
+            conversationIds: conversations.map((conversation) => conversation.id),
+          })
+        : null;
+
     return NextResponse.json(
       ChatSyncPullResponseSchema.parse({
-        conversations: withIsoTimestamps(conversations),
+        conversations: withIsoTimestamps(
+          continuedFrom
+            ? conversations.map((conversation) => ({
+                ...conversation,
+                continued_from: continuedFrom.get(conversation.id) ?? null,
+              }))
+            : conversations,
+        ),
         messages: withIsoTimestamps(
           withoutStoredCitationMarkup(
             messages.map((message) => withObjectMetadata(message, userId)),

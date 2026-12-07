@@ -3,11 +3,7 @@ import 'server-only';
 import { openAIWireRequestToChatRequest } from '@agiworkforce/provider-protocol';
 import { estimateTokens } from '@agiworkforce/routing';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import {
-  getModelEffortOptions,
-  getModelReasoning,
-  normalizeBillingPlanTier,
-} from '@agiworkforce/types';
+import { normalizeBillingPlanTier } from '@agiworkforce/types';
 import { resolveWireMode } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
 import {
@@ -22,6 +18,7 @@ import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 import { fingerprintManagedUsageRequest } from '@/lib/services/managed-usage-request-service';
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 import { logger } from '@/lib/logger';
+import { disableUtilityCallThinking } from '@/lib/server/utility-call-thinking';
 import { admitManagedCloudRoute } from '@/lib/server/managed-cloud-routing/admission';
 
 export const FOLLOW_UP_SUGGESTIONS_METADATA_KEY = 'followUpSuggestions';
@@ -196,13 +193,7 @@ export async function generateFollowUpSuggestions(
     temperature: 0,
     stream: false,
   });
-  // The small output budget is for the questions. A route with no 'none'
-  // effort that thinks adaptively by default otherwise spends all of it
-  // thinking and returns no line at all.
-  if (getModelEffortOptions(route.modelKey).includes('none')) chatRequest.effort = 'none';
-  else if (getModelReasoning(route.modelKey).canDisableThinking === true) {
-    chatRequest.thinking = { type: 'disabled' };
-  }
+  disableUtilityCallThinking(chatRequest, route.modelKey);
   // Follow-ups are asked once per reply; caching their prompt would only add the write rate.
   chatRequest.promptCache = { reuse: 'single_use' };
 

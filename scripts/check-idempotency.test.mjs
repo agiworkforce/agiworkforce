@@ -11,6 +11,7 @@ import {
   REPO_ROOT,
   checkIdempotency,
   findDeduplicatedTables,
+  predicateCoversEveryKey,
   readUniqueKeys,
 } from './check-idempotency.mjs';
 
@@ -30,7 +31,8 @@ create table charges (
 );
 `;
 
-const FENCE = 'export const sql = `insert into charges ... on conflict do nothing`;';
+const FENCE =
+  'export function charge(db, key) {\n  return db.query(`insert into charges values ($1) on conflict do nothing`, [key]);\n}';
 
 function contract(overrides = {}) {
   const operations = {};
@@ -120,6 +122,69 @@ test('a composite primary key over the deduplication key counts as unique', () =
     ),
   );
   assert.deepEqual(errors, []);
+});
+
+// AUDIT-IDEMPOTENCY-INERT-FENCE-CREDIT-01: the fence is code that runs, bound
+// to the stores its operation claims.
+test('a fence marker in a comment or an unused string claims no key', () => {
+  for (const fence of [
+    '// on conflict do nothing\nexport function charge(db) { return db.query(`insert into charges values ($1)`); }',
+    "const note = 'on conflict';\nexport function charge(db) { return db.query(`insert into charges values ($1)`); }",
+    '/* idempotency */\nexport function charge(db) { return db.query(`insert into charges values ($1)`); }',
+    "export const note = 'on conflict';\nexport function charge(db) { return db.query(`insert into charges values ($1)`); }",
+  ]) {
+    const { errors } = checkIdempotency(fixture({}, { 'apps/web/lib/fence.ts': fence }));
+    assert.ok(
+      errors.some((error) => error.includes('claims no key')),
+      `${fence}\n${errors.join('\n')}`,
+    );
+  }
+});
+
+test('a fence used by the statement it guards claims its key', () => {
+  const fence =
+    'export function charge(db, key) {\n  return db.query(`insert into charges values ($1) on conflict do nothing`, [key]);\n}';
+  assert.deepEqual(checkIdempotency(fixture({}, { 'apps/web/lib/fence.ts': fence })).errors, []);
+});
+
+test('a fence that never touches the stores its operation claims fences something else', () => {
+  const fence =
+    'export function settle(db, key) {\n  return db.query(`insert into ledger values ($1) on conflict do nothing`, [key]);\n}';
+  const { errors } = checkIdempotency(fixture({}, { 'apps/web/lib/fence.ts': fence }));
+  assert.ok(
+    errors.some((error) => error.includes('never touches charges')),
+    errors.join('\n'),
+  );
+});
+
+// AUDIT-IDEMPOTENCY-PARTIAL-INDEX-CREDIT-01: a partial unique index counts only
+// when its predicate drops nothing but rows that carry no key.
+const UNKEYED =
+  'create table charges (\n  id uuid primary key default gen_random_uuid(),\n  idempotency_key text,\n  status text,\n  amount integer not null\n);\n';
+
+test('a partial unique index that excludes keyed rows is not a deduplication constraint', () => {
+  for (const predicate of ['false', "status = 'pending'", 'idempotency_key is not null or true']) {
+    const migration = `${UNKEYED}create unique index charges_key on charges (idempotency_key) where ${predicate};\n`;
+    const { errors } = checkIdempotency(fixture({}, {}, migration));
+    assert.ok(
+      errors.some((error) => error.includes('is a deduplication key with no unique constraint')),
+      `${predicate}\n${errors.join('\n')}`,
+    );
+  }
+});
+
+test('a partial unique index that only drops rows with no key covers the key', () => {
+  const migration = `${UNKEYED}create unique index charges_key on charges (idempotency_key) where idempotency_key is not null;\n`;
+  assert.deepEqual(checkIdempotency(fixture({}, {}, migration)).errors, []);
+  assert.equal(predicateCoversEveryKey(null, ['idempotency_key']), true);
+  assert.equal(predicateCoversEveryKey('false', ['idempotency_key']), false);
+  assert.equal(
+    predicateCoversEveryKey('(queue is not null and idempotency_key is not null)', [
+      'queue',
+      'idempotency_key',
+    ]),
+    true,
+  );
 });
 
 test('a deduplicated table no operation claims fails', () => {

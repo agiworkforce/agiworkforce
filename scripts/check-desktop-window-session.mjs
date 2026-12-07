@@ -11,14 +11,16 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const SHELL_DIR = 'apps/desktop/electron';
 export const SHARED_PARTITION_SYMBOL = 'REMOTE_SESSION_PARTITION';
 
 const REQUIRED_WEB_PREFERENCES = [
-  ['contextIsolation', 'true'],
-  ['sandbox', 'true'],
-  ['nodeIntegration', 'false'],
+  ['contextIsolation', ts.SyntaxKind.TrueKeyword, 'true'],
+  ['sandbox', ts.SyntaxKind.TrueKeyword, 'true'],
+  ['nodeIntegration', ts.SyntaxKind.FalseKeyword, 'false'],
 ];
 
 function sourceFiles(root, relativeDir) {
@@ -38,60 +40,157 @@ function sourceFiles(root, relativeDir) {
   return found.sort();
 }
 
-/**
- * The argument object of every `new BrowserWindow(` in a file, read by
- * balancing braces rather than by a pattern, so a nested `webPreferences`
- * block cannot end the match early.
- */
-export function browserWindowConstructions(source) {
-  const found = [];
-  const marker = 'new BrowserWindow(';
-  let cursor = source.indexOf(marker);
-  while (cursor !== -1) {
-    const start = source.indexOf('{', cursor);
-    if (start === -1) break;
-    let depth = 0;
-    let end = start;
-    for (; end < source.length; end += 1) {
-      if (source[end] === '{') depth += 1;
-      else if (source[end] === '}') {
-        depth -= 1;
-        if (depth === 0) break;
+function unwrap(node) {
+  let current = node;
+  while (
+    current &&
+    (ts.isParenthesizedExpression(current) ||
+      ts.isAsExpression(current) ||
+      ts.isSatisfiesExpression(current) ||
+      ts.isNonNullExpression(current))
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function propertyName(name) {
+  if (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) return name.text;
+  return null;
+}
+
+/** The object literal a `const` names, searched outward from where it is used. */
+function objectBinding(identifier) {
+  for (let scope = identifier.parent; scope; scope = scope.parent) {
+    const statements = ts.isSourceFile(scope) || ts.isBlock(scope) ? scope.statements : null;
+    if (!statements) continue;
+    for (const statement of statements) {
+      if (!ts.isVariableStatement(statement)) continue;
+      for (const declaration of statement.declarationList.declarations) {
+        if (!ts.isIdentifier(declaration.name) || declaration.name.text !== identifier.text)
+          continue;
+        const value = unwrap(declaration.initializer);
+        return value && ts.isObjectLiteralExpression(value) ? value : null;
       }
     }
-    found.push({
-      line: source.slice(0, cursor).split('\n').length,
-      body: source.slice(start, end + 1),
-    });
-    cursor = source.indexOf(marker, end);
   }
+  return null;
+}
+
+/** The names `BrowserWindow` is constructed under: its own, an import alias, or a namespace member. */
+function constructorMatcher(sourceFile) {
+  const names = new Set(['BrowserWindow']);
+  const namespaces = new Set();
+  for (const statement of sourceFile.statements) {
+    if (!ts.isImportDeclaration(statement) || statement.moduleSpecifier.text !== 'electron')
+      continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings) continue;
+    if (ts.isNamespaceImport(bindings)) namespaces.add(bindings.name.text);
+    else {
+      for (const element of bindings.elements) {
+        if ((element.propertyName ?? element.name).text === 'BrowserWindow') {
+          names.add(element.name.text);
+        }
+      }
+    }
+  }
+  return (expression) => {
+    const callee = unwrap(expression);
+    if (ts.isIdentifier(callee)) return names.has(callee.text);
+    return (
+      ts.isPropertyAccessExpression(callee) &&
+      callee.name.text === 'BrowserWindow' &&
+      ts.isIdentifier(callee.expression) &&
+      namespaces.has(callee.expression.text)
+    );
+  };
+}
+
+/**
+ * Every `new BrowserWindow(...)` in a file, with the options object it was
+ * handed, as the compiler parses it: a comment that spells a preference, or a
+ * string that names the partition, is not a property of the window.
+ */
+export function browserWindowConstructions(source, fileName = 'window.ts') {
+  const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
+  const isBrowserWindow = constructorMatcher(sourceFile);
+  const found = [];
+  const visit = (node) => {
+    if (ts.isNewExpression(node) && isBrowserWindow(node.expression)) {
+      const options = unwrap(node.arguments?.[0]);
+      found.push({
+        line: sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
+        options: options && ts.isObjectLiteralExpression(options) ? options : null,
+        body: options ? options.getText(sourceFile) : '',
+      });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
   return found;
+}
+
+/** The value a literal assigns to `key`, the last assignment winning as it does at runtime. */
+function effectiveProperty(object, key) {
+  let value;
+  for (const property of object.properties) {
+    if (ts.isPropertyAssignment(property) && propertyName(property.name) === key) {
+      value = unwrap(property.initializer);
+    } else if (ts.isShorthandPropertyAssignment(property) && property.name.text === key) {
+      value = property.name;
+    }
+  }
+  return value;
+}
+
+function webPreferencesOf(options) {
+  const value = effectiveProperty(options, 'webPreferences');
+  if (value === undefined) return { missing: true };
+  if (ts.isObjectLiteralExpression(value)) return { object: value };
+  if (ts.isIdentifier(value)) {
+    const bound = objectBinding(value);
+    if (bound) return { object: bound };
+  }
+  return { unreadable: true };
 }
 
 export function checkWindowConstruction(where, construction) {
   const failures = [];
-  const { body } = construction;
   const at = `${where}:${construction.line}`;
 
-  const partitions = [...body.matchAll(/partition\s*:\s*([^,\n}]+)/g)].map((entry) =>
-    entry[1].trim(),
-  );
-  for (const partition of partitions) {
-    if (!partition.includes(SHARED_PARTITION_SYMBOL)) {
+  if (construction.options === null) {
+    failures.push(`${at}: opens a window with options this check cannot read`);
+    return failures;
+  }
+
+  const preferences = webPreferencesOf(construction.options);
+  if (preferences.missing) {
+    failures.push(`${at}: opens a window with no webPreferences of its own`);
+    return failures;
+  }
+  if (preferences.unreadable) {
+    failures.push(`${at}: opens a window with webPreferences this check cannot read`);
+    return failures;
+  }
+
+  // Electron reads the partition from webPreferences. A spread beside these
+  // keys (the preload bridge) is read as the bridge it names; the keys below
+  // are judged by what the literal itself assigns them.
+  const partition = effectiveProperty(preferences.object, 'partition');
+  if (partition !== undefined) {
+    const shared = ts.isIdentifier(partition) && partition.text === SHARED_PARTITION_SYMBOL;
+    if (!shared) {
       failures.push(
-        `${at}: opens a window on ${partition} instead of ${SHARED_PARTITION_SYMBOL}, which gives it a session of its own`,
+        `${at}: opens a window on ${partition.getText()} instead of ${SHARED_PARTITION_SYMBOL}, which gives it a session of its own`,
       );
     }
   }
 
-  if (!/webPreferences\s*:/.test(body)) {
-    failures.push(`${at}: opens a window with no webPreferences of its own`);
-    return failures;
-  }
-
-  for (const [key, value] of REQUIRED_WEB_PREFERENCES) {
-    if (!new RegExp(`${key}\\s*:\\s*${value}\\b`).test(body)) {
-      failures.push(`${at}: does not set ${key}: ${value}`);
+  for (const [key, kind, spelled] of REQUIRED_WEB_PREFERENCES) {
+    const value = effectiveProperty(preferences.object, key);
+    if (value === undefined || value.kind !== kind) {
+      failures.push(`${at}: does not set ${key}: ${spelled}`);
     }
   }
 
@@ -108,7 +207,7 @@ export function checkDesktopWindowSession(repoRoot = REPO_ROOT) {
   let windows = 0;
   for (const file of files) {
     const source = readFileSync(path.join(repoRoot, file), 'utf8');
-    for (const construction of browserWindowConstructions(source)) {
+    for (const construction of browserWindowConstructions(source, file)) {
       windows += 1;
       failures.push(...checkWindowConstruction(file, construction));
     }

@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 26. Artifact container and panel
 
-118 open gaps that touch this area. Area page: [20-features/026-artifact-container-and-panel](../../20-features/026-artifact-container-and-panel/README.md).
+117 open gaps that touch this area. Area page: [20-features/026-artifact-container-and-panel](../../20-features/026-artifact-container-and-panel/README.md).
 
 ## CMP-C609
 
@@ -741,7 +741,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F026-05](../../20-features/026-artifact-container-and-panel/F026-05-versions-pick-step-compare-restore.md)
 - Requirement items: S26.20, S26.21, S26.22, S26.23
-- Detail: Web: S26.22; Desktop: S26.22; Mobile: S26.22; CLI: S26.20, S26.21, S26.22, S26.23; VS Code: S26.20, S26.21, S26.22, S26.23; Chrome: S26.20, S26.21, S26.22, S26.23
+- Detail: Web: S26.22; Desktop: S26.22; Mobile: S26.22; CLI: S26.20, S26.21, S26.22, S26.23; VS Code: S26.20, S26.21, S26.22, S26.23; Chrome: S26.22
 
 ## GAP-F026-05-PARTLY
 
@@ -868,16 +868,6 @@ revision: "f51d16e747"
 - Features: [F026-07](../../20-features/026-artifact-container-and-panel/F026-07-sharing-and-visibility.md)
 - Detail: Affects: All apps.. Work needed: Run the scenarios against the running product.
 - Evidence: audit/live-check/026-artifact-container-and-panel.md lists chrome cells only; no run results for web sharing found.
-
-## GAP-F026-07-NOTBUILT
-
-**Sharing and visibility: not built on Chrome**
-
-- Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Chrome
-- Features: [F026-07](../../20-features/026-artifact-container-and-panel/F026-07-sharing-and-visibility.md)
-- Requirement items: S26.31, S26.32
-- Detail: Chrome: S26.31, S26.32
 
 ## GAP-F026-07-PARTLY
 

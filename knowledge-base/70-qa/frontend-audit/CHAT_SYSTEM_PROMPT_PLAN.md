@@ -1,3 +1,10 @@
+---
+id: "DOC-70-qa-frontend-audit-chat-system-prompt-plan"
+type: "qa"
+title: "Chat system prompt plan"
+last_reviewed: "2026-11-24"
+revision: "f51d16e747"
+---
 # Chat system prompt plan
 
 Status: Plan. Nothing here is built. The chat still serves prompt v6

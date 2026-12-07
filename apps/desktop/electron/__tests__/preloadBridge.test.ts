@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HOST_NAVIGATION_CHANNELS } from '@agiworkforce/local-runtime-contract';
+import { HOST_NAVIGATION_CHANNELS, HOST_ZOOM_CHANNELS } from '@agiworkforce/local-runtime-contract';
 import { ELECTRON_IPC_CHANNELS } from '../../src/lib/tauri-electron/bridgeContract';
 
 const exposed = new Map<string, Record<string, unknown>>();
@@ -123,6 +123,46 @@ describe('window history for the page', () => {
 
     expect(seen.mock.calls).toEqual([[{ canGoBack: false, canGoForward: true }]]);
     expect(subscriptions.has(HOST_NAVIGATION_CHANNELS.changed)).toBe(false);
+  });
+});
+
+describe('the window zoom for the page', () => {
+  type Zoom = {
+    read: () => Promise<unknown>;
+    onChange: (callback: (factor: number) => void) => () => void;
+  };
+
+  async function zoom(): Promise<Zoom> {
+    const bridge = await loadPreload([]);
+    return bridge['zoom'] as Zoom;
+  }
+
+  it('reads the factor main holds, and reads anything else as no zoom', async () => {
+    const zoomBridge = await zoom();
+
+    invoke.mockResolvedValueOnce(1.44);
+    await expect(zoomBridge.read()).resolves.toBe(1.44);
+    expect(invoke).toHaveBeenLastCalledWith(HOST_ZOOM_CHANNELS.read);
+
+    for (const bad of [0, -2, Number.NaN, '1.2', null, undefined]) {
+      invoke.mockResolvedValueOnce(bad);
+      await expect(zoomBridge.read(), String(bad)).resolves.toBe(1);
+    }
+  });
+
+  it('passes on well-formed changes until the page unsubscribes', async () => {
+    const zoomBridge = await zoom();
+    const seen = vi.fn();
+
+    const stop = zoomBridge.onChange(seen);
+    const send = subscriptions.get(HOST_ZOOM_CHANNELS.changed);
+    send?.({}, 1.2);
+    send?.({}, 0);
+    send?.({}, 'not a factor');
+    stop();
+
+    expect(seen.mock.calls).toEqual([[1.2]]);
+    expect(subscriptions.has(HOST_ZOOM_CHANNELS.changed)).toBe(false);
   });
 });
 

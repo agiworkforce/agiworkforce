@@ -644,6 +644,36 @@ export interface Conversation {
   isArchived?: boolean;
   /** Standing instructions for this conversation only. */
   instructions?: string | null;
+  /**
+   * The full chat this one continues, as the single read resolved it: both
+   * fields null once the original is deleted or unreadable. Absent when the
+   * source of this row did not say (the list, a server without migration 0464).
+   */
+  continuedFrom?: ConversationContinuedFrom | null;
+  /** The summary this chat started from; only the single read and the continuation carry it. */
+  continuationSummary?: string | null;
+}
+
+export interface ConversationContinuedFrom {
+  conversationId: string | null;
+  title: string | null;
+}
+
+/**
+ * The list does not carry a continuation's link or summary, so a list refresh
+ * keeps what the single read or the continuation already said about a row.
+ */
+function keepContinuation(incoming: Conversation, known: Conversation | undefined): Conversation {
+  if (!known) return incoming;
+  const keepLink = incoming.continuedFrom === undefined && known.continuedFrom !== undefined;
+  const keepSummary =
+    incoming.continuationSummary === undefined && known.continuationSummary !== undefined;
+  if (!keepLink && !keepSummary) return incoming;
+  return {
+    ...incoming,
+    ...(keepLink ? { continuedFrom: known.continuedFrom } : {}),
+    ...(keepSummary ? { continuationSummary: known.continuationSummary } : {}),
+  };
 }
 
 export type ModelTier = 'economy' | 'balanced' | 'premium';
@@ -1250,13 +1280,14 @@ export const useChatStore = create<ChatState>()(
               const activeConversation = state.activeConversationId
                 ? state.conversations.find(({ id }) => id === state.activeConversationId)
                 : undefined;
-              if (
-                !activeConversation ||
-                conversations.some(({ id }) => id === activeConversation.id)
-              ) {
-                return { conversations };
+              const knownById = new Map(state.conversations.map((known) => [known.id, known]));
+              const merged = conversations.map((incoming) =>
+                keepContinuation(incoming, knownById.get(incoming.id)),
+              );
+              if (!activeConversation || merged.some(({ id }) => id === activeConversation.id)) {
+                return { conversations: merged };
               }
-              return { conversations: [activeConversation, ...conversations] };
+              return { conversations: [activeConversation, ...merged] };
             },
             undefined,
             'chat/setConversations',
@@ -1284,7 +1315,10 @@ export const useChatStore = create<ChatState>()(
                 return { conversations: [conversation, ...state.conversations] };
               }
               const conversations = [...state.conversations];
-              conversations[existingIndex] = conversation;
+              conversations[existingIndex] = keepContinuation(
+                conversation,
+                state.conversations[existingIndex],
+              );
               return { conversations };
             },
             undefined,

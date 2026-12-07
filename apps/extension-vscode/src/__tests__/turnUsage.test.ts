@@ -50,3 +50,38 @@ describe('the status message after a managed turn', () => {
     expect(vscode.window.setStatusBarMessage).not.toHaveBeenCalled();
   });
 });
+
+describe('which turns count toward the tokens shown', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getTokenCounter().reset();
+  });
+
+  it('leaves out a managed turn that carries no request ids', () => {
+    recordCompletedTurnUsage(SECRETS, {
+      model: 'm',
+      inputTokens: 600_000,
+      outputTokens: 100_000,
+      trustMode: 'managed',
+    });
+    expect(getTokenCounter().requestCount).toBe(0);
+    expect(fetchBilledCredits).not.toHaveBeenCalled();
+  });
+
+  it('counts an own-key or local turn', () => {
+    recordCompletedTurnUsage(SECRETS, {
+      model: 'm',
+      inputTokens: 10,
+      outputTokens: 5,
+      trustMode: 'byok',
+    });
+    recordCompletedTurnUsage(SECRETS, {
+      model: 'm',
+      inputTokens: 10,
+      outputTokens: 5,
+      trustMode: 'local',
+    });
+    expect(getTokenCounter().requestCount).toBe(2);
+    expect(getTokenCounter().totalTokens).toBe(30);
+  });
+});

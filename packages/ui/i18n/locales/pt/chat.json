@@ -572,5 +572,15 @@
       "xhigh": "Muito mais raciocínio; mais lento.",
       "max": "O máximo de raciocínio; o mais lento."
     }
+  },
+  "contextWindowFull": {
+    "full": "Este chat está cheio.",
+    "summaryFailed": "Não foi possível resumir este chat.",
+    "localOrOwnKey": "Cheio. Não dá para resumir."
+  },
+  "continuedFrom": {
+    "withTitle": "Continuação de {{title}}",
+    "earlier": "Continuação de um chat anterior",
+    "summary": "Resumo"
   }
 }

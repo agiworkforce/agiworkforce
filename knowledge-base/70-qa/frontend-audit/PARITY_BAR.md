@@ -1,3 +1,10 @@
+---
+id: "DOC-70-qa-frontend-audit-parity-bar"
+type: "qa"
+title: "Chat parity bar: Claude and ChatGPT"
+last_reviewed: "2026-11-24"
+revision: "f51d16e747"
+---
 # Chat parity bar: Claude and ChatGPT
 
 Status: Current

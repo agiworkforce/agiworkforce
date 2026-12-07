@@ -1,4 +1,4 @@
-import { useRef, useEffect, useCallback, useState, type ReactElement } from 'react';
+import { useRef, useEffect, useCallback, useMemo, useState, type ReactElement } from 'react';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import {
   AccessibilityInfo,
@@ -31,6 +31,7 @@ import { motion, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { hasMessageStreamError } from '@/src/features/chat/utils/messageStreamError';
+import { isContextWindowFullMessage } from '@/src/features/chat/contextWindowFull';
 import {
   activityEndedByDecline,
   toolCallsEndedByDecline,
@@ -126,6 +127,8 @@ interface MessageListProps {
   onBranch?: (messageId: string) => void;
   onScheduleMessage?: (messageId: string) => void;
   footer?: ReactElement | null;
+  /** Above the first turn, and above the empty state of a chat with none yet. */
+  header?: ReactElement | null;
   onEditImageArea?: (message: ChatMessage, edit: ImageAreaEdit) => void;
   onEditImage?: (message: ChatMessage, edit: ImageWholeEdit) => void;
   imageEditModelIds?: ReadonlySet<string>;
@@ -200,7 +203,7 @@ export function turnOutcomeAnnouncement(message: ChatMessage): string {
 }
 
 export function MessageList({
-  messages,
+  messages: thread,
   speechOwner,
   onDeleteMessage,
   onRetryMessage,
@@ -210,6 +213,7 @@ export function MessageList({
   onBranch,
   onScheduleMessage,
   footer,
+  header = null,
   onEditImageArea,
   onEditImage,
   imageEditModelIds,
@@ -236,6 +240,12 @@ export function MessageList({
   highlightMessageId,
   lastAnswerLiveRun,
 }: MessageListProps) {
+  // A turn the plan's context cap refused has no answer to show; the card
+  // above the composer says why and offers the way on.
+  const messages = useMemo(
+    () => (isContextWindowFullMessage(thread.at(-1)) ? thread.slice(0, -1) : thread),
+    [thread],
+  );
   const colors = useThemeColors();
   const showModelName = useShowModelName();
   const listRef = useRef<FlashListRef<ChatMessage>>(null);
@@ -459,6 +469,7 @@ export function MessageList({
   if (messages.length === 0) {
     return (
       <View style={[styles.container, contentColumn('reading')]}>
+        {header}
         <ChatEmptyState onPairDesktop={onPairDesktop} />
       </View>
     );
@@ -473,6 +484,9 @@ export function MessageList({
           renderItem={renderItem}
           keyExtractor={keyExtractor}
           contentContainerStyle={{ paddingVertical: 8 }}
+          ListHeaderComponent={
+            header ? <View style={contentColumn('reading')}>{header}</View> : null
+          }
           ListFooterComponent={
             footer ? (
               <View

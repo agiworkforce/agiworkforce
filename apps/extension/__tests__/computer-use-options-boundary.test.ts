@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AUTO_MODE_DISCLOSURE } from '../src/features/options/site-permission-policy';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (relativePath: string): string =>
@@ -17,8 +18,11 @@ describe('computer-use options trust boundary', () => {
   it('discloses CDP, approved-site scope, default approval, and the bounded driver', () => {
     expect(options).toContain('Chrome DevTools Protocol (CDP)');
     expect(options).toContain('only after you start a run on an approved site');
-    expect(options).toContain('Auto is on by default');
-    expect(options).toContain('asks before crucial actions');
+    expect(options).toContain('${AUTO_MODE_DISCLOSURE} Computer use uses');
+    expect(AUTO_MODE_DISCLOSURE).toContain('Auto is the default');
+    expect(AUTO_MODE_DISCLOSURE).toContain('asks before it sends or posts');
+    expect(AUTO_MODE_DISCLOSURE).toContain('submits personal details');
+    expect(AUTO_MODE_DISCLOSURE).toContain('on approved sites only');
     expect(options).toContain('does not expose an unrestricted CDP developer mode');
   });
 

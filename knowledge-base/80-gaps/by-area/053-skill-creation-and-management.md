@@ -800,13 +800,13 @@ revision: "f51d16e747"
 
 ## GAP-F053-10-NOTBUILT
 
-**Skill composition and versions: not built on CLI, VS Code, Chrome**
+**Skill composition and versions: not built on Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Mobile, CLI, VS Code, Chrome
 - Features: [F053-10](../../20-features/053-skill-creation-and-management/F053-10-skill-composition-and-versions.md)
 - Requirement items: S53.19, S53.23, S53.24, S53.26
-- Detail: CLI: S53.19, S53.23, S53.24, S53.26; VS Code: S53.19, S53.23, S53.24, S53.26; Chrome: S53.19, S53.23, S53.24, S53.26
+- Detail: Mobile: S53.19, S53.23, S53.24, S53.26; CLI: S53.19, S53.23, S53.24, S53.26; VS Code: S53.19, S53.23, S53.24, S53.26; Chrome: S53.19, S53.23, S53.24, S53.26
 
 ## GAP-F053-11-01
 
@@ -910,10 +910,10 @@ revision: "f51d16e747"
 
 ## GAP-F053-12-NOTBUILT
 
-**Testing, results and measurement: not built on Desktop, Mobile, CLI, VS Code, Chrome**
+**Testing, results and measurement: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Desktop, Mobile, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F053-12](../../20-features/053-skill-creation-and-management/F053-12-testing-results-and-measurement.md)
 - Requirement items: S53.31, S53.32, S53.33, S53.34, S53.35
-- Detail: Desktop: S53.31, S53.32, S53.33, S53.34, S53.35; Mobile: S53.31, S53.32, S53.33, S53.34, S53.35; CLI: S53.31, S53.32, S53.33, S53.34, S53.35; VS Code: S53.31, S53.32, S53.33, S53.34, S53.35; Chrome: S53.31, S53.32, S53.33, S53.34, S53.35
+- Detail: Web: S53.31, S53.32, S53.33, S53.34, S53.35; Desktop: S53.31, S53.32, S53.33, S53.34, S53.35; Mobile: S53.31, S53.32, S53.33, S53.34, S53.35; CLI: S53.31, S53.32, S53.33, S53.34, S53.35; VS Code: S53.31, S53.32, S53.33, S53.34, S53.35; Chrome: S53.31, S53.32, S53.33, S53.34, S53.35
