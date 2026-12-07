@@ -622,6 +622,20 @@ describe('UsageSection status, buy credits and billing links', () => {
     expect(screen.getAllByText(/^Resets at /).length).toBeGreaterThan(0);
   });
 
+  it('names the date, not just a weekday, when a spent limit resets weeks away', async () => {
+    const reset = inDays(20);
+    stubWith({ ...proSummary(), usage_percentage: 100, usage_reset_at: reset });
+    renderSection();
+    const expected = new Date(reset).toLocaleString(undefined, {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+    expect(await screen.findByText(`Resets at ${expected}`)).toBeTruthy();
+  });
+
   it('opens Billing from the Buy credits pill and the billing history link', async () => {
     stubWith(proSummary());
     const onNavigate = vi.fn();
