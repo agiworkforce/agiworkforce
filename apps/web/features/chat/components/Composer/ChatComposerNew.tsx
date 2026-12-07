@@ -37,6 +37,7 @@ import {
 } from '@agiworkforce/icons';
 import { cn } from '@shared/lib/utils';
 import { toUserMessage } from '@/lib/user-error-message';
+import { formatUsageResetMoment } from '@/lib/usage-reset-moment';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { SlashCommandMenu, type SlashCommandMenuHandle } from './SlashCommandMenu';
@@ -705,33 +706,20 @@ const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 /** Reset times this page saw while they were still ahead, until they lift. */
 const resetsSeenAhead = new Set<string>();
 const FREE_LIMIT_NOTICE = 'Free limit reached.';
-const FREE_LIMIT_WEEKDAY_SPAN_MS = 6 * 24 * 60 * 60 * 1000;
-const FREE_LIMIT_TIME_ONLY_SPAN_MS = 12 * 60 * 60 * 1000;
+const FREE_LIMIT_LEAD = 'Limit reached. ';
 
 /**
- * When a Free limit lifts, on the reader's own clock and formatted as Settings
- * > Usage formats the same reset: the time alone today, the short weekday
- * within the coming week, the date beyond it.
+ * When the Free limit lifts, on the reader's own clock, from the reset time the
+ * refusal carried (Settings > Usage writes the same moment the same way, in
+ * full). One line has to hold it beside Upgrade at 320 px, so a reset beyond
+ * the coming week is the day alone, and non-breaking spaces keep the moment
+ * from splitting. Null when the refusal named no usable time.
  */
-function freeLimitResetNotice(resetAt: string, nowMs: number): string | null {
-  const reset = new Date(resetAt);
-  const resetMs = reset.getTime();
-  if (!Number.isFinite(resetMs) || resetMs <= nowMs) return null;
-  const time: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
-  const unbroken = (options: Intl.DateTimeFormatOptions) =>
-    reset.toLocaleString(undefined, options).replace(/\s/g, '\u00a0');
-  if (
-    reset.toDateString() === new Date(nowMs).toDateString() ||
-    resetMs - nowMs < FREE_LIMIT_TIME_ONLY_SPAN_MS
-  ) {
-    return `Limit reached. Resets ${unbroken(time)}`;
-  }
-  const day: Intl.DateTimeFormatOptions =
-    resetMs - nowMs < FREE_LIMIT_WEEKDAY_SPAN_MS
-      ? { weekday: 'short' }
-      : { weekday: 'short', month: 'short', day: 'numeric' };
-  return `Limit reached. Resets ${unbroken({ ...day, ...time })}`;
+function freeLimitResetMoment(resetAt: string, nowMs: number): string | null {
+  const moment = formatUsageResetMoment(resetAt, nowMs, { brief: true });
+  return moment ? moment.replace(/\s/g, '\u00a0') : null;
 }
+
 const RESTORED_DRAFT_NOTICE = "Couldn't send. Restored here so you can try again.";
 const UPLOAD_CANCELED_NOTICE = 'Upload canceled. Your message is back here to edit or send again.';
 const RESTORED_BLOCKED_SEND_NOTICE =
@@ -4905,9 +4893,18 @@ const ChatComposerNewComponent = ({
   const usageBlockResetLabel = usageBlockResetAt
     ? formatUsageResetIn(usageBlockResetAt, usageBlockNowMs)
     : null;
-  const freeLimitNotice =
-    (usageBlockResetAt ? freeLimitResetNotice(usageBlockResetAt, usageBlockNowMs) : null) ??
-    FREE_LIMIT_NOTICE;
+  const freeLimitResetAtMoment = usageBlockResetAt
+    ? freeLimitResetMoment(usageBlockResetAt, usageBlockNowMs)
+    : null;
+  const freeLimitNotice = freeLimitResetAtMoment ? (
+    <>
+      {/* Below 22rem the lead is read aloud but not shown, so the reset stays on one line beside Upgrade. */}
+      <span className="sr-only @[22rem]:not-sr-only">{FREE_LIMIT_LEAD}</span>
+      Resets {freeLimitResetAtMoment}
+    </>
+  ) : (
+    FREE_LIMIT_NOTICE
+  );
   const [usageResetReminder, setUsageResetReminder] = useState<
     UsageResetReminderOutcome | 'pending' | null
   >(null);
@@ -5603,7 +5600,7 @@ const ChatComposerNewComponent = ({
           role="alert"
           tone="danger"
           icon={CircleAlert}
-          className="mb-2"
+          className="@container mb-2"
           message={freeLimitNotice}
           {...(onUpgradeRequest
             ? { action: { label: 'Upgrade', onClick: () => onUpgradeRequest() } }

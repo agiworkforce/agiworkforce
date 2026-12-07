@@ -493,6 +493,30 @@ describe('beginFreeTrialRequest', () => {
     });
   });
 
+  it('names the later reset when the earlier window is overspent and the later one is exactly spent', async () => {
+    useWindows({
+      fiveHour: FIVE_HOUR_BUDGET + 500,
+      weekly: WEEKLY_BUDGET,
+      monthly: WEEKLY_BUDGET,
+    });
+
+    await expect(beginFreeTrialRequest(BEGIN)).resolves.toEqual({
+      ok: false,
+      code: 'budget_reached',
+      resetAt: '2026-07-27T08:00:00.000Z',
+    });
+  });
+
+  it('names the month when it is spent and the week and day still have room', async () => {
+    useWindows({ fiveHour: 5_000, weekly: 5_000, monthly: MONTHLY_BUDGET });
+
+    await expect(beginFreeTrialRequest(BEGIN)).resolves.toEqual({
+      ok: false,
+      code: 'budget_reached',
+      resetAt: PERIOD_END,
+    });
+  });
+
   it('starts a free-pool turn unmetered at zero when no window has room, on a zero-cost row', async () => {
     useWindows({ fiveHour: FIVE_HOUR_BUDGET, weekly: FIVE_HOUR_BUDGET, monthly: FIVE_HOUR_BUDGET });
 
