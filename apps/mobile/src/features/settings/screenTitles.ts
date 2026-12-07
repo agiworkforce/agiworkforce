@@ -1,6 +1,11 @@
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 
-export const EMAIL_SCREEN_TITLE = 'Email';
+/**
+ * The page under Account that the row showing the email address opens. It holds the sessions,
+ * sync, IDs, export, log out and account deletion, not just an address (mobile/VQ-9), and Account
+ * is its parent, so it is named for both.
+ */
+export const ACCOUNT_DETAILS_SCREEN_TITLE = 'Account details';
 export const SUBSCRIPTION_SCREEN_TITLE = NATIVE_PURCHASES_AVAILABLE ? 'Subscription' : 'Plan';
 export const SHARED_LINKS_SCREEN_TITLE = 'Shared Links';
 export const NOTIFICATIONS_SCREEN_TITLE = 'Notifications';

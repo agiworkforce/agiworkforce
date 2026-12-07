@@ -180,6 +180,7 @@ describe('Settings page', () => {
       'Permissions',
       'Device Integrations',
       'Email',
+      'Account details',
       'Age',
       'Usage',
       'Workspace',
@@ -468,7 +469,7 @@ describe('Settings page', () => {
     fireEvent.press(screen.getByTestId('chat.mode-toggle.cloud'));
 
     expect(useChatAppModeStore.getState().appMode).toBe('cloud');
-    expect(screen.getByText('Account')).toBeTruthy();
+    expect(screen.getAllByText('Account').length).toBeGreaterThan(0);
     expect(mockPush).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByTestId('chat.mode-toggle.local'));

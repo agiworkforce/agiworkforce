@@ -301,7 +301,7 @@ describe('Settings search finds every page that was a home row', () => {
   // The Cloud list before the regroup, by the label each row had.
   // [the old row label, the title the result carries now, the route it opens]
   const OLD_ROWS: Array<[label: string, title: string, route: string]> = [
-    ['Email', 'Email', '/(app)/settings/cloud-account'],
+    ['Email', 'Account details', '/(app)/settings/cloud-account'],
     ['Security and login', 'Security and login', '/(app)/settings/account-security'],
     [SUBSCRIPTION_SCREEN_TITLE, SUBSCRIPTION_SCREEN_TITLE, '/(app)/settings/cloud-billing'],
     ['Age', 'Age', '/(app)/settings/age'],

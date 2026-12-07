@@ -572,5 +572,15 @@
       "xhigh": "훨씬 많은 추론. 느려집니다.",
       "max": "최대 추론. 가장 느림."
     }
+  },
+  "contextWindowFull": {
+    "full": "이 채팅이 가득 찼습니다.",
+    "summaryFailed": "이 채팅을 요약하지 못했습니다.",
+    "localOrOwnKey": "가득 찼습니다. 요약할 수 없습니다."
+  },
+  "continuedFrom": {
+    "withTitle": "{{title}}에서 이어짐",
+    "earlier": "이전 채팅에서 이어짐",
+    "summary": "요약"
   }
 }

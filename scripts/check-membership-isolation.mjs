@@ -15,8 +15,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
+import { awaitsRevocationAfter, revokedExitSite } from './check-membership-exit-revocation.mjs';
 import { stripComments } from './lib/module-graph.mjs';
+import {
+  sqlConstrainsColumn,
+  sqlPredicateCalls,
+  sqlUnscopedRelations,
+} from './lib/project-context-boundary.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rootIndex = process.argv.indexOf('--root');
@@ -43,12 +50,17 @@ export const MEMBERSHIP_TABLES = [
   'scim_group_members',
 ];
 
-const SCOPE = /\borganization_id\b|\bcurrent_app_org_id\b|\bapp_has_org_permission\b/;
+/** A statement names its workspace by evaluating it, never by projecting or quoting it. */
+function namesWorkspace(statement) {
+  return (
+    sqlConstrainsColumn(statement, ['organization_id']) ||
+    sqlPredicateCalls(statement, ['current_app_org_id', 'app_has_org_permission'])
+  );
+}
 
 /** A statement that ends somebody's membership, and the revocation it owes. */
 const ENDS_MEMBERSHIP =
   /delete\s+from\s+(?:public\.)?organization_members\b|update\s+(?:public\.)?organization_members[\s\S]*?status\s*=\s*'(?:suspended|deprovisioned)'/i;
-const REVOKE = /\bdeprovisionMember\b/;
 
 /**
  * Where the delete and the revocation sit in different modules, the caller that
@@ -109,6 +121,47 @@ export const CROSS_WORKSPACE_STATEMENTS = [
     reason:
       'the row was already resolved from a single-use token hash inside this transaction, so its primary key is the scope',
   },
+  {
+    file: 'apps/web/lib/server/account-erasure.ts',
+    match:
+      /hold\.organization_id in \(\s*select organization_id\s+from public\.organization_members\s+where user_id = \$1/,
+    reason:
+      'erasure is refused while any legal hold in any workspace the subject belongs to preserves them, so the membership lookup must span every workspace',
+  },
+  {
+    file: 'apps/web/lib/server/data-export-archive.ts',
+    match:
+      /^select organization_id\s+from organization_members\s+where user_id = \$1\s+order by joined_at asc, organization_id asc$/,
+    reason:
+      'an account export carries one section per workspace the person belongs to, so it lists every membership of that one account',
+  },
+  {
+    file: 'apps/web/lib/services/governing-organizations.ts',
+    match:
+      /select m\.organization_id, 1 as priority\s+from public\.organization_members m\s+where m\.user_id = \$1/,
+    reason:
+      'an account-level control binds against every organization the caller belongs to and must not let the request choose the scope',
+  },
+  {
+    file: 'apps/web/app/api/admin/directory-sync/directory-sync-access.ts',
+    match:
+      /^select organization_id, role\s+from organization_members\s+where user_id = \$1 and role in \('owner', 'admin'\) and status = 'active'\s+order by joined_at asc$/,
+    reason:
+      'the caller names no workspace until their own owner or admin memberships are read; the requested workspace is then checked against that list',
+  },
+  {
+    file: 'apps/web/app/api/settings/organization/route.ts',
+    match: /where user_id = \$1 and role = 'owner'\s+order by joined_at asc\s+limit 1$/,
+    reason:
+      'a person may own one workspace, so creating another checks every workspace they already own; a workspace predicate would let a second owned workspace through',
+  },
+  {
+    file: 'apps/web/app/api/user/export/route.ts',
+    match:
+      /^select organization_id, role, provisioning_source, provisioned_at, joined_at\s+from organization_members where user_id = \$1$/,
+    reason:
+      'the export lists every membership of the exporting account, which is the data subject’s own record across workspaces',
+  },
 ];
 
 function walk(directory, files = []) {
@@ -146,6 +199,48 @@ function extractStatements(source) {
     }
   }
   return statements;
+}
+
+function resolvesTo(specifier, fromFile, targetFile) {
+  const base = specifier.startsWith('@/')
+    ? path.posix.join('apps/web', specifier.slice(2))
+    : specifier.startsWith('.')
+      ? path.posix.join(path.posix.dirname(fromFile), specifier)
+      : null;
+  return (
+    base !== null &&
+    ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].some((ext) => `${base}${ext}` === targetFile)
+  );
+}
+
+/** Where `source` calls `symbol`, bound by an import of the module that owns it. */
+function callsOf(file, source, symbol, owner) {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const locals = new Set();
+  for (const statement of tree.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
+      continue;
+    }
+    if (!resolvesTo(statement.moduleSpecifier.text, file, owner)) continue;
+    const named = statement.importClause?.namedBindings;
+    if (!named || !ts.isNamedImports(named)) continue;
+    for (const element of named.elements) {
+      if ((element.propertyName ?? element.name).text === symbol) locals.add(element.name.text);
+    }
+  }
+  const offsets = [];
+  const visit = (node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      locals.has(node.expression.text)
+    ) {
+      offsets.push(node.getStart());
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return offsets;
 }
 
 function lineOf(source, statement) {
@@ -193,6 +288,7 @@ function main() {
     );
   }
 
+  const exitRevoked = revokedExitSite(scanRoot);
   const tablePattern = new RegExp(`\\b(?:public\\.)?(${MEMBERSHIP_TABLES.join('|')})\\b`);
   const leaks = [];
   const unrevoked = [];
@@ -207,14 +303,17 @@ function main() {
       const fileRelative = relative(file);
       const source = stripComments(fs.readFileSync(file, 'utf8'));
       if (!tablePattern.test(source)) continue;
-      const revokes = REVOKE.test(source);
       for (const statement of extractStatements(source)) {
         if (!tablePattern.test(statement)) continue;
         scanned += 1;
         if (ENDS_MEMBERSHIP.test(statement)) {
           endings += 1;
           const delegated = REVOCATION_AT_CALLER.filter((entry) => entry.file === fileRelative);
-          if (!revokes && delegated.length === 0) {
+          const endsAt = source.indexOf(statement);
+          const revoked =
+            awaitsRevocationAfter(fileRelative, source, endsAt) ||
+            exitRevoked(fileRelative, source, endsAt);
+          if (delegated.length === 0 && !revoked) {
             unrevoked.push(
               `${fileRelative}:${lineOf(source, statement)}  ${statement.replace(/\s+/g, ' ').trim().slice(0, 100)}`,
             );
@@ -225,14 +324,19 @@ function main() {
             const caller = fs.existsSync(callerPath)
               ? stripComments(fs.readFileSync(callerPath, 'utf8'))
               : '';
-            if (!caller.includes(entry.symbol) || !REVOKE.test(caller)) {
+            const revokedAfterCall = callsOf(entry.caller, caller, entry.symbol, entry.file).some(
+              (offset) => awaitsRevocationAfter(entry.caller, caller, offset),
+            );
+            if (!revokedAfterCall) {
               unrevoked.push(
                 `${entry.caller} no longer both calls ${entry.symbol} and revokes its credentials`,
               );
             }
           }
         }
-        if (SCOPE.test(statement)) continue;
+        if (sqlUnscopedRelations(statement, MEMBERSHIP_TABLES, namesWorkspace).length === 0) {
+          continue;
+        }
         const declaration = CROSS_WORKSPACE_STATEMENTS.find(
           (entry) => entry.file === fileRelative && entry.match.test(statement),
         );

@@ -55,6 +55,7 @@ import {
   DESKTOP_RUNTIME_CHANNEL,
   DESKTOP_RUNTIME_EVENT_CHANNEL,
   HOST_NAVIGATION_CHANNELS,
+  HOST_ZOOM_CHANNELS,
   isHostNavigationDirection,
   type BrowserPairRequestPrompt,
   effectiveAgentNotifications,
@@ -296,6 +297,7 @@ import {
   shouldGrantCloudPermissionCheck,
   shouldGrantCloudPermissionRequest,
 } from './permissionPolicy';
+import { applyZoomLevelToPage } from './windowZoom';
 
 interface ShellWindowEntry {
   win: BrowserWindow;
@@ -653,6 +655,11 @@ function registerIpcHandlers(): void {
     const history = event.sender.navigationHistory;
     if (direction === 'back' && history.canGoBack()) history.goBack();
     if (direction === 'forward' && history.canGoForward()) history.goForward();
+  });
+
+  ipcMain.handle(HOST_ZOOM_CHANNELS.read, async (event) => {
+    if (!isTrustedSender(event)) throw new Error('Untrusted bridge caller.');
+    return event.sender.getZoomFactor();
   });
 
   ipcMain.on(ELECTRON_IPC_CHANNELS.terminalState, (event, state: unknown) => {
@@ -1179,7 +1186,7 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
   // but not a relaunch. Reapplying it on every load is what makes View > Zoom
   // In outlive quitting the app.
   win.webContents.on('did-finish-load', () => {
-    if (!win.isDestroyed()) win.webContents.setZoomLevel(getPreferences().zoomLevel);
+    if (!win.isDestroyed()) applyZoomLevelToPage(win.webContents, getPreferences().zoomLevel);
   });
 
   win.on('closed', () => {
@@ -2400,7 +2407,7 @@ function goForward(): void {
 function applyZoomLevel(level: number): void {
   const clamped = clampZoomLevel(level);
   saveSettings({ zoomLevel: clamped });
-  for (const entry of liveWindows()) entry.win.webContents.setZoomLevel(clamped);
+  for (const entry of liveWindows()) applyZoomLevelToPage(entry.win.webContents, clamped);
 }
 
 function stepZoomLevel(steps: number): void {

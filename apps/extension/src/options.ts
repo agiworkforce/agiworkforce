@@ -35,7 +35,10 @@ import {
   sanitizeApprovedSiteOrigins,
   selectApprovedSiteOrigin,
 } from './features/options/site-allowlist';
-import { createSitePermissionPolicySection } from './features/options/site-permission-policy';
+import {
+  AUTO_MODE_DISCLOSURE,
+  createSitePermissionPolicySection,
+} from './features/options/site-permission-policy';
 import { createHistoryAccessRow } from './features/options/history-access-row';
 import { createBlockedSitesSection } from './features/options/blocked-sites-section';
 import {
@@ -1301,11 +1304,7 @@ function buildPage(): void {
   const browserControlBoundaryText = el('div');
   browserControlBoundaryText.appendChild(el('div', { class: 'opt-row-label' }, 'Browser access'));
   browserControlBoundaryText.appendChild(
-    el(
-      'div',
-      { class: 'opt-row-hint' },
-      'Choose which sites AGI can read and control. Auto is on by default: AGI acts on the sites a task needs and asks before crucial actions, and you can stop a task at any time.',
-    ),
+    el('div', { class: 'opt-row-hint' }, 'Choose which sites AGI can read and control.'),
   );
   browserControlBoundary.appendChild(browserControlBoundaryText);
   permSection.appendChild(browserControlBoundary);
@@ -1316,7 +1315,7 @@ function buildPage(): void {
     el(
       'div',
       { class: 'opt-row-hint' },
-      'Computer use uses Chrome DevTools Protocol (CDP) only after you start a run on an approved site that you have separately granted full browser control. The debugger stays attached for the run’s page observation and actions, then detaches when the run ends. AGI does not expose an unrestricted CDP developer mode.',
+      `${AUTO_MODE_DISCLOSURE} Computer use uses Chrome DevTools Protocol (CDP) only after you start a run on an approved site that you have separately granted full browser control. The debugger stays attached for the run’s page observation and actions, then detaches when the run ends. AGI does not expose an unrestricted CDP developer mode.`,
     ),
   );
   permSection.appendChild(accessDetails);

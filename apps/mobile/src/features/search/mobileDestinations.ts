@@ -10,7 +10,7 @@ import {
   ACCOUNT_SCREEN_TITLE,
   CUSTOMIZE_SCREEN_TITLE,
   DATA_CONTROLS_SCREEN_TITLE,
-  EMAIL_SCREEN_TITLE,
+  ACCOUNT_DETAILS_SCREEN_TITLE,
   GENERAL_SCREEN_TITLE,
   MEDIA_SCREEN_TITLE,
   NOTIFICATIONS_SCREEN_TITLE,
@@ -152,9 +152,10 @@ export const MOBILE_DESTINATIONS: readonly MobileDestination[] = [
   },
   {
     route: '/(app)/settings/cloud-account',
-    title: EMAIL_SCREEN_TITLE,
+    title: ACCOUNT_DETAILS_SCREEN_TITLE,
     section: 'Settings',
-    keywords: ['address'],
+    // The page was titled "Email" until mobile/VQ-9; people still search for it so.
+    keywords: ['email', 'address', 'sessions'],
     settingsSection: 'Account',
     settingsSearchOnly: true,
   },

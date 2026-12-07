@@ -745,6 +745,7 @@ fn draft_failure(error: &anyhow::Error) -> String {
 /// never leaves the privacy boundary the session is in.
 pub struct DraftSource {
     provider: crate::models::Provider,
+    managed_origin: crate::models::ManagedRouteOrigin,
     model: String,
 }
 
@@ -755,6 +756,7 @@ impl DraftSource {
             .map_err(|error| draft_failure(&error))?;
         Ok(Self {
             provider: session.provider.clone(),
+            managed_origin: session.managed_origin,
             model: session.model.clone(),
         })
     }
@@ -791,6 +793,7 @@ async fn draft_agent(
         crate::models::stream_completion(
             config,
             &source.provider,
+            source.managed_origin,
             &source.model,
             &messages,
             config

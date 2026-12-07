@@ -4,6 +4,12 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import {
+  hostBearingExpressions,
+  hostBearingText,
+  outboundFetchCalls,
+} from './lib/url-fetch-egress.mjs';
+
 const VERCEL_CONFIG = 'vercel.json';
 const API_ROOT = 'apps/web/app/api';
 
@@ -40,36 +46,27 @@ function routeFiles(root) {
   return found.sort();
 }
 
-// The negative lookbehind keeps the // in an https:// URL out of the comment
-// rule, which otherwise swallowed the rest of the line the fetch was on.
-function stripComments(source) {
-  return source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(?<!:)\/\/[^\n]*/g, ' ');
-}
-
-export function fetchArguments(source) {
-  const args = [];
-  const pattern = /\bfetch\s*\(/g;
-  for (const match of source.matchAll(pattern)) {
-    let depth = 1;
-    let index = (match.index ?? 0) + match[0].length;
-    const start = index;
-    while (index < source.length && depth > 0) {
-      const character = source[index];
-      if (character === '(') depth += 1;
-      else if (character === ')') depth -= 1;
-      index += 1;
-    }
-    args.push(source.slice(start, index - 1));
-  }
-  return args;
+/**
+ * The text of every part of each outbound request's destination that can name
+ * a host. Only the target decides where a request goes: a header carrying this
+ * deployment's origin, or the origin written into a query string, does not
+ * send the request there.
+ */
+export function fetchDestinations(source, fileName = 'route.ts') {
+  return outboundFetchCalls(source, fileName).map((call) => {
+    const sourceFile = call.targetNode.getSourceFile();
+    return hostBearingExpressions(call.targetNode)
+      .map((part) => hostBearingText(part, sourceFile))
+      .join(' ');
+  });
 }
 
 export function selfInvokingRoutes(root) {
   const failures = [];
   for (const file of routeFiles(root)) {
-    const source = stripComments(fs.readFileSync(file, 'utf8'));
-    for (const argument of fetchArguments(source)) {
-      const self = SELF_ORIGIN.find((pattern) => pattern.test(argument));
+    const source = fs.readFileSync(file, 'utf8');
+    for (const destination of fetchDestinations(source, file)) {
+      const self = SELF_ORIGIN.find((pattern) => pattern.test(destination));
       if (!self) continue;
       failures.push(
         `${path.relative(root, file)} fetches its own deployment origin. A function that calls ` +

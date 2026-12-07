@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { MAX_CHAT_ATTACHMENT_BYTES } from '@agiworkforce/cloud-contracts';
 import {
   Copy,
   Check,
@@ -485,11 +486,37 @@ function ToolCallRow({ toolCall }: { toolCall: ToolCall }) {
   );
 }
 
+const PAYLOAD_TOO_LARGE_STATUS = 413;
+
 function formatAttachmentSize(size: number | undefined): string | null {
   if (typeof size !== 'number' || !Number.isFinite(size) || size < 0) return null;
   if (size < 1024) return `${size} B`;
   if (size < 1024 * 1024) return `${Math.max(0.1, size / 1024).toFixed(1)} KB`;
   return `${Math.max(0.1, size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function isAboveInlineLimit(size: number | undefined): boolean {
+  return typeof size === 'number' && size > MAX_CHAT_ATTACHMENT_BYTES;
+}
+
+/**
+ * The files route serves a file above the inline limit only to a browser
+ * navigation, which it redirects to storage; a script's fetch of it is refused
+ * with 413. An anchor click is that navigation.
+ */
+function saveByNavigation(href: string, fileName: string): void {
+  const anchor = document.createElement('a');
+  anchor.href = href;
+  anchor.download = fileName;
+  anchor.click();
+}
+
+/** The bytes of a same-origin file, or null when the route refused them as too large to fetch. */
+async function readDownloadBlob(href: string): Promise<Blob | null> {
+  const response = await fetch(href, { credentials: 'same-origin' });
+  if (response.status === PAYLOAD_TOO_LARGE_STATUS) return null;
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.blob();
 }
 
 function UserMessageAttachments({ attachments }: { attachments: Attachment[] }) {
@@ -504,19 +531,20 @@ function UserMessageAttachments({ attachments }: { attachments: Attachment[] }) 
 
     setInFlightIds((previous) => ({ ...previous, [attachment.id]: true }));
     try {
-      const blob = hostBridge?.fetchCloudFile
-        ? await hostBridge.fetchCloudFile(href)
-        : await (async () => {
-            const response = await fetch(href, { credentials: 'same-origin' });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            return response.blob();
-          })();
-      const objectUrl = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = objectUrl;
-      anchor.download = attachment.name;
-      anchor.click();
-      URL.revokeObjectURL(objectUrl);
+      if (!hostBridge?.fetchCloudFile && isAboveInlineLimit(attachment.size)) {
+        saveByNavigation(href, attachment.name);
+      } else {
+        const blob = hostBridge?.fetchCloudFile
+          ? await hostBridge.fetchCloudFile(href)
+          : await readDownloadBlob(href);
+        if (blob) {
+          const objectUrl = URL.createObjectURL(blob);
+          saveByNavigation(objectUrl, attachment.name);
+          URL.revokeObjectURL(objectUrl);
+        } else {
+          saveByNavigation(href, attachment.name);
+        }
+      }
       setDownloadErrors((previous) => {
         if (!(attachment.id in previous)) return previous;
         const next = { ...previous };

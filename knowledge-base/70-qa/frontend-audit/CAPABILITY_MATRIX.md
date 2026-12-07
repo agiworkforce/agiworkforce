@@ -1,3 +1,10 @@
+---
+id: "DOC-70-qa-frontend-audit-capability-matrix"
+type: "qa"
+title: "Chat capability matrix: AGI Workforce against ChatGPT and Claude"
+last_reviewed: "2026-11-24"
+revision: "f51d16e747"
+---
 # Chat capability matrix: AGI Workforce against ChatGPT and Claude
 
 Status: Current

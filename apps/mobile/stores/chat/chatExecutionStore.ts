@@ -24,6 +24,7 @@ import {
   UPLOAD_ACCOUNT_UNCONFIRMED_MESSAGE,
 } from '@/services/apiErrors';
 import { freeUsageLimitMessage, withFailureReference } from '@/services/failureCopy';
+import { contextWindowFullFailureDetails } from '@/src/features/chat/contextWindowFull';
 import {
   buildAttachedDocumentContext,
   buildProjectSourceContext,
@@ -4088,6 +4089,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                       ? { retryAfterSeconds: error.retryAfterSeconds }
                       : {}),
                     ...(error.requestId ? { requestId: error.requestId } : {}),
+                    ...contextWindowFullFailureDetails(error),
                   }
                 : connectionLost
                   ? { ...CONNECTION_LOST_FAILURE }

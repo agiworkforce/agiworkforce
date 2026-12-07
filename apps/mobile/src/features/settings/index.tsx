@@ -98,6 +98,8 @@ import {
 interface SettingsRow {
   key: string;
   label: string;
+  /** Extra search words; the label alone does not say everything the page holds. */
+  keywords?: readonly string[];
   icon: LucideIcon;
   subtitle?: string;
   value?: string;

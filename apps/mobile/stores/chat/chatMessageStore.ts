@@ -33,6 +33,7 @@ import { reconcileLoadedCloudMessages } from './reconcileCloudMessages';
 import { hydrateStoredCloudMessage } from './hydrateCloudMessage';
 import { storableMessage, storableMessageMap } from './storableMessage';
 import { settleRunningSteps } from './conversationTurnState';
+import { normalizeManagedCloudConversationForMobile } from './managedCloudConversationSummary';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
 import {
   CONVERSATION_TITLE_MAX_LENGTH,
@@ -849,10 +850,16 @@ export const useChatMessageStore = create<MessageState>()(
                 normalizeManagedCloudConversationForMobile(loadedConversation),
                 load,
               );
-          } else if (!load.leafChanged && loadedConversation.activeLeafMessageId !== undefined) {
-            cloudStore.getState().patchCloudConversation(conversationId, {
-              activeLeafMessageId: loadedConversation.activeLeafMessageId,
-            });
+          } else {
+            if (!load.leafChanged && loadedConversation.activeLeafMessageId !== undefined) {
+              cloudStore.getState().patchCloudConversation(conversationId, {
+                activeLeafMessageId: loadedConversation.activeLeafMessageId,
+              });
+            }
+            const continuation = continuationPatch(loadedConversation);
+            if (continuation) {
+              cloudStore.getState().patchCloudConversation(conversationId, continuation);
+            }
           }
           if (!isCurrent()) return;
           const currentState = cloudStore.getState();
@@ -2010,6 +2017,18 @@ async function createConversationForMode(
   }
 }
 
+/** The link is resolved live on each read, so a deleted original shows up here as nulls. */
+function continuationPatch(
+  conversation: ManagedCloudConversation,
+): Partial<ConversationSummary> | null {
+  const patch: Partial<ConversationSummary> = {};
+  if (conversation.continuedFrom !== undefined) patch.continuedFrom = conversation.continuedFrom;
+  if (conversation.continuationSummary !== undefined) {
+    patch.continuationSummary = conversation.continuationSummary;
+  }
+  return Object.keys(patch).length > 0 ? patch : null;
+}
+
 async function createCloudBranch(sourceConversationId: string, messageId: string): Promise<string> {
   const response = ManagedCloudCreateConversationBranchResponseSchema.parse(
     await api.post<unknown>(managedCloudConversationBranchesPath(sourceConversationId), {
@@ -2026,27 +2045,6 @@ async function createCloudBranch(sourceConversationId: string, messageId: string
       forkPointMessageId: messageId,
     });
   return branch.id;
-}
-
-function normalizeManagedCloudConversationForMobile(
-  conversation: ManagedCloudConversation,
-): ConversationSummary {
-  return {
-    id: conversation.id,
-    title: conversation.title,
-    updatedAt: conversation.updatedAt,
-    createdAt: conversation.createdAt,
-    messageCount: 0,
-    pinned: conversation.pinned,
-    ...(conversation.model ? { model: conversation.model } : {}),
-    ...(conversation.projectId ? { projectId: conversation.projectId } : {}),
-    ...(conversation.activeLeafMessageId !== undefined
-      ? { activeLeafMessageId: conversation.activeLeafMessageId }
-      : {}),
-    provider: providerForExecutionMode('cloud'),
-    executionMode: 'cloud',
-    temporary: conversation.isTemporary,
-  };
 }
 
 function createStoredConversation(

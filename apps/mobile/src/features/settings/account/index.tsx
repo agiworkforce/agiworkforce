@@ -27,7 +27,7 @@ import { CloudAccountRequired, SettingsGroup, SettingsRow, SettingsScreenShell }
 import { AGE_SETTING_LABEL, AGE_SETTING_ROUTE, ageSettingValue } from '../ageSettingValue';
 import {
   ACCOUNT_SCREEN_TITLE,
-  EMAIL_SCREEN_TITLE,
+  ACCOUNT_DETAILS_SCREEN_TITLE,
   SUBSCRIPTION_SCREEN_TITLE,
   USAGE_SCREEN_TITLE,
   WORKSPACE_SCREEN_TITLE,
@@ -168,7 +168,7 @@ export default function AccountScreen() {
       <ProfileHeader onPress={push(PROFILE_ROUTE)} />
       <SettingsGroup>
         <SettingsRow
-          label={EMAIL_SCREEN_TITLE}
+          label={ACCOUNT_DETAILS_SCREEN_TITLE}
           icon={UserRound}
           value={clerkUser?.primaryEmailAddress?.emailAddress ?? 'Signed in'}
           onPress={push('/(app)/settings/cloud-account')}

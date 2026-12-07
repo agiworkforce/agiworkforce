@@ -28,6 +28,8 @@ const CONVERSATION_SERVER_COLUMNS = [
   'origin_surface text',
   'google_user_data_at timestamptz',
   'agent_id uuid',
+  'continued_from_conversation_id uuid',
+  'continuation_summary_untrusted boolean not null default false',
 ];
 
 const MESSAGE_SERVER_COLUMNS = [
@@ -71,6 +73,7 @@ const CONTRACT = `export const ManagedCloudConversationWireSchema = z.object({
   title: z.string().nullable(),
   work_mode: CloudAgentWorkModeSchema.nullable().optional(),
   needs_you: z.boolean().optional(),
+  continued_from: ManagedCloudConversationContinuedFromSchema.nullable().optional(),
   active_leaf_message_id: z.string().uuid().nullable().optional(),
   created_at: z.string().min(1),
   updated_at: z.string().min(1),

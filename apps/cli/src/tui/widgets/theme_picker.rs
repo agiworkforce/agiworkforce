@@ -27,7 +27,7 @@ use ratatui::widgets::{Block, Borders, Clear, List, ListItem, Paragraph};
 
 use crate::tui::terminal_palette::{
     terminal_is_light, ui_accent, ui_brand, ui_cloud, ui_muted, ui_on_light, ui_success,
-    ui_surface_elevated, ui_warning,
+    ui_surface_style, ui_warning,
 };
 
 // ---------------------------------------------------------------------------
@@ -82,6 +82,15 @@ impl ThemeChoice {
             ThemeChoice::Colorblind => "Deuteranopia-friendly status colours",
             ThemeChoice::Auto => "Match the terminal background",
         }
+    }
+
+    /// The theme a session starts with: the saved choice, else `Auto`, so a
+    /// light terminal that never ran `/theme` is not painted with the dark
+    /// palette.
+    pub fn initial(saved: Option<&str>) -> ThemeChoice {
+        saved
+            .and_then(ThemeChoice::from_arg)
+            .unwrap_or(ThemeChoice::Auto)
     }
 
     /// Parse from a case-insensitive string (used by `/theme <name>` direct-set).
@@ -284,7 +293,7 @@ pub fn render(frame: &mut ratatui::Frame, area: Rect, state: &ThemePickerState) 
     let block = Block::default()
         .borders(Borders::ALL)
         .border_style(Style::default().fg(ui_muted()))
-        .style(Style::default().bg(ui_surface_elevated()))
+        .style(ui_surface_style())
         .title(" Theme ");
     frame.render_widget(block, popup_area);
 
@@ -415,6 +424,22 @@ mod tests {
                 "colorblind"
             ]
         );
+    }
+
+    #[test]
+    fn initial_theme_is_auto_when_nothing_is_saved() {
+        assert_eq!(ThemeChoice::initial(None), ThemeChoice::Auto);
+    }
+
+    #[test]
+    fn initial_theme_is_auto_when_the_saved_value_is_unknown() {
+        assert_eq!(ThemeChoice::initial(Some("solar")), ThemeChoice::Auto);
+    }
+
+    #[test]
+    fn initial_theme_keeps_a_saved_choice() {
+        assert_eq!(ThemeChoice::initial(Some("dark")), ThemeChoice::Dark);
+        assert_eq!(ThemeChoice::initial(Some("Light")), ThemeChoice::Light);
     }
 
     #[test]

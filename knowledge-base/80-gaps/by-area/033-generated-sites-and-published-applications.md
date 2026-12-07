@@ -259,13 +259,13 @@ revision: "f51d16e747"
 
 ## GAP-F033-01-NOTBUILT
 
-**Publish an artifact from chat: not built on VS Code, Chrome**
+**Publish an artifact from chat: not built on VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: VS Code, Chrome
+- Apps: VS Code
 - Features: [F033-01](../../20-features/033-generated-sites-and-published-applications/F033-01-publish-an-artifact-from-chat.md)
 - Requirement items: S33.04
-- Detail: VS Code: S33.04; Chrome: S33.04
+- Detail: VS Code: S33.04
 
 ## GAP-F033-01-PARTLY
 
@@ -323,13 +323,13 @@ revision: "f51d16e747"
 
 ## GAP-F033-02-NOTBUILT
 
-**Share link and public page: not built on VS Code, Chrome**
+**Share link and public page: not built on VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: VS Code, Chrome
+- Apps: VS Code
 - Features: [F033-02](../../20-features/033-generated-sites-and-published-applications/F033-02-share-link-and-public-page.md)
-- Requirement items: S33.07, S33.10
-- Detail: VS Code: S33.07; Chrome: S33.07, S33.10
+- Requirement items: S33.07
+- Detail: VS Code: S33.07
 
 ## GAP-F033-02-PARTLY
 
@@ -402,7 +402,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, CLI, VS Code, Chrome
 - Features: [F033-03](../../20-features/033-generated-sites-and-published-applications/F033-03-who-can-open-a-published-app.md)
 - Requirement items: S33.11, S33.12, S33.13
-- Detail: Web: S33.11; Desktop: S33.11; CLI: S33.11, S33.13; VS Code: S33.11, S33.12, S33.13; Chrome: S33.11, S33.12, S33.13
+- Detail: Web: S33.11; Desktop: S33.11; CLI: S33.11, S33.13; VS Code: S33.11, S33.12, S33.13; Chrome: S33.11
 
 ## GAP-F033-03-PARTLY
 
@@ -475,7 +475,7 @@ revision: "f51d16e747"
 - Apps: VS Code, Chrome
 - Features: [F033-04](../../20-features/033-generated-sites-and-published-applications/F033-04-your-published-apps-list.md)
 - Requirement items: S33.01, S33.02
-- Detail: VS Code: S33.02; Chrome: S33.01, S33.02
+- Detail: VS Code: S33.02; Chrome: S33.01
 
 ## GAP-F033-04-PARTLY
 
@@ -603,7 +603,7 @@ revision: "f51d16e747"
 - Apps: CLI, VS Code, Chrome
 - Features: [F033-06](../../20-features/033-generated-sites-and-published-applications/F033-06-version-history-and-rollback.md)
 - Requirement items: S33.09, S33.23
-- Detail: CLI: S33.09, S33.23; VS Code: S33.09, S33.23; Chrome: S33.09, S33.23
+- Detail: CLI: S33.09, S33.23; VS Code: S33.09, S33.23; Chrome: S33.09
 
 ## GAP-F033-06-PARTLY
 
@@ -731,7 +731,7 @@ revision: "f51d16e747"
 - Apps: Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F033-08](../../20-features/033-generated-sites-and-published-applications/F033-08-ai-calls-from-inside-an-app.md)
 - Requirement items: S33.19, S33.20
-- Detail: Desktop: S33.20; Mobile: S33.20; CLI: S33.20; VS Code: S33.20, S33.19; Chrome: S33.20, S33.19
+- Detail: Desktop: S33.20; Mobile: S33.20; CLI: S33.20; VS Code: S33.20, S33.19; Chrome: S33.20
 
 ## GAP-F033-08-PARTLY
 
@@ -848,8 +848,8 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F033-10](../../20-features/033-generated-sites-and-published-applications/F033-10-not-yet-built.md)
-- Requirement items: S33.03, S33.05, S33.06, S33.08, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27
-- Detail: Web: S33.03, S33.06, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27; Desktop: S33.03, S33.06, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27; Mobile: S33.03, S33.06, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27; CLI: S33.03, S33.06, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27; VS Code: S33.03, S33.06, S33.08, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27; Chrome: S33.03, S33.05, S33.06, S33.08, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27
+- Requirement items: S33.03, S33.06, S33.08, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27
+- Detail: Web: S33.03, S33.06, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27; Desktop: S33.03, S33.06, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27; Mobile: S33.03, S33.06, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27; CLI: S33.03, S33.06, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27; VS Code: S33.03, S33.06, S33.08, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27; Chrome: S33.03, S33.06, S33.14, S33.15, S33.16, S33.17, S33.18, S33.21, S33.22, S33.27
 
 ## GAP-F033-10-PARTLY
 

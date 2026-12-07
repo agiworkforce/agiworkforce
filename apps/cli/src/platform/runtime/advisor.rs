@@ -208,6 +208,7 @@ pub async fn consult(req: AdvisorRequest, privacy: PrivacyMode) -> Result<Adviso
     let result = models::stream_completion(
         &config,
         &provider,
+        models::ManagedRouteOrigin::Chosen,
         &model,
         &messages,
         1024,

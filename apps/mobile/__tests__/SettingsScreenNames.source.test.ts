@@ -11,7 +11,7 @@ import {
   DATA_CONTROLS_SCREEN_TITLE,
   SAFETY_SCREEN_TITLE,
   SWITCH_ACCOUNT_SCREEN_TITLE,
-  EMAIL_SCREEN_TITLE,
+  ACCOUNT_DETAILS_SCREEN_TITLE,
   NOTIFICATIONS_SCREEN_TITLE,
   SECURITY_LOGIN_SCREEN_TITLE,
   SHARED_LINKS_SCREEN_TITLE,
@@ -30,14 +30,17 @@ const PAIRS: Array<{
   screens: Array<{ file: string; usage: string }>;
 }> = [
   {
-    row: 'Email',
-    constant: 'EMAIL_SCREEN_TITLE',
-    value: EMAIL_SCREEN_TITLE,
-    rowIn: { file: 'src/features/settings/account/index.tsx', usage: 'label={EMAIL_SCREEN_TITLE}' },
+    row: 'Account details',
+    constant: 'ACCOUNT_DETAILS_SCREEN_TITLE',
+    value: ACCOUNT_DETAILS_SCREEN_TITLE,
+    rowIn: {
+      file: 'src/features/settings/account/index.tsx',
+      usage: 'label={ACCOUNT_DETAILS_SCREEN_TITLE}',
+    },
     screens: [
       {
         file: 'src/features/settings/cloud-account/index.tsx',
-        usage: 'title={EMAIL_SCREEN_TITLE}',
+        usage: 'title={ACCOUNT_SCREEN_TITLE}',
       },
     ],
   },

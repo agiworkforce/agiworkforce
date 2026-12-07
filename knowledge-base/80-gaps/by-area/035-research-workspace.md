@@ -755,7 +755,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F035-08](../../20-features/035-research-workspace/F035-08-history-run-again-and-compare.md)
 - Requirement items: S35.25, S35.26, S35.27
-- Detail: Web: S35.27; Desktop: S35.27; Mobile: S35.27; CLI: S35.25, S35.26, S35.27; VS Code: S35.26, S35.27; Chrome: S35.25, S35.26, S35.27
+- Detail: Web: S35.27; Desktop: S35.27; Mobile: S35.27; CLI: S35.25, S35.26, S35.27; VS Code: S35.26, S35.27; Chrome: S35.26, S35.27
 
 ## GAP-F035-08-PARTLY
 

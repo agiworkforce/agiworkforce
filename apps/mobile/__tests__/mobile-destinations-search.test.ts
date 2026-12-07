@@ -70,7 +70,7 @@ describe('mobile destinations search', () => {
       expect.arrayContaining([
         'Account',
         'Profile',
-        'Email',
+        'Account details',
         'Device Integrations',
         'Media',
         'Reflect',

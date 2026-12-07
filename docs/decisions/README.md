@@ -47,7 +47,7 @@ its date; a later record or the code can supersede it):
 - `2026-12-02-engineering-decisions.md` (E29 supersedes the default clause of D-2026-09-15-01)
 - `2026-12-03-founder-decisions.md` (D-2026-12-03-01: Upgrade shows the paid plans above the user's plan, in words; D-2026-12-03-02: no Neon backup branch before a production migration)
 - `2026-12-04-founder-decisions.md` (D-2026-12-04-01: Settings is a short list on ChatGPT's current plan)
-- `2026-12-04-engineering-decisions.md` (E33-E37 and E39: CLI never-run floor is best-effort, Free projects and Chrome, consent-first analytics, scheduled checks fail when unmeasured, agent-context indexes rendered and not committed)
+- `2026-12-04-engineering-decisions.md` (E33-E43: CLI never-run floor is best-effort, Free projects and Chrome, consent-first analytics, scheduled checks fail when unmeasured, context cap per plan with New chat and a summary, agent-context indexes rendered and not committed, Chrome Free has no browser tools, Chrome near-limit notice offers View usage, the AGI Code editor tab name, the signed-out AGI Code panel)
 - `wire-or-cut.md`
 
 Archived source material:

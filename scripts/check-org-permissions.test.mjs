@@ -313,3 +313,230 @@ test('asking an area for its level consults both halves of that area', () => {
   const { status, output } = run(root);
   assert.equal(status, 0, output);
 });
+
+const SPEND_LIMIT = 'apps/web/app/api/settings/organization/spend-limit/route.ts';
+const RETENTION = 'apps/web/app/api/settings/organization/retention/route.ts';
+
+// AUDIT-SECURITY-KEY-INERT-CALLER-CREDIT-01: a terminal named without being run
+// is not a permission check.
+test('fails on a handler that only names the permission terminal', () => {
+  const root = fixture();
+  writeFile(
+    root,
+    SPEND_LIMIT,
+    `
+import { requireMemberPermission } from '@/lib/services/organization-permission-service';
+async function handle() {
+  void requireMemberPermission;
+  const label = { check: 'requireMemberPermission' };
+  return label;
+}
+export const PUT = handle;
+`,
+  );
+  const { status, output } = run(root);
+  assert.equal(status, 1, output);
+  assert.match(output, /reach no permission check/);
+  assert.match(output, /spend-limit/);
+});
+
+test('a handler wrapped by a higher-order function still reaches its check', () => {
+  const root = fixture();
+  writeFile(
+    root,
+    SPEND_LIMIT,
+    `
+import { requireMemberPermission } from '@/lib/services/organization-permission-service';
+import { withErrorHandler } from '@/lib/error-handler';
+async function handle() {
+  await requireMemberPermission('org', 'user', 'policy.manage', 'no');
+}
+export const PUT = withErrorHandler(handle);
+`,
+  );
+  const { status, output } = run(root);
+  assert.equal(status, 0, output);
+});
+
+// AUDIT-ENTERPRISE-ROUTE-TEXT-CREDIT-01: acting on the resolved set means a call
+// the handler runs, not a string or a helper nothing calls.
+for (const [label, extra] of [
+  ['an unused string', 'const note = "held.has(\'members.manage\')";'],
+  [
+    'a helper nothing calls',
+    "function neverCalled(held) {\n  return held.has('members.manage');\n}",
+  ],
+]) {
+  test(`a resolver-only handler is not acting on the set through ${label}`, () => {
+    const root = fixture();
+    writeFile(
+      root,
+      SPEND_LIMIT,
+      `
+import { resolveOrganizationPermissions } from '@/lib/services/organization-permission-service';
+${extra}
+async function handle() {
+  await resolveOrganizationPermissions('org', 'user');
+}
+export const PUT = handle;
+`,
+    );
+    const { status, output } = run(root);
+    assert.equal(status, 1, output);
+    assert.match(output, /never act on them/);
+  });
+}
+
+for (const [label, replacement] of [
+  ['void string data', "void 'roles.manage';"],
+  ['an unused constant', "const unused = ['roles.manage'];"],
+  ['a type annotation', "let pending: 'roles.manage' | null = null;"],
+]) {
+  test(`a permission named only in ${label} is not consulted`, () => {
+    const root = fixture();
+    writeFile(
+      root,
+      RETENTION,
+      fs
+        .readFileSync(path.join(root, RETENTION), 'utf8')
+        .replace(
+          "await requireMemberPermission('org', 'user', 'roles.manage', 'no');",
+          replacement,
+        ),
+    );
+    const { status, output } = run(root);
+    assert.equal(status, 1, output);
+    assert.match(output, /no server decision asks/);
+    assert.match(output, /admin\.roles\.manage/);
+  });
+}
+
+test('a permission held in a constant the decision reads is consulted', () => {
+  const root = fixture();
+  writeFile(
+    root,
+    RETENTION,
+    fs
+      .readFileSync(path.join(root, RETENTION), 'utf8')
+      .replace(
+        "await requireMemberPermission('org', 'user', 'roles.manage', 'no');",
+        "const REQUIRED = 'roles.manage';\n  await requireMemberPermission('org', 'user', REQUIRED, 'no');",
+      ),
+  );
+  const { status, output } = run(root);
+  assert.equal(status, 0, output);
+});
+
+test('an area named only in a string is not an area-level call', () => {
+  const root = fixture();
+  writeFile(
+    root,
+    RETENTION,
+    fs
+      .readFileSync(path.join(root, RETENTION), 'utf8')
+      .replace(
+        /await requireMemberPermission\('org', 'user', 'admin\.roles\.view', 'no'\);/,
+        'const note = "adminPermissionLevel(held, \'roles\')";',
+      ),
+  );
+  const { status, output } = run(root);
+  assert.equal(status, 1, output);
+  assert.match(output, /admin\.roles\.view/);
+});
+
+// AUDIT-ORG-PERMISSION-RLS-CONNECTION-TEXT-CREDIT-01: the row-policy route has to
+// run its write on the scoped connection, not mention it.
+for (const [label, body] of [
+  [
+    'a string naming the scoped connection',
+    `
+import { getNeonDb } from '@/lib/server/neon-db';
+const NOTE = 'getUserScopedDb(request)';
+async function handle(request) {
+  await getNeonDb().query('delete from public.TABLE');
+}
+export const DELETE = handle;
+`,
+  ],
+  [
+    'a scoped connection opened in a function nothing calls',
+    `
+import { getUserScopedDb } from '@/lib/server/rls-db';
+import { getNeonDb } from '@/lib/server/neon-db';
+async function unused(request) {
+  return getUserScopedDb(request);
+}
+async function handle(request) {
+  await getNeonDb().query('delete from public.TABLE');
+}
+export const DELETE = handle;
+`,
+  ],
+  [
+    'a write on the raw connection beside the scoped one',
+    `
+import { getUserScopedDb } from '@/lib/server/rls-db';
+import { getNeonDb } from '@/lib/server/neon-db';
+async function handle(request) {
+  await getUserScopedDb(request);
+  await getNeonDb().query('delete from public.TABLE');
+}
+export const DELETE = handle;
+`,
+  ],
+]) {
+  test(`a row-policy route fails with ${label}`, () => {
+    const root = fixture();
+    const [[relative, table]] = [...RLS_ENFORCED_ROUTES];
+    writeFile(root, path.join('apps/web', relative), body.replace('TABLE', table));
+    const { status, output } = run(root);
+    assert.equal(status, 1, output);
+    assert.match(output, /writes on a connection row policies do not govern/);
+  });
+}
+
+test('a row-policy route that hands the scoped connection to a wrapped handler passes', () => {
+  const root = fixture();
+  const [[relative, table]] = [...RLS_ENFORCED_ROUTES];
+  writeFile(
+    root,
+    path.join('apps/web', relative),
+    `
+import { getUserScopedDb } from '@/lib/server/rls-db';
+import { withErrorHandler } from '@/lib/error-handler';
+import { unshare } from '@/lib/services/unshare';
+async function handle(request) {
+  const { db } = await getUserScopedDb(request);
+  await unshare(db, 'public.${table}');
+}
+export const DELETE = withErrorHandler(handle);
+`,
+  );
+  const { status, output } = run(root);
+  assert.equal(status, 0, output);
+});
+
+// AUDIT-DB-SCOPE-TOKEN-AS-PREDICATE-01 (organization row policy): the policy has
+// to call the permission helper, not carry its name as data or a comment.
+for (const [label, usingClause] of [
+  [
+    'a comparison of identical string literals',
+    "('app_has_org_permission' = 'app_has_org_permission')",
+  ],
+  ['a SQL line comment', '(true) -- public.app_has_org_permission(organization_id)'],
+  ['a quoted identifier', '("app_org_resource_is_manageable" is not null)'],
+]) {
+  test(`a write policy that names the helper only in ${label} does not ask the grid`, () => {
+    const root = fixture();
+    for (const table of RLS_ENFORCED_ROUTES.values()) {
+      writeFile(
+        root,
+        `apps/web/db/neon/0001_${table}.sql`,
+        `create policy ${table}_owner_delete\n  on public.${table} for delete to app_rls\n  using ${usingClause};\n`,
+      );
+    }
+    const { status, output } = run(root);
+    assert.equal(status, 1, output);
+    assert.match(output, /no write policy that asks the grid/);
+  });
+}

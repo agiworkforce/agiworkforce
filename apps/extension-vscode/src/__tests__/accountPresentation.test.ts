@@ -70,7 +70,7 @@ describe('AGI Cloud account presentation', () => {
 
     expect(describeAccountPlan(identity)).toBe('Max 20x plan · Web billing');
     expect(buildAccountIdentityItems(true, identity)[2]).toMatchObject({
-      detail: 'Plan owner and account boundary',
+      detail: 'Who owns this plan',
     });
   });
 
@@ -91,7 +91,7 @@ describe('AGI Cloud account presentation', () => {
       'Trust & review',
       '$(shield) Autonomy: Auto',
       '$(warning) Review generated code and commands',
-      '$(lock) Developer-session boundary: shown in chat',
+      '$(lock) Where each chat runs: shown in chat',
       '$(eye) Privacy & data controls',
     ]);
     expect(items[2]?.description).toContain('AI output can be wrong');
