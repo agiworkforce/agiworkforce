@@ -203,10 +203,14 @@ pub enum CliError {
     /// On the plan, but the hosted list withholds the model right now.
     ModelUnavailable { model: String },
     /// A managed route the plan must clear before anything leaves this machine,
-    /// and the plan could not be read. Another send reads the same nothing
-    /// inside the cache lifetime, so unlike [`CliError::Network`] it is not
-    /// retried on its own.
+    /// and the plan could not be read. The turn loop does not retry it on its
+    /// own, but a send the person makes again asks the server for the plan
+    /// again, so a client that offers a retry offers one that can work.
     PlanUnreadable { message: String },
+    /// The account's plan was read, and it is one this build does not know, on
+    /// a route that may not leave the machine until the plan is known to run
+    /// it. Waiting on a connection changes nothing; a newer build does.
+    PlanNotRecognised { message: String },
     /// AGI Workforce managed-cloud paywall. Either the tier cap was reached
     /// (HTTP 429 + `{"kind":"paywall", "feature":..., "requiredTier":..., "reason":...}`
     /// from `api/llm/v1/chat/completions`), or the plan does not include a
@@ -372,7 +376,9 @@ impl fmt::Display for CliError {
                     remote_text(message)
                 )
             }
-            CliError::PlanUnreadable { message } => f.write_str(&remote_text(message)),
+            CliError::PlanUnreadable { message } | CliError::PlanNotRecognised { message } => {
+                f.write_str(&remote_text(message))
+            }
             CliError::ContextOverflow {
                 model,
                 token_count,
@@ -536,6 +542,7 @@ impl CliError {
             CliError::Tool { .. } => "tool_failed",
             CliError::Network { .. } => "network",
             CliError::PlanUnreadable { .. } => "plan_unreadable",
+            CliError::PlanNotRecognised { .. } => "plan_not_recognised",
             CliError::ContextOverflow { .. } => "context_overflow",
             CliError::RateLimited { .. } => "api_rate_limit",
             CliError::StreamError { .. } => "stream_disconnect",
@@ -617,7 +624,7 @@ impl CliError {
             }
             CliError::IncompleteTurn { cause, .. } => cause.next_move().to_string(),
             CliError::ClientUpdateRequired { .. } => {
-                "Run `agi update` to install a build this deployment still answers.".to_string()
+                "Run `agi update --install` to install a build this deployment still answers.".to_string()
             }
             CliError::Tool { tool_name, .. } => format!(
                 "Tool `{tool_name}` failed. Run `agi execpolicy` to see allowed commands \
@@ -628,6 +635,10 @@ impl CliError {
                 .to_string(),
             CliError::PlanUnreadable { .. } => {
                 "Check your network connection, then send the message again.".to_string()
+            }
+            CliError::PlanNotRecognised { .. } => {
+                "Run `agi update --install` to install the latest build, then send the message again."
+                    .to_string()
             }
             CliError::ContextOverflow { model, .. } => format!(
                 "Context exceeded for `{model}`. Try `/compact` to summarize history, or switch \
@@ -967,7 +978,9 @@ impl CliError {
             | CliError::Paywall { .. }
             | CliError::UsageLimit { .. } => ExitClass::Configuration,
             CliError::ModelUnavailable { .. } => ExitClass::Unavailable,
-            CliError::ClientUpdateRequired { .. } => ExitClass::ProtocolTooOld,
+            CliError::ClientUpdateRequired { .. } | CliError::PlanNotRecognised { .. } => {
+                ExitClass::ProtocolTooOld
+            }
         }
     }
 
@@ -1045,7 +1058,9 @@ impl CliError {
             CliError::ContextOverflow { .. } => (TurnFailureCode::ContextWindowExceeded, None),
             CliError::Tool { .. } => (TurnFailureCode::ToolDenied, None),
             CliError::Config { .. } => (TurnFailureCode::InvalidRequest, None),
-            CliError::ClientUpdateRequired { .. } => (TurnFailureCode::InvalidRequest, None),
+            CliError::ClientUpdateRequired { .. } | CliError::PlanNotRecognised { .. } => {
+                (TurnFailureCode::InvalidRequest, None)
+            }
         };
         let code = if matches!(
             code,
@@ -1277,15 +1292,19 @@ impl CliError {
 mod tests {
     use super::*;
 
-    /// An unreadable plan on a held managed route reads the same nothing on
-    /// the next send inside the cache lifetime, so the turn loop must not retry
-    /// it on its own, while a client still reports it as a connection failure.
+    /// An unreadable plan on a held managed route is not retried by the turn
+    /// loop, but a client reports it as a connection failure it may offer to
+    /// retry: a send made again reads the plan again (the held-route test in
+    /// `models::streaming` proves that), so the retry can work. No existing
+    /// failure code is both non-retryable and honest here, and a new code
+    /// would need every client's failure switch to move with it.
     #[test]
     fn an_unreadable_plan_is_not_retried_and_reports_as_a_connection_failure() {
         let error = CliError::PlanUnreadable {
             message: "Your plan could not be read.".to_string(),
         };
         assert!(!error.is_retryable());
+        assert!(error.turn_failure().retryable);
         assert!(
             CliError::network("AGI account", "down").is_retryable(),
             "a dropped connection stays retryable"
@@ -1294,6 +1313,32 @@ mod tests {
         assert_eq!(error.exit_class(), ExitClass::Unavailable);
         assert_eq!(error.turn_failure().code, TurnFailureCode::Network);
         assert_eq!(error.to_string(), "Your plan could not be read.");
+    }
+
+    /// A plan this build does not know is a build that is out of date, not a
+    /// connection that dropped: no retry on its own, and the client is sent to
+    /// settings rather than offered a retry.
+    #[test]
+    fn an_unrecognised_plan_is_an_update_not_a_connection_failure() {
+        let error = CliError::PlanNotRecognised {
+            message: "Your plan is not recognised by this version.".to_string(),
+        };
+        assert!(!error.is_retryable());
+        assert_eq!(error.kind(), "plan_not_recognised");
+        assert_eq!(error.exit_class(), ExitClass::ProtocolTooOld);
+        let failure = error.turn_failure();
+        assert_eq!(failure.code, TurnFailureCode::InvalidRequest);
+        assert!(!failure.retryable);
+        assert!(!error.hint().contains("connection"), "{}", error.hint());
+        assert!(
+            error.hint().contains("`agi update --install`"),
+            "a bare `agi update` only checks for a release: {}",
+            error.hint()
+        );
+        assert_eq!(
+            error.to_string(),
+            "Your plan is not recognised by this version."
+        );
     }
 
     #[test]

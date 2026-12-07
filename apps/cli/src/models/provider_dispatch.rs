@@ -637,13 +637,28 @@ fn tier_held_for_send(
 /// disk yet is read once per cache lifetime for this process, bounded by the
 /// tier fetch timeout, so a first run is held to its plan too; when nothing
 /// can be read a chosen route goes and the server answers, and an unrunnable
-/// or resumed one is held to the plan this machine last read, or refused. A refusal on a
-/// tier not read during this call asks the server again first, so an upgrade
-/// is not refused here for the rest of the cache lifetime; if that read fails
-/// the known plan stands.
+/// or resumed one is held to the plan this machine last read, or refused. A
+/// refusal on a tier not read during this call asks the server again first, so
+/// an upgrade is not refused here for the rest of the cache lifetime; if that
+/// read fails the known plan stands. With no plan known at all every send asks
+/// again, so a resend after a failed read is never answered from the failure.
+/// A server that answers with a plan this build does not know is not a plan
+/// that could not be read: it judges a resumed request, and a route that could
+/// not run when the session was built is refused with that said.
 pub(crate) async fn managed_send_refusal_now(
     provider: &Provider,
     origin: ManagedRouteOrigin,
+) -> Option<CliError> {
+    managed_send_refusal_after(provider, origin, None).await
+}
+
+/// [`managed_send_refusal_now`] for a caller that read the plan a moment ago in
+/// the same attempt (`read_this_attempt`), so a failed read is not repeated
+/// before the refusal it caused.
+pub(crate) async fn managed_send_refusal_after(
+    provider: &Provider,
+    origin: ManagedRouteOrigin,
+    read_this_attempt: Option<crate::tier_cache::SendTier>,
 ) -> Option<CliError> {
     if *provider != Provider::ManagedCloud {
         return None;
@@ -652,22 +667,59 @@ pub(crate) async fn managed_send_refusal_now(
     if !account.signed_in {
         return None;
     }
-    let sent = crate::tier_cache::tier_for_send().await;
-    let held = tier_held_for_send(origin, sent.tier, crate::tier_cache::last_known_tier);
+    let sent = match read_this_attempt.filter(|read| read.read_now) {
+        Some(read) => read,
+        None => crate::tier_cache::tier_for_send().await,
+    };
+    let held = tier_held_for_send(
+        origin,
+        sent.read.tier.clone(),
+        crate::tier_cache::last_known_tier,
+    );
     let refusal =
         managed_send_refusal_for(&account.clone().with_tier(held.clone()), provider, origin)?;
-    if held.is_none() && sent.needs_reauth {
-        return Some(rejected_session_refusal());
+    if held.is_none() {
+        if let Some(answer) = unreadable_plan_answer(&sent.read, origin) {
+            return answer;
+        }
     }
     if sent.read_now {
         return Some(refusal);
     }
     match crate::tier_cache::reread_tier_before_refusal().await {
-        Some(Some(tier)) => {
-            managed_send_refusal_for(&account.with_tier(Some(tier)), provider, origin)
-        }
-        Some(None) | None => Some(refusal),
+        Some(read) => match read.tier.clone() {
+            Some(tier) => {
+                managed_send_refusal_for(&account.with_tier(Some(tier)), provider, origin)
+            }
+            None if held.is_none() || read.unrecognised_plan => {
+                unreadable_plan_answer(&read, origin).unwrap_or(Some(refusal))
+            }
+            None => Some(refusal),
+        },
+        None => Some(refusal),
     }
+}
+
+/// What a read that found no plan answers when no plan is known either: the
+/// outer `Some` is a verdict, `None` leaves the refusal for an unreachable
+/// server to stand. A plan the build does not know is the server's to judge
+/// for a resumed route (`Some(None)`, no refusal here), but a route that could
+/// not run when the session was built is held until the plan is known to run
+/// it, as it always was, and told why in words that are not about a
+/// connection. A rejected credential is a session that ended.
+fn unreadable_plan_answer(
+    read: &crate::tier_cache::PlanRead,
+    origin: ManagedRouteOrigin,
+) -> Option<Option<CliError>> {
+    if read.unrecognised_plan {
+        return Some(match origin {
+            ManagedRouteOrigin::Unrunnable => Some(CliError::PlanNotRecognised {
+                message: "Your plan is not one this version of the CLI recognises, so this request was not sent to AGI Cloud. Update the CLI and try again.".to_string(),
+            }),
+            ManagedRouteOrigin::Resumed | ManagedRouteOrigin::Chosen => None,
+        });
+    }
+    read.needs_reauth.then(|| Some(rejected_session_refusal()))
 }
 
 /// What [`decide_turn_route`] chose, and why it cannot run when it cannot.
@@ -805,9 +857,9 @@ pub async fn turn_can_start(
     // renewed first, as the send itself does; a stale token would be refused
     // as a rejected session before the send could renew it.
     super::streaming::renew_managed_session_before_turn(provider).await;
-    crate::tier_cache::ensure_plan_models_cached().await;
+    let read = crate::tier_cache::ensure_plan_read().await;
     match resolve_key(config, provider) {
-        Ok(_) => match managed_send_refusal_now(provider, origin).await {
+        Ok(_) => match managed_send_refusal_after(provider, origin, read).await {
             Some(refusal) => Err(refusal.into()),
             None => Ok(()),
         },

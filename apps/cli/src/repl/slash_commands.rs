@@ -86,6 +86,16 @@ fn status_route_rows(
     }
 }
 
+/// [`status_route_rows`] for the account on this machine. The plan is read
+/// here, so `/status` has no plan argument to leave out.
+fn session_route_rows(model: &str, provider: &crate::models::Provider) -> Vec<String> {
+    status_route_rows(
+        model,
+        provider,
+        crate::models::provider_dispatch::plan_without_cloud_for_labels(provider).as_deref(),
+    )
+}
+
 pub(super) async fn handle_slash_command(
     input: &str,
     session: &mut AgentSession,
@@ -333,12 +343,7 @@ pub(super) async fn handle_slash_command(
                 "  {}",
                 crate::cloud::client::connectivity_line(session.privacy_mode).await
             );
-            for row in status_route_rows(
-                &session.model,
-                &session.provider,
-                crate::models::provider_dispatch::plan_without_cloud_for_labels(&session.provider)
-                    .as_deref(),
-            ) {
+            for row in session_route_rows(&session.model, &session.provider) {
                 eprintln!("{row}");
             }
             eprintln!(
@@ -906,8 +911,8 @@ pub(super) fn print_help() {
 #[cfg(test)]
 mod tests {
     use super::{
-        fast_mode_off_message, fast_mode_on_message, handle_slash_command, status_route_rows,
-        SlashResult,
+        fast_mode_off_message, fast_mode_on_message, handle_slash_command, session_route_rows,
+        status_route_rows, SlashResult,
     };
 
     /// CLI-FREE-STATUS-NAMES-CLOUD-MODEL-01: the line REPL `/status` prints for
@@ -926,6 +931,33 @@ mod tests {
         let named = status_route_rows("fixture-cloud-model", &cloud, None).join("\n");
         assert!(named.contains("fixture-cloud-model"), "{named}");
         assert!(named.contains("ManagedCloud"), "{named}");
+    }
+
+    /// CLI-FREE-STATUS-NAMES-CLOUD-MODEL-01: the rows REPL `/status` prints are
+    /// read from the account, so a Free account is told its plan and a session
+    /// on a route of its own keeps its model and provider.
+    #[test]
+    fn repl_status_reads_the_plan_from_the_account() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "repl::slash_commands::tests::repl_status_reads_the_plan_from_the_account",
+        ) {
+            return;
+        }
+        crate::tier_cache::test_fixture::sign_in_with_plan(&crate::tier_cache::UserTier::Free);
+        let shown = session_route_rows(
+            "fixture-cloud-model",
+            &crate::models::Provider::ManagedCloud,
+        )
+        .join("\n");
+        assert!(shown.contains("Free plan"), "{shown}");
+        assert!(shown.contains(crate::plans::UPGRADE_HINT), "{shown}");
+        assert!(!shown.contains("fixture-cloud-model"), "{shown}");
+        assert!(!shown.contains("ManagedCloud"), "{shown}");
+
+        let own_key =
+            session_route_rows("fixture-own-model", &crate::models::Provider::Anthropic).join("\n");
+        assert!(own_key.contains("fixture-own-model"), "{own_key}");
+        assert!(own_key.contains("Anthropic"), "{own_key}");
     }
 
     #[test]
