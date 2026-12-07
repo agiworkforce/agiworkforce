@@ -7,9 +7,32 @@ revision: "f51d16e747"
 ---
 # Feature catalog
 
-1157 features in 106 product areas. Each has a stable identifier that never changes. Columns give the state of the code per app: built, partly, no (not built), n/a. Whether a person has seen it work is on each feature's page.
+1158 features in 106 product areas. Each has a stable identifier that never changes. Columns give the state of the code per app: built, partly, no (not built), n/a. Whether a person has seen it work is on each feature's page.
 
 Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [registry.json](registry.json).
+
+**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
+
+| Class | Cells | State | What it means | Catalog shows |
+|---|---:|---|---|---|
+| spot-check-page-right | 14 | closed | A separate reader decided the cell from the code on 2026-11-24 and the feature page was right. | the page's value. Ledger fix proposed |
+| spot-check-ledger-right | 5 | closed | The same spot check decided the ledger was right. | the ledger's value |
+| spot-check-neither | 1 | closed | The same spot check decided neither side was right: the feature partly exists. | the reader's verdict (partly built) |
+| ledger-unverified-only | 30 | closed | The ledger cells are "not verified" or "not built", which the roll-up counted as partly built. The ledger never said it exists. | not built, as the page read it |
+| ledger-records-reason | 5 | closed | The ledger records in words why the requirement is not met even though related code exists, and the reason still holds. | not built, as the ledger |
+| ledger-reason-stale | 4 | closed | The ledger records a reason that the code now contradicts (the Study page sends the CSRF token and the chat path reads the study instruction). | the page's value. Ledger fix proposed |
+| page-text-says-absent | 1 | closed | The page's own text says the feature exists on no app; its table reading came from related code. | not built, as the ledger |
+| ledger-evidence-gone | 4 | open | The strings the ledger cites are no longer in the app's code. A string match only. | the page's value. Open: ledger fix proposed after a per-item read |
+| ledger-states-no-reason | 1 | open | The ledger says not built, records no reason, and the page reads partly built from other items. | the page's value. Open |
+| unresolved-evidence-partly-found | 28 | open | Some of the ledger's cited strings are present and some are gone. | the page's value. Open: no side declared wrong |
+| ledger-strings-present-unread | 39 | open | The ledger cites code strings and they are present, but a string match does not show the feature exists on that app: some cite only web code for a non-web app. Not read per item. | the page's value. Open: no side declared wrong |
+| page-cites-existing-code | 340 | open | The page names code that exists today and the ledger cell is a bare "missing" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |
+
+60 cells are closed (the side that is right is known); 412 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.
+
+The ledger column reads "not verified" in 87 cells whose ledger items are only "not verified" or "not built" with at least one "not verified". Of these, 33 are cells in the table above, 47 are cells where the page reads built or partly built (the catalog follows the page) and 7 are cells where the page says nothing (the catalog shows not built and the cell is open; they are listed in `existence_review.unverified_without_page_reading`).
+
+The build reads this resolution from `data/existence-resolution.json` (`tools/01_build_registry.py` applies it to the registry, `tools/02_render_features.py` writes it into `catalog.json` and this section). Change the file, not the pages: a rebuild reproduces them from it.
 
 ## 2. Public website and acquisition screens
 
@@ -24,7 +47,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | [F002-05](002-public-website-and-acquisition-screens/F002-05-integration-and-plugin-directories.md) | Integration and plugin directories | partly | n/a | n/a | n/a | n/a | n/a |
 | [F002-06](002-public-website-and-acquisition-screens/F002-06-skill-template-and-assistant-directories.md) | Skill, template and assistant directories | partly | n/a | n/a | n/a | n/a | n/a |
 | [F002-07](002-public-website-and-acquisition-screens/F002-07-pricing-plans-and-usage-explanations.md) | Pricing, plans and usage explanations | built | n/a | n/a | n/a | n/a | n/a |
-| [F002-08](002-public-website-and-acquisition-screens/F002-08-enterprise-and-sales-contact.md) | Enterprise and sales contact | partly | n/a | no | no | n/a | n/a |
+| [F002-08](002-public-website-and-acquisition-screens/F002-08-enterprise-and-sales-contact.md) | Enterprise and sales contact | partly | n/a | partly | no | n/a | n/a |
 | [F002-09](002-public-website-and-acquisition-screens/F002-09-release-notes-and-changelog.md) | Release notes and changelog | built | n/a | n/a | built | n/a | n/a |
 | [F002-10](002-public-website-and-acquisition-screens/F002-10-docs-help-and-service-status.md) | Docs, help and service status | built | n/a | n/a | n/a | n/a | n/a |
 | [F002-11](002-public-website-and-acquisition-screens/F002-11-company-legal-and-cookies.md) | Company, legal and cookies | built | n/a | built | n/a | n/a | n/a |
@@ -67,7 +90,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | [F004-10](004-signed-in-application-destinations/F004-10-shared-items.md) | Shared items | built | built | no | no | no | no |
 | [F004-11](004-signed-in-application-destinations/F004-11-agents-custom-assistants.md) | Agents (custom assistants) | built | built | built | no | no | no |
 | [F004-12](004-signed-in-application-destinations/F004-12-skills-plugins-and-connected-accounts.md) | Skills, plugins and connected accounts | built | built | partly | partly | built | no |
-| [F004-13](004-signed-in-application-destinations/F004-13-models-usage-billing-and-settings.md) | Models, usage, billing and settings | partly | partly | partly | built | built | built |
+| [F004-13](004-signed-in-application-destinations/F004-13-models-usage-billing-and-settings.md) | Models, usage, billing and settings | partly | partly | partly | partly | built | built |
 | [F004-14](004-signed-in-application-destinations/F004-14-workspace-admin-developer-console-and-help.md) | Workspace admin, developer console and help | built | built | built | partly | partly | no |
 | [F004-99](004-signed-in-application-destinations/F004-99-other-items.md) | Other items in Signed-in application destinations | built | built | built | no | no | no |
 
@@ -78,7 +101,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
 | [F005-01](005-application-shell-and-navigation-components/F005-01-header-and-layout-by-screen-size.md) | Header and layout by screen size | partly | partly | partly | built | built | built |
-| [F005-02](005-application-shell-and-navigation-components/F005-02-switch-between-modes-and-workspaces.md) | Switch between modes and workspaces | partly | partly | partly | no | no | no |
+| [F005-02](005-application-shell-and-navigation-components/F005-02-switch-between-modes-and-workspaces.md) | Switch between modes and workspaces | partly | partly | partly | no | no | partly |
 | [F005-03](005-application-shell-and-navigation-components/F005-03-search-and-new-chat-in-the-sidebar.md) | Search and new chat in the sidebar | built | built | built | built | built | built |
 | [F005-04](005-application-shell-and-navigation-components/F005-04-sidebar-lists-pinned-recents-projects-and-date-gro.md) | Sidebar lists: pinned, recents, projects and date groups | built | built | built | partly | partly | partly |
 | [F005-05](005-application-shell-and-navigation-components/F005-05-conversation-and-task-rows.md) | Conversation and task rows | built | built | built | partly | partly | partly |
@@ -252,7 +275,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | [F014-04](014-attachment-intake-components/F014-04-choose-photos-from-the-photo-library.md) | Choose photos from the photo library | built | built | built | n/a | n/a | built |
 | [F014-05](014-attachment-intake-components/F014-05-screenshot-and-window-capture.md) | Screenshot and window capture | no | built | n/a | no | no | built |
 | [F014-06](014-attachment-intake-components/F014-06-attach-a-web-page-by-its-link.md) | Attach a web page by its link | n/a | n/a | n/a | built | built | built |
-| [F014-07](014-attachment-intake-components/F014-07-attach-from-the-library-a-repository-or-a-folder.md) | Attach from the Library, a repository or a folder | built | built | partly | partly | no | no |
+| [F014-07](014-attachment-intake-components/F014-07-attach-from-the-library-a-repository-or-a-folder.md) | Attach from the Library, a repository or a folder | built | built | partly | partly | partly | no |
 | [F014-08](014-attachment-intake-components/F014-08-cloud-drives-audio-and-video.md) | Cloud drives, audio and video | no | no | no | no | no | no |
 | [F014-09](014-attachment-intake-components/F014-09-see-preview-remove-and-replace-attachments.md) | See, preview, remove and replace attachments | partly | partly | partly | partly | partly | partly |
 | [F014-10](014-attachment-intake-components/F014-10-upload-progress-retry-and-cancel.md) | Upload progress, retry and cancel | partly | partly | partly | n/a | n/a | n/a |
@@ -385,7 +408,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | [F022-07](022-rich-answers-and-structured-result-widgets/F022-07-drafts-contacts-and-tasks.md) | Drafts, contacts and tasks | partly | partly | partly | no | partly | partly |
 | [F022-08](022-rich-answers-and-structured-result-widgets/F022-08-approvals-and-questions.md) | Approvals and questions | built | built | partly | built | partly | partly |
 | [F022-09](022-rich-answers-and-structured-result-widgets/F022-09-tables-diagrams-and-mind-maps.md) | Tables, diagrams and mind maps | built | built | built | partly | partly | partly |
-| [F022-10](022-rich-answers-and-structured-result-widgets/F022-10-study-cards-and-quizzes.md) | Study cards and quizzes | partly | partly | built | no | no | no |
+| [F022-10](022-rich-answers-and-structured-result-widgets/F022-10-study-cards-and-quizzes.md) | Study cards and quizzes | built | partly | built | no | no | no |
 | [F022-11](022-rich-answers-and-structured-result-widgets/F022-11-live-previews-and-embedded-apps.md) | Live previews and embedded apps | built | built | partly | no | no | no |
 
 ## 23. Project workspace
@@ -467,13 +490,13 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | [F027-02](027-document-and-writing-editor/F027-02-outline-of-headings.md) | Outline of headings | built | built | partly | n/a | n/a | no |
 | [F027-03](027-document-and-writing-editor/F027-03-rich-text-editing-find-and-word-count.md) | Rich text editing, find and word count | partly | partly | no | n/a | n/a | no |
 | [F027-04](027-document-and-writing-editor/F027-04-text-and-block-formatting.md) | Text and block formatting | partly | partly | no | n/a | n/a | no |
-| [F027-05](027-document-and-writing-editor/F027-05-tables-and-images.md) | Tables and images | built | built | no | n/a | n/a | partly |
+| [F027-05](027-document-and-writing-editor/F027-05-tables-and-images.md) | Tables and images | built | built | no | n/a | n/a | no |
 | [F027-06](027-document-and-writing-editor/F027-06-markdown-source-saving-and-undo.md) | Markdown source, saving and undo | built | built | partly | no | no | no |
-| [F027-07](027-document-and-writing-editor/F027-07-version-history.md) | Version history | built | built | built | no | no | partly |
+| [F027-07](027-document-and-writing-editor/F027-07-version-history.md) | Version history | built | built | built | no | no | no |
 | [F027-08](027-document-and-writing-editor/F027-08-selection-actions.md) | Selection actions | built | built | no | n/a | partly | partly |
 | [F027-09](027-document-and-writing-editor/F027-09-suggestions-tracked-changes-comments-and-presence.md) | Suggestions, tracked changes, comments and presence | partly | partly | no | no | no | no |
-| [F027-10](027-document-and-writing-editor/F027-10-page-layout-print-templates-brand-and-citations.md) | Page layout, print, templates, brand and citations | partly | partly | no | n/a | n/a | partly |
-| [F027-11](027-document-and-writing-editor/F027-11-export-and-save-out.md) | Export and save out | partly | partly | partly | partly | partly | partly |
+| [F027-10](027-document-and-writing-editor/F027-10-page-layout-print-templates-brand-and-citations.md) | Page layout, print, templates, brand and citations | partly | partly | no | n/a | n/a | no |
+| [F027-11](027-document-and-writing-editor/F027-11-export-and-save-out.md) | Export and save out | partly | partly | partly | partly | partly | no |
 | [F027-12](027-document-and-writing-editor/F027-12-email-drafts.md) | Email drafts | n/a | n/a | n/a | partly | partly | partly |
 
 ## 28. Code Canvas and application preview
@@ -615,7 +638,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | [F035-02](035-research-workspace/F035-02-plan-review-questions-and-deliverable.md) | Plan review, questions and deliverable | partly | partly | partly | no | no | no |
 | [F035-03](035-research-workspace/F035-03-choose-and-restrict-sources.md) | Choose and restrict sources | partly | partly | partly | no | no | no |
 | [F035-04](035-research-workspace/F035-04-watch-the-run-progress-timeline-sources-and-findin.md) | Watch the run: progress, timeline, sources and findings | partly | partly | partly | no | no | no |
-| [F035-05](035-research-workspace/F035-05-steer-pause-resume-and-cancel.md) | Steer, pause, resume and cancel | built | built | partly | no | partly | partly |
+| [F035-05](035-research-workspace/F035-05-steer-pause-resume-and-cancel.md) | Steer, pause, resume and cancel | built | built | partly | no | partly | no |
 | [F035-06](035-research-workspace/F035-06-partial-report.md) | Partial report | built | built | built | no | no | no |
 | [F035-07](035-research-workspace/F035-07-report-reader.md) | Report reader | partly | partly | partly | no | no | no |
 | [F035-08](035-research-workspace/F035-08-history-run-again-and-compare.md) | History, run again and compare | partly | partly | partly | no | no | no |
@@ -652,7 +675,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | [F037-04](037-notebook-and-knowledge-workspace-product/F037-04-source-list-search-and-source-rail.md) | Source list, search and source rail | partly | partly | partly | partly | partly | no |
 | [F037-05](037-notebook-and-knowledge-workspace-product/F037-05-add-files-and-text-sources.md) | Add files and text sources | built | built | partly | built | n/a | no |
 | [F037-06](037-notebook-and-knowledge-workspace-product/F037-06-website-video-audio-and-connected-documents.md) | Website, video, audio and connected documents | partly | partly | no | no | no | no |
-| [F037-07](037-notebook-and-knowledge-workspace-product/F037-07-source-guide-and-refresh.md) | Source guide and refresh | partly | partly | partly | no | no | no |
+| [F037-07](037-notebook-and-knowledge-workspace-product/F037-07-source-guide-and-refresh.md) | Source guide and refresh | no | no | partly | no | no | no |
 | [F037-08](037-notebook-and-knowledge-workspace-product/F037-08-source-grounded-chat-and-citation-links.md) | Source-grounded chat and citation links | built | built | partly | partly | partly | partly |
 | [F037-09](037-notebook-and-knowledge-workspace-product/F037-09-notebook-notes.md) | Notebook notes | partly | partly | no | no | no | no |
 | [F037-10](037-notebook-and-knowledge-workspace-product/F037-10-studio-one-click-outputs.md) | Studio one-click outputs | partly | partly | partly | no | no | no |
@@ -705,7 +728,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 |---|---|---|---|---|---|---|---|
 | [F040-01](040-instructions-preferences-and-personal-style/F040-01-about-you-name-background-role.md) | About you (name, background, role) | built | built | built | built | built | no |
 | [F040-02](040-instructions-preferences-and-personal-style/F040-02-response-style-presets-per-chat.md) | Response style presets (per chat) | built | built | partly | built | partly | no |
-| [F040-03](040-instructions-preferences-and-personal-style/F040-03-fine-tune-replies-warmth-enthusiasm-formality-leng.md) | Fine-tune replies (warmth, enthusiasm, formality, length, headings, emoji, technical depth) | built | built | built | partly | partly | no |
+| [F040-03](040-instructions-preferences-and-personal-style/F040-03-fine-tune-replies-warmth-enthusiasm-formality-leng.md) | Fine-tune replies (warmth, enthusiasm, formality, length, headings, emoji, technical depth) | built | built | built | partly | partly | partly |
 | [F040-04](040-instructions-preferences-and-personal-style/F040-04-language-preference.md) | Language preference | partly | partly | partly | partly | partly | no |
 | [F040-05](040-instructions-preferences-and-personal-style/F040-05-standing-custom-instructions-and-project-instructi.md) | Standing custom instructions and project instructions | built | built | partly | partly | partly | no |
 | [F040-06](040-instructions-preferences-and-personal-style/F040-06-agent-instructions-cli.md) | Agent instructions (CLI) | no | no | no | built | no | no |
@@ -857,7 +880,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | [F048-08](048-voice-conversation-interface/F048-08-typing-alongside-voice.md) | Typing alongside voice | built | built | built | built | n/a | n/a |
 | [F048-09](048-voice-conversation-interface/F048-09-tool-activity-approvals-and-documents-during-voice.md) | Tool activity, approvals and documents during voice | built | built | partly | built | n/a | n/a |
 | [F048-10](048-voice-conversation-interface/F048-10-reconnection-and-usage-limit.md) | Reconnection and usage limit | built | built | built | n/a | n/a | n/a |
-| [F048-11](048-voice-conversation-interface/F048-11-camera-screen-images-picture-in-picture-and-backgr.md) | Camera, screen, images, picture-in-picture and background | partly | partly | partly | n/a | n/a | n/a |
+| [F048-11](048-voice-conversation-interface/F048-11-camera-screen-images-picture-in-picture-and-backgr.md) | Camera, screen, images, picture-in-picture and background | no | no | no | n/a | n/a | n/a |
 | [F048-12](048-voice-conversation-interface/F048-12-remote-coding-session-voice-control.md) | Remote coding session voice control | built | built | no | n/a | n/a | n/a |
 
 ## 49. Dictation, transcription, and recording
@@ -951,7 +974,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | [F053-09](053-skill-creation-and-management/F053-09-input-and-output-declarations-and-surfaces.md) | Input and output declarations and surfaces | no | no | no | no | no | no |
 | [F053-10](053-skill-creation-and-management/F053-10-skill-composition-and-versions.md) | Skill composition and versions | partly | partly | partly | no | no | no |
 | [F053-11](053-skill-creation-and-management/F053-11-recorded-skills-demonstration-and-voice-teaching.md) | Recorded skills (demonstration and voice teaching) | partly | partly | no | partly | no | no |
-| [F053-12](053-skill-creation-and-management/F053-12-testing-results-and-measurement.md) | Testing, results and measurement | partly | no | no | no | no | no |
+| [F053-12](053-skill-creation-and-management/F053-12-testing-results-and-measurement.md) | Testing, results and measurement | no | no | no | no | no | no |
 
 ## 54. Plugin marketplace and customization
 
@@ -1067,11 +1090,11 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
-| [F060-01](060-agentic-work-product/F060-01-start-a-task-from-a-goal.md) | Start a task from a goal | built | built | built | partly | no | partly |
+| [F060-01](060-agentic-work-product/F060-01-start-a-task-from-a-goal.md) | Start a task from a goal | built | built | built | partly | partly | partly |
 | [F060-02](060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md) | Choose sources, tools, place, model and effort | partly | built | partly | no | no | partly |
 | [F060-03](060-agentic-work-product/F060-03-spend-time-and-completion-limits.md) | Spend, time and completion limits | no | no | no | partly | no | no |
 | [F060-04](060-agentic-work-product/F060-04-review-the-plan-before-it-acts.md) | Review the plan before it acts | built | built | built | built | no | built |
-| [F060-05](060-agentic-work-product/F060-05-follow-progress.md) | Follow progress | partly | partly | partly | partly | partly | partly |
+| [F060-05](060-agentic-work-product/F060-05-follow-progress.md) | Follow progress | partly | partly | partly | partly | partly | no |
 | [F060-06](060-agentic-work-product/F060-06-answer-questions-and-approvals.md) | Answer questions and approvals | built | built | built | built | partly | partly |
 | [F060-07](060-agentic-work-product/F060-07-steer-pause-resume-and-stop.md) | Steer, pause, resume and stop | built | built | partly | partly | partly | partly |
 | [F060-08](060-agentic-work-product/F060-08-retry-restart-and-duplicate.md) | Retry, restart and duplicate | built | built | partly | partly | no | no |
@@ -1190,7 +1213,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | [F067-05](067-coding-capabilities-and-developer-workflows/F067-05-review-code-changes-pull-requests-and-security.md) | Review code changes, pull requests and security | partly | partly | partly | partly | partly | n/a |
 | [F067-06](067-coding-capabilities-and-developer-workflows/F067-06-propose-and-apply-patches.md) | Propose and apply patches | partly | built | built | built | built | n/a |
 | [F067-07](067-coding-capabilities-and-developer-workflows/F067-07-git-work-commits-branches-pull-requests.md) | Git work: commits, branches, pull requests | partly | built | no | built | built | n/a |
-| [F067-08](067-coding-capabilities-and-developer-workflows/F067-08-work-from-an-issue-or-a-team-mention.md) | Work from an issue or a team mention | partly | no | no | no | no | n/a |
+| [F067-08](067-coding-capabilities-and-developer-workflows/F067-08-work-from-an-issue-or-a-team-mention.md) | Work from an issue or a team mention | partly | partly | no | no | no | n/a |
 | [F067-09](067-coding-capabilities-and-developer-workflows/F067-09-bounded-goal-loops.md) | Bounded goal loops | partly | n/a | no | built | n/a | n/a |
 | [F067-10](067-coding-capabilities-and-developer-workflows/F067-10-repository-memory-instruction-files-and-skills.md) | Repository memory, instruction files and skills | no | built | no | built | built | n/a |
 | [F067-11](067-coding-capabilities-and-developer-workflows/F067-11-reports-slides-and-designs-from-the-repository.md) | Reports, slides and designs from the repository | no | no | no | no | no | n/a |
@@ -1471,6 +1494,7 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | [F085-10](085-personalization-and-data-settings/F085-10-privacy-choices-training-crash-reports-feedback.md) | Privacy choices: training, crash reports, feedback | built | built | built | built | built | built |
 | [F085-11](085-personalization-and-data-settings/F085-11-browsing-access.md) | Browsing access | n/a | built | n/a | n/a | n/a | built |
 | [F085-12](085-personalization-and-data-settings/F085-12-clear-device-data-and-options-that-are-not-offered.md) | Clear device data, and options that are not offered | n/a | partly | built | no | no | n/a |
+| [F085-99](085-personalization-and-data-settings/F085-99-other-items.md) | Other items in Personalization and data settings | built | partly | no | no | no | no |
 
 ## 86. Security and connected-access settings
 
@@ -1908,4 +1932,4 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | [F110-09](110-cross-product-experiences-to-include-in-the-product-map/F110-09-cloud-coding-sessions.md) | Cloud coding sessions | partly | partly | partly | partly | partly | no |
 | [F110-10](110-cross-product-experiences-to-include-in-the-product-map/F110-10-moving-work-between-devices.md) | Moving work between devices | built | built | built | partly | built | n/a |
 | [F110-11](110-cross-product-experiences-to-include-in-the-product-map/F110-11-usage-limit-recovery-and-reconnecting-a-connected.md) | Usage limit recovery and reconnecting a connected account | built | built | built | built | built | built |
-| [F110-12](110-cross-product-experiences-to-include-in-the-product-map/F110-12-sharing-forking-and-publishing.md) | Sharing, forking and publishing | partly | partly | partly | no | no | partly |
+| [F110-12](110-cross-product-experiences-to-include-in-the-product-map/F110-12-sharing-forking-and-publishing.md) | Sharing, forking and publishing | partly | partly | partly | no | no | no |

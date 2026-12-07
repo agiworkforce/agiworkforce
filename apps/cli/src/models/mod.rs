@@ -6,10 +6,11 @@ pub mod streaming;
 
 pub(crate) use provider_dispatch::is_local_provider_base_url;
 pub use provider_dispatch::{
-    decide_turn_route, detect_provider, plan_first_provider_override, provider_from_name,
-    provider_name, provider_persistence_name, register_custom_providers, resolve_exec_model,
-    resolve_selected_provider, resolve_turn_route, select_turn_route, selection_provider_override,
-    try_detect_provider, turn_can_start, AccountRoute, TurnRoute,
+    decide_turn_route, detect_provider, local_provider_needing_model, plan_first_provider_override,
+    provider_from_name, provider_name, provider_persistence_name, register_custom_providers,
+    resolve_exec_model, resolve_selected_provider, resolve_turn_route, select_session_route,
+    select_turn_route, selection_provider_override, try_detect_provider, turn_can_start,
+    AccountRoute, ManagedRouteOrigin, SessionRoute, TurnRoute,
 };
 pub use streaming::{
     effort_reaches_model, offering_search, parse_paywall_body, stream_completion, WEB_SEARCH_TOOL,
@@ -133,10 +134,18 @@ pub fn perplexity_provider() -> Provider {
 }
 
 /// Alibaba Qwen / DashScope OpenAI-compatible mode.
+///
+/// A Model Studio key is issued against one of Alibaba's two deployments, and
+/// the other answers `401 Incorrect API key provided`. The international
+/// deployment is the default because it is the one this product's accounts are
+/// issued against and the one the hosted adapter
+/// (`packages/ai/providers/qwen/src/base-url.ts`) dispatches to; it also
+/// keeps a turn off the mainland host. A mainland account declares its own
+/// `[providers.<name>]` block with the mainland compatible-mode URL.
 pub fn qwen_provider() -> Provider {
     Provider::OpenAICompatible {
         name: "qwen",
-        base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        base_url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
         api_key_env: Some("QWEN_API_KEY"),
     }
 }
@@ -228,4 +237,37 @@ pub struct CompletionResult {
     pub reasoning_output_tokens: u32,
     pub managed_request_id: Option<String>,
     pub resolved_model: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_qwen_turn_goes_to_the_international_host_never_the_mainland_one() {
+        let Provider::OpenAICompatible {
+            name,
+            base_url,
+            api_key_env,
+        } = qwen_provider()
+        else {
+            panic!("qwen is an OpenAI-compatible provider");
+        };
+        assert_eq!(name, "qwen");
+        assert_eq!(api_key_env, Some("QWEN_API_KEY"));
+        assert_eq!(
+            base_url,
+            "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"
+        );
+        assert!(
+            !base_url.starts_with("https://dashscope.aliyuncs.com"),
+            "the mainland host answers an international key with a 401"
+        );
+    }
+
+    #[test]
+    fn the_dashscope_alias_resolves_to_the_same_endpoint_as_qwen() {
+        assert_eq!(provider_from_name("dashscope"), Some(qwen_provider()));
+        assert_eq!(provider_from_name("qwen"), Some(qwen_provider()));
+    }
 }

@@ -609,7 +609,8 @@ import {
   freeModelPromotionStepSizing,
   freeModelPromotionToolResultHistoryChars,
 } from './free-model-promotion-turn';
-import { trimMessagesToContextWindow } from './context-window';
+import { stepContextSizing, trimMessagesToContextWindow } from './context-window';
+import { warnWhenInputPassesPriceThreshold } from './price-threshold-drift';
 import { createNarrationHold, type NarrationDecision } from './narration-hold';
 import {
   applyFreeTrialProviderBudget,
@@ -6170,9 +6171,12 @@ export async function* runToolLoop(
       yield* flushTerminal('error');
       return;
     }
-    const retryAfterSeconds = freeTrialRetryAfterSeconds(
-      await freeTrialResetAt(reservation.userId),
-    );
+    // A hold cut to the per-hold cap ran out while the account may still have
+    // room, so its windows' reset time would be wrong: the turn ends with the
+    // plain Free limit and no retry time.
+    const retryAfterSeconds = reservation.heldAtCap
+      ? undefined
+      : freeTrialRetryAfterSeconds(await freeTrialResetAt(reservation.userId));
     yield encoder.encode(
       eventStream.emit({
         type: 'error',
@@ -8018,11 +8022,26 @@ export async function* runToolLoop(
           toolResultOwner,
           freeModelPromotionToolResultHistoryChars(),
         );
+      }
+      // Every step stays inside the plan's context budget for the model it is
+      // sent to, not only a promotion's ceiling: tool results grow a turn past
+      // what admission measured. A step that cannot fit is trimmed; the next
+      // turn's admission decides whether the chat is full.
+      const stepSizing = stepContextSizing({
+        planTier: processed.subscriptionTier,
+        model: stepRequest.model,
+        maxOutputTokens: stepRequest.max_tokens,
+        tools: stepRequest.tools,
+        ...(processed.freeTrial?.promotion
+          ? { promotionSizing: freeModelPromotionStepSizing(stepRequest.tools) }
+          : {}),
+      });
+      if (stepSizing) {
         trimMessagesToContextWindow(
           messages,
           stepRequest.model,
           stepRequest.max_tokens,
-          freeModelPromotionStepSizing(stepRequest.tools),
+          stepSizing,
         );
       }
       stepRequest.messages = managedToolInventoryProviderView(
@@ -8209,6 +8228,14 @@ export async function* runToolLoop(
           yield* emitNarrationDecision(narrationHold.accept(entry));
         }
         providerStep = await stepPromise;
+        warnWhenInputPassesPriceThreshold({
+          planTier: processed.subscriptionTier,
+          model: stepRequest.model,
+          requestId: processed.requestId,
+          inputTokens: providerStep.usage.inputTokens,
+          cacheReadTokens: providerStep.usage.cacheReadTokens,
+          cacheWriteTokens: providerStep.usage.cacheWriteTokens,
+        });
         // The page-repair step is AGI's own correction, so its spend is
         // absorbed (E2E-25): at most one per turn, never billed to the account.
         if (

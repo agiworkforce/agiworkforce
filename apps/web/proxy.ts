@@ -22,6 +22,8 @@ import { hasBrowserSessionCookie as isBrowserSessionCookiePresent } from './lib/
 import { plaidLinkContentSecurityOrigins } from './lib/connectors/plaid-config';
 import { e2bSandboxSocketOrigin } from './lib/e2b/domain';
 import { OG_IMAGE_PATH } from './lib/seo/site';
+import { POSTHOG_US_INGEST_ORIGIN } from './shared/lib/posthog-host';
+import { sentryIngestOrigin } from './lib/observability/sentry-ingest-origin';
 
 const CHAT_ROOT_PATH = '/chat';
 const AGI_WORK_PATH = '/agi-work';
@@ -86,6 +88,8 @@ function buildCspWithNonce(
   const plaidScript = plaidOrigins.script.map((origin) => ` ${origin}`).join('');
   const plaidFrame = plaidOrigins.frame.map((origin) => ` ${origin}`).join('');
   const plaidConnect = plaidOrigins.connect.map((origin) => ` ${origin}`).join('');
+  const sentryOrigin = sentryIngestOrigin();
+  const sentryConnect = sentryOrigin ? ` ${sentryOrigin}` : '';
   const sandboxSocket = hostsCloudComputerView(request)
     ? ` ${e2bSandboxSocketOrigin()}`.trimEnd()
     : '';
@@ -95,7 +99,7 @@ function buildCspWithNonce(
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://js.stripe.com;
     img-src 'self' data: blob: https:;
     font-src 'self' https://fonts.gstatic.com https://js.stripe.com data:;
-    connect-src 'self'${storageUploadOrigins}${identityConnect}${plaidConnect}${sandboxSocket}${signalingSocketOrigin()} https://api.stripe.com https://vitals.vercel-insights.com https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com;
+    connect-src 'self'${storageUploadOrigins}${identityConnect}${plaidConnect}${sandboxSocket}${signalingSocketOrigin()}${sentryConnect} https://api.stripe.com https://vitals.vercel-insights.com https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com ${POSTHOG_US_INGEST_ORIGIN};
     worker-src 'self' blob:;
     frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com https://docs.google.com${sandboxFrameSrc}${plaidFrame};
     frame-ancestors ${frameAncestors};

@@ -82,7 +82,11 @@ import { ConnectorAccountRows } from './ConnectorAccountSummary';
 
 const CONNECTOR_PERMISSION_ACCESS_LABELS = { read: 'Read', write: 'Write' } as const;
 import { ConnectorLogo } from './ConnectorLogo';
-import { connectionStatus, formatConnectorName } from './connectorStatus';
+import {
+  CONNECTORS_NOT_IN_PLAN_LINE,
+  connectionStatus,
+  formatConnectorName,
+} from './connectorStatus';
 
 const PERMISSION_OPTIONS: {
   level: ConnectorToolPermissionLevel;
@@ -713,7 +717,11 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
   if (!connectorsSwitchedOn) {
     return (
       <SettingsScreenShell title="Connector" backHref="/(app)/connectors">
-        <CapabilityUnavailable label="Connectors" reason={connectorsDenial} />
+        <CapabilityUnavailable
+          label="Connectors"
+          reason={connectorsDenial}
+          planLine={CONNECTORS_NOT_IN_PLAN_LINE}
+        />
       </SettingsScreenShell>
     );
   }

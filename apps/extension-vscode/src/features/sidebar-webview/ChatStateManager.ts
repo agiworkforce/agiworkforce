@@ -28,8 +28,11 @@ import {
   getModelProviderInfo,
   supportedEffort,
   buildGroupedQuickPickItems,
+  hostRunnableOffPlan,
   isManagedModelAccessBlocked,
   isModelReachableForTier,
+  managedAutoUnlockText,
+  managedModelUnlockText,
   MODEL_CONTEXT_LIMITS,
   providerDisplayLabel,
   routingProfileForModel,
@@ -45,11 +48,7 @@ import {
   PROVIDER_DISPLAY,
   canUseBillingPlanCapability,
   capabilityDenialDescriptor,
-  formatUsageRemaining,
   formatUsageResetIn,
-  SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
-  canAccessManualModelSelection,
-  getBillingPlanPricing,
   managedUsageBucketLabel,
   modelDisplayNameById,
   type AgentEventApprovalRiskLevel,
@@ -262,6 +261,7 @@ import {
   resolveUsageMeter,
   type ExtensionUsageMeter,
 } from '../../data/usageMeter';
+import { formatUsageUsed } from '../../data/usagePresentation';
 import { developerAccessPlanLabel, planDisplayLabel } from '../account-auth/planLabel';
 import { trackProductEvent } from '../analytics/productAnalytics';
 
@@ -488,7 +488,13 @@ export type ExtToWebviewMessage =
         changedFiles?: number;
       };
     }
-  | { type: 'error'; payload: ChatErrorPresentation }
+  | {
+      type: 'error';
+      payload: ChatErrorPresentation & {
+        /** The send never started: the webview takes the bubble back and refills the composer. */
+        refusedSend?: { clientMessageId: string; text: string };
+      };
+    }
   | { type: 'sessionNotice'; payload: { message: string } }
   | { type: 'streamReplaced'; payload: { text: string } }
   | { type: 'sideQuestionDelta'; payload: { requestId: string; delta: string } }
@@ -833,6 +839,8 @@ export interface UsageMeterWebviewPayload {
   accountPlanNeedsBilling?: boolean;
   developerAccessPlanLabel?: string;
   managedDeveloperEligible?: boolean;
+  /** The active model runs on this machine or on the user's own key, so no AGI plan gates it. */
+  ownRoute?: boolean;
   subscriptionStatus?: string;
 }
 
@@ -886,14 +894,20 @@ function buildUsageMeterBuckets(meter: ExtensionUsageMeter, nowMs: number): Usag
   if (meter.source !== 'managed-plan' || meter.buckets === undefined) return [];
   return meter.buckets.map((reading) => ({
     label: managedUsageBucketLabel(reading.bucket),
-    remainingLabel: formatUsageRemaining(reading.percentRemaining),
+    remainingLabel: formatUsageUsed(reading.percentRemaining),
     resetsIn: formatUsageResetIn(reading.resetAt ?? null, nowMs),
     binding: reading.bucket === meter.bindingBucket,
   }));
 }
 
 function buildUsageMeterCredits(meter: ExtensionUsageMeter): UsageMeterCreditsRow | null {
-  if (meter.source !== 'managed-plan' || meter.creditBalanceCents === undefined) return null;
+  // Credits are shown to an account that holds some; a zero balance is no row.
+  if (
+    meter.source !== 'managed-plan' ||
+    meter.creditBalanceCents === undefined ||
+    meter.creditBalanceCents <= 0
+  )
+    return null;
   return {
     label: CREDIT_BALANCE_LABEL,
     balanceLabel: formatCreditBalance(meter.creditBalanceCents),
@@ -909,6 +923,7 @@ export function buildUsageMeterPayload(
   meter: ExtensionUsageMeter,
   collapsed: boolean,
   nowMs: number = Date.now(),
+  ownRoute = false,
 ): UsageMeterWebviewPayload {
   const buckets = buildUsageMeterBuckets(meter, nowMs);
   const bindingRow = buckets.find((row) => row.binding);
@@ -919,7 +934,7 @@ export function buildUsageMeterPayload(
   } else if (bindingRow !== undefined) {
     usageLabel = `${bindingRow.label} - ${bindingRow.remainingLabel}`;
   } else if (meter.remaining !== null) {
-    usageLabel = `${Math.round(meter.remaining * 100)}% of plan usage remaining`;
+    usageLabel = formatUsageUsed(meter.remaining * 100);
   } else {
     usageLabel = formatUsageMeterFallbackLabel('managed-plan');
   }
@@ -957,6 +972,7 @@ export function buildUsageMeterPayload(
     ...(meter.managedDeveloperEligible === undefined
       ? {}
       : { managedDeveloperEligible: meter.managedDeveloperEligible }),
+    ...(ownRoute ? { ownRoute: true } : {}),
     ...(meter.subscriptionStatus === undefined
       ? {}
       : { subscriptionStatus: meter.subscriptionStatus }),
@@ -977,15 +993,6 @@ interface DeveloperThreadState {
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-function manualModelUnlockText(): string {
-  const tier = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find((candidate) =>
-    canAccessManualModelSelection(candidate),
-  );
-  return tier === undefined
-    ? 'Your plan uses Auto; upgrade your AGI plan to choose these models'
-    : `Your plan uses Auto; upgrade to ${getBillingPlanPricing(tier).label} to choose these models`;
 }
 
 interface ConversationNavigation {
@@ -1097,6 +1104,8 @@ export class ChatStateManager {
   private _clientMessageSeq = 0;
   private readonly _localModelProviders = new Map<string, LocalModelSummary['provider']>();
   private _localServers: NonNullable<LocalModelListResponse['localServers']> = [];
+  /** Models the CLI can run here on the user's own key or a local runtime. */
+  private _hostRunnable: ReadonlySet<string> = new Set();
   private _runtimeReady = false;
   /** Why the CLI could not start, kept so a refusal can say so before a plan check. */
   private _cliMissingMessage: string | undefined;
@@ -2004,7 +2013,9 @@ export class ChatStateManager {
         const localModels = await this._discoverLocalModels();
         const currentModel = this._activeModel;
         const tier = await resolveTier(this._context);
-        const allItems = buildGroupedQuickPickItems(tier);
+        // No thread route here: a sidebar turn on another provider starts a new
+        // session, so the active thread's route must not relock or widen the list.
+        const allItems = buildGroupedQuickPickItems(tier, undefined, this._hostRunnable);
         const groups: Array<{
           label: string;
           description: string;
@@ -2022,7 +2033,9 @@ export class ChatStateManager {
                 ? 'Auto uses your configured providers; requests go directly to them'
                 : autoBoundary === 'cloud'
                   ? 'Auto routes within your Managed Cloud plan'
-                  : 'Sign in or add a provider key to use Auto',
+                  : tier === undefined || tier === 'local'
+                    ? 'Sign in or add a provider key to use Auto'
+                    : managedAutoUnlockText(),
             boundary: autoBoundary,
             models: allItems
               .filter(
@@ -2108,8 +2121,13 @@ export class ChatStateManager {
         }
 
         for (const { group, heading } of manualGroups) {
+          // On a plan without managed editor models, a usable row can only be
+          // one the CLI runs on the user's own key.
+          const ownKeyGroup = group.models.some((model) => model.disabled !== true);
           group.boundary = isManagedModelAccessBlocked(tier)
-            ? 'unavailable'
+            ? ownKeyGroup
+              ? 'byok'
+              : 'unavailable'
             : tier === 'byok'
               ? 'byok'
               : 'cloud';
@@ -2126,7 +2144,7 @@ export class ChatStateManager {
                 ? 'Prompts are sent to AGI infrastructure under your plan'
                 : tier === 'local'
                   ? 'Sign in or add a provider key to unlock these models'
-                  : manualModelUnlockText();
+                  : managedModelUnlockText();
         }
 
         this._post({ type: 'modelPickerData', payload: { groups, currentModel } });
@@ -2165,7 +2183,7 @@ export class ChatStateManager {
         const tier = await resolveTier(this._context);
         if (
           !this._localModelProviders.has(normalized) &&
-          !isModelReachableForTier(normalized, tier)
+          !isModelReachableForTier(normalized, tier, this._hostRunnable)
         ) {
           await this._refuseModelOffPlan();
           break;
@@ -3192,10 +3210,17 @@ export class ChatStateManager {
     return getModelProviderInfo(this._activeModel).providerLabel;
   }
 
-  private _postError(message: string, hint?: ChatErrorHint): void {
+  private _postError(
+    message: string,
+    hint?: ChatErrorHint,
+    refusedSend?: { clientMessageId: string; text: string },
+  ): void {
     this._post({
       type: 'error',
-      payload: presentChatError(message, this._activeProviderLabel(), hint),
+      payload: {
+        ...presentChatError(message, this._activeProviderLabel(), hint),
+        ...(refusedSend === undefined ? {} : { refusedSend }),
+      },
     });
   }
 
@@ -3377,18 +3402,22 @@ export class ChatStateManager {
    * The tier check reads a cached plan, which outlives a revoked or expired
    * session. Without an account the remedy is signing in, never an upgrade.
    */
-  private async _refuseModelOffPlan(): Promise<void> {
+  private async _refuseModelOffPlan(request?: PendingChatSend): Promise<void> {
+    const refusedSend =
+      request === undefined
+        ? undefined
+        : { clientMessageId: request.clientMessageId, text: request.text };
     // Without the CLI no model runs at all, so signing in or changing plan
     // would not help; say what would.
     if (this._cliMissingMessage !== undefined) {
-      this._postError(this._cliMissingMessage, RUNTIME_REFUSAL);
+      this._postError(this._cliMissingMessage, RUNTIME_REFUSAL, refusedSend);
       return;
     }
     if ((await getAccountToken(this._secrets)) === undefined) {
-      this._postError(t('chatError.signInToRun'), SIGN_IN_REFUSAL);
+      this._postError(t('chatError.signInToRun'), SIGN_IN_REFUSAL, refusedSend);
       return;
     }
-    this._postError(t('chatNotice.modelNotOnPlan'), PLAN_REFUSAL);
+    this._postError(t('chatNotice.modelNotOnPlan'), PLAN_REFUSAL, refusedSend);
   }
 
   async pushUsageMeter(shouldPost: () => boolean = () => true): Promise<void> {
@@ -3398,6 +3427,7 @@ export class ChatStateManager {
     const isLocalRuntimeModel =
       persistedTrustMode === 'local' ||
       (persistedTrustMode === undefined && boundary.startsWith('local:'));
+    const ownTrustMode = persistedTrustMode === 'local' || persistedTrustMode === 'byok';
     let meter: ExtensionUsageMeter;
     if (persistedTrustMode === 'local') {
       meter = { remaining: null, resetsAt: null, source: 'unbounded' };
@@ -3415,9 +3445,10 @@ export class ChatStateManager {
 
     if (this._activeModel !== modelId || !shouldPost()) return;
     this._lastMeterBoundary = boundary;
+    const ownRoute = ownTrustMode || isLocalRuntimeModel || this._hostRunnable.has(modelId);
     this._post({
       type: 'usageMeter',
-      payload: buildUsageMeterPayload(meter, this._meterCollapsed),
+      payload: buildUsageMeterPayload(meter, this._meterCollapsed, Date.now(), ownRoute),
     });
   }
 
@@ -4517,6 +4548,11 @@ export class ChatStateManager {
       for (const model of response.models) {
         this._localModelProviders.set(model.id, model.provider);
       }
+      const wasHostRunnable = this._hostRunnable.has(this._activeModel);
+      this._hostRunnable = hostRunnableOffPlan(response.hostModels);
+      if (this._hostRunnable.has(this._activeModel) !== wasHostRunnable) {
+        void this.pushUsageMeter();
+      }
       this._localServers = response.localServers ?? [];
       const wasReady = this._runtimeReady;
       this._runtimeReady = true;
@@ -4533,6 +4569,7 @@ export class ChatStateManager {
         return [];
       }
       this._runtimeReady = false;
+      this._hostRunnable = new Set();
       const setupMessage = this._describeLocalRuntimeSetupError(error);
       const cliMissing =
         error instanceof Error && error.message.startsWith(`${CLI_NOT_FOUND_MARKER}: `);
@@ -4552,6 +4589,7 @@ export class ChatStateManager {
   private _postWorkspaceUntrusted(): void {
     this._runtimeReady = false;
     this._localModelProviders.clear();
+    this._hostRunnable = new Set();
     this._post({
       type: 'runtimeStatus',
       payload: {
@@ -5137,9 +5175,10 @@ export class ChatStateManager {
     if (
       !samePersistedLocalModel &&
       !this._localModelProviders.has(requestedModel) &&
-      !isModelReachableForTier(requestedModel, tier)
+      // The listing above is this turn's, so its own-key verdicts are current.
+      !isModelReachableForTier(requestedModel, tier, this._hostRunnable)
     ) {
-      await this._refuseModelOffPlan();
+      await this._refuseModelOffPlan(request);
       return false;
     }
     this._setActiveModel(requestedModel);
@@ -6901,6 +6940,7 @@ export class ChatStateManager {
         model: resolvedModel,
         inputTokens: event.inputTokens,
         outputTokens: event.outputTokens,
+        ...(this._thread?.id === event.threadId ? { trustMode: this._thread.trustMode } : {}),
         ...(event.managedRequestIds === undefined
           ? {}
           : { managedRequestIds: event.managedRequestIds }),

@@ -572,5 +572,15 @@
       "xhigh": "Much more reasoning; slower, counts for much more usage.",
       "max": "The most reasoning; slowest, counts for the most usage."
     }
+  },
+  "contextWindowFull": {
+    "full": "This chat is full.",
+    "summaryFailed": "Couldn't summarize this chat.",
+    "localOrOwnKey": "Full. This chat can't be summarized."
+  },
+  "continuedFrom": {
+    "withTitle": "Continued from {{title}}",
+    "earlier": "Continued from an earlier chat",
+    "summary": "Summary"
   }
 }

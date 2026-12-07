@@ -21,7 +21,6 @@ import {
   MessageSquare,
   Pin,
   ChevronRight,
-  MoreHorizontal,
   Search,
   SlidersHorizontal,
   Star,
@@ -33,12 +32,12 @@ import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { FEATURES } from '@/lib/v1FeatureFlags';
-import { BottomSearchBar } from '@/src/shared/components/BottomSearchBar';
-import { DrawerButton } from '@/src/shared/components/DrawerButton';
 import {
-  FloatingPrimaryAction,
-  FLOATING_PRIMARY_ACTION_LIST_PADDING,
-} from '@/src/shared/components/FloatingPrimaryAction';
+  BOTTOM_SEARCH_BAR_HEIGHT,
+  BOTTOM_SEARCH_BAR_MARGIN,
+  BottomSearchBar,
+} from '@/src/shared/components/BottomSearchBar';
+import { DrawerButton } from '@/src/shared/components/DrawerButton';
 import { openNearestDrawer } from '@/src/navigation/openNearestDrawer';
 import { useTheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
@@ -539,14 +538,11 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
           accessibilityLabel={`Search for ${item.title}`}
           style={({ pressed }) => ({
             minHeight: 52,
-            borderRadius: 14,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: pressed ? colors.surfaceHover : colors.surfaceElevated,
+            borderRadius: 12,
+            backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
             paddingHorizontal: 14,
             paddingVertical: 8,
-            marginHorizontal: 16,
-            marginBottom: 8,
+            marginHorizontal: 8,
             flexDirection: 'row',
             alignItems: 'center',
             gap: 10,
@@ -574,16 +570,26 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
             item.kind === 'destination' && item.subtitle ? `, ${item.subtitle}` : ''
           }${item.unread ? ', unread' : ''}`}
           accessibilityHint={item.kind === 'chat' ? 'Long press for more actions' : undefined}
+          accessibilityActions={
+            item.kind === 'chat' ? [{ name: 'longpress', label: 'More actions' }] : undefined
+          }
+          onAccessibilityAction={
+            item.kind === 'chat'
+              ? (event) => {
+                  if (event.nativeEvent.actionName === 'longpress')
+                    openActions(item.id, item.title);
+                }
+              : undefined
+          }
+          // Plain rows like the drawer and the web history, not a bordered card each
+          // (mobile/VQ-7). Actions are on long press, with a screen-reader action.
           style={({ pressed }) => ({
-            minHeight: 66,
-            borderRadius: 14,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: pressed ? colors.surfaceHover : colors.surfaceElevated,
+            minHeight: 60,
+            borderRadius: 12,
+            backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
             paddingHorizontal: 14,
-            paddingVertical: 11,
-            marginHorizontal: 16,
-            marginBottom: 8,
+            paddingVertical: 8,
+            marginHorizontal: 8,
             flexDirection: 'row',
             alignItems: 'center',
             gap: 10,
@@ -624,25 +630,7 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
           )}
           {isSearching ? (
             <ChevronRight size={16} color={colors.textMuted} />
-          ) : item.kind === 'chat' ? (
-            <PressableBox
-              onPress={() => openActions(item.id, item.title)}
-              accessibilityRole="button"
-              accessibilityLabel={`More actions for ${item.title}`}
-              hitSlop={8}
-              style={({ pressed }) => ({
-                width: 44,
-                height: 44,
-                marginEnd: -10,
-                borderRadius: 22,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
-              })}
-            >
-              <MoreHorizontal size={18} color={colors.textMuted} />
-            </PressableBox>
-          ) : (
+          ) : item.kind === 'chat' ? null : (
             <ChevronRight size={16} color={colors.textMuted} />
           )}
         </PressableBox>
@@ -689,12 +677,14 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
           >
             {searchOnly ? 'Search' : 'Chats'}
           </Text>
-          <Text
-            maxFontSizeMultiplier={2}
-            style={{ color: colors.textMuted, fontSize: typeScale.caption }}
-          >
-            {appMode === 'cloud' ? PRIVACY_MODE_DISPLAY.managed.label : 'Local on this device'}
-          </Text>
+          {appMode === 'cloud' ? null : (
+            <Text
+              maxFontSizeMultiplier={2}
+              style={{ color: colors.textMuted, fontSize: typeScale.caption }}
+            >
+              Local on this device
+            </Text>
+          )}
         </View>
         {!searchOnly && (
           <Pressable
@@ -715,6 +705,17 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
               size={19}
               color={filter === 'all' ? colors.textSecondary : colors.teal}
             />
+          </Pressable>
+        )}
+        {!searchOnly && (
+          <Pressable
+            onPress={() => router.push('/(app)/(tabs)/chat')}
+            accessibilityRole="button"
+            accessibilityLabel="New chat"
+            hitSlop={4}
+            style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <SquarePen size={21} color={colors.textPrimary} />
           </Pressable>
         )}
       </View>
@@ -749,9 +750,9 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
         renderSectionHeader={({ section }) => (
           <View
             style={{
-              paddingHorizontal: 18,
+              paddingHorizontal: 22,
               paddingTop: 14,
-              paddingBottom: 7,
+              paddingBottom: 6,
               backgroundColor: pageBackground,
               flexDirection: 'row',
               alignItems: 'center',
@@ -762,10 +763,8 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
               style={{
                 flexShrink: 1,
                 color: colors.textMuted,
-                fontSize: typeScale.caption,
-                fontWeight: '700',
-                letterSpacing: 0.7,
-                textTransform: 'uppercase',
+                fontSize: typeScale.footnote,
+                fontWeight: '600',
               }}
             >
               {section.title}
@@ -789,7 +788,7 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
         )}
         contentContainerStyle={{
           ...contentColumn('reading'),
-          paddingBottom: FLOATING_PRIMARY_ACTION_LIST_PADDING,
+          paddingBottom: BOTTOM_SEARCH_BAR_MARGIN + BOTTOM_SEARCH_BAR_HEIGHT + 12,
           flexGrow: hasResults ? 0 : 1,
         }}
         keyboardShouldPersistTaps="handled"
@@ -929,14 +928,6 @@ export function ChatsListScreen({ searchOnly = false }: { searchOnly?: boolean }
           )
         }
       />
-
-      {!searchOnly && (
-        <FloatingPrimaryAction
-          label="New chat"
-          icon={SquarePen}
-          onPress={() => router.push('/(app)/(tabs)/chat')}
-        />
-      )}
 
       <BottomSearchBar
         value={query}

@@ -4,7 +4,7 @@ title: Troubleshooting: when something does not work
 path: /support
 category: troubleshooting
 tags: troubleshooting, not working, error, failed, broken, stuck, unsupported browser, supported browsers, javascript, cannot send, no response, offline, retry, unavailable, contact support, search failed, search unavailable, cli login, agi login, device code, extension
-updated: 2026-11-30
+updated: 2026-12-05
 description: What to check when a page, chat, message, file, tool, model, voice, search, the CLI or an extension does not work.
 scope: public
 ---
@@ -17,6 +17,13 @@ this", "this model cannot do this" and "this is broken", and the fix is
 different for each.
 
 Check the status page before investigating your own account.
+
+## I cannot finish signing up
+
+Follow the steps in
+[Create an account and send your first message](https://agiworkforce.com/help/signing-up).
+The age confirmation screen comes before chat, and the article lists what to try
+when sign-up stalls.
 
 ## The page says this browser is too old
 
@@ -41,6 +48,12 @@ lost its connection: reconnect and try again.
   not kept, so re-attach them.
 - A plan-limited refusal names the plan, not a fault. Where Settings shows a usage
   meter, check it for the current allowance and reset time.
+
+## A usage limit stopped my message
+
+The notice names the limit and, where it has a reset time, says when use resumes.
+Read it before changing anything. Local mode and BYOK are unaffected by a managed
+limit.
 
 ## A file was not attached
 
@@ -95,13 +108,21 @@ check the step before relying on anything time-sensitive. If the composer shows
 search as off for the model you picked, that model has no search path here, so
 pick one that has.
 
-Searching your own conversations with Cmd/Ctrl+K reports a failed request as
+Searching your own conversations with Shift+Ctrl+F (Shift+Cmd+F on macOS) reports a failed request as
 "Search could not be completed" with a Retry button and never as no matches; if
 the search window itself cannot open, it shows "Search unavailable" instead, so
 close it and open it again.
 
 The help centre's search tells an index that could not be loaded apart from a
 query that matched nothing, so "nothing matched" really means nothing matched.
+
+## An app I want is not released yet
+
+Desktop is {{STATUS.desktop}}. Mobile is {{STATUS.mobile}}. A client without a
+release has no installer to download, so open
+[AGI Chat](https://agiworkforce.com/chat) in your browser instead.
+[Installing the desktop and mobile apps](https://agiworkforce.com/help/install-desktop-and-mobile)
+shows where to look for the release.
 
 ## The CLI will not sign in
 

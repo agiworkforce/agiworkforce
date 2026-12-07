@@ -39,6 +39,7 @@ on:
       - 'tools/evals/**'
       - 'scripts/run-live-evals*.mjs'
       - 'scripts/lib/ci-prerequisites*.mjs'
+      - 'scripts/require-ci-secrets*.mjs'
       - 'packages/contracts/types/src/models.json'
       - 'packages/contracts/types/src/provider-adapter.ts'
       - 'packages/ai/model-registry/catalog/**'
@@ -57,6 +58,7 @@ on:
       - 'tools/evals/**'
       - 'scripts/run-live-evals*.mjs'
       - 'scripts/lib/ci-prerequisites*.mjs'
+      - 'scripts/require-ci-secrets*.mjs'
       - 'packages/contracts/types/src/models.json'
       - 'packages/contracts/types/src/provider-adapter.ts'
       - 'packages/ai/model-registry/catalog/**'
@@ -108,7 +110,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Self-test live eval prerequisites
-        run: node --test scripts/lib/ci-prerequisites.test.mjs scripts/run-live-evals.test.mjs
+        run: node --test scripts/lib/ci-prerequisites.test.mjs scripts/require-ci-secrets.test.mjs scripts/run-live-evals.test.mjs
 
       - name: Typecheck the harness
         run: pnpm exec tsc --noEmit -p tools/evals/tsconfig.json
@@ -206,6 +208,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Without ANTHROPIC_API_KEY nothing is measured, so the job fails and its
+      # first error names the secret and the owner action; a green run here
+      # always means the corpus was graded against a live model.
       - name: Measure output quality
         # CI-LIVE-EVAL-CREDENTIAL-MISSING-01 in audit/registers/known-flaws.md
         run: node scripts/run-live-evals.mjs

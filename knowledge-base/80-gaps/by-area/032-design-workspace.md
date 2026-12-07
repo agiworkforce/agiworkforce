@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 32. Design workspace
 
-56 open gaps that touch this area. Area page: [20-features/032-design-workspace](../../20-features/032-design-workspace/README.md).
+54 open gaps that touch this area. Area page: [20-features/032-design-workspace](../../20-features/032-design-workspace/README.md).
 
 ## GAP-AREA032-LW05
 
@@ -65,13 +65,13 @@ revision: "f51d16e747"
 
 ## GAP-F032-01-NOTBUILT
 
-**Start a design from a brief: not built on Mobile, Chrome**
+**Start a design from a brief: not built on Desktop, Mobile, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, Chrome
+- Apps: Desktop, Mobile, Chrome
 - Features: [F032-01](../../20-features/032-design-workspace/F032-01-start-a-design-from-a-brief.md)
 - Requirement items: S32.01
-- Detail: Mobile: S32.01; Chrome: S32.01
+- Detail: Desktop: S32.01; Mobile: S32.01; Chrome: S32.01
 
 ## GAP-F032-02-01
 
@@ -145,8 +145,8 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: Mobile, Chrome
 - Features: [F032-04](../../20-features/032-design-workspace/F032-04-select-and-change-an-element.md)
-- Requirement items: S32.05, S32.06, S32.14, S32.18
-- Detail: Mobile: S32.05, S32.14, S32.18; Chrome: S32.05, S32.06, S32.14, S32.18
+- Requirement items: S32.05, S32.14, S32.18
+- Detail: Mobile: S32.05, S32.14, S32.18; Chrome: S32.05, S32.14, S32.18
 
 ## GAP-F032-04-PARTLY
 
@@ -332,16 +332,6 @@ revision: "f51d16e747"
 - Detail: Affects: Brief readers.. Work needed: Correct the brief.
 - Evidence: artifactPanel.ts:278-286 shows plain render only
 
-## GAP-F032-09-NOTBUILT
-
-**Prototype and interactive states: not built on Chrome**
-
-- Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Chrome
-- Features: [F032-09](../../20-features/032-design-workspace/F032-09-prototype-and-interactive-states.md)
-- Requirement items: S32.26, S32.27
-- Detail: Chrome: S32.26, S32.27
-
 ## GAP-F032-09-PARTLY
 
 **Prototype and interactive states: partly built on Chrome**
@@ -505,16 +495,6 @@ revision: "f51d16e747"
 - Features: [F032-12](../../20-features/032-design-workspace/F032-12-version-comparison-and-restore.md)
 - Detail: Affects: Brief readers.. Work needed: Replace citations.
 - Evidence: files read show logo tokens and brand mark tokens
-
-## GAP-F032-12-NOTBUILT
-
-**Version comparison and restore: not built on Chrome**
-
-- Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Chrome
-- Features: [F032-12](../../20-features/032-design-workspace/F032-12-version-comparison-and-restore.md)
-- Requirement items: S32.34
-- Detail: Chrome: S32.34
 
 ## GAP-F032-12-PARTLY
 

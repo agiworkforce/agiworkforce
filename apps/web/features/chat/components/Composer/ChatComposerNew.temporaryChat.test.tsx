@@ -14,6 +14,11 @@ import {
   TEMPORARY_CHAT_PROJECT_NOTICE,
 } from '@/lib/temporary-chat-policy';
 
+function expandPlusMenuMore(): void {
+  const more = screen.queryByRole('button', { name: 'More' });
+  if (more?.getAttribute('aria-expanded') === 'false') fireEvent.click(more);
+}
+
 const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
@@ -48,6 +53,7 @@ vi.mock('@features/connectors/hooks/use-connectors', () => ({
 
 function openPlusMenu(): void {
   fireEvent.click(screen.getByRole('button', { name: /Add attachments and tools/ }));
+  expandPlusMenuMore();
 }
 
 beforeEach(() => {

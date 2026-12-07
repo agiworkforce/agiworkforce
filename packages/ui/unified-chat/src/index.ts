@@ -383,6 +383,23 @@ export {
   readMessagePaywall,
 } from './components/MessageLimitCard';
 export { ComposerNoticeBar } from './components/ComposerNoticeBar';
+export { ContextWindowFullCard } from './components/ContextWindowFullCard';
+export type { ContextWindowFullCardProps } from './components/ContextWindowFullCard';
+export { ContinuedFromHeader } from './components/ContinuedFromHeader';
+export type {
+  ContinuedFromHeaderProps,
+  ContinuedFromLinkProps,
+} from './components/ContinuedFromHeader';
+export {
+  contextWindowFullMessage,
+  contextWindowFullSummaryFailedMessage,
+  continuedFromLabel,
+  readContextWindowFullDetails,
+  resolveContextWindowFull,
+  type ContextWindowFullState,
+  type ContinuedFromLabel,
+  type ResolveContextWindowFullInput,
+} from './lib/context-window-full';
 export type { ComposerNoticeBarProps } from './components/ComposerNoticeBar';
 export { UsageWarningBanner } from './components/UsageWarningBanner';
 export type { UsageWarningBannerProps } from './components/UsageWarningBanner';

@@ -3,7 +3,7 @@
 Status: Current
 Owner: Founder + platform lead
 Last reviewed: 2026-09-22
-Last updated: 2026-12-02
+Last updated: 2026-12-05
 
 This is the conflict-resolution index for current product and architecture decisions. It is intentionally shorter than the archived PRD corpus.
 
@@ -46,6 +46,8 @@ its date; a later record or the code can supersede it):
 - `2026-12-02-founder-decisions.md`
 - `2026-12-04-founder-decisions.md`
 - `2026-12-02-engineering-decisions.md` (E29 supersedes the default clause of D-2026-09-15-01)
+- `2026-12-03-founder-decisions.md` (D-2026-12-03-01: Upgrade shows the paid plans above the user's plan, in words; D-2026-12-03-02: no Neon backup branch before a production migration)
+- `2026-12-04-engineering-decisions.md` (E33-E43: CLI never-run floor is best-effort, Free projects and Chrome, consent-first analytics, scheduled checks fail when unmeasured, context cap per plan with New chat and a summary, agent-context indexes rendered and not committed, Chrome Free has no browser tools, Chrome near-limit notice offers View usage, the AGI Code editor tab name, the signed-out AGI Code panel)
 - `wire-or-cut.md`
 
 Archived source material:

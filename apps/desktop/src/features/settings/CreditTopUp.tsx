@@ -11,7 +11,6 @@ import {
   TOP_UP_UNITS_PER_USD,
   billingPlanUpgradeHighlights,
   formatCredits,
-  getNextUpgradeTier,
   getPlanPriceUsd,
   isBasicPlanTier,
   isFreeBillingPlanTier,
@@ -19,6 +18,7 @@ import {
   normalizeBillingPlanTier,
   purchasedCreditLifetimeLine,
   quoteTopUp,
+  upgradeOfferTier,
 } from '@agiworkforce/types';
 import { Button } from '@/ui/Button';
 import { WEB_APP_URL } from '../../api/config';
@@ -54,7 +54,7 @@ function upgradePrompt(plan: string | null | undefined): string | null {
   if (!isFreeBillingPlanTier(current) && !isBasicPlanTier(current) && !isProPlanTier(current)) {
     return null;
   }
-  const next = getNextUpgradeTier(current);
+  const next = upgradeOfferTier(current);
   const price = next ? getPlanPriceUsd(next, 'monthly') : null;
   if (!next || !price) return null;
   const ratio = MANAGED_USAGE_LIMITS[next].monthlyCredits / price / TOP_UP_UNITS_PER_USD;

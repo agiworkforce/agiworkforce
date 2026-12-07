@@ -119,7 +119,7 @@ describe('pluginAvailabilityClaim', () => {
 
   it('puts CLI-published packs in their own sentence with the registry status word', () => {
     const entries = [webPack('a'), cliPack('b'), declaredPack('c')];
-    expect(pluginAvailabilityClaim(ok(entries), SURFACE_STATUS)).toBe(
+    expect(pluginAvailabilityClaim(ok(entries), UNRELEASED_CLIENTS)).toBe(
       `1 of 3 packs install on the web, ${WEB_TAIL} 1 more is published for the CLI, which is coming soon. The other one is declared and not yet published.`,
     );
     expect(pluginAvailabilityClaim(ok(entries), RELEASED_CLI)).toBe(
@@ -129,7 +129,7 @@ describe('pluginAvailabilityClaim', () => {
 
   it('says no pack installs on the web when only the CLI has one', () => {
     const entries = [cliPack('a'), cliPack('b'), declaredPack('c')];
-    expect(pluginAvailabilityClaim(ok(entries), SURFACE_STATUS)).toBe(
+    expect(pluginAvailabilityClaim(ok(entries), UNRELEASED_CLIENTS)).toBe(
       'No pack installs on the web yet. 2 are published for the CLI, which is coming soon. The other one is declared and not yet published.',
     );
     expect(pluginAvailabilityClaim(ok([cliPack('a')]), RELEASED_CLI)).toBe(
@@ -178,7 +178,9 @@ describe('pluginAvailabilityClaim', () => {
 describe('pluginStatusLabel', () => {
   it('labels web-installable and CLI-published packs by surface', () => {
     expect(pluginStatusLabel(webPack('a'))).toBe('Available on Web');
-    expect(pluginStatusLabel(cliPack('a'))).toBe('Published for the CLI');
+    expect(pluginStatusLabel(cliPack('a'), { statuses: UNRELEASED_CLIENTS })).toBe(
+      'Published for the CLI',
+    );
     expect(pluginStatusLabel(cliPack('a'), { statuses: RELEASED_CLI })).toBe(
       'Installable from the CLI',
     );
@@ -251,8 +253,8 @@ describe('pluginStatusMeaningNote', () => {
 
 describe('pluginCliInstallNote', () => {
   it('carries the registry availability note while the CLI is unreleased', () => {
-    const note = pluginCliInstallNote();
-    expect(note).toContain(cliAvailabilityNote());
+    const note = pluginCliInstallNote(UNRELEASED_CLIENTS);
+    expect(note).toContain(cliAvailabilityNote(UNRELEASED_CLIENTS));
     expect(note).toBe(`The command below is for the ${PRODUCT_NAMES.cli}. The CLI is coming soon.`);
   });
 

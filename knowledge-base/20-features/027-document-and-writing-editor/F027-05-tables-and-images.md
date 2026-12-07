@@ -4,8 +4,8 @@ type: "feature"
 title: "Tables and images"
 aliases: ["Tables", "Images", "Insert table", "Load image", "S27.08", "S27.09"]
 area: "27 Document and writing editor"
-available_on: ["web", "desktop", "chrome"]
-implementation: {web: "built", desktop: "built", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "partial"}
+available_on: ["web", "desktop"]
+implementation: {web: "built", desktop: "built", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S27.08", "S27.09"]
 depends_on: ["surface:web", "surface:desktop", "F027-03", "F027-04", "file:packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx", "SYS-files-artifacts-and-storage", "SYS-security-and-privacy", "SYS-shared-ui-and-design"]
@@ -31,7 +31,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | not built | not built | n/a |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
-| Chrome | not stated on this page | partly built | not seen by a person |
+| Chrome | not stated on this page | not verified | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
 
@@ -232,7 +232,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Web: [70-qa/test-plans/web/027-document-and-writing-editor.md](../../70-qa/test-plans/web/027-document-and-writing-editor.md)
 - Desktop: [70-qa/test-plans/desktop/027-document-and-writing-editor.md](../../70-qa/test-plans/desktop/027-document-and-writing-editor.md)
-- Chrome: [70-qa/test-plans/chrome/027-document-and-writing-editor.md](../../70-qa/test-plans/chrome/027-document-and-writing-editor.md)
 
 ## 10. Gaps and dependencies
 
@@ -240,7 +239,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **No row or column controls for tables.** Affects: Web. Evidence: Toolbar buttons list. Work needed: Add table editing buttons.
 - **Mobile has no tables or image editing.** Affects: Mobile. Evidence: Plain text box. Work needed: Decide scope.
 - **Ragged table fallback unverified.** Affects: Web. Evidence: Only the signature comparison was read. Work needed: Run a test.
-- Not built on: Mobile (from the capability ledger).
+- Not built on: Mobile, Chrome (from the capability ledger).
 
 **Depends on**
 

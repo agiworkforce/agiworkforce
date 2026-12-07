@@ -1,7 +1,12 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatComposerNew, resetSendPendingFlagForTests } from './ChatComposerNew';
 import { useChatStore } from '@shared/stores/web-chat-store';
+import { useFreeTrialStore } from '@features/chat/stores/freeTrialStore';
+import type { AccountUsageBlock } from '@features/chat/stores/account-usage-block';
+import { createInstance } from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { baseInitOptions } from '@agiworkforce/i18n';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
@@ -229,7 +234,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
       />,
     );
 
-    expect(screen.getByText('Free usage limit reached. Upgrade to continue.')).toBeInTheDocument();
+    expect(screen.getByText('Free limit reached.')).toBeInTheDocument();
     expect(screen.queryByTestId('composer-usage-block')).toBeNull();
   });
 
@@ -274,10 +279,276 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
     );
     const card = document.getElementById('chat-composer') as HTMLElement;
     const notice = screen.getByRole('alert');
-    expect(notice.textContent).toContain('Free usage limit reached. Upgrade to continue.');
+    expect(notice.textContent).toContain('Free limit reached.');
     expect(card.contains(notice)).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
     expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
+  });
+
+  describe('WEB-FREE-LIMIT-NOTICE-NO-RESET-TIME-01 · Free limit names the reset time', () => {
+    const NOW = new Date(2026, 11, 4, 12, 0);
+    const TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+    const unbroken = (text: string) => text.replace(/\s/g, '\u00a0');
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(NOW);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function renderFreeLimit(
+      resetAt: Date | undefined,
+      {
+        lng = 'en',
+        onUpgradeRequest = vi.fn(),
+      }: { lng?: string; onUpgradeRequest?: () => void } = {},
+    ) {
+      const i18n = createInstance();
+      void i18n.use(initReactI18next).init({ ...baseInitOptions, lng });
+      render(
+        <I18nextProvider i18n={i18n}>
+          <ChatComposerNew
+            onSend={vi.fn()}
+            conversationId={CONVERSATION_ID}
+            freeTrial={{ enabled: true, limitReached: true }}
+            onUpgradeRequest={onUpgradeRequest}
+            usageBlock={{
+              reason: REASON,
+              ...(resetAt ? { resetAt: resetAt.toISOString() } : {}),
+            }}
+          />
+        </I18nextProvider>,
+      );
+      return onUpgradeRequest;
+    }
+
+    it('says the local time it resets today, on one line with Upgrade', () => {
+      const resetAt = new Date(2026, 11, 4, 15, 30);
+      const onUpgradeRequest = vi.fn();
+      renderFreeLimit(resetAt, { onUpgradeRequest });
+
+      const notice = screen.getByRole('alert');
+      expect(notice.textContent).toContain(
+        `Limit reached. Resets ${unbroken(resetAt.toLocaleString(undefined, TIME))}`,
+      );
+      expect(notice.textContent).not.toMatch(/\d+\s*%|credits?/i);
+      fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
+      expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the time alone when the reset is under half a day away, even after midnight', () => {
+      vi.setSystemTime(new Date(2026, 11, 4, 22, 0));
+      const resetAt = new Date(2026, 11, 5, 2, 49);
+      renderFreeLimit(resetAt);
+
+      expect(screen.getByRole('alert').textContent).toContain(
+        `Limit reached. Resets ${unbroken(resetAt.toLocaleString(undefined, TIME))}`,
+      );
+    });
+
+    it('names the weekday when it resets on a later day', () => {
+      const resetAt = new Date(2026, 11, 6, 9, 0);
+      renderFreeLimit(resetAt);
+
+      expect(screen.getByRole('alert').textContent).toContain(
+        `Limit reached. Resets ${unbroken(
+          resetAt.toLocaleString(undefined, {
+            weekday: 'short',
+            ...TIME,
+          }),
+        )}`,
+      );
+    });
+
+    it("writes the time on the reader's own clock, as Settings does, whatever the interface language", () => {
+      const resetAt = new Date(2026, 11, 4, 15, 30);
+      renderFreeLimit(resetAt, { lng: 'de' });
+
+      expect(screen.getByRole('alert').textContent).toContain(
+        `Resets ${unbroken(resetAt.toLocaleString(undefined, TIME))}`,
+      );
+    });
+
+    it('keeps the plain notice when no reset time came with the refusal', () => {
+      renderFreeLimit(undefined);
+
+      expect(screen.getByRole('alert').textContent).toContain('Free limit reached.');
+    });
+  });
+
+  describe('a limit lifts at the reset time it named', () => {
+    const NOW = new Date(2026, 11, 4, 12, 0);
+    const RESET = new Date(2026, 11, 4, 15, 30);
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(NOW);
+      useFreeTrialStore.getState().clearLimitReached();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      useFreeTrialStore.getState().clearLimitReached();
+    });
+
+    function accountBlock(resetAt: Date): AccountUsageBlock {
+      return {
+        feature: 'token_cap',
+        requiredTier: 'basic',
+        reason: REASON,
+        resetAt: resetAt.toISOString(),
+        showResetTime: true,
+      } as AccountUsageBlock;
+    }
+
+    function renderFreeLimitAt(resetAt: Date, onSend = vi.fn(), onUpgradeRequest = vi.fn()) {
+      useFreeTrialStore.getState().markLimitReached();
+      useChatStore.getState().setAccountUsageBlock(accountBlock(resetAt));
+      render(
+        <ChatComposerNew
+          onSend={onSend}
+          conversationId={CONVERSATION_ID}
+          freeTrial={{ enabled: true, limitReached: true }}
+          onUpgradeRequest={onUpgradeRequest}
+          usageBlock={{ reason: REASON, resetAt: resetAt.toISOString() }}
+        />,
+      );
+      return { onSend, onUpgradeRequest };
+    }
+
+    it('drops the Free notice at the reset, clears the limit, and the next Enter sends', () => {
+      const { onSend, onUpgradeRequest } = renderFreeLimitAt(RESET);
+      expect(screen.getByRole('alert').textContent).toContain('Resets ');
+
+      act(() => {
+        vi.advanceTimersByTime(RESET.getTime() - NOW.getTime());
+      });
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(useFreeTrialStore.getState().limitReached).toBe(false);
+      expect(useChatStore.getState().accountUsageBlock).toBeNull();
+      expect(input()).not.toBeDisabled();
+
+      fireEvent.change(input(), { target: { value: 'after the reset' } });
+      fireEvent.keyDown(input(), { key: 'Enter' });
+
+      expect(onSend).toHaveBeenCalledTimes(1);
+      expect(onUpgradeRequest).not.toHaveBeenCalled();
+    });
+
+    it('stays blocked until the reset time arrives', () => {
+      renderFreeLimitAt(RESET);
+
+      act(() => {
+        vi.advanceTimersByTime(RESET.getTime() - NOW.getTime() - 60_000);
+      });
+
+      expect(screen.getByRole('alert').textContent).toContain('Resets ');
+      expect(useFreeTrialStore.getState().limitReached).toBe(true);
+      expect(input()).toBeDisabled();
+    });
+
+    it('trusts a refusal whose reset already looks past to this clock', () => {
+      renderFreeLimitAt(new Date(NOW.getTime() - 60_000));
+
+      act(() => {
+        vi.advanceTimersByTime(2 * 60_000);
+      });
+
+      expect(screen.getByRole('alert').textContent).toContain('Free limit reached.');
+      expect(useFreeTrialStore.getState().limitReached).toBe(true);
+      expect(useChatStore.getState().accountUsageBlock).not.toBeNull();
+      expect(input()).toBeDisabled();
+    });
+
+    it('lifts a paid account-wide block at its reset too', () => {
+      const onSend = vi.fn();
+      const onRecover = vi.fn();
+      useChatStore.getState().setAccountUsageBlock(accountBlock(RESET));
+      render(
+        <ChatComposerNew
+          onSend={onSend}
+          conversationId={CONVERSATION_ID}
+          usageBlock={{
+            reason: REASON,
+            resetAt: RESET.toISOString(),
+            actionLabel: ACTION_LABEL,
+            onRecover,
+          }}
+        />,
+      );
+      expect(screen.getByTestId('composer-usage-block')).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(RESET.getTime() - NOW.getTime());
+      });
+
+      expect(screen.queryByTestId('composer-usage-block')).toBeNull();
+      expect(useChatStore.getState().accountUsageBlock).toBeNull();
+      fireEvent.change(input(), { target: { value: 'after the reset' } });
+      fireEvent.keyDown(input(), { key: 'Enter' });
+      expect(onSend).toHaveBeenCalledTimes(1);
+      expect(onRecover).not.toHaveBeenCalled();
+    });
+
+    it('lifts on the next mount when the reset passed while the composer was away', () => {
+      const { onUpgradeRequest } = renderFreeLimitAt(RESET);
+      cleanup();
+
+      act(() => {
+        vi.advanceTimersByTime(RESET.getTime() - NOW.getTime() + 60_000);
+      });
+      const onSend = vi.fn();
+      render(
+        <ChatComposerNew
+          onSend={onSend}
+          conversationId={CONVERSATION_ID}
+          freeTrial={{ enabled: true, limitReached: true }}
+          onUpgradeRequest={onUpgradeRequest}
+          usageBlock={{ reason: REASON, resetAt: RESET.toISOString() }}
+        />,
+      );
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(useFreeTrialStore.getState().limitReached).toBe(false);
+      fireEvent.change(input(), { target: { value: 'back after the reset' } });
+      fireEvent.keyDown(input(), { key: 'Enter' });
+      expect(onSend).toHaveBeenCalledTimes(1);
+      expect(onUpgradeRequest).not.toHaveBeenCalled();
+    });
+
+    it('trusts a fresh refusal naming a reset that already lifted', () => {
+      const reset = new Date(2026, 11, 4, 16, 45);
+      renderFreeLimitAt(reset);
+      act(() => {
+        vi.advanceTimersByTime(reset.getTime() - NOW.getTime());
+      });
+      expect(screen.queryByRole('alert')).toBeNull();
+      cleanup();
+
+      const { onSend, onUpgradeRequest } = renderFreeLimitAt(reset);
+
+      expect(screen.getByRole('alert').textContent).toContain('Free limit reached.');
+      expect(useFreeTrialStore.getState().limitReached).toBe(true);
+      expect(input()).toBeDisabled();
+      expect(onSend).not.toHaveBeenCalled();
+      expect(onUpgradeRequest).not.toHaveBeenCalled();
+    });
+
+    it('leaves a newer block alone when an older reset passes', () => {
+      renderFreeLimitAt(RESET);
+      const newer = accountBlock(new Date(RESET.getTime() + 5 * 60 * 60 * 1000));
+      useChatStore.getState().setAccountUsageBlock(newer);
+
+      act(() => {
+        vi.advanceTimersByTime(RESET.getTime() - NOW.getTime());
+      });
+
+      expect(useChatStore.getState().accountUsageBlock).toEqual(newer);
+    });
   });
 
   it('renders a host notice as the first section inside the card and removes only it on dismissal', () => {

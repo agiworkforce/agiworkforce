@@ -1921,6 +1921,436 @@
           }
         }
       },
+      "WorkspaceAuditEvent": {
+        "type": "object",
+        "description": "One entry of the workspace audit trail.",
+        "required": [
+          "id",
+          "organizationId",
+          "actorUserId",
+          "surface",
+          "action",
+          "resourceType",
+          "resourceId",
+          "outcome",
+          "severity",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "actorUserId": {
+            "type": "string",
+            "description": "The member's user id, or `service_principal:` followed by the principal id for a workspace API key. Null for system events.",
+            "nullable": true
+          },
+          "surface": {
+            "type": "string",
+            "description": "Where the action came from, for example `web`, `desktop`, `mobile`, `cli`, `vscode`, `chrome`, `api` or `system`."
+          },
+          "action": {
+            "type": "string"
+          },
+          "resourceType": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string",
+            "enum": ["success", "failure", "denied"]
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["info", "warning", "critical"]
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Action-specific detail"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WorkspaceAuditPage": {
+        "type": "object",
+        "required": ["organizationId", "events", "nextCursor"],
+        "properties": {
+          "organizationId": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceAuditEvent"
+            }
+          },
+          "nextCursor": {
+            "type": "object",
+            "description": "Null on the last page. Pass both fields back as `cursorAt` and `cursorId`.",
+            "required": ["createdAt", "id"],
+            "properties": {
+              "createdAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "nullable": true
+          },
+          "facets": {
+            "type": "object",
+            "description": "Present when the request asked for `facets=true`.",
+            "required": ["actions", "resourceTypes", "actors"],
+            "properties": {
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "resourceTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "actors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "LegalHoldPreservation": {
+        "type": "object",
+        "required": [
+          "holdId",
+          "holdName",
+          "releasedAt",
+          "stores",
+          "preserved",
+          "referenceOnly",
+          "preservesNothing"
+        ],
+        "properties": {
+          "holdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "holdName": {
+            "type": "string"
+          },
+          "releasedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "stores": {
+            "type": "array",
+            "description": "One entry per store the hold covers",
+            "items": {
+              "type": "object",
+              "required": ["resourceType", "table", "preserved", "referenceOnly"],
+              "properties": {
+                "resourceType": {
+                  "type": "string",
+                  "enum": [
+                    "conversation",
+                    "message",
+                    "project",
+                    "project_file",
+                    "file",
+                    "artifact",
+                    "work_run"
+                  ]
+                },
+                "table": {
+                  "type": "string"
+                },
+                "preserved": {
+                  "type": "integer",
+                  "description": "Rows the hold keeps from deletion"
+                },
+                "referenceOnly": {
+                  "type": "integer",
+                  "description": "Of those, rows whose content lives somewhere this product cannot preserve"
+                }
+              }
+            }
+          },
+          "preserved": {
+            "type": "integer",
+            "description": "Total across stores"
+          },
+          "referenceOnly": {
+            "type": "integer",
+            "description": "Total across stores"
+          },
+          "preservesNothing": {
+            "type": "boolean",
+            "description": "True for an active hold that selects no evidence"
+          }
+        }
+      },
+      "LegalHoldExportManifest": {
+        "type": "object",
+        "description": "The `data` of the export's `manifest` line.",
+        "required": [
+          "holdId",
+          "holdName",
+          "organizationId",
+          "filter",
+          "resourceTypes",
+          "custodianUserIds",
+          "entries",
+          "records",
+          "bytes",
+          "referenceOnly",
+          "sha256",
+          "generatedAt"
+        ],
+        "properties": {
+          "holdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "holdName": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "filter": {
+            "type": "object",
+            "description": "The filter the export ran with",
+            "properties": {
+              "resourceTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "conversation",
+                    "message",
+                    "project",
+                    "project_file",
+                    "file",
+                    "artifact",
+                    "work_run"
+                  ]
+                },
+                "nullable": true
+              },
+              "custodianUserIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "nullable": true
+              },
+              "from": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              }
+            }
+          },
+          "resourceTypes": {
+            "type": "array",
+            "description": "The stores exported, after the hold's own scope narrowed the filter",
+            "items": {
+              "type": "string",
+              "enum": [
+                "conversation",
+                "message",
+                "project",
+                "project_file",
+                "file",
+                "artifact",
+                "work_run"
+              ]
+            }
+          },
+          "custodianUserIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "entries": {
+            "type": "array",
+            "description": "One per store, including stores that produced nothing",
+            "items": {
+              "type": "object",
+              "required": ["resourceType", "records", "bytes", "referenceOnly", "sha256"],
+              "properties": {
+                "resourceType": {
+                  "type": "string",
+                  "enum": [
+                    "hold",
+                    "conversation",
+                    "message",
+                    "project",
+                    "project_file",
+                    "file",
+                    "artifact",
+                    "work_run"
+                  ]
+                },
+                "records": {
+                  "type": "integer"
+                },
+                "bytes": {
+                  "type": "integer"
+                },
+                "referenceOnly": {
+                  "type": "integer",
+                  "description": "Records that carry metadata for content this product never stored"
+                },
+                "sha256": {
+                  "type": "string",
+                  "description": "Hex SHA-256 of the bytes sent for this store"
+                }
+              }
+            }
+          },
+          "records": {
+            "type": "integer"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "referenceOnly": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string",
+            "description": "Hex SHA-256 of every record byte sent, before the manifest"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LegalHoldExportCustody": {
+        "type": "object",
+        "description": "The `data` of the export's `custody` line: the hash-chained chain-of-custody entry this export added.",
+        "required": ["id", "previousHash", "entryHash", "completedAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "previousHash": {
+            "type": "string",
+            "description": "The entry hash of the workspace's previous custody entry, or 64 zeros for the first"
+          },
+          "entryHash": {
+            "type": "string"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ServicePrincipal": {
+        "type": "object",
+        "description": "A non-interactive workspace identity that workspace API keys belong to.",
+        "required": [
+          "id",
+          "organizationId",
+          "name",
+          "description",
+          "maxScopes",
+          "createdByUserId",
+          "createdAt",
+          "disabledAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxScopes": {
+            "type": "array",
+            "description": "The most any key of this principal can carry, as workspace scopes",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdByUserId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "disabledAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Set while the principal is disabled, which stops every key issued to it",
+            "nullable": true
+          }
+        }
+      },
+      "ServicePrincipalList": {
+        "type": "object",
+        "required": ["organizationId", "canManage", "reachableRoutes", "principals"],
+        "properties": {
+          "organizationId": {
+            "type": "string"
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "reachableRoutes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "principals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServicePrincipal"
+            }
+          }
+        }
+      },
       "ScheduleRun": {
         "type": "object",
         "required": ["id", "taskId", "status", "triggerSource", "startedAt", "idempotencyKey"],
@@ -2940,7 +3370,6 @@
             "BearerAuth": []
           }
         ],
-        "x-agi-api-key-scope": "inference:write",
         "requestBody": {
           "required": true,
           "content": {
@@ -3045,7 +3474,6 @@
             "BearerAuth": []
           }
         ],
-        "x-agi-api-key-scope": "inference:write",
         "parameters": [
           {
             "name": "sessionId",
@@ -4647,6 +5075,605 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/organization/audit": {
+      "get": {
+        "summary": "List the workspace audit trail",
+        "description": "Audit events of the caller's workspace, newest first, narrowed by the filters below. While `nextCursor` is not null, repeat the request with its `createdAt` and `id` as `cursorAt` and `cursorId` to read the next page; the two travel together. `facets=true` also returns the distinct actions, resource types and actors, at most 500 values across the three lists. Reading the first page records a data access event in the audit trail; later pages do not. Send the key as `Authorization: Bearer agiadm_\u2026`. An interactive browser session also works when the request carries no Authorization header; a session bearer token in the header is refused with 401 on this route.",
+        "tags": ["Workspace administration"],
+        "security": [
+          {
+            "WorkspaceApiKeyAuth": []
+          }
+        ],
+        "x-agi-workspace-scope": "admin.audit.view",
+        "parameters": [
+          {
+            "name": "actorUserId",
+            "in": "query",
+            "required": false,
+            "description": "Only events by this actor. A workspace API key acts as `service_principal:` followed by its principal id.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "description": "Only events with this action",
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          {
+            "name": "resourceType",
+            "in": "query",
+            "required": false,
+            "description": "Only events on this resource type",
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "description": "Only events with this outcome",
+            "schema": {
+              "type": "string",
+              "enum": ["success", "failure", "denied"]
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "description": "Only events with this severity",
+            "schema": {
+              "type": "string",
+              "enum": ["info", "warning", "critical"]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Only events at or after this ISO 8601 date-time, with a UTC offset",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Only events at or before this ISO 8601 date-time, with a UTC offset. Must not be before `from`.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Events per page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursorAt",
+            "in": "query",
+            "required": false,
+            "description": "The `nextCursor.createdAt` of the previous page. Needs `cursorId`.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "cursorId",
+            "in": "query",
+            "required": false,
+            "description": "The `nextCursor.id` of the previous page. Needs `cursorAt`.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "facets",
+            "in": "query",
+            "required": false,
+            "description": "`true` to include the distinct values in the response",
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of audit events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceAuditPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query parameter is out of range or malformed, `from` is after `to`, or only one of `cursorAt` and `cursorId` is present",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, a bearer token that is not a workspace API key, or a workspace API key that is invalid, expired or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The workspace is not on a Team or Enterprise plan, the request came from outside the workspace's IP allow list, the member's role lacks the permission, or the workspace API key lacks the `admin.audit.view` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/organization/audit/export": {
+      "get": {
+        "summary": "Export the workspace audit trail",
+        "description": "Streams the workspace's audit trail as newline-delimited JSON, one `WorkspaceAuditEvent` per line, newest first, narrowed by the same filters as the list. The response is not paged. The export is recorded in the audit trail before the stream opens, so a download that fails part way still leaves a record, and a failure after the first bytes ends the stream early instead of closing it, which a client sees as a truncated body. A workspace policy that turns audit export off refuses the request. Send the key as `Authorization: Bearer agiadm_\u2026`. An interactive browser session also works when the request carries no Authorization header; a session bearer token in the header is refused with 401 on this route.",
+        "tags": ["Workspace administration"],
+        "security": [
+          {
+            "WorkspaceApiKeyAuth": []
+          }
+        ],
+        "x-agi-workspace-scope": "admin.audit.view",
+        "parameters": [
+          {
+            "name": "actorUserId",
+            "in": "query",
+            "required": false,
+            "description": "Only events by this actor. A workspace API key acts as `service_principal:` followed by its principal id.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "description": "Only events with this action",
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          {
+            "name": "resourceType",
+            "in": "query",
+            "required": false,
+            "description": "Only events on this resource type",
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "description": "Only events with this outcome",
+            "schema": {
+              "type": "string",
+              "enum": ["success", "failure", "denied"]
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "description": "Only events with this severity",
+            "schema": {
+              "type": "string",
+              "enum": ["info", "warning", "critical"]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Only events at or after this ISO 8601 date-time, with a UTC offset",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Only events at or before this ISO 8601 date-time, with a UTC offset. Must not be before `from`.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The audit trail, one JSON object per line. Sent as an attachment named `agi-audit-<organizationId>-<date>.jsonl` with `Cache-Control: no-store`",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string",
+                  "description": "Lines of `WorkspaceAuditEvent` objects separated by newlines"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query parameter is malformed or `from` is after `to`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, a bearer token that is not a workspace API key, or a workspace API key that is invalid, expired or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The workspace is not on a Team or Enterprise plan, the request came from outside the workspace's IP allow list, the member's role lacks the permission, the workspace API key lacks the `admin.audit.view` scope, or the workspace policy turns audit export off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The workspace audit trail could not record the export, so nothing was sent; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/organization/legal-holds/{holdId}/export": {
+      "get": {
+        "summary": "Export the records a legal hold preserves",
+        "description": "Streams the records the hold covers as newline-delimited JSON. Every line is `{\"type\", \"data\"}`: first the hold itself (`type` `hold`), then its records per store (`type` is the store, for example `conversation` or `file`), then one `manifest` line and one `custody` line. The manifest lists each store's record count, byte count and SHA-256, and a whole-export SHA-256, computed over the bytes sent; it is last because those checksums cannot exist earlier. The custody line is the entry this export added to the workspace's chain of custody, which links every export the workspace has run. A failure after the first bytes ends the stream early, without the custody line, and the chain of custody records the export as failed when it can. The filters can narrow a hold's own scope, never widen it. The export is recorded in the audit trail at critical severity. Send the key as `Authorization: Bearer agiadm_\u2026`. An interactive browser session also works when the request carries no Authorization header; a session bearer token in the header is refused with 401 on this route.",
+        "tags": ["Workspace administration"],
+        "security": [
+          {
+            "WorkspaceApiKeyAuth": []
+          }
+        ],
+        "x-agi-workspace-scope": "feature.content.govern",
+        "parameters": [
+          {
+            "name": "holdId",
+            "in": "path",
+            "required": true,
+            "description": "The legal hold",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "resourceTypes",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated stores to export. Omit for every store the hold covers.",
+            "schema": {
+              "type": "string",
+              "example": "conversation,file"
+            }
+          },
+          {
+            "name": "custodians",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated user ids. Omit for every custodian the hold covers.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive lower bound on each record's creation time, ISO 8601 with a UTC offset",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Exclusive upper bound on each record's creation time, ISO 8601 with a UTC offset. Must be after `from`.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The export, one JSON object per line. Sent as an attachment named `agi-legal-hold-<holdId>-<date>.jsonl` with `Cache-Control: no-store`",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string",
+                  "description": "Lines of `{type, data}` objects separated by newlines. The last two lines are the `manifest` (`LegalHoldExportManifest`) and the `custody` entry (`LegalHoldExportCustody`)."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`holdId` is not a UUID, a store name is unknown, a custodian id is longer than 255 characters, a date does not parse, or the window ends before it starts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, a bearer token that is not a workspace API key, or a workspace API key that is invalid, expired or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The workspace is not on a Team or Enterprise plan, the request came from outside the workspace's IP allow list, the member's role lacks the permission, or the workspace API key lacks the `feature.content.govern` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No legal hold with that id in this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/organization/legal-holds/{holdId}/preservation": {
+      "get": {
+        "summary": "Count what a legal hold preserves",
+        "description": "How many rows the hold preserves in each store it covers, and how many of those are references to content this product never stored and cannot produce. `preservesNothing` is true for a hold that is active and selects no evidence. The read is recorded as a data access event in the audit trail. Send the key as `Authorization: Bearer agiadm_\u2026`. An interactive browser session also works when the request carries no Authorization header; a session bearer token in the header is refused with 401 on this route.",
+        "tags": ["Workspace administration"],
+        "security": [
+          {
+            "WorkspaceApiKeyAuth": []
+          }
+        ],
+        "x-agi-workspace-scope": "feature.content.govern",
+        "parameters": [
+          {
+            "name": "holdId",
+            "in": "path",
+            "required": true,
+            "description": "The legal hold",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The counts per store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalHoldPreservation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`holdId` is not a UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, a bearer token that is not a workspace API key, or a workspace API key that is invalid, expired or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The workspace is not on a Team or Enterprise plan, the request came from outside the workspace's IP allow list, the member's role lacks the permission, or the workspace API key lacks the `feature.content.govern` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No legal hold with that id in this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/organization/service-principals": {
+      "get": {
+        "summary": "List the workspace's service principals",
+        "description": "The non-interactive identities that workspace API keys belong to, newest first. `canManage` is true only for a signed-in member who may change them; a workspace API key always reads false. `reachableRoutes` lists, as route templates, the routes the access table opens to a workspace API key; the legal-hold preservation count is also callable by a key but is not listed there. Changing a service principal (`PATCH`) is not available to a workspace API key and is not described here.",
+        "tags": ["Workspace administration"],
+        "security": [
+          {
+            "WorkspaceApiKeyAuth": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-agi-workspace-scope": "admin.identity.view",
+        "responses": {
+          "200": {
+            "description": "The workspace's service principals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicePrincipalList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a workspace API key that is invalid, expired or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The workspace is not on a Team or Enterprise plan, the request came from outside the workspace's IP allow list, the member's role lacks the permission, or the workspace API key lacks the `admin.identity.view` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
                 }
               }
             }

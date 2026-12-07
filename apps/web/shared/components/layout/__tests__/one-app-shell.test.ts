@@ -59,9 +59,24 @@ describe('one application shell', () => {
     expect(projectNewChatHref('a b')).toBe('/chat?projectId=a%20b');
   });
 
-  it('hosts product notices inside each fixed shell root, under the shell panels and dialogs', () => {
+  it('hosts product notices in the main column, never over the sidebar or rail', () => {
+    expect(appShell).toMatch(
+      /className="relative flex min-h-0 min-w-0 flex-1 flex-col"[\s\S]*?<\/header>\s*\)\}\s*<ProductNoticeHost \/>\s*\{\/\* Content area/,
+    );
+    expect(chatShell).toMatch(
+      /className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"[^>]*>\s*<ProductNoticeHost \/>/,
+    );
     for (const source of [appShell, chatShell]) {
-      expect(source).toMatch(/className="fixed inset-0 [^"]*"\s*>\s*<ProductNoticeHost \/>/);
+      expect(source).not.toMatch(/className="fixed inset-0 [^"]*"\s*>\s*<ProductNoticeHost \/>/);
+    }
+  });
+
+  // D-2026-12-04-01: the cookie banner floats over the shells, so nothing in
+  // them moves while it is up or when it is answered.
+  it('fills the window under the cookie banner instead of ending above it', () => {
+    for (const source of [appShell, chatShell]) {
+      expect(source).toMatch(/className="fixed inset-0 flex overflow-hidden /);
+      expect(source).not.toContain('--agi-consent-inset');
     }
   });
 

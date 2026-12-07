@@ -23,7 +23,7 @@ The line **Code** says what the code audit found and whether the code it pointed
   1. Sign in with a Free account and make sure chat is set to Cloud.
   2. Open Settings and tap Subscription.
   3. Tap What your plan includes.
-  4. Look for the Includes heading and the line A usage allowance, free models only, and compare with Expected.
+  4. Look for the Includes heading and the line A usage allowance on everyday models, and compare with Expected.
 
 ## S81.03 Basic-plan feature bundle.
 

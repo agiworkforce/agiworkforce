@@ -11,7 +11,7 @@
    },
    {
     "file": "apps/mobile/src/features/settings/plans/index.tsx",
-    "text": "A usage allowance, free models only"
+    "text": "A usage allowance on everyday models"
    }
   ],
   "needs": "a Free account",
@@ -21,7 +21,7 @@
    "Sign in with a Free account and make sure chat is set to Cloud.",
    "Open Settings and tap Subscription.",
    "Tap What your plan includes.",
-   "Look for the Includes heading and the line A usage allowance, free models only, and compare with Expected."
+   "Look for the Includes heading and the line A usage allowance on everyday models, and compare with Expected."
   ],
   "where": "Settings > Subscription > What your plan includes"
  },

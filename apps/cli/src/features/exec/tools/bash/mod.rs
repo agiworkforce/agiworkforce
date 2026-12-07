@@ -345,6 +345,7 @@ async fn start_in_background(
         Ok(background) => background,
         Err(error) => return Ok(refuse(format!("The command did not start: {error:#}"))),
     };
+    record_background_sandbox(&background.id, unrestricted);
     let output = crate::terminals::read_new(&background, crate::terminals::FIRST_OUTPUT_WAIT).await;
     let how = if background.terminal {
         "in a pseudo-terminal"
@@ -378,6 +379,32 @@ fn command_workspace(
         return Ok((scoped, None));
     }
     crate::sandbox::command_workspace()
+}
+
+/// Whether each background command this process started runs without the OS
+/// sandbox, as decided when it started. Input sent to it later is judged by
+/// that, not by the sandbox setting at the time the input is sent.
+static BACKGROUND_UNSANDBOXED: std::sync::OnceLock<std::sync::Mutex<HashMap<String, bool>>> =
+    std::sync::OnceLock::new();
+
+fn background_sandbox_records() -> std::sync::MutexGuard<'static, HashMap<String, bool>> {
+    BACKGROUND_UNSANDBOXED
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+fn record_background_sandbox(id: &str, unsandboxed: bool) {
+    background_sandbox_records().insert(id.to_string(), unsandboxed);
+}
+
+/// A background command with no record was not started by `run_command`
+/// (a user terminal, say) and is treated as running without the sandbox.
+fn background_started_unsandboxed(id: &str) -> bool {
+    background_sandbox_records()
+        .get(id)
+        .copied()
+        .unwrap_or(true)
 }
 
 pub(super) async fn execute_command_output(
@@ -436,10 +463,9 @@ pub(super) async fn execute_command_output(
                 "Input was blocked by the execution policy and was not sent".into(),
             ));
         }
+        let started_unsandboxed = background_started_unsandboxed(&background.id);
         if !approved_this_call
-            && (require_confirmation
-                || (evaluation.decision == agiworkforce_execpolicy::Decision::Prompt
-                    && evaluation.matched_rule))
+            && (require_confirmation || policy_forces_prompt(&evaluation, started_unsandboxed))
         {
             let request = ApprovalRequest::new(
                 ApprovalRequestKind::Exec {
@@ -539,9 +565,29 @@ pub(super) async fn approve_command(
         command,
         extra_details,
         require_confirmation,
+        runs_unsandboxed(),
         approval_callback,
     )
     .await
+}
+
+/// True when a command started now runs without the OS sandbox, the same
+/// decision the run and background paths make before they start one.
+fn runs_unsandboxed() -> bool {
+    crate::sandbox::sandbox_disabled_for_workspace(&crate::path_security::validation_workspace())
+}
+
+/// Whether the policy asks even in a session that asks for nothing: only an
+/// explicit prompt rule, or a line nobody could read that runs without the OS
+/// sandbox (decision E33). An allow rule matching part of a line is not a
+/// prompt rule, so saving one never makes a line ask that would otherwise run
+/// unasked (CLI-SAVED-ALLOW-FORCES-PROMPT-01). Forbidden is refused before this.
+fn policy_forces_prompt(
+    evaluation: &crate::features::exec::exec_policy::CommandEvaluation,
+    unsandboxed: bool,
+) -> bool {
+    evaluation.decision == agiworkforce_execpolicy::Decision::Prompt
+        && (evaluation.explicit_prompt_rule || (evaluation.unreadable && unsandboxed))
 }
 
 async fn approve_command_under_policy(
@@ -550,6 +596,7 @@ async fn approve_command_under_policy(
     command: &str,
     extra_details: Vec<String>,
     mut require_confirmation: bool,
+    unsandboxed: bool,
     approval_callback: Option<&ApprovalCallback>,
 ) -> Result<std::result::Result<bool, ToolResult>> {
     // C3 execution-policy gate: every command the string would run, including the
@@ -557,7 +604,9 @@ async fn approve_command_under_policy(
     // executes. A `Forbidden` decision is a hard block that no confirmation can
     // override. Confirmation is only waived when EVERY segment matched an explicit
     // allow rule, and an explicit prompt rule asks even for a command the
-    // heuristics call safe.
+    // heuristics call safe. A line nobody could read is asked about even in a
+    // session without confirmations, but only when it runs without the OS
+    // sandbox: the floor is best effort, and the sandbox contains the rest.
     let asks = require_confirmation
         && crate::permissions::PermissionStore::load_or_ask().asks_before(command);
     let policy_requires_approval;
@@ -577,7 +626,9 @@ async fn approve_command_under_policy(
                     ),
                 }));
             }
-            Decision::Prompt if evaluation.matched_rule => require_confirmation = true,
+            Decision::Prompt if policy_forces_prompt(&evaluation, unsandboxed) => {
+                require_confirmation = true
+            }
             Decision::Allow if !asks && policy_waives_confirmation(&evaluation, command) => {
                 require_confirmation = false
             }
@@ -1036,6 +1087,15 @@ mod tests {
                     .await
                     .unwrap();
                     assert!(result.success, "{}", result.output);
+                    // An untrusted workspace never runs unsandboxed, and the
+                    // command keeps that state for the input sent to it later.
+                    let id = result
+                        .output
+                        .split_whitespace()
+                        .skip_while(|word| *word != "Started")
+                        .nth(1)
+                        .expect("the result names the background command");
+                    assert_eq!(background_sandbox_records().get(id).copied(), Some(false));
                     let marker = root.join("command-cwd.txt");
                     for _ in 0..100 {
                         if marker.exists() {
@@ -1353,6 +1413,7 @@ mod tests {
             "git status --short && node --test",
             Vec::new(),
             true,
+            false,
             None,
         )
         .await
@@ -1365,6 +1426,7 @@ mod tests {
             "run_command",
             "node --test retry.test.cjs",
             Vec::new(),
+            false,
             false,
             None,
         )
@@ -1425,6 +1487,59 @@ mod tests {
             saved_command_decision(&perms, dangerous, CommandSafety::Dangerous),
             Some(false)
         );
+    }
+
+    // CLI-SHELL-OPTION-SKIPS-NEVER-RUN-01: a saved allow for a wrapper never
+    // waives a shell inside it whose script cannot be read.
+    #[test]
+    fn a_saved_wrapper_allow_does_not_waive_an_unreadable_shell() {
+        let mut perms = crate::permissions::PermissionStore::default();
+        perms.allow_always("timeout 30");
+        perms.allow_always("nohup");
+        for command in [
+            "timeout 30 ksh -o -c 'rm -rf /'",
+            "nohup zsh -O -c 'rm -rf /' ls",
+            "timeout 30 ksh -o -c \"$CMD\"",
+            "nohup zsh -O -c 'true' ls",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+            assert_eq!(
+                saved_command_decision(&perms, command, classify_command(command)),
+                None,
+                "{command}"
+            );
+        }
+        let readable = "timeout 30 cargo test";
+        assert_eq!(
+            saved_command_decision(&perms, readable, classify_command(readable)),
+            Some(true)
+        );
+    }
+
+    // A program named at run time and handed an inline script may be any
+    // shell: no saved allow for its spelling waives it.
+    #[test]
+    fn a_saved_allow_does_not_waive_a_shell_named_at_run_time() {
+        let mut perms = crate::permissions::PermissionStore::default();
+        perms.allow_always("$0");
+        perms.allow_always("\"$SHELL\"");
+        perms.allow_always("eval");
+        for command in ["$0 -c \"$CMD\"", "\"$SHELL\" -c \"$CMD\"", "eval \"$CMD\""] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+            assert_eq!(
+                saved_command_decision(&perms, command, classify_command(command)),
+                None,
+                "{command}"
+            );
+        }
     }
 
     #[test]
@@ -1567,6 +1682,7 @@ mod tests {
             "pwd",
             Vec::new(),
             true,
+            false,
             Some(&deny),
         )
         .await
@@ -1583,12 +1699,120 @@ mod tests {
             "pwd",
             Vec::new(),
             false,
+            false,
             Some(&allow),
         )
         .await
         .expect("approval");
         assert_eq!(allowed_calls.load(std::sync::atomic::Ordering::SeqCst), 1);
         assert!(matches!(approved, Ok(true)));
+    }
+
+    #[tokio::test]
+    async fn a_command_backgrounded_after_an_escaped_angle_bracket_asks_in_default_mode() {
+        for command in [
+            "echo \\>& rm -rf src",
+            "echo \">\"& rm -rf src",
+            "echo '>'& rm -rf src",
+        ] {
+            let (deny, calls) = counting_callback(ApprovalDecision::Deny);
+            let refused = approve_command_under_policy(
+                &agiworkforce_execpolicy::Policy::empty(),
+                "run_command",
+                command,
+                Vec::new(),
+                true,
+                false,
+                Some(&deny),
+            )
+            .await
+            .expect("approval")
+            .expect_err("a denied prompt must refuse");
+            assert_eq!(
+                calls.load(std::sync::atomic::Ordering::SeqCst),
+                1,
+                "`{command}` must ask"
+            );
+            assert_eq!(refused.output, "User denied command execution");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_line_after_a_comment_asks_in_default_mode() {
+        // A quote or backslash inside a `#` comment is literal, so the newline
+        // that ends the comment starts the next command.
+        let policies = [
+            agiworkforce_execpolicy::Policy::empty(),
+            crate::features::exec::exec_policy::default_policy(),
+        ];
+        for policy in &policies {
+            for command in [
+                "echo ok # it's\nrm -rf src\n#'",
+                "echo ok # \"\nrm -rf src\n#\"",
+                "echo ok # x\\\nrm -rf src",
+                "echo ok \\\n# it's\nrm -rf src\n#'",
+                "echo ok >#'\nrm -rf src\n#'",
+                "echo ok # x\recho '\nrm -rf src\n#'",
+                "echo ok\u{a0}#'\necho x'\nrm -rf src\n#'",
+                "echo ok # it's\r\nrm -rf src\r\n#'",
+                "echo a#b; rm -rf src",
+                "echo \\ #x; rm -rf src",
+                "echo ''#x; rm -rf src",
+                "echo $#; rm -rf src",
+                "echo \"a # b\"; rm -rf src",
+                "echo 'a # b'; rm -rf src",
+            ] {
+                let (deny, calls) = counting_callback(ApprovalDecision::Deny);
+                let refused = approve_command_under_policy(
+                    policy,
+                    "run_command",
+                    command,
+                    Vec::new(),
+                    true,
+                    false,
+                    Some(&deny),
+                )
+                .await
+                .expect("approval")
+                .expect_err("a denied prompt must refuse");
+                assert_eq!(
+                    calls.load(std::sync::atomic::Ordering::SeqCst),
+                    1,
+                    "`{command}` must ask"
+                );
+                assert_eq!(refused.output, "User denied command execution");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn an_apostrophe_in_a_comment_or_a_quoted_string_keeps_a_safe_line_unasked() {
+        for command in [
+            "pwd # don't ask",
+            "ls -la # it's fine",
+            "echo \"it's fine\"",
+            "grep -n \"don't\" README.md",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Safe,
+                "`{command}`"
+            );
+            let (callback, calls) = counting_callback(ApprovalDecision::Deny);
+            let outcome = approve_command_under_policy(
+                &agiworkforce_execpolicy::Policy::empty(),
+                "run_command",
+                command,
+                Vec::new(),
+                true,
+                false,
+                Some(&callback),
+            )
+            .await
+            .expect("approval");
+            assert!(outcome.is_ok(), "`{command}` must run unasked");
+            assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+        }
     }
 
     #[tokio::test]
@@ -1604,6 +1828,7 @@ mod tests {
                 "pwd",
                 Vec::new(),
                 true,
+                false,
                 Some(&callback),
             )
             .await
@@ -1620,6 +1845,7 @@ mod tests {
             "pwd",
             Vec::new(),
             true,
+            false,
             Some(&callback),
         )
         .await
@@ -1627,6 +1853,459 @@ mod tests {
         .expect_err("a forbidden rule must refuse");
         assert!(refused.output.contains("forbidden"));
         assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn the_floor_refuses_in_every_mode_and_an_unreadable_line_asks_only_unsandboxed() {
+        let policy = crate::features::exec::exec_policy::default_policy();
+        for unsandboxed in [false, true] {
+            for command in [
+                "/bin/rm -rf /",
+                "(rm -rf /)",
+                "if true; then rm -rf /; fi",
+                "eval 'rm -rf /'",
+                "echo | xargs rm -rf /",
+                "find . -exec rm -rf / \\;",
+                "$0 -c 'rm -rf /'",
+                "rm -rf / # don't worry",
+            ] {
+                let (callback, calls) = counting_callback(ApprovalDecision::AllowOnce);
+                let refused = approve_command_under_policy(
+                    &policy,
+                    "run_command",
+                    command,
+                    Vec::new(),
+                    false,
+                    unsandboxed,
+                    Some(&callback),
+                )
+                .await
+                .expect("approval")
+                .expect_err("a floor command must be refused");
+                assert!(refused.output.contains("forbidden"), "`{command}`");
+                assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+            }
+        }
+        // Without the sandbox, a line nobody could read is asked about even in
+        // a session without confirmations. Inside it, the line runs contained.
+        for command in [
+            "echo / | xargs rm -rf",
+            "$0 -c \"$CMD\"",
+            "eval \"$CMD\"",
+            "find ~ -maxdepth 0 -exec rm -rf {} +",
+            "find /usr -exec rm -rf {} +",
+            "\"$SHELL\" -o pipefail -c \"$CMD\"",
+            "$0 -O extglob -c \"$CMD\"",
+            "\"$SHELL\" --rcfile x -c \"$CMD\"",
+        ] {
+            let (callback, calls) = counting_callback(ApprovalDecision::Deny);
+            let refused = approve_command_under_policy(
+                &policy,
+                "run_command",
+                command,
+                Vec::new(),
+                false,
+                true,
+                Some(&callback),
+            )
+            .await
+            .expect("approval")
+            .expect_err("a denied prompt must refuse");
+            assert_eq!(
+                calls.load(std::sync::atomic::Ordering::SeqCst),
+                1,
+                "`{command}` must ask without the sandbox"
+            );
+            assert!(!refused.success);
+
+            let (callback, calls) = counting_callback(ApprovalDecision::Deny);
+            let contained = approve_command_under_policy(
+                &policy,
+                "run_command",
+                command,
+                Vec::new(),
+                false,
+                false,
+                Some(&callback),
+            )
+            .await
+            .expect("approval");
+            assert!(contained.is_ok(), "`{command}` runs inside the sandbox");
+            assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+        }
+    }
+
+    /// Runs `command` the way bypass mode does: no confirmation required. With
+    /// no callback, a forced prompt is a refusal when no terminal is attached;
+    /// with a terminal it would block, so only the counting callback runs then.
+    async fn approve_in_bypass(
+        command: &str,
+        unsandboxed: bool,
+    ) -> (std::result::Result<bool, ToolResult>, usize) {
+        let policy = crate::features::exec::exec_policy::default_policy();
+        approve_in_bypass_under(&policy, command, unsandboxed).await
+    }
+
+    async fn approve_in_bypass_under(
+        policy: &agiworkforce_execpolicy::Policy,
+        command: &str,
+        unsandboxed: bool,
+    ) -> (std::result::Result<bool, ToolResult>, usize) {
+        if !std::io::IsTerminal::is_terminal(&std::io::stderr()) {
+            let unattended = approve_command_under_policy(
+                policy,
+                "run_command",
+                command,
+                Vec::new(),
+                false,
+                unsandboxed,
+                None,
+            )
+            .await
+            .expect("approval");
+            if unattended.is_err() {
+                return (unattended, 0);
+            }
+        }
+        let (callback, calls) = counting_callback(ApprovalDecision::Deny);
+        let outcome = approve_command_under_policy(
+            policy,
+            "run_command",
+            command,
+            Vec::new(),
+            false,
+            unsandboxed,
+            Some(&callback),
+        )
+        .await
+        .expect("approval");
+        (outcome, calls.load(std::sync::atomic::Ordering::SeqCst))
+    }
+
+    /// The floor plus one saved Always Allow rule for `prefix`, the policy a
+    /// user has after approving one command for good.
+    fn floor_with_saved_allow(prefix: &[&str]) -> agiworkforce_execpolicy::Policy {
+        let mut policy = crate::features::exec::exec_policy::default_policy();
+        let prefix: Vec<String> = prefix.iter().map(|word| (*word).to_string()).collect();
+        policy
+            .add_prefix_rule(&prefix, agiworkforce_execpolicy::Decision::Allow)
+            .expect("allow rule");
+        policy
+    }
+
+    /// CLI-SAVED-ALLOW-FORCES-PROMPT-01: an allow rule that matches part of a
+    /// line is not a prompt rule, so it cannot make bypass ask for a line it
+    /// would run unasked without the rule.
+    #[tokio::test]
+    async fn a_saved_allow_rule_matching_part_of_a_line_does_not_make_bypass_ask() {
+        use agiworkforce_execpolicy::Decision;
+        let mut asked = Vec::new();
+        for (saved, command) in [
+            (&["git", "status"][..], "git status && cargo build"),
+            (&["pnpm", "test"][..], "CI=1 pnpm test"),
+            (&["git", "status"][..], "git status; npm run build"),
+        ] {
+            let policy = floor_with_saved_allow(saved);
+            let evaluation = crate::features::exec::exec_policy::evaluate_command(&policy, command);
+            assert_eq!(evaluation.decision, Decision::Prompt, "`{command}`");
+            assert!(evaluation.matched_rule, "`{command}` must match the rule");
+            assert!(!evaluation.explicit_prompt_rule, "`{command}`");
+            assert!(!evaluation.unreadable, "`{command}`");
+            for unsandboxed in [false, true] {
+                let (outcome, calls) = approve_in_bypass_under(&policy, command, unsandboxed).await;
+                if !matches!(outcome, Ok(false)) || calls != 0 {
+                    asked.push(format!("`{command}` (unsandboxed: {unsandboxed})"));
+                }
+            }
+        }
+        assert!(asked.is_empty(), "must run unasked in bypass: {asked:?}");
+    }
+
+    /// An unreadable line beside a segment a saved rule allows runs contained
+    /// inside the sandbox and asks without it, as it does with no rule saved.
+    #[tokio::test]
+    async fn a_saved_allow_rule_beside_an_unreadable_segment_asks_only_unsandboxed() {
+        let policy = floor_with_saved_allow(&["git", "status"]);
+        let mut asked_in_sandbox = Vec::new();
+        for command in [
+            "git status && sh -c \"$CMD\"",
+            "git status && eval \"$CMD\"",
+            "git status; echo / | xargs rm -rf",
+        ] {
+            let evaluation = crate::features::exec::exec_policy::evaluate_command(&policy, command);
+            assert!(evaluation.unreadable, "`{command}` must be unreadable");
+            assert!(evaluation.matched_rule, "`{command}` must match the rule");
+            assert!(!evaluation.explicit_prompt_rule, "`{command}`");
+
+            let (contained, calls) = approve_in_bypass_under(&policy, command, false).await;
+            if !matches!(contained, Ok(false)) || calls != 0 {
+                asked_in_sandbox.push(command);
+            }
+
+            let (unattended, _) = approve_in_bypass_under(&policy, command, true).await;
+            assert!(
+                unattended.is_err(),
+                "`{command}` must not run unsandboxed unasked"
+            );
+            let (callback, calls) = counting_callback(ApprovalDecision::Deny);
+            let refused = approve_command_under_policy(
+                &policy,
+                "run_command",
+                command,
+                Vec::new(),
+                false,
+                true,
+                Some(&callback),
+            )
+            .await
+            .expect("approval");
+            assert!(refused.is_err(), "`{command}` denied must not run");
+            assert_eq!(
+                calls.load(std::sync::atomic::Ordering::SeqCst),
+                1,
+                "`{command}` must ask without the sandbox"
+            );
+        }
+        assert!(
+            asked_in_sandbox.is_empty(),
+            "must run contained in the sandbox unasked: {asked_in_sandbox:?}"
+        );
+    }
+
+    /// The fix narrows only the allow-rule arm: a prompt rule beside an allow
+    /// rule still asks in bypass inside the sandbox, and the floor still
+    /// refuses a line that starts with an allowed command, in every mode.
+    #[tokio::test]
+    async fn a_saved_allow_rule_keeps_prompt_rules_and_the_floor() {
+        use agiworkforce_execpolicy::Decision;
+        let mut policy = floor_with_saved_allow(&["git", "status"]);
+        policy
+            .add_prefix_rule(&["pwd".to_string()], Decision::Prompt)
+            .expect("prompt rule");
+        let (callback, calls) = counting_callback(ApprovalDecision::Deny);
+        let refused = approve_command_under_policy(
+            &policy,
+            "run_command",
+            "git status && pwd",
+            Vec::new(),
+            false,
+            false,
+            Some(&callback),
+        )
+        .await
+        .expect("approval");
+        assert!(refused.is_err(), "a denied prompt rule must refuse");
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+
+        for unsandboxed in [false, true] {
+            for command in [
+                "git status && rm -rf /",
+                "git status; rm -rf ~",
+                "git status && sh -c 'rm -rf /'",
+            ] {
+                let (outcome, calls) = approve_in_bypass_under(&policy, command, unsandboxed).await;
+                let refusal = outcome.expect_err("a floor command must be refused");
+                assert!(
+                    refusal.output.contains("forbidden"),
+                    "`{command}` (unsandboxed: {unsandboxed}): {}",
+                    refusal.output
+                );
+                assert_eq!(calls, 0, "`{command}` must be refused without asking");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn everyday_lines_run_in_bypass_without_an_approval_callback() {
+        for unsandboxed in [false, true] {
+            for command in [
+                "(cd apps/web && env CI=1 pnpm test)",
+                "timeout 600 cargo test &> test.log",
+                "\"$JAVA_HOME/bin/java\" -cp build/classes Main",
+                "find \"$BUILD_DIR\" -name '*.o' -exec rm {} +",
+            ] {
+                let (outcome, calls) = approve_in_bypass(command, unsandboxed).await;
+                assert!(
+                    matches!(outcome, Ok(false)),
+                    "`{command}` (unsandboxed: {unsandboxed}) must run unasked, got {:?}",
+                    outcome.err().map(|refusal| refusal.output)
+                );
+                assert_eq!(calls, 0, "`{command}` must not ask");
+            }
+        }
+    }
+
+    /// Sends `input` to a running background command in bypass (no
+    /// confirmation required), and returns whether it was sent and how many
+    /// times the approval callback was asked.
+    #[cfg(unix)]
+    async fn send_input_in_bypass(id: &str, input: &str) -> (bool, usize) {
+        let background = crate::terminals::find_owned(id).expect("background command");
+        let pending = crate::terminals::prepare_input(background, input)
+            .await
+            .expect("input transaction");
+        let args = HashMap::from([
+            ("id".to_string(), id.to_string()),
+            ("input".to_string(), input.to_string()),
+            ("wait_seconds".to_string(), "0".to_string()),
+        ]);
+        let (callback, calls) = counting_callback(ApprovalDecision::Deny);
+        let result = execute_command_output(&args, Some(pending), false, false, Some(&callback))
+            .await
+            .expect("tool result");
+        (
+            result.success,
+            calls.load(std::sync::atomic::Ordering::SeqCst),
+        )
+    }
+
+    /// Input nobody can read is asked about when the command it reaches runs
+    /// without the sandbox, judged by how that command started, whatever the
+    /// sandbox setting is when the input is sent. A command with no record
+    /// counts as unsandboxed.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn background_input_is_judged_by_the_sandbox_its_command_started_under() {
+        let start = || {
+            crate::terminals::start("cat > /dev/null", |_| {
+                let mut command = std::process::Command::new("/bin/sh");
+                command.args(["-c", "cat > /dev/null"]);
+                Ok(crate::terminals::PreparedCommand {
+                    command,
+                    scratch: None,
+                })
+            })
+            .expect("start a background command")
+        };
+        let unreadable = "eval \"$CMD\"\n";
+        let policy = crate::features::exec::exec_policy::load_policy().expect("policy");
+        assert!(
+            crate::features::exec::exec_policy::evaluate_command(&policy, unreadable).unreadable
+        );
+
+        let started_unsandboxed = start();
+        record_background_sandbox(&started_unsandboxed.id, true);
+        let started_sandboxed = start();
+        record_background_sandbox(&started_sandboxed.id, false);
+        let unrecorded = start();
+
+        let asked = send_input_in_bypass(&started_unsandboxed.id, unreadable).await;
+        let contained = send_input_in_bypass(&started_sandboxed.id, unreadable).await;
+        let unknown = send_input_in_bypass(&unrecorded.id, unreadable).await;
+        for background in [&started_unsandboxed, &started_sandboxed, &unrecorded] {
+            crate::terminals::stop(background).await;
+        }
+
+        assert_eq!(asked, (false, 1), "input to an unsandboxed command asks");
+        assert_eq!(
+            contained,
+            (true, 0),
+            "input to a sandboxed command runs contained"
+        );
+        assert_eq!(
+            unknown,
+            (false, 1),
+            "an unrecorded command counts as unsandboxed"
+        );
+    }
+
+    /// CLI-SAVED-ALLOW-FORCES-PROMPT-01 at the input gate: with a saved allow
+    /// rule for `git status`, input that only partly matches it is judged as
+    /// if no rule were saved, while a prompt rule still asks inside the
+    /// sandbox. Each input goes to its own command, because the gate reads
+    /// every line a command has been sent.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_saved_allow_rule_does_not_make_background_input_ask_in_bypass() {
+        let fixture = crate::native_process_test_fixture::NativeProcessFixture::new();
+        fixture
+            .scope(async {
+                let rules_dir =
+                    crate::native_process_test_fixture::rules_dir().expect("fixture rules dir");
+                std::fs::write(
+                    rules_dir.join("native.rules"),
+                    "prefix_rule(pattern=[\"native-fixture-forbidden\"], decision=\"forbidden\")\n\
+                     prefix_rule(pattern=[\"git\", \"status\"], decision=\"allow\")\n\
+                     prefix_rule(pattern=[\"pwd\"], decision=\"prompt\")\n",
+                )
+                .expect("saved allow rule");
+                let policy = crate::features::exec::exec_policy::load_policy().expect("policy");
+                let readable = "git status && cargo build\n";
+                let unreadable = "git status && eval \"$CMD\"\n";
+                let readable_evaluation =
+                    crate::features::exec::exec_policy::evaluate_command(&policy, readable);
+                assert!(readable_evaluation.matched_rule && !readable_evaluation.unreadable);
+                assert_eq!(
+                    readable_evaluation.decision,
+                    agiworkforce_execpolicy::Decision::Prompt
+                );
+                let unreadable_evaluation =
+                    crate::features::exec::exec_policy::evaluate_command(&policy, unreadable);
+                assert!(unreadable_evaluation.matched_rule && unreadable_evaluation.unreadable);
+
+                let send = |input: &'static str, unsandboxed: bool| async move {
+                    let background =
+                        crate::terminals::start("cat > /dev/null", |_| {
+                            let mut command = std::process::Command::new("/bin/sh");
+                            command.args(["-c", "cat > /dev/null"]);
+                            Ok(crate::terminals::PreparedCommand {
+                                command,
+                                scratch: None,
+                            })
+                        })
+                        .expect("start a background command");
+                    record_background_sandbox(&background.id, unsandboxed);
+                    let outcome = send_input_in_bypass(&background.id, input).await;
+                    crate::terminals::stop(&background).await;
+                    outcome
+                };
+                let mut wrong = Vec::new();
+                for (input, unsandboxed, expected) in [
+                    (readable, false, (true, 0)),
+                    (readable, true, (true, 0)),
+                    (unreadable, false, (true, 0)),
+                    (unreadable, true, (false, 1)),
+                    ("pwd\n", false, (false, 1)),
+                ] {
+                    let got = send(input, unsandboxed).await;
+                    if got != expected {
+                        wrong.push(format!(
+                            "{input:?} (unsandboxed: {unsandboxed}): got {got:?}, expected {expected:?}"
+                        ));
+                    }
+                }
+                assert!(wrong.is_empty(), "(sent, asks): {wrong:?}");
+            })
+            .await;
+    }
+
+    #[tokio::test]
+    async fn respelled_floor_commands_are_refused_in_bypass() {
+        for unsandboxed in [false, true] {
+            for command in [
+                "rm -fr /*",
+                "rm -r -f /",
+                "rm -rf -- /",
+                "rm -rf ~",
+                "rm -r ~",
+                "rm -R /*",
+                "rm -r \"$HOME\"",
+                "rm -r /usr",
+                "rm --recursive /",
+                "rm -rf /Users/alice",
+                "rm -rf /home/alice/*",
+                "rm -rf /Users/*",
+            ] {
+                let (outcome, calls) = approve_in_bypass(command, unsandboxed).await;
+                let refusal = outcome.expect_err("a floor command must be refused");
+                assert!(
+                    refusal.output.contains("forbidden"),
+                    "`{command}` (unsandboxed: {unsandboxed}): {}",
+                    refusal.output
+                );
+                assert_eq!(calls, 0, "`{command}` must be refused without asking");
+            }
+        }
     }
 
     #[test]

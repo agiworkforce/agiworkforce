@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 27. Document and writing editor
 
-99 open gaps that touch this area. Area page: [20-features/027-document-and-writing-editor](../../20-features/027-document-and-writing-editor/README.md).
+98 open gaps that touch this area. Area page: [20-features/027-document-and-writing-editor](../../20-features/027-document-and-writing-editor/README.md).
 
 ## CMP-M54
 
@@ -293,16 +293,6 @@ revision: "f51d16e747"
 - Detail: Affects: Documentation. Work needed: Correct the brief.
 - Evidence: Brief S27.12 vs ArtifactDocumentOutline.tsx
 
-## GAP-F027-02-NOTBUILT
-
-**Outline of headings: not built on Chrome**
-
-- Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Chrome
-- Features: [F027-02](../../20-features/027-document-and-writing-editor/F027-02-outline-of-headings.md)
-- Requirement items: S27.12
-- Detail: Chrome: S27.12
-
 ## GAP-F027-02-PARTLY
 
 **Outline of headings: partly built on Chrome**
@@ -402,7 +392,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, Mobile, Chrome
 - Features: [F027-04](../../20-features/027-document-and-writing-editor/F027-04-text-and-block-formatting.md)
 - Requirement items: S27.04, S27.05, S27.06, S27.07, S27.10, S27.11
-- Detail: Web: S27.04, S27.05, S27.10; Desktop: S27.04, S27.05, S27.10; Mobile: S27.04, S27.05, S27.06, S27.07, S27.10, S27.11; Chrome: S27.04, S27.05, S27.06, S27.07, S27.10, S27.11
+- Detail: Web: S27.04, S27.05, S27.10; Desktop: S27.04, S27.05, S27.10; Mobile: S27.04, S27.05, S27.06, S27.07, S27.10, S27.11; Chrome: S27.04, S27.05, S27.10
 
 ## GAP-F027-04-PARTLY
 
@@ -515,13 +505,13 @@ revision: "f51d16e747"
 
 ## GAP-F027-06-NOTBUILT
 
-**Markdown source, saving and undo: not built on CLI, VS Code, Chrome**
+**Markdown source, saving and undo: not built on CLI, VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: CLI, VS Code
 - Features: [F027-06](../../20-features/027-document-and-writing-editor/F027-06-markdown-source-saving-and-undo.md)
-- Requirement items: S27.03, S27.27, S27.28
-- Detail: CLI: S27.03; VS Code: S27.03; Chrome: S27.03, S27.27, S27.28
+- Requirement items: S27.03
+- Detail: CLI: S27.03; VS Code: S27.03
 
 ## GAP-F027-06-PARTLY
 
@@ -771,13 +761,13 @@ revision: "f51d16e747"
 
 ## GAP-F027-10-NOTBUILT
 
-**Page layout, print, templates, brand and citations: not built on Mobile, Chrome**
+**Page layout, print, templates, brand and citations: not built on Desktop, Mobile, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, Chrome
+- Apps: Desktop, Mobile, Chrome
 - Features: [F027-10](../../20-features/027-document-and-writing-editor/F027-10-page-layout-print-templates-brand-and-citations.md)
 - Requirement items: S27.30, S27.31, S27.32, S27.33
-- Detail: Mobile: S27.30, S27.31, S27.32, S27.33; Chrome: S27.30, S27.31, S27.32, S27.33
+- Detail: Desktop: S27.30, S27.31, S27.32, S27.33; Mobile: S27.30, S27.31, S27.32, S27.33; Chrome: S27.30, S27.31, S27.32, S27.33
 
 ## GAP-F027-10-PARTLY
 

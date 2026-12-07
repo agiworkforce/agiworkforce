@@ -415,9 +415,9 @@
       "toolWebSearch": "البحث على الويب والتصفح",
       "toolCodeExecution": "تنفيذ التعليمات البرمجية",
       "palette": {
-        "label": "أدوات Work",
+        "label": "أدوات AGI Work",
         "searchPlaceholder": "ابحث في الإضافات والمجلدات والمهارات",
-        "searchLabel": "البحث في لوحة Work",
+        "searchLabel": "البحث في لوحة AGI Work",
         "connectorsHeading": "التطبيقات المتصلة",
         "connectorsLoading": "جارٍ تحميل التطبيقات المتصلة",
         "skillsHeading": "المهارات",

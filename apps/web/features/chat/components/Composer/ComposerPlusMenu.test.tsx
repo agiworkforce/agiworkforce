@@ -146,7 +146,10 @@ function Harness(props: Omit<ComposerPlusMenuProps, 'anchorRef' | 'contentRef'>)
   );
 }
 
-function renderMenu(overrides: Partial<ComposerPlusMenuProps> = {}) {
+function renderMenu(
+  overrides: Partial<ComposerPlusMenuProps> = {},
+  { expandMore = true }: { expandMore?: boolean } = {},
+) {
   const props = { ...baseProps(), ...overrides };
   const instance = createInstance();
   void instance.use(initReactI18next).init({ ...baseInitOptions, lng: 'en' });
@@ -155,6 +158,8 @@ function renderMenu(overrides: Partial<ComposerPlusMenuProps> = {}) {
       <Harness {...props} />
     </I18nextProvider>,
   );
+  const more = screen.queryByRole('button', { name: 'More' });
+  if (expandMore && more?.getAttribute('aria-expanded') === 'false') fireEvent.click(more);
   return { ...utils, props };
 }
 
@@ -223,6 +228,19 @@ describe('ComposerPlusMenu, chat mode', () => {
     expect(props.onToggleMemory).toHaveBeenCalledOnce();
   });
 
+  it('keeps the first level short and opens the rest under More', () => {
+    renderMenu({}, { expandMore: false });
+
+    expect(screen.queryByRole('button', { name: 'Memory' })).toBeNull();
+    const more = screen.getByRole('button', { name: 'More' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('group', { name: 'More' })).toContainElement(
+      screen.getByRole('button', { name: 'Memory' }),
+    );
+  });
+
   it('disables the memory row and keeps its reason when the capability is off', () => {
     const { props } = renderMenu({
       memoryEnabled: false,
@@ -237,6 +255,52 @@ describe('ComposerPlusMenu, chat mode', () => {
     expect(screen.getByTestId('menu-row-reason')).toHaveTextContent('Turn on Memory in Settings.');
     fireEvent.click(row);
     expect(props.onToggleMemory).not.toHaveBeenCalled();
+  });
+
+  it('WEB-FREE-DEEP-RESEARCH-DISABLED-NO-REASON-01: offers Upgrade from Deep Research when the plan lacks it', () => {
+    const onResearchUpgrade = vi.fn();
+    const { props } = renderMenu({
+      researchDisabled: true,
+      researchTitle: 'Upgrade to use Deep Research',
+      onResearchUpgrade,
+    });
+
+    const label = interactionMode('research').label;
+    const row = screen.getByRole('button', { name: new RegExp(`^${label}`) });
+    expect(row).toBeEnabled();
+    expect(row).not.toHaveAttribute('aria-pressed');
+    expect(within(row).getByText('Upgrade')).toBeInTheDocument();
+    fireEvent.click(row);
+    expect(onResearchUpgrade).toHaveBeenCalledTimes(1);
+    expect(props.onToggleResearch).not.toHaveBeenCalled();
+  });
+
+  it('retries the plan check from Deep Research when the plan could not be verified', () => {
+    const onResearchRetryPlan = vi.fn();
+    const { props } = renderMenu({
+      researchDisabled: true,
+      researchTitle: "Couldn't verify your plan.",
+      onResearchRetryPlan,
+    });
+
+    const label = interactionMode('research').label;
+    const row = screen.getByRole('button', { name: new RegExp(`^${label}`) });
+    expect(row).toBeEnabled();
+    expect(within(row).getByText('Retry')).toBeInTheDocument();
+    fireEvent.click(row);
+    expect(onResearchRetryPlan).toHaveBeenCalledTimes(1);
+    expect(props.onToggleResearch).not.toHaveBeenCalled();
+  });
+
+  it('prints why Deep Research is off when no upgrade answers it', () => {
+    const reason = 'Deep Research is not available for this model.';
+    const { props } = renderMenu({ researchDisabled: true, researchTitle: reason });
+
+    const row = screen.getByRole('button', { name: interactionMode('research').label });
+    expect(row).toBeDisabled();
+    expect(screen.getByTestId('menu-row-reason')).toHaveTextContent(reason);
+    fireEvent.click(row);
+    expect(props.onToggleResearch).not.toHaveBeenCalled();
   });
 
   it('lists connected connectors only once the Connectors row is expanded', () => {

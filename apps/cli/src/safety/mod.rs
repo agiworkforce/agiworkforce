@@ -63,34 +63,105 @@ pub fn classify_command(command: &str) -> CommandSafety {
 /// quotes, and an unquoted parenthesis, which zsh reads as a glob qualifier
 /// (`*(e:'cmd':)`) or a process substitution (`=(cmd)`) that runs a command.
 fn contains_unquoted_expansion(command: &str) -> bool {
-    let mut in_single_quote = false;
-    let mut in_double_quote = false;
-    let mut escaped = false;
-    for ch in command.chars() {
-        if escaped {
-            escaped = false;
-            continue;
+    let mut quoting = ShellQuoting::default();
+    command.chars().any(|ch| match quoting.read(ch) {
+        Read::Unquoted => ch == '$' || matches!(ch, '(' | ')'),
+        Read::DoubleQuoted => ch == '$',
+        Read::Literal => false,
+    })
+}
+
+/// Whether a word can begin right after this unquoted, unescaped character,
+/// which is where an unquoted `#` opens a comment (POSIX token rule 9). Only
+/// space, tab and newline separate words: after any other whitespace (`\r`,
+/// form feed, a no-break space) a `#` is mid-word and a quote after it is
+/// real. `<` and `>` count because sh, bash, dash and zsh read `>#x` as a
+/// redirection with no target and a comment.
+pub(crate) fn a_word_may_start_after(ch: char) -> bool {
+    matches!(
+        ch,
+        ' ' | '\t' | '\n' | ';' | '|' | '&' | '(' | ')' | '<' | '>'
+    )
+}
+
+/// A comment runs to the newline and nothing else: a `\r` inside one is
+/// comment text, so a quote after it opens nothing. The splitters still break
+/// on that `\r`, which only shows more commands than the shell runs.
+pub(crate) fn ends_a_comment(ch: char) -> bool {
+    ch == '\n'
+}
+
+/// How the shell reads one character of a command line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Read {
+    /// Outside quotes: operators, expansions and redirections act. Comment
+    /// text reads this way too, so a check that looks for them stays at
+    /// least as strict inside a comment as outside one.
+    Unquoted,
+    /// Inside double quotes: `$` still expands.
+    DoubleQuoted,
+    /// A quote mark, a backslash, an escaped character or single-quoted text.
+    Literal,
+}
+
+/// Tracks quoting across a command line. Inside a `#` comment quote marks
+/// and backslashes are literal, so an apostrophe there opens nothing and the
+/// line break that ends the comment still separates commands.
+#[derive(Default)]
+struct ShellQuoting {
+    single: bool,
+    double: bool,
+    escaped: bool,
+    comment: bool,
+    mid_word: bool,
+    /// `mid_word` as it stood before the pending backslash: a backslash and
+    /// newline are deleted before the line is read, so they leave it as it was.
+    mid_word_before_escape: bool,
+}
+
+impl ShellQuoting {
+    fn read(&mut self, ch: char) -> Read {
+        let was_mid_word = std::mem::replace(&mut self.mid_word, true);
+        if self.comment {
+            if !ends_a_comment(ch) {
+                return Read::Unquoted;
+            }
+            self.comment = false;
         }
-        if ch == '\\' && !in_single_quote {
-            escaped = true;
-            continue;
+        if self.escaped {
+            self.escaped = false;
+            if ch == '\n' && !self.double {
+                self.mid_word = self.mid_word_before_escape;
+            }
+            return Read::Literal;
         }
-        if ch == '\'' && !in_double_quote {
-            in_single_quote = !in_single_quote;
-            continue;
+        if self.single {
+            self.single = ch != '\'';
+            return Read::Literal;
         }
-        if ch == '"' && !in_single_quote {
-            in_double_quote = !in_double_quote;
-            continue;
+        if ch == '\\' {
+            self.escaped = true;
+            self.mid_word_before_escape = was_mid_word;
+            return Read::Literal;
         }
-        if in_single_quote {
-            continue;
+        if self.double {
+            if ch == '"' {
+                self.double = false;
+                return Read::Literal;
+            }
+            return Read::DoubleQuoted;
         }
-        if ch == '$' || (!in_double_quote && matches!(ch, '(' | ')')) {
-            return true;
+        match ch {
+            '\'' => self.single = true,
+            '"' => self.double = true,
+            _ => {
+                self.comment = ch == '#' && !was_mid_word;
+                self.mid_word = !a_word_may_start_after(ch);
+                return Read::Unquoted;
+            }
         }
+        Read::Literal
     }
-    false
 }
 
 /// How deep a wrapper chain (`sh -c 'sh -c ...'`) is followed before the command
@@ -175,41 +246,22 @@ fn classify_segments(trimmed: &str, depth: usize) -> CommandSafety {
 
 /// Split a command line on `|`, `;`, and `&&`, trimming each segment.
 /// Respects single and double quotes, operators inside quotes are literal.
+/// A quote mark inside a `#` comment is literal, so the line break that ends
+/// the comment still splits.
 pub(crate) fn split_segments(command: &str) -> Vec<String> {
     let mut segments = Vec::new();
     let mut current = String::new();
-    let mut in_single_quote = false;
-    let mut in_double_quote = false;
-    let mut escaped = false;
+    let mut quoting = ShellQuoting::default();
+    // True right after an unquoted, unescaped `<` or `>`: only then is a
+    // following `&` part of a redirection (`2>&1`, `<&3`). After `\>` or
+    // `'>'` it is the background operator.
+    let mut after_redirection = false;
 
     let mut chars = command.chars().peekable();
     while let Some(ch) = chars.next() {
-        if escaped {
-            current.push(ch);
-            escaped = false;
-            continue;
-        }
-
-        if ch == '\\' && !in_single_quote {
-            current.push(ch);
-            escaped = true;
-            continue;
-        }
-
-        if ch == '\'' && !in_double_quote {
-            in_single_quote = !in_single_quote;
-            current.push(ch);
-            continue;
-        }
-
-        if ch == '"' && !in_single_quote {
-            in_double_quote = !in_double_quote;
-            current.push(ch);
-            continue;
-        }
-
+        let follows_redirection = std::mem::take(&mut after_redirection);
         // Only split on operators when outside quotes
-        if !in_single_quote && !in_double_quote {
+        if quoting.read(ch) == Read::Unquoted {
             match ch {
                 // Newlines and `\r` are real command separators that `sh -c`
                 // honors, without splitting on them, "ls\nrm -rf /" classifies as
@@ -223,6 +275,12 @@ pub(crate) fn split_segments(command: &str) -> Vec<String> {
                     current.clear();
                     continue;
                 }
+                // `2>&1` and `<&3` are redirections, not the background
+                // operator: cutting them leaves a command whose words cannot
+                // be placed (`bash 2>` and `1 -c ...`). `&>` stays a split:
+                // dash and ksh read it as `&` followed by `>`.
+                '<' | '>' => after_redirection = true,
+                '&' if follows_redirection => {}
                 '&' => {
                     // Split on both `&&` (logical AND) AND a lone `&` (background
                     // operator). A backgrounded command (`echo ok & rm -rf x`) is a
@@ -259,41 +317,10 @@ pub(crate) fn split_segments(command: &str) -> Vec<String> {
 /// safe because it can write files, feed hidden input, or alter stderr/stdout
 /// flow in ways the base command allowlist does not capture.
 fn contains_unquoted_shell_redirection(command: &str) -> bool {
-    let mut in_single_quote = false;
-    let mut in_double_quote = false;
-    let mut escaped = false;
-
-    for ch in command.chars() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-
-        if ch == '\\' && !in_single_quote {
-            escaped = true;
-            continue;
-        }
-
-        if ch == '\'' && !in_double_quote {
-            in_single_quote = !in_single_quote;
-            continue;
-        }
-
-        if ch == '"' && !in_single_quote {
-            in_double_quote = !in_double_quote;
-            continue;
-        }
-
-        if in_single_quote || in_double_quote {
-            continue;
-        }
-
-        if ch == '<' || ch == '>' {
-            return true;
-        }
-    }
-
-    false
+    let mut quoting = ShellQuoting::default();
+    command
+        .chars()
+        .any(|ch| quoting.read(ch) == Read::Unquoted && matches!(ch, '<' | '>'))
 }
 
 /// Downgrade a `Safe` verdict to `Unknown` when the segment carries shell
@@ -349,9 +376,17 @@ fn classify_named_program(segment: &str, prev_was_safe: bool, depth: usize) -> C
     // A wrapper's arguments are another command line. Classifying only the
     // wrapper reads `sh -c 'rm -rf /'` as the unremarkable program `sh`.
     if depth < MAX_WRAPPER_DEPTH {
-        let payload = match program::wrapped_payload_checked(trimmed) {
+        // A shell or wrapper whose script cannot be read runs a command nobody
+        // can vouch for, so no saved allow rule may waive it: Dangerous. A
+        // segment that cannot be split into words at all is only Unknown,
+        // unless the program itself is dangerous.
+        let payload = match program::read_wrapped_payload(trimmed) {
             Ok(payload) => payload,
-            Err(()) => return CommandSafety::Unknown,
+            Err(program::Unread::Unreadable) => return CommandSafety::Dangerous,
+            Err(program::Unread::Unparsed) if DC.contains(&base_cmd) => {
+                return CommandSafety::Dangerous
+            }
+            Err(program::Unread::Unparsed) => return CommandSafety::Unknown,
         };
         if let Some(payload) = payload {
             let own = if DC.contains(&base_cmd) {
@@ -1741,6 +1776,127 @@ mod tests {
         assert_eq!(segs, vec!["my-server"]);
         let segs2 = split_segments("echo ok & rm -rf /tmp/x");
         assert_eq!(segs2, vec!["echo ok", "rm -rf /tmp/x"]);
+    }
+
+    #[test]
+    fn an_ampersand_after_an_escaped_or_quoted_angle_bracket_backgrounds() {
+        // `\>` and `'>'` are words, not redirections, so the `&` after them is
+        // the background operator and the rest is a command of its own.
+        for (command, first) in [
+            ("echo \\>& rm -rf src", "echo \\>"),
+            ("echo \\<& rm -rf src", "echo \\<"),
+            ("echo \">\"& rm -rf src", "echo \">\""),
+            ("echo '>'& rm -rf src", "echo '>'"),
+        ] {
+            assert_eq!(split_segments(command), vec![first, "rm -rf src"]);
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "`{command}`"
+            );
+        }
+        // A real `>&` or `<&` stays one redirection.
+        assert_eq!(
+            split_segments("cargo test 2>&1 | tee log"),
+            vec!["cargo test 2>&1", "tee log"]
+        );
+        assert_eq!(split_segments("cmd <&3"), vec!["cmd <&3"]);
+        assert_eq!(split_segments("echo \\\\>&2"), vec!["echo \\\\>&2"]);
+        assert_eq!(
+            classify_command("cargo test 2>&1 | tee log"),
+            CommandSafety::Unknown
+        );
+    }
+
+    #[test]
+    fn a_quote_or_backslash_in_a_comment_does_not_hide_the_next_line() {
+        for (command, segments) in [
+            (
+                "echo ok # it's\nrm -rf src\n#'",
+                vec!["echo ok # it's", "rm -rf src", "#'"],
+            ),
+            (
+                "echo ok # \"\nrm -rf src\n#\"",
+                vec!["echo ok # \"", "rm -rf src", "#\""],
+            ),
+            (
+                "echo ok # x\\\nrm -rf src",
+                vec!["echo ok # x\\", "rm -rf src"],
+            ),
+            ("echo ok >#'\nrm -rf src", vec!["echo ok >#'", "rm -rf src"]),
+            (
+                "echo ok \\\n# it's\nrm -rf src\n#'",
+                vec!["echo ok \\\n# it's", "rm -rf src", "#'"],
+            ),
+            (
+                "echo ok \\\n\\\n# it's\nrm -rf src\n#'",
+                vec!["echo ok \\\n\\\n# it's", "rm -rf src", "#'"],
+            ),
+            (
+                "echo ok # it's\rrm -rf src",
+                vec!["echo ok # it's", "rm -rf src"],
+            ),
+            // Only a newline ends a comment; a `\r` inside one is comment text.
+            (
+                "echo ok # x\recho '\nrm -rf src\n#'",
+                vec!["echo ok # x", "echo '", "rm -rf src", "#'"],
+            ),
+            // Only space, tab and newline separate words, so a `#` after
+            // another whitespace character is mid-word and its quote is real.
+            (
+                "echo ok\u{a0}#'\necho x'\nrm -rf src\n#'",
+                vec!["echo ok\u{a0}#'\necho x'", "rm -rf src", "#'"],
+            ),
+            (
+                "echo ok\u{b}#'\necho x'\nrm -rf src\n#'",
+                vec!["echo ok\u{b}#'\necho x'", "rm -rf src", "#'"],
+            ),
+            (
+                "echo ok\u{c}#'\necho x'\nrm -rf src\n#'",
+                vec!["echo ok\u{c}#'\necho x'", "rm -rf src", "#'"],
+            ),
+            (
+                "echo ok # it's\r\nrm -rf src\r\n#'",
+                vec!["echo ok # it's", "rm -rf src", "#'"],
+            ),
+        ] {
+            assert_eq!(split_segments(command), segments, "`{command}`");
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "`{command}`"
+            );
+        }
+        // The expansion gate reads the whole line, so a comment's apostrophe
+        // must not hide a later line's `$` or zsh glob qualifier either.
+        for command in [
+            "echo ok # it's\ncat $X\n#'",
+            "echo ok # it's\nls *(e:'rm -rf src':)\n#'",
+        ] {
+            assert_ne!(
+                classify_command(command),
+                CommandSafety::Safe,
+                "`{command}`"
+            );
+        }
+    }
+
+    #[test]
+    fn a_hash_inside_a_word_or_quotes_is_not_a_comment() {
+        for (command, segments) in [
+            ("echo a#'b\nc'", vec!["echo a#'b\nc'"]),
+            ("echo \\ #'b\nc'", vec!["echo \\ #'b\nc'"]),
+            ("echo ''#'b\nc'", vec!["echo ''#'b\nc'"]),
+            ("echo ok\\\n#'b\nc'", vec!["echo ok\\\n#'b\nc'"]),
+            ("echo \"a # b\"; ls", vec!["echo \"a # b\"", "ls"]),
+            ("echo 'a # b'; ls", vec!["echo 'a # b'", "ls"]),
+            ("echo \"it's\"; ls", vec!["echo \"it's\"", "ls"]),
+            ("cargo test # don't skip", vec!["cargo test # don't skip"]),
+        ] {
+            assert_eq!(split_segments(command), segments, "`{command}`");
+        }
+        assert_eq!(classify_command("pwd # don't ask"), CommandSafety::Safe);
+        assert_eq!(classify_command("echo \"it's fine\""), CommandSafety::Safe);
     }
 
     #[test]

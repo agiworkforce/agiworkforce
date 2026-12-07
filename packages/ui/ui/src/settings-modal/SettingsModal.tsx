@@ -1958,7 +1958,7 @@ function NavButton({
       type="button"
       onClick={() => onClick(itemKey)}
       className={cn(
-        'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-start text-sm transition-colors md:w-full md:whitespace-normal',
+        'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-start text-sm transition-colors roomy:w-full roomy:whitespace-normal',
         FOCUS_RING,
         isActive
           ? 'bg-accent text-accent-foreground font-medium'
@@ -2323,14 +2323,14 @@ export function SettingsModal({
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={keepOpenForMenuEscape}
-        className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-border/60 bg-background p-0 shadow-e4 max-md:max-h-none max-md:border-0 md:h-[min(94vh,680px)] md:w-[min(96vw,860px)] md:flex-row md:rounded-xl pointer-coarse:[&_[role=switch][data-state]]:relative pointer-coarse:[&_[role=switch][data-state]]:after:absolute pointer-coarse:[&_[role=switch][data-state]]:after:inset-x-0 pointer-coarse:[&_[role=switch][data-state]]:after:-inset-y-2.5 pointer-coarse:[&_[role=switch][data-state]]:after:content-[''] pointer-coarse:[&_select]:min-h-11"
+        className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-border/60 bg-background p-0 shadow-e4 cramped:max-h-none cramped:border-0 roomy:h-[min(90vh,800px)] roomy:w-[min(96vw,860px)] roomy:flex-row roomy:rounded-xl pointer-coarse:[&_[role=switch][data-state]]:relative pointer-coarse:[&_[role=switch][data-state]]:after:absolute pointer-coarse:[&_[role=switch][data-state]]:after:inset-x-0 pointer-coarse:[&_[role=switch][data-state]]:after:-inset-y-2.5 pointer-coarse:[&_[role=switch][data-state]]:after:content-[''] pointer-coarse:[&_select]:min-h-11"
       >
         <nav
           aria-label={t('modal.navigation', 'Settings navigation')}
-          className="relative flex w-full shrink-0 flex-col border-b border-border/60 py-3 max-md:pt-0 md:w-[220px] md:border-b-0 md:border-e md:pb-5 md:pt-7"
+          className="relative flex w-full shrink-0 flex-col border-b border-border/60 py-3 cramped:pt-0 roomy:w-[220px] roomy:border-b-0 roomy:border-e roomy:pb-5 roomy:pt-7"
         >
           {/* Title */}
-          <DialogTitle className="mb-3 px-4 pe-12 text-base font-semibold text-foreground max-md:mb-1 max-md:flex max-md:h-12 max-md:items-center md:pe-4">
+          <DialogTitle className="mb-3 px-4 pe-12 text-base font-semibold text-foreground cramped:mb-1 cramped:flex cramped:h-12 cramped:items-center roomy:pe-4">
             {title ?? t('modal.title', 'Settings')}
           </DialogTitle>
           <DialogDescription className="sr-only">
@@ -2350,30 +2350,30 @@ export function SettingsModal({
           <div
             ref={navRef}
             data-testid="settings-nav-scroll-region"
-            className="relative flex min-h-0 flex-1 flex-row gap-1 overflow-x-auto overscroll-contain px-2 pb-1 md:flex-col md:gap-0 md:overflow-x-visible md:overflow-y-auto md:px-0 md:pb-0"
+            className="relative flex min-h-0 flex-1 flex-row gap-1 overflow-x-auto overscroll-contain px-2 pb-1 roomy:flex-col roomy:gap-0 roomy:overflow-x-visible roomy:overflow-y-auto roomy:px-0 roomy:pb-0"
           >
             <div
               aria-hidden="true"
               data-testid="settings-nav-scroll-fade-top"
               className={cn(
-                'pointer-events-none sticky start-0 top-0 z-[var(--z-control)] -mb-6 hidden h-6 w-full bg-gradient-to-b from-background to-transparent transition-opacity md:block',
+                'pointer-events-none sticky start-0 top-0 z-[var(--z-control)] -mb-6 hidden h-6 w-full bg-gradient-to-b from-background to-transparent transition-opacity roomy:block',
                 canScrollUp ? 'opacity-100' : 'opacity-0',
               )}
             />
-            <div aria-hidden="true" className="hidden h-6 shrink-0 md:block" />
+            <div aria-hidden="true" className="hidden h-6 shrink-0 roomy:block" />
             {visibleGroups ? (
-              <div className="flex flex-row gap-1 md:flex-col md:gap-3 md:px-2">
+              <div className="flex flex-row gap-1 roomy:flex-col roomy:gap-3 roomy:px-2">
                 {visibleGroups.map((group, gi) => (
                   <div
                     key={group.label ?? `group-${gi}`}
-                    className="flex flex-row gap-1 md:flex-col md:gap-0.5"
+                    className="flex flex-row gap-1 roomy:flex-col roomy:gap-0.5"
                   >
                     {group.label && (
                       <div
                         data-testid={NAV_GROUP_LABEL_TESTID}
                         className={cn(
-                          'flex shrink-0 items-center whitespace-nowrap px-3 pb-1 pt-1 text-sm font-medium text-muted-foreground md:block',
-                          gi === 0 && 'max-md:hidden',
+                          'flex shrink-0 items-center whitespace-nowrap px-3 pb-1 pt-1 text-sm font-medium text-muted-foreground roomy:block',
+                          gi === 0 && 'cramped:hidden',
                         )}
                       >
                         {group.label}
@@ -2401,7 +2401,7 @@ export function SettingsModal({
                 )}
               </div>
             ) : (
-              <div className="flex flex-row gap-1 md:flex-col md:gap-0.5 md:px-2">
+              <div className="flex flex-row gap-1 roomy:flex-col roomy:gap-0.5 roomy:px-2">
                 {visibleEntries.map((entry) => (
                   <NavButton
                     key={entry.key}
@@ -2415,12 +2415,12 @@ export function SettingsModal({
                 ))}
               </div>
             )}
-            <div aria-hidden="true" className="hidden h-6 shrink-0 md:block" />
+            <div aria-hidden="true" className="hidden h-6 shrink-0 roomy:block" />
             <div
               aria-hidden="true"
               data-testid="settings-nav-scroll-fade-bottom"
               className={cn(
-                'pointer-events-none sticky bottom-0 start-0 z-[var(--z-control)] -mt-6 hidden h-6 w-full bg-gradient-to-t from-background to-transparent transition-opacity md:block',
+                'pointer-events-none sticky bottom-0 start-0 z-[var(--z-control)] -mt-6 hidden h-6 w-full bg-gradient-to-t from-background to-transparent transition-opacity roomy:block',
                 canScrollDown ? 'opacity-100' : 'opacity-0',
               )}
             />
@@ -2429,7 +2429,7 @@ export function SettingsModal({
 
         {/* Right pane */}
         <section
-          className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-gutter-compact pb-5 pt-10 [scrollbar-gutter:stable] sm:px-gutter-regular sm:pb-6 md:mt-14 md:px-gutter-wide md:pb-8 md:pt-0"
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-gutter-compact pb-5 pt-10 [scrollbar-gutter:stable] sm:px-gutter-regular sm:pb-6 roomy:mt-14 roomy:px-gutter-wide roomy:pb-8 roomy:pt-0"
           id="settings-pane"
           tabIndex={-1}
         >
@@ -2443,9 +2443,9 @@ export function SettingsModal({
         <DialogClose
           aria-label={t('modal.close', 'Close settings')}
           data-testid="settings-modal-close"
-          className="absolute end-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-transparent text-muted-foreground transition-colors hover:border-border/70 hover:bg-accent hover:text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background disabled:pointer-events-none max-md:end-1 max-md:top-0.5 max-md:h-11 max-md:w-11"
+          className="absolute end-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-transparent text-muted-foreground transition-colors hover:border-border/70 hover:bg-accent hover:text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background disabled:pointer-events-none cramped:end-1 cramped:top-0.5 cramped:h-11 cramped:w-11"
         >
-          <X className="h-4 w-4 max-md:h-5 max-md:w-5" aria-hidden="true" />
+          <X className="h-4 w-4 cramped:h-5 cramped:w-5" aria-hidden="true" />
         </DialogClose>
       </DialogContent>
     </Dialog>

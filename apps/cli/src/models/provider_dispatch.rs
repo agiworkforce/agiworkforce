@@ -165,6 +165,32 @@ pub fn resolve_selected_provider(model: &str, provider_override: Option<&str>) -
     })
 }
 
+/// The local provider an explicit `--provider` names when `model` cannot run
+/// on it, so a caller can take that provider's own model instead of failing on
+/// a cloud default the user never chose. `None` for any other provider and for
+/// a model the local provider can run. An Auto selection never runs on a local
+/// server: Local servers accept any model name, so without this check `auto`
+/// would pass as one of theirs.
+pub fn local_provider_needing_model(
+    model: &str,
+    provider_override: Option<&str>,
+) -> Option<&'static str> {
+    let named = provider_override
+        .map(str::trim)
+        .filter(|name| !name.is_empty())?;
+    let provider = provider_from_name(named)?;
+    let local = match &provider {
+        Provider::Ollama(OllamaMode::Local) => "ollama",
+        Provider::OpenAICompatible {
+            name: "lmstudio", ..
+        } => "lmstudio",
+        _ => return None,
+    };
+    (agiworkforce_model_registry::is_auto_routing_selection(model)
+        || resolve_selected_provider(model, Some(named)).is_err())
+    .then_some(local)
+}
+
 /// Resolve the model an `exec`-style subcommand should use.
 ///
 /// Precedence: subcommand-level `--model` > top-level `--model` > config
@@ -212,12 +238,39 @@ pub fn selection_provider_override<'a>(
 /// configured model. Without the middle step every interactive surface handed
 /// the configured vendor to the route decision and asked for its key while the
 /// user was signed in.
+///
+/// A signed-in account whose plan has no Cloud in the CLI, and whose configured
+/// vendor has no key, is not handed that vendor either. The vendor is where a
+/// first run saves the model it chose, and a session on it labelled the user
+/// "Your key" with no key and refused the first message as a plan problem that
+/// no model change could fix. With no override the route decision finds the
+/// plan's own refusal, the one `agi exec` already gives. A vendor with a key,
+/// and every explicit provider, are unchanged.
 pub fn plan_first_provider_override(
+    config: &CliConfig,
     account: &AccountRoute,
     selected_model: &str,
     configured_model: &str,
     configured_provider: &str,
     explicit_provider: Option<&str>,
+) -> Option<String> {
+    plan_first_override(
+        account,
+        selected_model,
+        configured_model,
+        configured_provider,
+        explicit_provider,
+        |vendor| vendor_has_no_key(config, selected_model, vendor),
+    )
+}
+
+fn plan_first_override(
+    account: &AccountRoute,
+    selected_model: &str,
+    configured_model: &str,
+    configured_provider: &str,
+    explicit_provider: Option<&str>,
+    vendor_has_no_key: impl FnOnce(&str) -> bool,
 ) -> Option<String> {
     if let Some(provider) = explicit_provider
         .map(str::trim)
@@ -228,8 +281,20 @@ pub fn plan_first_provider_override(
     if account.runs_managed(selected_model) {
         return Some(provider_name(&Provider::ManagedCloud).to_string());
     }
-    selection_provider_override(selected_model, configured_model, configured_provider, None)
-        .map(str::to_string)
+    let vendor =
+        selection_provider_override(selected_model, configured_model, configured_provider, None)?;
+    if account.plan_refuses_cloud_in_cli() && vendor_has_no_key(vendor) {
+        return None;
+    }
+    Some(vendor.to_string())
+}
+
+/// Whether the vendor a configuration names needs a key this machine does not
+/// hold. A vendor that cannot be resolved is not reported keyless, so the
+/// route decision keeps its own error for it.
+fn vendor_has_no_key(config: &CliConfig, model: &str, vendor: &str) -> bool {
+    resolve_selected_provider(model, Some(vendor))
+        .is_ok_and(|provider| resolve_key(config, &provider).is_err())
 }
 
 // ---------------------------------------------------------------------------
@@ -258,6 +323,12 @@ impl AccountRoute {
         }
     }
 
+    /// The same account facts with the tier read some other way.
+    fn with_tier(mut self, tier: Option<crate::tier_cache::UserTier>) -> Self {
+        self.tier = tier;
+        self
+    }
+
     /// The same, with the hosted list's answer for what the plan runs.
     pub fn with_plan_models(mut self, models: &[&str]) -> Self {
         self.plan_models = Some(models.iter().map(|id| id.to_lowercase()).collect());
@@ -281,6 +352,30 @@ impl AccountRoute {
 
     pub fn signed_in(&self) -> bool {
         self.signed_in
+    }
+
+    /// A signed-in account whose known plan does not include Cloud in the CLI.
+    /// An unknown plan is not a refusal; the server decides.
+    pub fn plan_refuses_cloud_in_cli(&self) -> bool {
+        self.developer_surface_paywall().is_some()
+    }
+
+    /// The one sentence naming what that plan lacks, or `None` when it does not
+    /// lack it or the plan is not known.
+    pub fn cloud_in_cli_refusal_sentence(&self) -> Option<String> {
+        if !self.signed_in {
+            return None;
+        }
+        crate::plans::plan_refusal(self.tier.as_ref()?, crate::plans::DEVELOPER_SURFACES)
+            .map(|(_, sentence)| sentence)
+    }
+
+    /// The label of the known plan when it does not include Cloud in the CLI,
+    /// so a surface can name the plan instead of a model it cannot run. `None`
+    /// for a signed-out account, a plan not read yet, or a plan that has it.
+    pub fn plan_without_cloud_in_cli(&self) -> Option<String> {
+        self.cloud_in_cli_refusal_sentence()?;
+        self.tier.as_ref().map(|tier| tier.label().to_string())
     }
 
     fn tier_label(&self) -> String {
@@ -337,6 +432,160 @@ impl AccountRoute {
         crate::model_catalog::find(model).is_some_and(|entry| entry.cloud_eligible)
             || crate::tier_cache::plan_lists_model(model)
     }
+
+    /// The paywall for a known plan that does not include managed cloud on a
+    /// developer surface, the refusal the server sends for every model. An
+    /// unknown tier is not a refusal; the server decides.
+    fn developer_surface_paywall(&self) -> Option<CliError> {
+        if !self.signed_in {
+            return None;
+        }
+        let tier = self.tier.as_ref()?;
+        let (required_tier, reason) =
+            crate::plans::plan_refusal(tier, crate::plans::DEVELOPER_SURFACES)?;
+        Some(CliError::paywall(
+            crate::plans::DEVELOPER_SURFACES,
+            required_tier,
+            reason,
+        ))
+    }
+
+    /// Why the managed route cannot run `model` for this account. One answer
+    /// for the default route and an explicit `--provider`, so the two never
+    /// refuse the same request in different words.
+    fn managed_refusal(&self, model: &str) -> CliError {
+        if !self.signed_in {
+            return CliError::AccountSignedOut {
+                model: model.to_string(),
+            };
+        }
+        if let Some(paywall) = self.developer_surface_paywall() {
+            return paywall;
+        }
+        if self.cloud_models_withheld() {
+            return CliError::ModelUnavailable {
+                model: model.to_string(),
+            };
+        }
+        CliError::PlanExcludesModel {
+            model: model.to_string(),
+            tier: self.tier_label(),
+            alternative_model: self.eligible_model(),
+        }
+    }
+}
+
+/// The refusal that stops a request before it is sent: the managed route for
+/// an account whose known plan does not include Cloud in the CLI. Only that
+/// plan-wide answer is final here; whether the plan runs one model stays the
+/// server's answer, because Auto chooses from the registry and not from the
+/// hosted list this machine caches. BYOK and Local routes are never refused.
+pub(crate) fn managed_send_refusal(
+    account: &AccountRoute,
+    provider: &Provider,
+) -> Option<CliError> {
+    if *provider != Provider::ManagedCloud {
+        return None;
+    }
+    account.developer_surface_paywall()
+}
+
+/// The plan a session on the managed route cannot run, for the header and
+/// footer to name in place of a model and a Managed label the account has no
+/// access to. A Local or own-key session, and a plan that is unknown or
+/// includes Cloud, return `None` and keep their own model and provider.
+pub(crate) fn managed_route_plan_without_cloud(
+    account: &AccountRoute,
+    provider: &Provider,
+) -> Option<String> {
+    if *provider != Provider::ManagedCloud {
+        return None;
+    }
+    account.plan_without_cloud_in_cli()
+}
+
+/// How a session's managed route was reached.
+///
+/// A route the person or their plan chose is [`Self::Chosen`]. A route that was
+/// blocked when the session was built and carries the managed provider only so
+/// the turn can report why (a signed-in Free account whose configured vendor
+/// has no key, say) is [`Self::Unrunnable`]: the config named another route
+/// for it, so nothing may leave this machine for AGI Cloud until the account's
+/// plan is known to run it (AGENTS.md section 6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ManagedRouteOrigin {
+    #[default]
+    Chosen,
+    Unrunnable,
+}
+
+/// [`managed_send_refusal`] for a session on `origin`. A route that could not
+/// run when the session was built is also refused while the plan is unknown,
+/// because nothing says the server would take it.
+pub(crate) fn managed_send_refusal_for(
+    account: &AccountRoute,
+    provider: &Provider,
+    origin: ManagedRouteOrigin,
+) -> Option<CliError> {
+    managed_send_refusal(account, provider).or_else(|| {
+        (origin == ManagedRouteOrigin::Unrunnable
+            && *provider == Provider::ManagedCloud
+            && account.signed_in
+            && account.tier.is_none())
+        .then(|| {
+            CliError::network(
+                "AGI account",
+                "Your plan could not be read, so this request was not sent to AGI Cloud. Check your connection and try again.",
+            )
+        })
+    })
+}
+
+/// The plan a send is judged by. An unreadable plan falls back to the one this
+/// machine last read only for an [`ManagedRouteOrigin::Unrunnable`] route; a
+/// chosen route keeps the server as the judge of a plan nothing could read.
+fn tier_held_for_send(
+    origin: ManagedRouteOrigin,
+    read: Option<crate::tier_cache::UserTier>,
+    last_known: impl FnOnce() -> Option<crate::tier_cache::UserTier>,
+) -> Option<crate::tier_cache::UserTier> {
+    match origin {
+        ManagedRouteOrigin::Unrunnable => read.or_else(last_known),
+        ManagedRouteOrigin::Chosen => read,
+    }
+}
+
+/// [`managed_send_refusal_for`] for the account on this machine. A plan not on
+/// disk yet is read once per cache lifetime for this process, bounded by the
+/// tier fetch timeout, so a first run is held to its plan too; when nothing
+/// can be read a chosen route goes and the server answers, and an unrunnable
+/// one is held to the plan this machine last read, or refused. A refusal on a
+/// tier not read during this call asks the server again first, so an upgrade
+/// is not refused here for the rest of the cache lifetime; if that read fails
+/// the known plan stands.
+pub(crate) async fn managed_send_refusal_now(
+    provider: &Provider,
+    origin: ManagedRouteOrigin,
+) -> Option<CliError> {
+    if *provider != Provider::ManagedCloud {
+        return None;
+    }
+    let account = AccountRoute::load();
+    if !account.signed_in {
+        return None;
+    }
+    let sent = crate::tier_cache::tier_for_send().await;
+    let held = tier_held_for_send(origin, sent.tier, crate::tier_cache::last_known_tier);
+    let refusal = managed_send_refusal_for(&account.clone().with_tier(held), provider, origin)?;
+    if sent.read_now {
+        return Some(refusal);
+    }
+    match crate::tier_cache::reread_tier_before_refusal().await {
+        Some(Some(tier)) => {
+            managed_send_refusal_for(&account.with_tier(Some(tier)), provider, origin)
+        }
+        Some(None) | None => Some(refusal),
+    }
 }
 
 /// What [`decide_turn_route`] chose, and why it cannot run when it cannot.
@@ -368,6 +617,29 @@ impl TurnRoute {
             TurnRoute::Blocked { error, .. } => Err(error),
         }
     }
+
+    /// [`Self::provider`] with how the managed route was reached, so a session
+    /// built on a blocked managed route is never mistaken for a chosen one.
+    pub fn session_route(self) -> Result<SessionRoute> {
+        let origin = match &self {
+            TurnRoute::Blocked {
+                provider: Some(Provider::ManagedCloud),
+                ..
+            } => ManagedRouteOrigin::Unrunnable,
+            _ => ManagedRouteOrigin::Chosen,
+        };
+        Ok(SessionRoute {
+            provider: self.provider()?,
+            managed_origin: origin,
+        })
+    }
+}
+
+/// The route a session is built on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionRoute {
+    pub provider: Provider,
+    pub managed_origin: ManagedRouteOrigin,
 }
 
 /// The route a turn takes for `model`, and the one the model list reports.
@@ -412,24 +684,9 @@ pub fn decide_turn_route(
     }
 
     if AccountRoute::cloud_eligible(model) {
-        let error = if !account.signed_in {
-            CliError::AccountSignedOut {
-                model: model.to_string(),
-            }
-        } else if account.cloud_models_withheld() {
-            CliError::ModelUnavailable {
-                model: model.to_string(),
-            }
-        } else {
-            CliError::PlanExcludesModel {
-                model: model.to_string(),
-                tier: account.tier_label(),
-                alternative_model: account.eligible_model(),
-            }
-        };
         return TurnRoute::Blocked {
             provider: Some(Provider::ManagedCloud),
-            error: error.into(),
+            error: account.managed_refusal(model).into(),
         };
     }
 
@@ -456,10 +713,18 @@ pub fn decide_turn_route(
 /// Whether a turn on this session's route could start at all, judged the way
 /// the first provider call will judge it, so a surface can report a refusal
 /// before it announces any work.
-pub async fn turn_can_start(config: &CliConfig, provider: &Provider, model: &str) -> Result<()> {
+pub async fn turn_can_start(
+    config: &CliConfig,
+    provider: &Provider,
+    origin: ManagedRouteOrigin,
+    model: &str,
+) -> Result<()> {
     crate::tier_cache::ensure_plan_models_cached().await;
     match resolve_key(config, provider) {
-        Ok(_) => Ok(()),
+        Ok(_) => match managed_send_refusal_now(provider, origin).await {
+            Some(refusal) => Err(refusal.into()),
+            None => Ok(()),
+        },
         Err(error) => match resolve_turn_route(config, &AccountRoute::load(), model, None) {
             Ok(_) => Err(error),
             Err(account) => Err(account),
@@ -485,6 +750,16 @@ pub fn select_turn_route(
     provider_override: Option<&str>,
 ) -> Result<Provider> {
     decide_turn_route(config, account, model, provider_override).provider()
+}
+
+/// [`select_turn_route`] with how the managed route was reached.
+pub fn select_session_route(
+    config: &CliConfig,
+    account: &AccountRoute,
+    model: &str,
+    provider_override: Option<&str>,
+) -> Result<SessionRoute> {
+    decide_turn_route(config, account, model, provider_override).session_route()
 }
 
 /// Resolve the API key for a provider, returning an error if required but missing.
@@ -931,7 +1206,15 @@ mod tests {
         let model = plan_model();
         let account = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Max));
         assert_eq!(
-            plan_first_provider_override(&account, &model, &model, "anthropic", None).as_deref(),
+            plan_first_provider_override(
+                &CliConfig::default(),
+                &account,
+                &model,
+                &model,
+                "anthropic",
+                None
+            )
+            .as_deref(),
             Some("managed_cloud")
         );
     }
@@ -941,13 +1224,250 @@ mod tests {
         let model = plan_model();
         let account = AccountRoute::with(false, None);
         assert_eq!(
-            plan_first_provider_override(&account, &model, &model, "anthropic", None).as_deref(),
+            plan_first_provider_override(
+                &CliConfig::default(),
+                &account,
+                &model,
+                &model,
+                "anthropic",
+                None
+            )
+            .as_deref(),
             Some("anthropic")
         );
         assert_eq!(
-            plan_first_provider_override(&account, &model, "other-model", "anthropic", None),
+            plan_first_provider_override(
+                &CliConfig::default(),
+                &account,
+                &model,
+                "other-model",
+                "anthropic",
+                None
+            ),
             None
         );
+    }
+
+    fn free_account() -> AccountRoute {
+        AccountRoute::with(true, Some(crate::tier_cache::UserTier::Free))
+    }
+
+    #[test]
+    fn a_free_account_with_no_vendor_key_is_not_handed_the_configured_vendor() {
+        let model = plan_model();
+        let route =
+            plan_first_override(&free_account(), &model, &model, "anthropic", None, |_| true);
+        assert_eq!(route, None);
+    }
+
+    #[test]
+    fn a_free_account_with_no_vendor_key_lands_on_the_plan_refusal_not_a_your_key_session() {
+        let model = plan_model();
+        let account = free_account();
+        let route = plan_first_override(&account, &model, &model, "anthropic", None, |_| true);
+        let config = CliConfig::default();
+        let TurnRoute::Blocked { provider, error } =
+            decide_turn_route(&config, &account, &model, route.as_deref())
+        else {
+            panic!("a Free account with no key has no route that runs");
+        };
+        assert_eq!(provider, Some(Provider::ManagedCloud));
+        assert_eq!(
+            error.to_string(),
+            "Your Free plan does not include Cloud in the CLI and VS Code; Premium and higher plans do."
+        );
+    }
+
+    #[test]
+    fn a_free_account_on_the_managed_route_is_named_by_its_plan() {
+        assert_eq!(
+            managed_route_plan_without_cloud(&free_account(), &Provider::ManagedCloud),
+            Some("Free".to_string())
+        );
+    }
+
+    #[test]
+    fn a_free_account_on_its_own_key_or_a_local_model_is_not_named_by_plan() {
+        let local = Provider::Ollama(crate::models::OllamaMode::Local);
+        for provider in [Provider::Anthropic, local] {
+            assert_eq!(
+                managed_route_plan_without_cloud(&free_account(), &provider),
+                None,
+                "{provider:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_plan_with_cloud_or_not_read_or_signed_out_is_not_named_by_plan() {
+        let premium = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Pro));
+        let unread = AccountRoute::with(true, None);
+        let signed_out = AccountRoute::with(false, Some(crate::tier_cache::UserTier::Free));
+        for account in [premium, unread, signed_out] {
+            assert_eq!(
+                managed_route_plan_without_cloud(&account, &Provider::ManagedCloud),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn a_session_on_a_blocked_managed_route_is_marked_unrunnable() {
+        let model = plan_model();
+        let route = decide_turn_route(&CliConfig::default(), &free_account(), &model, None)
+            .session_route()
+            .expect("a blocked managed route still builds a session");
+        assert_eq!(route.provider, Provider::ManagedCloud);
+        assert_eq!(route.managed_origin, ManagedRouteOrigin::Unrunnable);
+    }
+
+    #[test]
+    fn a_managed_route_the_plan_runs_is_chosen() {
+        let model = plan_model();
+        let max = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Max));
+        let route = decide_turn_route(&CliConfig::default(), &max, &model, None)
+            .session_route()
+            .expect("a Max plan runs its model");
+        assert_eq!(route.provider, Provider::ManagedCloud);
+        assert_eq!(route.managed_origin, ManagedRouteOrigin::Chosen);
+        let unknown = AccountRoute::with(true, None);
+        let route = decide_turn_route(&CliConfig::default(), &unknown, &model, None)
+            .session_route()
+            .expect("an unknown plan keeps the managed route");
+        assert_eq!(route.managed_origin, ManagedRouteOrigin::Chosen);
+    }
+
+    #[test]
+    fn an_explicit_vendor_is_never_marked_unrunnable_for_the_missing_key() {
+        let model = plan_model();
+        let route = decide_turn_route(
+            &CliConfig::default(),
+            &free_account(),
+            &model,
+            Some("anthropic"),
+        );
+        assert!(matches!(
+            &route,
+            TurnRoute::Blocked {
+                provider: Some(Provider::Anthropic),
+                ..
+            }
+        ));
+        assert_eq!(
+            route.session_route().expect("builds").managed_origin,
+            ManagedRouteOrigin::Chosen
+        );
+    }
+
+    #[test]
+    fn an_unrunnable_managed_route_is_refused_when_no_plan_is_known() {
+        let unknown = AccountRoute::with(true, None);
+        let refusal = managed_send_refusal_for(
+            &unknown,
+            &Provider::ManagedCloud,
+            ManagedRouteOrigin::Unrunnable,
+        )
+        .expect("a blocked route with no known plan is not sent");
+        assert!(!refusal.is_paywall(), "{refusal}");
+        assert!(
+            managed_send_refusal_for(
+                &unknown,
+                &Provider::ManagedCloud,
+                ManagedRouteOrigin::Chosen
+            )
+            .is_none(),
+            "a chosen route with no known plan is the server's to answer"
+        );
+        assert!(
+            managed_send_refusal_for(
+                &unknown,
+                &Provider::Anthropic,
+                ManagedRouteOrigin::Unrunnable
+            )
+            .is_none(),
+            "only the managed route is held"
+        );
+        assert!(
+            managed_send_refusal_for(
+                &AccountRoute::with(false, None),
+                &Provider::ManagedCloud,
+                ManagedRouteOrigin::Unrunnable
+            )
+            .is_none(),
+            "no session is the credential check's to answer"
+        );
+    }
+
+    #[test]
+    fn the_last_known_plan_judges_a_blocked_route_when_the_fresh_read_fails() {
+        use crate::tier_cache::UserTier;
+
+        let last_known = || Some(UserTier::Free);
+        assert_eq!(
+            tier_held_for_send(ManagedRouteOrigin::Unrunnable, None, last_known),
+            Some(UserTier::Free)
+        );
+        assert_eq!(
+            tier_held_for_send(
+                ManagedRouteOrigin::Unrunnable,
+                Some(UserTier::Max),
+                last_known
+            ),
+            Some(UserTier::Max),
+            "a plan read now outranks the one read before"
+        );
+        assert_eq!(
+            tier_held_for_send(ManagedRouteOrigin::Chosen, None, last_known),
+            None,
+            "a chosen route is not held to a stale plan"
+        );
+        let held = AccountRoute::with(true, None).with_tier(Some(UserTier::Free));
+        assert!(managed_send_refusal_for(
+            &held,
+            &Provider::ManagedCloud,
+            ManagedRouteOrigin::Unrunnable
+        )
+        .is_some_and(|refusal| refusal.is_paywall()));
+    }
+
+    #[test]
+    fn a_free_account_keeps_a_vendor_it_has_a_key_for() {
+        let model = plan_model();
+        let route = plan_first_override(&free_account(), &model, &model, "anthropic", None, |_| {
+            false
+        });
+        assert_eq!(route.as_deref(), Some("anthropic"));
+    }
+
+    #[test]
+    fn a_free_account_keeps_an_explicit_provider_even_without_a_key() {
+        let model = plan_model();
+        let route = plan_first_override(
+            &free_account(),
+            &model,
+            &model,
+            "anthropic",
+            Some("openai"),
+            |_| true,
+        );
+        assert_eq!(route.as_deref(), Some("openai"));
+    }
+
+    #[test]
+    fn a_plan_with_cloud_in_the_cli_keeps_the_vendor_route_it_always_had() {
+        let model = "some-model-the-bundled-table-never-named";
+        let paid = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Pro))
+            .with_plan_models(&["another-model"]);
+        let route = plan_first_override(&paid, model, model, "anthropic", None, |_| true);
+        assert_eq!(route.as_deref(), Some("anthropic"));
+    }
+
+    #[test]
+    fn an_unknown_plan_keeps_the_vendor_route_until_the_plan_is_read() {
+        let model = "some-model-the-bundled-table-never-named";
+        let unknown = AccountRoute::with(true, None).with_plan_models(&["another-model"]);
+        let route = plan_first_override(&unknown, model, model, "anthropic", None, |_| true);
+        assert_eq!(route.as_deref(), Some("anthropic"));
     }
 
     #[test]
@@ -971,8 +1491,15 @@ mod tests {
             "the wire id runs when the list names the id"
         );
         assert_eq!(
-            plan_first_provider_override(&account, listed, "config-model", "anthropic", None)
-                .as_deref(),
+            plan_first_provider_override(
+                &CliConfig::default(),
+                &account,
+                listed,
+                "config-model",
+                "anthropic",
+                None
+            )
+            .as_deref(),
             Some("managed_cloud")
         );
     }
@@ -980,9 +1507,14 @@ mod tests {
     #[tokio::test]
     async fn a_managed_turn_with_no_session_cannot_start_and_says_so() {
         let model = plan_model();
-        let error = turn_can_start(&CliConfig::default(), &Provider::ManagedCloud, &model)
-            .await
-            .expect_err("no session on this machine in tests");
+        let error = turn_can_start(
+            &CliConfig::default(),
+            &Provider::ManagedCloud,
+            ManagedRouteOrigin::Chosen,
+            &model,
+        )
+        .await
+        .expect_err("no session on this machine in tests");
         let failure = error
             .chain()
             .find_map(|cause| cause.downcast_ref::<crate::errors::CliError>())
@@ -1029,13 +1561,159 @@ mod tests {
         );
     }
 
+    fn economy_model() -> String {
+        crate::model_catalog::tier_allowed_models("economy")
+            .into_iter()
+            .next()
+            .expect("the catalog names an economy model")
+    }
+
+    #[test]
+    fn a_plan_without_cloud_in_the_cli_is_refused_with_the_paywall_in_one_sentence() {
+        use crate::tier_cache::UserTier;
+
+        let model = economy_model();
+        for tier in [UserTier::Free, UserTier::Basic, UserTier::Byok] {
+            let account = AccountRoute::with(true, Some(tier.clone()));
+            let refusal = account.managed_refusal(&model);
+            assert!(
+                matches!(&refusal, crate::errors::CliError::Paywall { feature, required_tier, .. }
+                    if feature == crate::plans::DEVELOPER_SURFACES && required_tier == "pro"),
+                "{tier:?}: {refusal}"
+            );
+            let sent = managed_send_refusal(&account, &Provider::ManagedCloud)
+                .unwrap_or_else(|| panic!("{tier:?} was sent to the server"));
+            assert_eq!(
+                sent.to_string(),
+                refusal.to_string(),
+                "{tier:?}: the send gate and the default route refuse in different words"
+            );
+            assert_eq!(
+                refusal.turn_failure().code,
+                agiworkforce_protocol::developer_session::TurnFailureCode::PlanExcludesModel
+            );
+        }
+        assert_eq!(
+            AccountRoute::with(true, Some(UserTier::Free))
+                .managed_refusal(&model)
+                .to_string(),
+            "Your Free plan does not include Cloud in the CLI and VS Code; Premium and higher plans do."
+        );
+    }
+
+    #[test]
+    fn a_byok_or_local_provider_is_never_held_to_the_plan() {
+        let free = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Free));
+        assert!(managed_send_refusal(&free, &Provider::Anthropic).is_none());
+        assert!(managed_send_refusal(&free, &Provider::Ollama(OllamaMode::Local)).is_none());
+        assert!(managed_send_refusal(&free, &crate::models::lmstudio_provider()).is_none());
+    }
+
+    #[test]
+    fn a_managed_request_stops_before_sending_only_for_a_plan_without_cloud_in_the_cli() {
+        use crate::tier_cache::UserTier;
+
+        for tier in [
+            UserTier::Free,
+            UserTier::Basic,
+            UserTier::Byok,
+            UserTier::LocalOnly,
+        ] {
+            let refusal = managed_send_refusal(
+                &AccountRoute::with(true, Some(tier.clone())),
+                &Provider::ManagedCloud,
+            )
+            .unwrap_or_else(|| panic!("{tier:?} was sent to the server"));
+            assert!(refusal.is_paywall(), "{tier:?}: {refusal}");
+        }
+        for tier in [
+            UserTier::Pro,
+            UserTier::Max,
+            UserTier::Max15x,
+            UserTier::Team,
+            UserTier::TeamPremium,
+            UserTier::Enterprise,
+        ] {
+            assert!(
+                managed_send_refusal(
+                    &AccountRoute::with(true, Some(tier.clone())),
+                    &Provider::ManagedCloud
+                )
+                .is_none(),
+                "{tier:?} was refused a plan that includes Cloud in the CLI"
+            );
+        }
+        assert!(
+            managed_send_refusal(&AccountRoute::with(true, None), &Provider::ManagedCloud)
+                .is_none(),
+            "an unknown tier is the server's to answer"
+        );
+        assert!(
+            managed_send_refusal(
+                &AccountRoute::with(false, Some(UserTier::Free)),
+                &Provider::ManagedCloud
+            )
+            .is_none(),
+            "no session is the credential check's to answer"
+        );
+    }
+
+    #[test]
+    fn a_named_local_provider_without_a_model_it_runs_needs_its_own_model() {
+        let cloud = economy_model();
+        assert_eq!(
+            local_provider_needing_model(&cloud, Some("ollama")),
+            Some("ollama")
+        );
+        assert_eq!(
+            local_provider_needing_model(&cloud, Some(" lmstudio ")),
+            Some("lmstudio")
+        );
+        assert_eq!(
+            local_provider_needing_model("fixture-chat:7b", Some("ollama")),
+            None
+        );
+        assert_eq!(
+            local_provider_needing_model(&cloud, Some("anthropic")),
+            None
+        );
+        assert_eq!(
+            local_provider_needing_model(&cloud, Some("ollama-cloud")),
+            None
+        );
+        assert_eq!(local_provider_needing_model(&cloud, Some("")), None);
+        assert_eq!(local_provider_needing_model(&cloud, None), None);
+    }
+
+    #[test]
+    fn an_auto_selection_is_never_a_model_a_local_provider_runs() {
+        let auto = crate::routing::profile::auto_selection(
+            agiworkforce_protocol::developer_session::DeveloperRoutingProfile::Auto,
+        );
+        assert_eq!(
+            local_provider_needing_model(auto, Some("ollama")),
+            Some("ollama")
+        );
+        assert_eq!(
+            local_provider_needing_model(auto, Some("lmstudio")),
+            Some("lmstudio")
+        );
+    }
+
     #[test]
     fn an_explicit_provider_wins_over_the_plan() {
         let model = plan_model();
         let account = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Max));
         assert_eq!(
-            plan_first_provider_override(&account, &model, &model, "anthropic", Some("ollama"))
-                .as_deref(),
+            plan_first_provider_override(
+                &CliConfig::default(),
+                &account,
+                &model,
+                &model,
+                "anthropic",
+                Some("ollama")
+            )
+            .as_deref(),
             Some("ollama")
         );
     }

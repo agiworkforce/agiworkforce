@@ -278,8 +278,8 @@ export async function runRollback({
     report(
       {
         title: 'Rollback drill',
-        reason: `Missing repository secrets: ${missing.join(', ')}. No rollback target was resolved.`,
-        unblockedBy: `Add the repository secrets ${missing.join(', ')} and rerun Recovery Drills.`,
+        reason: `Missing ${missing.join(', ')}. No rollback target was resolved.`,
+        unblockedBy: `Set ${missing.join(', ')}. In CI they come from the main-only production-web-readonly environment, never repository secrets, where VERCEL_TOKEN is stored as VERCEL_READ_TOKEN (docs/development/ci-and-deploys.md, "Scheduled checks that need credentials"); then rerun Rollback Drill.`,
         flawId: 'CI-ROLLBACK-DRILL-CONFIG-MISSING-01',
       },
       { env },

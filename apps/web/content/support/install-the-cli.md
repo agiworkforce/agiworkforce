@@ -5,7 +5,7 @@ path: /cli
 category: surfaces
 tags: cli, install cli, install.sh, agi command, terminal, agi login, auth-status, list-models, exec, resume, fork, sandbox, update, checksum, signature
 platforms: cli, macos, windows, linux
-updated: 2026-11-16
+updated: 2026-12-05
 description: How to get the CLI binary, run it for the first time and work with sessions and trust boundaries.
 scope: public
 ---
@@ -14,8 +14,9 @@ scope: public
 
 The CLI is {{STATUS.cli}}; [surface availability](https://agiworkforce.com/get-started)
 lists each client's release state. The [CLI page](https://agiworkforce.com/cli)
-shows the install command once a signed release is published; until then there
-is no install command to run.
+looks up the newest signed release and shows its version with the install
+command. If it finds no signed release, it says so and shows no command; if it
+cannot reach the release channel, it offers **Check again**.
 
 The installer downloads the release archive for your platform, checks the
 release's signed checksum manifest with `openssl`, checks the archive's SHA-256
@@ -27,6 +28,8 @@ Each release carries builds for macOS (Apple silicon and Intel), Windows (x64
 and arm64) and Linux (x64 and arm64) with glibc 2.35 or newer, such as Ubuntu
 22.04 or Debian 12 and later. The installer refuses an older glibc or a
 musl-based Linux such as Alpine before it downloads anything.
+
+## Your PATH and updates
 
 When `~/.agi/bin` is not already on your `PATH`, the installer adds it to your
 shell's startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash on Linux, your

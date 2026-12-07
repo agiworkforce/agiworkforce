@@ -105,6 +105,8 @@ export * from './model';
 export * from './user';
 
 export * from './billing-catalog';
+export * from './chat-context-budget';
+export * from './upgrade-offer';
 
 export * from './product-names';
 export * from './account-session-label';
@@ -189,6 +191,7 @@ export * from './design-system';
 export * from './on-device-models';
 
 export * from './suite-contracts';
+export * from './provider-mode-for-model';
 
 export * from './lifecycle-status';
 

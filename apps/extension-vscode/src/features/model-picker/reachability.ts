@@ -8,12 +8,7 @@ export type ModelTrustMode = 'local' | 'byok' | 'managed' | 'unknown';
 export interface HostModelUnreachable {
   code: string;
   action:
-    | 'sign_in_provider'
-    | 'sign_in_account'
-    | 'upgrade_plan'
-    | 'open_settings'
-    | 'retry'
-    | 'none';
+    'sign_in_provider' | 'sign_in_account' | 'upgrade_plan' | 'open_settings' | 'retry' | 'none';
   provider?: string;
 }
 
@@ -75,8 +70,10 @@ export function buildReachabilityQuickPickItems(input: {
 
   for (const item of items) {
     if (item.kind === vscode.QuickPickItemKind.Separator) {
-      if (reachable.at(-1)?.kind !== vscode.QuickPickItemKind.Separator)
-        reachable.push({ ...item });
+      // A group whose rows all moved to the setup section leaves its header
+      // behind. The later header labels the rows that follow it, so it wins.
+      if (reachable.at(-1)?.kind === vscode.QuickPickItemKind.Separator) reachable.pop();
+      reachable.push({ ...item });
       continue;
     }
     const host = item.modelId === undefined ? undefined : byId.get(item.modelId);

@@ -179,8 +179,12 @@
     "description": "Composer chat gate button that opens agiworkforce.com"
   },
   "spGateVerifyFailed": {
-    "message": "Couldn’t check your Cloud access.",
+    "message": "Couldn’t reach AGI. Try again.",
     "description": "Composer chat gate after the entitlements read threw"
+  },
+  "spGateOffline": {
+    "message": "You’re offline. AGI reconnects when you are back online.",
+    "description": "Composer chat gate when the account check failed and the browser reports no network"
   },
   "spGateRetry": {
     "message": "Retry",
@@ -3439,6 +3443,26 @@
     "message": "Stop creating a video",
     "description": "Button that leaves video mode in the composer"
   },
+  "spStreamOffline": {
+    "message": "You're offline. Check your connection and try again.",
+    "description": "Failure line when a send fails because the network is unreachable"
+  },
+  "spStreamUnreachable": {
+    "message": "Couldn’t reach AGI. Try again.",
+    "description": "Failure line when a send fails on a network error while the browser reports it is online"
+  },
+  "spStreamAutoUnavailable": {
+    "message": "Auto isn't available right now. Choose a model to continue.",
+    "description": "Failure line when Auto has no model it may use on this plan"
+  },
+  "spBrowserTaskNeedsPlan": {
+    "message": "Browser tasks need a paid plan. You can still chat about this page.",
+    "description": "Notice above the composer when a Free account asks AGI to act on a page"
+  },
+  "spStreamModelUnavailable": {
+    "message": "This model isn't available right now. Choose another model to continue.",
+    "description": "Failure line when the model the person picked is not allowed on this plan"
+  },
   "spVideoModeNoAttachments": {
     "message": "Videos are made from your words only. Remove the attachments or the page, or stop creating a video.",
     "description": "Composer notice when video mode has attachments"
@@ -4104,6 +4128,10 @@
   "spBlockedTitle": {
     "message": "Page access unavailable",
     "description": "Title of the card shown when Chrome does not let the extension read the current page."
+  },
+  "spBlockedDesc": {
+    "message": "AGI can’t read this page. You can still chat.",
+    "description": "One-line notice when Chrome does not let the extension read the current page."
   },
   "spQuotaFreeUpgrade": {
     "message": "Upgrade",

@@ -777,6 +777,9 @@ export function getWebviewContent(
       display: grid;
       gap: 8px;
     }
+    /* A refusal before anything was sent is information, not a failure. */
+    .message.error.notice { border-color: var(--border); }
+    .message.error.notice .error-retry { border-color: var(--border); }
     .error-headline {
       color: var(--text-primary);
       font-size: var(--type-body-small-size);
@@ -1198,7 +1201,6 @@ export function getWebviewContent(
     }
     #sendBtn.follow-up::before { content: '+'; font-size: 13px; }
     #sendBtn .send-action-label { display: none; }
-    #sendBtn.follow-up .send-action-label { display: inline; }
 
     #stopBtn {
       display: none;
@@ -1213,9 +1215,13 @@ export function getWebviewContent(
       background: var(--bg-overlay);
       cursor: pointer;
     }
-    #stopBtn.visible { display: inline-flex; }
+    /* While a turn runs, Stop holds the last slot, after Send, as the filled
+       control; the DOM follows the same order. A follow-up stays one compact
+       icon before it; its worded label lives in the tooltip. */
+    #stopBtn.visible { display: inline-flex; background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-base); }
     #stopBtn::before { content: '■'; font-size: 9px; }
     #stopBtn:hover { border-color: var(--vscode-focusBorder); }
+    .composer-card.is-streaming #sendBtn.follow-up { width: var(--control-md); min-width: 0; padding: 0; }
 
     .context-usage {
       display: none;
@@ -1359,8 +1365,6 @@ export function getWebviewContent(
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
       font-weight: 700;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
     }
     .model-popover__group-description {
       color: var(--text-secondary);
@@ -1541,10 +1545,11 @@ export function getWebviewContent(
     }
 
     .usage-meter-banner.warn {
-      /* Matched host warning aliases keep low-quota copy legible in every theme. */
-      background: var(--warning-bg);
+      /* The warning colour is the border only: host warning foregrounds fall
+         under 4.5:1 on light themes, so the words stay in the foreground colour. */
+      background: var(--bg-elevated);
       border-bottom-color: var(--warning-border);
-      color: var(--warning);
+      color: var(--text-primary);
     }
     .usage-meter-banner.warn .usage-reset { color: inherit; opacity: 0.85; }
 
@@ -2685,13 +2690,6 @@ export function getWebviewContent(
       .controls-summary { max-width: 88px; }
     }
 
-    @media (max-width: 380px) {
-      /* Follow-up Send grows into a worded control and sits beside Stop. Keep
-         the confirmed model visible; mode/effort stays one click away and its
-         current state returns as soon as streaming ends. */
-      .composer-card.is-streaming .controls-summary { display: none; }
-    }
-
     @media (max-width: 280px) {
       .composer-bottom { flex-wrap: wrap; }
       .model-pill { flex: 1 1 0; }
@@ -3089,7 +3087,7 @@ export function getWebviewContent(
       <article class="onboarding-step" data-onboarding-step="1" hidden>
         <h2 tabindex="-1">Follow cloud tasks</h2>
         <p class="onboarding-lede">
-          Cloud runs started on any device appear in the Cloud Tasks view, where you can follow, approve, or stop them.
+          Cloud runs started on any device are listed by the command ${PRODUCT_NAMES.code}: Show Cloud Tasks, where you can follow, approve, or stop them.
         </p>
       </article>
 
@@ -3103,7 +3101,7 @@ export function getWebviewContent(
       <article class="onboarding-step" data-onboarding-step="3" hidden>
         <h2 tabindex="-1">Choose how actions are approved</h2>
         <p class="onboarding-lede">
-          The mode menu controls which actions need your approval. The session label shows where your work runs.
+          The mode menu controls which actions need your approval.
         </p>
         <div class="onboarding-inline-actions">
           <button type="button" class="onboarding-link" id="onboardingPermissionDocs">Permission docs</button>
@@ -3259,7 +3257,7 @@ export function getWebviewContent(
         <span class="pm-icon codicon codicon-globe" aria-hidden="true"></span>
         <span class="plus-menu-copy">
           <span class="plus-menu-title">Browse the web</span>
-          <span class="plus-menu-description">CLI search · Local privacy mode refuses network</span>
+          <span class="plus-menu-description">Search the web (off in Local mode)</span>
         </span>
       </button>
       <button
@@ -3363,8 +3361,8 @@ export function getWebviewContent(
         <button class="icon-btn" id="dictationBtn" type="button" title="Dictate with AGI Cloud" aria-label="Dictate with AGI Cloud" aria-pressed="false" hidden>
           <span class="codicon codicon-mic" aria-hidden="true"></span>
         </button>
-        <button id="stopBtn" title="Stop response" aria-label="Stop response"></button>
         <button id="sendBtn" title="Send (Enter)" aria-label="Send"><span class="send-action-label" id="sendActionLabel"></span></button>
+        <button id="stopBtn" title="Stop response" aria-label="Stop response"></button>
       </div>
       <div class="slash-menu" id="slashMenu" role="menu" aria-label="Commands">
         <input class="slash-menu-filter" id="slashFilter" type="search" placeholder="Filter actions…" aria-label="Filter actions" autocomplete="off" hidden />
@@ -3662,6 +3660,22 @@ export function getWebviewContent(
     var runtimeBlock = null;
     var runtimeCliMissing = false;
     var lastUsageMeterPayload = null;
+    var cloudGateCopy = null;
+    var cloudGateCopyApplied = false;
+    function applyCloudGateCopy() {
+      var gateHeadline = document.getElementById('emptyStateHeadline');
+      var gateCopy = document.getElementById('emptyStateCopy');
+      if (!gateHeadline || !gateCopy) return;
+      if (cloudGateCopy !== null && runtimeBlock === null) {
+        gateHeadline.textContent = cloudGateCopy.headline;
+        gateCopy.textContent = cloudGateCopy.copy;
+        cloudGateCopyApplied = true;
+      } else if (cloudGateCopyApplied) {
+        gateHeadline.textContent = 'Start a conversation';
+        gateCopy.textContent = 'Ask about your code or describe a change.';
+        cloudGateCopyApplied = false;
+      }
+    }
     var onboardingStep = 0;
 
     // ── First-run onboarding helpers ──────────────────────────────────────────
@@ -4103,7 +4117,7 @@ export function getWebviewContent(
         return;
       }
       if (!sessionBoundaryAuthoritative && activeAccountStatus !== 'expired') {
-        updateRuntimePill(payload.managedDeveloperEligible === false
+        updateRuntimePill(payload.managedDeveloperEligible === false && payload.ownRoute !== true
           ? 'managed-unavailable'
           : payload.source);
       }
@@ -4112,6 +4126,7 @@ export function getWebviewContent(
           !meterBarWrap || !meterCloudIcon) return;
 
       var bucketsPayload = null;
+      cloudGateCopy = null;
 
       // Reset all conditional elements
       meterCloudIcon.style.display = 'none';
@@ -4130,29 +4145,36 @@ export function getWebviewContent(
         upgradeBtn.style.display = 'inline-block';
         usageMeterBanner.classList.add('warn');
         if (meterCollapsedLabel) meterCollapsedLabel.textContent = L10N.accountNeedsAttention;
-      } else if (payload.managedDeveloperEligible === false && payload.accountPlanTier) {
+      } else if (payload.managedDeveloperEligible === false && payload.accountPlanTier &&
+          payload.ownRoute !== true) {
         meterCloudIcon.style.display = 'inline';
         var planLabel = payload.accountPlanLabel || payload.accountPlanTier;
         var paidPlanNeedsAttention = payload.accountPlanNeedsBilling === true;
+        var neededPlan = payload.developerAccessPlanLabel || 'a paid plan';
         meterText.textContent = paidPlanNeedsAttention
-          ? planLabel + ' subscription needs attention · Managed Cloud paused'
-          : payload.developerAccessPlanLabel
-            ? planLabel + ' account · Managed developer access requires ' + payload.developerAccessPlanLabel + ' or above'
-            : planLabel + ' account · Managed developer access is not included in this plan';
-        meterReset.textContent = '· Local and provider BYOK remain available';
+          ? planLabel + ' subscription needs attention'
+          : 'Cloud coding needs ' + neededPlan;
+        meterReset.textContent = '';
         upgradeBtn.textContent = paidPlanNeedsAttention ? 'Manage billing' : 'Upgrade';
         upgradeBtn.dataset.action = paidPlanNeedsAttention ? 'billing' : 'upgrade';
         upgradeBtn.style.display = 'inline-block';
-        usageMeterBanner.classList.add('warn');
+        if (paidPlanNeedsAttention) usageMeterBanner.classList.add('warn');
         if (meterCollapsedLabel) meterCollapsedLabel.textContent = paidPlanNeedsAttention
           ? 'Billing needs attention'
           : 'Upgrade for Cloud';
+        if (!paidPlanNeedsAttention) {
+          cloudGateCopy = {
+            headline: 'Cloud coding needs ' + neededPlan,
+            copy: 'Use your own key or a local model, or upgrade.'
+          };
+        }
       } else if (payload.source === 'unbounded' || payload.source === 'user-api-key') {
         // Neither route has an AGI quota, so the meter has nothing to meter.
         // The route is named in the header, and billing lives in Account & usage.
         usageMeterBanner.style.display = 'none';
         usageMeterCollapsed.style.display = 'none';
         renderUsageBuckets(null);
+        applyCloudGateCopy();
         return;
       } else {
         // managed-plan
@@ -4179,7 +4201,12 @@ export function getWebviewContent(
         }
       }
 
-      renderUsageBuckets(bucketsPayload);
+      // The banner is the one line; the per-limit rows appear near a limit, or
+      // when there are none to read, which the empty row says.
+      var showBucketRows = bucketsPayload !== null &&
+        (payload.showUpgrade || (payload.buckets || []).length === 0);
+      renderUsageBuckets(showBucketRows ? bucketsPayload : null);
+      applyCloudGateCopy();
 
       // Apply collapsed state without hiding the banner if it should be visible
       if (meterCollapsed) {
@@ -4247,6 +4274,7 @@ export function getWebviewContent(
     let mentionStart = -1;
     let mentionQuery = null;
     let pendingFileReferences = [];
+    var sentComposerState = null;
     const savedComposerState = vscode.getState() || {};
     const composerDrafts = new Map(
       Array.isArray(savedComposerState.composerDrafts)
@@ -4507,9 +4535,9 @@ export function getWebviewContent(
       announceContextLimit(warn, pct);
     }
 
-    function addErrorMessage(presentation) {
+    function addErrorMessage(presentation, asNotice) {
       var block = document.createElement('div');
-      block.className = 'message error';
+      block.className = asNotice ? 'message error notice' : 'message error';
       block.setAttribute('data-error-category', presentation.category || 'unknown');
       var headline = document.createElement('div');
       headline.className = 'error-headline';
@@ -4674,6 +4702,7 @@ export function getWebviewContent(
       var mounted = emptyStateTemplate.cloneNode(true);
       messagesEl.appendChild(mounted);
       emptyStateEl = mounted;
+      applyCloudGateCopy();
       syncStartSuggestions();
       syncRecentChats();
     }
@@ -5814,6 +5843,11 @@ export function getWebviewContent(
       lastSendPayload = sendPayload;
       vscode.postMessage({ type: 'sendMessage', payload: sendPayload });
       if (generated) return;
+      sentComposerState = {
+        clientMessageId: clientMessageId,
+        references: pendingFileReferences,
+        browseWeb: browseWebEnabled
+      };
       pendingFileReferences = [];
       setBrowseWebEnabled(false);
     }
@@ -6270,7 +6304,7 @@ export function getWebviewContent(
           : groupFilter
             ? 'No sessions in this group'
             : sessionsSource === 'local'
-            ? 'No developer sessions in this workspace yet'
+            ? 'No chats in this workspace yet'
             : 'No cloud chats or AGI Code sessions yet';
         sessionsSheetList.appendChild(empty);
         return;
@@ -6611,7 +6645,7 @@ export function getWebviewContent(
                 vscode.postMessage({ type: 'runSlashCommand', payload: { name: '/rewind' } });
               },
             },
-            { label: 'Developer session history', run: openSessionsSheet },
+            { label: 'Chats', run: openSessionsSheet },
           ],
         },
         { title: 'Model', items: model },
@@ -7989,8 +8023,34 @@ export function getWebviewContent(
           toolCallStackHasError = true;
           finalizeToolCallStack();
         }
-        addErrorMessage(msg.payload);
-        settleSending('failed');
+        var refusedSend = msg.payload.refusedSend;
+        if (refusedSend) {
+          // Nothing was sent: take the bubble back, keep the prompt, say why in one line.
+          var refusedBubble = userMessageById(refusedSend.clientMessageId);
+          sendingClientMessageId = null;
+          var staleNotices = messagesEl.querySelectorAll('.message.error.notice');
+          for (var ni = 0; ni < staleNotices.length; ni++) staleNotices[ni].remove();
+          if (!userInput.value) {
+            // Only an empty composer gives the prompt back; the bubble leaves with it.
+            if (refusedBubble) refusedBubble.remove();
+            prefillComposer(refusedSend.text);
+            var sentState = sentComposerState;
+            if (sentState && sentState.clientMessageId === refusedSend.clientMessageId) {
+              pendingFileReferences = sentState.references;
+              setBrowseWebEnabled(sentState.browseWeb);
+            }
+          } else if (refusedBubble) {
+            // The user already typed the next prompt: keep the refused one visible as not sent.
+            refusedBubble.setAttribute('data-delivery-state', 'failed');
+          }
+          if (messagesEl.querySelector('.message') === null && emptyStateEl) {
+            emptyStateEl.style.display = '';
+          }
+          addErrorMessage(msg.payload, true);
+        } else {
+          addErrorMessage(msg.payload);
+          settleSending('failed');
+        }
         setStreaming(false);
         if (activeQueuedClientMessageId) {
           setUserMessageState(activeQueuedClientMessageId, 'failed');

@@ -2,18 +2,26 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-12-02
+Last updated: 2026-12-05
 
 ## Current state
 
-The `Deploy Production Surfaces` and `Deploy Staging Web` workflows exist in
-`.github/workflows/` and are disabled in GitHub (`gh workflow list --all` shows
-`disabled_manually`), so neither runs on a merge. Production web is deployed
-manually with the pinned Vercel CLI from a clean worktree. `/api/version` on the
-production origin reports the commit and migration high-water mark it serves.
-`Deploy Signaling Server` is active. The sections below describe the contract the
-disabled workflows enforce, and what re-enabling them restores; they are not the
-path production takes today.
+Read on 2026-12-05 with `gh workflow list --all`: `Deploy Production Surfaces`,
+`Deploy Staging Web`, `Release Desktop` (retained Tauri) and `Build & Upload Windows
+Installer` are `disabled_manually`, so none runs on a merge. Every other workflow
+named in this file is active, `Deploy Signaling Server` among them. Production web is
+deployed manually with the pinned Vercel CLI from a clean worktree: `vercel pull`,
+`vercel build --prod`, `vercel deploy --prebuilt --prod --skip-domain`, the production
+migrations, then `vercel promote` and verification. The ordered recipe is
+`docs/architecture/release-architecture.md`, section 12; the migration steps are
+`docs/runbooks/release-rollback.md`. `/api/version` on the production origin reports the
+commit and migration high-water mark it serves.
+
+Production's database is migrated through 0463 (`scripts/config/production-migrations-applied.json`,
+recorded 2026-12-05; a read-only status that day showed 0 pending and 0 drift). `main` merges
+through the merge queue (see "Merge queue"). The sections below describe the contract the
+disabled workflows enforce, and what re-enabling them restores; they are not the path
+production takes today.
 
 ## Who may deploy
 
@@ -42,7 +50,10 @@ not sufficient evidence because it can move between validation and deployment.
   production use the explicit workflow paths described here.
 - Signaling production is owned by
   `.github/workflows/deploy-signaling-server.yml`. Its automatic Railway path
-  uses the same successful-`CI` and exact-SHA gate. A manual Railway/Fly run
+  uses the same successful-`CI` and exact-SHA gate, and the `deploy-railway` job also needs
+  the repository variable `RAILWAY_PUBLIC_URL`, which was unset on 2026-12-05, so the ten most recent successful runs
+  skipped the Railway job (Fly runs only by dispatch) (`docs/architecture/release-architecture.md`, "Current state").
+  A manual Railway/Fly run
   first queries GitHub for a successful push-triggered `CI` run on the selected
   SHA and fails closed if no such run exists.
 
@@ -65,9 +76,12 @@ the migration runner rejects pending or drifted migrations. A coordinated source
 dependency in `scripts/config/migration-dependency-allowlist.json` never updates
 the production high-water mark or waives this deployment gate.
 
-The recovery-batch store requires migration 0394. The release operator must review
-and apply the pending migration chain before releasing that code. Migration 0394
-invalidates unacknowledged pending recovery-code batches; existing enrolled
+Production is migrated through 0463 as of 2026-12-05, so nothing is pending today. A later
+migration that code reads (0463 was the Free hold cap, in `audit/decisions/founder-actions.md`)
+is applied before that code is promoted, never after.
+
+The recovery-batch store requires migration 0394, which is below the 463 record and so
+already applied. Migration 0394 invalidates unacknowledged pending recovery-code batches; existing enrolled
 recovery keys survive. A publication carrying `Deployment: hold` leaves the
 production database and serving artifact unchanged while normal CI still runs.
 
@@ -194,6 +208,12 @@ lane is skipped:
   commit, so a red lane keeps running until it passes. It is never hidden behind a one-commit diff.
 - **Pull request:** a lane runs when the pull request changed one of its inputs, measured from the
   merge base.
+- **Merge group:** a lane runs when the group changed one of its inputs since
+  `merge_group.base_sha`, as a pull request is measured from its merge base, and the
+  always-on-`main` lanes run too. A lane that is red on `main` but untouched by the group runs on
+  the next `main` push, not in the group. The scope job checks that the checkout
+  is `merge_group.head_sha` and that the base is its ancestor; otherwise every lane runs whole.
+  Laptop proofs are never accepted for a group.
 - **Schedule, manual run, other branches:** every lane runs.
 - **Fail closed:** a lane runs over its whole graph when it has no green run on record, when the
   API lookup or the Git diff fails, or when an input that changes every lane changed. Those inputs
@@ -273,6 +293,37 @@ green run, so the next push still measures from the lane's last success. Product
 signaling deployment groups serialize deployments without cancelling the active run. Priority tests
 run on Linux and use the pnpm cache built into `actions/setup-node`. The standalone Desktop E2E
 schedule is weekly.
+
+### Merge queue
+
+`main` merges through GitHub's merge queue (founder approval 2026-12-04; live in the `main-protection`
+ruleset since 2026-12-05, read with `gh api`; rule and apply command in `.github/rulesets/README.md`). `ci.yml` runs on `merge_group` and reports `CI complete` on the
+group's head commit; no other workflow produces a required check.
+
+- **How it works:** a pull request with a green `CI complete` joins the queue. GitHub builds a
+  `gh-readonly-queue/main/...` branch holding `main`, the groups ahead and the pull request, and
+  `ci.yml` runs on it. On success `main` advances to the group's merge commit (merge method
+  `MERGE`), which gets its usual `push` run. Pull requests no longer need to be up to date with
+  `main`. Only `push` runs on `main` count as lane baselines, release-gate passes or deploy
+  triggers; every reader filters on the event.
+- **Enqueue:** `gh pr merge <number> --auto --merge`, or "Merge when ready" in the web UI.
+- **A failed group:** a failing or late `CI complete` (180-minute timeout; successful runs had a
+  p95 of 111 minutes) removes that pull request from the queue, and the queue rebuilds the groups
+  behind it without it. `main` does not move. Merge group runs never cancel one another.
+- **Break glass:** the ruleset is set to `disabled` for the window (the organization's Free plan has
+  no `evaluate` mode), which lifts the queue with every other rule; the change merges directly and
+  the window is closed and recorded in the incident log as the README describes. Not yet exercised
+  with the queue.
+
+Documentation-only pull requests still start no `CI` run, so they get no `CI complete` and cannot
+join the queue; they merge through the break-glass window.
+
+**What the queue does not carry.** The whole-repository agent-context indexes are not committed
+(decision E39, `docs/decisions/2026-12-04-engineering-decisions.md`): `docs/agent-context/generated/`
+is gitignored and rendered on demand, so another merge, an update-branch or a queue group cannot make
+a committed copy stale and no pull request needs a regeneration commit. `pnpm check:agent-context-indexes`
+renders in memory and fails when the generator breaks, a tracked path is uncovered or the render is
+tracked again (`docs/development/troubleshooting.md`).
 
 ### Laptop proofs
 
@@ -421,6 +472,143 @@ environments should carry, and `.github/rulesets/README.md` holds the command
 that applies it. Until that runs, an environment's secrets are reachable from
 any branch through a `workflow_dispatch`.
 
+## Scheduled checks that need credentials
+
+Three scheduled checks measure something only a credential can reach. When the credential is
+missing, the job fails: an unmeasured check never concludes `success`. The first error line is
+`NOT RUN: <check>. Missing secret(s): <names>. Owner action: <what to do> (<known-flaws ID>)`, and
+the step summary repeats it. `scripts/require-ci-secrets.mjs` prints both. A warning on a green run,
+which `scripts/lib/ci-prerequisites.mjs` still prints for other checks, reads as a pass everywhere a
+conclusion is shown. Scheduled-run notifications go to the person who last changed the schedule.
+
+| Check                                                       | Needs                                                                                                                  | Flaw                                            |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `Rollback Drill` (`rollback-drill.yml`)                     | `production-web-readonly`: `VERCEL_READ_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `AGI_RELEASE_AUDIT_DATABASE_URL` | `CI-ROLLBACK-DRILL-CONFIG-MISSING-01`           |
+| `Environment Drift`, production reconcile (`env-drift.yml`) | `production-web-readonly`: `VERCEL_READ_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; optional `PAGER_WEBHOOK_URL`     | `CI-ENV-DRIFT-UNREVIEWED-CREDENTIAL-MISSING-01` |
+| `AI output quality evals`, live model quality (`evals.yml`) | repository secret `ANTHROPIC_API_KEY`, funded                                                                          | `CI-LIVE-EVAL-CREDENTIAL-MISSING-01`            |
+
+The rollback drill has its own workflow, schedule and run conclusion, so its red cannot hide the
+logical restore drill in `Recovery Drills` (`db-restore-drill.yml`), which needs no credential.
+Each job sets its secrets on the steps that read them, never on the job, so the dependency install
+and the self-tests run without them.
+
+Neither job uses `production-web`. Its deploy token waits for a reviewer, and a scheduled job
+waiting there is cancelled by the next scheduled run: `Environment Drift` last reconciled production
+on 2026-10-13. `production-web-readonly` is the environment for unattended production checks. The
+reconcile only reads Vercel. The drill reads Vercel and appends one `rollback_drill` event to the
+production release audit trail through `public.append_release_event`; it changes nothing else.
+
+### Setting up `production-web-readonly`
+
+Do these steps in order. A job that names an environment which does not exist makes GitHub create
+it with no protection and no secrets, so step 1 runs before the workflows that name it merge.
+
+1. **Protection, before any secret.** Create the environment with no reviewer, add the single
+   deployment branch policy `main`, and verify it, using the `gh api` commands in
+   `audit/decisions/founder-actions.md`, "[CI] Reviewer-free read-only production environment for
+   the drift check and rollback drill", step 1. That entry is the one place the setup commands
+   live. Do not run the "Apply environment protection" walk in `.github/rulesets/README.md` for
+   this: it rewrites protection on every environment `environments.json` lists, the release
+   environments included. Add no secret until the check there prints exactly one policy, `main`, of
+   type `branch`.
+
+2. **`VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`** are the same identifiers `production-web` holds.
+
+3. **`VERCEL_READ_TOKEN` cannot deploy or change anything.** Vercel tokens carry no read-only scope
+   (a project-scoped token reads and writes its project), so read-only comes from the account: a
+   token of a Vercel account whose only team role is Pro Viewer, scoped to the production project,
+   with an expiry. The founder's own token, a copy of `production-web`'s `VERCEL_TOKEN`, or a token
+   of an Owner, Member or Developer is never stored here, because it would put a production write
+   behind no reviewer.
+
+   A role that can see a project's variables can read every Config value; only Secret values are
+   write-only after saving (Vercel, "Environment variables"). So the precondition is that every
+   production credential is a Secret in Vercel. A Config value such as a `NEXT_PUBLIC_*` the build
+   inlines is public anyway and may stay readable. Changing a variable's type applies only to new
+   deployments, so redeploy after one changes.
+
+   Before storing the token, run this acceptance test. It reads the candidate token without echoing
+   it, asks both Vercel paths that can return a value (`GET /v10/projects/<id>/env?decrypt=true`
+   and `GET /v1/projects/<id>/env/<envId>`), keeps every value in memory, and prints only each
+   production variable's name, its type and whether a value came back (`true`, `false`, or
+   `unknown` when the second path answered with anything but 200, 403 or 404). It never prints a
+   value.
+
+   ```bash
+   read -rs AGI_CANDIDATE_VERCEL_TOKEN && export AGI_CANDIDATE_VERCEL_TOKEN
+   VERCEL_ORG_ID='<team id>' VERCEL_PROJECT_ID='<project id>' node --input-type=module -e '
+   const { AGI_CANDIDATE_VERCEL_TOKEN: token, VERCEL_ORG_ID: team, VERCEL_PROJECT_ID: project } = process.env;
+   const get = (path) =>
+     fetch(`https://api.vercel.com${path}${path.includes("?") ? "&" : "?"}teamId=${team}`, {
+       headers: { Authorization: `Bearer ${token}` },
+     });
+   const list = await get(`/v10/projects/${project}/env?decrypt=true`);
+   console.log(`list: HTTP ${list.status}`);
+   if (!list.ok) process.exit(1);
+   const body = await list.json();
+   if (body.pagination?.next) console.log("list: more than one page, so this result is incomplete");
+   const readable = (entry, type) =>
+     typeof entry.value === "string" && entry.value !== "" && (entry.decrypted !== false || type === "plain");
+   for (const env of (body.envs ?? [body]).filter((e) => [e.target].flat().includes("production"))) {
+     const one = await get(`/v1/projects/${project}/env/${env.id}`);
+     const answered = one.status === 200 || one.status === 403 || one.status === 404;
+     const detail = one.status === 200 ? await one.json() : {};
+     const result = readable(env, env.type) || readable(detail, env.type);
+     console.log(`${env.key} ${env.type} readable=${result ? true : answered ? false : "unknown"}`);
+   }
+   '
+   unset AGI_CANDIDATE_VERCEL_TOKEN
+   ```
+
+   Store the token only when the list line reads `HTTP 200`, no line reads `readable=unknown`, and
+   every `readable=true` line names a value meant to be public. If a credential reads `readable=true`, make it a Secret in Vercel,
+   redeploy, and run the test again before storing anything. As of 2026-12-04 this test has not been
+   run against a real token.
+
+4. **`AGI_RELEASE_AUDIT_DATABASE_URL`: do not create a role or store any URL yet.**
+   `public.append_release_event` (`apps/web/db/neon/0263_release_audit_trail.sql`) runs with the
+   caller's rights, so any role that can call it can also insert arbitrary rows into
+   `public.release_events` directly. A role made in the Neon console, CLI or API is also a member of
+   `neon_superuser`. The credential becomes safe only after a migration makes the function
+   `SECURITY DEFINER` with a pinned `search_path`, revokes `EXECUTE` from `PUBLIC`, and grants only
+   `EXECUTE` to a group role with no table privileges. Once that migration is applied, the login role
+   is created with SQL as a member of that group, never through the Neon console, CLI or API. Until
+   then the rollback drill fails at its credential step every week with the NOT RUN line; that red
+   is intended and tracked as `CI-ROLLBACK-DRILL-CONFIG-MISSING-01`. The production owner URL that
+   `production-web` holds as `AGI_DATABASE_URL` is never stored here.
+
+5. **`PAGER_WEBHOOK_URL` is an optional secret of `production-web-readonly`**, read only by the
+   drift reconcile (the production deploy job reads the same name from `production-web`). With it, a drift also pages;
+   without it, a drift fails the reconcile run, which notifies the person who last changed the
+   schedule. No pager vendor exists yet (`audit/blockers/32-incident-response-open-gaps.md`), so it
+   stays unset until one does. The preflight does not require it.
+
+Until steps 1 to 3 are done, both jobs fail at their credential step, before measuring anything,
+with the NOT RUN line; the rollback drill stays red after them until step 4 is possible.
+
+## CLI release pipeline
+
+`release-cli.yml` publishes the `agi` CLI on a `v-cli-<semver>` tag equal to the version in
+`apps/cli/Cargo.toml`: it validates, builds six archives, smokes three, signs `SHA256SUMS` twice
+and creates a GitHub release after two approvals in the `cli-release` environment. A manual run
+builds and smokes only. The procedure is `docs/runbooks/cli-release.md`.
+
+State on 2026-12-05: `v-cli-0.0.1` was published on 2026-11-21 and is the only release;
+`apps/cli/Cargo.toml` is at 0.0.11 with no tag, so 0.0.11 is next. Tagging and approving are founder
+actions. The web deploy that serves `install.sh` must match the tagged commit's pinned key before
+the tag is pushed (runbook step 7). Blocker: `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`.
+
+## Open recovery gaps
+
+Recovery is documented, not yet proven to a published objective. The gaps are recorded in
+`audit/blockers/31-database-backup-restore-open-gaps.md`,
+`audit/blockers/32-incident-response-open-gaps.md`,
+`audit/blockers/33-release-rollback-open-gaps.md` and
+`audit/blockers/34-business-continuity-open-gaps.md`; the summary is in
+`docs/architecture/release-architecture.md`, section 14. Most gaps need a founder action or
+a provisioned account; blocker 32 says none of its gaps can be closed by a commit, and
+blocker 31's missing restore-replay assertion in CI is code work.
+
 ## Local fast gate
 
 `.husky/pre-push` delegates to `scripts/prepush-clean-worktree.sh`, which judges
@@ -452,10 +640,18 @@ git diff --check
 git diff --cached --check
 ```
 
-To run the Linux CI lanes themselves before a push, without loading the laptop,
-use `pnpm remote:verify` ([`remote-jobs.md`](./remote-jobs.md)). It runs them
-in E2B sandboxes from the workflow files of the commit, and GitHub stays the
-record.
+### Remote job runner (E2B)
+
+`pnpm remote:verify` runs the Linux CI lanes of one commit in parallel E2B sandboxes before a
+push, and `scripts/dev/remote-job.sh <command>` runs one heavy command of your own there, so the
+laptop stays free ([`remote-jobs.md`](./remote-jobs.md) owns the procedure, limits and key
+handling). The runner reads `ci.yml`, `test-l1.yml` and `repo-operability.yml` from the tested
+commit, so the lanes are the workflows themselves. It is a mirror run: GitHub stays the record, it
+replaces no required check, writes no lane baseline and gates no deploy, and macOS, Windows and
+GUI lanes stay on GitHub (`pnpm remote:list` prints which). Only committed objects reach a sandbox
+(plus, for `remote-job.sh`, uncommitted changes to tracked files); `.env*` and ignored files never
+do. A spend allowance applies: an agent runs it only when its brief names the run
+(`.agents/skills/agent-workforce/SKILL.md`, section 3).
 
 `AGI_PREPUSH_ON_TREE=1` restores the previous behavior, running the same three
 commands directly against the working tree. `SKIP_PRE_PUSH=1` remains an

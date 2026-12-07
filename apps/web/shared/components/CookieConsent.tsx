@@ -173,18 +173,18 @@ export const CookieConsent = () => {
             animate={{ y: 0, opacity: 1 }}
             exit={reducedMotion ? { opacity: 0 } : { y: 24, opacity: 0 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-notification)] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-4"
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-notification)] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-4 short:px-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
             data-cookie-banner
             role="region"
             aria-label="Cookie consent"
           >
             <div
               data-cookie-card
-              className="pointer-events-auto relative mx-auto w-full max-w-screen-xl rounded-3xl border border-border bg-card text-card-foreground shadow-e3"
+              className="pointer-events-auto relative mx-auto w-full max-w-screen-xl rounded-3xl border border-border bg-card text-card-foreground shadow-e3 short:flex short:max-w-none short:items-center short:rounded-2xl"
             >
-              <div className="flex flex-col gap-4 p-5 pe-14 sm:pe-16 lg:flex-row lg:items-center lg:gap-8">
+              <div className="flex flex-col gap-4 p-5 pe-14 sm:pe-16 lg:flex-row lg:items-center lg:gap-8 short:flex-1 short:flex-row short:items-center short:gap-4 short:px-4 short:py-2">
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2.5 short:hidden">
                     <Cookie
                       size={COOKIE_ICON_SIZE}
                       className="shrink-0 text-muted-foreground"
@@ -192,25 +192,23 @@ export const CookieConsent = () => {
                     />
                     <h3 className="text-base font-semibold leading-6">Cookies on this site</h3>
                   </div>
-                  <p className="mt-1 text-base leading-6 text-muted-foreground">
-                    Cookies that keep you signed in are always on. Analytics stays off until you
-                    allow it, and we never set advertising cookies. Read the{' '}
+                  <p className="mt-1 text-base leading-6 text-muted-foreground short:mt-0 short:text-sm short:leading-5">
+                    Analytics is opt-in. We set no advertising cookies.{' '}
                     <PageLink
                       href="/cookies"
                       target="_blank"
                       rel="noopener noreferrer"
                       data-inline-link="true"
-                      className="text-card-foreground underline underline-offset-2"
+                      className="whitespace-nowrap text-card-foreground underline underline-offset-2"
                     >
-                      cookie policy
+                      Cookie policy
                     </PageLink>
-                    .
                   </p>
                 </div>
 
                 <div
                   data-cookie-actions
-                  className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:shrink-0 lg:flex-nowrap"
+                  className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:shrink-0 lg:flex-nowrap short:flex short:shrink-0 short:flex-nowrap"
                 >
                   <Button
                     data-variant="primary"
@@ -230,7 +228,7 @@ export const CookieConsent = () => {
                   <Button
                     variant="ghost"
                     data-variant="secondary"
-                    className={`${ACTION_CLASS} col-span-2 sm:col-span-1`}
+                    className={`${ACTION_CLASS} col-span-2 sm:col-span-1 short:col-span-1`}
                     onClick={() => setShowSettings(true)}
                   >
                     Customise
@@ -240,7 +238,7 @@ export const CookieConsent = () => {
               <button
                 type="button"
                 onClick={() => savePreferences(NECESSARY_ONLY_PREFERENCES)}
-                className="absolute end-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:end-3 lg:top-1/2 lg:-translate-y-1/2"
+                className="absolute end-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:end-3 lg:top-1/2 lg:-translate-y-1/2 short:hidden"
                 aria-label="Close and reject non-essential cookies"
               >
                 <X size={CLOSE_ICON_SIZE} aria-hidden="true" />

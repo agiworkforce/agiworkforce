@@ -365,6 +365,31 @@ pub fn read_tier_cache() -> Option<CachedTier> {
     context.with_current(|| read_tier_for(&context)).flatten()
 }
 
+/// The plan this machine last read for the signed-in account, however old.
+///
+/// The fresh cache lasts five minutes so an upgrade shows quickly, which is
+/// the wrong lifetime for a question that only hides something: a Free
+/// account sees no credit figure, and a session that makes no managed call
+/// would read the expired cache as "not Free" and show one again at minute
+/// six. Reads this machine's file only; nothing is fetched.
+pub fn last_known_tier() -> Option<UserTier> {
+    let context = ManagedRequestContext::capture().ok()?;
+    context
+        .with_current(|| {
+            let owner = context.owner.as_ref()?;
+            let content = std::fs::read_to_string(tier_cache_path()?).ok()?;
+            let envelope: TierCacheEnvelope = toml::from_str(&content).ok()?;
+            last_known_tier_of(&envelope, owner)
+        })
+        .flatten()
+}
+
+fn last_known_tier_of(envelope: &TierCacheEnvelope, owner: &str) -> Option<UserTier> {
+    (envelope.owner.as_deref() == Some(owner))
+        .then(|| parse_tier_str(&envelope.tier))
+        .flatten()
+}
+
 pub fn cached_capabilities() -> Option<CapabilityDocumentWire> {
     let context = ManagedRequestContext::capture().ok()?;
     context
@@ -437,6 +462,7 @@ fn write_tier_cache(
 /// Drop the cached tier so the next resolve re-reads it from the server.
 pub fn invalidate_tier_cache() {
     crate::models::gateway_models::clear_live_catalog();
+    forget_process_tier_read();
     if let Some(path) = tier_cache_path() {
         let _ = std::fs::remove_file(path);
     }
@@ -511,9 +537,11 @@ fn write_plan_models_cache(context: &ManagedRequestContext, models: &[String]) {
     }
 }
 
-/// A signed-in account whose plan list is not cached yet fetches it before any
-/// route is judged, so the first verdict a client asks for reads the plan
-/// rather than the bundled vendor rule.
+/// A signed-in account whose plan and plan list are not cached yet reads them
+/// before any route is judged, so the first verdict a client asks for reads the
+/// plan rather than the bundled vendor rule. The plan matters as much as the
+/// list: with no plan on disk a Free account that has no vendor key was routed
+/// as a Your key session, which the plan then refused as "current plan".
 pub async fn ensure_plan_models_cached() {
     if !plan_models_fetch_admitted(crate::account_privacy_mode()) {
         return;
@@ -521,15 +549,13 @@ pub async fn ensure_plan_models_cached() {
     let Ok(context) = ManagedRequestContext::capture() else {
         return;
     };
-    if context.jwt.is_none()
-        || context
-            .with_current(|| plan_models_for(&context))
-            .flatten()
-            .is_some()
-    {
+    if context.jwt.is_none() {
         return;
     }
-    refresh_plan_models_cache(&context).await;
+    // `tier_for_send` answers from the disk cache or this process's last read
+    // and otherwise asks the server once (bounded), caching the plan and the
+    // list together.
+    let _ = tier_for_send().await;
 }
 
 fn plan_models_fetch_admitted(privacy: crate::platform::runtime::session::PrivacyMode) -> bool {
@@ -796,6 +822,12 @@ pub(crate) async fn resolve_user_tier_for(context: &ManagedRequestContext) -> Ti
             })
             .unwrap_or_default();
     }
+    fetch_user_tier_for(context).await
+}
+
+/// Ask the server for the tier whatever the disk cache holds, and cache the
+/// answer the way [`resolve_user_tier_for`] does.
+async fn fetch_user_tier_for(context: &ManagedRequestContext) -> TierResolution {
     let Some(jwt) = context.jwt.as_deref() else {
         return TierResolution::default();
     };
@@ -857,6 +889,127 @@ pub(crate) async fn resolve_user_tier_for(context: &ManagedRequestContext) -> Ti
         }
         Err(_) => TierResolution::default(),
     }
+}
+
+// ---------------------------------------------------------------------------
+// Send-time tier
+// ---------------------------------------------------------------------------
+
+/// How soon a refusal judged on a cached tier may ask the server again. An
+/// upgrade shows on the next turn after it; a Free account that keeps sending
+/// asks at most this often instead of once per model call.
+const SEND_REREAD_INTERVAL: Duration = Duration::from_secs(30);
+
+/// The last tier this process read from the server for one credential. The
+/// disk cache cannot hold an answer for a credential with no session identity,
+/// nor a read that failed, so without this every managed model call in an
+/// agent loop would ask `/api/me` again.
+#[derive(Debug, Clone)]
+struct ProcessTierRead {
+    identity: String,
+    tier: Option<UserTier>,
+    read_at: std::time::Instant,
+}
+
+static PROCESS_TIER_READ: std::sync::Mutex<Option<ProcessTierRead>> = std::sync::Mutex::new(None);
+
+/// A digest of the deployment and the credential, so the raw token is never
+/// held beyond the request that sends it.
+fn process_identity(context: &ManagedRequestContext) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    let jwt = context.jwt.as_deref()?;
+    let serialized = serde_json::to_vec(&("process-tier-v1", &context.base, jwt)).ok()?;
+    Some(crate::hex::encode(&Sha256::digest(serialized)))
+}
+
+fn process_read_within(
+    read: Option<&ProcessTierRead>,
+    identity: &str,
+    window: Duration,
+    now: std::time::Instant,
+) -> Option<Option<UserTier>> {
+    let read = read.filter(|read| read.identity == identity)?;
+    (now.saturating_duration_since(read.read_at) <= window).then(|| read.tier.clone())
+}
+
+fn recent_process_read(identity: &str, window: Duration) -> Option<Option<UserTier>> {
+    let guard = PROCESS_TIER_READ.lock().ok()?;
+    process_read_within(guard.as_ref(), identity, window, std::time::Instant::now())
+}
+
+fn remember_process_read(identity: String, tier: Option<UserTier>) {
+    if let Ok(mut guard) = PROCESS_TIER_READ.lock() {
+        *guard = Some(ProcessTierRead {
+            identity,
+            tier,
+            read_at: std::time::Instant::now(),
+        });
+    }
+}
+
+pub(crate) fn forget_process_tier_read() {
+    if let Ok(mut guard) = PROCESS_TIER_READ.lock() {
+        *guard = None;
+    }
+}
+
+/// The tier a managed send is judged by, and whether the server stated it
+/// during this call.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SendTier {
+    pub(crate) tier: Option<UserTier>,
+    pub(crate) read_now: bool,
+}
+
+/// The signed-in account's tier for a managed send: the disk cache, then what
+/// this process read within the cache lifetime, then one bounded read from the
+/// server. `None` when there is no session or nothing could be read.
+pub(crate) async fn tier_for_send() -> SendTier {
+    let Ok(context) = ManagedRequestContext::capture() else {
+        return SendTier::default();
+    };
+    let Some(identity) = process_identity(&context) else {
+        return SendTier::default();
+    };
+    if let Some(cached) = context.with_current(|| read_tier_for(&context)).flatten() {
+        return SendTier {
+            tier: Some(cached.tier),
+            read_now: false,
+        };
+    }
+    if let Some(tier) = recent_process_read(&identity, TIER_CACHE_TTL) {
+        return SendTier {
+            tier,
+            read_now: false,
+        };
+    }
+    let tier = resolve_user_tier_for(&context)
+        .await
+        .cached
+        .map(|cached| cached.tier);
+    remember_process_read(identity, tier.clone());
+    SendTier {
+        tier,
+        read_now: true,
+    }
+}
+
+/// Ask the server again before refusing on a tier that was not read during
+/// this call, so an upgrade inside the cache lifetime is not refused here.
+/// `None` when it was asked within [`SEND_REREAD_INTERVAL`] or cannot be asked;
+/// `Some(None)` when it was asked and stated no tier.
+pub(crate) async fn reread_tier_before_refusal() -> Option<Option<UserTier>> {
+    let context = ManagedRequestContext::capture().ok()?;
+    let identity = process_identity(&context)?;
+    if recent_process_read(&identity, SEND_REREAD_INTERVAL).is_some() {
+        return None;
+    }
+    let tier = fetch_user_tier_for(&context)
+        .await
+        .cached
+        .map(|cached| cached.tier);
+    remember_process_read(identity, tier.clone());
+    Some(tier)
 }
 
 #[derive(Debug)]
@@ -1476,6 +1629,65 @@ mod tests {
     }
 
     #[test]
+    fn a_process_tier_read_answers_only_its_own_credential_inside_its_window() {
+        let read_at = std::time::Instant::now();
+        let read = ProcessTierRead {
+            identity: "credential-a".to_string(),
+            tier: Some(UserTier::Free),
+            read_at,
+        };
+        let window = Duration::from_secs(30);
+        assert_eq!(
+            process_read_within(Some(&read), "credential-a", window, read_at + window),
+            Some(Some(UserTier::Free))
+        );
+        assert_eq!(
+            process_read_within(
+                Some(&read),
+                "credential-a",
+                window,
+                read_at + window + Duration::from_millis(1)
+            ),
+            None,
+            "a read past its window is asked again"
+        );
+        assert_eq!(
+            process_read_within(Some(&read), "credential-b", window, read_at),
+            None,
+            "another credential never takes this one's tier"
+        );
+        let failed = ProcessTierRead {
+            tier: None,
+            ..read.clone()
+        };
+        assert_eq!(
+            process_read_within(Some(&failed), "credential-a", window, read_at),
+            Some(None),
+            "a failed read is remembered as one"
+        );
+        assert_eq!(
+            process_read_within(None, "credential-a", window, read_at),
+            None
+        );
+    }
+
+    #[test]
+    fn a_process_identity_is_a_digest_never_the_credential() {
+        let token = cache_token(Some("a"), Some("s1"), 1);
+        let context = cache_context(DEFAULT_API_BASE, Some(token.clone()));
+        let identity = process_identity(&context).expect("a session has an identity");
+        assert!(!identity.contains(&token));
+        assert_ne!(
+            Some(identity),
+            process_identity(&cache_context("https://api.agiworkforce.com", Some(token)))
+        );
+        assert_eq!(
+            process_identity(&cache_context(DEFAULT_API_BASE, None)),
+            None
+        );
+    }
+
+    #[test]
     fn cache_identity_preserves_session_renewal_but_not_account_session_or_deployment_switches() {
         let first = cache_context(
             DEFAULT_API_BASE,
@@ -1970,6 +2182,37 @@ mod tests {
         let back: TierCacheEnvelope = toml::from_str(&serialized).expect("should deserialize");
         assert_eq!(back.tier, "pro");
         assert_eq!(back.cached_at, 1_746_000_000);
+    }
+
+    #[test]
+    fn the_last_known_plan_outlives_the_fresh_cache() {
+        let long_ago = TierCacheEnvelope {
+            owner: Some("owner-a".to_string()),
+            tier: "free".to_string(),
+            cached_at: 1,
+            capability_handshake: None,
+        };
+        assert!(!cache_is_fresh(long_ago.cached_at, now_secs()));
+        assert_eq!(
+            last_known_tier_of(&long_ago, "owner-a"),
+            Some(UserTier::Free)
+        );
+    }
+
+    #[test]
+    fn the_last_known_plan_is_never_another_accounts() {
+        let envelope = TierCacheEnvelope {
+            owner: Some("owner-a".to_string()),
+            tier: "free".to_string(),
+            cached_at: 1,
+            capability_handshake: None,
+        };
+        assert_eq!(last_known_tier_of(&envelope, "owner-b"), None);
+        let ownerless = TierCacheEnvelope {
+            owner: None,
+            ..envelope
+        };
+        assert_eq!(last_known_tier_of(&ownerless, "owner-a"), None);
     }
 
     #[test]

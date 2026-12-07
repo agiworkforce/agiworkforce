@@ -159,6 +159,47 @@ fn capability_label(capability: &str) -> &str {
         .unwrap_or(capability)
 }
 
+/// The billing-catalog capability that puts managed cloud in the CLI and VS Code.
+pub(crate) const DEVELOPER_SURFACES: &str = "developer_surfaces";
+
+/// The first plan, in the catalog's plan order, that includes `capability`.
+pub(crate) fn lowest_plan_with(capability: &str) -> Option<&'static str> {
+    PLAN_ORDER
+        .into_iter()
+        .find(|plan| plan_capabilities(plan).contains(&capability))
+}
+
+/// One sentence saying the plan does not include `capability`, naming the
+/// plan when it is known.
+pub(crate) fn plan_lacks_capability(tier: Option<&UserTier>, capability: &str) -> String {
+    match tier {
+        Some(tier) => format!(
+            "Your {} plan does not include {}.",
+            tier.label(),
+            capability_label(capability)
+        ),
+        None => format!(
+            "Your plan does not include {}.",
+            capability_label(capability)
+        ),
+    }
+}
+
+/// The refusal for a plan without `capability`, naming the plan that first
+/// includes it: what the CLI says before the server would refuse the request.
+pub(crate) fn plan_refusal(tier: &UserTier, capability: &str) -> Option<(&'static str, String)> {
+    if plan_allows(tier, capability) {
+        return None;
+    }
+    let required = lowest_plan_with(capability)?;
+    let lacks = plan_lacks_capability(Some(tier), capability);
+    let lacks = lacks.trim_end_matches('.');
+    Some((
+        required,
+        format!("{lacks}; {} and higher plans do.", plan_label(required)),
+    ))
+}
+
 /// True when `tier`'s own plan includes `capability` in the billing catalog.
 pub(crate) fn plan_allows(tier: &UserTier, capability: &str) -> bool {
     plan_capabilities(&tier_cache::tier_slug(tier)).contains(&capability)
@@ -178,7 +219,21 @@ fn plan_capabilities(plan: &str) -> Vec<&'static str> {
         .collect()
 }
 
-fn plan_label(plan: &str) -> String {
+/// The display name of a plan key, or the key itself when the catalog does not
+/// name it.
+/// The one notice an account sees where its plan has no Cloud in the CLI: the
+/// plan, in one sentence, and where to upgrade on a line of its own, so no
+/// terminal width splits the URL. `None` for a plan that has it, one not read
+/// yet (the server decides then), or a signed-out account.
+pub(crate) fn cloud_in_cli_notice(account: &crate::models::AccountRoute) -> Option<String> {
+    let sentence = account.cloud_in_cli_refusal_sentence()?;
+    Some(format!(
+        "{sentence}\nUpgrade: {}",
+        crate::usage_summary::web_link(crate::usage_summary::PRICING_PATH)
+    ))
+}
+
+pub(crate) fn plan_label(plan: &str) -> String {
     tier_cache::parse_tier(plan)
         .map(|tier| tier.label().to_string())
         .unwrap_or_else(|| plan.to_string())
@@ -186,7 +241,7 @@ fn plan_label(plan: &str) -> String {
 
 /// What a row says beside the plan's name. A plan's allowance is never stated
 /// in credits (owner decision 2026-12-02); the plan list names only what is
-/// not a number: no 5-hour limit, free models only, per seat, or a contract.
+/// not a number: no 5-hour limit, everyday models, per seat, or a contract.
 fn plan_note(plan: &str) -> Option<String> {
     if CONTRACT_PRICED_PLANS.contains(&plan) {
         return Some("usage set by your contract".to_string());
@@ -199,7 +254,7 @@ fn plan_note(plan: &str) -> Option<String> {
         notes.push("no 5-hour limit");
     }
     if plan == "free" {
-        notes.push("free models only");
+        notes.push("everyday models");
     }
     if PER_SEAT_PLANS.contains(&plan) {
         notes.push("per seat");
@@ -343,7 +398,7 @@ mod tests {
         assert_eq!(
             rows[0],
             (
-                "  Free: free models only",
+                "  Free: everyday models",
                 format!("    Includes: {}", labels(&plan_capabilities("free"))).as_str(),
             )
         );
@@ -442,6 +497,94 @@ mod tests {
     #[test]
     fn a_byok_session_has_no_managed_plan_to_mark() {
         assert_eq!(render_plans(Some(&UserTier::Byok)), render_plans(None));
+    }
+
+    #[test]
+    fn a_free_account_is_told_its_plan_and_where_to_upgrade() {
+        use crate::models::AccountRoute;
+        let notice = cloud_in_cli_notice(&AccountRoute::with(true, Some(UserTier::Free)))
+            .expect("Free has no Cloud in the CLI");
+        assert!(
+            notice.starts_with("Your Free plan does not include Cloud in the CLI and VS Code"),
+            "{notice}"
+        );
+        assert!(
+            notice.ends_with(&format!(
+                "Upgrade: {}",
+                crate::usage_summary::web_link(crate::usage_summary::PRICING_PATH)
+            )),
+            "{notice}"
+        );
+        assert!(!notice.to_lowercase().contains("credit"), "{notice}");
+    }
+
+    #[test]
+    fn the_upgrade_url_has_a_line_of_its_own_after_the_plan_sentence() {
+        use crate::models::AccountRoute;
+        let notice = cloud_in_cli_notice(&AccountRoute::with(true, Some(UserTier::Free)))
+            .expect("Free has no Cloud in the CLI");
+        let lines: Vec<&str> = notice.lines().collect();
+        assert_eq!(lines.len(), 2, "{notice}");
+        assert!(lines[0].starts_with("Your Free plan"), "{notice}");
+        assert!(!lines[0].contains("http"), "{notice}");
+        assert!(lines[1].starts_with("Upgrade: "), "{notice}");
+        assert!(lines[1].ends_with("/pricing"), "{notice}");
+    }
+
+    #[test]
+    fn a_paid_unread_or_signed_out_account_is_not_told_it_lacks_cloud() {
+        use crate::models::AccountRoute;
+        assert_eq!(
+            cloud_in_cli_notice(&AccountRoute::with(true, Some(UserTier::Pro))),
+            None
+        );
+        assert_eq!(cloud_in_cli_notice(&AccountRoute::with(true, None)), None);
+        assert_eq!(
+            cloud_in_cli_notice(&AccountRoute::with(false, Some(UserTier::Free))),
+            None
+        );
+    }
+
+    #[test]
+    fn cloud_in_the_cli_starts_at_premium_and_says_so_in_plan_names() {
+        assert_eq!(lowest_plan_with(DEVELOPER_SURFACES), Some("pro"));
+        assert_eq!(plan_label("pro"), "Premium");
+        assert_eq!(
+            plan_lacks_capability(Some(&UserTier::Free), DEVELOPER_SURFACES),
+            "Your Free plan does not include Cloud in the CLI and VS Code."
+        );
+        assert_eq!(
+            plan_lacks_capability(None, DEVELOPER_SURFACES),
+            "Your plan does not include Cloud in the CLI and VS Code."
+        );
+        assert_eq!(
+            plan_refusal(&UserTier::Free, DEVELOPER_SURFACES),
+            Some((
+                "pro",
+                "Your Free plan does not include Cloud in the CLI and VS Code; Premium and \
+                 higher plans do."
+                    .to_string()
+            ))
+        );
+        for tier in [
+            UserTier::Free,
+            UserTier::Basic,
+            UserTier::Byok,
+            UserTier::LocalOnly,
+        ] {
+            assert!(
+                plan_refusal(&tier, DEVELOPER_SURFACES).is_some(),
+                "{tier:?}"
+            );
+        }
+        for tier in [
+            UserTier::Pro,
+            UserTier::Max,
+            UserTier::Team,
+            UserTier::Enterprise,
+        ] {
+            assert_eq!(plan_refusal(&tier, DEVELOPER_SURFACES), None, "{tier:?}");
+        }
     }
 
     #[test]

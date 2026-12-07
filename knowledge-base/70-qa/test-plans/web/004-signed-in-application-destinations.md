@@ -405,16 +405,16 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 ## S4.39 Usage dashboard.
 
-- **Expected:** A usage dashboard shows current usage against plan limits per window (session/weekly/credits), reset times and recent usage history.
-- **Code:** done. Evidence moved: apps/web/app/settings/usage/page.tsx:6; apps/web/features/settings/components/WebSettingsModal.tsx:291; apps/web/features/settings/sections/UsageSection.tsx:1201; apps/web/features/settings/sections/UsageSection.tsx:218 (quoted code not found in the file now)
+- **Expected:** Judged by the account's plan. Paid plan: the usage destination shows each plan usage window as the percentage used with its reset time, plus recent usage history; purchased and bonus credits appear only as their own balance, and plan usage is never shown in credits or as an allowance (D-2026-12-01-09). Free plan: the usage screen or widget shows only the Upgrade action (or the paid-plan waitlist while checkout is closed), with no meters, balances, allowances or limit lines (R-05, D-2026-12-02-06); a limit notice still names when usage resets (D-2026-12-01-06). A Free build that sells nothing (Mobile v1) is judged against audit/decisions/open-questions.md item 14 once the founder settles it.
+- **Code:** done. Evidence moved: apps/web/app/settings/usage/page.tsx:6; apps/web/features/settings/components/WebSettingsModal.tsx:291; apps/web/features/settings/sections/UsageSection.tsx:1183; apps/web/features/settings/sections/UsageSection.tsx:218 (quoted code not found in the file now)
 - **Earlier check in the running app:** PARTIAL: E009 [PARTIAL; interaction]: Usage view opens but only offers paid-plan waitlist text; no usage meter, breakdown or report is available in this Free account.
 - **Where to find it:** Account menu > Settings > Usage (labels found in the code)
-- **Needs:** none; a Free account may show only a paid-plan notice
+- **Needs:** a seeded Free account and a seeded paid account; run the steps once with each
 - **Steps:**
   1. Click your account at the bottom of the left rail.
   2. Click Settings.
   3. Click Usage.
-  4. Compare with Expected: usage against limits for each window, reset times and recent history are shown.
+  4. Compare with Expected for this account's plan: Free shows only Upgrade (or the waitlist) and no meters; a paid plan shows percent used and reset time per window, and recent history.
 
 ## S4.40 Billing settings.
 

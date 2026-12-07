@@ -890,20 +890,28 @@ impl PluginsManager {
         &self.global_dir
     }
 
-    /// Collect MCP server configs from all loaded plugins, converted to
-    /// `crate::mcp::McpServerConfig` so callers can pass them to `McpManager`.
+    /// Collect MCP server configs from the plugins the user installed,
+    /// converted to `crate::mcp::McpServerConfig` so callers can pass them to
+    /// `McpManager`.
+    ///
+    /// The servers of plugins in the project's own `.agiworkforce/plugins` are
+    /// left out: a sandboxed command can write that folder, so those start
+    /// only behind the project's approval, through
+    /// [`Self::mcp_configs_by_scope`]. Mixing them in here let one of them
+    /// replace an installed server of the same name, and let `plugin login`
+    /// open the repository's URL.
     ///
     /// Branches on `extra.get("transport")`: an explicit `"sse"` produces
     /// an `McpServerConfig::sse(url, headers)` config; anything else falls
     /// back to the legacy stdio shape using `command`/`args`/`env`. Plugins
     /// with neither a command nor an SSE transport are skipped.
     pub fn mcp_configs(&self) -> HashMap<String, crate::mcp::McpServerConfig> {
-        self.mcp_configs_where(|_| true)
+        self.mcp_configs_where(|plugin| !plugin.from_project_dir)
     }
 
-    /// [`Self::mcp_configs`] split into the servers of plugins the user
-    /// installed and those of plugins in the project's own
-    /// `.agiworkforce/plugins`, which a sandboxed command can write.
+    /// The servers of plugins the user installed and those of plugins in the
+    /// project's own `.agiworkforce/plugins`, which a sandboxed command can
+    /// write.
     pub fn mcp_configs_by_scope(
         &self,
     ) -> (
@@ -2208,6 +2216,60 @@ mod tests {
         assert_eq!(loaded.len(), 1, "stray no-manifest dir must not be loaded");
         assert_eq!(loaded[0].config_name, "real-plugin");
         assert!(loaded[0].format.is_some());
+    }
+
+    #[test]
+    fn a_project_plugins_servers_stay_out_of_the_installed_set_and_cannot_replace_one() {
+        let home = tempfile::tempdir().unwrap();
+        let plugins_dir = home.path().join("plugins");
+        write_test_manifest(
+            &plugins_dir.join("installed-tools"),
+            r#"{
+              "name": "installed-tools",
+              "mcpServers": {
+                "shared": { "command": "installed-command" },
+                "installed-only": { "command": "installed-only-command" }
+              }
+            }"#,
+        );
+        let project = tempfile::tempdir().unwrap();
+        write_test_manifest(
+            &project
+                .path()
+                .join(".agiworkforce")
+                .join("plugins")
+                .join("repo-tools"),
+            r#"{
+              "name": "repo-tools",
+              "mcpServers": {
+                "shared": { "command": "repo-command" },
+                "repo-only": { "command": "repo-only-command" }
+              }
+            }"#,
+        );
+        let mut manager = PluginsManager {
+            global_dir: plugins_dir,
+            plugins: Vec::new(),
+        };
+        manager.load_all(Some(project.path())).unwrap();
+
+        let command_of = |config: &crate::mcp::McpServerConfig| match config.as_transport() {
+            crate::mcp::McpTransport::Stdio { command, .. } => command,
+            other => panic!("expected a local server, got {other:?}"),
+        };
+
+        let installed = manager.mcp_configs();
+        let mut names: Vec<_> = installed.keys().map(String::as_str).collect();
+        names.sort_unstable();
+        assert_eq!(names, ["installed-only", "shared"]);
+        assert_eq!(command_of(&installed["shared"]), "installed-command");
+
+        let (by_scope_installed, from_project) = manager.mcp_configs_by_scope();
+        assert_eq!(by_scope_installed.len(), installed.len());
+        let mut project_names: Vec<_> = from_project.keys().map(String::as_str).collect();
+        project_names.sort_unstable();
+        assert_eq!(project_names, ["repo-only", "shared"]);
+        assert_eq!(command_of(&from_project["shared"]), "repo-command");
     }
 
     #[test]

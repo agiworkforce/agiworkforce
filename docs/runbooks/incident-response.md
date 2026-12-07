@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-02
+Last updated: 2026-12-05
 
 Until 2026-08-09 nothing in this repository could reach a human when production
 broke. `/api/health` was correct and public, and no scheduled job, uptime
@@ -12,16 +12,19 @@ detection gaps that are still open.
 
 ## What detects an outage
 
-| Detector                              | Where                                                      | Cadence            | Reaches a human?                                                                            |
-| ------------------------------------- | ---------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------- |
-| `/api/cron/health-probe`              | `apps/web/app/api/cron/health-probe/route.ts`              | every 10 minutes   | yes, through the dispatcher below                                                           |
-| `/api/cron/evaluate-slo-burn`         | `apps/web/app/api/cron/evaluate-slo-burn/route.ts`         | :05 every hour     | yes, when an error budget is burning or a cost or latency anomaly appears                   |
-| `/api/cron/page-security-anomalies`   | `apps/web/app/api/cron/page-security-anomalies/route.ts`   | every 30 minutes   | yes, on a triggered security alert                                                          |
-| `/api/cron/reconcile-credits`         | `apps/web/app/api/cron/reconcile-credits/route.ts`         | daily, 00:07 UTC   | yes, by email, only on terminal settlements                                                 |
-| `/api/cron/remind-free-quota-renewal` | `apps/web/app/api/cron/remind-free-quota-renewal/route.ts` | daily at 07:08 UTC | yes, by email and pager, when a free quota gate is about to lapse, has lapsed or is missing |
-| `/api/cron/recover-reservations`      | `apps/web/app/api/cron/recover-reservations/route.ts`      | hourly             | yes, by pager, when a global Free budget line trips; raised again each run until paged      |
-| `/api/health`                         | `apps/web/app/api/health/route.ts`                         | on request         | only if something polls it                                                                  |
-| `/status` page                        | `apps/web/app/status/page.tsx`                             | on request         | only if a human opens it                                                                    |
+| Detector                              | Where                                                          | Cadence                                         | Reaches a human?                                                                                               |
+| ------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `/api/cron/health-probe`              | `apps/web/app/api/cron/health-probe/route.ts`                  | every 10 minutes; :00 and :10 in low-power mode | yes, through the dispatcher below                                                                              |
+| `/api/cron/evaluate-slo-burn`         | `apps/web/app/api/cron/evaluate-slo-burn/route.ts`             | :05 every hour                                  | yes, when an error budget is burning or a cost or latency anomaly appears                                      |
+| `/api/cron/page-security-anomalies`   | `apps/web/app/api/cron/page-security-anomalies/route.ts`       | every 30 minutes                                | yes, on a triggered security alert                                                                             |
+| `/api/cron/reconcile-credits`         | `apps/web/app/api/cron/reconcile-credits/route.ts`             | daily, 00:07 UTC                                | yes, by email, only on terminal settlements                                                                    |
+| `/api/cron/remind-free-quota-renewal` | `apps/web/app/api/cron/remind-free-quota-renewal/route.ts`     | daily at 07:08 UTC                              | yes, by email and pager, when a free quota gate is about to lapse, has lapsed or is missing                    |
+| `/api/cron/recover-reservations`      | `apps/web/app/api/cron/recover-reservations/route.ts`          | hourly                                          | yes, on every incident channel, when a global Free budget line trips; raised again each run until one delivers |
+| `/api/health`                         | `apps/web/app/api/health/route.ts`                             | on request                                      | only if something polls it                                                                                     |
+| External heartbeat (Better Stack)     | `apps/web/lib/observability/uptime-heartbeat.ts`               | each probe run                                  | yes, from outside the deployment, when `AGI_UPTIME_HEARTBEAT_URL` is set (see External monitoring)             |
+| External page monitor (Better Stack)  | the Better Stack account, no code                              | every few minutes                               | yes, from outside the deployment, once the founder creates it (see External monitoring)                        |
+| Sentry error tracking                 | `apps/web/instrumentation.ts`, `apps/web/lib/sentry-shared.ts` | on each error                                   | yes, by Sentry's own email, once `NEXT_PUBLIC_SENTRY_DSN` is set and an alert rule exists                      |
+| `/status` page                        | `apps/web/app/status/page.tsx`                                 | on request                                      | only if a human opens it                                                                                       |
 
 The probe runs the same `runHealthChecks()` the public endpoint and the status
 page run. It calls it directly rather than fetching `/api/health` over HTTP:
@@ -30,10 +33,24 @@ and a self-HTTP hop reports the platform unhealthy for reasons of its own.
 
 **Detection latency is up to 20 minutes for an outage**: the probe runs every
 ten minutes and holds the page until a second consecutive run misses, so a
-single blip does not wake anyone. Error budget burn is evaluated twice an hour
-against the objectives in `apps/web/lib/server/slo/catalogue.ts`; a fast burn
-pages, a slow burn warns. Both windows and the sample floor under which the
-evaluator stays silent are in `apps/web/lib/server/slo/attainment.ts`.
+single blip does not wake anyone. With `AGI_DB_LOW_POWER=1` the probe runs only
+at :00 and :10, and the failure streak expires after 1,800 seconds
+(`FAILURE_STREAK_TTL_SECONDS` in `apps/web/app/api/cron/health-probe/route.ts`),
+so the :10 miss of an outage that starts just after :00 expires before the next
+run; the page then comes at the next hour's :10 run, up to about 70 minutes
+after the outage began (`docs/runbooks/capacity-and-load-testing.md`, low-power
+mode). Error budget burn is evaluated once an hour, at :05 (`vercel.json`),
+against the objectives
+in `apps/web/lib/server/slo/catalogue.ts`; a fast burn over the last hour pages,
+a slow burn over the last six hours warns. Both windows and the sample floor
+under which the evaluator stays silent are in
+`apps/web/lib/server/slo/attainment.ts`. Every target these detectors protect
+is indexed in `docs/product/non-functional-requirements.md`.
+
+The cadences in the table above are the pre-launch schedules. Several, the burn
+evaluation, reservation recovery and the free quota reminder among them, change
+on launch day; `docs/runbooks/pre-launch-cost-posture.md` owns both schedules
+and the checklist that updates this table.
 
 ## Where the alert lands
 
@@ -60,6 +77,155 @@ included, reached anyone the dispatcher logs `no human has been told` and the
 probe returns **HTTP 500**, so the failed invocation is visible in the Vercel cron log, the last signal left
 once email is gone. Check that log after any deployment that changes
 environment variables.
+
+## External monitoring
+
+The crons, `/api/health` and `/status` run inside the deployment they watch
+(INFRA-58), so a deployment that stops serving, a scheduler that stops calling
+the probe, or an alert path that reaches nobody is silent. Three pieces whose
+alerts leave from outside the deployment close that, and none needs
+engineering once the variables exist.
+
+| Piece                 | What it notices                                                                                            | Data that leaves the deployment                                                                      |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Page monitor          | DNS, TLS, the Vercel edge or the web functions not answering                                               | none; the vendor fetches a public page                                                               |
+| Heartbeat             | the probe going silent (deployment, cron or secret broken), a critical outage, or a probe alert nobody got | none; a GET with no body, to the vendor's URL                                                        |
+| Sentry error tracking | unhandled server and browser errors, with release and environment                                          | scrubbed error events (`apps/web/lib/sentry-shared.ts`); browser events only after telemetry consent |
+
+### What the heartbeat means
+
+After each run that reaches a conclusion, `/api/cron/health-probe` sends one
+GET to `AGI_UPTIME_HEARTBEAT_URL`: the URL itself for a healthy run or a
+delivered warning, and the URL with `/fail` appended when the run paged a
+critical outage (`unhealthy` or `probe_failed`) or when no channel delivered
+its alert, of any severity. A critical page sends its `/fail` beside the
+alert email rather than after it, so a stalled mail provider cannot use up the
+probe's 30-second limit first; a warning waits for the email, because its
+delivery decides the signal. Three runs send nothing: one skipped for low
+power, one refused for a bad cron secret, and a first miss the probe is still
+holding. The held miss stays silent on purpose; with low-power mode the
+failure streak expires between :10 and the next :00, so reporting it alive
+would resolve an open incident every hour of a sustained outage. The
+heartbeat never changes the probe's own answer or status code, and its URL is
+never logged, because whoever holds it can silence the monitor.
+
+Only the health probe feeds the heartbeat. With it set, a platform outage
+reaches the founder through Better Stack even when `RESEND_API_KEY` is missing
+or the email vendor is down. Alerts from the other detectors (error budget
+burn, queue health, the Free budget stop, support escalations) still reach
+people only through the dispatcher channels above, so they still need the
+Resend variables.
+
+### Why the page monitor does not poll `/api/health`
+
+`/api/health` serves a 60 second cache and treats a result older than 120
+seconds as stale, so any poll slower than that runs the full checks: a
+database query and the Stripe catalog calls. A poll every few minutes keeps
+Neon compute from ever suspending, which defeats `AGI_DB_LOW_POWER` and the
+compute budget in `docs/runbooks/capacity-and-load-testing.md`. The heartbeat
+already carries what `/api/health` would say, at the probe's own cadence.
+
+The page monitor therefore polls `https://agiworkforce.com/privacy`. That page
+renders on every request (the root layout reads the CSP nonce), so a check
+proves the web functions answer, and nothing on its render path queries the
+database (static read of `apps/web/app/privacy/page.tsx` and
+`apps/web/app/layout.tsx`, 2026-12-04). It is also on the region-exempt list in
+`apps/web/lib/region-access.ts`, so a check from a European location gets the
+page and not the 451 that the homepage answers there when the EU block is on.
+
+Polling `/api/health` from outside is worth adding only once the database
+plan pays for always-on compute; it is a founder cost decision, not a gap.
+
+### Setup (founder)
+
+Accounts are created with the company login, never a personal one.
+
+1. **Sentry.** Create the organization with data stored in the **United
+   States** (the subprocessor page says so), then a project of platform
+   Next.js. Choose "Alert me on every new issue", which emails the account
+   owner. In Vercel, Production scope only (a preview would spend the same
+   error quota), set `NEXT_PUBLIC_SENTRY_DSN` to the project's DSN. Optional,
+   for readable stack traces: `SENTRY_AUTH_TOKEN` (an organization token),
+   `SENTRY_ORG` and `SENTRY_PROJECT`; without all three the build skips the
+   source map upload and runs exactly as before. The DSN is inlined at build
+   time, so it takes effect on the next production deployment.
+2. **Better Stack heartbeat.** In Better Stack Uptime, create a heartbeat
+   named `health-probe`. Expect a heartbeat every **1 hour** with a grace
+   period of **15 minutes**: with `AGI_DB_LOW_POWER=1` the probe runs only at
+   :00 and :10 of each hour, so any shorter period pages for 45 minutes of
+   every hour. When low-power mode is off, 10 minutes with 15 minutes of grace
+   is safe (a held first miss sends nothing, so two runs can pass without a
+   ping) and detects a silent probe sooner. Copy the heartbeat URL into
+   Vercel Production as `AGI_UPTIME_HEARTBEAT_URL`, marked sensitive.
+3. **Better Stack page monitor.** Create a monitor of type "URL becomes
+   unavailable" on `https://agiworkforce.com/privacy`, at the shortest
+   interval the free plan offers, from any regions.
+4. **Who is alerted.** In Better Stack, put the founder's monitored address on
+   the heartbeat and the monitor (email is the channel the free plan lists;
+   install the Better Stack mobile app too if the plan allows its push
+   notifications). Use an address that is not on the domain `RESEND_API_KEY`
+   sends from, so one mail provider's outage cannot take both paths.
+5. **The in-deployment alerts.** Confirm `RESEND_API_KEY`,
+   `AGI_SUPPORT_FROM_EMAIL` (on a Resend-verified domain) and
+   `AGI_SUPPORT_FALLBACK_EMAIL` exist in Production (`vercel env ls production`
+   shows names only). Leave `PAGER_WEBHOOK_URL` unset: its body carries account
+   IDs and support ticket summaries, and Better Stack is not in the subprocessor
+   record.
+6. Deploy production (founder-ordered), then run the drill below.
+
+Vendor facts read on 2026-12-04 at betterstack.com/pricing and
+sentry.io/pricing: Better Stack's free tier lists 10 monitors and heartbeats
+together, 1 status page, and Slack and email alerts; Sentry's Developer plan
+lists one user, 5k errors, email alerts and a 30-day lookback, with no spend
+setting. Not stated for the free tiers, so unknown until the founder sees the
+console: Better Stack's shortest check interval, push or phone alerts, and
+incoming webhooks.
+
+Browser reports go straight to the DSN's ingest host, so the
+Content-Security-Policy built in `apps/web/proxy.ts` adds that one origin to
+`connect-src` whenever `NEXT_PUBLIC_SENTRY_DSN` is set
+(`apps/web/lib/observability/sentry-ingest-origin.ts` derives it;
+`apps/web/__tests__/proxy-csp-sentry.test.ts` covers it). With the DSN unset,
+no Sentry origin is allowed.
+
+### Founder drill after setup
+
+Run it once after setup and after any change to these variables. Nothing in
+it touches production data.
+
+1. **Heartbeat to founder.** On a laptop, `curl -fsS "<heartbeat URL>/fail"`.
+   Expect a Better Stack incident and an email within minutes. Then
+   `curl -fsS "<heartbeat URL>"`. That a success ping resolves the incident is
+   how the code expects the vendor to behave, not something seen yet; if it
+   stays open, record that here, because the probe relies on it.
+2. **Probe to heartbeat.** Wait for the next scheduled probe run (:00 or :10
+   with low-power mode). The heartbeat's page in Better Stack shows the ping
+   arriving. No ping within the period means the probe is not running or
+   `AGI_UPTIME_HEARTBEAT_URL` did not reach the deployment.
+3. **Page monitor to founder.** Add a second monitor on
+   `https://agiworkforce.com/privacy-monitor-drill`, which should answer the
+   not-found page with HTTP 404 (open it in a browser first; a redirect to a
+   page that answers 200 would make the drill pass without testing anything).
+   Expect an incident and an email, then delete that monitor.
+4. **Sentry to founder.** In Sentry, open the "every new issue" alert rule and
+   use "Send Test Notification"; expect the email. Then, in a browser signed in
+   to an account that allowed telemetry in Settings, Privacy, open the
+   developer console on agiworkforce.com and run:
+
+   ```js
+   setTimeout(() => {
+     throw new Error('sentry drill');
+   });
+   ```
+
+   Expect a new issue tagged with the production release within a few
+   minutes. Not seen yet: a browser envelope passing the production CSP, and
+   an error thrown from the console reaching Sentry's global handler. No step proves
+   a server error reaches Sentry: no safe production trigger exists, so the
+   first real server error is the first proof, and a protected drill trigger
+   is open engineering work.
+
+5. Record the date and result of each step in the founder-actions entry.
 
 ## On-call rotation
 
@@ -338,6 +504,18 @@ that either changes the design that let the same cause through twice, or
 states that the risk is accepted, by whom, and what would reopen it. The
 postmortem cites that record. A third occurrence of a cause whose record
 accepted the risk reopens the record rather than restating it.
+
+## Open gaps
+
+What this response path cannot yet do is tracked as open work, not restated
+here. Delete a link when its file is deleted.
+
+- Detection, paging and rotation: `audit/blockers/32-incident-response-open-gaps.md`
+  and INFRA-58 in `audit/registers/known-flaws.md`.
+- Restoring data: `audit/blockers/31-database-backup-restore-open-gaps.md`.
+- Rolling back a release: `audit/blockers/33-release-rollback-open-gaps.md`.
+- Recovery objectives and continuity: `audit/blockers/34-business-continuity-open-gaps.md`.
+- Personal data breaches: `audit/blockers/37-personal-data-breach-open-gaps.md`.
 
 ## Reading these runbooks when everything is down
 

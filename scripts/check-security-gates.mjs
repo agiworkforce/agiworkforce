@@ -24,16 +24,36 @@ export function pnpmPatchHash(contents) {
   return createHash('sha256').update(contents).digest('hex');
 }
 
+/**
+ * Whether a continue-on-error value lets a failure pass. Only an absent flag or a
+ * literal false blocks; an expression is decided by GitHub at run time, so the
+ * guard cannot call it blocking and counts it as a warning.
+ */
+export function isWarningFlag(value) {
+  return value !== undefined && value !== null && value !== false;
+}
+
 export function collectContinueOnErrorSteps(workflow) {
   const steps = [];
   for (const [job, definition] of Object.entries(workflow?.jobs ?? {})) {
     for (const step of definition?.steps ?? []) {
-      if (step?.['continue-on-error'] === true) {
+      if (isWarningFlag(step?.['continue-on-error'])) {
         steps.push({ job, step: step.name ?? '<unnamed step>' });
       }
     }
   }
   return steps;
+}
+
+/** Jobs whose own continue-on-error lets every step in them fail without failing the run. */
+export function collectContinueOnErrorJobs(workflow) {
+  return Object.entries(workflow?.jobs ?? {})
+    .filter(([, definition]) => isWarningFlag(definition?.['continue-on-error']))
+    .map(([job]) => job);
+}
+
+function isMeaningfulText(value) {
+  return typeof value === 'string' && value.trim().length > 0;
 }
 
 export function findStep(workflow, job, name) {
@@ -450,42 +470,90 @@ export function checkSecurityGates({
       failures.push(`gate ${gate.id} is registered but job ${gate.job} has no step "${gate.step}"`);
       continue;
     }
-    if (step['continue-on-error'] === true) {
-      failures.push(`gate ${gate.id} is registered as blocking but the step is continue-on-error`);
+    const jobFlag = gateWorkflow.jobs[gate.job]['continue-on-error'];
+    if (isWarningFlag(jobFlag)) {
+      failures.push(
+        `gate ${gate.id} is registered as blocking but job ${gate.job} is continue-on-error (${JSON.stringify(jobFlag)}), so the run passes whatever the step does`,
+      );
+    }
+    if (isWarningFlag(step['continue-on-error'])) {
+      failures.push(
+        `gate ${gate.id} is registered as blocking but step "${gate.step}" is continue-on-error (${JSON.stringify(step['continue-on-error'])})`,
+      );
     }
     if (!gate.blocksAt) {
       failures.push(`gate ${gate.id} does not document the severity it blocks at`);
     }
   }
 
+  // Every loaded workflow that owns a gate is censused, not only the primary one:
+  // a warning added beside a gate in its own workflow is as unregistered as one
+  // added to the primary workflow. An exclusion names its workflow when it is not
+  // the primary one, and a job-level exclusion names no step.
+  const primaryPath = policy.workflow;
+  const censused = [[primaryPath, workflow], ...Object.entries(workflows)].filter(
+    ([relativePath, definition], index, all) =>
+      definition && all.findIndex(([other]) => other === relativePath) === index,
+  );
+  const exclusionKey = (workflowPath, job, step) =>
+    `${workflowPath ?? primaryPath}::${job}::${step ?? ''}`;
+  const where = (workflowPath) => (workflowPath === primaryPath ? '' : `${workflowPath}: `);
   const registeredExclusions = new Map(
     (policy.exclusions ?? [])
       .filter((entry) => entry.kind === 'continue-on-error')
-      .map((entry) => [`${entry.job}::${entry.step}`, entry]),
+      .map((entry) => [exclusionKey(entry.workflow, entry.job, entry.step), entry]),
   );
 
-  for (const found of collectContinueOnErrorSteps(workflow)) {
-    const entry = registeredExclusions.get(`${found.job}::${found.step}`);
-    if (!entry) {
-      failures.push(
-        `${found.job} step "${found.step}" is continue-on-error but is not registered in ${POLICY_PATH}`,
-      );
-      continue;
-    }
+  const requireText = (entry) => {
     for (const field of ['reason', 'owner', 'tracking']) {
-      if (!entry[field]) {
+      if (!isMeaningfulText(entry[field])) {
         failures.push(`exclusion ${entry.id} must state a ${field}`);
       }
+    }
+  };
+
+  for (const [workflowPath, definition] of censused) {
+    for (const job of collectContinueOnErrorJobs(definition)) {
+      const entry = registeredExclusions.get(exclusionKey(workflowPath, job));
+      if (!entry) {
+        failures.push(
+          `${where(workflowPath)}${job} job is continue-on-error but is not registered in ${POLICY_PATH}`,
+        );
+        continue;
+      }
+      requireText(entry);
+    }
+    for (const found of collectContinueOnErrorSteps(definition)) {
+      const entry = registeredExclusions.get(exclusionKey(workflowPath, found.job, found.step));
+      if (!entry) {
+        failures.push(
+          `${where(workflowPath)}${found.job} step "${found.step}" is continue-on-error but is not registered in ${POLICY_PATH}`,
+        );
+        continue;
+      }
+      requireText(entry);
     }
   }
 
   for (const entry of registeredExclusions.values()) {
-    const found = findStep(workflow, entry.job, entry.step);
+    const owner = censused.find(
+      ([relativePath]) => relativePath === (entry.workflow ?? primaryPath),
+    );
+    if (!owner) {
+      failures.push(
+        `exclusion ${entry.id} names workflow ${entry.workflow}, which is not a loaded gate-owning workflow`,
+      );
+      continue;
+    }
+    const found =
+      entry.step === undefined
+        ? owner[1]?.jobs?.[entry.job]
+        : findStep(owner[1], entry.job, entry.step);
     if (!found) {
       failures.push(
         `exclusion ${entry.id} names a step that no longer exists: ${entry.job} / ${entry.step}`,
       );
-    } else if (found['continue-on-error'] !== true) {
+    } else if (!isWarningFlag(found['continue-on-error'])) {
       failures.push(`exclusion ${entry.id} is stale: the step now blocks and must be deregistered`);
     }
   }
@@ -532,11 +600,7 @@ export function checkSecurityGates({
     }
   }
   for (const entry of auditWaivers) {
-    for (const field of ['reason', 'owner', 'tracking']) {
-      if (!entry[field]) {
-        failures.push(`exclusion ${entry.id} must state a ${field}`);
-      }
-    }
+    requireText(entry);
     if (!isCalendarDate(entry.expires)) {
       failures.push(
         `exclusion ${entry.id} must set expires to a real calendar date in YYYY-MM-DD form`,

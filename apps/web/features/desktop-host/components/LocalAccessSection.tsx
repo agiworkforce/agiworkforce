@@ -14,6 +14,7 @@ import {
   type ShellPolicy,
   type WorkspaceRoot,
 } from '@agiworkforce/local-runtime-contract';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { Spinner, useConfirmAction, useUiTranslation } from '@agiworkforce/ui';
 import { useDesktopHost, useLocalModeHost } from '../lib/host';
 import {
@@ -37,15 +38,13 @@ import { LocalWorktreePreferences } from '@/features/code/components/LocalWorktr
 const HEADING = 'Local access';
 const FOLDERS_HEADING = 'Folders';
 const COMMANDS_HEADING = 'Commands';
-const COMMANDS_INTRO =
-  'Programs Desktop may start inside an approved folder. Anything not listed asks you every time it runs, quoting the exact command first.';
+const COMMANDS_INTRO = `Programs ${PRODUCT_NAMES.desktop} may start inside an approved folder. Anything not listed asks you every time it runs, quoting the exact command first.`;
 const COMMANDS_FOOTNOTE = `${ALWAYS_REFUSED_PROGRAMS.join(', ')} are never available here, whatever this list says: changing which account a command runs as is not something approving a folder can cover.`;
 const POLICY_LOAD_FAILED = 'The command list could not be read.';
 const POLICY_SAVE_FAILED = 'The command list was not saved.';
 const ALLOWED_EMPTY = 'Nothing runs without asking.';
 const BLOCKED_EMPTY = 'Nothing is blocked outright.';
-const INTRO =
-  'Folders on this Mac that Desktop may open. Files you attach from one are uploaded to your account the same way any attachment is.';
+const INTRO = `Folders on this Mac that ${PRODUCT_NAMES.desktop} may open. Files you attach from one are uploaded to your account the same way any attachment is.`;
 const EMPTY_COPY = 'No folders approved yet. AGI reads an approved folder only when you ask.';
 const LOAD_FAILED = 'Approved folders could not be read.';
 const ADD_FAILED = 'That folder was not approved.';
@@ -55,9 +54,8 @@ const ADD_LABEL = 'Add a folder';
 const ADD_BUSY_LABEL = 'Choosing…';
 
 const PERMISSIONS_HEADING = 'Permissions';
-const PERMISSIONS_INTRO =
-  'Answers you gave when Desktop asked to do something on this Mac. Withdraw one and you are asked again the next time it comes up.';
-const PERMISSIONS_EMPTY = 'No standing answers. Desktop asks before each of these.';
+const PERMISSIONS_INTRO = `Answers you gave when ${PRODUCT_NAMES.desktop} asked to do something on this Mac. Withdraw one and you are asked again the next time it comes up.`;
+const PERMISSIONS_EMPTY = `No standing answers. ${PRODUCT_NAMES.desktop} asks before each of these.`;
 const PERMISSIONS_LOAD_FAILED = 'Permissions could not be read.';
 const PERMISSION_REVOKE_FAILED = 'That permission was not withdrawn.';
 const WITHDRAW_LABEL = 'Withdraw';
@@ -85,9 +83,9 @@ const CAPABILITY_TITLES: Record<DesktopCapability, string> = {
 function permissionStanding(decision: PermissionDecision): string {
   const always = decision.duration === 'always';
   if (decision.state === 'granted') {
-    return always ? 'Always allowed' : 'Allowed until you quit Desktop';
+    return always ? 'Always allowed' : `Allowed until you quit ${PRODUCT_NAMES.desktop}`;
   }
-  return always ? 'Always refused' : 'Refused until you quit Desktop';
+  return always ? 'Always refused' : `Refused until you quit ${PRODUCT_NAMES.desktop}`;
 }
 
 function permissionSubject(decision: PermissionDecision): string {
@@ -114,8 +112,7 @@ const FIELD_CLASS =
 const SUB_HEADING_CLASS = 'text-xs font-medium uppercase tracking-wider text-muted-foreground';
 
 const MODELS_HEADING = 'Local models';
-const MODELS_INTRO =
-  'Models already running on this Mac through Ollama or LM Studio. A chat on one of them is answered here: nothing in it reaches Desktop or any provider, and it uses none of your plan.';
+const MODELS_INTRO = `Models already running on this Mac through Ollama or LM Studio. A chat on one of them is answered here: nothing in it reaches ${PRODUCT_NAMES.desktop} or any provider, and it uses none of your plan.`;
 const MODELS_ALLOW_LABEL = 'Allow local models';
 const MODELS_ALLOWED_TEXT = 'Allowed. The composer lists them under "On this device".';
 const MODELS_NOT_RUNNING = 'Not running';

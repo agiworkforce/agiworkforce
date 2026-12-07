@@ -194,5 +194,68 @@ describe('ComposerFeedbackDialog', () => {
     expect(body.metadata).not.toHaveProperty('prompt');
     expect(body.metadata).not.toHaveProperty('response');
     expect(body.metadata).not.toHaveProperty('conversation_content');
+    expect(body.metadata).not.toHaveProperty('type');
+    expect(body).not.toHaveProperty('diagnostics');
+  });
+
+  describe('diagnostics on a bug report', () => {
+    const sendReport = (kind: string, beforeSend: () => void = () => {}) => {
+      render(<ComposerFeedbackDialog conversationId="conversation-7" />);
+      fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
+      fireEvent.click(screen.getByRole('button', { name: kind }));
+      beforeSend();
+      fireEvent.change(screen.getByLabelText('Details'), { target: { value: 'It broke.' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+    };
+
+    const sentBody = () => {
+      const [, request] = vi.mocked(fetch).mock.calls[0] ?? [];
+      return JSON.parse(String(request?.body)) as {
+        metadata: Record<string, string>;
+        diagnostics?: Record<string, unknown>;
+      };
+    };
+
+    it('attaches the web bundle by default, with the switch and its notice shown', async () => {
+      sendReport('Something is broken', () => {
+        expect(screen.getByRole('checkbox', { name: /attach diagnostics/i })).toBeChecked();
+        expect(screen.getByText(/on unless you turn it off/i)).toBeDefined();
+        expect(
+          screen.getByText(/when a conversation is open, its ID\. Your prompt and conversation/),
+        ).toBeDefined();
+        expect(screen.queryByText(/nothing you were working on is sent/i)).toBeNull();
+      });
+
+      await waitFor(() => expect(screen.getByText(/your feedback was sent/i)).toBeDefined());
+      const body = sentBody();
+      expect(body.metadata).toMatchObject({ type: 'bug' });
+      expect(body.diagnostics).toMatchObject({
+        surface: 'web',
+        conversationId: 'conversation-7',
+      });
+      expect(body.diagnostics).toHaveProperty('recentEvents');
+    });
+
+    it('sends no bundle when the reporter turns the switch off', async () => {
+      sendReport('Something is broken', () =>
+        fireEvent.click(screen.getByRole('checkbox', { name: /attach diagnostics/i })),
+      );
+
+      await waitFor(() => expect(screen.getByText(/your feedback was sent/i)).toBeDefined());
+      const body = sentBody();
+      expect(body.metadata).toMatchObject({ type: 'bug' });
+      expect(body).not.toHaveProperty('diagnostics');
+    });
+
+    it('offers no switch and sends no bundle for a feature request', async () => {
+      sendReport('Feature request', () =>
+        expect(screen.queryByRole('checkbox', { name: /attach diagnostics/i })).toBeNull(),
+      );
+
+      await waitFor(() => expect(screen.getByText(/your feedback was sent/i)).toBeDefined());
+      const body = sentBody();
+      expect(body.metadata).toMatchObject({ type: 'feature' });
+      expect(body).not.toHaveProperty('diagnostics');
+    });
   });
 });

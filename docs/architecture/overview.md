@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-01
+Last updated: 2026-12-05
 
 ## Monorepo Shape
 
@@ -154,9 +154,9 @@ A chat file of 25 MiB or less (`maxBytes` in
 `packages/contracts/cloud-contracts/src/chat-attachment-policy.json`) goes
 inline into the turn, as every compiled client expects. A larger file, up to
 `largeFiles.maxBytes` (500 MiB), takes a separate path built for the web and
-the shared upload client. On 2026-11-15 `CHAT_LARGE_FILES_ENABLED` is unset
-everywhere and no scanner speaks protocol 2, so no client is offered a large
-file. Migration 0422 is applied (`appliedThrough` 425, recorded 2026-11-21). The phone keeps 25 MiB in mobile 0.0.1.
+the shared upload client. On 2026-11-15 `CHAT_LARGE_FILES_ENABLED` was unset
+everywhere and no scanner spoke protocol 2, so no client was offered a large
+file; not rechecked since, so the current production state is unknown. Migration 0422 is applied (`appliedThrough` 463, recorded 2026-12-05). The phone keeps 25 MiB in mobile 0.0.1.
 
 **Who is offered it.** `readChatLargeFileReadiness`
 (`apps/web/lib/server/chat-file-intake/readiness.ts`) answers ready only when
@@ -279,6 +279,13 @@ One flag store and one evaluator serve every surface:
 
 Flags are rollout, not policy: what a workspace is allowed to do stays in the
 workspace policy layers, and a flag only decides who has received a change yet.
+
+## Where Design Lives
+
+This overview and `ARCHITECTURE.md` describe the system as built. A feature still being
+designed or built has one directory under `docs/specs/`, listed in `docs/specs/README.md`, and
+drops out of it when it ships. The one exception is `docs/specs/website-launch/`, a historical
+record listed there as pending removal. Architecture choices are decision records in `docs/decisions/`.
 
 ## Verification
 

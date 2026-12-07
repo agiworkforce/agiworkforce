@@ -41,6 +41,12 @@ const HISTORY_MODEL_LIMIT = 8;
 const HISTORY_PERIOD_LIMIT = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** A usage window read as the share used, the way every plan meter here states it. */
+export function formatUsageUsed(percentRemaining: number): string {
+  const usedPercent = Math.min(100, Math.max(0, Math.round(100 - percentRemaining)));
+  return `${usedPercent}% used`;
+}
+
 /**
  * One row per plan usage window, stated as a percentage used and its reset.
  * A plan's allowance is never shown in credits (owner decision 2026-12-02);
@@ -58,7 +64,7 @@ export function usageWindowRows(
       {
         bucket,
         label: managedUsageBucketLabel(bucket),
-        usage: `${usedPercent}% used`,
+        usage: formatUsageUsed(reading.percentRemaining),
         reset: formatUsageResetIn(reading.resetAt ?? null, nowMs),
         usedPercent,
       },

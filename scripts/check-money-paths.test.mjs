@@ -150,6 +150,45 @@ test('a money quantity scaled by a rate fails unless it resolves the fraction', 
   );
 });
 
+// AUDIT-MONEY-ROUNDING-INTEGER-CREDIT-01: the rounding has to be the call that
+// encloses the product, and a call that keeps a fraction is not rounding.
+function rateLine(expression) {
+  return sandboxWith(
+    `export function amount(units: number, rateMicrousd: number) {\n  const totalMicrousd = ${expression};\n${WRITE}\n  return totalMicrousd;\n}\n`,
+  );
+}
+
+test('Math.abs, Math.max, Math.min or an unrelated rounding call does not resolve the fraction', () => {
+  for (const expression of [
+    'Math.abs(rateMicrousd * units)',
+    'Math.max(0, rateMicrousd * units)',
+    'Math.min(cap, rateMicrousd * units)',
+    'Math.round(0) + rateMicrousd * units',
+    'rateMicrousd * units + Math.round(fee)',
+    'rateMicrousd / MICROUSD_PER_CENT',
+  ]) {
+    assert.deepEqual(
+      rateLine(expression)
+        .scan()
+        .violations.map((entry) => entry.kind),
+      ['unrounded rate'],
+      expression,
+    );
+  }
+});
+
+test('a rounding call around the product, at any depth, resolves the fraction', () => {
+  for (const expression of [
+    'Math.round(rateMicrousd * units)',
+    'Math.max(0, Math.round(rateMicrousd * units))',
+    'Math.ceil(Math.abs(rateMicrousd * units))',
+    'roundMicrousd(rateMicrousd * units)',
+    'units * MICROUSD_PER_CENT + Math.floor(rateMicrousd * units)',
+  ]) {
+    assert.deepEqual(rateLine(expression).scan().violations, [], expression);
+  }
+});
+
 test('a test file is not a money path', () => {
   const dir = makeSandbox({
     'apps/web/db/neon/0001_sandbox.sql': LEDGER_MIGRATION,

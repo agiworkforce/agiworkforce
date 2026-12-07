@@ -92,7 +92,11 @@ export function publishedMaturity(
     released.length > 0 &&
     (cloudPlansOnly ||
       released.every((platform) => MANAGED_CLOUD_ONLY_PLATFORMS.includes(platform)));
-  if (!managedCloudOnly) return maturity;
+  return managedCloudOnly ? withinManagedCloudMaturity(maturity) : maturity;
+}
+
+/** What runs on Cloud is never labelled more mature than Cloud itself. */
+export function withinManagedCloudMaturity(maturity: DocMaturity): DocMaturity {
   return DOC_MATURITIES.indexOf(maturity) < DOC_MATURITIES.indexOf(MANAGED_CLOUD_MATURITY)
     ? MANAGED_CLOUD_MATURITY
     : maturity;
@@ -143,6 +147,8 @@ export interface DocMetadata {
   audience: DocAudience;
   applicability: DocApplicability;
   featureReleased?: boolean;
+  /** Feature ids in knowledge-base/20-features/catalog.json this document describes. */
+  featureIds?: readonly string[];
 }
 
 export function planLabel(plan: BillingPlanTier): string {
@@ -167,6 +173,7 @@ export function appliesToEveryPlatform(platforms: readonly DocPlatform[]): boole
 interface DocMetadataOptions {
   apiVersions?: readonly string[];
   featureReleased?: boolean;
+  featureIds?: readonly string[];
 }
 
 function metadata(
@@ -174,7 +181,7 @@ function metadata(
   audience: DocAudience,
   platforms: readonly DocPlatform[],
   plans: readonly BillingPlanTier[],
-  { apiVersions, featureReleased }: DocMetadataOptions = {},
+  { apiVersions, featureReleased, featureIds }: DocMetadataOptions = {},
 ): DocMetadata {
   return Object.freeze({
     maturity,
@@ -185,6 +192,7 @@ function metadata(
       ...(apiVersions ? { apiVersions: Object.freeze([...apiVersions]) } : {}),
     }),
     ...(featureReleased === undefined ? {} : { featureReleased }),
+    ...(featureIds ? { featureIds: Object.freeze([...featureIds]) } : {}),
   });
 }
 
@@ -195,60 +203,194 @@ const CONNECTOR_DOC: DocMetadataOptions = Object.freeze({ featureReleased: conne
  * document without an entry fails doc-metadata.test.ts rather than rendering bare.
  */
 export const SUPPORT_DOC_METADATA: Readonly<Record<string, DocMetadata>> = Object.freeze({
-  'account-security': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  'accounts-and-sign-in': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  'agi-work': metadata('beta', 'user', ['web'], AGI_WORK_DOC_PLANS),
-  artifacts: metadata('ga', 'user', ['web', 'desktop'], CLOUD_DOC_PLANS),
-  'billing-and-plans': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  'byok-provider-keys': metadata('beta', 'developer', ['cli', 'vscode'], ALL_DOC_PLANS),
-  'chat-basics': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  'chrome-extension': metadata('beta', 'user', ['chrome'], CLOUD_DOC_PLANS),
-  'computer-use': metadata('beta', 'user', ['desktop'], CLOUD_DOC_PLANS),
-  configuration: metadata('beta', 'developer', ['cli', 'vscode'], ALL_DOC_PLANS),
-  'connectors-and-mcp': metadata('ga', 'user', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS, CONNECTOR_DOC),
+  'account-security': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: ['F086-01', 'F086-02', 'F086-03', 'F086-04', 'F086-05', 'F086-09'],
+  }),
+  'accounts-and-sign-in': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: ['F003-01', 'F072-10'],
+  }),
+  'agi-work': metadata('beta', 'user', ['web'], AGI_WORK_DOC_PLANS, {
+    featureIds: ['F004-05', 'F069-01', 'F057-10'],
+  }),
+  artifacts: metadata('ga', 'user', ['web', 'desktop'], CLOUD_DOC_PLANS, {
+    featureIds: ['F026-01', 'F033-01', 'F104-02'],
+  }),
+  'billing-and-plans': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: [
+      'F002-07',
+      'F083-01',
+      'F083-02',
+      'F083-03',
+      'F083-08',
+      'F083-09',
+      'F083-10',
+      'F083-11',
+    ],
+  }),
+  'byok-provider-keys': metadata('beta', 'developer', ['cli', 'vscode'], ALL_DOC_PLANS, {
+    featureIds: ['F015-11', 'F072-10'],
+  }),
+  'chat-basics': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: [
+      'F004-01',
+      'F004-02',
+      'F014-01',
+      'F015-09',
+      'F016-05',
+      'F016-07',
+      'F017-06',
+      'F040-02',
+      'F084-01',
+      'F084-05',
+    ],
+  }),
+  'chrome-extension': metadata('beta', 'user', ['chrome'], CLOUD_DOC_PLANS, {
+    featureIds: ['F057-04', 'F064-05', 'F102-09'],
+  }),
+  'computer-use': metadata('beta', 'user', ['desktop'], CLOUD_DOC_PLANS, {
+    featureIds: ['F057-04', 'F070-05'],
+  }),
+  configuration: metadata('beta', 'developer', ['cli', 'vscode'], ALL_DOC_PLANS, {
+    featureIds: ['F072-04', 'F072-10', 'F098-11'],
+  }),
+  'connectors-and-mcp': metadata('ga', 'user', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS, {
+    ...CONNECTOR_DOC,
+    featureIds: ['F055-03', 'F055-07', 'F055-08'],
+  }),
   'crisis-resources': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  'custom-instructions': metadata('beta', 'developer', ['cli', 'vscode'], ALL_DOC_PLANS),
-  'delete-your-account': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  'desktop-and-cli': metadata('beta', 'developer', ['desktop', 'cli'], ALL_DOC_PLANS),
-  'enterprise-security': metadata('ga', 'admin', ALL_DOC_PLATFORMS, ENTERPRISE_DOC_PLANS),
-  'export-your-data': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  'files-and-attachments': metadata('ga', 'user', ['web', 'desktop', 'mobile'], CLOUD_DOC_PLANS),
-  'getting-started': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
+  'custom-instructions': metadata('beta', 'developer', ['cli', 'vscode'], ALL_DOC_PLANS, {
+    featureIds: ['F040-06', 'F067-10'],
+  }),
+  'delete-your-account': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: ['F085-01', 'F085-07'],
+  }),
+  'desktop-and-cli': metadata('beta', 'developer', ['desktop', 'cli'], ALL_DOC_PLANS, {
+    featureIds: ['F002-03'],
+  }),
+  'enterprise-security': metadata('ga', 'admin', ALL_DOC_PLATFORMS, ENTERPRISE_DOC_PLANS, {
+    featureIds: ['F087-09', 'F087-10', 'F087-12'],
+  }),
+  'export-your-data': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: ['F085-09'],
+  }),
+  'files-and-attachments': metadata('ga', 'user', ['web', 'desktop', 'mobile'], CLOUD_DOC_PLANS, {
+    featureIds: ['F014-01', 'F014-09', 'F014-11', 'F014-12', 'F095-03'],
+  }),
+  'getting-started': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: ['F003-02', 'F004-01', 'F015-11'],
+  }),
   glossary: metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  'install-desktop-and-mobile': metadata('beta', 'user', ['desktop', 'mobile'], ALL_DOC_PLANS),
-  'install-the-cli': metadata('beta', 'developer', ['cli'], ALL_DOC_PLANS),
-  'keyboard-shortcuts': metadata('ga', 'user', ['web', 'desktop'], ALL_DOC_PLANS),
-  library: metadata('ga', 'user', ['web'], CLOUD_DOC_PLANS),
-  'local-mode': metadata('beta', 'developer', ['cli'], KEY_BEARING_DOC_PLANS),
+  'install-desktop-and-mobile': metadata('beta', 'user', ['desktop', 'mobile'], ALL_DOC_PLANS, {
+    featureIds: ['F002-03', 'F002-04'],
+  }),
+  'install-the-cli': metadata('beta', 'developer', ['cli'], ALL_DOC_PLANS, {
+    featureIds: ['F072-03', 'F072-07', 'F072-10', 'F072-11'],
+  }),
+  'keyboard-shortcuts': metadata('ga', 'user', ['web', 'desktop'], ALL_DOC_PLANS, {
+    featureIds: ['F005-08', 'F084-07'],
+  }),
+  library: metadata('ga', 'user', ['web'], CLOUD_DOC_PLANS, {
+    featureIds: ['F004-09', 'F009-07', 'F024-01', 'F024-09'],
+  }),
+  'local-mode': metadata('beta', 'developer', ['cli'], KEY_BEARING_DOC_PLANS, {
+    featureIds: ['F015-11'],
+  }),
   'managed-cloud': metadata(
     MANAGED_CLOUD_MATURITY,
     'developer',
     ALL_DOC_PLATFORMS,
     CLOUD_DOC_PLANS,
-    {
-      apiVersions: ['v1'],
-    },
+    { apiVersions: ['v1'], featureIds: ['F076-13'] },
   ),
-  'mcp-connections': metadata('ga', 'developer', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS, CONNECTOR_DOC),
-  memory: metadata('ga', 'user', ['web', 'desktop'], CLOUD_DOC_PLANS),
-  'models-and-reasoning': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  'privacy-controls': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  projects: metadata('ga', 'user', ['web', 'desktop'], CLOUD_DOC_PLANS),
-  'providers-and-models': metadata('ga', 'developer', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  'schedules-and-triggers': metadata('beta', 'user', ['web'], PAID_CLOUD_DOC_PLANS),
-  search: metadata('ga', 'user', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS),
-  'sharing-conversations': metadata('ga', 'user', ['web'], CLOUD_DOC_PLANS),
-  'signing-up': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  'system-requirements': metadata('ga', 'user', ['web'], ALL_DOC_PLANS),
-  'temporary-chats': metadata('ga', 'user', ['web', 'desktop'], CLOUD_DOC_PLANS),
-  'tool-approvals': metadata('ga', 'user', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS),
-  troubleshooting: metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
-  'usage-and-credits': metadata('ga', 'user', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS),
-  voice: metadata('beta', 'user', ['web'], VOICE_DOC_PLANS),
-  'vscode-extension': metadata('beta', 'developer', ['vscode'], ALL_DOC_PLANS),
-  'workspace-administration': metadata('ga', 'admin', ['web'], WORKSPACE_DOC_PLANS),
-  'workspace-policy': metadata('ga', 'admin', ['web'], WORKSPACE_DOC_PLANS),
-  'workspace-roles-and-groups': metadata('ga', 'admin', ['web'], WORKSPACE_DOC_PLANS),
+  'mcp-connections': metadata('ga', 'developer', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS, {
+    ...CONNECTOR_DOC,
+    featureIds: ['F058-01', 'F058-02', 'F058-04', 'F098-04', 'F098-05'],
+  }),
+  memory: metadata('ga', 'user', ['web', 'desktop'], CLOUD_DOC_PLANS, {
+    featureIds: ['F039-01', 'F039-05', 'F039-08', 'F039-12', 'F085-04'],
+  }),
+  'mobile-on-device-model': metadata('beta', 'user', ['mobile'], ALL_DOC_PLANS, {
+    featureIds: ['F071-09'],
+  }),
+  'models-and-reasoning': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: [
+      'F015-02',
+      'F015-04',
+      'F015-05',
+      'F015-07',
+      'F015-09',
+      'F079-01',
+      'F079-04',
+      'F088-07',
+    ],
+  }),
+  'privacy-controls': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: ['F041-11', 'F085-10', 'F086-05'],
+  }),
+  projects: metadata('ga', 'user', ['web', 'desktop'], CLOUD_DOC_PLANS, {
+    featureIds: ['F004-03', 'F023-01', 'F023-03', 'F023-04', 'F023-07', 'F023-08'],
+  }),
+  'providers-and-models': metadata('ga', 'developer', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: ['F079-01', 'F091-01', 'F091-02'],
+  }),
+  'report-a-problem': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: ['F017-08', 'F088-03', 'F088-04'],
+  }),
+  'schedules-and-triggers': metadata('beta', 'user', ['web'], PAID_CLOUD_DOC_PLANS, {
+    featureIds: ['F004-06', 'F063-05', 'F092-09'],
+  }),
+  search: metadata('ga', 'user', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS, {
+    featureIds: ['F034-02', 'F057-01', 'F085-05', 'F088-01', 'F093-04', 'F093-07', 'F093-11'],
+  }),
+  'sharing-conversations': metadata('ga', 'user', ['web'], CLOUD_DOC_PLANS, {
+    featureIds: ['F010-04', 'F085-08', 'F090-07'],
+  }),
+  'signing-up': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: ['F003-02', 'F003-08'],
+  }),
+  skills: metadata('beta', 'user', ['web', 'desktop', 'mobile', 'cli', 'chrome'], ALL_DOC_PLANS, {
+    featureIds: ['F053-03'],
+  }),
+  'sync-between-devices': metadata(
+    'beta',
+    'user',
+    ['web', 'desktop', 'mobile', 'chrome'],
+    CLOUD_DOC_PLANS,
+    { featureIds: ['F090-10'] },
+  ),
+  'system-requirements': metadata('ga', 'user', ['web'], ALL_DOC_PLANS, {
+    featureIds: ['F069-08', 'F069-09', 'F069-11'],
+  }),
+  'temporary-chats': metadata('ga', 'user', ['web', 'desktop'], CLOUD_DOC_PLANS, {
+    featureIds: ['F012-08', 'F041-01', 'F041-03'],
+  }),
+  'tool-approvals': metadata('ga', 'user', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS, {
+    featureIds: ['F055-08', 'F059-05', 'F092-05'],
+  }),
+  troubleshooting: metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: ['F014-11', 'F082-09', 'F088-02'],
+  }),
+  'usage-and-credits': metadata('ga', 'user', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS, {
+    featureIds: ['F078-04', 'F081-03', 'F082-06', 'F082-09', 'F082-10', 'F082-02'],
+  }),
+  voice: metadata('beta', 'user', ['web'], VOICE_DOC_PLANS, {
+    featureIds: ['F048-01', 'F049-01'],
+  }),
+  'vscode-chat': metadata('beta', 'developer', ['vscode'], ALL_DOC_PLANS, {
+    featureIds: ['F073-01'],
+  }),
+  'vscode-extension': metadata('beta', 'developer', ['vscode'], ALL_DOC_PLANS, {
+    featureIds: ['F073-02', 'F073-08'],
+  }),
+  'workspace-administration': metadata('ga', 'admin', ['web'], WORKSPACE_DOC_PLANS, {
+    featureIds: ['F087-01', 'F087-02', 'F087-10', 'F087-11', 'F089-06'],
+  }),
+  'workspace-policy': metadata('ga', 'admin', ['web'], WORKSPACE_DOC_PLANS, {
+    featureIds: ['F087-06', 'F087-09', 'F087-12', 'F089-07'],
+  }),
+  'workspace-roles-and-groups': metadata('ga', 'admin', ['web'], WORKSPACE_DOC_PLANS, {
+    featureIds: ['F087-02', 'F087-03', 'F087-04'],
+  }),
 });
 
 export function docMetadataFor(docId: string): DocMetadata | null {

@@ -6,8 +6,8 @@
 //! classification, live in `crates/agiworkforce-llm`. This module keeps the
 //! CLI-side POLICY exactly where it was:
 //!
-//! - `stream_completion(...)` keeps its historical signature, so the agent
-//!   loop, TUI, subagents, and memory pipeline are untouched by construction;
+//! - `stream_completion(...)` keeps its historical shape and takes how the
+//!   session reached a managed route, so one gate holds every send to it;
 //! - provider selection + key resolution (`provider_dispatch`) stay here,
 //!   the crate receives opaque credentials via `ProviderSpec`;
 //! - Ollama-local preflight (model availability, tool-support probing, the
@@ -1113,6 +1113,7 @@ fn renews_session_before_turn(provider: &Provider) -> bool {
 pub async fn stream_completion(
     config: &CliConfig,
     provider: &Provider,
+    managed_origin: super::ManagedRouteOrigin,
     model: &str,
     messages: &[Message],
     max_tokens: u32,
@@ -1144,6 +1145,14 @@ pub async fn stream_completion(
             Err(account) => account,
         }
     })?;
+    // However the managed route was chosen (the default route, `--provider`,
+    // Auto), a plan without Cloud in the CLI is refused here rather than by
+    // the server's 403, before any request leaves this machine.
+    if let Some(refusal) =
+        super::provider_dispatch::managed_send_refusal_now(provider, managed_origin).await
+    {
+        return Err(refusal.into());
+    }
     let key = api_key.as_deref().unwrap_or_default();
 
     match provider {
@@ -1736,6 +1745,7 @@ mod tests {
         let result = stream_completion(
             &config,
             &crate::models::lmstudio_provider(),
+            crate::models::ManagedRouteOrigin::Chosen,
             "agi-e2e-local-fixture",
             &[Message::text("user", "prove configured endpoint authority")],
             64,
@@ -1760,6 +1770,351 @@ mod tests {
         );
         assert_eq!(model_hits.load(Ordering::SeqCst), 1);
         assert_eq!(chat_hits.load(Ordering::SeqCst), 1);
+    }
+
+    fn managed_paywall(error: &anyhow::Error) -> bool {
+        error
+            .chain()
+            .find_map(|cause| cause.downcast_ref::<CliError>())
+            .is_some_and(CliError::is_paywall)
+    }
+
+    /// The error a managed send ends in; every send in the fixture ends in one.
+    async fn managed_send(model: &str) -> Option<anyhow::Error> {
+        managed_send_as(crate::models::ManagedRouteOrigin::Chosen, model).await
+    }
+
+    async fn managed_send_as(
+        origin: crate::models::ManagedRouteOrigin,
+        model: &str,
+    ) -> Option<anyhow::Error> {
+        stream_completion(
+            &CliConfig::default(),
+            &Provider::ManagedCloud,
+            origin,
+            model,
+            &[Message::text("user", "fixture turn")],
+            16,
+            None,
+            Box::new(|_| {}),
+            None,
+            None,
+        )
+        .await
+        .err()
+    }
+
+    /// Drives the real send path against a loopback deployment: a plan without
+    /// Cloud in the CLI never reaches the chat route, an upgrade inside the
+    /// cache lifetime does, and a credential whose tier the disk cache cannot
+    /// hold asks `/api/me` once rather than once per model call.
+    #[tokio::test]
+    async fn a_managed_send_is_held_to_the_plan_before_any_chat_request_leaves() {
+        const CHILD: &str = "AGI_MANAGED_SEND_GATE_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            let home = tempfile::tempdir().expect("isolated home");
+            let output = tokio::process::Command::new(std::env::current_exe().expect("test binary"))
+                .args([
+                    "--exact",
+                    "models::streaming::tests::a_managed_send_is_held_to_the_plan_before_any_chat_request_leaves",
+                    "--test-threads=1",
+                ])
+                .env("AGIWORKFORCE_HOME", home.path())
+                .env(CHILD, "1")
+                .output()
+                .await
+                .expect("run the isolated child");
+            assert!(
+                output.status.success(),
+                "{}\n{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            return;
+        }
+
+        let stated_tier: Arc<Mutex<Option<&'static str>>> = Arc::new(Mutex::new(Some("free")));
+        let me_hits = Arc::new(AtomicUsize::new(0));
+        let chat_hits = Arc::new(AtomicUsize::new(0));
+        let (tier_for_route, me_for_route, chat_for_route) = (
+            Arc::clone(&stated_tier),
+            Arc::clone(&me_hits),
+            Arc::clone(&chat_hits),
+        );
+        let router = Router::new().fallback(move |uri: axum::http::Uri| {
+            let (tier, me, chat) = (
+                Arc::clone(&tier_for_route),
+                Arc::clone(&me_for_route),
+                Arc::clone(&chat_for_route),
+            );
+            async move {
+                match uri.path() {
+                    "/api/me" => {
+                        me.fetch_add(1, Ordering::SeqCst);
+                        match *tier.lock().expect("tier lock") {
+                            Some(tier) => {
+                                Json(serde_json::json!({"plan": {"tier": tier}})).into_response()
+                            }
+                            None => axum::http::StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+                        }
+                    }
+                    path if path.ends_with("/chat/completions") => {
+                        chat.fetch_add(1, Ordering::SeqCst);
+                        (
+                            axum::http::StatusCode::BAD_REQUEST,
+                            Json(serde_json::json!({"error": {"message": "fixture"}})),
+                        )
+                            .into_response()
+                    }
+                    _ => axum::http::StatusCode::NOT_FOUND.into_response(),
+                }
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the deployment fixture");
+        let address = listener.local_addr().expect("fixture address");
+        let server = tokio::spawn(async move {
+            axum::serve(listener, router)
+                .await
+                .expect("serve the deployment fixture");
+        });
+        std::env::set_var("AGIWORKFORCE_API_BASE", format!("http://{address}"));
+        let session = {
+            use base64::Engine;
+            let claims = serde_json::json!({"sub": "fixture-account", "sid": "fixture-session"});
+            format!(
+                "fixture.{}.signature",
+                base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(claims.to_string())
+            )
+        };
+        std::env::set_var("AGIWORKFORCE_JWT", &session);
+        let model = crate::model_catalog::tier_allowed_models("economy")
+            .into_iter()
+            .next()
+            .expect("the catalog names an economy model");
+        let counts = || {
+            (
+                me_hits.load(Ordering::SeqCst),
+                chat_hits.load(Ordering::SeqCst),
+            )
+        };
+
+        // Free, first read: refused from the answer just read, nothing sent.
+        let refused = managed_send(&model).await.expect("Free is refused");
+        assert!(managed_paywall(&refused), "{refused:#}");
+        assert_eq!(counts(), (1, 0));
+        // The surface check refuses from the cached plan without asking again
+        // inside the re-read interval.
+        let refused = crate::models::turn_can_start(
+            &CliConfig::default(),
+            &Provider::ManagedCloud,
+            crate::models::ManagedRouteOrigin::Chosen,
+            &model,
+        )
+        .await
+        .expect_err("Free cannot start a managed turn");
+        assert!(managed_paywall(&refused), "{refused:#}");
+        assert_eq!(counts(), (1, 0));
+
+        // Past the re-read interval with the server unreachable: the known
+        // plan stands and nothing is sent.
+        *stated_tier.lock().expect("tier lock") = None;
+        crate::tier_cache::forget_process_tier_read();
+        let refused = managed_send(&model).await.expect("Free is refused");
+        assert!(managed_paywall(&refused), "{refused:#}");
+        assert_eq!(counts(), (2, 0));
+
+        // An upgrade inside the cache lifetime: the cached Free refusal asks
+        // again and the request goes.
+        *stated_tier.lock().expect("tier lock") = Some("pro");
+        crate::tier_cache::forget_process_tier_read();
+        let sent = managed_send(&model)
+            .await
+            .expect("the fixture refuses the chat");
+        assert!(!managed_paywall(&sent), "{sent:#}");
+        assert_eq!(me_hits.load(Ordering::SeqCst), 3);
+        assert!(
+            chat_hits.load(Ordering::SeqCst) >= 1,
+            "the paid turn never reached the chat route"
+        );
+
+        // A credential with no session identity: the disk cache cannot hold its
+        // tier, so this process remembers it. Two sends, one read.
+        std::env::set_var("AGIWORKFORCE_JWT", "opaque-fixture-credential");
+        *stated_tier.lock().expect("tier lock") = Some("free");
+        let (me_before, chat_before) = counts();
+        for _ in 0..2 {
+            let refused = managed_send(&model).await.expect("Free is refused");
+            assert!(managed_paywall(&refused), "{refused:#}");
+        }
+        assert_eq!(counts(), (me_before + 1, chat_before));
+
+        // A failed read is remembered too: the server answers each send, and
+        // `/api/me` is asked once.
+        std::env::set_var("AGIWORKFORCE_JWT", "opaque-fixture-credential-2");
+        *stated_tier.lock().expect("tier lock") = None;
+        let (me_before, chat_before) = counts();
+        for _ in 0..2 {
+            let sent = managed_send(&model)
+                .await
+                .expect("the fixture refuses the chat");
+            assert!(!managed_paywall(&sent), "{sent:#}");
+        }
+        assert_eq!(me_hits.load(Ordering::SeqCst), me_before + 1);
+        assert!(chat_hits.load(Ordering::SeqCst) >= chat_before + 2);
+
+        server.abort();
+    }
+
+    /// A session built on a managed route that was blocked (a signed-in Free
+    /// account whose configured vendor has no key) must not reach AGI Cloud once
+    /// its plan cannot be read: the expired cache and a failed `/api/me` leave
+    /// the last-known plan to refuse it, and with nothing known it is refused
+    /// as unreadable. A route the person chose keeps the server as the judge.
+    #[tokio::test]
+    async fn a_blocked_managed_route_never_sends_when_its_plan_cannot_be_read() {
+        use crate::models::ManagedRouteOrigin::{Chosen, Unrunnable};
+
+        const CHILD: &str = "AGI_BLOCKED_MANAGED_ROUTE_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            let home = tempfile::tempdir().expect("isolated home");
+            let output = tokio::process::Command::new(std::env::current_exe().expect("test binary"))
+                .args([
+                    "--exact",
+                    "models::streaming::tests::a_blocked_managed_route_never_sends_when_its_plan_cannot_be_read",
+                    "--test-threads=1",
+                ])
+                .env("AGIWORKFORCE_HOME", home.path())
+                .env(CHILD, "1")
+                .output()
+                .await
+                .expect("run the isolated child");
+            assert!(
+                output.status.success(),
+                "{}\n{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            return;
+        }
+
+        let stated_tier: Arc<Mutex<Option<&'static str>>> = Arc::new(Mutex::new(Some("free")));
+        let chat_hits = Arc::new(AtomicUsize::new(0));
+        let (tier_for_route, chat_for_route) = (Arc::clone(&stated_tier), Arc::clone(&chat_hits));
+        let router = Router::new().fallback(move |uri: axum::http::Uri| {
+            let (tier, chat) = (Arc::clone(&tier_for_route), Arc::clone(&chat_for_route));
+            async move {
+                match uri.path() {
+                    "/api/me" => match *tier.lock().expect("tier lock") {
+                        Some(tier) => {
+                            Json(serde_json::json!({"plan": {"tier": tier}})).into_response()
+                        }
+                        None => axum::http::StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+                    },
+                    path if path.ends_with("/chat/completions") => {
+                        chat.fetch_add(1, Ordering::SeqCst);
+                        (
+                            axum::http::StatusCode::BAD_REQUEST,
+                            Json(serde_json::json!({"error": {"message": "fixture"}})),
+                        )
+                            .into_response()
+                    }
+                    _ => axum::http::StatusCode::NOT_FOUND.into_response(),
+                }
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the deployment fixture");
+        let address = listener.local_addr().expect("fixture address");
+        let server = tokio::spawn(async move {
+            axum::serve(listener, router)
+                .await
+                .expect("serve the deployment fixture");
+        });
+        std::env::set_var("AGIWORKFORCE_API_BASE", format!("http://{address}"));
+        let session = {
+            use base64::Engine;
+            let claims = serde_json::json!({"sub": "fixture-account", "sid": "fixture-session"});
+            format!(
+                "fixture.{}.signature",
+                base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(claims.to_string())
+            )
+        };
+        std::env::set_var("AGIWORKFORCE_JWT", &session);
+        let model = crate::model_catalog::tier_allowed_models("economy")
+            .into_iter()
+            .next()
+            .expect("the catalog names an economy model");
+
+        // The plan is read once and cached: the session was built on a Free plan.
+        let refused = managed_send_as(Unrunnable, &model)
+            .await
+            .expect("Free is refused");
+        assert!(managed_paywall(&refused), "{refused:#}");
+        assert_eq!(chat_hits.load(Ordering::SeqCst), 0);
+
+        // The cache expires and the plan read fails. The last-known Free plan
+        // refuses the blocked route; the chosen route is left to the server.
+        let tier_file = crate::config::CliConfig::config_dir()
+            .expect("config dir")
+            .join("cache/tier.toml");
+        let cached = std::fs::read_to_string(&tier_file).expect("the plan was cached");
+        let expired = cached
+            .lines()
+            .map(|line| {
+                if line.starts_with("cached_at") {
+                    "cached_at = 1".to_string()
+                } else {
+                    line.to_string()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        std::fs::write(&tier_file, expired).expect("expire the cached plan");
+        *stated_tier.lock().expect("tier lock") = None;
+        crate::tier_cache::forget_process_tier_read();
+        let refused = managed_send_as(Unrunnable, &model)
+            .await
+            .expect("the last-known Free plan refuses");
+        assert!(managed_paywall(&refused), "{refused:#}");
+        assert_eq!(
+            chat_hits.load(Ordering::SeqCst),
+            0,
+            "a blocked route sent its prompt to AGI Cloud"
+        );
+        crate::tier_cache::forget_process_tier_read();
+        let sent = managed_send_as(Chosen, &model)
+            .await
+            .expect("the fixture refuses the chat");
+        assert!(!managed_paywall(&sent), "{sent:#}");
+        assert_eq!(
+            chat_hits.load(Ordering::SeqCst),
+            1,
+            "a chosen route with an unreadable plan is the server's to answer"
+        );
+
+        // Nothing is known at all: the blocked route is refused as unreadable.
+        std::fs::remove_file(&tier_file).expect("forget the cached plan");
+        crate::tier_cache::forget_process_tier_read();
+        let held = managed_send_as(Unrunnable, &model)
+            .await
+            .expect("an unreadable plan holds the blocked route");
+        assert!(!managed_paywall(&held), "{held:#}");
+        assert!(
+            held.to_string().contains("not sent to AGI Cloud"),
+            "{held:#}"
+        );
+        assert_eq!(chat_hits.load(Ordering::SeqCst), 1);
+        crate::tier_cache::forget_process_tier_read();
+        let sent = managed_send_as(Chosen, &model)
+            .await
+            .expect("the fixture refuses the chat");
+        assert!(!managed_paywall(&sent), "{sent:#}");
+        assert_eq!(chat_hits.load(Ordering::SeqCst), 2);
+
+        server.abort();
     }
 
     #[test]
@@ -2061,8 +2416,8 @@ mod tests {
     }
 
     #[test]
-    fn managed_forbidden_reaches_the_host_as_the_original_access_refusal() {
-        let body = r#"{"error":{"code":"developer_surface_plan_required","message":"Managed coding requires a plan upgrade.","requiredTier":"pro"}}"#;
+    fn a_managed_access_refusal_reaches_the_host_as_the_original_refusal() {
+        let body = r#"{"error":{"code":"managed_cloud_surface_unknown","message":"This credential is not bound to an AGI client."}}"#;
         let error = map_llm_error(agiworkforce_llm::classify_error_response(
             "managed_cloud",
             "owned-model",
@@ -2083,9 +2438,42 @@ mod tests {
         );
         assert!(failure
             .message
-            .contains("Managed coding requires a plan upgrade."));
+            .contains("This credential is not bound to an AGI client."));
         assert!(!failure.retryable);
         assert_eq!(failure.provider.as_deref(), Some("managed_cloud"));
+    }
+
+    #[test]
+    fn the_developer_surface_plan_refusal_reaches_the_terminal_as_the_paywall() {
+        let sentence = "Your plan does not include Cloud in the CLI and VS Code. Upgrade to Premium, Max, Ultra, Team, or Enterprise to use it.";
+        let body = format!(
+            r#"{{"error":{{"code":"developer_surface_plan_required","message":"{sentence}","requiredTier":"pro","type":"invalid_request_error"}}}}"#
+        );
+        let error = map_llm_error(agiworkforce_llm::classify_error_response(
+            "managed_cloud",
+            "owned-model",
+            403,
+            None,
+            &body,
+        ));
+        let cli = error.downcast_ref::<CliError>().expect("CLI error");
+        assert!(cli.is_paywall(), "{cli}");
+        assert_eq!(cli.exit_code(), 78);
+        let shown = crate::errors::terminal_text(&error);
+        assert!(!shown.contains("HTTP 403"), "{shown}");
+        assert!(!shown.contains("[managed_cloud]"), "{shown}");
+        assert!(shown.starts_with(sentence), "{shown}");
+        assert!(shown.contains("agiworkforce.com/pricing"), "{shown}");
+        let failure = cli.turn_failure();
+        assert_eq!(
+            failure.code,
+            agiworkforce_protocol::developer_session::TurnFailureCode::PlanExcludesModel
+        );
+        assert_eq!(
+            failure.action,
+            agiworkforce_protocol::developer_session::TurnFailureAction::UpgradePlan
+        );
+        assert_eq!(failure.message, sentence);
     }
 
     #[test]

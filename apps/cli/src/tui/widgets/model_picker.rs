@@ -24,7 +24,7 @@ use crate::design_system::{
 };
 use crate::model_catalog::Model;
 use crate::terminal_text::sanitize_terminal_text;
-use crate::tui::terminal_palette::{ui_accent, ui_muted, ui_surface_elevated};
+use crate::tui::terminal_palette::{ui_accent, ui_muted, ui_surface_style};
 use crate::tui::{display_width, pad_to_cols, truncate_cols};
 
 // ---------------------------------------------------------------------------
@@ -86,6 +86,11 @@ pub struct ModelPickerState {
     /// The gateway stated a plan key the catalog does not name. Every Cloud
     /// row is then locked and the title says so; the plan is not read as Free.
     pub plan_unrecognised: bool,
+    /// The access mode the session runs in. A model is offered under each
+    /// mode that serves it, so the current marker and the opening cursor sit
+    /// on the copy in this mode: the Your key copy of a Managed model is a key
+    /// the user may not have.
+    pub current_mode: Option<AccessMode>,
 }
 
 impl Default for ModelPickerState {
@@ -104,6 +109,7 @@ impl Default for ModelPickerState {
             rows: Vec::new(),
             tier: crate::tier_cache::UserTier::Free,
             plan_unrecognised: false,
+            current_mode: None,
         }
     }
 }
@@ -309,19 +315,49 @@ impl ModelPickerState {
         model_reasons && provider_has_effort
     }
 
+    /// Whether `model` under `provider_id` is the session's current model. The
+    /// same model listed under another access mode is not.
+    fn is_current(&self, provider_id: ProviderId, model: &Model, current_model: &str) -> bool {
+        model.id == current_model
+            && self
+                .current_mode
+                .is_none_or(|mode| provider_id.access_mode() == mode)
+    }
+
     /// Reset picker to initial state (keep search, reset cursor).
     pub fn open(&mut self, all_models: &[Model], current_model: &str) {
+        self.open_in_mode(all_models, current_model, None);
+    }
+
+    /// Open on the current model in the access mode the session runs in. With
+    /// no copy of it in that mode, the first copy of the model stands.
+    pub fn open_in_mode(
+        &mut self,
+        all_models: &[Model],
+        current_model: &str,
+        current_mode: Option<AccessMode>,
+    ) {
         self.visible = true;
         self.search.clear();
         // Focused by default so typing immediately filters (see Default impl).
         self.search_focused = true;
         self.effort = Effort::Medium;
+        self.current_mode = current_mode;
         self.rebuild_rows(all_models);
-        // Pre-select the currently active model.
-        if let Some(idx) = self.rows.iter().position(|r| match r {
-            PickerRow::ModelRow { model, .. } => model.id == current_model,
+        // Pre-select the currently active model, in its own access mode.
+        let in_mode = self.rows.iter().position(|row| match row {
+            PickerRow::ModelRow { provider_id, model } => {
+                self.is_current(*provider_id, model, current_model)
+            }
             _ => false,
-        }) {
+        });
+        let any_mode = || {
+            self.rows.iter().position(|row| match row {
+                PickerRow::ModelRow { model, .. } => model.id == current_model,
+                _ => false,
+            })
+        };
+        if let Some(idx) = in_mode.or_else(any_mode) {
             self.cursor = idx;
         } else {
             // Jump to first selectable.
@@ -393,7 +429,7 @@ pub fn render(
     let outer_block = Block::default()
         .borders(Borders::ALL)
         .border_style(Style::default().fg(ui_muted()))
-        .style(Style::default().bg(ui_surface_elevated()))
+        .style(ui_surface_style())
         .title(title_line);
     frame.render_widget(outer_block, popup_area);
 
@@ -556,10 +592,10 @@ fn render_list(
                 let text = format!("  {}", disp.label);
                 ListItem::new(text).style(Style::default().add_modifier(Modifier::BOLD))
             }
-            PickerRow::ModelRow { model, .. } => {
+            PickerRow::ModelRow { provider_id, model } => {
                 let locked = state.is_locked(row);
                 let is_cursor = i == state.cursor;
-                let is_current = model.id == current_model;
+                let is_current = state.is_current(*provider_id, model, current_model);
 
                 let bullet = if is_current { "●" } else { " " };
                 let tier = capability_for_model(&model.id);
@@ -570,7 +606,7 @@ fn render_list(
                 } else {
                     capability_label(tier)
                 };
-                let ctx_k = model.context_window / 1000;
+                let ctx = context_window_label(model.context_window);
 
                 let label = if model.display_name.trim().is_empty() {
                     &model.id
@@ -582,7 +618,7 @@ fn render_list(
                     bullet,
                     sanitize_terminal_text(label).as_ref(),
                     tier_label,
-                    ctx_k,
+                    &ctx,
                 );
 
                 let style = if is_cursor {
@@ -646,13 +682,22 @@ fn unlock_plan_label(model_id: &str) -> String {
 
 const CTX_COL_WIDTH: usize = 9;
 
-fn format_model_row(
-    width: u16,
-    bullet: &str,
-    label: &str,
-    tier_label: &str,
-    ctx_k: usize,
-) -> String {
+/// A context window the way a person says it: "200K", "1M", "1.1M". Empty when
+/// the catalog does not state one. Never "1000K".
+fn context_window_label(tokens: usize) -> String {
+    const THOUSAND: usize = 1_000;
+    const MILLION: usize = 1_000_000;
+    if tokens >= MILLION {
+        let millions = format!("{:.1}", tokens as f64 / MILLION as f64);
+        format!("{}M", millions.trim_end_matches(".0"))
+    } else if tokens >= THOUSAND {
+        format!("{}K", tokens / THOUSAND)
+    } else {
+        String::new()
+    }
+}
+
+fn format_model_row(width: u16, bullet: &str, label: &str, tier_label: &str, ctx: &str) -> String {
     let row_width = width as usize;
     let prefix = format!("  {bullet} ");
     if row_width < 38 {
@@ -663,10 +708,10 @@ fn format_model_row(
         );
     }
 
-    let ctx_col = if ctx_k == 0 {
+    let ctx_col = if ctx.is_empty() {
         " ".repeat(CTX_COL_WIDTH)
     } else {
-        format!("{ctx_k:>4}K ctx")
+        format!("{ctx:>5} ctx")
     };
     let suffix = format!("  {} {ctx_col}", pad_to_cols(tier_label, 12));
     let id_width = row_width
@@ -871,19 +916,104 @@ mod tests {
     }
 
     #[test]
+    fn a_million_token_window_reads_1m_never_1000k() {
+        assert_eq!(context_window_label(200_000), "200K");
+        assert_eq!(context_window_label(1_000_000), "1M");
+        assert_eq!(context_window_label(1_500_000), "1.5M");
+        assert!(context_window_label(1_050_000).ends_with('M'));
+        assert_eq!(context_window_label(0), "");
+        let row = format_model_row(70, " ", "fixture-model", "Balanced", "1M");
+        assert!(row.ends_with("   1M ctx"), "{row:?}");
+        assert!(!row.contains("1000K"), "{row:?}");
+        assert_eq!(
+            display_width(&row),
+            display_width(&format_model_row(
+                70,
+                " ",
+                "fixture-model",
+                "Balanced",
+                "200K"
+            ))
+        );
+    }
+
+    fn row_at(state: &ModelPickerState) -> (ProviderId, String) {
+        match &state.rows[state.cursor] {
+            PickerRow::ModelRow { provider_id, model } => (*provider_id, model.id.clone()),
+            other => panic!(
+                "the cursor is on a header: {:?}",
+                std::mem::discriminant(other)
+            ),
+        }
+    }
+
+    /// The same model is listed under Your key and under Managed. Opening on
+    /// the first match put a Premium user's cursor and current marker on the
+    /// Your key copy, and Enter would have moved them to a key they do not hold.
+    #[test]
+    fn the_picker_opens_on_the_copy_of_the_current_model_in_the_sessions_access_mode() {
+        let models = vec![
+            model("fixture-shared-model", "anthropic"),
+            model("fixture-shared-model", "agi-cloud"),
+        ];
+        let mut state = ModelPickerState::default();
+        state.open_in_mode(&models, "fixture-shared-model", Some(AccessMode::Cloud));
+        let (provider, id) = row_at(&state);
+        assert_eq!(provider.access_mode(), AccessMode::Cloud);
+        assert_eq!(id, "fixture-shared-model");
+
+        state.open_in_mode(&models, "fixture-shared-model", Some(AccessMode::Byok));
+        assert_eq!(row_at(&state).0.access_mode(), AccessMode::Byok);
+    }
+
+    #[test]
+    fn only_the_copy_in_the_sessions_access_mode_is_marked_current() {
+        let models = vec![
+            model("fixture-shared-model", "anthropic"),
+            model("fixture-shared-model", "agi-cloud"),
+        ];
+        let mut state = ModelPickerState::default();
+        state.open_in_mode(&models, "fixture-shared-model", Some(AccessMode::Cloud));
+        let current: Vec<AccessMode> = state
+            .rows
+            .iter()
+            .filter_map(|row| match row {
+                PickerRow::ModelRow { provider_id, model }
+                    if state.is_current(*provider_id, model, "fixture-shared-model") =>
+                {
+                    Some(provider_id.access_mode())
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(current, vec![AccessMode::Cloud]);
+    }
+
+    #[test]
+    fn a_model_with_no_copy_in_the_sessions_mode_still_opens_on_its_listed_copy() {
+        let models = vec![
+            model("fixture-shared-model", "anthropic"),
+            model("fixture-other-model", "agi-cloud"),
+        ];
+        let mut state = ModelPickerState::default();
+        state.open_in_mode(&models, "fixture-shared-model", Some(AccessMode::Cloud));
+        assert_eq!(row_at(&state).1, "fixture-shared-model");
+    }
+
+    #[test]
     fn model_rows_use_terminal_columns_for_cjk_ids() {
-        let wide = format_model_row(60, "●", "供应商/中文模型版本", "balanced", 128);
+        let wide = format_model_row(60, "●", "供应商/中文模型版本", "balanced", "128K");
         assert_eq!(display_width(&wide), 60);
 
-        let narrow = format_model_row(20, "●", "供应商/中文模型版本", "balanced", 128);
+        let narrow = format_model_row(20, "●", "供应商/中文模型版本", "balanced", "128K");
         assert!(display_width(&narrow) <= 20);
         assert!(narrow.ends_with('…'));
     }
 
     #[test]
     fn a_local_row_without_a_context_window_shows_no_context_field() {
-        let local = format_model_row(70, " ", "fixture-local-model:latest", "Balanced", 0);
-        let cloud = format_model_row(70, " ", "fixture-local-model:latest", "Balanced", 128);
+        let local = format_model_row(70, " ", "fixture-local-model:latest", "Balanced", "");
+        let cloud = format_model_row(70, " ", "fixture-local-model:latest", "Balanced", "128K");
 
         assert!(!local.contains(','), "dangling separator: {local:?}");
         assert!(!local.contains("ctx"), "{local:?}");

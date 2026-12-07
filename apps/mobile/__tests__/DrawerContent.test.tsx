@@ -358,17 +358,15 @@ describe('DrawerContent', () => {
       positions.every((position) => position >= 0) &&
       [...positions].sort((a, b) => a - b).join() === positions.join();
 
-    expect(
-      ascending(order(['New chat', 'Projects', 'Library', 'AGI Code', 'Schedules', 'More'])),
-    ).toBe(true);
-    for (const hidden of ['Remote', 'AGI Work', 'Sites', 'Agents', 'Reports']) {
+    expect(ascending(order(['New chat', 'Projects', 'Library', 'AGI Code', 'More']))).toBe(true);
+    for (const hidden of ['Remote', 'Schedules', 'AGI Work', 'Sites', 'Agents', 'Reports']) {
       expect(queryByLabelText(hidden)).toBeNull();
     }
     expect(getByLabelText('More').props.accessibilityState.expanded).toBe(false);
 
     fireEvent.press(getByLabelText('More'));
 
-    expect(ascending(order(['Schedules', 'Less', 'AGI Work', 'Sites', 'Agents', 'Reports']))).toBe(
+    expect(ascending(order(['Less', 'Schedules', 'AGI Work', 'Sites', 'Agents', 'Reports']))).toBe(
       true,
     );
     expect(getByLabelText('Less').props.accessibilityState.expanded).toBe(true);
@@ -400,6 +398,17 @@ describe('DrawerContent', () => {
     expect(getByLabelText('Library')).toBeTruthy();
     expect(queryByLabelText('Remote')).toBeNull();
     expect(queryByLabelText('More')).toBeNull();
+  });
+
+  // mobile/VQ-3: six navigation rows and an open Projects section pushed Recents below the
+  // pinned Settings row, so an account with history saw no chat on open.
+  it('lists Recents before the Projects section, so an open Projects list never hides chats', () => {
+    const { toJSON } = renderDrawer();
+    const tree = JSON.stringify(toJSON());
+
+    expect(tree.indexOf('Recents')).toBeGreaterThan(-1);
+    expect(tree.indexOf('"Collapse projects"')).toBeGreaterThan(-1);
+    expect(tree.indexOf('Recents')).toBeLessThan(tree.indexOf('"Collapse projects"'));
   });
 
   it('folds and unfolds the Projects section', () => {
@@ -663,6 +672,7 @@ describe('DrawerContent', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     const { getByLabelText } = renderDrawer();
 
+    fireEvent.press(getByLabelText('More'));
     fireEvent.press(getByLabelText('Schedules'));
 
     expect(mockCloseDrawer).toHaveBeenCalled();
@@ -1165,9 +1175,9 @@ describe('DrawerContent', () => {
 
       expect(getByLabelText(es.common.navProjects)).toBeTruthy();
       expect(getByLabelText(es.common.navLibrary)).toBeTruthy();
-      expect(getByLabelText(es.common.drawer.schedules)).toBeTruthy();
       fireEvent.press(getByLabelText(es.common.more));
       expect(getByLabelText(es.common.less)).toBeTruthy();
+      expect(getByLabelText(es.common.drawer.schedules)).toBeTruthy();
       expect(getByLabelText(es.common.navAgents)).toBeTruthy();
       expect(getByLabelText(es.common.drawer.reports)).toBeTruthy();
       expect(getByLabelText(es.common.navSites)).toBeTruthy();

@@ -57,17 +57,17 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('saved notification preferences and browser capability', () => {
   it.each([
-    ['denied', 'Blocked'],
-    ['default', 'Not allowed yet'],
-    ['granted', 'Allowed'],
-    [null, 'Unavailable'],
+    ['denied', 'Browser notifications are blocked.'],
+    ['default', 'Browser notifications are not allowed yet.'],
+    ['granted', 'Browser notifications are allowed.'],
+    [null, 'This browser can’t show notifications.'],
   ] as const)(
     'explains %s without changing desired channels or asking for permission',
     async (permission, label) => {
       browser(permission);
       render(<NotificationsSection />);
       const notice = screen.getByRole('note', { name: 'Browser delivery status' });
-      await waitFor(() => expect(notice).toHaveTextContent(`Browser delivery: ${label}`));
+      await waitFor(() => expect(notice).toHaveTextContent(label));
       await waitFor(() =>
         expect(screen.getByRole('combobox', { name: 'Reply ready' })).toBeEnabled(),
       );
@@ -112,6 +112,20 @@ describe('saved notification preferences and browser capability', () => {
     },
   );
 
+  it('shows the delivery status as one 14px line and keeps the coverage for assistive tech', async () => {
+    browser('denied');
+    render(<NotificationsSection />);
+    const notice = screen.getByRole('note', { name: 'Browser delivery status' });
+    await waitFor(() => expect(notice).toHaveTextContent('Browser notifications are blocked.'));
+    expect(notice).toHaveClass('text-sm');
+    expect(notice.querySelectorAll('p:not(.sr-only)')).toHaveLength(1);
+    expect(within(notice).getByRole('link', { name: 'How to allow' })).toHaveAttribute(
+      'href',
+      '/help/system-requirements#allow-blocked-notifications',
+    );
+    expect(screen.getByText(/email and mobile\s+delivery are separate/)).toHaveClass('sr-only');
+  });
+
   it('distinguishes popup permission from unavailable browser push', async () => {
     browser('granted', false);
     render(<NotificationsSection />);
@@ -131,7 +145,7 @@ describe('saved notification preferences and browser capability', () => {
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
     expect(toggle).toBeDisabled();
     expect(screen.getByRole('note', { name: 'Browser delivery status' })).toHaveTextContent(
-      'Blocked',
+      'blocked',
     );
     expect(requestPermission).not.toHaveBeenCalled();
     expect(subscribe).not.toHaveBeenCalled();
@@ -142,10 +156,10 @@ describe('saved notification preferences and browser capability', () => {
     browser('denied');
     render(<NotificationsSection />);
     const notice = screen.getByRole('note', { name: 'Browser delivery status' });
-    await waitFor(() => expect(notice).toHaveTextContent('Blocked'));
+    await waitFor(() => expect(notice).toHaveTextContent('blocked'));
     browser('granted');
     window.dispatchEvent(new Event('focus'));
-    await waitFor(() => expect(notice).toHaveTextContent('Allowed'));
+    await waitFor(() => expect(notice).toHaveTextContent('allowed'));
     expect(preferences.save).not.toHaveBeenCalled();
     expect(requestPermission).not.toHaveBeenCalled();
   });

@@ -1,6 +1,6 @@
 import { readUpstashCredentials } from '@agiworkforce/key-value';
 import { logger } from './logger';
-import { deployEnvironment } from './server/hosting';
+import { isProductionRuntime } from './config/runtime-environment';
 
 export const REDIS_OUTAGE_POLICY_ENV = 'AGI_RATE_LIMIT_REDIS_OUTAGE_POLICY';
 
@@ -11,12 +11,7 @@ export function hasSharedStoreCredentials(): boolean {
 }
 
 export function isRateLimitProductionRuntime(): boolean {
-  if (process.env['NEXT_PHASE'] === 'phase-production-build') return false;
-  const deployEnv = deployEnvironment();
-  return (
-    deployEnv !== 'preview' &&
-    (deployEnv === 'production' || process.env['NODE_ENV'] === 'production')
-  );
+  return isProductionRuntime();
 }
 
 export function resolveRedisOutagePolicy(): RedisOutagePolicy {

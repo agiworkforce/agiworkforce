@@ -1,0 +1,25 @@
+{
+ "note": "Pages edited by hand that the build must treat as input. tools/kb_lib.write() never overwrites a page listed here, and steps 2 and 6 keep them (step 6 still applies its scrubs, not its path marking), so a rebuild cannot revert them. A missing page or a missing list stops the build. To bring a page back under the build, correct its data in data/raw/, remove it from this list and rebuild. Never list a page whose data is current. Every page in 30-surfaces/ must be listed; tools/rebuild.test.mjs checks it. Corrections to pages the build renders are not listed here: they are hunks in data/corrections.json.",
+ "pages": [
+  "00-start/glossary.md",
+  "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/README.md",
+  "30-surfaces/chrome.md",
+  "30-surfaces/cli.md",
+  "30-surfaces/desktop.md",
+  "30-surfaces/mobile.md",
+  "30-surfaces/vscode.md",
+  "30-surfaces/web.md",
+  "40-systems/data-model-and-migrations.md",
+  "40-systems/observability-and-operations.md",
+  "40-systems/repository-and-guards.md",
+  "40-systems/security-and-privacy.md",
+  "40-systems/subscriptions-entitlements-and-usage.md",
+  "40-systems/sync-and-continuity.md",
+  "60-engineering/build-and-test.md",
+  "60-engineering/deployment.md",
+  "60-engineering/development-setup.md",
+  "60-engineering/migrations.md",
+  "60-engineering/recovery.md",
+  "60-engineering/release-procedures.md"
+ ]
+}

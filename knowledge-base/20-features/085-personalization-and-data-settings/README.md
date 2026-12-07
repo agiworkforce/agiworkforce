@@ -2,7 +2,7 @@
 id: "AREA-085"
 type: "area"
 title: "Personalization and data settings"
-features: ["F085-01", "F085-02", "F085-03", "F085-04", "F085-05", "F085-06", "F085-07", "F085-08", "F085-09", "F085-10", "F085-11", "F085-12"]
+features: ["F085-01", "F085-02", "F085-03", "F085-04", "F085-05", "F085-06", "F085-07", "F085-08", "F085-09", "F085-10", "F085-11", "F085-12", "F085-99"]
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
@@ -29,6 +29,7 @@ This area is where a person controls what the assistant knows about them and wha
 | [F085-10](F085-10-privacy-choices-training-crash-reports-feedback.md) | Privacy choices: training, crash reports, feedback | built | built | built | built | built | built |
 | [F085-11](F085-11-browsing-access.md) | Browsing access | n/a | built | n/a | n/a | n/a | built |
 | [F085-12](F085-12-clear-device-data-and-options-that-are-not-offered.md) | Clear device data, and options that are not offered | n/a | partly | built | no | no | n/a |
+| [F085-99](F085-99-other-items.md) | Other items in Personalization and data settings | built | partly | no | no | no | no |
 
 Requirement items for this area: [10-requirements/capabilities/085-personalization-and-data-settings.md](../../10-requirements/capabilities/085-personalization-and-data-settings.md).
 

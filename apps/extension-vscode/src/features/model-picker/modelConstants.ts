@@ -11,6 +11,8 @@ import {
   getModelMetadataById,
   getBillingPlanPricing,
   getMinimumRequiredTier,
+  SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
+  type BillingPlanTier,
   autoAliasForRoutingProfile,
   ROUTING_PROFILE_CHOICE_OPTIONS,
   type RoutingProfileChoice,
@@ -91,10 +93,20 @@ const MANAGED_RUNTIME_PROFILE = 'vscode/managed-chat';
 function manualModelOptions(
   tier: string | undefined,
   route: ModelRoute | undefined,
+  hostRunnable?: ReadonlySet<string>,
 ): ReturnType<typeof getCoreManualModelOptions> {
-  return tier === undefined || tier === 'byok' || route?.trustMode === 'byok'
-    ? getCoreManualModelOptions()
-    : getSurfaceManualModelOptions(MANAGED_RUNTIME_PROFILE);
+  if (tier === undefined || tier === 'byok' || route?.trustMode === 'byok') {
+    return getCoreManualModelOptions();
+  }
+  const managed = getSurfaceManualModelOptions(MANAGED_RUNTIME_PROFILE);
+  if (hostRunnable === undefined || hostRunnable.size === 0) return managed;
+  // The user's own keys reach models the managed profile does not serve; offer
+  // exactly those, not the whole registry.
+  const offered = new Set(managed.map((option) => option.id));
+  const ownKey = getCoreManualModelOptions().filter(
+    (option) => !offered.has(option.id) && hostRunnable.has(option.id),
+  );
+  return [...managed, ...ownKey];
 }
 
 export function isManagedModelAccessBlocked(tier: string | undefined): boolean {
@@ -102,15 +114,84 @@ export function isManagedModelAccessBlocked(tier: string | undefined): boolean {
   return tier === 'local' || !canUseBillingPlanCapability(tier, 'developer_surfaces');
 }
 
-export function isModelReachableForTier(modelId: string, tier: string | undefined): boolean {
+/** The CLI's verdict for one model on this machine, as `listLocalModels` reports it. */
+export interface HostModelVerdict {
+  id: string;
+  reachable: boolean;
+  trustMode: string;
+}
+
+/**
+ * Models the CLI says it can run on this machine without AGI Cloud: through
+ * the user's own provider key or a local runtime. The AGI plan does not gate
+ * these, so a Free or Basic account keeps its own key after signing in.
+ */
+export function hostRunnableOffPlan(
+  hostModels: readonly HostModelVerdict[] | undefined,
+): ReadonlySet<string> {
+  const runnable = new Set<string>();
+  for (const model of hostModels ?? []) {
+    if (!model.reachable) continue;
+    if (model.trustMode !== 'byok' && model.trustMode !== 'local') continue;
+    runnable.add(normalizeModelId(model.id) ?? model.id);
+  }
+  return runnable;
+}
+
+export function isModelReachableForTier(
+  modelId: string,
+  tier: string | undefined,
+  hostRunnable?: ReadonlySet<string>,
+): boolean {
   if (isAutoPickerModelId(modelId)) return isAutoReachableForTier(modelId, tier);
   if (tier === undefined || tier === 'byok') return true;
-  if (isManagedModelAccessBlocked(tier)) return false;
+  // Only where no managed editor model is admitted: there every usable row is
+  // the user's own key or a local runtime, so the picker's boundary labels stay
+  // true. On a paid plan the CLI sends in-plan models to managed cloud first.
+  if (isManagedModelAccessBlocked(tier)) {
+    return hostRunnable?.has(normalizeModelId(modelId) ?? modelId) === true;
+  }
   return canAccessModelForSubscriptionTier(modelId, tier);
 }
 
-function getPickerCapabilityLabel(modelId: string): string {
+const DEVELOPER_ACCESS_TIER = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find((candidate) =>
+  canUseBillingPlanCapability(candidate, 'developer_surfaces'),
+);
+
+/**
+ * The lowest plan that runs this model in the editor. Managed models here also
+ * need the developer-surfaces capability, so a model the web offers on Free is
+ * still a Premium model in VS Code.
+ */
+function editorMinimumTier(modelId: string): BillingPlanTier | null {
   const plan = getMinimumRequiredTier(modelId);
+  if (plan === null || DEVELOPER_ACCESS_TIER === undefined) return plan;
+  const ladder: readonly string[] = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER;
+  const planIndex = ladder.indexOf(plan);
+  const belowEditorMinimum =
+    plan === 'free' || (planIndex !== -1 && planIndex < ladder.indexOf(DEVELOPER_ACCESS_TIER));
+  return belowEditorMinimum ? DEVELOPER_ACCESS_TIER : plan;
+}
+
+/**
+ * What the picker says a blocked managed model needs. Names the editor's real
+ * minimum plan, never a plan that would not unlock the editor.
+ */
+export function managedModelUnlockText(): string {
+  return DEVELOPER_ACCESS_TIER === undefined
+    ? 'Upgrade your AGI plan to use these models here, or add your own provider key'
+    : `Upgrade to ${getBillingPlanPricing(DEVELOPER_ACCESS_TIER).label} or above to use these models here, or add your own provider key`;
+}
+
+/** What the picker says about Auto on a plan without managed editor models. */
+export function managedAutoUnlockText(): string {
+  return DEVELOPER_ACCESS_TIER === undefined
+    ? 'Upgrade your AGI plan to use Auto here'
+    : `Upgrade to ${getBillingPlanPricing(DEVELOPER_ACCESS_TIER).label} or above to use Auto here`;
+}
+
+function getPickerCapabilityLabel(modelId: string, ownKey = false): string {
+  const plan = ownKey ? null : editorMinimumTier(modelId);
   const planLabel =
     plan === null
       ? undefined
@@ -184,8 +265,9 @@ export function modelLockForRoute(
   modelProvider: string,
   tier: string | undefined,
   route: ModelRoute | undefined,
+  hostRunnable?: ReadonlySet<string>,
 ): ModelLock | undefined {
-  if (!isModelReachableForTier(modelId, tier)) return planLock(tier);
+  if (!isModelReachableForTier(modelId, tier, hostRunnable)) return planLock(tier);
   if (route?.trustMode !== 'byok') return undefined;
   if (route.provider === undefined || route.provider === '') return undefined;
   const routeProvider = resolveProviderId(route.provider);
@@ -209,6 +291,7 @@ export interface GroupedQuickPickItem extends vscode.QuickPickItem {
 export function buildGroupedQuickPickItems(
   tier?: string,
   route?: ModelRoute,
+  hostRunnable?: ReadonlySet<string>,
 ): GroupedQuickPickItem[] {
   const autoLock = isAutoReachableForTier('auto', tier) ? undefined : planLock(tier);
 
@@ -248,7 +331,7 @@ export function buildGroupedQuickPickItems(
     locked.set(key, group);
   }
 
-  const manualOptions = manualModelOptions(tier, route);
+  const manualOptions = manualModelOptions(tier, route, hostRunnable);
 
   const providerOrder: string[] = [];
   const seenProviders = new Set<string>();
@@ -281,26 +364,21 @@ export function buildGroupedQuickPickItems(
         if (!envResult.selectable) continue;
       }
 
-      const capability = getPickerCapabilityLabel(opt.id);
+      const lock = modelLockForRoute(opt.id, provider, tier, route, hostRunnable);
+      // An unlocked row on a plan without managed editor models runs on the
+      // user's own key, so no AGI plan applies to it.
+      const ownKey = lock === undefined && isManagedModelAccessBlocked(tier);
+      const capability = getPickerCapabilityLabel(opt.id, ownKey);
+      // One line per row: the plan or route, then how fast it is. Model ids and
+      // token limits belong to the catalog, not to a picker that is read at a glance.
       const descriptionParts: string[] = capability === '' ? [] : [capability];
-      if (metadata?.capabilities.thinking ?? false) descriptionParts.push('Thinking');
       if (metadata != null) descriptionParts.push(MODEL_SPEED_LABELS[metadata.speed]);
-      const limits = [
-        metadata?.contextWindow === undefined
-          ? null
-          : `${formatTokenLimit(metadata.contextWindow)} context`,
-        metadata?.maxOutputTokens === undefined
-          ? null
-          : `${formatTokenLimit(metadata.maxOutputTokens)} output`,
-      ].filter((part): part is string => part !== null);
 
-      const lock = modelLockForRoute(opt.id, provider, tier, route);
       const codicon =
         lock === undefined ? (providerId ? codiconForProvider(providerId) : '$(robot)') : '$(lock)';
       const item: GroupedQuickPickItem = {
         label: `${codicon} ${opt.label}`,
         description: descriptionParts.join(' · '),
-        detail: [opt.id, ...limits].join(' · '),
         modelId: opt.id,
         ...(lock === undefined ? {} : { disabled: true, lock }),
       };

@@ -1,7 +1,9 @@
 import 'server-only';
 
 import {
+  assertObjectStorageEnvironmentIsolation,
   createS3Client,
+  ObjectStorageEnvironmentMismatchError,
   createS3ObjectStore,
   hasObjectStorageCredentials,
   isRetryableObjectStorageError,
@@ -19,6 +21,7 @@ import {
 } from '@agiworkforce/object-storage';
 import type { Readable } from 'node:stream';
 import { createHash } from 'node:crypto';
+import { logger } from '@/lib/logger';
 import { getObjectStore, objectStorageConfig } from './object-storage-runtime';
 import { OBJECT_STORAGE_CONNECTION_TIMEOUT_MS } from './object-storage-timeouts';
 
@@ -34,10 +37,47 @@ function missingSetting(neutralName: string, legacyName: string): ObjectStorageC
   return new ObjectStorageConfigError(`${neutralName} or ${legacyName} is not configured.`);
 }
 
+/**
+ * Throws `ObjectStorageEnvironmentMismatchError` when the configured store was
+ * not declared for this deployment, so a route can refuse before it hands out
+ * an upload address instead of failing at the write.
+ */
+export function assertObjectStorageEnvironment(): void {
+  assertObjectStorageEnvironmentIsolation(objectStorageConfig());
+}
+
+let environmentRefusalLogged = false;
+
+/**
+ * A store this runtime may not use reads as not configured, so media models
+ * and preflights behave as they do with no store at all. Erasure and cleanup
+ * then report their objects as retained rather than throwing, so the refusal
+ * is logged once per process for an operator to find.
+ */
+function environmentPermits(config: ObjectStorageConfig): boolean {
+  try {
+    assertObjectStorageEnvironmentIsolation(config);
+    return true;
+  } catch (error) {
+    if (!(error instanceof ObjectStorageEnvironmentMismatchError)) throw error;
+    if (!environmentRefusalLogged) {
+      environmentRefusalLogged = true;
+      logger.error(
+        { deployment: error.deployment, storageEnvironment: error.storageEnvironment ?? null },
+        `Object storage reads as not configured on this runtime. ${error.message}`,
+      );
+    }
+    return false;
+  }
+}
+
 export function isObjectStorageConfigured(): boolean {
   const config = objectStorageConfig();
   return Boolean(
-    hasObjectStorageCredentials(config) && config.publicBucket && config.publicBaseUrl,
+    hasObjectStorageCredentials(config) &&
+    config.publicBucket &&
+    config.publicBaseUrl &&
+    environmentPermits(config),
   );
 }
 
@@ -46,7 +86,8 @@ export function isPrivateObjectStorageConfigured(): boolean {
   return Boolean(
     hasObjectStorageCredentials(config) &&
     config.privateBucket &&
-    (!config.publicBucket || config.privateBucket !== config.publicBucket),
+    (!config.publicBucket || config.privateBucket !== config.publicBucket) &&
+    environmentPermits(config),
   );
 }
 

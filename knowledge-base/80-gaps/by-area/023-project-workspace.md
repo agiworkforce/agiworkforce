@@ -711,8 +711,8 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: Mobile, CLI, VS Code, Chrome
 - Features: [F023-03](../../20-features/023-project-workspace/F023-03-project-chats-files-sources-notes-and-artifacts-co.md)
-- Requirement items: S23.06, S23.07, S23.08, S23.10, S23.12, S23.26, S23.27
-- Detail: Mobile: S23.12; CLI: S23.07, S23.08; VS Code: S23.12; Chrome: S23.06, S23.07, S23.08, S23.10, S23.12, S23.26, S23.27
+- Requirement items: S23.07, S23.08, S23.12
+- Detail: Mobile: S23.12; CLI: S23.07, S23.08; VS Code: S23.12; Chrome: S23.07, S23.08, S23.12
 
 ## GAP-F023-03-PARTLY
 
@@ -767,8 +767,8 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F023-04](../../20-features/023-project-workspace/F023-04-instructions-memory-and-project-defaults.md)
-- Requirement items: S23.09, S23.11, S23.16, S23.17, S23.33
-- Detail: Web: S23.17; Desktop: S23.17; Mobile: S23.11, S23.17, S23.33; CLI: S23.33; VS Code: S23.11, S23.17, S23.33; Chrome: S23.09, S23.11, S23.16, S23.17, S23.33
+- Requirement items: S23.11, S23.17, S23.33
+- Detail: Web: S23.17; Desktop: S23.17; Mobile: S23.11, S23.17, S23.33; CLI: S23.33; VS Code: S23.11, S23.17, S23.33; Chrome: S23.11, S23.17, S23.33
 
 ## GAP-F023-04-PARTLY
 
@@ -978,8 +978,8 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F023-08](../../20-features/023-project-workspace/F023-08-lifecycle-archive-duplicate-delete-import-and-expo.md)
-- Requirement items: S23.28, S23.29, S23.30, S23.31, S23.32
-- Detail: Web: S23.28; Desktop: S23.28; Mobile: S23.28, S23.29, S23.30; CLI: S23.28, S23.29; VS Code: S23.28, S23.29, S23.30; Chrome: S23.28, S23.29, S23.30, S23.31, S23.32
+- Requirement items: S23.28, S23.29, S23.30
+- Detail: Web: S23.28; Desktop: S23.28; Mobile: S23.28, S23.29, S23.30; CLI: S23.28, S23.29; VS Code: S23.28, S23.29, S23.30; Chrome: S23.28, S23.29, S23.30
 
 ## GAP-F023-08-PARTLY
 

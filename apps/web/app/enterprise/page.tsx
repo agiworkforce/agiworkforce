@@ -1,4 +1,5 @@
 import { buildMetadata } from '@/lib/seo/metadata';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
@@ -72,7 +73,7 @@ export default function EnterprisePage() {
           eyebrow="AGI for enterprise"
           title="Identity, policy, audit and retention, run by your own workspace owner."
           em="run by your own workspace owner."
-          lede={`The CLI runs fully local or on your own provider keys, so that work does not reach Cloud while the review runs. ${CLI_AVAILABILITY_NOTE} Identity, policy, audit and retention sit with your own owner in the workspace console.`}
+          lede={`The ${PRODUCT_NAMES.cli} runs fully local or on your own provider keys, so that work does not reach Cloud while the review runs. ${CLI_AVAILABILITY_NOTE} Identity, policy, audit and retention sit with your own owner in the workspace console.`}
           ctas={[
             { href: '/contact-sales', label: 'Contact sales' },
             { href: '/trust', label: 'Read the dated trust ledger', variant: 'secondary' },
@@ -168,7 +169,7 @@ export default function EnterprisePage() {
               rows={[
                 {
                   label: 'BYOK posture',
-                  value: `The CLI can run fully local or on your own provider keys, so that work does not reach Cloud. ${BYOK_SURFACES.availability} Desktop chat is cloud only, its local coding sessions run the CLI, and Desktop is ${SURFACE_STATUS.desktop.toLowerCase()}. A member who moves a CLI thread to cloud does so through an explicit, reviewed handoff.`,
+                  value: `The ${PRODUCT_NAMES.cli} can run fully local or on your own provider keys, so that work does not reach Cloud. ${BYOK_SURFACES.availability} ${PRODUCT_NAMES.desktop} chat is cloud only, its local coding sessions run the ${PRODUCT_NAMES.cli}, and ${PRODUCT_NAMES.desktop} is ${SURFACE_STATUS.desktop.toLowerCase()}. A member who moves a CLI thread to cloud does so through an explicit, reviewed handoff.`,
                 },
                 {
                   label: 'Service levels',

@@ -1,3 +1,10 @@
+---
+id: "DOC-70-qa-frontend-audit-provider-plan"
+type: "qa"
+title: "Provider plan: what ChatGPT, Claude and Perplexity use"
+last_reviewed: "2026-11-24"
+revision: "f51d16e747"
+---
 # Provider plan: what ChatGPT, Claude and Perplexity use
 
 Status: Plan, on hold. Do not build until the owner says so.

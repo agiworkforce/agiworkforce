@@ -218,6 +218,7 @@ import { isEntitledSubscriptionStatus, isFreeBillingPlanTier } from '@agiworkfor
 import {
   normalizeConfiguredModelId,
   buildGroupedQuickPickItems,
+  hostRunnableOffPlan,
   describeModelSwitchLosses,
   modelDisplayLabel,
   modelLockHeading,
@@ -1312,7 +1313,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         (options as { refresh?: unknown }).refresh === true;
       const hostModels = await readHostModels(localRuntimes, refresh);
       const allItems: ReachableQuickPickItem[] = buildReachabilityQuickPickItems({
-        items: buildGroupedQuickPickItems(pickerTier, route),
+        items: buildGroupedQuickPickItems(pickerTier, route, hostRunnableOffPlan(hostModels)),
         ...(hostModels === undefined ? {} : { hostModels }),
         ...(route?.trustMode === undefined ? {} : { privacyMode: route.trustMode }),
       }).map((item) => ({
@@ -1324,7 +1325,6 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         title: `${PRODUCT_NAMES.code}, Select Model`,
         placeHolder: `Current: ${modelDisplayLabel(currentModel)}`,
         matchOnDescription: true,
-        matchOnDetail: true,
       });
 
       if (picked === undefined || picked.modelId === undefined) return;
@@ -2276,26 +2276,31 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           },
         );
       }
-      if (!freePlan)
+      const hasBilledUsage = counter.billedCredits > 0 || counter.unsettledRequests > 0;
+      if (!freePlan && (counter.requestCount > 0 || hasBilledUsage))
         items.push(
           { label: 'Session usage', kind: vscode.QuickPickItemKind.Separator },
-          {
-            label: `$(request-changes) Requests this session`,
-            description: `${counter.requestCount}`,
-          },
-          {
-            label: `$(arrow-up) Input tokens`,
-            description: formatK(counter.promptTokens),
-          },
-          {
-            label: `$(arrow-down) Output tokens`,
-            description: formatK(counter.completionTokens),
-          },
-          {
-            label: `$(graph) Total tokens`,
-            description: formatK(counter.totalTokens),
-          },
-          ...(counter.billedCredits > 0 || counter.unsettledRequests > 0
+          ...(counter.requestCount > 0
+            ? [
+                {
+                  label: `$(request-changes) Requests this session`,
+                  description: `${counter.requestCount}`,
+                },
+                {
+                  label: `$(arrow-up) Input tokens`,
+                  description: formatK(counter.promptTokens),
+                },
+                {
+                  label: `$(arrow-down) Output tokens`,
+                  description: formatK(counter.completionTokens),
+                },
+                {
+                  label: `$(graph) Total tokens`,
+                  description: formatK(counter.totalTokens),
+                },
+              ]
+            : []),
+          ...(hasBilledUsage
             ? [
                 {
                   label: `$(credit-card) Billed this session`,

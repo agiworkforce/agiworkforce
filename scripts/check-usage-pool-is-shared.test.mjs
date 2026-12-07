@@ -83,3 +83,47 @@ test('both pool tables are covered', () => {
     assert.equal(surfaceSplits(sql).length, 1, table);
   }
 });
+
+// AUDIT-DB-SCOPE-TOKEN-AS-PREDICATE-01 (usage pool): a split is a statement that
+// constrains, filters or groups by the surface, not one that carries its name.
+test('a surface name in projected string data is not a split', () => {
+  const sql = `select coalesce(sum(amount_microusd), 0)::bigint as used, 'source_surface' as label
+  from credit_transactions where user_id = $1 and created_at >= $2`;
+  assert.deepEqual(surfaceSplits(sql), []);
+  const root = fixture({ 'apps/web/lib/server/rolling.ts': `const sql = \`${sql};\`;` });
+  assert.deepEqual(checkUsagePoolIsShared(root).violations, []);
+});
+
+test('a surface column only in the select list of an account sum is not a split', () => {
+  const sql = `select max(source_surface) as last_surface, sum(amount_microusd)
+  from credit_transactions where user_id = $1`;
+  assert.deepEqual(surfaceSplits(sql), []);
+});
+
+for (const [label, sql] of [
+  [
+    'a group by',
+    'select source_surface, sum(amount_microusd) from credit_transactions where user_id = $1 group by source_surface',
+  ],
+  [
+    'a filtered aggregate',
+    "select sum(amount_microusd) filter (where client_type = 'desktop') from credit_transactions where user_id = $1",
+  ],
+  [
+    'a window partition',
+    'select sum(amount_microusd) over (partition by user_id, surface_id) from credit_transactions where user_id = $1',
+  ],
+]) {
+  test(`splitting the pool through ${label} still fails`, () => {
+    assert.equal(surfaceSplits(sql).length, 1, sql);
+  });
+}
+
+test('an apostrophe in code around the SQL does not hide a split', () => {
+  const source =
+    "// the pool isn't per surface\nconst sql = `select coalesce(sum(amount_microusd), 0) from credit_transactions where user_id = $1 and source_surface = $3`;\n";
+  const root = fixture({ 'apps/web/lib/server/rolling.ts': source });
+  const { violations } = checkUsagePoolIsShared(root);
+  assert.equal(violations.length, 1, JSON.stringify(violations));
+  assert.equal(violations[0].predicate, 'source_surface');
+});

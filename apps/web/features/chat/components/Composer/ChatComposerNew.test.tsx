@@ -37,6 +37,11 @@ import { WEB_SETTINGS_NAV_GROUPS } from '@features/settings/components/web-setti
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { agiWorkLowestPlan, agiWorkUpgradeReason } from '@features/chat/lib/agiwork-access';
 
+function expandPlusMenuMore(): void {
+  const more = screen.queryByRole('button', { name: 'More' });
+  if (more?.getAttribute('aria-expanded') === 'false') fireEvent.click(more);
+}
+
 type TypesModule = typeof import('@agiworkforce/types');
 
 const connectorRelease = vi.hoisted(() => ({ released: true }));
@@ -231,6 +236,7 @@ function longestPromotionalOffering(protocol: 'image-sync' | 'video-async') {
 
 function turnOnRunAsTask() {
   fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+  expandPlusMenuMore();
   fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
 }
 
@@ -575,9 +581,12 @@ describe('ChatComposerNew', () => {
       render(<ChatComposerNew onSend={onSend} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       expect(screen.getByRole('button', { name: 'Connectors, Coming soon' })).toBeDisabled();
       expect(screen.queryByText('Internal Docs MCP')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
 
       const textarea = screen.getByRole('textbox', { name: /message input/i });
       await userEvent.type(textarea, 'check the internal docs');
@@ -874,6 +883,8 @@ describe('ChatComposerNew', () => {
     const openPicker = vi.spyOn(fileInput, 'click');
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     fireEvent.click(screen.getByRole('button', { name: /Add photos & files/ }));
 
     expect(openPicker).toHaveBeenCalledTimes(1);
@@ -905,6 +916,8 @@ describe('ChatComposerNew', () => {
     fireEvent.change(textarea, { target: { value: 'Keep this draft' } });
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     invokeRuntime.mockClear();
     const computerUse = screen.getByRole('button', { name: 'Use this computer' });
     expect(computerUse).toHaveAttribute('aria-pressed', 'true');
@@ -927,6 +940,8 @@ describe('ChatComposerNew', () => {
     fireEvent.change(textarea, { target: { value: 'Keep this draft' } });
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     invokeRuntime.mockClear();
     const computerUse = screen.getByRole('button', { name: 'Use this computer' });
     fireEvent.click(computerUse);
@@ -1002,7 +1017,7 @@ describe('ChatComposerNew', () => {
     expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
   });
 
-  it('waits for the Free search check before allowing an explicit search turn', async () => {
+  it('holds a send made during the Free search check and sends it once the check allows', async () => {
     let resolveCheck!: (response: Response) => void;
     vi.stubGlobal(
       'fetch',
@@ -1013,19 +1028,22 @@ describe('ChatComposerNew', () => {
       featureFlags: { advanced_model_access: false, generic_web_search: true },
     });
     act(() => useModelStore.getState().setSelectedModelId(getAllowedAutoModesForTier('free')[0]!));
-    render(<ChatComposerNew onSend={vi.fn()} />);
+    const onSend = vi.fn();
+    render(<ChatComposerNew onSend={onSend} />);
     fireEvent.change(screen.getByRole('textbox', { name: /message input/i }), {
       target: { value: 'Search the web for the IANA page.' },
     });
 
     expect(screen.getByText('Checking Free web-search availability…')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(onSend).not.toHaveBeenCalled();
     await act(async () => {
       resolveCheck(
         new Response(JSON.stringify({ status: 'available', used: 19, limit: 20, windowDays: 30 })),
       );
     });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled());
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]?.[0]).toBe('Search the web for the IANA page.');
   });
 
   it('does not strand a Free search draft when the allowance preflight fails', async () => {
@@ -1204,6 +1222,7 @@ describe('ChatComposerNew', () => {
       const input = container.querySelector('input[type="file"]') as HTMLInputElement;
       expect(input).not.toBeDisabled();
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
       expect(screen.getByRole('button', { name: /Add photos & files/ })).toBeEnabled();
 
       const pdf = new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' });
@@ -1259,6 +1278,7 @@ describe('ChatComposerNew', () => {
       selectFreeModel();
       renderFreeModel();
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
 
       expect(screen.getByRole('button', { name: /^output/i })).toBeEnabled();
     });
@@ -1618,12 +1638,17 @@ describe('ChatComposerNew', () => {
     );
 
     await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     const imageButton = screen.getByText('Create image').closest('button')!;
     const videoButton = screen.getByText('Create video').closest('button')!;
     expect(imageButton).toHaveTextContent('Checking');
     expect(videoButton).toHaveTextContent('Checking');
     expect(imageButton).not.toHaveTextContent('Upgrade');
     expect(videoButton).not.toHaveTextContent('Upgrade');
+
+    const research = screen.getByRole('button', { name: /deep research/i });
+    expect(research).not.toHaveTextContent('Upgrade');
 
     await userEvent.click(imageButton);
     expect(onUpgradeRequest).not.toHaveBeenCalled();
@@ -1652,6 +1677,8 @@ describe('ChatComposerNew', () => {
     );
 
     await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     const imageButton = screen.getByText('Create image').closest('button')!;
     const videoButton = screen.getByText('Create video').closest('button')!;
     expect(imageButton).toHaveTextContent('Retry');
@@ -1659,9 +1686,41 @@ describe('ChatComposerNew', () => {
     expect(imageButton).not.toHaveTextContent('Upgrade');
     expect(videoButton).not.toHaveTextContent('Upgrade');
 
+    const research = screen.getByRole('button', { name: /deep research/i });
+    expect(research).not.toHaveTextContent('Upgrade');
+
     await userEvent.click(imageButton);
     expect(refreshUser).toHaveBeenCalledTimes(1);
     expect(onUpgradeRequest).not.toHaveBeenCalled();
+    expect(screen.getByText("Couldn't verify your plan. Retrying…")).toBeVisible();
+  });
+
+  it('retries a failed plan lookup from Deep Research instead of leaving it checking', async () => {
+    const refreshUser = vi.fn().mockResolvedValue(undefined);
+    useBillingStore.setState({
+      subscription: null,
+      featureFlags: null,
+      initialized: true,
+      isLoading: false,
+      error: '/api/me returned 500',
+      refreshUser,
+    });
+    const onUpgradeRequest = vi.fn();
+
+    render(<ChatComposerNew onSend={vi.fn()} onUpgradeRequest={onUpgradeRequest} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
+    const research = screen.getByRole('button', { name: /deep research/i });
+    expect(research).toBeEnabled();
+    expect(research).toHaveTextContent('Retry');
+    expect(screen.queryByText('Checking your plan…')).toBeNull();
+
+    await userEvent.click(research);
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+    expect(onUpgradeRequest).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('composer-research-pill')).toBeNull();
     expect(screen.getByText("Couldn't verify your plan. Retrying…")).toBeVisible();
   });
 
@@ -1676,7 +1735,7 @@ describe('ChatComposerNew', () => {
       />,
     );
 
-    expect(screen.getByText('Free usage limit reached. Upgrade to continue.')).toBeInTheDocument();
+    expect(screen.getByText('Free limit reached.')).toBeInTheDocument();
     expect(screen.queryByText(/\d[\d,.]*\s*(tokens?|prompts?)/i)).not.toBeInTheDocument();
 
     const usageAlert = screen.getByRole('alert');
@@ -1818,6 +1877,7 @@ describe('ChatComposerNew', () => {
 
     const moreBtn = screen.getByRole('button', { name: /add attachments and tools/i });
     fireEvent.click(moreBtn);
+    expandPlusMenuMore();
 
     expect(screen.getByText('Skills')).toBeInTheDocument();
     expect(screen.getByText('Connectors')).toBeInTheDocument();
@@ -1829,18 +1889,24 @@ describe('ChatComposerNew', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     fireEvent.click(screen.getByText('Skills'));
     expect(chatComposerMocks.openSettings).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Manage skills' }));
     expect(chatComposerMocks.openSettings).toHaveBeenLastCalledWith('skills');
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     fireEvent.click(screen.getByText('Plugins'));
     expect(chatComposerMocks.openSettings).toHaveBeenLastCalledWith('skills');
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Manage plugins' }));
     expect(chatComposerMocks.openSettings).toHaveBeenLastCalledWith('plugins');
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     expect(screen.getByText('Plugins').closest('a')).toBeNull();
     expect(screen.queryByRole('textbox', { name: /search skills/i })).toBeNull();
     expect(screen.queryByRole('switch', { name: /toggle/i })).toBeNull();
@@ -1857,6 +1923,7 @@ describe('ChatComposerNew', () => {
       target: { value: 'Keep this draft' },
     });
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    expandPlusMenuMore();
     fireEvent.click(screen.getByText('Connectors'));
 
     expect(screen.getByRole('menuitemcheckbox', { name: 'Internal Docs MCP' })).toBeInTheDocument();
@@ -1869,6 +1936,8 @@ describe('ChatComposerNew', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     expect(screen.getByText('Connectors').closest('a')).toBeNull();
     fireEvent.click(screen.getByText('Connectors'));
 
@@ -1881,6 +1950,8 @@ describe('ChatComposerNew', () => {
     expect(chatComposerMocks.openSettings).toHaveBeenLastCalledWith('connectors');
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     fireEvent.click(screen.getByText('Connectors'));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Add custom connector' }));
     expect(chatComposerMocks.openSettings).toHaveBeenLastCalledWith('connectors');
@@ -1896,6 +1967,8 @@ describe('ChatComposerNew', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     fireEvent.click(screen.getByText('Connectors'));
 
     const checkbox = screen.getByRole('menuitemcheckbox', { name: 'Internal Docs MCP' });
@@ -1967,8 +2040,11 @@ describe('ChatComposerNew', () => {
           <ChatComposerNew onSend={vi.fn()} emptyState projectPicker={picker} {...props} />
         </CapabilityProvider>,
       );
-    const openPlusMenu = () =>
+    const openPlusMenu = () => {
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
+    };
+    expandPlusMenuMore();
 
     it.each(['free', 'basic'] as const)(
       'is locked on %s and asks to upgrade to the lowest plan with Work without turning on',
@@ -2112,6 +2188,8 @@ describe('ChatComposerNew', () => {
     expect(screen.queryByRole('button', { name: PRODUCT_NAMES.work })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     const rows = screen.getAllByRole('button', { name: PRODUCT_NAMES.work });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveAttribute(
@@ -2169,6 +2247,7 @@ describe('ChatComposerNew', () => {
     expect(screen.queryByTestId('composer-work-mode')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Chat' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    expandPlusMenuMore();
     expect(screen.getByRole('button', { name: PRODUCT_NAMES.work })).toBeInTheDocument();
   });
 
@@ -2248,6 +2327,8 @@ describe('ChatComposerNew', () => {
     expect(screen.queryByRole('button', { name: /scope/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     fireEvent.click(screen.getByRole('menuitem', { name: /scope/i }));
 
     expect(document.querySelectorAll('input[type="text"]').length).toBeGreaterThan(0);
@@ -2347,6 +2428,7 @@ describe('ChatComposerNew', () => {
   it('keeps only explicit task modes inside the + menu', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    expandPlusMenuMore();
     expect(screen.queryByRole('button', { name: /web search/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/extended thinking/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /use style/i })).not.toBeInTheDocument();
@@ -2359,6 +2441,7 @@ describe('ChatComposerNew', () => {
 
     render(<ChatComposerNew onSend={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    expandPlusMenuMore();
 
     expect(screen.getByRole('button', { name: /deep research/i })).toBeEnabled();
     expect(screen.getByRole('button', { name: /^output/i })).toBeEnabled();
@@ -2383,8 +2466,31 @@ describe('ChatComposerNew', () => {
 
     render(<ChatComposerNew onSend={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    expandPlusMenuMore();
 
     expect(screen.getByRole('button', { name: /deep research/i })).toBeEnabled();
+  });
+
+  it('opens Upgrade from Deep Research on Free, as Create image does', () => {
+    useModelStore.getState().setSelectedModelId('auto');
+    const onUpgradeRequest = vi.fn();
+
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        onUpgradeRequest={onUpgradeRequest}
+        freeTrial={{ enabled: true, limitReached: false }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    expandPlusMenuMore();
+    const research = screen.getByRole('button', { name: /deep research/i });
+    expect(research).toBeEnabled();
+    expect(research).toHaveTextContent('Upgrade');
+
+    fireEvent.click(research);
+    expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('composer-research-pill')).toBeNull();
   });
 
   it('shows Deep research as one removable pill in the composer, with no count badge', () => {
@@ -2392,6 +2498,7 @@ describe('ChatComposerNew', () => {
 
     render(<ChatComposerNew onSend={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    expandPlusMenuMore();
     fireEvent.click(screen.getByRole('button', { name: /deep research/i }));
 
     const pill = screen.getByTestId('composer-research-pill');
@@ -2411,6 +2518,7 @@ describe('ChatComposerNew', () => {
 
     render(<ChatComposerNew onSend={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    expandPlusMenuMore();
     fireEvent.click(screen.getByRole('button', { name: /^output/i }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Presentation' }));
 
@@ -2422,6 +2530,7 @@ describe('ChatComposerNew', () => {
 
     render(<ChatComposerNew onSend={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    expandPlusMenuMore();
 
     fireEvent.click(screen.getByRole('button', { name: /^output/i }));
     const documentOutput = screen.getByRole('menuitemradio', { name: 'Document' });
@@ -2429,6 +2538,7 @@ describe('ChatComposerNew', () => {
 
     fireEvent.click(documentOutput);
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    expandPlusMenuMore();
     fireEvent.click(screen.getByRole('button', { name: /^output/i }));
 
     expect(screen.getByRole('menuitemradio', { name: 'Document' })).toHaveAttribute(
@@ -2482,6 +2592,8 @@ describe('ChatComposerNew', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
 
+    expandPlusMenuMore();
+
     const row = screen.getByRole('button', { name: 'Memory' });
     expect(row).toBeDisabled();
     expect(row).toHaveAttribute(
@@ -2505,6 +2617,8 @@ describe('ChatComposerNew', () => {
     render(<ChatComposerNew onSend={onSendMock} />);
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+    expandPlusMenuMore();
     fireEvent.click(screen.getByRole('button', { name: /^output/i }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Presentation' }));
 
@@ -2842,6 +2956,7 @@ describe('ChatComposerNew', () => {
       const onSend = vi.fn();
       const { rerender } = render(<ChatComposerNew onSend={onSend} />);
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
       expect(screen.queryByText('Create image')).toBeNull();
       expect(screen.queryByText('Create video')).toBeNull();
 
@@ -2860,6 +2975,8 @@ describe('ChatComposerNew', () => {
       expect(controls).not.toHaveClass('max-sm:flex-wrap');
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create image'));
 
       expect(controls).not.toHaveClass('max-sm:flex-wrap');
@@ -2895,6 +3012,7 @@ describe('ChatComposerNew', () => {
         />,
       );
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create image'));
       const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
       expect(footer.contains(screen.getByTestId('composer-project-tab'))).toBe(true);
@@ -2922,6 +3040,8 @@ describe('ChatComposerNew', () => {
       render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={onGenerateImage} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create image'));
       fireEvent.click(screen.getByRole('button', { name: /select image model/i }));
       fireEvent.click(screen.getByRole('button', { name: googleModel!.label }));
@@ -2956,6 +3076,8 @@ describe('ChatComposerNew', () => {
       render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create image'));
       fireEvent.click(screen.getByRole('button', { name: /select image model/i }));
 
@@ -2980,6 +3102,8 @@ describe('ChatComposerNew', () => {
       render(<ChatComposerNew onSend={onSend} onGenerateImage={onGenerateImage} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create image'));
       fireEvent.click(screen.getByRole('button', { name: /select image model/i }));
       const promotional = screen.getByRole('button', { name: offering.displayName });
@@ -3014,6 +3138,8 @@ describe('ChatComposerNew', () => {
       render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create image'));
       fireEvent.click(screen.getByRole('button', { name: /select image model/i }));
       fireEvent.click(screen.getByRole('button', { name: googleModel!.label }));
@@ -3067,6 +3193,7 @@ describe('ChatComposerNew', () => {
 
       render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create image'));
       fireEvent.click(screen.getByRole('button', { name: /select image model/i }));
 
@@ -3098,6 +3225,7 @@ describe('ChatComposerNew', () => {
         />,
       );
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
 
       const button = screen.getByText('Create image').closest('button')!;
       expect(button).toHaveTextContent('Unavailable');
@@ -3125,6 +3253,8 @@ describe('ChatComposerNew', () => {
       render(<ChatComposerNew onSend={onSend} onGenerateVideo={onGenerateVideo} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       const item = screen.getByText('Create video');
       expect(item).toBeInTheDocument();
       expect(item.closest('button')).not.toHaveTextContent(/upgrade/i);
@@ -3163,6 +3293,7 @@ describe('ChatComposerNew', () => {
 
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={vi.fn()} />);
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
 
       const button = screen.getByText('Create video').closest('button')!;
       expect(button).toHaveTextContent('Unavailable');
@@ -3189,6 +3320,8 @@ describe('ChatComposerNew', () => {
       );
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       const button = screen.getByText('Create video').closest('button')!;
       expect(button).toHaveTextContent(/upgrade/i);
 
@@ -3207,6 +3340,8 @@ describe('ChatComposerNew', () => {
       expect(screen.getByTestId('composer-footer')).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create video'));
 
       expect(screen.queryByTestId('composer-footer')).not.toBeInTheDocument();
@@ -3231,6 +3366,8 @@ describe('ChatComposerNew', () => {
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={vi.fn()} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create video'));
       fireEvent.click(screen.getByRole('button', { name: /select video model/i }));
 
@@ -3257,6 +3394,8 @@ describe('ChatComposerNew', () => {
       render(<ChatComposerNew onSend={onSend} onGenerateVideo={onGenerateVideo} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create video'));
       fireEvent.click(screen.getByRole('button', { name: /select video model/i }));
       const promotional = screen.getByRole('button', { name: offering.displayName });
@@ -3297,6 +3436,8 @@ describe('ChatComposerNew', () => {
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={onGenerateVideo} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create video'));
 
       const textarea = screen.getByRole('textbox', { name: /message input/i });
@@ -3319,6 +3460,8 @@ describe('ChatComposerNew', () => {
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={onGenerateVideo} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create video'));
 
       const textarea = screen.getByRole('textbox', { name: /message input/i });
@@ -3354,6 +3497,7 @@ describe('ChatComposerNew', () => {
       const onGenerateVideo = vi.fn();
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={onGenerateVideo} />);
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create video'));
 
       const textarea = screen.getByRole('textbox', { name: /message input/i });
@@ -3379,12 +3523,16 @@ describe('ChatComposerNew', () => {
       );
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create image'));
       expect(
         screen.getByRole('button', { name: /exit image generation mode/i }),
       ).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create video'));
 
       expect(
@@ -3448,6 +3596,8 @@ describe('ChatComposerNew', () => {
         renderFree({ onSend, onUpgradeRequest });
 
         fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+        expandPlusMenuMore();
         const row = screen.getByText(label).closest('button')!;
         expect(row).toHaveTextContent(/upgrade/i);
         expect(row).not.toHaveTextContent(/limited|free/i);
@@ -3466,6 +3616,8 @@ describe('ChatComposerNew', () => {
       renderFree({ onUpgradeRequest });
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       const row = screen.getByText('Create image').closest('button')!;
       expect(row).toHaveTextContent(/upgrade/i);
 
@@ -3505,6 +3657,8 @@ describe('ChatComposerNew', () => {
       );
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       const row = screen.getByText('Create video').closest('button')!;
       expect(row).toHaveTextContent(/upgrade/i);
       expect(row).not.toHaveTextContent('Limited');
@@ -3520,6 +3674,8 @@ describe('ChatComposerNew', () => {
       render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+
+      expandPlusMenuMore();
       const row = screen.getByText('Create image').closest('button')!;
       expect(row).not.toHaveTextContent(/limited|upgrade/i);
       fireEvent.click(row);
@@ -3548,6 +3704,7 @@ describe('ChatComposerNew', () => {
 
     async function enterImageMode(): Promise<void> {
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
       fireEvent.click(screen.getByText('Create image'));
       await waitFor(() =>
         expect(screen.getByLabelText(/exit image generation mode/i)).toBeVisible(),

@@ -4,7 +4,7 @@ title: Search: the web, your chats and the help centre
 path: /chat
 category: search
 tags: search, web search, find a conversation, search messages, search history, search past chats, deep research, sources, citations, help search
-updated: 2026-11-16
+updated: 2026-12-05
 description: How web search, Deep Research and searching your own chats and the help centre work.
 scope: public
 ---
@@ -41,7 +41,8 @@ An ineligible plan shows "Upgrade to use Deep Research".
 
 ## Finding your own conversations
 
-Cmd/Ctrl+K opens search across your messages and conversations. It searches
+Shift+Ctrl+F (Shift+Cmd+F on macOS), or **Search** in the sidebar, opens search
+across your messages and conversations. It searches
 message text as well as titles, filters by date, and marks results that came
 from a code session or a project source. Your recent searches are kept; clearing
 them warns that it cannot be undone.

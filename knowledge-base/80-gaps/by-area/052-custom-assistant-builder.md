@@ -130,13 +130,13 @@ revision: "f51d16e747"
 
 ## GAP-F052-01-NOTBUILT
 
-**Assistant list and manage: not built on VS Code, Chrome**
+**Assistant list and manage: not built on Desktop, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: VS Code, Chrome
+- Apps: Desktop, VS Code, Chrome
 - Features: [F052-01](../../20-features/052-custom-assistant-builder/F052-01-assistant-list-and-manage.md)
 - Requirement items: S52.01
-- Detail: VS Code: S52.01; Chrome: S52.01
+- Detail: Desktop: S52.01; VS Code: S52.01; Chrome: S52.01
 
 ## GAP-F052-02-01
 

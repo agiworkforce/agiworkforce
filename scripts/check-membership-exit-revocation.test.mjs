@@ -35,7 +35,11 @@ function sandbox(files, baseline = null) {
 const SERVICE = 'apps/web/lib/services/removal.ts';
 const ROUTE = 'apps/web/app/api/team/route.ts';
 
+const DEPROVISION_IMPORT =
+  "import { deprovisionMember } from '@/lib/services/deprovision-service';";
+
 const DELETES_AND_REVOKES = `
+${DEPROVISION_IMPORT}
 export async function removeMember(db, organizationId, userId) {
   await db.execute('delete from public.organization_members where organization_id = $1 and user_id = $2', [organizationId, userId]);
   await deprovisionMember(db, identity, { userId, organizationId });
@@ -50,6 +54,7 @@ export async function removeMember(db, organizationId, userId) {
 
 const CALLER_REVOKES = `
 import { removeMember } from '@/lib/services/removal';
+${DEPROVISION_IMPORT}
 export async function DELETE(request) {
   await removeMember(db, organizationId, userId);
   await deprovisionMember(db, identity, { userId, organizationId });
@@ -185,3 +190,96 @@ test('an empty tree proves nothing and says so', () => {
   );
   assert.ok(failures.some((failure) => /proves nothing/.test(failure)));
 });
+
+// AUDIT-MEMBERSHIP-EXIT-REVOKER-TEXT-CREDIT-01: the revocation has to be the
+// owner's revoker, awaited, reachable, and run after the membership ends.
+const DELETE_SQL =
+  "await db.execute('delete from public.organization_members where organization_id = $1 and user_id = $2', [organizationId, userId]);";
+
+for (const [label, body] of [
+  ['an unused string', `const note = 'deprovisionMember(db, identity)';\n  ${DELETE_SQL}`],
+  [
+    'a call after an unconditional return',
+    `${DELETE_SQL}\n  return;\n  await deprovisionMember(db, identity, { userId, organizationId });`,
+  ],
+  [
+    'a call before the membership ends',
+    `await deprovisionMember(db, identity, { userId, organizationId });\n  ${DELETE_SQL}`,
+  ],
+  [
+    'a call nobody awaits',
+    `${DELETE_SQL}\n  void deprovisionMember(db, identity, { userId, organizationId });`,
+  ],
+]) {
+  test(`a revocation through ${label} does not cover the delete`, () => {
+    const source = `\n${DEPROVISION_IMPORT}\nexport async function removeMember(db, organizationId, userId) {\n  ${body}\n}\n`;
+    const { failures } = checkMembershipExitRevocation(sandbox({ [SERVICE]: source }));
+    assert.equal(failures.length, 1, failures.join('\n'));
+    assert.match(failures[0], /removal\.ts::removeMember/);
+  });
+}
+
+test("a same-named revoker that is not the owner's does not cover the delete", () => {
+  const source = `
+async function deprovisionMember() {}
+export async function removeMember(db, organizationId, userId) {
+  ${DELETE_SQL}
+  await deprovisionMember(db, identity, { userId, organizationId });
+}
+`;
+  const { failures } = checkMembershipExitRevocation(sandbox({ [SERVICE]: source }));
+  assert.equal(failures.length, 1, failures.join('\n'));
+});
+
+test('a caller that revokes before it ends the membership is reported', () => {
+  const caller = `
+import { removeMember } from '@/lib/services/removal';
+${DEPROVISION_IMPORT}
+export async function DELETE(request) {
+  await deprovisionMember(db, identity, { userId, organizationId });
+  await removeMember(db, organizationId, userId);
+}
+`;
+  const { failures } = checkMembershipExitRevocation(
+    sandbox({ [SERVICE]: DELETES_ONLY, [ROUTE]: caller }),
+  );
+  assert.equal(failures.length, 1, failures.join('\n'));
+  assert.ok(failures[0].startsWith(FORGOTTEN_PATH), failures[0]);
+});
+
+for (const [label, source] of [
+  [
+    'an aliased import',
+    `import { deprovisionMember as offboard } from '../../lib/services/deprovision-service';
+export async function removeMember(db, organizationId, userId) {
+  ${DELETE_SQL}
+  await offboard(db, identity, { userId, organizationId });
+}`,
+  ],
+  [
+    'a dynamic import',
+    `export async function removeMember(db, organizationId, userId) {
+  ${DELETE_SQL}
+  const { deprovisionMember } = await import('@/lib/services/deprovision-service');
+  const result = await deprovisionMember(db, identity, { userId, organizationId });
+  return result;
+}`,
+  ],
+  [
+    'a conditional awaited call',
+    `import { deprovisionMember } from '@/lib/services/deprovision-service';
+export async function removeMember(db, organizationId, userId, linked) {
+  ${DELETE_SQL}
+  const warnings = linked ? await deprovisionMember(db, identity, { userId, organizationId }) : [];
+  return warnings;
+}`,
+  ],
+]) {
+  test(`a revocation through ${label} covers the delete`, () => {
+    const file = 'apps/web/lib/services/x/removal.ts';
+    const { failures } = checkMembershipExitRevocation(
+      sandbox({ [file]: source.replace('../../lib/services', '../../services') }),
+    );
+    assert.deepEqual(failures, []);
+  });
+}
