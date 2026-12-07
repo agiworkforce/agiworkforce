@@ -459,15 +459,57 @@ fn write_tier_cache(
     }
 }
 
-/// Drop the cached tier so the next resolve re-reads it from the server.
-pub fn invalidate_tier_cache() {
+/// Drop everything derived from the cached plan except the file itself.
+fn drop_derived_plan_caches() {
     crate::models::gateway_models::clear_live_catalog();
     forget_process_tier_read();
+    if let Some(path) = plan_models_cache_path() {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+/// Forget the plan on this machine, the fresh cache and the last-known plan
+/// with it, so the next resolve re-reads it from the server and nothing stands
+/// in for a plan the server contradicted. For a different account, a sign-out,
+/// a rejected credential and a plan key the CLI does not know.
+pub fn invalidate_tier_cache() {
+    drop_derived_plan_caches();
     if let Some(path) = tier_cache_path() {
         let _ = std::fs::remove_file(path);
     }
-    if let Some(path) = plan_models_cache_path() {
-        let _ = std::fs::remove_file(path);
+}
+
+/// Make the next resolve ask the server, but keep the last-known plan.
+///
+/// The cached plan is marked stale rather than deleted, so a held managed
+/// route still has the plan this account last read when the server cannot be
+/// reached. For a change that leaves the account the same one: a renewed
+/// session, an account refresh, a plan the server just restated.
+pub fn expire_tier_cache() {
+    drop_derived_plan_caches();
+    let Some(path) = tier_cache_path() else {
+        return;
+    };
+    let Ok(content) = std::fs::read_to_string(&path) else {
+        return;
+    };
+    let expired = toml::from_str::<TierCacheEnvelope>(&content)
+        .ok()
+        .and_then(|mut envelope| {
+            envelope.cached_at = 0;
+            envelope.capability_handshake = None;
+            toml::to_string(&envelope).ok()
+        });
+    match expired {
+        Some(content) => {
+            let tmp = path.with_extension("tmp");
+            if std::fs::write(&tmp, content).is_err() || std::fs::rename(&tmp, &path).is_err() {
+                let _ = std::fs::remove_file(&path);
+            }
+        }
+        None => {
+            let _ = std::fs::remove_file(&path);
+        }
     }
 }
 
@@ -543,19 +585,22 @@ fn write_plan_models_cache(context: &ManagedRequestContext, models: &[String]) {
 /// list: with no plan on disk a Free account that has no vendor key was routed
 /// as a Your key session, which the plan then refused as "current plan".
 pub async fn ensure_plan_models_cached() {
+    let _ = ensure_plan_read().await;
+}
+
+/// [`ensure_plan_models_cached`] with the plan read it made, so a caller that
+/// judges a send next can use a read taken in the same attempt instead of
+/// asking the server a second time.
+pub(crate) async fn ensure_plan_read() -> Option<SendTier> {
     if !plan_models_fetch_admitted(crate::account_privacy_mode()) {
-        return;
+        return None;
     }
-    let Ok(context) = ManagedRequestContext::capture() else {
-        return;
-    };
-    if context.jwt.is_none() {
-        return;
-    }
+    let context = ManagedRequestContext::capture().ok()?;
+    context.jwt.as_ref()?;
     // `tier_for_send` answers from the disk cache or this process's last read
     // and otherwise asks the server once (bounded), caching the plan and the
     // list together.
-    let _ = tier_for_send().await;
+    Some(tier_for_send().await)
 }
 
 /// The model a session nobody configured should start on when the catalog
@@ -601,7 +646,7 @@ pub(crate) fn adopt_server_plan(context: &ManagedRequestContext, plan_tier: &str
             let cached = read_tier_for(context).map(|cached| cached.tier);
             match tier_to_adopt(plan_tier, cached.as_ref()) {
                 Some(server_tier) => {
-                    invalidate_tier_cache();
+                    expire_tier_cache();
                     write_tier_cache(context, &server_tier, None);
                     true
                 }
@@ -923,17 +968,37 @@ async fn fetch_user_tier_for(context: &ManagedRequestContext) -> TierResolution 
 /// asks at most this often instead of once per model call.
 const SEND_REREAD_INTERVAL: Duration = Duration::from_secs(30);
 
-/// The last tier this process read from the server for one credential. The
+/// What one read of the account's plan found.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct PlanRead {
+    pub(crate) tier: Option<UserTier>,
+    /// The server rejected the credential, so a send on this machine is not
+    /// waiting on a connection but on a new sign-in.
+    pub(crate) needs_reauth: bool,
+    /// The server answered and named a plan the CLI does not know. That is a
+    /// plan this build cannot judge, not a plan it could not read, so the
+    /// server judges the request.
+    pub(crate) unrecognised_plan: bool,
+}
+
+impl From<TierResolution> for PlanRead {
+    fn from(resolution: TierResolution) -> Self {
+        Self {
+            tier: resolution.cached.map(|cached| cached.tier),
+            needs_reauth: resolution.needs_reauth,
+            unrecognised_plan: resolution.unrecognised_plan.is_some(),
+        }
+    }
+}
+
+/// The last read this process made from the server for one credential. The
 /// disk cache cannot hold an answer for a credential with no session identity,
 /// nor a read that failed, so without this every managed model call in an
 /// agent loop would ask `/api/me` again.
 #[derive(Debug, Clone)]
 struct ProcessTierRead {
     identity: String,
-    tier: Option<UserTier>,
-    /// The server rejected the credential, so a send on this machine is not
-    /// waiting on a connection but on a new sign-in.
-    needs_reauth: bool,
+    read: PlanRead,
     read_at: std::time::Instant,
 }
 
@@ -953,23 +1018,21 @@ fn process_read_within(
     identity: &str,
     window: Duration,
     now: std::time::Instant,
-) -> Option<(Option<UserTier>, bool)> {
+) -> Option<PlanRead> {
     let read = read.filter(|read| read.identity == identity)?;
-    (now.saturating_duration_since(read.read_at) <= window)
-        .then(|| (read.tier.clone(), read.needs_reauth))
+    (now.saturating_duration_since(read.read_at) <= window).then(|| read.read.clone())
 }
 
-fn recent_process_read(identity: &str, window: Duration) -> Option<(Option<UserTier>, bool)> {
+fn recent_process_read(identity: &str, window: Duration) -> Option<PlanRead> {
     let guard = PROCESS_TIER_READ.lock().ok()?;
     process_read_within(guard.as_ref(), identity, window, std::time::Instant::now())
 }
 
-fn remember_process_read(identity: String, tier: Option<UserTier>, needs_reauth: bool) {
+fn remember_process_read(identity: String, read: PlanRead) {
     if let Ok(mut guard) = PROCESS_TIER_READ.lock() {
         *guard = Some(ProcessTierRead {
             identity,
-            tier,
-            needs_reauth,
+            read,
             read_at: std::time::Instant::now(),
         });
     }
@@ -985,15 +1048,19 @@ pub(crate) fn forget_process_tier_read() {
 /// during this call.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SendTier {
-    pub(crate) tier: Option<UserTier>,
+    pub(crate) read: PlanRead,
     pub(crate) read_now: bool,
-    /// The server rejected the credential when the plan was read.
-    pub(crate) needs_reauth: bool,
+}
+
+impl SendTier {
+    pub(crate) fn tier(&self) -> Option<&UserTier> {
+        self.read.tier.as_ref()
+    }
 }
 
 /// The signed-in account's tier for a managed send: the disk cache, then what
 /// this process read within the cache lifetime, then one bounded read from the
-/// server. `None` when there is no session or nothing could be read.
+/// server. No tier when there is no session or nothing could be read.
 pub(crate) async fn tier_for_send() -> SendTier {
     let Ok(context) = ManagedRequestContext::capture() else {
         return SendTier::default();
@@ -1003,42 +1070,48 @@ pub(crate) async fn tier_for_send() -> SendTier {
     };
     if let Some(cached) = context.with_current(|| read_tier_for(&context)).flatten() {
         return SendTier {
-            tier: Some(cached.tier),
+            read: PlanRead {
+                tier: Some(cached.tier),
+                ..PlanRead::default()
+            },
             read_now: false,
-            needs_reauth: false,
         };
     }
-    if let Some((tier, needs_reauth)) = recent_process_read(&identity, TIER_CACHE_TTL) {
+    if let Some(read) = recent_process_read(&identity, TIER_CACHE_TTL) {
         return SendTier {
-            tier,
+            read,
             read_now: false,
-            needs_reauth,
         };
     }
-    let resolution = resolve_user_tier_for(&context).await;
-    let tier = resolution.cached.map(|cached| cached.tier);
-    remember_process_read(identity, tier.clone(), resolution.needs_reauth);
+    let read = PlanRead::from(resolve_user_tier_for(&context).await);
+    remember_process_read(identity, read.clone());
     SendTier {
-        tier,
+        read,
         read_now: true,
-        needs_reauth: resolution.needs_reauth,
     }
 }
 
-/// Ask the server again before refusing on a tier that was not read during
+/// Ask the server again before refusing on a plan that was not read during
 /// this call, so an upgrade inside the cache lifetime is not refused here.
-/// `None` when it was asked within [`SEND_REREAD_INTERVAL`] or cannot be asked;
-/// `Some(None)` when it was asked and stated no tier.
-pub(crate) async fn reread_tier_before_refusal() -> Option<Option<UserTier>> {
+///
+/// `None` when it was asked within [`SEND_REREAD_INTERVAL`] or cannot be asked.
+/// A plan that was never read is asked again every time: a failed read says
+/// nothing about the account, a resend is the person's answer to it, and
+/// refusing that resend from a remembered failure would hold a paid account on
+/// our own bookkeeping, and that holds when this machine still remembers an
+/// older plan: it may be the plan the account has since left. Only a read that
+/// found a plan is trusted for the interval.
+pub(crate) async fn reread_tier_before_refusal() -> Option<PlanRead> {
     let context = ManagedRequestContext::capture().ok()?;
     let identity = process_identity(&context)?;
-    if recent_process_read(&identity, SEND_REREAD_INTERVAL).is_some() {
+    if recent_process_read(&identity, SEND_REREAD_INTERVAL)
+        .is_some_and(|recent| recent.tier.is_some())
+    {
         return None;
     }
-    let resolution = fetch_user_tier_for(&context).await;
-    let tier = resolution.cached.map(|cached| cached.tier);
-    remember_process_read(identity, tier.clone(), resolution.needs_reauth);
-    Some(tier)
+    let read = PlanRead::from(fetch_user_tier_for(&context).await);
+    remember_process_read(identity, read.clone());
+    Some(read)
 }
 
 #[derive(Debug)]
@@ -1636,6 +1709,71 @@ pub(crate) mod plan_conformance {
     }
 }
 
+/// Fixtures for tests that need a signed-in account on an empty config root.
+/// Process state (the environment, the config directory) is shared, so such a
+/// test re-runs itself in a child process of its own.
+#[cfg(test)]
+pub(crate) mod test_fixture {
+    use super::*;
+
+    const CHILD: &str = "AGI_ISOLATED_FIXTURE_CHILD";
+
+    /// A session credential for one account and device session; `generation`
+    /// makes a renewed credential that is still the same session.
+    pub(crate) fn session_token(generation: &str) -> String {
+        use base64::Engine;
+        let claims = serde_json::json!({
+            "sub": "fixture-account",
+            "sid": "fixture-session",
+            "gen": generation,
+        });
+        format!(
+            "fixture.{}.signature",
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(claims.to_string())
+        )
+    }
+
+    /// In the parent: run `test` (an exact libtest path) again in a child
+    /// whose config root is empty and which holds no credential, and return
+    /// `true` once the child passed. In the child: return `false`, and the test
+    /// body runs.
+    pub(crate) fn rerun_in_isolated_home(test: &str) -> bool {
+        if std::env::var_os(CHILD).is_some() {
+            return false;
+        }
+        let home = tempfile::tempdir().expect("isolated home");
+        let output = std::process::Command::new(std::env::current_exe().expect("test binary"))
+            .args(["--exact", test, "--test-threads=1"])
+            .env("AGIWORKFORCE_HOME", home.path())
+            .env_remove("AGIWORKFORCE_JWT")
+            .env_remove("AGIWORKFORCE_API_BASE")
+            .env(CHILD, "1")
+            .output()
+            .expect("run the isolated child");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success(),
+            "{stdout}\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        // A mistyped `--exact` name runs nothing and still exits 0.
+        assert!(
+            stdout.contains("test result: ok. 1 passed;"),
+            "the child did not run exactly {test}:\n{stdout}"
+        );
+        true
+    }
+
+    /// Sign this process in with a session credential and record `tier` as the
+    /// plan this machine just read for it, the state a label or a send finds
+    /// after any managed call. Child processes only.
+    pub(crate) fn sign_in_with_plan(tier: &UserTier) {
+        std::env::set_var("AGIWORKFORCE_JWT", session_token("first"));
+        let context = ManagedRequestContext::capture().expect("a signed-in context");
+        write_tier_cache(&context, tier, None);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1660,16 +1798,19 @@ mod tests {
     #[test]
     fn a_process_tier_read_answers_only_its_own_credential_inside_its_window() {
         let read_at = std::time::Instant::now();
+        let found = PlanRead {
+            tier: Some(UserTier::Free),
+            ..PlanRead::default()
+        };
         let read = ProcessTierRead {
             identity: "credential-a".to_string(),
-            tier: Some(UserTier::Free),
-            needs_reauth: false,
+            read: found.clone(),
             read_at,
         };
         let window = Duration::from_secs(30);
         assert_eq!(
             process_read_within(Some(&read), "credential-a", window, read_at + window),
-            Some((Some(UserTier::Free), false))
+            Some(found)
         );
         assert_eq!(
             process_read_within(
@@ -1686,25 +1827,27 @@ mod tests {
             None,
             "another credential never takes this one's tier"
         );
-        let failed = ProcessTierRead {
-            tier: None,
-            ..read.clone()
-        };
-        assert_eq!(
-            process_read_within(Some(&failed), "credential-a", window, read_at),
-            Some((None, false)),
-            "a failed read is remembered as one"
-        );
-        let rejected = ProcessTierRead {
-            tier: None,
-            needs_reauth: true,
-            ..read.clone()
-        };
-        assert_eq!(
-            process_read_within(Some(&rejected), "credential-a", window, read_at),
-            Some((None, true)),
-            "a rejected credential is remembered as rejected, not as unreachable"
-        );
+        for outcome in [
+            PlanRead::default(),
+            PlanRead {
+                needs_reauth: true,
+                ..PlanRead::default()
+            },
+            PlanRead {
+                unrecognised_plan: true,
+                ..PlanRead::default()
+            },
+        ] {
+            let remembered = ProcessTierRead {
+                read: outcome.clone(),
+                ..read.clone()
+            };
+            assert_eq!(
+                process_read_within(Some(&remembered), "credential-a", window, read_at),
+                Some(outcome),
+                "a failed, rejected or unrecognised read is remembered as exactly that"
+            );
+        }
         assert_eq!(
             process_read_within(None, "credential-a", window, read_at),
             None
@@ -2285,6 +2428,45 @@ mod tests {
         let back: TierCacheEnvelope = toml::from_str(&serialized).expect("should deserialize");
         assert_eq!(back.tier, "pro");
         assert_eq!(back.cached_at, 1_746_000_000);
+    }
+
+    /// Expiring makes the next resolve ask the server and keeps what this
+    /// machine last read for the account, through a renewed credential of the
+    /// same device session; forgetting drops it, and another account never
+    /// reads it.
+    #[test]
+    fn expiring_the_plan_keeps_the_last_known_one_and_forgetting_drops_it() {
+        if test_fixture::rerun_in_isolated_home(
+            "tier_cache::tests::expiring_the_plan_keeps_the_last_known_one_and_forgetting_drops_it",
+        ) {
+            return;
+        }
+        test_fixture::sign_in_with_plan(&UserTier::Pro);
+        assert!(read_tier_cache().is_some());
+        assert_eq!(last_known_tier(), Some(UserTier::Pro));
+
+        expire_tier_cache();
+        assert!(
+            read_tier_cache().is_none(),
+            "an expired plan is asked of the server again"
+        );
+        assert_eq!(last_known_tier(), Some(UserTier::Pro));
+
+        std::env::set_var("AGIWORKFORCE_JWT", test_fixture::session_token("renewed"));
+        assert_eq!(
+            last_known_tier(),
+            Some(UserTier::Pro),
+            "a renewal of the same device session is the same account"
+        );
+        std::env::set_var(
+            "AGIWORKFORCE_JWT",
+            cache_token(Some("another-account"), Some("fixture-session"), 1),
+        );
+        assert_eq!(last_known_tier(), None);
+
+        std::env::set_var("AGIWORKFORCE_JWT", test_fixture::session_token("renewed"));
+        invalidate_tier_cache();
+        assert_eq!(last_known_tier(), None, "forgetting drops the plan");
     }
 
     #[test]

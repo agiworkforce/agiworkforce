@@ -5344,6 +5344,18 @@ fn finish_model_pick(
             .switch_model(model_id)
             .map(|()| crate::agent::ManagedModelSwitch::SameSession)
     };
+    record_model_pick(app, switched, effort, banner);
+}
+
+/// What the picker records once the session has switched. The plan is read
+/// from the session's account here, so the notice has no plan argument to
+/// leave out.
+fn record_model_pick(
+    app: &mut TuiApp,
+    switched: Result<crate::agent::ManagedModelSwitch>,
+    effort: Option<crate::design_system::Effort>,
+    banner: String,
+) {
     let text = match switched {
         Ok(switch) => {
             if let Some(effort) = effort {
@@ -5427,8 +5439,18 @@ fn cycle_model(app: &mut TuiApp) {
             .switch_model(&model_id)
             .map(|()| crate::agent::ManagedModelSwitch::SameSession)
     };
+    record_model_cycle(app, &model_id, &switched);
+}
+
+/// What the cycle records once the session has switched; the plan is read from
+/// the session's account here, as in [`record_model_pick`].
+fn record_model_cycle(
+    app: &mut TuiApp,
+    model_id: &str,
+    switched: &Result<crate::agent::ManagedModelSwitch>,
+) {
     app.status_notice = Some((
-        cycled_model_notice(app.plan_without_cloud().as_deref(), &model_id, &switched),
+        cycled_model_notice(app.plan_without_cloud().as_deref(), model_id, switched),
         Instant::now(),
     ));
     app.sync_stats();
@@ -12682,6 +12704,48 @@ mod tests {
         assert_eq!(
             cycled_model_notice(None, &model, &switched),
             format!("model: {}", crate::model_catalog::display_name(&model))
+        );
+    }
+
+    /// The two handlers that record a model switch read the plan from the
+    /// session's account themselves: a Free session is told its plan, a paid
+    /// one the model it landed on.
+    #[test]
+    fn a_model_pick_and_a_cycle_record_the_plan_the_session_reads() {
+        let catalog = crate::model_catalog::catalog();
+        let model = catalog.cloud_models()[0].id.clone();
+        let banner = format!("Switched to {model} (AGI Cloud)");
+        let same = || Ok(crate::agent::ManagedModelSwitch::SameSession);
+
+        let mut free = managed_app(Some("Free"));
+        record_model_pick(&mut free, same(), None, banner.clone());
+        assert_eq!(
+            free.chat_messages
+                .last()
+                .map(|message| message.text.as_str()),
+            Some("Free plan has no Cloud in the CLI · Upgrade with /upgrade")
+        );
+        record_model_cycle(&mut free, &model, &same());
+        assert_eq!(
+            free.status_notice.as_ref().map(|(text, _)| text.as_str()),
+            Some("Free plan")
+        );
+
+        let mut paid = managed_app(None);
+        record_model_pick(&mut paid, same(), None, banner.clone());
+        assert_eq!(
+            paid.chat_messages
+                .last()
+                .map(|message| message.text.as_str()),
+            Some(banner.as_str())
+        );
+        record_model_cycle(&mut paid, &model, &same());
+        assert_eq!(
+            paid.status_notice.as_ref().map(|(text, _)| text.clone()),
+            Some(format!(
+                "model: {}",
+                crate::model_catalog::display_name(&model)
+            ))
         );
     }
 

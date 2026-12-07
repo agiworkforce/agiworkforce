@@ -2238,6 +2238,181 @@ mod tests {
         server.abort();
     }
 
+    /// What the loopback deployment answers `/api/me` with for a credential it
+    /// has not rejected.
+    #[derive(Clone, Copy, Debug)]
+    enum MeAnswer {
+        Plan(&'static str),
+        /// The server answers 500: the plan cannot be read.
+        Down,
+        /// The server rejects every credential with 401.
+        Rejecting,
+    }
+
+    /// A loopback deployment for an account whose session is stored on this
+    /// device: it renews the stale credential into a renewed one of the same
+    /// device session, answers `/api/me` as the test states and counts what it
+    /// is asked.
+    struct DeviceDeployment {
+        me_answer: Arc<Mutex<MeAnswer>>,
+        refresh_hits: Arc<AtomicUsize>,
+        me_hits: Arc<AtomicUsize>,
+        chat_hits: Arc<AtomicUsize>,
+        renewed: String,
+        server: tokio::task::JoinHandle<()>,
+    }
+
+    impl DeviceDeployment {
+        /// Serves the deployment and stores a lapsed session for it.
+        async fn start(plan: MeAnswer, renewed_lifetime_secs: i64) -> Self {
+            use crate::auth::AuthEntry;
+            use crate::tier_cache::test_fixture::session_token;
+
+            let (stale, renewed) = (session_token("stale"), session_token("renewed"));
+            let me_answer = Arc::new(Mutex::new(plan));
+            let (refresh_hits, me_hits, chat_hits) = (
+                Arc::new(AtomicUsize::new(0)),
+                Arc::new(AtomicUsize::new(0)),
+                Arc::new(AtomicUsize::new(0)),
+            );
+            let router = {
+                let (stale, renewed) = (stale.clone(), renewed.clone());
+                let answer = Arc::clone(&me_answer);
+                let (refresh, me, chat) = (
+                    Arc::clone(&refresh_hits),
+                    Arc::clone(&me_hits),
+                    Arc::clone(&chat_hits),
+                );
+                Router::new().fallback(
+                    move |uri: axum::http::Uri, headers: axum::http::HeaderMap| {
+                        let (stale, renewed) = (stale.clone(), renewed.clone());
+                        let answer = Arc::clone(&answer);
+                        let (refresh, me, chat) =
+                            (Arc::clone(&refresh), Arc::clone(&me), Arc::clone(&chat));
+                        async move {
+                            let bearer = headers
+                                .get("authorization")
+                                .and_then(|value| value.to_str().ok())
+                                .and_then(|value| value.strip_prefix("Bearer "))
+                                .unwrap_or_default()
+                                .to_string();
+                            match uri.path() {
+                                "/api/auth/device/refresh" => {
+                                    refresh.fetch_add(1, Ordering::SeqCst);
+                                    Json(serde_json::json!({
+                                        "access_token": renewed,
+                                        "refresh_token": "refresh-renewed",
+                                        "expires_in": renewed_lifetime_secs,
+                                    }))
+                                    .into_response()
+                                }
+                                "/api/me" => {
+                                    me.fetch_add(1, Ordering::SeqCst);
+                                    let answer = *answer.lock().expect("answer lock");
+                                    match answer {
+                                        _ if bearer == stale => {
+                                            axum::http::StatusCode::UNAUTHORIZED.into_response()
+                                        }
+                                        MeAnswer::Rejecting => {
+                                            axum::http::StatusCode::UNAUTHORIZED.into_response()
+                                        }
+                                        MeAnswer::Down => {
+                                            axum::http::StatusCode::INTERNAL_SERVER_ERROR
+                                                .into_response()
+                                        }
+                                        MeAnswer::Plan(tier) => {
+                                            Json(serde_json::json!({"plan": {"tier": tier}}))
+                                                .into_response()
+                                        }
+                                    }
+                                }
+                                path if path.ends_with("/chat/completions") => {
+                                    chat.fetch_add(1, Ordering::SeqCst);
+                                    axum::http::StatusCode::BAD_REQUEST.into_response()
+                                }
+                                _ => axum::http::StatusCode::NOT_FOUND.into_response(),
+                            }
+                        }
+                    },
+                )
+            };
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+                .await
+                .expect("bind the deployment fixture");
+            let address = listener.local_addr().expect("fixture address");
+            let server = tokio::spawn(async move {
+                axum::serve(listener, router)
+                    .await
+                    .expect("serve the deployment fixture");
+            });
+            std::env::set_var("AGIWORKFORCE_API_BASE", format!("http://{address}"));
+            std::env::set_var("AGI_AUTH_BASE", format!("http://{address}/api"));
+            crate::app_server::account::save_device_grant(AuthEntry::OAuth {
+                refresh: "refresh-stale".to_string(),
+                access: stale,
+                expires: chrono::Utc::now().timestamp_millis() - 3_600_000,
+            })
+            .expect("store the lapsed session");
+            Self {
+                me_answer,
+                refresh_hits,
+                me_hits,
+                chat_hits,
+                renewed,
+                server,
+            }
+        }
+
+        fn answer(&self, answer: MeAnswer) {
+            *self.me_answer.lock().expect("answer lock") = answer;
+        }
+
+        fn refreshes(&self) -> usize {
+            self.refresh_hits.load(Ordering::SeqCst)
+        }
+
+        fn plan_reads(&self) -> usize {
+            self.me_hits.load(Ordering::SeqCst)
+        }
+
+        fn chat_requests(&self) -> usize {
+            self.chat_hits.load(Ordering::SeqCst)
+        }
+    }
+
+    fn economy_model() -> String {
+        crate::model_catalog::tier_allowed_models("economy")
+            .into_iter()
+            .next()
+            .expect("the catalog names an economy model")
+    }
+
+    async fn can_start(origin: crate::models::ManagedRouteOrigin) -> Result<()> {
+        crate::models::turn_can_start(
+            &CliConfig::default(),
+            &Provider::ManagedCloud,
+            origin,
+            &economy_model(),
+        )
+        .await
+    }
+
+    fn plan_unreadable(error: &anyhow::Error) -> bool {
+        error.chain().any(|cause| {
+            matches!(
+                cause.downcast_ref::<CliError>(),
+                Some(CliError::PlanUnreadable { .. })
+            )
+        })
+    }
+
+    fn cli_error(error: &anyhow::Error) -> &CliError {
+        error
+            .chain()
+            .find_map(|cause| cause.downcast_ref::<CliError>())
+            .expect("a CLI error")
+    }
+
     /// A resumed route is held to its plan, and the plan is read with the
     /// stored credential. The surface check that runs before the send renews
     /// an expiring session first, so a paid account reopening a thread after
@@ -2246,165 +2421,438 @@ mod tests {
     /// that ended, which no retry on a connection can fix.
     #[tokio::test]
     async fn a_resumed_route_renews_an_expiring_session_and_names_a_rejected_one() {
-        use crate::auth::AuthEntry;
         use crate::models::ManagedRouteOrigin::{Chosen, Resumed};
 
-        const CHILD: &str = "AGI_RESUMED_RENEWAL_CHILD";
-        if std::env::var_os(CHILD).is_none() {
-            let home = tempfile::tempdir().expect("isolated home");
-            let output = tokio::process::Command::new(std::env::current_exe().expect("test binary"))
-                .args([
-                    "--exact",
-                    "models::streaming::tests::a_resumed_route_renews_an_expiring_session_and_names_a_rejected_one",
-                    "--test-threads=1",
-                ])
-                .env("AGIWORKFORCE_HOME", home.path())
-                .env_remove("AGIWORKFORCE_JWT")
-                .env(CHILD, "1")
-                .output()
-                .await
-                .expect("run the isolated child");
-            assert!(
-                output.status.success(),
-                "{}\n{}",
-                String::from_utf8_lossy(&output.stdout),
-                String::from_utf8_lossy(&output.stderr)
-            );
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "models::streaming::tests::a_resumed_route_renews_an_expiring_session_and_names_a_rejected_one",
+        ) {
             return;
         }
 
-        let session_token = |generation: &str| {
-            use base64::Engine;
-            let claims = serde_json::json!({
-                "sub": "fixture-account",
-                "sid": "fixture-session",
-                "gen": generation,
-            });
-            format!(
-                "fixture.{}.signature",
-                base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(claims.to_string())
-            )
-        };
-        let (stale, renewed) = (session_token("stale"), session_token("renewed"));
-        let reject_every_credential = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let (refresh_hits, chat_hits) =
-            (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
-        let router = {
-            let (stale, renewed) = (stale.clone(), renewed.clone());
-            let (reject, refresh, chat) = (
-                Arc::clone(&reject_every_credential),
-                Arc::clone(&refresh_hits),
-                Arc::clone(&chat_hits),
-            );
-            Router::new().fallback(
-                move |uri: axum::http::Uri, headers: axum::http::HeaderMap| {
-                    let (stale, renewed) = (stale.clone(), renewed.clone());
-                    let (reject, refresh, chat) =
-                        (Arc::clone(&reject), Arc::clone(&refresh), Arc::clone(&chat));
-                    async move {
-                        let bearer = headers
-                            .get("authorization")
-                            .and_then(|value| value.to_str().ok())
-                            .and_then(|value| value.strip_prefix("Bearer "))
-                            .unwrap_or_default()
-                            .to_string();
-                        match uri.path() {
-                            "/api/auth/device/refresh" => {
-                                refresh.fetch_add(1, Ordering::SeqCst);
-                                Json(serde_json::json!({
-                                    "access_token": renewed,
-                                    "refresh_token": "refresh-renewed",
-                                    "expires_in": 3600,
-                                }))
-                                .into_response()
-                            }
-                            "/api/me" if reject.load(Ordering::SeqCst) || bearer == stale => {
-                                axum::http::StatusCode::UNAUTHORIZED.into_response()
-                            }
-                            "/api/me" => {
-                                Json(serde_json::json!({"plan": {"tier": "pro"}})).into_response()
-                            }
-                            path if path.ends_with("/chat/completions") => {
-                                chat.fetch_add(1, Ordering::SeqCst);
-                                axum::http::StatusCode::BAD_REQUEST.into_response()
-                            }
-                            _ => axum::http::StatusCode::NOT_FOUND.into_response(),
-                        }
-                    }
-                },
-            )
-        };
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("bind the deployment fixture");
-        let address = listener.local_addr().expect("fixture address");
-        let server = tokio::spawn(async move {
-            axum::serve(listener, router)
-                .await
-                .expect("serve the deployment fixture");
-        });
-        std::env::set_var("AGIWORKFORCE_API_BASE", format!("http://{address}"));
-        std::env::set_var("AGI_AUTH_BASE", format!("http://{address}/api"));
-        crate::app_server::account::save_device_grant(AuthEntry::OAuth {
-            refresh: "refresh-stale".to_string(),
-            access: stale.clone(),
-            expires: chrono::Utc::now().timestamp_millis() - 3_600_000,
-        })
-        .expect("store the lapsed session");
-        let model = crate::model_catalog::tier_allowed_models("economy")
-            .into_iter()
-            .next()
-            .expect("the catalog names an economy model");
-        let can_start = |origin| {
-            let model = model.clone();
-            async move {
-                crate::models::turn_can_start(
-                    &CliConfig::default(),
-                    &Provider::ManagedCloud,
-                    origin,
-                    &model,
-                )
-                .await
-            }
-        };
+        // A renewed credential that outlives the renewal window, so only the
+        // first check renews and the loop below meets the stored rejection.
+        let deployment = DeviceDeployment::start(MeAnswer::Plan("pro"), 7 * 24 * 3600).await;
 
         // Lapsed token, valid refresh, paid plan: renewed, then read, then run.
         can_start(Resumed)
             .await
             .expect("a paid account's resumed thread starts after its session is renewed");
-        assert_eq!(refresh_hits.load(Ordering::SeqCst), 1);
+        assert_eq!(deployment.refreshes(), 1);
         assert_eq!(
             crate::tier_cache::load_jwt().as_deref(),
-            Some(renewed.as_str()),
+            Some(deployment.renewed.as_str()),
             "the renewed credential was stored"
         );
 
         // The server now rejects every credential: a held route says the
         // session ended and does not offer a retry; a chosen one is the
-        // server's to answer.
-        reject_every_credential.store(true, Ordering::SeqCst);
+        // server's to answer. The rejection is remembered, so the second
+        // attempt is answered without asking the server again.
+        deployment.answer(MeAnswer::Rejecting);
         crate::tier_cache::invalidate_tier_cache();
+        let reads_before = deployment.plan_reads();
         for attempt in 0..2 {
             let ended = can_start(Resumed)
                 .await
                 .expect_err("a rejected credential holds the resumed route");
-            let cli = ended
-                .chain()
-                .find_map(|cause| cause.downcast_ref::<CliError>())
-                .expect("a CLI error");
+            let cli = cli_error(&ended);
             assert!(
                 matches!(cli, CliError::Auth { message, .. }
                     if message.as_str() == crate::app_server::account::SESSION_ENDED_MESSAGE),
                 "attempt {attempt}: {ended:#}"
             );
             assert!(!cli.is_retryable());
+            assert_eq!(
+                deployment.plan_reads(),
+                reads_before + 1,
+                "attempt {attempt}: the rejected credential was asked about again"
+            );
         }
+        assert_eq!(
+            deployment.refreshes(),
+            1,
+            "the loop renewed the session, so it never met the stored rejection"
+        );
         can_start(Chosen)
             .await
             .expect("a chosen route with a rejected credential is the server's to answer");
-        assert_eq!(chat_hits.load(Ordering::SeqCst), 0);
+        assert_eq!(deployment.chat_requests(), 0);
 
-        server.abort();
+        deployment.server.abort();
+    }
+
+    /// A renewal changes the credential, not the account: the plan this
+    /// machine last read for it still holds a resumed route when the server
+    /// cannot be asked right after. A paid account is sent on, and a Free one
+    /// is refused as Free, with nothing sent to AGI Cloud.
+    #[tokio::test]
+    async fn a_renewed_session_keeps_the_plan_its_held_route_falls_back_on() {
+        use crate::models::ManagedRouteOrigin::Resumed;
+
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "models::streaming::tests::a_renewed_session_keeps_the_plan_its_held_route_falls_back_on",
+        ) {
+            return;
+        }
+
+        // The renewed credential lapses inside the renewal window, so every
+        // check below renews the session again before it reads the plan.
+        let deployment = DeviceDeployment::start(MeAnswer::Plan("pro"), 3600).await;
+        can_start(Resumed)
+            .await
+            .expect("a paid account's resumed thread starts");
+        assert_eq!(deployment.refreshes(), 1);
+
+        deployment.answer(MeAnswer::Down);
+        can_start(Resumed)
+            .await
+            .expect("a renewed paid session is not held by a plan read that failed");
+        assert_eq!(
+            deployment.refreshes(),
+            2,
+            "the session was not renewed, so the last-known plan was never at risk"
+        );
+        let sent = managed_send_as(Resumed, &economy_model())
+            .await
+            .expect("the fixture refuses the chat");
+        assert!(
+            !plan_unreadable(&sent) && !managed_paywall(&sent),
+            "{sent:#}"
+        );
+        assert!(deployment.chat_requests() >= 1, "the paid turn was held");
+
+        // The same renewal on a Free account keeps it Free: refused as Free,
+        // nothing sent.
+        crate::tier_cache::invalidate_tier_cache();
+        deployment.answer(MeAnswer::Plan("free"));
+        let refused = can_start(Resumed).await.expect_err("Free is refused");
+        assert!(managed_paywall(&refused), "{refused:#}");
+        let chat_before = deployment.chat_requests();
+        let refreshes_before = deployment.refreshes();
+        deployment.answer(MeAnswer::Down);
+        let refused = can_start(Resumed)
+            .await
+            .expect_err("a Free account stays Free through a renewal");
+        assert!(managed_paywall(&refused), "{refused:#}");
+        assert!(deployment.refreshes() > refreshes_before);
+        let refused = managed_send_as(Resumed, &economy_model())
+            .await
+            .expect("a Free account's turn is refused");
+        assert!(managed_paywall(&refused), "{refused:#}");
+        assert_eq!(
+            deployment.chat_requests(),
+            chat_before,
+            "a Free account's turn reached AGI Cloud"
+        );
+
+        deployment.server.abort();
+    }
+
+    /// A loopback deployment for a credential held in the environment, whose
+    /// plan answer the test states (`None` answers 500) and whose requests it
+    /// counts.
+    struct PlanDeployment {
+        stated: Arc<Mutex<Option<&'static str>>>,
+        me_hits: Arc<AtomicUsize>,
+        chat_hits: Arc<AtomicUsize>,
+        server: tokio::task::JoinHandle<()>,
+    }
+
+    impl PlanDeployment {
+        async fn start(plan: Option<&'static str>) -> Self {
+            let stated = Arc::new(Mutex::new(plan));
+            let (me_hits, chat_hits) =
+                (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+            let (tier_for_route, me_for_route, chat_for_route) = (
+                Arc::clone(&stated),
+                Arc::clone(&me_hits),
+                Arc::clone(&chat_hits),
+            );
+            let router = Router::new().fallback(move |uri: axum::http::Uri| {
+                let (tier, me, chat) = (
+                    Arc::clone(&tier_for_route),
+                    Arc::clone(&me_for_route),
+                    Arc::clone(&chat_for_route),
+                );
+                async move {
+                    match uri.path() {
+                        "/api/me" => {
+                            me.fetch_add(1, Ordering::SeqCst);
+                            match *tier.lock().expect("tier lock") {
+                                Some(tier) => Json(serde_json::json!({"plan": {"tier": tier}}))
+                                    .into_response(),
+                                None => {
+                                    axum::http::StatusCode::INTERNAL_SERVER_ERROR.into_response()
+                                }
+                            }
+                        }
+                        path if path.ends_with("/chat/completions") => {
+                            chat.fetch_add(1, Ordering::SeqCst);
+                            axum::http::StatusCode::BAD_REQUEST.into_response()
+                        }
+                        _ => axum::http::StatusCode::NOT_FOUND.into_response(),
+                    }
+                }
+            });
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+                .await
+                .expect("bind the deployment fixture");
+            let address = listener.local_addr().expect("fixture address");
+            let server = tokio::spawn(async move {
+                axum::serve(listener, router)
+                    .await
+                    .expect("serve the deployment fixture");
+            });
+            std::env::set_var("AGIWORKFORCE_API_BASE", format!("http://{address}"));
+            std::env::set_var(
+                "AGIWORKFORCE_JWT",
+                crate::tier_cache::test_fixture::session_token("first"),
+            );
+            Self {
+                stated,
+                me_hits,
+                chat_hits,
+                server,
+            }
+        }
+
+        fn state(&self, plan: Option<&'static str>) {
+            *self.stated.lock().expect("tier lock") = plan;
+        }
+
+        fn plan_reads(&self) -> usize {
+            self.me_hits.load(Ordering::SeqCst)
+        }
+
+        fn chat_requests(&self) -> usize {
+            self.chat_hits.load(Ordering::SeqCst)
+        }
+    }
+
+    /// A held route whose plan could not be read refuses the send, and the
+    /// person sending again is the answer to that failure: the resend asks the
+    /// server instead of repeating what the failed read left in memory, so a
+    /// paid account is not refused for the rest of the cache lifetime. No test
+    /// step clears the process's memory of the last read; that is the state
+    /// under test.
+    #[tokio::test]
+    async fn a_resend_after_an_unreadable_plan_asks_the_server_again() {
+        use crate::models::ManagedRouteOrigin::Resumed;
+
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "models::streaming::tests::a_resend_after_an_unreadable_plan_asks_the_server_again",
+        ) {
+            return;
+        }
+        let deployment = PlanDeployment::start(None).await;
+        let model = economy_model();
+        let unreadable = plan_unreadable;
+
+        let held = managed_send_as(Resumed, &model)
+            .await
+            .expect("an unreadable plan holds the resumed route");
+        assert!(unreadable(&held), "{held:#}");
+        assert_eq!(deployment.plan_reads(), 1);
+
+        // The resend asks again, once, and is still held while the server is down.
+        let held = managed_send_as(Resumed, &model)
+            .await
+            .expect("an unreadable plan holds the resent turn");
+        assert!(unreadable(&held), "{held:#}");
+        assert_eq!(
+            deployment.plan_reads(),
+            2,
+            "the resend replayed the failure"
+        );
+
+        // The check that runs before the send reads once for the attempt, not
+        // once to fill the caches and once more to judge the send. This attempt
+        // starts with nothing remembered, so its one read is the only one.
+        crate::tier_cache::forget_process_tier_read();
+        let held = can_start(Resumed)
+            .await
+            .expect_err("an unreadable plan holds the turn before it starts");
+        assert!(unreadable(&held), "{held:#}");
+        assert_eq!(
+            deployment.plan_reads(),
+            3,
+            "one attempt read the plan twice"
+        );
+
+        // The server is back and the account is paid: the same resend goes.
+        deployment.state(Some("pro"));
+        let sent = managed_send_as(Resumed, &model)
+            .await
+            .expect("the fixture refuses the chat");
+        assert!(!unreadable(&sent) && !managed_paywall(&sent), "{sent:#}");
+        assert_eq!(deployment.plan_reads(), 4);
+        assert_eq!(deployment.chat_requests(), 1, "the paid turn was held");
+
+        deployment.server.abort();
+    }
+
+    /// A server that answers with a plan this build does not know has read the
+    /// account; it is the server's to judge a resumed request, not a plan
+    /// nothing could read, so the resumed turn is neither held with a
+    /// connection message nor refused as Free. A route that could not run when
+    /// the session was built stays held, with the reason named. The plan the machine last read is dropped:
+    /// the server has said something else.
+    #[tokio::test]
+    async fn an_unrecognised_plan_is_the_servers_to_judge_not_an_unreadable_one() {
+        use crate::models::ManagedRouteOrigin::{Resumed, Unrunnable};
+
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "models::streaming::tests::an_unrecognised_plan_is_the_servers_to_judge_not_an_unreadable_one",
+        ) {
+            return;
+        }
+        let deployment = PlanDeployment::start(Some("free")).await;
+        let model = economy_model();
+
+        let refused = managed_send_as(Resumed, &model)
+            .await
+            .expect("Free is refused");
+        assert!(managed_paywall(&refused), "{refused:#}");
+        assert_eq!(
+            crate::tier_cache::last_known_tier(),
+            Some(crate::tier_cache::UserTier::Free)
+        );
+
+        // The plan changes to a key this build has never heard of.
+        deployment.state(Some("plan-from-a-newer-catalog"));
+        crate::tier_cache::expire_tier_cache();
+        for (attempt, origin) in [Resumed, Resumed].into_iter().enumerate() {
+            let sent = managed_send_as(origin, &model)
+                .await
+                .expect("the fixture refuses the chat");
+            assert!(
+                !plan_unreadable(&sent) && !managed_paywall(&sent),
+                "attempt {attempt}: {sent:#}"
+            );
+            assert_eq!(
+                deployment.chat_requests(),
+                attempt + 1,
+                "attempt {attempt}: the turn was held instead of left to the server"
+            );
+            assert_eq!(
+                deployment.plan_reads(),
+                2,
+                "attempt {attempt}: the unrecognised answer was not remembered"
+            );
+        }
+        assert_eq!(
+            crate::tier_cache::last_known_tier(),
+            None,
+            "the plan the server contradicted still stands in for it"
+        );
+
+        // A route that could not run when the session was built stays held
+        // until the plan is known to run it, and is told it is a plan this
+        // build does not know, not that the connection failed.
+        let chat_before = deployment.chat_requests();
+        let held = managed_send_as(Unrunnable, &model)
+            .await
+            .expect("an unrecognised plan holds the blocked route");
+        assert!(
+            matches!(cli_error(&held), CliError::PlanNotRecognised { .. }),
+            "{held:#}"
+        );
+        assert!(!plan_unreadable(&held) && !held.to_string().contains("connection"));
+        assert_eq!(
+            deployment.chat_requests(),
+            chat_before,
+            "a blocked route sent its prompt to AGI Cloud"
+        );
+
+        deployment.server.abort();
+    }
+
+    /// A machine that remembers a Free plan from before an upgrade, whose cache
+    /// has expired and whose one read since failed, must not refuse the resend
+    /// from that memory: the server is asked again, and a paid answer sends.
+    #[tokio::test]
+    async fn a_resend_after_a_failed_read_is_not_held_to_a_remembered_free_plan() {
+        use crate::models::ManagedRouteOrigin::Resumed;
+
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "models::streaming::tests::a_resend_after_a_failed_read_is_not_held_to_a_remembered_free_plan",
+        ) {
+            return;
+        }
+        let deployment = PlanDeployment::start(Some("free")).await;
+        let model = economy_model();
+
+        let refused = managed_send_as(Resumed, &model)
+            .await
+            .expect("Free is refused");
+        assert!(managed_paywall(&refused), "{refused:#}");
+        assert_eq!(
+            crate::tier_cache::last_known_tier(),
+            Some(crate::tier_cache::UserTier::Free)
+        );
+
+        // The account upgrades while the cache lapses, and the first read after
+        // that fails.
+        crate::tier_cache::expire_tier_cache();
+        deployment.state(None);
+        let refused = managed_send_as(Resumed, &model)
+            .await
+            .expect("the remembered Free plan stands while the server is down");
+        assert!(managed_paywall(&refused), "{refused:#}");
+        let reads_before = deployment.plan_reads();
+
+        // The server answers and the account is paid: the resend inside the
+        // interval asks again and goes.
+        deployment.state(Some("pro"));
+        let sent = managed_send_as(Resumed, &model)
+            .await
+            .expect("the fixture refuses the chat");
+        assert!(
+            !plan_unreadable(&sent) && !managed_paywall(&sent),
+            "the resend was refused from a remembered Free plan: {sent:#}"
+        );
+        assert_eq!(
+            deployment.plan_reads(),
+            reads_before + 1,
+            "the resend did not ask the server"
+        );
+        assert_eq!(deployment.chat_requests(), 1, "the paid turn was held");
+
+        deployment.server.abort();
+    }
+
+    /// A fresh cache says Free and the re-read finds a plan this build does not
+    /// know: the server judges the resumed request on the first attempt exactly
+    /// as it does on the second, instead of the first being refused as Free.
+    #[tokio::test]
+    async fn an_unrecognised_plan_over_a_fresh_free_cache_is_judged_on_every_attempt() {
+        use crate::models::ManagedRouteOrigin::Resumed;
+
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "models::streaming::tests::an_unrecognised_plan_over_a_fresh_free_cache_is_judged_on_every_attempt",
+        ) {
+            return;
+        }
+        let deployment = PlanDeployment::start(Some("plan-from-a-newer-catalog")).await;
+        let model = economy_model();
+        crate::tier_cache::test_fixture::sign_in_with_plan(&crate::tier_cache::UserTier::Free);
+
+        for attempt in 0..2 {
+            let sent = managed_send_as(Resumed, &model)
+                .await
+                .expect("the fixture refuses the chat");
+            assert!(
+                !plan_unreadable(&sent) && !managed_paywall(&sent),
+                "attempt {attempt}: {sent:#}"
+            );
+            assert_eq!(
+                deployment.chat_requests(),
+                attempt + 1,
+                "attempt {attempt}: the turn was refused as Free instead of left to the server"
+            );
+        }
+
+        deployment.server.abort();
     }
 
     #[test]

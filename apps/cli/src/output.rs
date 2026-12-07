@@ -923,18 +923,27 @@ fn banner_route_text(model: &str, provider: &str, plan_without_cloud: Option<&st
     }
 }
 
-/// Print a one-line compact header shown on every interactive launch.
-///
-/// Format: `agiworkforce 0.0.1 · provider: anthropic · credentials: OS keyring`
-pub fn print_compact_header(provider: &str, plan_without_cloud: Option<&str>) {
-    eprintln!(
-        "{}",
-        ts::muted(compact_header_text(provider, plan_without_cloud))
-    );
+/// The compact header and the banner's route text for a session on
+/// `provider`. The plan is read here, from the account on this machine, so a
+/// caller has no plan argument to leave out: a plan without Cloud in the CLI
+/// is named in both, never the cloud route it cannot run.
+fn launch_text(model: &str, provider: &crate::models::Provider) -> (String, String) {
+    let provider_name = crate::models::provider_name(provider);
+    let plan_without_cloud =
+        crate::models::provider_dispatch::plan_without_cloud_for_labels(provider);
+    (
+        compact_header_text(provider_name, plan_without_cloud.as_deref()),
+        banner_route_text(model, provider_name, plan_without_cloud.as_deref()),
+    )
 }
 
-/// Print the CLI welcome banner.
-pub fn print_banner(model: &str, provider: &str, plan_without_cloud: Option<&str>) {
+/// Print the launch lines of an interactive session: a one-line compact header
+/// and the welcome banner.
+///
+/// Header format: `agiworkforce 0.0.1 · provider: anthropic · credentials: OS keyring`
+pub fn print_session_launch(model: &str, provider: &crate::models::Provider) {
+    let (header, banner_route) = launch_text(model, provider);
+    eprintln!("{}", ts::muted(header));
     let color_info = match detect_color_level() {
         ColorLevel::TrueColor | ColorLevel::Ansi256 => "",
         ColorLevel::Ansi16 => " [basic color]",
@@ -944,7 +953,7 @@ pub fn print_banner(model: &str, provider: &str, plan_without_cloud: Option<&str
         "{} {} {}{}",
         ts::brand_header(crate::PRODUCT_NAME),
         ts::muted(format!("v{}", env!("CARGO_PKG_VERSION"))),
-        ts::muted(banner_route_text(model, provider, plan_without_cloud)),
+        ts::muted(banner_route),
         ts::muted(color_info)
     );
     eprintln!("{}", ts::muted("Type /help for commands, /exit to quit."));
@@ -2030,6 +2039,36 @@ mod launch_lines_tests {
                 assert!(!text.contains(leak), "{text}");
             }
         }
+    }
+
+    // CLI-FREE-STATUS-NAMES-CLOUD-MODEL-01
+    /// The REPL launch reads the account itself: a Free account's launch lines
+    /// name its plan, whatever the caller does or does not pass.
+    #[test]
+    fn the_launch_lines_of_a_free_managed_session_name_the_plan_from_the_account() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "output::launch_lines_tests::the_launch_lines_of_a_free_managed_session_name_the_plan_from_the_account",
+        ) {
+            return;
+        }
+        crate::tier_cache::test_fixture::sign_in_with_plan(&crate::tier_cache::UserTier::Free);
+        let cloud = crate::models::Provider::ManagedCloud;
+        let (header, banner) = super::launch_text("fixture-model", &cloud);
+        assert_eq!(banner, "(Free plan · Upgrade with /upgrade)");
+        assert!(
+            header.contains("Free plan · Upgrade with /upgrade"),
+            "{header}"
+        );
+        for text in [&banner, &header] {
+            for leak in ["fixture-model", "provider:", " via "] {
+                assert!(!text.contains(leak), "{text}");
+            }
+        }
+        // The same account on a route of its own keeps naming that route.
+        let (header, banner) =
+            super::launch_text("fixture-model", &crate::models::Provider::Anthropic);
+        assert!(header.contains("provider: "), "{header}");
+        assert!(banner.contains("fixture-model via "), "{banner}");
     }
 
     #[test]
