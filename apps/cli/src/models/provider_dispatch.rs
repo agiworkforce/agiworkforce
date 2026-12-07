@@ -350,6 +350,25 @@ impl AccountRoute {
             .unwrap_or_else(|| Self::with(false, None))
     }
 
+    /// The account as a label reads it: the plan last read on this machine
+    /// however old. The fresh cache lasts five minutes, which is the wrong
+    /// lifetime for a label that only hides a model the plan cannot run, so an
+    /// idle Free session would name a cloud model again at minute six. Never
+    /// used to judge a route or a send: those want the plan as it is now.
+    pub(crate) fn load_for_labels() -> Self {
+        Self::load().with_last_known_tier(crate::tier_cache::last_known_tier)
+    }
+
+    fn with_last_known_tier(
+        mut self,
+        last_known: impl FnOnce() -> Option<crate::tier_cache::UserTier>,
+    ) -> Self {
+        if self.signed_in && self.tier.is_none() {
+            self.tier = last_known();
+        }
+        self
+    }
+
     pub fn signed_in(&self) -> bool {
         self.signed_in
     }
@@ -504,6 +523,16 @@ pub(crate) fn managed_route_plan_without_cloud(
     account.plan_without_cloud_in_cli()
 }
 
+/// [`managed_route_plan_without_cloud`] for the header, banner, `/status` and
+/// model notices, which read the plan as [`AccountRoute::load_for_labels`]
+/// does.
+pub(crate) fn plan_without_cloud_for_labels(provider: &Provider) -> Option<String> {
+    if *provider != Provider::ManagedCloud {
+        return None;
+    }
+    managed_route_plan_without_cloud(&AccountRoute::load_for_labels(), provider)
+}
+
 /// How a session's managed route was reached.
 ///
 /// A route the person or their plan chose is [`Self::Chosen`]. A route that was
@@ -511,47 +540,96 @@ pub(crate) fn managed_route_plan_without_cloud(
 /// the turn can report why (a signed-in Free account whose configured vendor
 /// has no key, say) is [`Self::Unrunnable`]: the config named another route
 /// for it, so nothing may leave this machine for AGI Cloud until the account's
-/// plan is known to run it (AGENTS.md section 6).
+/// plan is known to run it (AGENTS.md section 6). A managed route that a saved
+/// session named when it was resumed is [`Self::Resumed`]: this process did not
+/// choose it, and a stored session does not record whether the route was one
+/// the plan could run, so it is held to the plan the same way.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ManagedRouteOrigin {
     #[default]
     Chosen,
+    Resumed,
     Unrunnable,
 }
 
+impl ManagedRouteOrigin {
+    /// Whether a send waits for the account's plan (read now, else the one
+    /// last read on this machine) instead of leaving the server to judge it.
+    pub(crate) fn needs_known_plan(self) -> bool {
+        self != Self::Chosen
+    }
+
+    /// Whether the route could not run when the session was built, so
+    /// off-device background work does not use it.
+    pub(crate) fn was_blocked_when_built(self) -> bool {
+        self == Self::Unrunnable
+    }
+
+    /// The origin a resumed session carries: a managed route is held to the
+    /// plan, and every other route keeps the origin it was built with.
+    pub(crate) fn after_resume(self, provider: &Provider) -> Self {
+        match (self, provider) {
+            (Self::Chosen, Provider::ManagedCloud) => Self::Resumed,
+            (origin, _) => origin,
+        }
+    }
+
+    /// The origin a session carries after its route moves from `from` to `to`.
+    ///
+    /// A model switch inside the managed route reads no plan, so it cannot
+    /// lift the hold the route was built or resumed under: the session keeps
+    /// its origin. A move onto the managed route from another one is the
+    /// person's own choice, and a move off it leaves nothing to hold.
+    pub(crate) fn after_route_change(self, from: &Provider, to: &Provider) -> Self {
+        match (from, to) {
+            (Provider::ManagedCloud, Provider::ManagedCloud) => self,
+            _ => Self::Chosen,
+        }
+    }
+}
+
 /// [`managed_send_refusal`] for a session on `origin`. A route that could not
-/// run when the session was built is also refused while the plan is unknown,
-/// because nothing says the server would take it.
+/// run when the session was built, or that a saved session named, is also
+/// refused while the plan is unknown, because nothing says the server would
+/// take it.
 pub(crate) fn managed_send_refusal_for(
     account: &AccountRoute,
     provider: &Provider,
     origin: ManagedRouteOrigin,
 ) -> Option<CliError> {
     managed_send_refusal(account, provider).or_else(|| {
-        (origin == ManagedRouteOrigin::Unrunnable
+        (origin.needs_known_plan()
             && *provider == Provider::ManagedCloud
             && account.signed_in
             && account.tier.is_none())
-        .then(|| {
-            CliError::network(
-                "AGI account",
-                "Your plan could not be read, so this request was not sent to AGI Cloud. Check your connection and try again.",
-            )
+        .then(|| CliError::PlanUnreadable {
+            message: "Your plan could not be read, so this request was not sent to AGI Cloud. Check your connection and try again.".to_string(),
         })
     })
 }
 
+/// What a held route is told when the server rejected the credential the plan
+/// was read with: the account must sign in again, and waiting on a connection
+/// would never end it.
+fn rejected_session_refusal() -> CliError {
+    CliError::auth(
+        provider_name(&Provider::ManagedCloud),
+        crate::app_server::account::SESSION_ENDED_MESSAGE,
+    )
+}
+
 /// The plan a send is judged by. An unreadable plan falls back to the one this
-/// machine last read only for an [`ManagedRouteOrigin::Unrunnable`] route; a
-/// chosen route keeps the server as the judge of a plan nothing could read.
+/// machine last read only for an unrunnable or resumed route; a chosen route
+/// keeps the server as the judge of a plan nothing could read.
 fn tier_held_for_send(
     origin: ManagedRouteOrigin,
     read: Option<crate::tier_cache::UserTier>,
     last_known: impl FnOnce() -> Option<crate::tier_cache::UserTier>,
 ) -> Option<crate::tier_cache::UserTier> {
-    match origin {
-        ManagedRouteOrigin::Unrunnable => read.or_else(last_known),
-        ManagedRouteOrigin::Chosen => read,
+    if origin.needs_known_plan() {
+        read.or_else(last_known)
+    } else {
+        read
     }
 }
 
@@ -559,7 +637,7 @@ fn tier_held_for_send(
 /// disk yet is read once per cache lifetime for this process, bounded by the
 /// tier fetch timeout, so a first run is held to its plan too; when nothing
 /// can be read a chosen route goes and the server answers, and an unrunnable
-/// one is held to the plan this machine last read, or refused. A refusal on a
+/// or resumed one is held to the plan this machine last read, or refused. A refusal on a
 /// tier not read during this call asks the server again first, so an upgrade
 /// is not refused here for the rest of the cache lifetime; if that read fails
 /// the known plan stands.
@@ -576,7 +654,11 @@ pub(crate) async fn managed_send_refusal_now(
     }
     let sent = crate::tier_cache::tier_for_send().await;
     let held = tier_held_for_send(origin, sent.tier, crate::tier_cache::last_known_tier);
-    let refusal = managed_send_refusal_for(&account.clone().with_tier(held), provider, origin)?;
+    let refusal =
+        managed_send_refusal_for(&account.clone().with_tier(held.clone()), provider, origin)?;
+    if held.is_none() && sent.needs_reauth {
+        return Some(rejected_session_refusal());
+    }
     if sent.read_now {
         return Some(refusal);
     }
@@ -719,6 +801,10 @@ pub async fn turn_can_start(
     origin: ManagedRouteOrigin,
     model: &str,
 ) -> Result<()> {
+    // The plan is read with the stored credential, so an expiring session is
+    // renewed first, as the send itself does; a stale token would be refused
+    // as a rejected session before the send could renew it.
+    super::streaming::renew_managed_session_before_turn(provider).await;
     crate::tier_cache::ensure_plan_models_cached().await;
     match resolve_key(config, provider) {
         Ok(_) => match managed_send_refusal_now(provider, origin).await {
@@ -1428,6 +1514,119 @@ mod tests {
             ManagedRouteOrigin::Unrunnable
         )
         .is_some_and(|refusal| refusal.is_paywall()));
+    }
+
+    /// CLI-RESUMED-UNRUNNABLE-MANAGED-SESSION-01: a session saved on the managed
+    /// route and resumed, with an expired plan cache and a failed plan read, is
+    /// judged by the plan last read on this machine, not sent for the server to
+    /// refuse.
+    #[test]
+    fn a_resumed_managed_route_is_refused_on_the_last_known_free_plan() {
+        use crate::tier_cache::UserTier;
+
+        let origin = ManagedRouteOrigin::Chosen.after_resume(&Provider::ManagedCloud);
+        let held = tier_held_for_send(origin, None, || Some(UserTier::Free));
+        assert_eq!(held, Some(UserTier::Free));
+        let signed_in = AccountRoute::with(true, None);
+        assert!(
+            managed_send_refusal_for(
+                &signed_in.clone().with_tier(held),
+                &Provider::ManagedCloud,
+                origin
+            )
+            .is_some_and(|refusal| refusal.is_paywall()),
+            "a resumed route on a Free plan is refused with the plan answer"
+        );
+        let unread = tier_held_for_send(origin, None, || None);
+        assert!(
+            managed_send_refusal_for(
+                &signed_in.clone().with_tier(unread),
+                &Provider::ManagedCloud,
+                origin
+            )
+            .is_some(),
+            "a resumed route whose plan was never read fails closed"
+        );
+    }
+
+    #[test]
+    fn a_resumed_managed_route_on_a_plan_with_cloud_is_not_refused() {
+        use crate::tier_cache::UserTier;
+
+        let origin = ManagedRouteOrigin::Chosen.after_resume(&Provider::ManagedCloud);
+        let held = tier_held_for_send(origin, None, || Some(UserTier::Max));
+        assert!(managed_send_refusal_for(
+            &AccountRoute::with(true, None).with_tier(held),
+            &Provider::ManagedCloud,
+            origin
+        )
+        .is_none());
+    }
+
+    /// CLI-FREE-STATUS-NAMES-CLOUD-MODEL-01: a label keeps hiding the cloud
+    /// model after the fresh plan cache lapses, from the plan last read, and a
+    /// route decision still sees only the fresh one.
+    #[test]
+    fn a_label_reads_the_last_known_plan_and_a_route_decision_does_not() {
+        use crate::tier_cache::UserTier;
+
+        let lapsed = AccountRoute::with(true, None);
+        let for_label = lapsed.clone().with_last_known_tier(|| Some(UserTier::Free));
+        assert_eq!(
+            managed_route_plan_without_cloud(&for_label, &Provider::ManagedCloud).as_deref(),
+            Some("Free")
+        );
+        assert_eq!(
+            managed_route_plan_without_cloud(&lapsed, &Provider::ManagedCloud),
+            None,
+            "the unlabelled account is the one a route is decided on"
+        );
+        let fresh = AccountRoute::with(true, Some(UserTier::Pro))
+            .with_last_known_tier(|| panic!("a fresh plan is never replaced by an older one"));
+        assert_eq!(
+            managed_route_plan_without_cloud(&fresh, &Provider::ManagedCloud),
+            None
+        );
+        let signed_out = AccountRoute::with(false, None)
+            .with_last_known_tier(|| panic!("a signed-out account reads no plan"));
+        assert_eq!(
+            managed_route_plan_without_cloud(&signed_out, &Provider::ManagedCloud),
+            None
+        );
+        assert_eq!(
+            plan_without_cloud_for_labels(&Provider::Anthropic),
+            None,
+            "a session off the managed route names its own model"
+        );
+    }
+
+    #[test]
+    fn a_route_change_keeps_a_hold_only_inside_the_managed_route() {
+        use ManagedRouteOrigin::{Chosen, Resumed, Unrunnable};
+        for held in [Chosen, Resumed, Unrunnable] {
+            assert_eq!(
+                held.after_route_change(&Provider::ManagedCloud, &Provider::ManagedCloud),
+                held
+            );
+            assert_eq!(
+                held.after_route_change(&Provider::ManagedCloud, &Provider::Anthropic),
+                Chosen
+            );
+            assert_eq!(
+                held.after_route_change(&Provider::Anthropic, &Provider::ManagedCloud),
+                Chosen
+            );
+        }
+    }
+
+    #[test]
+    fn resuming_holds_only_a_chosen_managed_route() {
+        use ManagedRouteOrigin::{Chosen, Resumed, Unrunnable};
+        assert_eq!(Chosen.after_resume(&Provider::ManagedCloud), Resumed);
+        assert_eq!(Chosen.after_resume(&Provider::Anthropic), Chosen);
+        assert_eq!(Unrunnable.after_resume(&Provider::ManagedCloud), Unrunnable);
+        assert_eq!(Resumed.after_resume(&Provider::ManagedCloud), Resumed);
+        assert!(!Resumed.was_blocked_when_built());
     }
 
     #[test]

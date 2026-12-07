@@ -86,8 +86,10 @@ pub async fn run_repl(
         provider_override,
     )?;
     let provider_str = crate::models::provider_name(&route.provider).to_string();
-    output::print_compact_header(&provider_str);
-    output::print_banner(model, &provider_str);
+    let plan_without_cloud =
+        crate::models::provider_dispatch::plan_without_cloud_for_labels(&route.provider);
+    output::print_compact_header(&provider_str, plan_without_cloud.as_deref());
+    output::print_banner(model, &provider_str, plan_without_cloud.as_deref());
     output::print_tier_status();
 
     AgentSession::prime_account_memory(model, provider_override).await;

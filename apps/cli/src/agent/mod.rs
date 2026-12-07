@@ -156,8 +156,20 @@ pub enum ManagedModelSwitch {
     NewSession,
 }
 
-pub const NEW_MANAGED_SESSION_NOTICE: &str =
+const NEW_MANAGED_SESSION_NOTICE: &str =
     "Started a new cloud session for this model; your earlier session is kept here and was not sent.";
+
+const NEW_SESSION_NOTICE_WITHOUT_CLOUD: &str =
+    "Started a new session for this model; your earlier session is kept here and was not sent.";
+
+/// What a model switch that left the earlier session behind says. A plan
+/// without Cloud in the CLI has no cloud session to name (decision E49).
+pub fn new_managed_session_notice(plan_without_cloud: Option<&str>) -> &'static str {
+    match plan_without_cloud {
+        Some(_) => NEW_SESSION_NOTICE_WITHOUT_CLOUD,
+        None => NEW_MANAGED_SESSION_NOTICE,
+    }
+}
 
 /// Stable identifiers shared by every SDK stream event in one CLI turn.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1188,10 +1200,19 @@ impl AgentSession {
                 self.privacy_mode.label()
             );
         }
-        self.model = model.to_string();
-        self.provider = next_provider;
-        self.managed_origin = models::ManagedRouteOrigin::Chosen;
+        self.land_on_route(model, next_provider);
         Ok(())
+    }
+
+    /// Move the session onto `provider` for `model`, carrying the hold its
+    /// managed route was built or resumed under (see
+    /// [`models::ManagedRouteOrigin::after_route_change`]).
+    fn land_on_route(&mut self, model: &str, provider: models::Provider) {
+        self.managed_origin = self
+            .managed_origin
+            .after_route_change(&self.provider, &provider);
+        self.model = model.to_string();
+        self.provider = provider;
     }
 
     /// A Managed session stays on the account for a model its plan runs; the
@@ -1205,9 +1226,7 @@ impl AgentSession {
             && self.provider_privacy_mode() == PrivacyMode::Managed
             && account.runs_managed(model)
         {
-            self.model = model.to_string();
-            self.provider = models::Provider::ManagedCloud;
-            self.managed_origin = models::ManagedRouteOrigin::Chosen;
+            self.land_on_route(model, models::Provider::ManagedCloud);
             return Ok(());
         }
         self.switch_model(model)
@@ -1244,9 +1263,7 @@ impl AgentSession {
         let provider = models::provider_from_name(provider_name)
             .filter(|provider| provider_privacy_mode(provider) == PrivacyMode::Local)
             .with_context(|| format!("'{provider_name}' is not a local model provider"))?;
-        self.model = model.to_string();
-        self.provider = provider;
-        self.managed_origin = models::ManagedRouteOrigin::Chosen;
+        self.land_on_route(model, provider);
         Ok(())
     }
 
@@ -1277,6 +1294,16 @@ impl AgentSession {
             }
             .into());
         }
+        self.enter_gateway_model(model, already_managed)
+    }
+
+    /// The part of [`Self::enter_managed_model`] after the gateway has named
+    /// the model available.
+    fn enter_gateway_model(
+        &mut self,
+        model: &str,
+        already_managed: bool,
+    ) -> Result<ManagedModelSwitch> {
         let leaves_history_behind = self.switch_to_managed_leaves_history_behind();
         if leaves_history_behind {
             self.managed_session = None;
@@ -1288,9 +1315,7 @@ impl AgentSession {
                 CliConfig::config_dir().ok().as_deref(),
             );
         }
-        self.model = model.to_string();
-        self.provider = models::Provider::ManagedCloud;
-        self.managed_origin = models::ManagedRouteOrigin::Chosen;
+        self.land_on_route(model, models::Provider::ManagedCloud);
         self.set_privacy_mode(PrivacyMode::Managed);
         if !leaves_history_behind {
             return Ok(ManagedModelSwitch::SameSession);
@@ -2240,6 +2265,10 @@ impl AgentSession {
             }
         }
         self.adopt_managed_session(managed_session, path)?;
+        // The stored authority names the managed route but not whether the
+        // plan could run it, so a resumed turn is held to the plan like any
+        // route this process did not choose.
+        self.managed_origin = self.managed_origin.after_resume(&self.provider);
         self.messages = messages;
         self.context_usage_anchor = None;
         self.recent_tool_calls.clear();
@@ -3250,6 +3279,38 @@ mod tests {
         assert_eq!(&session.model, second);
         assert_eq!(session.provider, models::Provider::ManagedCloud);
         assert_eq!(session.privacy_mode, PrivacyMode::Managed);
+    }
+
+    /// CLI-RESUMED-UNRUNNABLE-MANAGED-SESSION-01: a model switch inside the
+    /// managed route reads no plan, so it cannot lift the hold a resumed or
+    /// blocked route is under, whichever way the switch arrives.
+    #[test]
+    fn a_model_switch_inside_the_managed_route_keeps_its_hold() {
+        let catalog = crate::model_catalog::catalog();
+        let cloud = catalog.cloud_models();
+        let (first, second) = (&cloud[0].id, &cloud[1].id);
+        for held in [
+            models::ManagedRouteOrigin::Resumed,
+            models::ManagedRouteOrigin::Unrunnable,
+        ] {
+            let mut session =
+                AgentSession::new_checked(first, &test_context(), None, Some("managed_cloud"))
+                    .expect("managed");
+            session.managed_origin = held;
+
+            session
+                .switch_model_on(second, &models::AccountRoute::with(true, None))
+                .expect("typed switch");
+            assert_eq!(session.managed_origin, held, "typed switch");
+            assert_eq!(&session.model, second);
+
+            session
+                .enter_gateway_model(first, true)
+                .expect("gateway switch");
+            assert_eq!(session.managed_origin, held, "gateway switch");
+            assert_eq!(&session.model, first);
+            assert_eq!(session.provider, models::Provider::ManagedCloud);
+        }
     }
 
     #[test]
@@ -5181,6 +5242,60 @@ mod tests {
             .validate_privacy_boundary()
             .expect_err("a resumed BYOK session must not send Local-origin memory");
         assert!(error.to_string().contains("include memory from"), "{error}");
+    }
+
+    /// CLI-RESUMED-UNRUNNABLE-MANAGED-SESSION-01: the stored authority names the
+    /// managed route, and the resuming process built its session on that route
+    /// as a chosen one (an expired plan cache runs every model), so the resumed
+    /// session must be held to the plan before a turn is sent.
+    #[test]
+    fn a_resumed_managed_session_is_held_to_the_plan_not_chosen() {
+        let store_dir = tempfile::tempdir().expect("session store");
+        let store = crate::runtime::session_control::ManagedSessionStore::new(
+            store_dir.path().to_path_buf(),
+        );
+        let catalog = crate::model_catalog::catalog();
+        let model = catalog.cloud_models()[0].id.clone();
+        let mut stored =
+            ManagedSession::with_messages("resumed-managed", chrono::Utc::now(), Vec::new());
+        stored.model = Some(model.clone());
+        stored.routing_authority = Some(ManagedSessionRoutingAuthority {
+            privacy_mode: PrivacyMode::Managed,
+            provider: "managed_cloud".to_string(),
+        });
+        let path = store.save(&stored).expect("save");
+
+        let mut resumed = AgentSession::new(&model, &test_context(), None);
+        assert_eq!(resumed.managed_origin, models::ManagedRouteOrigin::Chosen);
+        resumed
+            .load_managed_conversation(ManagedSession::load_from_path(&path).expect("load"), path)
+            .expect("resume");
+
+        assert_eq!(resumed.provider, models::Provider::ManagedCloud);
+        assert_eq!(resumed.managed_origin, models::ManagedRouteOrigin::Resumed);
+        assert!(resumed.managed_origin.needs_known_plan());
+    }
+
+    #[test]
+    fn a_resumed_session_off_the_managed_route_keeps_its_origin() {
+        let store_dir = tempfile::tempdir().expect("session store");
+        let store = crate::runtime::session_control::ManagedSessionStore::new(
+            store_dir.path().to_path_buf(),
+        );
+        let mut stored =
+            ManagedSession::with_messages("resumed-local", chrono::Utc::now(), Vec::new());
+        stored.model = Some("fixture-local-model:latest".to_string());
+        stored.routing_authority = Some(ManagedSessionRoutingAuthority {
+            privacy_mode: PrivacyMode::Local,
+            provider: "ollama".to_string(),
+        });
+        let path = store.save(&stored).expect("save");
+        let mut resumed = AgentSession::new("fixture-local-model:latest", &test_context(), None);
+        resumed
+            .load_managed_conversation(ManagedSession::load_from_path(&path).expect("load"), path)
+            .expect("resume");
+        assert_eq!(resumed.managed_origin, models::ManagedRouteOrigin::Chosen);
+        assert!(!resumed.managed_origin.needs_known_plan());
     }
 
     #[test]

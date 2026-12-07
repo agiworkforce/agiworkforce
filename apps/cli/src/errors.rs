@@ -202,6 +202,11 @@ pub enum CliError {
     },
     /// On the plan, but the hosted list withholds the model right now.
     ModelUnavailable { model: String },
+    /// A managed route the plan must clear before anything leaves this machine,
+    /// and the plan could not be read. Another send reads the same nothing
+    /// inside the cache lifetime, so unlike [`CliError::Network`] it is not
+    /// retried on its own.
+    PlanUnreadable { message: String },
     /// AGI Workforce managed-cloud paywall. Either the tier cap was reached
     /// (HTTP 429 + `{"kind":"paywall", "feature":..., "requiredTier":..., "reason":...}`
     /// from `api/llm/v1/chat/completions`), or the plan does not include a
@@ -367,6 +372,7 @@ impl fmt::Display for CliError {
                     remote_text(message)
                 )
             }
+            CliError::PlanUnreadable { message } => f.write_str(&remote_text(message)),
             CliError::ContextOverflow {
                 model,
                 token_count,
@@ -529,6 +535,7 @@ impl CliError {
             CliError::ClientUpdateRequired { .. } => "client_update_required",
             CliError::Tool { .. } => "tool_failed",
             CliError::Network { .. } => "network",
+            CliError::PlanUnreadable { .. } => "plan_unreadable",
             CliError::ContextOverflow { .. } => "context_overflow",
             CliError::RateLimited { .. } => "api_rate_limit",
             CliError::StreamError { .. } => "stream_disconnect",
@@ -619,6 +626,9 @@ impl CliError {
             CliError::Network { .. } => "Check your network connection and retry. If a corporate \
                                          proxy is required, set `HTTPS_PROXY` and re-run."
                 .to_string(),
+            CliError::PlanUnreadable { .. } => {
+                "Check your network connection, then send the message again.".to_string()
+            }
             CliError::ContextOverflow { model, .. } => format!(
                 "Context exceeded for `{model}`. Try `/compact` to summarize history, or switch \
                  to a model with a larger context window."
@@ -943,7 +953,7 @@ impl CliError {
                 }
             }
             CliError::Tool { .. } => ExitClass::Failure,
-            CliError::Network { .. } => ExitClass::Unavailable,
+            CliError::Network { .. } | CliError::PlanUnreadable { .. } => ExitClass::Unavailable,
             CliError::ContextOverflow { .. } => ExitClass::DataError,
             CliError::RateLimited { .. } => ExitClass::TemporaryFailure,
             CliError::StreamError { is_retryable, .. } => {
@@ -1029,7 +1039,9 @@ impl CliError {
                 Some(provider),
             ),
             CliError::IncompleteTurn { provider, cause } => (cause.code(), Some(provider)),
-            CliError::Network { .. } => (TurnFailureCode::Network, None),
+            CliError::Network { .. } | CliError::PlanUnreadable { .. } => {
+                (TurnFailureCode::Network, None)
+            }
             CliError::ContextOverflow { .. } => (TurnFailureCode::ContextWindowExceeded, None),
             CliError::Tool { .. } => (TurnFailureCode::ToolDenied, None),
             CliError::Config { .. } => (TurnFailureCode::InvalidRequest, None),
@@ -1264,6 +1276,25 @@ impl CliError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An unreadable plan on a held managed route reads the same nothing on
+    /// the next send inside the cache lifetime, so the turn loop must not retry
+    /// it on its own, while a client still reports it as a connection failure.
+    #[test]
+    fn an_unreadable_plan_is_not_retried_and_reports_as_a_connection_failure() {
+        let error = CliError::PlanUnreadable {
+            message: "Your plan could not be read.".to_string(),
+        };
+        assert!(!error.is_retryable());
+        assert!(
+            CliError::network("AGI account", "down").is_retryable(),
+            "a dropped connection stays retryable"
+        );
+        assert_eq!(error.kind(), "plan_unreadable");
+        assert_eq!(error.exit_class(), ExitClass::Unavailable);
+        assert_eq!(error.turn_failure().code, TurnFailureCode::Network);
+        assert_eq!(error.to_string(), "Your plan could not be read.");
+    }
 
     #[test]
     fn a_provider_or_server_message_carries_no_terminal_escape() {
