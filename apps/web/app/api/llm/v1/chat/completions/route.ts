@@ -257,6 +257,43 @@ function resolveAgentOriginSurface(surface: CloudChatSurface): CloudAgentOriginS
 
 const CONVERSATION_RUN_CONFLICT_STATUS = 409;
 
+const DURABLE_TURN_UNREACHABLE_STATUS = 503;
+
+/**
+ * The answer when a durable turn stayed silent and could not be told the turn
+ * is no longer its own (WEB-DURABLE-FALLBACK-ROUTE-UNTESTED-01). The turn may
+ * still be running there and settles its own reservation, so nothing is
+ * refunded and nothing runs here; the run headers let the reader follow it.
+ */
+function durableTurnUnreachableResponse(
+  request: NextRequest,
+  processed: ProcessedRequest,
+  run: CloudAgentRun,
+  workflow: { workflowRunId: string },
+): NextResponse {
+  logger.error(
+    { requestId: processed.requestId, runId: run.id, workflowRunId: workflow.workflowRunId },
+    'Durable turn stayed silent and kept the turn; not running it request-scoped',
+  );
+  const headers: Record<string, string> = {
+    ...getCorsHeaders(request),
+    ...getSecurityHeaders(),
+  };
+  addAgentRunHeaders(headers, run);
+  return NextResponse.json(
+    {
+      error: {
+        message:
+          'This reply is still being worked on but could not be shown here. Reload the chat in a moment to see it.',
+        type: 'server_error',
+        code: 'agent_turn_unreachable',
+        run_id: run.id,
+      },
+    },
+    { status: DURABLE_TURN_UNREACHABLE_STATUS, headers },
+  );
+}
+
 const REATTACHING_CHAT_SURFACES: ReadonlySet<string> = new Set(['web', 'mobile', 'desktop']);
 
 async function conversationRunConflictResponse(
@@ -689,6 +726,8 @@ async function dispatchChatCompletions(
           ) {
             // The durable research run could not be told to stop; follow it.
             live = await claimLiveDurableStream(workflow.readable);
+            // Still silent, and still its own: running it here would run it twice.
+            if (!live) return durableTurnUnreachableResponse(request, processed, run, workflow);
           }
           if (!live) throw new DurableStreamStalledError(false);
           const durableResearchHeaders: Record<string, string> = {
@@ -1041,6 +1080,9 @@ async function dispatchChatCompletions(
               // The durable step may still be running and cannot be told to
               // stop, so the turn is followed there rather than run twice.
               live = await claimLiveDurableStream(workflow.readable);
+              // Still silent, and still its own: the inline turn below would be
+              // the second run of it, so the reader is pointed at the run instead.
+              if (!live) return durableTurnUnreachableResponse(request, processed, run, workflow);
             }
           }
           if (!live) {

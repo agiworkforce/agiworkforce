@@ -115,6 +115,7 @@ describe('the Enter reading taken at approval and at the key press', () => {
       url: new URL('/search', location.href).href,
       kind: 'navigation',
       method: 'get',
+      submitsForm: true,
     });
     await driver.pressKey(42, 'Enter', [], 1, undefined, signature, approved);
     expect(keyEvents()).toHaveLength(2);

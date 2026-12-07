@@ -207,6 +207,12 @@ async function installSkillFromFolder(adapter: CliCapabilityAdapter): ReturnType
   });
   const source = folder?.[0]?.fsPath;
   if (source === undefined) return undefined;
+  const confirmed = await confirmInstall(
+    `Install the skill from ${source}?`,
+    'Its instructions load into chats in every workspace, and any scripts or tools it names run on this computer with your permissions. Install skills only from folders you trust.',
+    'Install',
+  );
+  if (!confirmed) return undefined;
   return adapter.call('skillsInstall', source);
 }
 

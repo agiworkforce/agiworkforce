@@ -172,6 +172,66 @@ describe('application approval at the input boundary', () => {
     expect(action).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['computer_type', { text: 'hello' }],
+    ['computer_key', { key: 'a' }],
+  ])('refuses %s when macOS reports no app in front', async (command, args) => {
+    mocks.front = null;
+    const action = vi.fn(async () => true);
+
+    await expect(runScreenAction(null, command, args, action)).rejects.toThrow(
+      /could not tell which app/,
+    );
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it('refuses a click on the menu bar when no app is in front to own it', async () => {
+    mocks.at = null;
+    const action = vi.fn(async () => true);
+
+    await expect(runScreenAction(null, 'computer_click', { x: 10, y: 0 }, action)).rejects.toThrow(
+      /could not tell which app/,
+    );
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it('refuses a drag when its end point has no app', async () => {
+    const at = mocks.at;
+    const service = await import('../runtime/computerUseService');
+    vi.mocked(service.applicationAt).mockResolvedValueOnce(at).mockResolvedValueOnce(null);
+    const action = vi.fn(async () => true);
+
+    await expect(
+      runScreenAction(null, 'computer_drag', { x: 1, y: 1, toX: 9, toY: 9 }, action),
+    ).rejects.toThrow(/could not tell which app/);
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it('refuses typing when the front app disappears while the app prompt is open', async () => {
+    mocks.whileAsking = () => {
+      mocks.front = null;
+    };
+    const action = vi.fn(async () => true);
+
+    await expect(runScreenAction(null, 'computer_type', { text: 'hello' }, action)).rejects.toThrow(
+      /could not tell which app/,
+    );
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it('refuses a key press when the front app disappears during the step review', async () => {
+    mocks.states.set('application.control:com.apple.Notes', 'granted');
+    mocks.whileAsking = () => {
+      mocks.front = null;
+    };
+    const action = vi.fn(async () => true);
+
+    await expect(
+      runScreenAction(null, 'computer_key', { key: 'a', review: 'Press a' }, action),
+    ).rejects.toThrow(/could not tell which app/);
+    expect(action).not.toHaveBeenCalled();
+  });
+
   it('does not read any app for a step that targets none', async () => {
     const service = await import('../runtime/computerUseService');
     vi.mocked(service.applicationInFront).mockClear();

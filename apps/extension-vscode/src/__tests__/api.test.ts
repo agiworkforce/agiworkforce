@@ -453,11 +453,55 @@ describe('AGI Cloud silent reauthentication', () => {
       await expect(getAccountRefreshToken(second)).resolves.toBe('renewal-credential-next');
     });
 
-    it('keeps the session the other window renewed when its own renewal is refused', async () => {
+    it('makes the second window wait for the first renewal and adopt it (VSCODE-FALLBACK-AUTH-REFRESH-RACE-01)', async () => {
       vi.spyOn(Date, 'now').mockReturnValue(NOW);
       const backing = new Map<string, string>();
       const first = windowOver(backing);
       const second = windowOver(backing);
+      await setAccountToken(first, 'expired-token', NOW - 1, 'renewal-credential');
+      let releaseFirst!: (value: unknown) => void;
+      refreshDeviceSession.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            releaseFirst = resolve;
+          }),
+      );
+
+      const firstWindowRenewal = renewAccountSession(first);
+      await vi.waitFor(() => expect(refreshDeviceSession).toHaveBeenCalledTimes(1));
+      const secondWindowRenewal = renewAccountSession(second);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(refreshDeviceSession).toHaveBeenCalledTimes(1);
+
+      releaseFirst({
+        kind: 'renewed',
+        token: 'first-window-token',
+        expiresAt: NOW + 600_000,
+        refreshToken: 'first-window-renewal',
+      });
+
+      await expect(firstWindowRenewal).resolves.toBe('renewed');
+      await expect(secondWindowRenewal).resolves.toBe('superseded');
+      expect(refreshDeviceSession).toHaveBeenCalledTimes(1);
+      await expect(getAccountToken(second)).resolves.toBe('first-window-token');
+      await expect(getAccountRefreshToken(second)).resolves.toBe('first-window-renewal');
+    });
+
+    it('keeps the session the other window renewed when a window that cannot see the lease is refused', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(NOW);
+      const backing = new Map<string, string>();
+      const first = windowOver(backing);
+      // A window whose secret store cannot hold the lease still renews, as an
+      // older build that never heard of the lease does, and may be refused.
+      const second = {
+        ...windowOver(backing),
+        get: async (key: string) =>
+          key === 'agiWorkforce.accountRenewalLease' ? undefined : backing.get(key),
+        store: async (key: string, value: string) => {
+          if (key === 'agiWorkforce.accountRenewalLease') throw new Error('store unavailable');
+          backing.set(key, value);
+        },
+      } as unknown as vscode.SecretStorage;
       await setAccountToken(first, 'expired-token', NOW - 1, 'renewal-credential');
       let releaseFirst!: (value: unknown) => void;
       refreshDeviceSession

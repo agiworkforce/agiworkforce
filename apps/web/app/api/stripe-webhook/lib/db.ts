@@ -52,10 +52,29 @@ import { toStoredSubscriptionStatus } from './subscription-status';
 import { hasOpenDisputeHold } from './dispute-events';
 import { stripeIdOf } from './stripe-ref';
 import { subscriptionAccessRank } from '@/lib/services/subscription-access-policy';
+import { isUpgrade, TIER_ORDER } from '@/lib/server/stripe-plan-change';
 import {
   cancelDuplicateSubscription,
   duplicateCollectionSnapshot,
 } from './duplicate-subscription-settlement';
+
+/**
+ * Whether a change of plan carries the usage already spent into the new period.
+ * The owner chose one rule for every payment path: the new plan ranks strictly
+ * higher than a paid one, the same order the upgrade route charges by and the
+ * store paths carry by. An equal allowance is not an upgrade, so a sideways
+ * change at renewal resets usage like any other renewal. A tier the order does
+ * not rank is never an upgrade either way, so the carry cannot be asked to move
+ * usage onto a smaller allowance and fail the event.
+ */
+function isPaidPlanUpgrade(previousPlanTier: string, nextPlanTier: string): boolean {
+  return (
+    previousPlanTier in TIER_ORDER &&
+    nextPlanTier in TIER_ORDER &&
+    getPlanUsageBudgetCents(previousPlanTier, 'monthly') > 0 &&
+    isUpgrade(previousPlanTier, nextPlanTier)
+  );
+}
 
 async function claimStripeBillingOwnership(
   db: DatabaseAdapter,
@@ -1100,15 +1119,16 @@ export async function updateSubscriptionFromStripeSubscription(
         priceId: stripePriceId,
       });
 
-      const isPaidPlanUpgrade =
+      const carriesUsageIntoUpgrade =
         isNewPeriod &&
         !!existingSub.plan_tier &&
-        existingSub.plan_tier !== planTier &&
-        getPlanUsageBudgetCents(existingSub.plan_tier, 'monthly') > 0 &&
-        getPlanUsageBudgetCents(planTier, 'monthly') >=
-          getPlanUsageBudgetCents(existingSub.plan_tier, 'monthly');
+        isPaidPlanUpgrade(existingSub.plan_tier, planTier);
 
-      if (isPaidPlanUpgrade && updateData.current_period_start && updateData.current_period_end) {
+      if (
+        carriesUsageIntoUpgrade &&
+        updateData.current_period_start &&
+        updateData.current_period_end
+      ) {
         await SubscriptionService.carryCreditsForUpgradePeriod(
           resolvedUserId,
           existingSub.id,
@@ -1182,7 +1202,7 @@ export async function updateSubscriptionFromStripeSubscription(
         const pStart = updateData.current_period_start;
         const pEnd = updateData.current_period_end;
         try {
-          if (isPaidPlanUpgrade) {
+          if (carriesUsageIntoUpgrade) {
             logger.info(
               { userId: resolvedUserId, subscriptionId: updatedRow.id, planTier },
               'Usage carried into replacement upgrade period',

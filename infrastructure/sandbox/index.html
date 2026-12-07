@@ -59,6 +59,13 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; img-src 'self' data: blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; font-src 'self' data: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; media-src data: blob:; connect-src 'none'; frame-src 'self'; child-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; webrtc 'block'"
     />
+    <!--
+      No CSP directive governs a DNS lookup, so a hostname chosen by artifact
+      script could carry data out through a dns-prefetch or preconnect hint.
+      The sandbox response header says the same; the meta covers a host that
+      drops the header. The runtime shim repeats it inside the artifact frame.
+    -->
+    <meta http-equiv="x-dns-prefetch-control" content="off" />
     <style>
       :root {
         color-scheme: light dark;
@@ -1101,12 +1108,12 @@
         ].join('\n');
 
         // What every artifact document starts with, ahead of any of the
-        // artifact's own markup: its extra policy, the WebRTC guard, then the
-        // runtime, the error reporter and the picker.
+        // artifact's own markup: its extra policy, DNS prefetch turned off,
+        // the WebRTC guard, then the runtime, the error reporter and the picker.
         const AGI_RUNTIME_SHIM =
           '<meta http-equiv="Content-Security-Policy" content="' +
           ARTIFACT_FRAME_CSP_CONTENT +
-          '"><script>' +
+          '"><meta http-equiv="x-dns-prefetch-control" content="off"><script>' +
           ARTIFACT_WEBRTC_GUARD_SOURCE +
           '<' +
           '/script><script>(' +

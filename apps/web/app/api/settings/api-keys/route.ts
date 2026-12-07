@@ -14,6 +14,10 @@ import { ApiKeyService } from '@/lib/services/api-key-service';
 import { API_KEY_SCOPE_VALUES, resolveApiKeyScopes } from '@/lib/api-key-scopes';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { requireStepUp } from '@/lib/server/step-up-auth';
+import {
+  adultEligibilityRefusalResponse,
+  refuseWithoutAdultEligibility,
+} from '@/lib/server/adult-eligibility-gate';
 import { readLiveDeveloperProject } from '@/lib/services/developer-project-service';
 import { queueDeveloperWebhookEvent } from '@/lib/services/developer-webhook-service';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
@@ -73,6 +77,16 @@ async function handleCreate(request: NextRequest) {
   if (csrfError) return csrfError as NextResponse;
 
   const { db, userId, organizationId } = await getUserScopedDb(request);
+
+  // A key is a credential for Cloud compute; inference refuses an account without a current
+  // 18 and over decision, so minting one for such an account only issues a key that cannot work.
+  const ageRefusal = await refuseWithoutAdultEligibility({
+    userId,
+    origin: new URL(request.url).origin,
+    returnTo: '/settings/account',
+    gate: 'api-key-create',
+  });
+  if (ageRefusal) return adultEligibilityRefusalResponse(ageRefusal);
 
   const body = await request.json().catch(() => ({}));
   const parsed = CreateKeySchema.safeParse(body);

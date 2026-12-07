@@ -1283,12 +1283,9 @@ async function dispatchMouseClick(
   }
 }
 
-interface ActivationDestination {
+interface ActivationDestination extends ActionActivation {
   pageUrl: string;
   targetSignature: string | null;
-  url: string | null;
-  kind: 'navigation' | 'download' | 'none';
-  method: string | null;
 }
 
 async function readActivationDestination(
@@ -1299,7 +1296,7 @@ async function readActivationDestination(
 ): Promise<ActivationDestination> {
   const expression = `(() => {
     const element = ${target};
-    const result = { pageUrl: location.href, targetSignature: element ? (${ELEMENT_SIGNATURE_JS})(element) : null, url: null, kind: 'none', method: null };
+    const result = { pageUrl: location.href, targetSignature: element ? (${ELEMENT_SIGNATURE_JS})(element) : null, url: null, kind: 'none', method: null, submitsForm: false };
     if (!element) return result;
     const key = ${toScriptLiteral(key)};
     let current = element;
@@ -1335,6 +1332,7 @@ async function readActivationDestination(
       }
     }
     if (form && (key === null || key === 'Enter' || key === 'Space')) {
+      result.submitsForm = true;
       const method = submitter?.getAttribute('formmethod') || Element.prototype.getAttribute.call(form, 'method') || 'get';
       result.method = method.toLowerCase();
       if (method.toLowerCase() !== 'dialog') {
@@ -1358,14 +1356,17 @@ async function readActivationDestination(
     typeof value.pageUrl !== 'string' ||
     !['navigation', 'download', 'none'].includes(value.kind) ||
     (value.url !== null && typeof value.url !== 'string') ||
-    (value.method != null && typeof value.method !== 'string')
+    (value.method != null && typeof value.method !== 'string') ||
+    (value.submitsForm != null && typeof value.submitsForm !== 'boolean')
   )
     throw new Error('The action destination could not be inspected.');
-  return { ...value, method: value.method ?? null };
+  return { ...value, method: value.method ?? null, submitsForm: value.submitsForm === true };
 }
 
 function sameActivation(a: ActionActivation, b: ActionActivation): boolean {
-  return a.url === b.url && a.kind === b.kind && a.method === b.method;
+  return (
+    a.url === b.url && a.kind === b.kind && a.method === b.method && a.submitsForm === b.submitsForm
+  );
 }
 
 async function assertKnownActivationDestination(
@@ -1406,10 +1407,10 @@ async function assertKnownActivationDestination(
 }
 
 /**
- * What a click (no key) or a key on the target would open or submit, read for
- * the approval policy without authorizing the destination. With no target it
- * is the focused element; with an index it is the element pressKey and click
- * act on.
+ * What a click (no key) or a key on the target would open, download or submit,
+ * read for the approval policy without authorizing the destination. With no
+ * target it is the focused element; with an index it is the element pressKey
+ * and click act on.
  */
 export async function inspectActivation(
   tabId: number,
@@ -1428,8 +1429,13 @@ export async function inspectActivation(
           ? buildIndexedElementExpression(indexed.selector, indexed.signature || undefined)
           : `${POINT_ELEMENT_JS}(${toScriptLiteral(point!.x)}, ${toScriptLiteral(point!.y)})`;
       }
-      const { url, kind, method } = await readActivationDestination(tabId, element, key, signal);
-      return { url, kind, method };
+      const { url, kind, method, submitsForm } = await readActivationDestination(
+        tabId,
+        element,
+        key,
+        signal,
+      );
+      return { url, kind, method, submitsForm };
     },
     signal,
   );

@@ -287,7 +287,7 @@ describe('artifact WebRTC egress', () => {
 
   it('puts the frame policy and the guard ahead of anything the artifact writes', () => {
     const { shim } = rendererFrameShim();
-    const prefix = `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_FRAME_CSP_CONTENT}"><script>${ARTIFACT_WEBRTC_GUARD_SOURCE}</script><script>`;
+    const prefix = `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_FRAME_CSP_CONTENT}"><meta http-equiv="x-dns-prefetch-control" content="off"><script>${ARTIFACT_WEBRTC_GUARD_SOURCE}</script><script>`;
     expect(shim('<!--<head>--><html><head></head></html>').startsWith(prefix)).toBe(true);
     expect(
       shim('<!DOCTYPE html>\n<html><head></head></html>').startsWith(`<!DOCTYPE html>${prefix}`),
@@ -376,5 +376,20 @@ describe('artifact WebRTC egress', () => {
     win[0] = child;
     load?.run();
     assertLocked(child);
+  });
+});
+
+describe('artifact DNS egress', () => {
+  it('turns DNS prefetch off in the sandbox response, the renderer page and the artifact frame', () => {
+    const config = JSON.parse(readFileSync(SANDBOX_DEPLOYMENT_PATH, 'utf8')) as {
+      headers: Array<{ headers: Array<{ key: string; value: string }> }>;
+    };
+    const header = config.headers
+      .flatMap((rule) => rule.headers)
+      .find(({ key }) => key.toLowerCase() === 'x-dns-prefetch-control');
+    expect(header?.value).toBe('off');
+    const meta = /<meta http-equiv="x-dns-prefetch-control" content="off"/g;
+    // The renderer document, and the shim it prepends to every artifact frame.
+    expect(rendererHtml.match(meta)).toHaveLength(2);
   });
 });

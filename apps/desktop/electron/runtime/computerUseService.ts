@@ -188,7 +188,11 @@ function startHelper(): ChildProcessWithoutNullStreams | ComputerUseUnsupported 
 
   const child = spawn(resolved.path, [], { stdio: ['pipe', 'pipe', 'pipe'] });
   child.stdout.setEncoding('utf8');
+  // A helper that was stopped can still deliver output and an exit after its
+  // replacement has started. Those belong to nobody now: acting on them would
+  // answer, or reject, requests that were sent to the replacement.
   child.stdout.on('data', (chunk: string) => {
+    if (helper !== child) return;
     const framed = frameHelperLines(buffer + chunk);
     buffer = framed.rest;
     for (const line of framed.lines) readHelperLine(line);
@@ -200,6 +204,8 @@ function startHelper(): ChildProcessWithoutNullStreams | ComputerUseUnsupported 
       clipboardAside = false;
       settleAllPending(new ComputerUseRefused('failed', 'The input helper stopped unexpectedly.'));
     }
+    // A replaced helper may still hold the user's clipboard, so this runs
+    // whichever helper is current.
     if (clipboardHolder?.child === child) {
       const { fallback } = clipboardHolder;
       clipboardHolder = null;
@@ -208,6 +214,7 @@ function startHelper(): ChildProcessWithoutNullStreams | ComputerUseUnsupported 
     }
   });
   child.on('error', (error) => {
+    if (helper !== child) return;
     helper = null;
     settleAllPending(new ComputerUseRefused('failed', error.message));
   });
@@ -219,7 +226,13 @@ export function forgetLastFrame(): void {
   lastFrame = null;
 }
 
-export function stopComputerUseHelper(): void {
+/**
+ * Retires the current helper and rejects every request waiting on it. A stop
+ * sends SIGTERM so the helper puts the clipboard back itself; a helper that
+ * stopped answering gets SIGKILL, and the exit handler puts back the copy
+ * kept here.
+ */
+function discardHelper(message: string, signal: NodeJS.Signals = 'SIGTERM'): void {
   const stopping = helper;
   if (stopping && stopping.exitCode === null && stopping.signalCode === null) {
     helperRetired = new Promise<void>((resolve) => {
@@ -231,10 +244,15 @@ export function stopComputerUseHelper(): void {
       });
     });
   }
-  stopping?.kill();
+  stopping?.kill(signal);
   helper = null;
+  buffer = '';
   clipboardAside = false;
-  settleAllPending(new ComputerUseRefused('failed', 'The input helper was stopped.'));
+  settleAllPending(new ComputerUseRefused('failed', message));
+}
+
+export function stopComputerUseHelper(): void {
+  discardHelper('The input helper was stopped.');
 }
 
 async function putBackFallback(fallback: ClipboardFallback): Promise<void> {
@@ -297,8 +315,15 @@ function sendToHelper(request: Record<string, unknown>): Promise<Record<string, 
     return Promise.reject(new ComputerUseRefused('unsupported', started.reason));
   }
   return new Promise<Record<string, unknown>>((resolve, reject) => {
+    // A helper that has not answered may still be typing or holding a drag, and
+    // requests written behind it would run once it came back. Reporting the
+    // step as failed is only true if nothing more runs, so the helper is killed
+    // and every request waiting on it is rejected with it.
     const timer = setTimeout(() => {
-      reject(new ComputerUseRefused('failed', 'The input helper did not answer.'));
+      discardHelper(
+        'The input helper did not answer, so it was stopped. Anything it was typing may be partly entered. Take a new screenshot before the next step.',
+        'SIGKILL',
+      );
     }, HELPER_REPLY_TIMEOUT_MS);
     pending.push({
       resolve: (payload) => {
