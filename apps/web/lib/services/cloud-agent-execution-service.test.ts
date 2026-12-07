@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { listCanonicalModels } from '@agiworkforce/types';
+import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
+import {
+  GOOGLE_MAPS_ATTRIBUTION,
+  GOOGLE_PLACES_PROVIDER_ID,
+  listCanonicalModels,
+} from '@agiworkforce/types';
+import { buildPlacesCard } from '@/lib/places/places-card';
 import { calculateObservedProviderUsageCostDollars } from './managed-usage-accounting-service';
 import { LLMCostCalculator } from './llm-cost-calculator';
 import {
@@ -12,6 +18,7 @@ import {
   OPERATION_LEASE_RENEWAL_INTERVAL_SECONDS,
   attachCloudAgentWorkflow,
   claimCloudAgentExecutionOperation,
+  cloudAgentOperationResultForStorage,
   completeCloudAgentExecutionOperation,
   getCloudAgentExecutionUsage,
   reconcileCloudAgentExecutionOperation,
@@ -959,5 +966,106 @@ describe('unknown outcomes and partial run completion', () => {
     await expect(
       summarizeCloudAgentRunOutcome(db, { userId: 'user-1', runId: RUN_ID }),
     ).resolves.toMatchObject({ status: 'completed', failures: [] });
+  });
+});
+
+describe('Places content in the operation store', () => {
+  // WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01: Maps Platform terms let the run
+  // keep a place ID and nothing else Places returned, in the card or in the
+  // text the model read.
+  const placesCard = buildPlacesCard(
+    {
+      query: 'best coffee',
+      near: 'Union Square San Francisco',
+      openNowRequested: false,
+      providerId: GOOGLE_PLACES_PROVIDER_ID,
+      attribution: GOOGLE_MAPS_ATTRIBUTION,
+      places: [
+        {
+          placeId: 'ChIJplace-one',
+          name: 'Blue Bottle Coffee',
+          address: '66 Mint St',
+          rating: 4.5,
+          reviewCount: 1204,
+          phone: '+1 415 555 0100',
+          website: 'https://bluebottle.example.com',
+          mapsUrl: 'https://maps.example.com/blue-bottle',
+          photos: [{ reference: 'places/one/photos/a' }],
+        },
+      ],
+    },
+    { toolCallId: 'call-places-1', now: () => new Date('2026-09-05T16:14:00.000Z') },
+  );
+  if (!placesCard) throw new Error('Expected a places card fixture');
+  const liveResult = {
+    content: '1. Blue Bottle Coffee (4.5 stars, 1204 reviews)\n   66 Mint St\n   +1 415 555 0100',
+    isError: false,
+    interactiveCard: placesCard,
+  };
+  const PLACES_TEXT = /Blue Bottle|66 Mint|555 0100|bluebottle|4\.5|places\/one\/photos/;
+
+  function storedResult(db: DatabaseAdapter): Record<string, unknown> {
+    const params = vi.mocked(db.query).mock.calls[0]![1] as unknown[];
+    return params.find(
+      (value): value is Record<string, unknown> =>
+        typeof value === 'object' && value !== null && 'interactiveCard' in value,
+    )!;
+  }
+
+  it('keeps only the place IDs of a completed Places tool result', async () => {
+    const db = database();
+    vi.mocked(db.query).mockResolvedValueOnce([
+      {
+        ...RUNNING_ROW,
+        operation_kind: 'tool',
+        status: 'completed',
+        result: {},
+        lease_token: null,
+      },
+    ]);
+
+    await completeCloudAgentExecutionOperation(db, {
+      userId: 'user-1',
+      operationId: OPERATION_ID,
+      leaseToken: LEASE_TOKEN,
+      result: liveResult,
+    });
+
+    expect(JSON.stringify(placesCard)).toMatch(/Blue Bottle|66 Mint/);
+    const stored = storedResult(db);
+    expect(JSON.stringify(stored)).not.toMatch(PLACES_TEXT);
+    expect(JSON.stringify(stored)).toContain('ChIJplace-one');
+    expect(stored['isError']).toBe(false);
+    // A replay parses the stored result as a tool result, so the reduced card
+    // must still be a card.
+    expect(parseInteractiveCardDelta({ card: stored['interactiveCard'] })).not.toBeNull();
+    expect(typeof stored['content']).toBe('string');
+  });
+
+  it('keeps only the place IDs when a Places result is settled by reconciliation', async () => {
+    const db = database();
+    vi.mocked(db.query).mockResolvedValueOnce([
+      {
+        ...RUNNING_ROW,
+        operation_kind: 'tool',
+        status: 'completed',
+        result: {},
+        lease_token: null,
+      },
+    ]);
+
+    await reconcileCloudAgentExecutionOperation(db, {
+      userId: 'user-1',
+      runId: RUN_ID,
+      operationKey: 'tool:places:1',
+      observed: { outcome: 'completed', result: liveResult },
+    });
+
+    expect(JSON.stringify(storedResult(db))).not.toMatch(PLACES_TEXT);
+  });
+
+  it('stores a result with no Places card as it came', () => {
+    const result = { content: 'Blue Bottle Coffee is on Mint St', isError: false };
+    expect(cloudAgentOperationResultForStorage(result)).toBe(result);
   });
 });

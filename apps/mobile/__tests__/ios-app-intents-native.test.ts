@@ -281,6 +281,21 @@ describe('native Shortcuts copy', () => {
     expect(readNative(relPath)).not.toMatch(/on[- ]device|offline AI|locally/i);
   });
 
+  // MOBILE-SIRI-DEVICE-LOCK-ADMISSION-01: the one intent that answers without opening the app.
+  it('makes Ask AGI require an unlocked device and leaves no background intent without a policy', () => {
+    const ask = readNative('AGIAppIntents/AskAGIIntent.swift');
+    expect(ask).toMatch(
+      /static var authenticationPolicy: IntentAuthenticationPolicy \{ \.requiresAuthentication \}/,
+    );
+    for (const fileName of fs.readdirSync(path.join(nativeRoot, 'AGIAppIntents'))) {
+      if (!fileName.endsWith('Intent.swift')) continue;
+      const source = readNative(`AGIAppIntents/${fileName}`);
+      if (/static var openAppWhenRun: Bool = false/.test(source)) {
+        expect(source).toContain('static var authenticationPolicy: IntentAuthenticationPolicy');
+      }
+    }
+  });
+
   it('tells a Siri user which switch to turn on instead of asking a signed-in person to sign in', () => {
     const ask = readNative('AGIAppIntents/AskAGIIntent.swift');
     expect(ask).not.toContain('Open AGI Mobile to sign in.');

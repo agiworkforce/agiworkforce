@@ -1,5 +1,5 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { ENTERPRISE_SSO_COMING_SOON_LABEL, PRODUCT_NAMES } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
@@ -23,7 +23,7 @@ export const metadata = buildMetadata({
 });
 
 /** When the control rows were last checked against the code. Change it with any row. */
-const STATUS_AS_OF = '5 September 2026';
+const STATUS_AS_OF = '6 December 2026';
 
 /**
  * Field order is what `formatAuditEvent` emits; the metadata keys are the ones
@@ -95,27 +95,29 @@ export default function EnterprisePage() {
                 Enterprise capabilities and contract scope
               </h2>
               <Prose>
-                Reviewed {STATUS_AS_OF}. Every control below is built into the product and comes
-                with the Enterprise plan. We have not yet seen these controls working end to end in
-                production. Once the plan is on the account, the workspace owner configures single
-                sign-on and directory provisioning directly, an admin can read and filter the audit
+                Reviewed {STATUS_AS_OF}. Every control below except single sign-on is built into the
+                product and comes with the Enterprise plan; single sign-on is{' '}
+                {ENTERPRISE_SSO_COMING_SOON_LABEL}. We have not yet seen these controls working end
+                to end in production. Once the plan is on the account, the workspace owner
+                configures directory provisioning directly, an admin can read and filter the audit
                 trail, and the owner can set a retention window and decide whether it is enforced.
               </Prose>
             </div>
             <SplitFeature
               id="agi-enterprise-identity-title"
               eyebrow="Identity"
-              title="SSO and directory provisioning, configured by your owner."
+              title={`Directory provisioning, configured by your owner. Single sign-on is ${ENTERPRISE_SSO_COMING_SOON_LABEL}.`}
               body={
                 <p>
-                  SAML 2.0 and OIDC single sign-on, and SCIM 2.0 user and group provisioning from
-                  your IdP, with token issuance and a provisioning event log at /workspace/identity.
+                  SCIM 2.0 user and group provisioning from your IdP, with token issuance and a
+                  provisioning event log at /workspace/identity. SAML 2.0 and OIDC single sign-on is{' '}
+                  {ENTERPRISE_SSO_COMING_SOON_LABEL}; members keep signing in as they do today.
                   Deactivating a user in your IdP removes their membership; an owner who wants to
                   keep a seat nominates a successor first.
                 </p>
               }
               points={[
-                'SAML 2.0 and OIDC, one connection per workspace',
+                `SAML 2.0 and OIDC single sign-on: ${ENTERPRISE_SSO_COMING_SOON_LABEL}`,
                 'SCIM 2.0 users and groups, with a provisioning log',
                 'A member who already has a password can still sign in with it',
               ]}

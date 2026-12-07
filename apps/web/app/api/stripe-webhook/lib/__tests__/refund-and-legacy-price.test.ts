@@ -58,11 +58,11 @@ interface Call {
   params: unknown[];
 }
 
-function makeDb(rowsFor: (sql: string) => unknown[]) {
+function makeDb(rowsFor: (sql: string, params: unknown[]) => unknown[]) {
   const calls: Call[] = [];
   const record = async (sql: string, params: unknown[] = []) => {
     calls.push({ sql, params });
-    return rowsFor(sql);
+    return rowsFor(sql, params);
   };
   const db = {
     query: vi.fn(record),
@@ -104,31 +104,35 @@ function refundEvent(charge: Partial<Stripe.Charge>): Stripe.Event {
 function planRefundDb(alreadyRevokedMicrousd = 0) {
   return makeDb((sql) => {
     if (sql.includes('from profiles')) return [{ id: 'user_123' }];
-    if (sql.includes('from subscriptions')) {
-      return [
-        {
-          subscription_id: 'sub_row',
-          stripe_subscription_id: 'sub_primary',
-          plan_tier: 'pro',
-          current_period_start: PERIOD_START,
-          current_period_end: PERIOD_END,
-        },
-      ];
-    }
-    if (sql.includes('from token_credits')) {
-      return [
-        {
-          id: 'account_1',
-          credits_allocated_microusd: PLAN_ALLOWANCE_MICROUSD,
-          top_up_allocated_microusd: 0,
-        },
-      ];
-    }
-    if (sql.includes('from credit_transactions')) {
-      return [{ revoked: String(alreadyRevokedMicrousd) }];
-    }
-    return [];
+    return planRefundRows(sql, alreadyRevokedMicrousd);
   });
+}
+
+function planRefundRows(sql: string, alreadyRevokedMicrousd = 0): unknown[] {
+  if (sql.includes('from subscriptions')) {
+    return [
+      {
+        subscription_id: 'sub_row',
+        stripe_subscription_id: 'sub_primary',
+        plan_tier: 'pro',
+        current_period_start: PERIOD_START,
+        current_period_end: PERIOD_END,
+      },
+    ];
+  }
+  if (sql.includes('from token_credits')) {
+    return [
+      {
+        id: 'account_1',
+        credits_allocated_microusd: PLAN_ALLOWANCE_MICROUSD,
+        top_up_allocated_microusd: 0,
+      },
+    ];
+  }
+  if (sql.includes('from credit_transactions')) {
+    return [{ revoked: String(alreadyRevokedMicrousd) }];
+  }
+  return [];
 }
 
 function stripeForPlanRefund(amount = 2000): Stripe {
@@ -295,6 +299,64 @@ describe('charge.refunded revokes the entitlement the refund paid for', () => {
 
     expect(planUpdates(calls)).toHaveLength(0);
     expect(calls.some((call) => call.sql.includes('handle_top_up_refund'))).toBe(true);
+  });
+});
+
+// BILLING-REFUND-EDGES-01: a refund whose customer no profile holds was marked
+// handled with nothing revoked, so the buyer kept what the refund paid for.
+describe('charge.refunded for a customer no profile holds', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('revokes the plan of the account whose subscription holds the customer', async () => {
+    const { db, calls } = makeDb((sql) => {
+      if (sql.includes('from profiles')) return [];
+      if (sql.includes('select user_id from subscriptions')) return [{ user_id: 'user_123' }];
+      return planRefundRows(sql);
+    });
+
+    await dispatchStripeEvent(db, stripeForPlanRefund(), refundEvent({}));
+
+    expect(planRevocations(calls)).toEqual([PLAN_ALLOWANCE_MICROUSD]);
+    const revoke = calls.find((call) => call.sql.includes('revoke_plan_allowance_microusd'));
+    expect(revoke!.params[0]).toBe('user_123');
+  });
+
+  it('revokes a top-up for the account its checkout metadata names', async () => {
+    const { db, calls } = makeDb((sql, params) => {
+      if (sql.includes('where stripe_customer_id')) return [];
+      if (sql.includes('from profiles where id')) {
+        return params[0] === 'user_123' ? [{ id: 'user_123' }] : [];
+      }
+      return [];
+    });
+
+    await dispatchStripeEvent(
+      db,
+      {} as Stripe,
+      refundEvent({
+        metadata: {
+          type: 'credit_topup',
+          user_id: 'user_123',
+          credit_amount_cents: '2000',
+          top_up_units: '1000',
+        },
+      }),
+    );
+
+    const revoke = calls.find((call) => call.sql.includes('handle_top_up_refund'));
+    expect(revoke).toBeDefined();
+    expect(revoke!.params[0]).toBe('user_123');
+  });
+
+  it('fails the event for a retry instead of marking it handled when no account is found', async () => {
+    const { db, calls } = makeDb(() => []);
+
+    await expect(dispatchStripeEvent(db, stripeForPlanRefund(), refundEvent({}))).rejects.toThrow(
+      /no account for its customer/,
+    );
+
+    expect(planRevocations(calls)).toEqual([]);
+    expect(planUpdates(calls)).toHaveLength(0);
   });
 });
 
