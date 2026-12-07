@@ -18,8 +18,10 @@ behaviour by `docs/specs/plan-context-window/spec.md`, not by this record.
   and clarified "i mean like we need to give option like summarize and continue in new chat or new
   chat or upgrade".
   - **The cap.** On a model that has a long-context price step, a Free chat may grow to the step,
-    less the headroom the resolver already keeps for estimator error and tool definitions. It
-    never crosses the step, so Free never pays the higher rate.
+    less the headroom the resolver already keeps for estimator error and tool definitions. The
+    intent is that it never crosses the step, so Free never pays the higher rate; the headroom
+    is an estimate, and `CONTEXT-PRICE-STEP-MARGIN-01` in `audit/registers/known-flaws.md`
+    records how much it covers.
   - **Never above a paid plan.** Where the step would give Free a longer chat than Basic has on the
     same model, Free is held at Basic's cap. Raising Basic to the step is a separate decision.
   - **A model with no price step** keeps the flat 32,000. Neither message covered it, and raising

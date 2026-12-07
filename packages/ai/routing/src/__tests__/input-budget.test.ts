@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { modelRegistry } from '@agiworkforce/model-registry';
-import { getRoutingSlotModel } from '@agiworkforce/types';
+import { getRoutingSlotModel, planRoutingInputBudgets } from '@agiworkforce/types';
 import { resolveAutoRoute, type AutoRoutingRequest } from '../auto';
 import type { RoutingRuntimeState } from '../runtime-state';
 
@@ -104,5 +104,32 @@ describe('Auto and a per-model input budget', () => {
     const request = { ...FREE_AUTO, currentModelKey: SMALLER, estimatedInputTokens: 90_000 };
     expect(selectedModel({ ...request, inputBudgetTokensByModel: {} })).toBe(SMALLER);
     expect(selectedModel({ ...request, inputBudgetTokensByModel: null })).toBe(SMALLER);
+  });
+});
+
+describe("Auto and the Free plan's own budgets", () => {
+  // The plan keys its budgets by catalog id and the router looks a model up by its own key. A
+  // model whose two names differed would never be bounded, and nothing else would report it.
+  const planBudgets = planRoutingInputBudgets('free');
+
+  it('names every model by the key the router routes it under', () => {
+    const routed = new Set(Object.values(modelRegistry.routes).map((route) => route.modelKey));
+    const keys = Object.keys(planBudgets ?? {});
+    expect(keys).toEqual(expect.arrayContaining([LARGER, SMALLER]));
+    for (const key of keys) expect(routed.has(key), key).toBe(true);
+  });
+
+  it('moves a chat the smaller model has outgrown, and leaves one that still fits', () => {
+    const smaller = planBudgets?.[SMALLER] ?? 0;
+    const larger = planBudgets?.[LARGER] ?? 0;
+    expect(smaller).toBeGreaterThan(0);
+    expect(larger).toBeGreaterThan(smaller);
+    const request = {
+      ...FREE_AUTO,
+      currentModelKey: SMALLER,
+      inputBudgetTokensByModel: planBudgets,
+    };
+    expect(selectedModel({ ...request, estimatedInputTokens: smaller })).toBe(SMALLER);
+    expect(selectedModel({ ...request, estimatedInputTokens: smaller + 1 })).toBe(LARGER);
   });
 });
