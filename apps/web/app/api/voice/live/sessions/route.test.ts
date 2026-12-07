@@ -312,6 +312,22 @@ describe('POST /api/voice/live/sessions', () => {
     mocks.assertTierUnitAllowance.mockResolvedValue({});
   });
 
+  it('asks for its caller without an API key scope, so every API key is refused', async () => {
+    mocks.fetch.mockResolvedValue(
+      new Response(
+        JSON.stringify({ session: { id: 'live_1' }, transport: { type: 'webrtc', sdp: 'answer' } }),
+        { status: 201 },
+      ),
+    );
+
+    await POST(request({ sdp: OFFER, voice: 'quartz', conversationId: CONVERSATION_ID }));
+
+    const { getClerkAuthUser } = await import('@/lib/api-auth');
+    const calls = vi.mocked(getClerkAuthUser).mock.calls;
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[1]?.apiKeyScope).toBeUndefined();
+  });
+
   it('creates the session server-side with the live model, webrtc transport and delegation', async () => {
     mocks.fetch.mockResolvedValue(
       new Response(

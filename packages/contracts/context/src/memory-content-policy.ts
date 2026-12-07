@@ -103,11 +103,18 @@ const DURATION = String.raw`(?:\d+|a|an|one|two|three|four|five|six|seven|eight|
 
 const HELD_FOR_SOMEONE_ELSE = String.raw`(?:\s+[a-z-]+){0,2}\s+for\s+(?:his|her|their|my|our|a|an|the)\s+(?!(?:new\s+)?(?:job|role|position|employer|company|work|studies|study|degree|phd|master'?s|program(?:me)?|university|school|college|internship|residency|stay|move|relocation)\b)`;
 
+// A secret's name used as a modifier of a common noun, or in a compound, is a topic: "a password
+// manager", "API key rotation", "password-less login". The value shape still has to follow the
+// name, and a later "password is ..." in the same sentence is read on its own.
+const SECRET_NAME_AS_MODIFIER = String.raw`(?!-[a-z]|\s+(?:managers?|vaults?|apps?|generators?|policy|policies|rules?|requirements?|strength|hygiene|rotation|rotations|expiry|expiration|reset|resets|recovery flow|management|protected|protection|authentication|auth|fields?|inputs?|prompts?|forms?|flows?|login|logins|screens?|pages?|length|complexity|checkers?|audits?|storage|sharing|hash|hashes|hashing|encryption|database|databases|safe|wallet|keeper)\b)`;
+
 const RULES: readonly ProhibitedMemoryRule[] = [
   regexRule(
     'credential.declared_secret',
     'credential',
-    /\b(?:password|passcode|passphrase|pin code|api key|secret key|access token|refresh token|private key|ssh key|seed phrase|recovery phrase|recovery code|client secret)\b[^a-z0-9]{0,8}(?:is|are|=|:)?[^a-z0-9]{0,4}\S/,
+    new RegExp(
+      String.raw`\b(?:password|passcode|passphrase|pin code|api key|secret key|access token|refresh token|private key|ssh key|seed phrase|recovery phrase|recovery code|client secret)\b${SECRET_NAME_AS_MODIFIER}[^a-z0-9]{0,8}(?:is|are|=|:)?[^a-z0-9]{0,4}\S`,
+    ),
   ),
   regexRule(
     'credential.opaque_token',

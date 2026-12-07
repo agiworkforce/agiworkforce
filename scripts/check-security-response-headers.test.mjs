@@ -267,3 +267,77 @@ test('policyLiterals reads a template across its newlines and a string up to its
     'frame-ancestors none',
   ]);
 });
+
+test('a default-src none in some other literal does not sandbox this policy (AUDIT-CSP-MODULE-SANDBOX-CREDIT-01)', () => {
+  withTree(
+    {
+      'apps/web/proxy.ts': PROXY,
+      'apps/web/app/api/widget/route.ts': `
+const UNUSED_SANDBOX = "default-src 'none'";
+export function GET() {
+  const policy = "script-src 'self' 'unsafe-inline'";
+  return new Response('', { headers: { 'Content-Security-Policy': policy } });
+}
+`,
+    },
+    (root) => {
+      const { code, output } = runGuard(root);
+      assert.equal(code, 1);
+      assert.match(
+        output,
+        /widget\/route\.ts emits a Content-Security-Policy whose script-src admits unsafe-inline/,
+      );
+    },
+  );
+});
+
+test('a sandbox policy assembled from trimmed templates in one array still counts as one policy', () => {
+  withTree(
+    {
+      'apps/web/proxy.ts': PROXY,
+      'apps/web/app/api/sandbox/route.ts': `
+export function GET(resources: string) {
+  const policy = [
+    "default-src 'none'",
+    \`script-src 'unsafe-inline' blob: \${resources}\`.trim(),
+  ].join('; ');
+  return new Response('', { headers: { 'Content-Security-Policy': policy } });
+}
+`,
+    },
+    (root) => assert.equal(runGuard(root).code, 0),
+  );
+});
+
+test('a policy that exists only in a comment is no policy (AUDIT-EDGE-HEADER-TEXT-CREDIT-01)', () => {
+  withTree(
+    {
+      'apps/web/proxy.ts': `
+// response.headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self'");
+export const nothing = 1;
+`,
+    },
+    (root) => {
+      const { code, output } = runGuard(root);
+      assert.equal(code, 1);
+      assert.match(output, /no Content-Security-Policy was found/);
+    },
+  );
+});
+
+test('a sentence about the policy is not a policy the module emits', () => {
+  withTree(
+    {
+      'apps/web/proxy.ts': PROXY,
+      'apps/web/app/security/page.tsx': `
+const ROWS = [
+  { value: "Every response carries a Content-Security-Policy; script-src contains no 'unsafe-inline'." },
+];
+export default function Page() {
+  return <ul>{ROWS.map((row) => <li key={row.value}>{row.value}</li>)}</ul>;
+}
+`,
+    },
+    (root) => assert.equal(runGuard(root).code, 0),
+  );
+});

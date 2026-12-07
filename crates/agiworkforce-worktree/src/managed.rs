@@ -27,7 +27,9 @@ use tokio::process::Command;
 use crate::basic::list_worktree_entries;
 use crate::checkpoint::Workspace;
 use crate::config_guard::{verify_repository_config, ConfigUse};
-use crate::git::{common_dir, hex, linked_git_dir, Git};
+#[cfg(not(unix))]
+use crate::git::find_program;
+use crate::git::{common_dir, hex, host_path_within, linked_git_dir, untrusted_roots, Git};
 use crate::include::{copy_included_files, path_inside};
 use crate::runner::{CommandRunner, PinnedRunner};
 use crate::snapshot::{
@@ -823,10 +825,16 @@ impl<'a> WorktreeManager<'a> {
             serde_json::to_vec_pretty(&approvals)?,
         )?;
 
-        let mut command = Command::new("sh");
+        let roots = untrusted_roots(&[]);
+        let search_path = host_path_within(&roots);
+        let shell = setup_shell().ok_or_else(|| {
+            anyhow!("no shell found in a trusted location to run the setup script")
+        })?;
+        let mut command = Command::new(shell);
         command
             .arg(&copy)
             .current_dir(&worktree.checkout)
+            .env("PATH", search_path)
             .env("AGI_WORKTREE_ID", id)
             .env("AGI_WORKTREE_SOURCE", &self.repository);
         Ok(SetupRun {
@@ -898,20 +906,56 @@ fn lock_holder(reason: &str) -> Option<u32> {
         .ok()
 }
 
+/// The shell that runs a setup script, as an absolute path: never the bare
+/// name `sh`, which the operating system would look up on `PATH` at spawn
+/// time, where a program planted in a directory the repository or a sandboxed
+/// command can write would run as the user.
+#[cfg(unix)]
+fn setup_shell() -> Option<PathBuf> {
+    ["/bin/sh", "/usr/bin/sh"]
+        .into_iter()
+        .map(PathBuf::from)
+        .find(|shell| shell.is_file())
+}
+
+#[cfg(not(unix))]
+fn setup_shell() -> Option<PathBuf> {
+    let roots = untrusted_roots(&[]);
+    find_program(&host_path_within(&roots), "sh.exe", &roots)
+}
+
+/// The command that asks whether `pid` exists, as an absolute path to
+/// `kill` in a system folder with an empty environment, or `None` when there
+/// is none. Never the bare name `kill`, which `PATH` would resolve.
+#[cfg(unix)]
+fn process_probe(pid: u32) -> Option<std::process::Command> {
+    let program = ["/bin/kill", "/usr/bin/kill"]
+        .into_iter()
+        .find(|program| Path::new(program).is_file())?;
+    let mut command = std::process::Command::new(program);
+    command
+        .args(["-0", &pid.to_string()])
+        .env_clear()
+        .env("LC_ALL", "C")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped());
+    Some(command)
+}
+
 /// Whether a process with `pid` is running. A process this one cannot signal
-/// still exists, so only "no such process" reads as gone.
+/// still exists, so only "no such process" reads as gone; with no probe to
+/// ask, the process counts as running.
 fn process_alive(pid: u32) -> bool {
     if pid == std::process::id() {
         return true;
     }
     #[cfg(unix)]
     {
-        std::process::Command::new("kill")
-            .args(["-0", &pid.to_string()])
-            .env("LC_ALL", "C")
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::piped())
+        let Some(mut probe) = process_probe(pid) else {
+            return true;
+        };
+        probe
             .output()
             .map(|output| {
                 output.status.success()
@@ -923,7 +967,11 @@ fn process_alive(pid: u32) -> bool {
     }
     #[cfg(windows)]
     {
-        std::process::Command::new("tasklist")
+        let roots = untrusted_roots(&[]);
+        let Some(tasklist) = find_program(&host_path_within(&roots), "tasklist.exe", &roots) else {
+            return true;
+        };
+        std::process::Command::new(tasklist)
             .args(["/FI", &format!("PID eq {pid}"), "/NH", "/FO", "CSV"])
             .stdin(std::process::Stdio::null())
             .output()
@@ -1516,6 +1564,62 @@ mod tests {
             "the run keeps the bytes that were approved"
         );
         assert!(!manager.setup_script().unwrap().unwrap().approved);
+    }
+
+    // CLI-WORKTREE-BARE-COMMAND-PATH-01
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_setup_script_runs_an_absolute_shell_on_a_trusted_path() {
+        let repo = tempfile::tempdir().unwrap();
+        init_repo(repo.path());
+        std::fs::create_dir_all(repo.path().join(".agiworkforce")).unwrap();
+        std::fs::write(repo.path().join(SETUP_SCRIPT), "echo ready\n").unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let manager = manager(root.path(), repo.path()).await;
+        let created = manager
+            .create(
+                StartPoint::Ref {
+                    name: "HEAD".into(),
+                },
+                None,
+            )
+            .await
+            .unwrap();
+        let script = created.setup.expect("the script is found");
+        let run = manager
+            .approved_setup_command(&created.worktree.marker.id, &script.sha256)
+            .await
+            .unwrap();
+
+        let std_command = run.command.as_std();
+        let program = Path::new(std_command.get_program());
+        assert!(program.is_absolute(), "{}", program.display());
+        let path = std_command
+            .get_envs()
+            .find(|(name, _)| *name == OsStr::new("PATH"))
+            .and_then(|(_, value)| value)
+            .expect("the script gets a PATH of its own");
+        let roots = untrusted_roots(&[]);
+        for entry in std::env::split_paths(path) {
+            assert!(entry.is_absolute(), "{}", entry.display());
+            assert!(
+                !crate::git::inside_any(&entry, &roots),
+                "{}",
+                entry.display()
+            );
+        }
+    }
+
+    // CLI-WORKTREE-BARE-COMMAND-PATH-01
+    #[cfg(unix)]
+    #[test]
+    fn the_liveness_probe_runs_an_absolute_kill_with_a_clean_environment() {
+        let probe = process_probe(std::process::id()).expect("a system kill exists");
+        let program = Path::new(probe.get_program());
+        assert!(program.is_absolute(), "{}", program.display());
+        assert!(probe
+            .get_envs()
+            .all(|(name, _)| name == OsStr::new("LC_ALL")));
     }
 
     #[tokio::test]

@@ -82,6 +82,30 @@ describe('media asset active-workspace scoping', () => {
     expect(mocks.resolveActiveOrganizationId).not.toHaveBeenCalled();
   });
 
+  it("derives the temporary-chat flag only from the caller's own chat in the admitted workspace", async () => {
+    mocks.query.mockResolvedValue([{ id: ASSET_ID }]);
+
+    await insertMediaAsset(
+      {
+        userId: USER_ID,
+        organizationId: ORGANIZATION_ID,
+        kind: 'file',
+        mimeType: 'application/pdf',
+        storageUrl: '/api/files/asset',
+        conversationId: '55555555-5555-4555-8555-555555555555',
+      },
+      callerDb,
+    );
+
+    const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
+    expect(sql.replace(/\s+/g, ' ')).toMatch(
+      /select 1 from public\.web_conversations c where c\.id = \$15::uuid and c\.user_id = \$1 and c\.organization_id is not distinct from \$2::uuid/i,
+    );
+    expect(params[0]).toBe(USER_ID);
+    expect(params[1]).toBe(ORGANIZATION_ID);
+    expect(params[14]).toBe('55555555-5555-4555-8555-555555555555');
+  });
+
   it('preserves explicit durable video organization provenance', async () => {
     mocks.query.mockResolvedValue([{ id: ASSET_ID }]);
 
@@ -118,8 +142,26 @@ describe('media asset active-workspace scoping', () => {
     const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain('from public.video_generation_jobs job');
     expect(sql).toContain('media_assets.organization_id is not distinct from job.organization_id');
-    expect(params).toEqual([ASSET_ID, USER_ID]);
+    expect(params).toEqual([ASSET_ID, USER_ID, 'file']);
     expect(mocks.resolveActiveOrganizationId).not.toHaveBeenCalled();
+  });
+
+  it('never deletes a video asset an active legal hold preserves', async () => {
+    mocks.query.mockResolvedValue([]);
+
+    await expect(deleteVideoMediaAsset(ASSET_ID, USER_ID, callerDb)).resolves.toBe(false);
+
+    const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
+    const deleteBody = sql.slice(sql.indexOf('delete from public.media_assets'));
+    expect(deleteBody).toMatch(
+      /not\s+public\.legal_hold_preserves\(\s*media_assets\.organization_id/u,
+    );
+    expect(deleteBody).toContain('media_assets.user_id::text');
+    expect(deleteBody.indexOf('legal_hold_preserves')).toBeLessThan(
+      deleteBody.indexOf('returning id'),
+    );
+    expect(params).toContain('file');
+    expect(sql).toContain('$3::text');
   });
 
   it('uses one indistinguishable miss for foreign and inactive-workspace reads', async () => {

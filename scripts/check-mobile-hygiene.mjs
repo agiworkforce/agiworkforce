@@ -2,9 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
-const root = process.cwd();
-const errors = [];
+import { outboundFetchCalls } from './lib/url-fetch-egress.mjs';
+
 const sourceExtensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
 const ignoredParts = new Set([
   'node_modules',
@@ -73,27 +74,15 @@ const serviceStoreImportBaseline = new Set([
   'apps/mobile/services/pushPreferenceSync.ts',
 ]);
 
-function absolute(relativePath) {
-  return path.join(root, relativePath);
-}
-
-function exists(relativePath) {
-  return fs.existsSync(absolute(relativePath));
-}
-
-function readText(relativePath) {
-  return fs.readFileSync(absolute(relativePath), 'utf8');
-}
-
-function walk(relativeDir, files = []) {
-  const absoluteDir = absolute(relativeDir);
+function walk(root, relativeDir, files = []) {
+  const absoluteDir = path.join(root, relativeDir);
   if (!fs.existsSync(absoluteDir)) return files;
 
   for (const entry of fs.readdirSync(absoluteDir, { withFileTypes: true })) {
     if (ignoredParts.has(entry.name)) continue;
     const relativePath = path.posix.join(relativeDir, entry.name);
     if (entry.isDirectory()) {
-      walk(relativePath, files);
+      walk(root, relativePath, files);
       continue;
     }
     files.push(relativePath);
@@ -135,10 +124,16 @@ function isUiFile(relativePath) {
   return /^apps\/mobile\/src\/features\/[^/]+\/components\/.+\.tsx$/.test(relativePath);
 }
 
-function hasDirectIo(source) {
+/**
+ * A UI file that reaches the network itself. Beside any `fetch(` spelling, the
+ * shared fetch census reads `globalThis.fetch(...)` and `const send = fetch;
+ * send(...)` as the same direct call.
+ */
+export function hasDirectIo(source, fileName = 'screen.tsx') {
   const retiredDbClient = 'supa' + 'base';
   return (
     /\bfetch\s*\(/.test(source) ||
+    (source.includes('fetch') && outboundFetchCalls(source, fileName).length > 0) ||
     /\bsecureFetch\s*\(/.test(source) ||
     new RegExp(`\\b${retiredDbClient}\\.`).test(source) ||
     /\bapi\./.test(source) ||
@@ -147,76 +142,89 @@ function hasDirectIo(source) {
   );
 }
 
-if (!exists(featureRoot)) {
-  errors.push(`Missing Mobile feature root: ${featureRoot}`);
-} else {
-  for (const entry of fs.readdirSync(absolute(featureRoot), { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
+export function checkMobileHygiene(root = process.cwd()) {
+  const errors = [];
 
-    const featureName = entry.name;
-    const featureDir = `${featureRoot}/${featureName}`;
-    if (!isKebabCase(featureName)) {
-      errors.push(`Mobile feature directory must be kebab-case: ${featureDir}`);
-    }
-  }
-}
+  if (!fs.existsSync(path.join(root, featureRoot))) {
+    errors.push(`Missing Mobile feature root: ${featureRoot}`);
+  } else {
+    for (const entry of fs.readdirSync(path.join(root, featureRoot), { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
 
-for (const file of walk(`${mobileRoot}/hooks`)) {
-  const fileName = path.posix.basename(file);
-  if (!allowedRootHooks.has(fileName)) {
-    errors.push(
-      `Mobile root hooks are frozen; move ${file} to src/features/<domain>/hooks or add an explicit hygiene exception.`,
-    );
-  }
-}
-
-for (const file of walk(mobileRoot)) {
-  if (!sourceExtensions.has(path.extname(file))) continue;
-
-  const body = readText(file);
-  const specifiers = importSpecifiers(body);
-
-  for (const forbiddenImport of forbiddenMovedImports) {
-    if (specifiers.includes(forbiddenImport)) {
-      errors.push(`${file} imports retired Mobile path ${forbiddenImport}`);
+      const featureName = entry.name;
+      const featureDir = `${featureRoot}/${featureName}`;
+      if (!isKebabCase(featureName)) {
+        errors.push(`Mobile feature directory must be kebab-case: ${featureDir}`);
+      }
     }
   }
 
-  for (const specifier of specifiers) {
-    if (!specifier.startsWith('@/lib/')) continue;
-
-    const moduleName = specifier.slice('@/lib/'.length).split('/')[0];
-    if (!allowedRootLibModules.has(moduleName)) {
+  for (const file of walk(root, `${mobileRoot}/hooks`)) {
+    const fileName = path.posix.basename(file);
+    if (!allowedRootHooks.has(fileName)) {
       errors.push(
-        `${file} imports @/lib/${moduleName}; Mobile root lib is frozen, so move new utility ownership under src/features, src/platform, src/storage, or src/integrations.`,
+        `Mobile root hooks are frozen; move ${file} to src/features/<domain>/hooks or add an explicit hygiene exception.`,
       );
     }
   }
 
-  if (isUiFile(file) && hasDirectIo(body) && !uiDirectIoBaseline.has(file)) {
-    errors.push(
-      `${file} performs direct network/auth/client I/O in a UI file; move mechanics into a feature service or src/integrations and keep UI orchestration-only.`,
+  for (const file of walk(root, mobileRoot)) {
+    if (!sourceExtensions.has(path.extname(file))) continue;
+
+    const body = fs.readFileSync(path.join(root, file), 'utf8');
+    const specifiers = importSpecifiers(body);
+
+    for (const forbiddenImport of forbiddenMovedImports) {
+      if (specifiers.includes(forbiddenImport)) {
+        errors.push(`${file} imports retired Mobile path ${forbiddenImport}`);
+      }
+    }
+
+    for (const specifier of specifiers) {
+      if (!specifier.startsWith('@/lib/')) continue;
+
+      const moduleName = specifier.slice('@/lib/'.length).split('/')[0];
+      if (!allowedRootLibModules.has(moduleName)) {
+        errors.push(
+          `${file} imports @/lib/${moduleName}; Mobile root lib is frozen, so move new utility ownership under src/features, src/platform, src/storage, or src/integrations.`,
+        );
+      }
+    }
+
+    if (isUiFile(file) && hasDirectIo(body, file) && !uiDirectIoBaseline.has(file)) {
+      errors.push(
+        `${file} performs direct network/auth/client I/O in a UI file; move mechanics into a feature service or src/integrations and keep UI orchestration-only.`,
+      );
+    }
+
+    const scansServiceOrLib =
+      file.startsWith('apps/mobile/services/') || file.startsWith('apps/mobile/lib/');
+    const importsRootStore = specifiers.some(
+      (specifier) => specifier.startsWith('@/stores/') || specifier === '@/stores',
     );
+    if (scansServiceOrLib && importsRootStore && !serviceStoreImportBaseline.has(file)) {
+      errors.push(
+        `${file} imports root stores from service/lib code; keep service mechanics independent from Zustand stores or add an explicit migration baseline.`,
+      );
+    }
   }
 
-  const scansServiceOrLib =
-    file.startsWith('apps/mobile/services/') || file.startsWith('apps/mobile/lib/');
-  const importsRootStore = specifiers.some(
-    (specifier) => specifier.startsWith('@/stores/') || specifier === '@/stores',
-  );
-  if (scansServiceOrLib && importsRootStore && !serviceStoreImportBaseline.has(file)) {
-    errors.push(
-      `${file} imports root stores from service/lib code; keep service mechanics independent from Zustand stores or add an explicit migration baseline.`,
-    );
-  }
+  return errors;
 }
 
-if (errors.length > 0) {
-  console.error('Mobile hygiene check failed:');
-  for (const error of errors) {
-    console.error(`- ${error}`);
+function main() {
+  const errors = checkMobileHygiene();
+  if (errors.length > 0) {
+    console.error('Mobile hygiene check failed:');
+    for (const error of errors) {
+      console.error(`- ${error}`);
+    }
+    process.exit(1);
   }
-  process.exit(1);
+
+  console.log('Mobile hygiene check passed.');
 }
 
-console.log('Mobile hygiene check passed.');
+if (path.resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
+  main();
+}

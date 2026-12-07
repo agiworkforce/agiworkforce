@@ -3,12 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-import {
-  compareToBaseline,
-  gatedBy,
-  topLevelFunctions,
-  ungatedWrites,
-} from './check-plugin-install-gate.mjs';
+import { compareToBaseline, moduleWrites, ungatedWrites } from './check-plugin-install-gate.mjs';
 import { makeTempDir } from './lib/test-temp-dir.mjs';
 
 function scratch(files) {
@@ -75,13 +70,11 @@ export async function applyUpdate(
   await db.execute(\`update public.plugin_installations set installed_version = $3\`, []);
 }
 `;
-  const [fn] = topLevelFunctions(source);
-  assert.equal(fn.name, 'applyUpdate');
-  assert.ok(fn.body.includes('installed_version'));
+  assert.deepEqual(moduleWrites(source), [{ name: 'applyUpdate', gated: false }]);
 });
 
 test('a private helper is gated by the exported function that reaches it', () => {
-  const functions = topLevelFunctions(`
+  const functions = moduleWrites(`
 async function upsertInstallation(db: DatabaseAdapter) {
   await db.query(\`insert into public.plugin_installations (installed_version) values ($1)\`, []);
 }
@@ -94,12 +87,11 @@ async function assertScanned(db: DatabaseAdapter) {
   if (result.verdict !== 'pass') throw new PluginPackageRefusedError('scan_blocked', 'no');
 }
 `);
-  const helper = functions.find((fn) => fn.name === 'upsertInstallation');
-  assert.ok(gatedBy(helper, functions));
+  assert.deepEqual(functions, [{ name: 'upsertInstallation', gated: true }]);
 });
 
 test('a private helper whose caller never refuses stays open', () => {
-  const functions = topLevelFunctions(`
+  const functions = moduleWrites(`
 async function upsertInstallation(db: DatabaseAdapter) {
   await db.query(\`insert into public.plugin_installations (installed_version) values ($1)\`, []);
 }
@@ -107,8 +99,79 @@ export async function storeOwned(db: DatabaseAdapter) {
   return upsertInstallation(db);
 }
 `);
-  const helper = functions.find((fn) => fn.name === 'upsertInstallation');
-  assert.equal(gatedBy(helper, functions), false);
+  assert.deepEqual(functions, [{ name: 'upsertInstallation', gated: false }]);
+});
+
+// AUDIT-EVAL-SLOT-GATE-TEXT-CREDIT-01 (plugin install): an awaited gate call on
+// every path before the write, not gate text anywhere in the function.
+function writer(lines) {
+  return [
+    'export async function installWebPlugin(db: DatabaseAdapter, userId: string) {',
+    ...lines,
+    '}',
+  ].join('\n');
+}
+
+const WRITE =
+  '  await db.query(`insert into public.plugin_installations (installed_version) values ($1)`, []);';
+
+test('a gate in a comment, after the write, unawaited or unreachable admits nothing', () => {
+  const variants = {
+    comment: ['  // await assertPluginPackageInstallable(db, claim);', WRITE],
+    late: [WRITE, '  await assertPluginPackageInstallable(db, claim);'],
+    unawaited: ['  assertPluginPackageInstallable(db, claim);', WRITE],
+    unreachable: ['  if (false) await assertPluginPackageInstallable(db, claim);', WRITE],
+    string: ["  const note = 'assertPluginPackageInstallable(db, claim)';", WRITE],
+    swallowed: [
+      '  try {',
+      '    await assertPluginPackageInstallable(db, claim);',
+      '  } catch {',
+      '    // carry on',
+      '  }',
+      WRITE,
+    ],
+  };
+  for (const [name, lines] of Object.entries(variants)) {
+    assert.deepEqual(
+      moduleWrites(writer(lines)),
+      [{ name: 'installWebPlugin', gated: false }],
+      name,
+    );
+  }
+});
+
+test('a gate over each entry before the writes admits them', () => {
+  const source = writer([
+    '  for (const entry of entries) await assertMarketplaceEntryInstallable(db, entry);',
+    WRITE,
+  ]);
+  assert.deepEqual(moduleWrites(source), [{ name: 'installWebPlugin', gated: true }]);
+});
+
+test('a refusal thrown only from an unreachable branch is not a gate', () => {
+  const functions = moduleWrites(`
+async function upsertInstallation(db: DatabaseAdapter) {
+  await db.query(\`insert into public.plugin_installations (installed_version) values ($1)\`, []);
+}
+export async function storeOwned(db: DatabaseAdapter) {
+  await assertScanned(db);
+  return upsertInstallation(db);
+}
+async function assertScanned(db: DatabaseAdapter) {
+  if (false) throw new PluginPackageRefusedError('scan_blocked', 'no');
+}
+`);
+  assert.deepEqual(functions, [{ name: 'upsertInstallation', gated: false }]);
+});
+
+test('the repository writes are all gated or recorded', () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const baseline = JSON.parse(
+    fs.readFileSync(path.join(root, 'scripts/config/plugin-install-gate-baseline.json'), 'utf8'),
+  );
+  const { writes, open } = ungatedWrites(root);
+  assert.ok(writes > 0);
+  assert.deepEqual(compareToBaseline(open, baseline), { missingReason: [], grown: [], fixed: [] });
 });
 
 test('a baselined entry without a reason fails', () => {

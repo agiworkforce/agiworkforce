@@ -27,7 +27,10 @@ export function Preview({ doc }) {
 `;
 
 const DEDICATED_RENDERER = `
-export function SandboxedIframe({ sandboxOrigin }) {
+import { getSandboxOrigin } from '@/lib/artifact-sandbox';
+
+export function SandboxedIframe() {
+  const sandboxOrigin = getSandboxOrigin();
   return <iframe title="artifact" src={\`\${sandboxOrigin}/\`} sandbox="allow-scripts allow-same-origin" />;
 }
 `;
@@ -144,4 +147,76 @@ test('reads frames out of the source and ignores a regex that names the tag', ()
   assert.equal(findCreatedFrames("const f = document.createElement('iframe');").length, 1);
   assert.equal(escapesItsSandbox(['allow-scripts', 'allow-same-origin']), true);
   assert.equal(escapesItsSandbox(['allow-scripts']), false);
+});
+
+test('a sandbox the check cannot read is refused, not credited (AUDIT-FRAME-DYNAMIC-SANDBOX-CREDIT-01)', () => {
+  const result = run(
+    fixture({
+      ...BASELINE,
+      'apps/web/features/projects/Doc.tsx':
+        'const tokens = ["allow-scripts", "allow-same-origin"].join(" ");\nexport const Doc = () => <iframe title="doc" src={uri} sandbox={tokens} />;',
+    }),
+  );
+  assert.equal(result.code, 1);
+  assert.match(result.output, /Doc\.tsx:2 sets its sandbox from a value this check cannot read/);
+});
+
+test('a sandbox value written as an expression is read for every token any branch grants', () => {
+  assert.deepEqual(
+    findEmbeddedFrames('<iframe sandbox={"allow-scripts"} srcDoc={x} />')[0].tokens,
+    ['allow-scripts'],
+  );
+  const branches = findEmbeddedFrames(
+    '<iframe sandbox={wide ? "allow-scripts allow-same-origin" : "allow-scripts"} srcDoc={x} />',
+  )[0];
+  assert.equal(branches.dynamicSandbox, false);
+  assert.equal(escapesItsSandbox(branches.tokens), true);
+  const bound = findEmbeddedFrames(
+    'const SANDBOX = "allow-scripts allow-same-origin";\nconst F = () => <iframe sandbox={SANDBOX} srcDoc={x} />;',
+  )[0];
+  assert.equal(escapesItsSandbox(bound.tokens), true);
+});
+
+test('a sandbox assigned imperatively is judged by the tokens it writes', () => {
+  const [frame] = findCreatedFrames(
+    "const f = document.createElement('iframe');\nf.setAttribute(\n  'sandbox',\n  wide ? 'allow-scripts allow-same-origin' : 'allow-scripts',\n);",
+  );
+  assert.equal(frame.declared, true);
+  assert.equal(escapesItsSandbox(frame.tokens), true);
+});
+
+test('a title that names the sandbox origin does not move the frame onto it (AUDIT-FRAME-CROSS-ORIGIN-TEXT-CREDIT-01)', () => {
+  const result = run(
+    fixture({
+      ...BASELINE,
+      [DEDICATED]: DEDICATED_RENDERER.replace(
+        'title="artifact" src={`${sandboxOrigin}/`}',
+        'title="sandboxOrigin" src="/same-origin"',
+      ),
+    }),
+  );
+  assert.equal(result.code, 1);
+  assert.match(result.output, /combines allow-scripts with allow-same-origin/);
+});
+
+test('an attribute name inside another attribute value is not an attribute', () => {
+  const [frame] = findEmbeddedFrames('<iframe title="sandbox=\'\'" srcDoc={x} />');
+  assert.equal(frame.declared, false);
+});
+
+test('the origin exception needs the src bound to the configured sandbox origin', () => {
+  for (const renderer of [
+    DEDICATED_RENDERER.replace(
+      'const sandboxOrigin = getSandboxOrigin();',
+      'const sandboxOrigin = location.origin;',
+    ),
+    DEDICATED_RENDERER.replace(
+      'export function SandboxedIframe() {\n  const sandboxOrigin = getSandboxOrigin();',
+      'export function SandboxedIframe({ sandboxOrigin }) {',
+    ),
+  ]) {
+    const result = run(fixture({ ...BASELINE, [DEDICATED]: renderer }));
+    assert.equal(result.code, 1, renderer);
+    assert.match(result.output, /combines allow-scripts with allow-same-origin/);
+  }
 });

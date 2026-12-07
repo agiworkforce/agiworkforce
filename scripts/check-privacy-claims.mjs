@@ -7,6 +7,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { withoutComments } from './check-security-claims.mjs';
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const COOKIES_PAGE = 'apps/web/app/cookies/page.tsx';
@@ -117,9 +119,13 @@ const GPC_CLAIMS = [
 export function runPrivacyClaimsCheck(root) {
   const failures = [];
 
+  // Credit is read from what the page renders and what the code contains: a
+  // sentence in a JSX comment is not published, and a needle in a comment backs
+  // nothing. The Do Not Track refusal below reads the raw file, because there a
+  // mention anywhere is the conservative answer.
   const cookies = read(root, COOKIES_PAGE, failures);
   if (cookies) {
-    const copy = publishedCopy(cookies);
+    const copy = publishedCopy(withoutComments(cookies, COOKIES_PAGE));
     for (const claim of GPC_CLAIMS) {
       if (!copy.includes(claim.sentence)) {
         failures.push(
@@ -130,7 +136,7 @@ export function runPrivacyClaimsCheck(root) {
       for (const { file, needle, why } of claim.backing ?? []) {
         const source = read(root, file, failures);
         if (source === null) continue;
-        if (!source.includes(needle)) {
+        if (!withoutComments(source, file).includes(needle)) {
           failures.push(
             `${COOKIES_PAGE} states "${claim.sentence}" but ${file} no longer shows that ${why} ("${needle}")`,
           );

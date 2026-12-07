@@ -76,6 +76,7 @@ async function findIdempotentBranch(
        join public.web_conversations as target
          on target.id = branch.target_conversation_id
         and target.user_id = $1
+        and target.organization_id is not distinct from public.current_app_org_id()
         and target.deleted_at is null
       where branch.user_id = $1
         and branch.request_id = $2
@@ -95,6 +96,7 @@ export async function listConversationBranchGroups(
        from public.web_conversations
       where id = $1
         and user_id = $2
+        and organization_id is not distinct from public.current_app_org_id()
         and deleted_at is null
       limit 1`,
     [conversationId, userId],
@@ -132,10 +134,12 @@ export async function listConversationBranchGroups(
        join public.web_conversations as source
          on source.id = group_row.source_conversation_id
         and source.user_id = $2
+        and source.organization_id is not distinct from public.current_app_org_id()
         and source.deleted_at is null
        join public.web_conversations as target
          on target.id = member.target_conversation_id
         and target.user_id = $2
+        and target.organization_id is not distinct from public.current_app_org_id()
         and target.deleted_at is null
        left join public.conversation_branches as active_branch
          on active_branch.target_conversation_id = $1
@@ -242,6 +246,7 @@ export async function forkConversation(
          from public.web_conversations
         where id = $1
           and user_id = $2
+          and organization_id is not distinct from public.current_app_org_id()
           and deleted_at is null
         limit 1
         for update`,
@@ -255,6 +260,7 @@ export async function forkConversation(
          join public.web_conversations as conversation
            on conversation.id = message.conversation_id
           and conversation.user_id = $3
+          and conversation.organization_id is not distinct from public.current_app_org_id()
           and conversation.deleted_at is null
         where message.id = $1
           and message.conversation_id = $2
@@ -288,8 +294,8 @@ export async function forkConversation(
     // route like a chat that never held any.
     const [target] = await tx.query<ManagedCloudConversationWire>(
       `insert into public.web_conversations
-         (id, user_id, title, model, project_id, is_temporary, google_user_data_at, selected_route_id, activated_at)
-       values ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8, now())
+         (id, user_id, organization_id, title, model, project_id, is_temporary, google_user_data_at, selected_route_id, activated_at)
+       values ($1, $2, public.current_app_org_id(), $3, $4, $5, $6, $7::timestamptz, $8, now())
        on conflict (id) do nothing
        returning id,
                  organization_id,
