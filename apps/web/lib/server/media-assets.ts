@@ -79,7 +79,10 @@ async function insertMediaAssetRow(
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15, $16,
        $17::boolean or exists (
          select 1 from public.web_conversations c
-          where c.id = $15::uuid and coalesce(c.is_temporary, false)
+          where c.id = $15::uuid
+            and c.user_id = $1
+            and c.organization_id is not distinct from $2::uuid
+            and coalesce(c.is_temporary, false)
        ))
      returning id`,
     [
@@ -185,11 +188,15 @@ export async function upsertVideoMediaAsset(
   return id;
 }
 
+// Compensates a video asset whose job did not settle. A held asset is skipped
+// and reported as not deleted: the predicate rides in the delete itself, so a
+// hold placed after the caller last looked still wins.
 export async function deleteVideoMediaAsset(
   id: string,
   userId: string,
   db: MediaAssetQueryClient,
 ): Promise<boolean> {
+  const exclusion = legalHoldExclusion('file', { alias: 'media_assets', nextParamIndex: 3 });
   const rows = await db.query<{ id: string }>(
     `delete from public.media_assets
       where id = $1 and user_id = $2 and kind = 'video'
@@ -200,8 +207,9 @@ export async function deleteVideoMediaAsset(
              and job.user_id = $2
              and media_assets.organization_id is not distinct from job.organization_id
         )
+        and ${exclusion.sql}
       returning id`,
-    [id, userId],
+    [id, userId, ...exclusion.params],
   );
   return rows[0]?.id === id;
 }

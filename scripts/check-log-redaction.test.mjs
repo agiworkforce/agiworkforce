@@ -134,6 +134,48 @@ test('call sites are found for every logger shape and nested calls do not repeat
   );
 });
 
+// AUDIT-LOG-REDACTION-MEASUREMENT-CREDIT-01: a measurement-looking piece of a
+// compound expression does not make the whole expression a measurement.
+test('a compound expression that can return the raw value is not a count', () => {
+  for (const expression of [
+    'q.length && q',
+    'Boolean(q) && q',
+    'Number(q) || q',
+    'q ?? q.length',
+    'q.length ? q : 0',
+    'Math.round(0) && q',
+  ]) {
+    assert.equal(
+      classifyField({ name: 'query', expression }, neverLogged),
+      'redacted-field',
+      expression,
+    );
+  }
+});
+
+test('simple and compound measurements still pass', () => {
+  for (const expression of [
+    'q.length',
+    'Boolean(q)',
+    '!q',
+    'q?.length',
+    'result.revokedCount',
+    'q.length > 0',
+    'q ? q.length : 0',
+    'a.length + b.length',
+  ]) {
+    assert.equal(classifyField({ name: 'query', expression }, neverLogged), null, expression);
+  }
+});
+
+test('the complete guard refuses a compound expression under a redacted name', () => {
+  const root = fixture({
+    files: { 'src/a.ts': "logger.info({ query: q.length && q }, 'searched');" },
+  });
+  const { errors } = checkLogRedaction(root, ['src']);
+  assert.equal(errors.length, 1);
+});
+
 test('shorthand and explicit properties are both read', () => {
   const fields = loggedFields('logger.info({ apiKey, objectKey: row.key })');
   assert.deepEqual(

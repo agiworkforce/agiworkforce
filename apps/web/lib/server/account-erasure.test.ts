@@ -40,6 +40,13 @@ const mocks = vi.hoisted(() => ({
     attempted: 0,
     revoked: 0,
   })),
+  reconcileVoiceSessions: vi.fn(async (_input: unknown) => ({
+    cutOff: 0,
+    expired: 0,
+    providerEnded: 0,
+    settled: 0,
+    pending: 0,
+  })),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -111,6 +118,13 @@ vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
   ...(await importOriginal<SessionStoreModule>()),
   deleteE2BSessionsForUser: (...args: unknown[]) => mocks.deleteE2BSessionsForUser(...args),
 }));
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-reconcile', async (importOriginal) => ({
+  ...(await importOriginal<VoiceSessionReconcileModule>()),
+  reconcileVoiceSessions: (input: unknown) => mocks.reconcileVoiceSessions(input),
+}));
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-backend', () => ({
+  voiceSessionSettlementBackend: vi.fn(async () => 'voice-backend-model'),
+}));
 vi.mock('@/lib/connectors/oauth-access', () => ({
   revokeAllConnectorTokensAtProviders: (userId: string) =>
     mocks.revokeAllConnectorTokensAtProviders(userId),
@@ -144,6 +158,8 @@ import { sealedChatAttachmentPathname } from '@/lib/server/media-storage';
 import { relaySegmentKey } from '@/app/api/files/uploads/relay-segments';
 
 type SessionStoreModule = typeof import('@/lib/e2b/session-store');
+type VoiceSessionReconcileModule =
+  typeof import('@/app/api/voice/live/sessions/lib/voice-session-reconcile');
 
 const SCOPE_COLUMNS = new Set([
   'user_id',
@@ -723,6 +739,64 @@ describe('eraseUserAccountData', () => {
     expect(report.cacheKeysFailed).toBe(2);
     expect(report.complete).toBe(false);
     expect(report.profileRetained).toBe(true);
+  });
+
+  it('ends and settles an open live voice call before it deletes the voice session rows', async () => {
+    primeDb({});
+    const seenByReconcile: string[][] = [];
+    mocks.reconcileVoiceSessions.mockImplementationOnce(async () => {
+      seenByReconcile.push(executedStatements());
+      return { cutOff: 0, expired: 0, providerEnded: 1, settled: 1, pending: 0 };
+    });
+
+    const report = await eraseUserAccountData('user-1');
+
+    expect(mocks.reconcileVoiceSessions).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user-1', claimOwner: true }),
+    );
+    const beforeReconcile = seenByReconcile[0] ?? [];
+    expect(
+      beforeReconcile.some((sql) =>
+        /update public\.voice_sessions set status = 'closed'/.test(sql),
+      ),
+    ).toBe(true);
+    expect(beforeReconcile.some((sql) => sql.includes('delete from public.voice_sessions'))).toBe(
+      false,
+    );
+    expect(
+      executedStatements().some((sql) => sql.includes('delete from public.voice_sessions')),
+    ).toBe(true);
+    expect(report.tables['voice_sessions']).toEqual({ deleted: true });
+    expect(report.complete).toBe(true);
+  });
+
+  it('keeps the voice session rows, and the account, while a call is still unfinished', async () => {
+    primeDb({});
+    const base = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation(async (sql: string, params?: unknown[]) =>
+      sql.includes('from public.voice_sessions') && sql.includes('provider_ended_at is null')
+        ? [{ id: 'voice-1' }]
+        : base(sql, params),
+    );
+
+    const report = await eraseUserAccountData('user-1');
+
+    expect(report.tables['voice_sessions']).toEqual({ deleted: false, retainedForRetry: true });
+    expect(
+      executedStatements().some((sql) => sql.includes('delete from public.voice_sessions')),
+    ).toBe(false);
+    expect(report.complete).toBe(false);
+    expect(report.profileRetained).toBe(true);
+  });
+
+  it('keeps the voice session rows when finishing the calls fails', async () => {
+    primeDb({});
+    mocks.reconcileVoiceSessions.mockRejectedValueOnce(new Error('voice provider unreachable'));
+
+    const report = await eraseUserAccountData('user-1');
+
+    expect(report.tables['voice_sessions']).toEqual({ deleted: false, retainedForRetry: true });
+    expect(report.complete).toBe(false);
   });
 
   it('revokes connector tokens upstream before it deletes the grant rows', async () => {

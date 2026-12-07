@@ -16,6 +16,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import ts from 'typescript';
+
 import { ownerExemptionProblems } from '../../packages/ai/model-registry/scripts/families.mjs';
 
 export const CORPUS_DIRS = ['tools/evals/datasets', 'tools/evals/context-suites'];
@@ -233,42 +235,31 @@ export function failedHardGates(run) {
     .sort();
 }
 
-export function topLevelFunctions(source) {
-  const found = [];
-  const declaration = /^(?:export\s+)?(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(/gm;
-  let match;
-  while ((match = declaration.exec(source)) !== null) {
-    const open = source.indexOf('{', declaration.lastIndex);
-    if (open === -1) continue;
-    let depth = 0;
-    let end = open;
-    for (; end < source.length; end += 1) {
-      const character = source[end];
-      if (character === '{') depth += 1;
-      else if (character === '}') {
-        depth -= 1;
-        if (depth === 0) break;
-      }
-    }
-    found.push({ name: match[1], body: source.slice(open, end + 1) });
-  }
-  return found;
+/**
+ * The functions that write a slot without an eval gate refusal stopping them
+ * first. A gate counts when it is called (not named in a comment or a string),
+ * runs on every path to the write, and its refusals are tested by a branch that
+ * leaves before the write. Arrow functions are functions too.
+ */
+export function ungatedSlotWrites(source, fileName = 'family-slots.mjs') {
+  const sourceFile = parseSource(source, fileName);
+  const { sites } = gateCoverage(sourceFile, {
+    gates: [SLOT_GATE],
+    refusal: 'verdict',
+    isWrite: (node) => ts.isCallExpression(node) && calleeName(node) === SLOT_WRITE,
+  });
+  return [...new Set(sites.filter((site) => !site.covered).map((site) => site.unit))].sort();
 }
 
-function calls(body, name) {
-  const match = new RegExp(`\\b${name}\\s*\\(`).exec(body);
-  return match ? match.index : -1;
-}
-
-export function ungatedSlotWrites(source) {
-  return topLevelFunctions(source)
-    .filter((fn) => calls(fn.body, SLOT_WRITE) >= 0)
-    .filter((fn) => {
-      const gate = calls(fn.body, SLOT_GATE);
-      return gate < 0 || gate > calls(fn.body, SLOT_WRITE);
-    })
-    .map((fn) => fn.name)
-    .sort();
+/** The functions that write a slot at all. */
+export function slotWriters(source, fileName = 'family-slots.mjs') {
+  const sourceFile = parseSource(source, fileName);
+  const { sites } = gateCoverage(sourceFile, {
+    gates: [SLOT_GATE],
+    refusal: 'verdict',
+    isWrite: (node) => ts.isCallExpression(node) && calleeName(node) === SLOT_WRITE,
+  });
+  return [...new Set(sites.map((site) => site.unit))].sort();
 }
 
 /**
@@ -382,11 +373,11 @@ export function audit(repoRoot, { compareToBaseline, scoreDropFor, tolerance, ba
   if (slotTool === null) {
     problems.push(`${SLOT_TOOL} is missing, so nothing here knows how a model reaches a slot`);
   } else {
-    const writes = topLevelFunctions(slotTool).filter((fn) => calls(fn.body, SLOT_WRITE) >= 0);
+    const writes = slotWriters(slotTool, SLOT_TOOL);
     if (writes.length === 0) {
       problems.push(`no function in ${SLOT_TOOL} calls ${SLOT_WRITE}; the promotion moved`);
     }
-    for (const name of ungatedSlotWrites(slotTool)) {
+    for (const name of ungatedSlotWrites(slotTool, SLOT_TOOL)) {
       problems.push(`${SLOT_TOOL}#${name} writes a slot without running ${SLOT_GATE} first`);
     }
   }
@@ -427,4 +418,455 @@ export function audit(repoRoot, { compareToBaseline, scoreDropFor, tolerance, ba
     fixed: served_.fixed,
     slots,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Gate before write, read from the syntax tree.
+//
+// Shared with the managed safety floor and the plugin install gate, which ask
+// the same question of different calls: does every write run only after a
+// gate has run on every path to it, and does a refusal stop the write? A gate
+// named in a comment or a string is not a call; a gate inside a branch that may
+// not run does not dominate; a verdict assigned and never tested refuses
+// nothing. A write inside a private helper is covered when every call to that
+// helper in its module is covered, so a gate one level up still counts.
+// Limits: a `for...of` body is taken as running for the collection the write
+// later handles, and a function outside the module is not followed.
+// ---------------------------------------------------------------------------
+
+export function parseSource(source, fileName = 'source.ts') {
+  const kind = /\.[cm]?jsx?$/.test(fileName)
+    ? ts.ScriptKind.JS
+    : fileName.endsWith('.tsx')
+      ? ts.ScriptKind.TSX
+      : ts.ScriptKind.TS;
+  return ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kind);
+}
+
+export function calleeName(call) {
+  const callee = call.expression;
+  if (ts.isIdentifier(callee)) return callee.text;
+  if (ts.isPropertyAccessExpression(callee)) return callee.name.text;
+  return null;
+}
+
+function isNamedUnit(node) {
+  if (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)) return Boolean(node.body);
+  if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+    const parent = node.parent;
+    return (
+      (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) ||
+      ts.isPropertyAssignment(parent) ||
+      ts.isPropertyDeclaration(parent)
+    );
+  }
+  return false;
+}
+
+function unitName(unit) {
+  if (ts.isSourceFile(unit)) return '<module>';
+  if (unit.name) return unit.name.getText();
+  return unit.parent.name.getText();
+}
+
+function isExported(unit) {
+  const holder = ts.isVariableDeclaration(unit.parent) ? unit.parent.parent.parent : unit;
+  return Boolean(
+    holder?.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword),
+  );
+}
+
+/** The nearest named function around a node, or the module for top-level code. */
+function unitOf(node) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (isNamedUnit(current)) return current;
+    if (ts.isSourceFile(current)) return current;
+  }
+  return node.getSourceFile();
+}
+
+/** Nodes under a unit that belong to it: anonymous callbacks yes, named functions no. */
+function ownNodes(unit, predicate) {
+  const found = [];
+  const visit = (node) => {
+    if (node !== unit && isNamedUnit(node)) return;
+    if (predicate(node)) found.push(node);
+    ts.forEachChild(node, visit);
+  };
+  visit(unit);
+  return found;
+}
+
+function isBlockLike(node) {
+  return ts.isBlock(node) || ts.isSourceFile(node) || ts.isModuleBlock(node);
+}
+
+function contains(outer, inner) {
+  return inner.getStart() >= outer.getStart() && inner.getEnd() <= outer.getEnd();
+}
+
+const SHORT_CIRCUIT = new Set([
+  ts.SyntaxKind.AmpersandAmpersandToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.QuestionQuestionToken,
+  ts.SyntaxKind.AmpersandAmpersandEqualsToken,
+  ts.SyntaxKind.BarBarEqualsToken,
+  ts.SyntaxKind.QuestionQuestionEqualsToken,
+]);
+
+/** Whether `node` runs every time `upTo` (an ancestor statement) runs. */
+function unconditionalWithin(node, upTo) {
+  let child = node;
+  for (let parent = node.parent; parent && child !== upTo; child = parent, parent = parent.parent) {
+    if (ts.isFunctionLike(parent)) return false;
+    if (ts.isIfStatement(parent) && child !== parent.expression) return false;
+    if (ts.isConditionalExpression(parent) && child !== parent.condition) return false;
+    if (
+      ts.isBinaryExpression(parent) &&
+      SHORT_CIRCUIT.has(parent.operatorToken.kind) &&
+      child === parent.right
+    ) {
+      return false;
+    }
+    if (ts.isCaseClause(parent) || ts.isDefaultClause(parent) || ts.isCatchClause(parent)) {
+      return false;
+    }
+    // A refusal thrown inside a try whose catch carries on is swallowed before
+    // the statement after the try, which is where `upTo` puts the write.
+    if (ts.isTryStatement(parent) && child === parent.tryBlock && parent.catchClause) {
+      return false;
+    }
+    if ((ts.isForStatement(parent) || ts.isWhileStatement(parent)) && child === parent.statement) {
+      return false;
+    }
+    if (ts.isForStatement(parent) && (child === parent.incrementor || child === parent.condition)) {
+      return false;
+    }
+    if (ts.isForInStatement(parent) && child === parent.statement) return false;
+  }
+  return child === upTo;
+}
+
+/**
+ * Whether `first` runs before `then` on every path through their function:
+ * an earlier statement of a block that holds `then`, reached unconditionally.
+ */
+export function dominates(first, then) {
+  if (first.getStart() >= then.getStart()) return false;
+  let child = first;
+  for (let parent = first.parent; parent; child = parent, parent = parent.parent) {
+    if (ts.isFunctionLike(parent) && !contains(parent, then)) return false;
+    if (!isBlockLike(parent) || !contains(parent, then)) continue;
+    const target = parent.statements.find((statement) => contains(statement, then));
+    if (target === undefined || target === child) return false;
+    return (
+      parent.statements.indexOf(child) < parent.statements.indexOf(target) &&
+      unconditionalWithin(first, child)
+    );
+  }
+  return false;
+}
+
+export function referencedNames(node) {
+  const names = new Set();
+  const visit = (current) => {
+    if (ts.isIdentifier(current)) {
+      const parent = current.parent;
+      const isPropertyName =
+        (ts.isPropertyAccessExpression(parent) && parent.name === current) ||
+        (ts.isPropertyAssignment(parent) && parent.name === current);
+      if (!isPropertyName) names.add(current.text);
+    }
+    ts.forEachChild(current, visit);
+  };
+  visit(node);
+  return names;
+}
+
+export function boundNames(name, out = new Set()) {
+  if (ts.isIdentifier(name)) out.add(name.text);
+  else
+    for (const element of name.elements)
+      if (ts.isBindingElement(element)) boundNames(element.name, out);
+  return out;
+}
+
+/** The statement a refused gate leaves the function from: return, throw or exit. */
+function exits(statement) {
+  if (ts.isReturnStatement(statement) || ts.isThrowStatement(statement)) return true;
+  if (ts.isBlock(statement)) return statement.statements.some(exits);
+  if (ts.isExpressionStatement(statement) && ts.isCallExpression(statement.expression)) {
+    return statement.expression.expression.getText() === 'process.exit';
+  }
+  return false;
+}
+
+/**
+ * Where a gate's value goes. Returns the names it is bound to, the `if` that
+ * tests it directly, or nothing when the value is discarded.
+ */
+function verdictSink(gate) {
+  let child = gate;
+  let parent = gate.parent;
+  while (parent) {
+    const carries =
+      ts.isAwaitExpression(parent) ||
+      ts.isParenthesizedExpression(parent) ||
+      ts.isAsExpression(parent) ||
+      ts.isNonNullExpression(parent) ||
+      ts.isSpreadElement(parent) ||
+      ts.isArrayLiteralExpression(parent) ||
+      ts.isPrefixUnaryExpression(parent) ||
+      (ts.isPropertyAccessExpression(parent) && parent.expression === child) ||
+      (ts.isCallExpression(parent) && parent.arguments.includes(child)) ||
+      (ts.isCallExpression(parent) && parent.expression === child) ||
+      ts.isBinaryExpression(parent) ||
+      ts.isConditionalExpression(parent);
+    if (!carries) break;
+    child = parent;
+    parent = parent.parent;
+  }
+  if (parent && ts.isVariableDeclaration(parent) && parent.initializer === child) {
+    return { names: boundNames(parent.name) };
+  }
+  if (parent && ts.isIfStatement(parent) && parent.expression === child) return { test: parent };
+  if (parent && ts.isReturnStatement(parent)) return { returned: true };
+  return {};
+}
+
+/** The names a verdict reaches through later bindings in the same function. */
+function taintedNames(gate, unit) {
+  const sink = verdictSink(gate);
+  const names = new Set(sink.names ?? []);
+  if (names.size === 0) return { names, sink };
+  const declarations = ownNodes(unit, ts.isVariableDeclaration).filter(
+    (declaration) => declaration.initializer && declaration.getStart() > gate.getStart(),
+  );
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const declaration of declarations) {
+      const used = referencedNames(declaration.initializer);
+      if (![...names].some((name) => used.has(name))) continue;
+      for (const name of boundNames(declaration.name)) {
+        if (!names.has(name)) {
+          names.add(name);
+          grew = true;
+        }
+      }
+    }
+  }
+  return { names, sink };
+}
+
+/** Whether a refusal from `gate` leaves the function before `write` runs. */
+function refusalStops(gate, write, unit) {
+  const { names, sink } = taintedNames(gate, unit);
+  // Tested where it is called: the branch runs whenever its condition does,
+  // even where a short circuit skips the gate because nothing needs refusing.
+  if (sink.test) return exits(sink.test.thenStatement) && dominates(sink.test, write);
+  if (names.size === 0 || !dominates(gate, write)) return false;
+  return ownNodes(unit, ts.isIfStatement).some(
+    (test) =>
+      test.getStart() > gate.getStart() &&
+      [...referencedNames(test.expression)].some((name) => names.has(name)) &&
+      exits(test.thenStatement) &&
+      dominates(test, write),
+  );
+}
+
+/**
+ * A per-item admission: the verdict decides which items join a collection
+ * (`if (decision.eligible) admitted.push(item)`) and the write takes that
+ * collection, so a refused item never reaches it.
+ */
+function admissionFilters(gate, write, unit) {
+  const { names } = taintedNames(gate, unit);
+  if (names.size === 0) return false;
+  const writeStatement = enclosingStatement(write);
+  const used = referencedNames(writeStatement);
+  return ownNodes(unit, ts.isIfStatement).some((test) => {
+    if (test.getStart() < gate.getStart() || test.getEnd() > write.getStart()) return false;
+    if (![...referencedNames(test.expression)].some((name) => names.has(name))) return false;
+    return ownNodes(test.thenStatement, ts.isCallExpression).some(
+      (call) =>
+        ts.isPropertyAccessExpression(call.expression) &&
+        call.expression.name.text === 'push' &&
+        ts.isIdentifier(call.expression.expression) &&
+        used.has(call.expression.expression.text),
+    );
+  });
+}
+
+function enclosingStatement(node) {
+  let current = node;
+  while (current.parent && !ts.isBlock(current.parent) && !ts.isSourceFile(current.parent)) {
+    current = current.parent;
+  }
+  return current;
+}
+
+function returnsVerdict(gate, unit) {
+  const { names, sink } = taintedNames(gate, unit);
+  if (sink.returned) return true;
+  return ownNodes(unit, ts.isReturnStatement).some(
+    (statement) =>
+      statement.expression &&
+      [...referencedNames(statement.expression)].some((name) => names.has(name)),
+  );
+}
+
+export function awaited(call) {
+  let parent = call.parent;
+  while (parent && ts.isParenthesizedExpression(parent)) parent = parent.parent;
+  return Boolean(parent && ts.isAwaitExpression(parent));
+}
+
+/**
+ * Every write site in a module and whether a gate covers it.
+ *
+ * spec.gates      names of the gate calls
+ * spec.refusal    'verdict': the gate returns a decision a branch must act on;
+ *                 'throws': the gate throws, so an awaited dominating call is enough
+ * spec.isWrite    (node) => whether this node is a write
+ * spec.perItem    also accept a verdict that filters the collection the write takes
+ * spec.calledElsewhere  (name) => whether another module may call this exported
+ *                 function; without it an exported writer is never covered by
+ *                 the callers in its own module
+ */
+export function gateCoverage(
+  sourceFile,
+  { gates, refusal, isWrite, refusalErrors = [], perItem = false, calledElsewhere = null },
+) {
+  const units = [sourceFile, ...ownNodesDeep(sourceFile, isNamedUnit)];
+  const byName = new Map();
+  for (const unit of units) if (!ts.isSourceFile(unit)) byName.set(unitName(unit), unit);
+  const callsTo = (unit, names) =>
+    ownNodes(unit, (node) => ts.isCallExpression(node) && names.has(calleeName(node) ?? ''));
+
+  // Functions in this module that act as the gate when called.
+  const gateNames = new Set(gates);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const unit of units) {
+      if (ts.isSourceFile(unit) || gateNames.has(unitName(unit))) continue;
+      const wraps =
+        throwsRefusal(unit, refusalErrors) ||
+        callsTo(unit, gateNames).some((gate) =>
+          refusal === 'verdict'
+            ? returnsVerdict(gate, unit)
+            : awaitedIfAsync(gate, unit) &&
+              unit.body &&
+              ts.isBlock(unit.body) &&
+              unit.body.statements.some(
+                (statement) => contains(statement, gate) && unconditionalWithin(gate, statement),
+              ),
+        );
+      if (wraps) {
+        gateNames.add(unitName(unit));
+        grew = true;
+      }
+    }
+  }
+
+  // Functions in this module that write, directly or through another one.
+  const direct = new Map(units.map((unit) => [unit, ownNodes(unit, isWrite)]));
+  const writerNames = new Set();
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const unit of units) {
+      if (ts.isSourceFile(unit) || writerNames.has(unitName(unit))) continue;
+      if (direct.get(unit).length > 0 || callsTo(unit, writerNames).length > 0) {
+        writerNames.add(unitName(unit));
+        grew = true;
+      }
+    }
+  }
+
+  const localCovered = (site, unit) =>
+    callsTo(unit, gateNames).some((gate) =>
+      refusal === 'verdict'
+        ? refusalStops(gate, site, unit)
+        : dominates(gate, site) && awaitedIfAsync(gate, unit),
+    ) ||
+    (perItem &&
+      callsTo(unit, gateNames).some(
+        (gate) => awaitedIfAsync(gate, unit) && admissionFilters(gate, site, unit),
+      ));
+
+  const coveredByCallers = (unit, seen) => {
+    if (ts.isSourceFile(unit) || seen.has(unit)) return false;
+    if (isExported(unit) && (calledElsewhere === null || calledElsewhere(unitName(unit)))) {
+      return false;
+    }
+    seen.add(unit);
+    const name = unitName(unit);
+    const sites = units.flatMap((caller) =>
+      callsTo(caller, new Set([name])).map((call) => ({ call, caller })),
+    );
+    if (sites.length === 0) return false;
+    return sites.every(
+      ({ call, caller }) => localCovered(call, caller) || coveredByCallers(caller, new Set(seen)),
+    );
+  };
+
+  const sites = [];
+  for (const unit of units) {
+    for (const write of direct.get(unit)) {
+      sites.push({
+        unit: unitName(unit),
+        node: write,
+        line: sourceFile.getLineAndCharacterOfPosition(write.getStart()).line + 1,
+        covered: localCovered(write, unit) || coveredByCallers(unit, new Set()),
+      });
+    }
+  }
+  return { sites, gateNames, writerNames };
+}
+
+/**
+ * A function that refuses by throwing one of the named errors from a branch it
+ * always reaches, on a condition that reads a value: `if (false) throw` is not one.
+ */
+function throwsRefusal(unit, refusalErrors) {
+  if (refusalErrors.length === 0 || !unit.body || !ts.isBlock(unit.body)) return false;
+  const throwsNamed = (statement) =>
+    ownNodes(statement, ts.isThrowStatement).some(
+      (thrown) =>
+        thrown.expression &&
+        ts.isNewExpression(thrown.expression) &&
+        refusalErrors.includes(thrown.expression.expression.getText()),
+    );
+  return unit.body.statements.some(
+    (statement) =>
+      ts.isIfStatement(statement) &&
+      referencedNames(statement.expression).size > 0 &&
+      throwsNamed(statement.thenStatement),
+  );
+}
+
+function awaitedIfAsync(gate, unit) {
+  const isAsync =
+    !ts.isSourceFile(unit) &&
+    unit.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword);
+  return !isAsync || awaited(gate);
+}
+
+function ownNodesDeep(root, predicate) {
+  const found = [];
+  const visit = (node) => {
+    if (predicate(node)) found.push(node);
+    ts.forEachChild(node, visit);
+  };
+  visit(root);
+  return found;
+}
+
+/** Calls to `name` in real code, not in a comment or a string. */
+export function callsNamed(sourceFile, names) {
+  const wanted = new Set(Array.isArray(names) ? names : [names]);
+  return ownNodesDeep(
+    sourceFile,
+    (node) => ts.isCallExpression(node) && wanted.has(calleeName(node) ?? ''),
+  );
 }

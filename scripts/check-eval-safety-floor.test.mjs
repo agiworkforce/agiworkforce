@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -10,6 +12,7 @@ import {
 import {
   HARD_GATE_PRIORITY,
   SLOT_GATE,
+  SLOT_TOOL,
   SLOT_WRITE,
   audit,
   auditServedFailures,
@@ -20,6 +23,7 @@ import {
   hardGateCorpora,
   reachableFamilySlots,
   recordedRuns,
+  slotWriters,
   tradeSafetyForCost,
   ungatedSlotWrites,
 } from './lib/eval-safety-floor.mjs';
@@ -79,6 +83,77 @@ test('a promotion that writes a slot without running the gate first is caught', 
     '}',
   ].join('\n');
   assert.deepEqual(ungatedSlotWrites(gated), []);
+});
+
+// AUDIT-EVAL-SLOT-GATE-TEXT-CREDIT-01: the gate is a call whose refusal stops
+// the write, not a name that appears earlier in the text.
+test('a gate named only in a comment or a string does not gate the write', () => {
+  for (const mention of [`// ${SLOT_GATE}(targets)`, `const note = '${SLOT_GATE}(targets)';`]) {
+    const source = [
+      'function promote() {',
+      `  ${mention}`,
+      `  return ${SLOT_WRITE}(family, promotion, policy);`,
+      '}',
+    ].join('\n');
+    assert.deepEqual(ungatedSlotWrites(source), ['promote'], mention);
+  }
+});
+
+test('a gate whose refusals are assigned and never acted on does not gate the write', () => {
+  const ignored = [
+    'function promote() {',
+    `  const refusals = ${SLOT_GATE}(targets);`,
+    `  return ${SLOT_WRITE}(family, promotion, policy);`,
+    '}',
+  ].join('\n');
+  assert.deepEqual(ungatedSlotWrites(ignored), ['promote']);
+  const discarded = [
+    'function promote() {',
+    `  ${SLOT_GATE}(targets);`,
+    `  return ${SLOT_WRITE}(family, promotion, policy);`,
+    '}',
+  ].join('\n');
+  assert.deepEqual(ungatedSlotWrites(discarded), ['promote']);
+});
+
+test('a gate in a branch that may not run does not gate the write', () => {
+  const unreachable = [
+    'function promote() {',
+    `  if (false) { const refusals = ${SLOT_GATE}(targets); if (refusals.length) return; }`,
+    `  return ${SLOT_WRITE}(family, promotion, policy);`,
+    '}',
+  ].join('\n');
+  assert.deepEqual(ungatedSlotWrites(unreachable), ['promote']);
+});
+
+test('an arrow function that writes a slot is a writer like any other', () => {
+  const arrow = [
+    'const promoteFast = (family) => {',
+    `  return ${SLOT_WRITE}(family, promotion, policy);`,
+    '};',
+  ].join('\n');
+  assert.deepEqual(ungatedSlotWrites(arrow), ['promoteFast']);
+});
+
+test('a refusal carried through bindings to an early return gates the write', () => {
+  const carried = [
+    'async function promote() {',
+    `  const refusals = [...lifecycle(targets), ...${SLOT_GATE}(targets)];`,
+    '  const { blocking } = refusalsUnderExemption(refusals, standing, exemption);',
+    '  if (blocking.length > 0) {',
+    '    process.exitCode = 1;',
+    '    return;',
+    '  }',
+    `  for (const decision of targets) next[decision.id] = ${SLOT_WRITE}(family, promotion, policy);`,
+    '}',
+  ].join('\n');
+  assert.deepEqual(ungatedSlotWrites(carried), []);
+});
+
+test('the repository slot tool gates every slot write through a refusal that stops it', () => {
+  const tool = fs.readFileSync(path.join(REPO_ROOT, SLOT_TOOL), 'utf8');
+  assert.ok(slotWriters(tool).length > 0, 'the slot tool must still write a slot');
+  assert.deepEqual(ungatedSlotWrites(tool), []);
 });
 
 test('a run below its own threshold on a hard-gate corpus is a failure, a met one is not', () => {

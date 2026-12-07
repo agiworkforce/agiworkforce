@@ -94,6 +94,22 @@ test('does not mistake a content assignment for a read', () => {
   );
 });
 
+test('does not read a helper argument inside an interpolation as a content column', () => {
+  const sweep =
+    "with active as (select user_id, ${memoryContentKeySql('content')} as content_key from user_memories where user_id = $1) select count(*) from active";
+  assert.equal(returnsMemoryContent(sweep), false);
+  assert.deepEqual(auditStatement(sweep, { requestScoped: true }), []);
+  assert.equal(
+    returnsMemoryContent('select id, content from user_memories where user_id = $1'),
+    true,
+  );
+  assert.ok(
+    auditStatement('select id, content from user_memories where user_id = $1', {
+      requestScoped: true,
+    }).some((entry) => /without a workspace predicate/.test(entry)),
+  );
+});
+
 test('exits non-zero on a tree that carries an unscoped read', () => {
   const dir = makeSandbox({
     'apps/web/lib/services/leaky-memory-service.ts': UNSCOPED_ACCOUNT,
@@ -115,3 +131,41 @@ test('holds over the repository it guards', () => {
   assert.ok(scanned > 0);
   assert.deepEqual(failures, []);
 });
+
+// AUDIT-DB-SCOPE-TOKEN-AS-PREDICATE-01 (memory): account and workspace have to be
+// conditions the statement evaluates.
+for (const [label, statement, problem] of [
+  [
+    'a tautological account predicate',
+    'select id, content from user_memories where user_id = user_id and organization_id = $2',
+    /no user_id predicate/,
+  ],
+  [
+    'an account predicate inside a SQL comment',
+    'select id, content from user_memories where organization_id = $2 /* and user_id = $1 */',
+    /no user_id predicate/,
+  ],
+  [
+    'a projected workspace column',
+    'select id, content, organization_id from user_memories where user_id = $1',
+    /without a workspace predicate/,
+  ],
+  [
+    'a workspace predicate inside a SQL comment',
+    'select id, content from user_memories where user_id = $1 -- and organization_id = $2\n',
+    /without a workspace predicate/,
+  ],
+  [
+    'a workspace helper named inside a quoted value',
+    "select id, content from user_memories where user_id = $1 and kind = 'workspaceMemoryPredicate('",
+    /without a workspace predicate/,
+  ],
+]) {
+  test(`fails a request-scoped read with ${label}`, () => {
+    const problems = auditStatement(statement, { requestScoped: true });
+    assert.ok(
+      problems.some((entry) => problem.test(entry)),
+      problems.join('; ') || 'no problem',
+    );
+  });
+}

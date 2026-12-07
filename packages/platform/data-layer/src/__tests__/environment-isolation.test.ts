@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { enforcesProductionSafeguards } from '@agiworkforce/utils/deployment-environment';
 import { describe, expect, it } from 'vitest';
 
@@ -508,5 +511,34 @@ describe('deployedValueViolations', () => {
       expect(rule.refusedIn.length, name).toBeGreaterThan(0);
       expect(rule.consequence.length, name).toBeGreaterThan(20);
     }
+  });
+});
+
+describe('the self-hosted web image build', () => {
+  const dockerfile = readFileSync(
+    path.resolve(__dirname, '../../../../../apps/web/Dockerfile'),
+    'utf8',
+  );
+  const builder = dockerfile.slice(0, dockerfile.indexOf('FROM ${NODE_RUNTIME_IMAGE}'));
+  const buildCommand = builder.indexOf('RUN pnpm --filter @agiworkforce/web build');
+
+  it('can name its deployment before `next build` runs, and the runtime stage inherits nothing from it', () => {
+    const arg = builder.indexOf('ARG AGI_DEPLOY_ENV');
+    const env = builder.indexOf('ENV AGI_DEPLOY_ENV=${AGI_DEPLOY_ENV}');
+    expect(arg).toBeGreaterThan(-1);
+    expect(env).toBeGreaterThan(arg);
+    expect(buildCommand).toBeGreaterThan(env);
+    expect(dockerfile.slice(builder.length)).not.toMatch(/ARG AGI_DEPLOY_ENV|AGI_DEPLOY_ENV=\$\{/);
+  });
+
+  it('reads a build that names nothing as development, and one that names a deployment as that deployment', () => {
+    const build = { NODE_ENV: 'production', NEXT_PHASE: 'phase-production-build' } as const;
+    // `ENV AGI_DEPLOY_ENV=${AGI_DEPLOY_ENV}` with no build argument leaves the variable empty.
+    expect(resolveRuntimeEnvironment({ ...build, AGI_DEPLOY_ENV: '' })).toBe('development');
+    expect(() => assertIn({ ...build, AGI_DEPLOY_ENV: '' }, SHARED_DB)).toThrow(
+      DataLayerConfigError,
+    );
+    expect(resolveRuntimeEnvironment({ ...build, AGI_DEPLOY_ENV: 'preview' })).toBe('preview');
+    expect(() => assertIn({ ...build, AGI_DEPLOY_ENV: 'preview' }, SHARED_DB)).not.toThrow();
   });
 });

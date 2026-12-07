@@ -222,12 +222,13 @@ fn plan_capabilities(plan: &str) -> Vec<&'static str> {
 /// The display name of a plan key, or the key itself when the catalog does not
 /// name it.
 /// The one notice an account sees where its plan has no Cloud in the CLI: the
-/// plan, in one sentence, and where to upgrade. `None` for a plan that has it,
-/// one not read yet (the server decides then), or a signed-out account.
+/// plan, in one sentence, and where to upgrade on a line of its own, so no
+/// terminal width splits the URL. `None` for a plan that has it, one not read
+/// yet (the server decides then), or a signed-out account.
 pub(crate) fn cloud_in_cli_notice(account: &crate::models::AccountRoute) -> Option<String> {
     let sentence = account.cloud_in_cli_refusal_sentence()?;
     Some(format!(
-        "{sentence} Upgrade: {}",
+        "{sentence}\nUpgrade: {}",
         crate::usage_summary::web_link(crate::usage_summary::PRICING_PATH)
     ))
 }
@@ -515,6 +516,19 @@ mod tests {
             "{notice}"
         );
         assert!(!notice.to_lowercase().contains("credit"), "{notice}");
+    }
+
+    #[test]
+    fn the_upgrade_url_has_a_line_of_its_own_after_the_plan_sentence() {
+        use crate::models::AccountRoute;
+        let notice = cloud_in_cli_notice(&AccountRoute::with(true, Some(UserTier::Free)))
+            .expect("Free has no Cloud in the CLI");
+        let lines: Vec<&str> = notice.lines().collect();
+        assert_eq!(lines.len(), 2, "{notice}");
+        assert!(lines[0].starts_with("Your Free plan"), "{notice}");
+        assert!(!lines[0].contains("http"), "{notice}");
+        assert!(lines[1].starts_with("Upgrade: "), "{notice}");
+        assert!(lines[1].ends_with("/pricing"), "{notice}");
     }
 
     #[test]

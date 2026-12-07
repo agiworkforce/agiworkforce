@@ -87,10 +87,49 @@ export function discoverMoneyPathFiles({ repoRoot = REPO_ROOT, filePaths, tables
 const MONEY_IDENTIFIER =
   /\b[A-Za-z_$][A-Za-z0-9_$]*(?:[Cc]ents|[Mm]icrousd|[Mm]icroUsd|[Mm]icroUSD|_cents|_microusd)\b/;
 
-// A name that states the result is a whole minor unit. Arithmetic that goes
+// A call that states its result is a whole minor unit. Arithmetic that goes
 // through one of these has already decided how the fraction was resolved.
-const ROUNDING_HELPER =
-  /\b(?:Math\.(?:round|floor|ceil|trunc|max|min|abs)|[A-Za-z]*[Rr]ound[A-Za-z]*|[A-Za-z]*[Cc]eil[A-Za-z]*|[A-Za-z]*[Ff]loor[A-Za-z]*|[A-Za-z]*[Tt]runc[A-Za-z]*|microusdFrom[A-Za-z]*|centsFrom[A-Za-z]*|ledgerCentsFrom[A-Za-z]*|[A-Za-z]*To[Mm]icro[Uu]sd|prorate[A-Za-z]*|[A-Z][A-Z0-9_]*_PER_[A-Z0-9_]*)\b/;
+// Math.abs, Math.max and Math.min keep whatever fraction they are given.
+const INTEGER_HELPER =
+  /^(?:Math\.(?:round|floor|ceil|trunc)|BigInt|(?:[\w$]+\.)*(?:[A-Za-z]*[Rr]ound[A-Za-z]*|[A-Za-z]*[Cc]eil[A-Za-z]*|[A-Za-z]*[Ff]loor[A-Za-z]*|[A-Za-z]*[Tt]runc[A-Za-z]*|microusdFrom[A-Za-z]*|centsFrom[A-Za-z]*|ledgerCentsFrom[A-Za-z]*|[A-Za-z]*To[Mm]icro[Uu]sd|prorate[A-Za-z]*))$/;
+
+// A count of minor units per larger unit, such as MICROUSD_PER_CENT: scaling a
+// whole number up by one keeps it whole.
+const PER_UNIT_CONSTANT = /^[A-Z][A-Z0-9_]*_PER_[A-Z0-9_]*$/;
+
+/**
+ * The calls that enclose a position on a line, innermost first, read by
+ * walking out through the parentheses around it.
+ */
+export function enclosingCalls(line, index) {
+  const callees = [];
+  let depth = 0;
+  for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+    const character = line[cursor];
+    if (character === ')' || character === ']' || character === '}') depth += 1;
+    else if (character === '(' || character === '[' || character === '{') {
+      if (depth > 0) {
+        depth -= 1;
+        continue;
+      }
+      if (character !== '(') continue;
+      const callee = /([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*)\s*$/.exec(
+        line.slice(0, cursor),
+      );
+      callees.push(callee ? callee[1].replace(/\s+/g, '') : '');
+    }
+  }
+  return callees;
+}
+
+/** Whether a money product on a line resolves its fraction where it is computed. */
+export function productResolved(line, match) {
+  const [, left, operator, right] = match;
+  if (operator === '*' && (PER_UNIT_CONSTANT.test(left) || PER_UNIT_CONSTANT.test(right))) {
+    return true;
+  }
+  return enclosingCalls(line, match.index).some((callee) => INTEGER_HELPER.test(callee));
+}
 
 const HAZARDS = Object.freeze([
   {
@@ -112,11 +151,11 @@ const HAZARDS = Object.freeze([
     kind: 'unrounded rate',
     why: 'a money quantity scaled by a rate has to resolve its fraction through a rounding helper',
     test: (line) => {
-      if (ROUNDING_HELPER.test(line)) return false;
       for (const match of line.matchAll(
         /([A-Za-z_$][A-Za-z0-9_$.]*)\s*([*/])\s*([A-Za-z0-9_$.]+)/g,
       )) {
-        if (MONEY_IDENTIFIER.test(match[1]) || MONEY_IDENTIFIER.test(match[3])) return true;
+        if (!MONEY_IDENTIFIER.test(match[1]) && !MONEY_IDENTIFIER.test(match[3])) continue;
+        if (!productResolved(line, match)) return true;
       }
       return false;
     },

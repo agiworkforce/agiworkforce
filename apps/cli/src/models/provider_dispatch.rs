@@ -370,6 +370,14 @@ impl AccountRoute {
             .map(|(_, sentence)| sentence)
     }
 
+    /// The label of the known plan when it does not include Cloud in the CLI,
+    /// so a surface can name the plan instead of a model it cannot run. `None`
+    /// for a signed-out account, a plan not read yet, or a plan that has it.
+    pub fn plan_without_cloud_in_cli(&self) -> Option<String> {
+        self.cloud_in_cli_refusal_sentence()?;
+        self.tier.as_ref().map(|tier| tier.label().to_string())
+    }
+
     fn tier_label(&self) -> String {
         self.tier
             .as_ref()
@@ -480,6 +488,20 @@ pub(crate) fn managed_send_refusal(
         return None;
     }
     account.developer_surface_paywall()
+}
+
+/// The plan a session on the managed route cannot run, for the header and
+/// footer to name in place of a model and a Managed label the account has no
+/// access to. A Local or own-key session, and a plan that is unknown or
+/// includes Cloud, return `None` and keep their own model and provider.
+pub(crate) fn managed_route_plan_without_cloud(
+    account: &AccountRoute,
+    provider: &Provider,
+) -> Option<String> {
+    if *provider != Provider::ManagedCloud {
+        return None;
+    }
+    account.plan_without_cloud_in_cli()
 }
 
 /// How a session's managed route was reached.
@@ -1254,6 +1276,39 @@ mod tests {
             error.to_string(),
             "Your Free plan does not include Cloud in the CLI and VS Code; Premium and higher plans do."
         );
+    }
+
+    #[test]
+    fn a_free_account_on_the_managed_route_is_named_by_its_plan() {
+        assert_eq!(
+            managed_route_plan_without_cloud(&free_account(), &Provider::ManagedCloud),
+            Some("Free".to_string())
+        );
+    }
+
+    #[test]
+    fn a_free_account_on_its_own_key_or_a_local_model_is_not_named_by_plan() {
+        let local = Provider::Ollama(crate::models::OllamaMode::Local);
+        for provider in [Provider::Anthropic, local] {
+            assert_eq!(
+                managed_route_plan_without_cloud(&free_account(), &provider),
+                None,
+                "{provider:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_plan_with_cloud_or_not_read_or_signed_out_is_not_named_by_plan() {
+        let premium = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Pro));
+        let unread = AccountRoute::with(true, None);
+        let signed_out = AccountRoute::with(false, Some(crate::tier_cache::UserTier::Free));
+        for account in [premium, unread, signed_out] {
+            assert_eq!(
+                managed_route_plan_without_cloud(&account, &Provider::ManagedCloud),
+                None
+            );
+        }
     }
 
     #[test]

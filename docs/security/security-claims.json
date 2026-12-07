@@ -1572,7 +1572,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/services/__tests__/deletion-manifest.test.ts",
-          "name": "resolveDeletionStatus"
+          "name": "is complete only when every store cleared and every object was freed"
         }
       ]
     },
@@ -1643,7 +1643,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/server/__tests__/media-assets.permanent-delete.test.ts",
-          "name": "media"
+          "name": "locks the owner-scoped trashed row, deletes bytes, then removes the row"
         },
         {
           "kind": "test",
@@ -1693,8 +1693,8 @@
       "proof": [
         {
           "kind": "test",
-          "file": "apps/web/app/api/settings/organization/legal-holds/[holdId]/preservation/__tests__/route.test.ts",
-          "name": "referenceOnly"
+          "file": "apps/web/lib/services/__tests__/legal-hold-gate.test.ts",
+          "name": "separates rows whose bytes it holds from references to bytes it never stored"
         }
       ]
     },
