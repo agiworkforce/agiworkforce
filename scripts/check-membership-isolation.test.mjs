@@ -57,6 +57,48 @@ function fixture() {
       '',
     ].join('\n'),
   );
+  const crossWorkspaceReads = {
+    'apps/web/lib/server/account-erasure.ts': [
+      'export const held = `select exists (',
+      '         select 1',
+      '           from public.legal_holds hold',
+      '          where hold.released_at is null',
+      '            and (',
+      "              (hold.scope = 'member' and hold.subject_user_id = $1)",
+      '              or (',
+      "                hold.scope = 'custodian'",
+      '                and exists (',
+      '                  select 1',
+      '                    from public.legal_hold_custodians custodian',
+      '                   where custodian.hold_id = hold.id',
+      '                     and custodian.user_id = $1',
+      '                )',
+      '              )',
+      '              or (',
+      "                hold.scope = 'organization'",
+      '                and hold.organization_id in (',
+      '                  select organization_id',
+      '                    from public.organization_members',
+      '                   where user_id = $1',
+      '                )',
+      '              )',
+      '            )',
+      '       ) as held`;',
+      '',
+    ].join('\n'),
+    'apps/web/lib/server/data-export-archive.ts':
+      'export const memberships = `select organization_id\n from organization_members\n where user_id = $1\n order by joined_at asc, organization_id asc`;\n',
+    'apps/web/lib/services/governing-organizations.ts':
+      'export const governing = `select m.organization_id, 1 as priority\n from public.organization_members m\n where m.user_id = $1`;\n',
+    'apps/web/app/api/admin/directory-sync/directory-sync-access.ts':
+      "export const admins = `select organization_id, role\n from organization_members\n where user_id = $1 and role in ('owner', 'admin') and status = 'active'\n order by joined_at asc`;\n",
+    'apps/web/app/api/settings/organization/route.ts':
+      "export const owned = `select organization_id from public.organization_members\n where user_id = $1 and role = 'owner'\n order by joined_at asc\n limit 1`;\n",
+    'apps/web/app/api/user/export/route.ts':
+      'export const exported = `select organization_id, role, provisioning_source, provisioned_at, joined_at\n from organization_members where user_id = $1`;\n',
+  };
+  for (const [file, contents] of Object.entries(crossWorkspaceReads))
+    writeFile(root, file, contents);
   for (const entry of CROSS_WORKSPACE_STATEMENTS) {
     if (fs.existsSync(path.join(root, entry.file))) continue;
     writeFile(root, entry.file, 'export const nothing = null;\n');
@@ -91,7 +133,7 @@ test('passes when every membership statement names its workspace', () => {
   assert.equal(status, 0, output);
   assert.match(
     output,
-    new RegExp(`6 statement\\(s\\) over ${MEMBERSHIP_TABLES.length} membership table\\(s\\)`),
+    new RegExp(`12 statement\\(s\\) over ${MEMBERSHIP_TABLES.length} membership table\\(s\\)`),
   );
 });
 
@@ -213,3 +255,123 @@ test('fails when a cross-workspace declaration matches nothing', () => {
   assert.equal(status, 1);
   assert.match(output, /match nothing any more/);
 });
+
+// AUDIT-MEMBERSHIP-ISOLATION-REVOKER-TEXT-CREDIT-01: the revocation has to run,
+// awaited, after the ending statement, not merely be named in the module.
+const END_MEMBERSHIP =
+  'await db.execute(`delete from public.organization_members where organization_id = $1 and user_id = $2`, [organizationId, userId]);';
+const DEPROVISION = "import { deprovisionMember } from '@/lib/services/deprovision-service';";
+
+for (const [label, module] of [
+  [
+    'an unused import',
+    `${DEPROVISION}\nexport async function remove(db, organizationId, userId) {\n  ${END_MEMBERSHIP}\n}\n`,
+  ],
+  [
+    'a function nothing calls',
+    `${DEPROVISION}\nexport async function remove(db, organizationId, userId) {\n  ${END_MEMBERSHIP}\n}\nasync function never(db, organizationId, userId) {\n  await deprovisionMember(db, null, { userId, organizationId });\n}\n`,
+  ],
+  [
+    'a string',
+    `export async function remove(db, organizationId, userId) {\n  ${END_MEMBERSHIP}\n  return 'deprovisionMember(db)';\n}\n`,
+  ],
+  [
+    'a call before the ending',
+    `${DEPROVISION}\nexport async function remove(db, organizationId, userId) {\n  await deprovisionMember(db, null, { userId, organizationId });\n  ${END_MEMBERSHIP}\n}\n`,
+  ],
+]) {
+  test(`fails when the module only revokes through ${label}`, () => {
+    const root = fixture();
+    writeFile(root, 'apps/web/lib/services/offboarding.ts', module);
+    const { status, output } = run(root);
+    assert.equal(status, 1, output);
+    assert.match(output, /without revoking what it authorized/);
+    assert.match(output, /offboarding\.ts/);
+  });
+}
+
+for (const [label, caller] of [
+  [
+    'names the ending only in a string',
+    (entry) =>
+      `${DEPROVISION}\nexport async function DELETE() {\n  const note = '${entry.symbol}(db)';\n  await deprovisionMember(db, null, { userId, organizationId });\n}\n`,
+  ],
+  [
+    'revokes before it ends the membership',
+    (entry) =>
+      `import { ${entry.symbol} } from '@/${entry.file.replace(/^apps\/web\//, '').replace(/\.ts$/, '')}';\n${DEPROVISION}\nexport async function DELETE() {\n  await deprovisionMember(db, null, { userId, organizationId });\n  await ${entry.symbol}(db, organizationId, userId);\n}\n`,
+  ],
+  [
+    'keeps the revocation in a function nothing calls',
+    (entry) =>
+      `import { ${entry.symbol} } from '@/${entry.file.replace(/^apps\/web\//, '').replace(/\.ts$/, '')}';\n${DEPROVISION}\nexport async function DELETE() {\n  await ${entry.symbol}(db, organizationId, userId);\n}\nasync function never() {\n  await deprovisionMember(db, null, { userId, organizationId });\n}\n`,
+  ],
+]) {
+  test(`fails when the caller that owes a revocation ${label}`, () => {
+    const root = fixture();
+    const [entry] = REVOCATION_AT_CALLER;
+    writeFile(
+      root,
+      entry.file,
+      `export async function ${entry.symbol}(db, organizationId, userId) {\n  ${END_MEMBERSHIP}\n}\n`,
+    );
+    writeFile(root, entry.caller, caller(entry));
+    const { status, output } = run(root);
+    assert.equal(status, 1, output);
+    assert.match(output, /no longer both calls/);
+  });
+}
+
+test('accepts a caller that ends the membership and then revokes', () => {
+  const root = fixture();
+  for (const entry of REVOCATION_AT_CALLER) {
+    writeFile(
+      root,
+      entry.file,
+      `export async function ${entry.symbol}(db, organizationId, userId) {\n  ${END_MEMBERSHIP}\n}\n`,
+    );
+  }
+  for (const entry of REVOCATION_AT_CALLER) {
+    writeFile(
+      root,
+      entry.caller,
+      `import { ${entry.symbol} as end } from '@/${entry.file.replace(/^apps\/web\//, '').replace(/\.ts$/, '')}';\n${DEPROVISION}\nexport async function DELETE() {\n  await end(db, organizationId, userId);\n  await deprovisionMember(db, null, { userId, organizationId });\n}\n`,
+    );
+  }
+  const { status, output } = run(root);
+  assert.equal(status, 0, output);
+});
+
+// AUDIT-DB-SCOPE-TOKEN-AS-PREDICATE-01 (membership): the workspace has to be a
+// condition the statement evaluates, not a projected column or a comment.
+for (const [label, sql] of [
+  [
+    'a projection',
+    "select user_id, organization_id from public.organization_members where role = 'owner'",
+  ],
+  [
+    'a SQL comment',
+    "select user_id from public.organization_members /* organization_id */ where role = 'owner'",
+  ],
+  [
+    'a quoted value',
+    "select user_id from public.organization_members where role = 'organization_id'",
+  ],
+  [
+    'a tautology',
+    'select user_id from public.organization_members where organization_id = organization_id',
+  ],
+]) {
+  test(`fails on a membership statement whose workspace is only ${label}`, () => {
+    const root = fixture();
+    writeFile(
+      root,
+      'apps/web/lib/services/leaky-service.ts',
+      `export async function all(db) {\n  return db.query(\`${sql}\`);\n}\n`,
+    );
+    const { status, output } = run(root);
+    assert.equal(status, 1, output);
+    assert.match(output, /name no workspace/);
+    assert.match(output, /leaky-service/);
+  });
+}

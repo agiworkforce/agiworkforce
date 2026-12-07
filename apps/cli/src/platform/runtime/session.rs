@@ -1097,13 +1097,18 @@ impl ManagedSession {
         forked_at: DateTime<Utc>,
         source_session_path: Option<PathBuf>,
     ) -> Self {
-        Self::fork_with_messages(
+        let mut continuation = Self::fork_with_messages(
             source,
             session_id,
             forked_at,
             source_session_path,
             Vec::new(),
-        )
+        );
+        // A Local title is the start of a Local message, which the review
+        // never showed and the destination would sync to the account. The
+        // destination titles itself from the messages it is given.
+        continuation.title = None;
+        continuation
     }
 
     fn fork_with_messages(
@@ -3193,6 +3198,26 @@ mod tests {
         let fork = continuation.fork.expect("fork ancestry");
         assert_eq!(fork.source_session_id, "source");
         assert_eq!(fork.source_message_count, 1);
+    }
+
+    #[test]
+    fn redacted_continuation_does_not_carry_the_local_title() {
+        let mut source = ManagedSession::with_messages(
+            "source",
+            Utc::now(),
+            vec![Message::text("user", "local-only secret plan")],
+        );
+        source.title = Some("local-only secret plan".to_string());
+        let continuation =
+            ManagedSession::redacted_continuation_from(&source, "destination", Utc::now(), None);
+        assert_eq!(continuation.title, None);
+
+        let ordinary_fork = ManagedSession::forked_from(&source, "copy", Utc::now(), None);
+        assert_eq!(
+            ordinary_fork.title.as_deref(),
+            Some("local-only secret plan"),
+            "an ordinary fork stays inside the same trust boundary and keeps its title"
+        );
     }
 
     #[test]

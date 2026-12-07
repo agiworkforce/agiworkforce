@@ -133,6 +133,19 @@ describe('recording a request once per submission', () => {
     expect(mocks.query).toHaveBeenCalledTimes(2);
   });
 
+  it('reads a replay back only as the account that submitted it', async () => {
+    const stored = row(referenceForSubmission(TOKEN), '2026-03-01T00:00:00.000Z');
+    mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([stored]);
+
+    await createDataRightsRequest({ ...input, userId: 'user_submitter' });
+
+    const [sql, params] = mocks.query.mock.calls[1] as [string, unknown[]];
+    expect(sql.replace(/\s+/g, ' ')).toMatch(
+      /where reference = \$1 and user_id is not distinct from \$2/i,
+    );
+    expect(params).toEqual([referenceForSubmission(TOKEN), 'user_submitter']);
+  });
+
   it('refuses a token that was used for a different request', async () => {
     const stored = {
       ...row(referenceForSubmission(TOKEN), '2026-03-01T00:00:00.000Z'),

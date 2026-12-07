@@ -98,8 +98,10 @@ export function buildEscalationEmail(
     `- Has usage remaining: ${ctx.hasUsageRemaining === null ? 'unknown' : ctx.hasUsageRemaining ? 'yes' : 'no'}`,
   );
   if (ctx.degraded) lines.push(`- NOTE: ${ctx.degraded}`);
-  if (session.page_path) lines.push(`- Page: ${session.page_path}`);
-  if (session.locale) lines.push(`- Locale: ${session.locale}`);
+  const page = emailPagePath(session.page_path);
+  if (page) lines.push(`- Page: ${page}`);
+  const locale = optionalLine(session.locale);
+  if (locale) lines.push(`- Locale: ${locale}`);
   lines.push('');
 
   lines.push('TRANSCRIPT (oldest first)');

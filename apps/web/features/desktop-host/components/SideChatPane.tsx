@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import { onAppCommand } from '@shared/lib/app-commands';
+import { isUuid } from '@/lib/uuid';
 import { chatIdFromPath } from '../lib/adjacent-chat';
 
 const NEW_SIDE_CHAT_BUTTON =
@@ -18,7 +19,10 @@ const NEW_SIDE_CHAT_BUTTON =
  */
 export function SideChatPane() {
   const pathname = usePathname() ?? '';
-  const available = chatIdFromPath(pathname) !== null;
+  const conversationId = chatIdFromPath(pathname);
+  // An address that is not a conversation id has no conversation to sit beside:
+  // it is the not-found route on its way back to a new chat.
+  const available = conversationId !== null && isUuid(conversationId);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const startFreshSideChat = () => {

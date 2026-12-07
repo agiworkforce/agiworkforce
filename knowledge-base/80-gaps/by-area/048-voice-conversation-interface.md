@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 48. Voice conversation interface
 
-111 open gaps that touch this area. Area page: [20-features/048-voice-conversation-interface](../../20-features/048-voice-conversation-interface/README.md).
+112 open gaps that touch this area. Area page: [20-features/048-voice-conversation-interface](../../20-features/048-voice-conversation-interface/README.md).
 
 ## CMP-C714
 
@@ -988,6 +988,16 @@ revision: "f51d16e747"
 - Features: [F048-11](../../20-features/048-voice-conversation-interface/F048-11-camera-screen-images-picture-in-picture-and-backgr.md)
 - Detail: Affects: All live voice users. Work needed: Needs a preference and platform audio modes.
 - Evidence: use-voice-session.ts:926; useLiveVoiceSession.ts:486-490
+
+## GAP-F048-11-NOTBUILT
+
+**Camera, screen, images, picture-in-picture and background: not built on Web, Desktop, Mobile**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: Web, Desktop, Mobile
+- Features: [F048-11](../../20-features/048-voice-conversation-interface/F048-11-camera-screen-images-picture-in-picture-and-backgr.md)
+- Requirement items: S48.25, S48.29, S48.31, S48.32, S48.33, S48.34, S48.35
+- Detail: Web: S48.25, S48.29, S48.31, S48.32, S48.33, S48.34, S48.35; Desktop: S48.25, S48.29, S48.31, S48.32, S48.33, S48.34, S48.35; Mobile: S48.25, S48.31, S48.32, S48.33, S48.34, S48.35
 
 ## GAP-F048-12-01
 

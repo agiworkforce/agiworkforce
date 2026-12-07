@@ -221,6 +221,18 @@ fn plan_capabilities(plan: &str) -> Vec<&'static str> {
 
 /// The display name of a plan key, or the key itself when the catalog does not
 /// name it.
+/// The one notice an account sees where its plan has no Cloud in the CLI: the
+/// plan, in one sentence, and where to upgrade on a line of its own, so no
+/// terminal width splits the URL. `None` for a plan that has it, one not read
+/// yet (the server decides then), or a signed-out account.
+pub(crate) fn cloud_in_cli_notice(account: &crate::models::AccountRoute) -> Option<String> {
+    let sentence = account.cloud_in_cli_refusal_sentence()?;
+    Some(format!(
+        "{sentence}\nUpgrade: {}",
+        crate::usage_summary::web_link(crate::usage_summary::PRICING_PATH)
+    ))
+}
+
 pub(crate) fn plan_label(plan: &str) -> String {
     tier_cache::parse_tier(plan)
         .map(|tier| tier.label().to_string())
@@ -485,6 +497,52 @@ mod tests {
     #[test]
     fn a_byok_session_has_no_managed_plan_to_mark() {
         assert_eq!(render_plans(Some(&UserTier::Byok)), render_plans(None));
+    }
+
+    #[test]
+    fn a_free_account_is_told_its_plan_and_where_to_upgrade() {
+        use crate::models::AccountRoute;
+        let notice = cloud_in_cli_notice(&AccountRoute::with(true, Some(UserTier::Free)))
+            .expect("Free has no Cloud in the CLI");
+        assert!(
+            notice.starts_with("Your Free plan does not include Cloud in the CLI and VS Code"),
+            "{notice}"
+        );
+        assert!(
+            notice.ends_with(&format!(
+                "Upgrade: {}",
+                crate::usage_summary::web_link(crate::usage_summary::PRICING_PATH)
+            )),
+            "{notice}"
+        );
+        assert!(!notice.to_lowercase().contains("credit"), "{notice}");
+    }
+
+    #[test]
+    fn the_upgrade_url_has_a_line_of_its_own_after_the_plan_sentence() {
+        use crate::models::AccountRoute;
+        let notice = cloud_in_cli_notice(&AccountRoute::with(true, Some(UserTier::Free)))
+            .expect("Free has no Cloud in the CLI");
+        let lines: Vec<&str> = notice.lines().collect();
+        assert_eq!(lines.len(), 2, "{notice}");
+        assert!(lines[0].starts_with("Your Free plan"), "{notice}");
+        assert!(!lines[0].contains("http"), "{notice}");
+        assert!(lines[1].starts_with("Upgrade: "), "{notice}");
+        assert!(lines[1].ends_with("/pricing"), "{notice}");
+    }
+
+    #[test]
+    fn a_paid_unread_or_signed_out_account_is_not_told_it_lacks_cloud() {
+        use crate::models::AccountRoute;
+        assert_eq!(
+            cloud_in_cli_notice(&AccountRoute::with(true, Some(UserTier::Pro))),
+            None
+        );
+        assert_eq!(cloud_in_cli_notice(&AccountRoute::with(true, None)), None);
+        assert_eq!(
+            cloud_in_cli_notice(&AccountRoute::with(false, Some(UserTier::Free))),
+            None
+        );
     }
 
     #[test]

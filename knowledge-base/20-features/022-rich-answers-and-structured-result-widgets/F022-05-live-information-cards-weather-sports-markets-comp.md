@@ -6,7 +6,7 @@ aliases: ["Live information cards", "Weather card", "Sports widgets", "Market pr
 area: "22 Rich answers and structured result widgets"
 available_on: []
 implementation: {web: "missing", desktop: "missing", mobile: "missing", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "n/a", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S22.12", "S22.13", "S22.14", "S22.15", "S22.16", "S22.20", "S22.21"]
 depends_on: ["SYS-agents-tools-and-automation", "SYS-api-and-contracts", "SYS-connectors-plugins-and-skills", "SYS-subscriptions-entitlements-and-usage", "F022-01", "F022-03", "surface:web", "surface:mobile", "surface:chrome"]
 basis: "code inspection"
@@ -26,9 +26,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | not built **(disagrees with the ledger on whether it exists)** | partly built | n/a |
+| Web | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
 | Desktop | not built | not built | n/a |
-| Mobile | not built **(disagrees with the ledger on whether it exists)** | partly built | n/a |
+| Mobile | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |

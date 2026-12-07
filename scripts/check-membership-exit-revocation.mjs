@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
 import { stripComments } from './lib/module-graph.mjs';
 
@@ -25,7 +26,11 @@ const SKIP_DIRS = new Set(['node_modules', '.next', '__tests__', '__mocks__', 'e
 const SOURCE = /\.tsx?$/;
 const NOT_PRODUCTION = /\.(?:test|spec)\.tsx?$|\.d\.ts$/;
 const MEMBERSHIP_DELETE = /delete\s+from\s+(?:public\.)?organization_members\b/gi;
-export const REVOKERS = /\b(?:deprovisionMember|revokeCredentialsAfterScimRemoval)\s*\(/;
+/** Each revoker, by the module that owns it; a same-named function elsewhere is not it. */
+export const REVOKERS = new Map([
+  ['deprovisionMember', 'apps/web/lib/services/deprovision-service.ts'],
+  ['revokeCredentialsAfterScimRemoval', 'apps/web/lib/server/scim/scim-provisioning-service.ts'],
+]);
 const FUNCTION_DECLARATION = /(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*[(<]/g;
 const CONST_DECLARATION = /(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=/g;
 const SHORTEST_REASON = 40;
@@ -148,14 +153,171 @@ function callersOf(name, siteFile, modules) {
     for (const match of module.source.matchAll(call)) {
       const caller = enclosingFunction(module.spans, match.index);
       if (!caller || caller.name === name) continue;
-      callers.push({ file: module.file, span: caller, source: module.source });
+      callers.push({ file: module.file, span: caller, module, at: match.index });
     }
   }
   return callers;
 }
 
-function revokes(source, span) {
-  return REVOKERS.test(source.slice(span.start, span.end));
+function parsed(module) {
+  module.tree ??= ts.createSourceFile(
+    module.file,
+    module.source,
+    ts.ScriptTarget.Latest,
+    true,
+    module.file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  return module.tree;
+}
+
+function unwrap(node) {
+  let current = node;
+  while (current && (ts.isParenthesizedExpression(current) || ts.isNonNullExpression(current))) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function dynamicImportOf(node) {
+  let current = node;
+  while (current && (ts.isAwaitExpression(current) || ts.isParenthesizedExpression(current))) {
+    current = current.expression;
+  }
+  return current &&
+    ts.isCallExpression(current) &&
+    current.expression.kind === ts.SyntaxKind.ImportKeyword &&
+    current.arguments[0] &&
+    ts.isStringLiteralLike(current.arguments[0])
+    ? current.arguments[0].text
+    : null;
+}
+
+/**
+ * The local names under which this module holds a revoker: imported, statically
+ * or dynamically and under any alias, from the module that owns it, or declared
+ * in that owning module itself.
+ */
+function revokerBindings(module) {
+  module.revokers ??= (() => {
+    const bound = new Set();
+    for (const [name, owner] of REVOKERS) {
+      if (module.file === owner) bound.add(name);
+    }
+    const visit = (node) => {
+      if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+        const named = node.importClause?.namedBindings;
+        if (named && ts.isNamedImports(named) && !node.importClause.isTypeOnly) {
+          for (const element of named.elements) {
+            const owner = REVOKERS.get((element.propertyName ?? element.name).text);
+            if (owner && resolvesTo(node.moduleSpecifier.text, module.file, owner)) {
+              bound.add(element.name.text);
+            }
+          }
+        }
+      } else if (ts.isVariableDeclaration(node) && node.initializer) {
+        const specifier = dynamicImportOf(node.initializer);
+        if (specifier !== null && ts.isObjectBindingPattern(node.name)) {
+          for (const element of node.name.elements) {
+            const asked = element.propertyName ?? element.name;
+            const owner = ts.isIdentifier(asked) ? REVOKERS.get(asked.text) : null;
+            if (
+              owner &&
+              ts.isIdentifier(element.name) &&
+              resolvesTo(specifier, module.file, owner)
+            ) {
+              bound.add(element.name.text);
+            }
+          }
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(parsed(module));
+    return bound;
+  })();
+  return module.revokers;
+}
+
+/** True when an earlier statement in an enclosing block always leaves first. */
+function unreachable(node, stop) {
+  let child = node;
+  let parent = node.parent;
+  while (parent && parent !== stop) {
+    if (ts.isBlock(parent) || ts.isSourceFile(parent) || ts.isCaseClause(parent)) {
+      for (const statement of parent.statements) {
+        if (statement === child) break;
+        if (ts.isReturnStatement(statement) || ts.isThrowStatement(statement)) return true;
+      }
+    }
+    child = parent;
+    parent = parent.parent;
+  }
+  return false;
+}
+
+/**
+ * True when the function at `span` awaits one of the owners' revokers on a
+ * reachable statement after offset `after`, where the membership ends. A
+ * revoker named in a string, run before the delete, dropped after a return, or
+ * fired without being awaited does not complete the exit.
+ */
+function revokesInBlock(module, block, after) {
+  const bound = revokerBindings(module);
+  if (bound.size === 0) return false;
+  let found = false;
+  const visit = (node) => {
+    if (found) return;
+    if (ts.isCallExpression(node) && node.getStart() >= after) {
+      const callee = unwrap(node.expression);
+      let outer = node.parent;
+      while (outer && ts.isParenthesizedExpression(outer)) outer = outer.parent;
+      if (
+        callee &&
+        ts.isIdentifier(callee) &&
+        bound.has(callee.text) &&
+        outer &&
+        ts.isAwaitExpression(outer) &&
+        !unreachable(node, block.parent)
+      ) {
+        found = true;
+        return;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(block);
+  return found;
+}
+
+function revokes(module, span, after = span.start) {
+  let block = null;
+  const findBlock = (node) => {
+    if (block || node.end < span.start || node.pos > span.end) return;
+    if (ts.isBlock(node) && node.getStart() === span.start) {
+      block = node;
+      return;
+    }
+    ts.forEachChild(node, findBlock);
+  };
+  findBlock(parsed(module));
+  return block !== null && revokesInBlock(module, block, after);
+}
+
+/**
+ * True when the innermost function around `offset` in a module awaits an
+ * owner's revoker on a reachable statement after it. Shared with
+ * check-membership-isolation, so both guards credit the same revocation.
+ */
+export function awaitsRevocationAfter(file, source, offset) {
+  const module = { file, source };
+  let fn = null;
+  const find = (node) => {
+    if (offset < node.getStart() || offset >= node.end) return;
+    if (ts.isFunctionLike(node) && node.body && ts.isBlock(node.body)) fn = node;
+    ts.forEachChild(node, find);
+  };
+  find(parsed(module));
+  return fn !== null && revokesInBlock(module, fn.body, offset);
 }
 
 /**
@@ -176,13 +338,15 @@ export function membershipExitSites(scanRoot = REPO_ROOT) {
   for (const module of modules) {
     for (const match of module.source.matchAll(MEMBERSHIP_DELETE)) {
       const owner = enclosingFunction(module.spans, match.index);
-      const owners = owner
-        ? [owner]
-        : referencing(
-            module.spans,
-            module.source,
-            enclosingConstant(module.source, match.index) ?? '\\0',
-          );
+      const constant = owner ? null : enclosingConstant(module.source, match.index);
+      const owners = owner ? [owner] : referencing(module.spans, module.source, constant ?? '\\0');
+      // Where the membership ends inside each owner: the delete itself, or the
+      // first place the owner runs the constant that holds it.
+      const endsAt = (span) => {
+        if (owner) return match.index;
+        const use = new RegExp(`\\b${constant}\\b`).exec(module.source.slice(span.start, span.end));
+        return use ? span.start + use.index : span.start;
+      };
       if (owners.length === 0) {
         sites.set(`${module.file}::<module>`, {
           unrevokedCallers: ['nothing uses this statement'],
@@ -191,7 +355,7 @@ export function membershipExitSites(scanRoot = REPO_ROOT) {
       for (const span of owners) {
         const key = `${module.file}::${span.name}`;
         if (sites.has(key)) continue;
-        if (revokes(module.source, span)) {
+        if (revokes(module, span, endsAt(span))) {
           sites.set(key, { unrevokedCallers: [] });
           continue;
         }
@@ -200,13 +364,43 @@ export function membershipExitSites(scanRoot = REPO_ROOT) {
           callers.length === 0
             ? ['no caller revokes, because nothing calls it']
             : callers
-                .filter((caller) => !revokes(caller.source, caller.span))
+                .filter((caller) => !revokes(caller.module, caller.span, caller.at))
                 .map((caller) => `${caller.file}::${caller.span.name}`);
         sites.set(key, { unrevokedCallers: [...new Set(unrevokedCallers)].sort() });
       }
     }
   }
   return sites;
+}
+
+/**
+ * For check-membership-isolation: whether the delete at `offset` in `file` is a
+ * site this guard proves revoked on every path, or whose remaining paths the
+ * baseline accepts. Both guards then credit one analysis of the same delete.
+ */
+export function revokedExitSite(scanRoot = REPO_ROOT) {
+  const sites = membershipExitSites(scanRoot);
+  const baselinePath = path.join(scanRoot, BASELINE_FILE);
+  const accepted = fs.existsSync(baselinePath)
+    ? (JSON.parse(fs.readFileSync(baselinePath, 'utf8')).unrevoked ?? {})
+    : {};
+  return (file, source, offset) => {
+    const spans = functionSpans(source);
+    const owner = enclosingFunction(spans, offset);
+    const owners = owner
+      ? [owner]
+      : referencing(spans, source, enclosingConstant(source, offset) ?? '\\0');
+    return (
+      owners.length > 0 &&
+      owners.every((span) => {
+        const site = sites.get(`${file}::${span.name}`);
+        return Boolean(
+          site &&
+          site.unrevokedCallers.every((caller) => `${file}::${span.name} <- ${caller}` in accepted),
+        );
+      })
+    );
+  };
 }
 
 export const ENTRY_KINDS = ['defect', 'cannot-end'];

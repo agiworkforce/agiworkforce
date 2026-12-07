@@ -35,8 +35,44 @@ build against. Evidence of what has been seen working lives in
 to 15 and 16.5 follow this format; section 23.4 is a gate list (area, acceptance,
 source) without IDs. The Mobile tables in section 10 have IDs and
 acceptance but no owner column; their owner is section 10 itself and `definition.md`,
-Surface Roles. The other lists in sections 6, 8, 9 and 16 to 22 state scope, not testable
-requirements, and are converted as each area is next changed.
+Surface Roles.
+
+### How the scope lists are marked
+
+Sections 6 to 9 and 16 to 22 state scope, not testable requirements; each is converted to
+the four-part form as its area is next changed. Until then every item carries its status
+in the code, read on 2026-12-05 at commit `fb4d364d8a`:
+
+| Status     | Meaning                                                                                                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| met        | The code or guard that implements the item was found at the owner the row names, and it has a production caller: code a public surface runs, or a guard CI runs.                                                                                  |
+| partly met | Found for some parts or surfaces only; or the row names public surfaces where the capability ledger rates the feature partial or missing; or the implementing type, field or function exists but nothing outside its own file and tests reads it. |
+| not met    | No implementing code with a production caller was found where the row says it looked.                                                                                                                                                             |
+
+This is implementation status read from the code, not evidence that anything was seen
+working; that lives only in `audit/ledger/verification-records.jsonl`. Where a row gives a
+feature ID (F016-07), its surface split comes from the capability ledger as rolled up in
+`knowledge-base/20-features/catalog.json` on 2026-12-05; every other row rests on reading
+the code it cites, and every path was confirmed to exist at that commit. "No setting found"
+and "no field" report a search of the named owner, not a proof of absence. Code in
+`apps/desktop/src` reaches only the internal Tauri build and does not count for the public
+Desktop. Nor does code behind a hand-set release switch that is off: while
+`REMOTE_CONTROL_RELEASE_STATE` (E31 in `docs/decisions/2026-12-02-engineering-decisions.md`) and `CONNECTOR_RELEASE_STATE` are
+`coming_soon`, and while a Mobile `FEATURES` entry in `apps/mobile/lib/v1FeatureFlags.ts` is
+`false`, the entry points that switch guards show Coming soon or return nothing, so such a
+row says "built, Coming soon" and is rated only by what runs while the switch is off. `SURFACE_STATUS`
+in `apps/web/lib/surface-status.ts` is read here as whether the site offers a download
+(DT-REL-001), not as a feature switch. A declared contract is not an implementation: `ChatIntent`, `SyncedAppConversation`,
+`SyncedAppMessage` and `SuiteToolEvent` in `packages/contracts/types/src/suite-contracts.ts`
+have no production reader; `ArtifactManifest` and `ComputeSession` are built only by the
+internal Tauri build's local publish (`buildTrustBoundaryInput` in
+`packages/platform/artifacts/src/artifacts.ts`), and `GeneratedFile` is rebuilt at render
+from the stored `GeneratedFileWire` (9.4); and production reads `TRUST_MODE_CONTRACTS` only
+through `managed.mode` and `evaluateProviderEgress`, always for Managed (7). Sections 7 and 9 were re-read on 2026-12-05
+against the records production writes: the Web `web_conversations` and `web_messages` tables
+(with `web_messages.metadata`), the CLI session file (`ManagedSession` in
+`apps/cli/src/platform/runtime/session.rs`) and the Mobile Local store
+(`chat-message-store-local` in `apps/mobile/stores/chat/chatMessageStore.ts`).
 
 This document intentionally uses AGI-owned product language. OpenAI and
 Anthropic are competitive references, not sources of proprietary implementation,
@@ -442,117 +478,156 @@ person who buys and governs the product for a team or company.
 
 ## 6. Global Information Architecture
 
+Sections 6 to 9 and 16 to 22 are scope lists, not yet testable requirements. Each item
+carries its status in the code as read on 2026-12-05 (see "How the scope lists are marked"
+at the top). The scope is the shared owner and the public surfaces; a row names the
+surfaces that lack the item.
+
 ### 6.1 Universal Composer
 
-Every chat-like surface should converge on one composer pattern:
+Every chat-like surface should converge on one composer pattern. Surface adaptations are
+allowed; the underlying concepts should remain stable.
 
-- Input box.
-- Plus/add control.
-- File/attachment control.
-- Model selector.
-- Mic control.
-- Send/stop control.
-- Visible mode/provider label where routing matters.
-
-Surface adaptations are allowed. The underlying concepts should remain stable.
+| Item                                              | In the code | Where                                                                                                                         |
+| ------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Input box                                         | met         | `ChatInput` in `packages/ui/unified-chat/src/components/ChatInput.tsx`; every surface (F007-05)                               |
+| Plus/add control                                  | partly met  | `AttachmentMenu` in `ChatInput.tsx`; `ComposerPlusMenu.tsx` on Web; partial on VS Code and Chrome (F013-12)                   |
+| File/attachment control                           | met         | `apps/web/features/chat/hooks/use-attachments.ts`; every surface (F014-01)                                                    |
+| Model selector                                    | met         | `ModelSelector.tsx` in unified-chat; `apps/web/features/chat/components/Composer/ComposerFooter.tsx`; every surface (F015-05) |
+| Mic control                                       | partly met  | Mic button in `ChatInput.tsx`; dictation is partial on Web, Desktop, Mobile, VS Code and Chrome (F049-01)                     |
+| Send/stop control                                 | met         | `SendButton.tsx` in unified-chat; every surface (F013-02)                                                                     |
+| Visible mode/provider label where routing matters | partly met  | `ProvenanceFooter.tsx` in unified-chat names model and provider under an answer; partial on VS Code (F079-08)                 |
 
 ### 6.2 Universal Chat Concepts
 
 Every chat surface should support or explicitly gate:
 
-- New chat.
-- Recent chats.
-- Temporary/private chat.
-- Conversation title.
-- Message streaming.
-- Stop/cancel.
-- Retry/regenerate.
-- Edit/resend.
-- Branch/fork.
-- Copy.
-- Feedback.
-- Share/export where allowed.
-- Attach files/images.
-- Reference project files/sources.
-- Show model/provider/mode labels.
-- Show tool calls and results.
-- Show generated artifacts.
-- Show errors and recovery actions.
+| Item                             | In the code | Where                                                                                                                               |
+| -------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| New chat                         | met         | every surface (F004-01)                                                                                                             |
+| Recent chats                     | partly met  | `packages/ui/ui/src/sidebar/Sidebar.tsx`; partial on CLI, VS Code and Chrome (F005-04)                                              |
+| Temporary/private chat           | partly met  | `apps/web/lib/temporary-chat-policy.ts`; missing on VS Code (F012-08)                                                               |
+| Conversation title               | met         | `apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts`; every surface                                            |
+| Message streaming                | met         | `apps/web/lib/hooks/useChatStream.ts`; every surface (F019-05)                                                                      |
+| Stop/cancel                      | met         | every surface (F013-02)                                                                                                             |
+| Retry/regenerate                 | partly met  | `onRetry` in `packages/ui/unified-chat/src/components/ActionBar.tsx`; partial on CLI, VS Code and Chrome (F017-06)                  |
+| Edit/resend                      | partly met  | `onEdit` in unified-chat `MessageBubble.tsx`; missing on CLI, VS Code and Chrome (F016-05)                                          |
+| Branch/fork                      | partly met  | `apps/web/lib/services/conversation-branch-service.ts`; missing on Chrome (F016-07)                                                 |
+| Copy                             | partly met  | missing on CLI and VS Code (F016-04)                                                                                                |
+| Feedback                         | partly met  | `apps/web/app/api/feedback/route.ts`; missing on CLI and Chrome, partial on VS Code (F017-08)                                       |
+| Share/export where allowed       | partly met  | `apps/web/features/chat/components/share/ShareConversationDialog.tsx`; missing on VS Code, partial on CLI and Chrome (F010-04)      |
+| Attach files/images              | met         | every surface (F014-01)                                                                                                             |
+| Reference project files/sources  | partly met  | `apps/web/features/projects/components/ProjectSourcesPanel.tsx`; missing on VS Code and Chrome, partial on Mobile and CLI (F004-04) |
+| Show model/provider/mode labels  | partly met  | `ProvenanceFooter.tsx`; partial on VS Code (F079-08)                                                                                |
+| Show tool calls and results      | met         | `ToolCallCard.tsx` in unified-chat; every surface (F057-12)                                                                         |
+| Show generated artifacts         | partly met  | `ArtifactPanel.tsx` in unified-chat; missing on CLI, partial on VS Code and Chrome (F007-02)                                        |
+| Show errors and recovery actions | met         | `apps/web/features/chat/lib/turn-error-notice.ts`; every surface (F019-06)                                                          |
 
 ### 6.3 Universal Sidebar Concepts
 
 Surfaces with a sidebar should include:
 
-- Search.
-- Collapse/expand.
-- New chat.
-- Projects.
-- Artifacts.
-- Recent chats.
-- Feature links relevant to the surface.
-- Account area with initials, name, workspace/account, and feedback affordance.
+| Item                                                                         | In the code | Where                                                                                                                               |
+| ---------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Search                                                                       | met         | `packages/ui/ui/src/sidebar/searchShortcut.ts`; every surface (F005-03)                                                             |
+| Collapse/expand                                                              | partly met  | `onToggleCollapse` in `Sidebar.tsx`; partial on Web, Desktop, Mobile and Chrome (F007-04)                                           |
+| New chat                                                                     | met         | every surface (F005-03)                                                                                                             |
+| Projects                                                                     | partly met  | `projects` in `Sidebar.tsx`; partial on CLI, VS Code and Chrome (F005-04)                                                           |
+| Artifacts                                                                    | met         | Web and Desktop reach artifacts through the Library entry, `apps/web/shared/components/layout/app-nav-items.ts`                     |
+| Recent chats                                                                 | partly met  | as Recent chats in 6.2 (F005-04)                                                                                                    |
+| Feature links relevant to the surface                                        | met         | `app-nav-items.ts` on Web and Desktop                                                                                               |
+| Account area with initials, name, workspace/account, and feedback affordance | partly met  | `apps/web/shared/components/layout/AccountMenuItems.tsx` (workspace, Send feedback); partial on every surface but the CLI (F005-10) |
 
 ### 6.4 Universal Account Menu
 
 The account menu must include:
 
-- Settings.
-- Language.
-- Get help.
-- Learn more.
-- Logout.
+| Item       | In the code | Where                                                                                                                                                         |
+| ---------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings   | partly met  | `AccountMenuItems.tsx` on Web and Desktop; Mobile uses a Profile page; partial on VS Code and Chrome (F005-10)                                                |
+| Language   | not met     | not in the account menu; the display language is chosen in Settings, General (`LanguageSelector` in `apps/web/features/settings/sections/GeneralSection.tsx`) |
+| Get help   | met         | `AccountMenuItems.tsx`; Mobile About page                                                                                                                     |
+| Learn more | met         | `AccountMenuItems.tsx` (data use, data rights, terms and policies)                                                                                            |
+| Logout     | met         | `AccountMenuItems.tsx`; Mobile Profile page                                                                                                                   |
 
 ### 6.5 Universal Settings Sections
 
-The target top-level settings IA is:
+The target top-level settings IA is below. Not every surface needs every panel in v1, but
+the vocabulary and eventual IA are locked. The shared vocabulary is `SETTINGS_NAV` in
+`packages/ui/ui/src/settings-nav.ts`; the sections the Web modal renders are
+`WEB_SETTINGS_CONTENT_SECTIONS` and `WEB_SETTINGS_BUILT_IN_SECTIONS` in
+`apps/web/features/settings/lib/web-settings-sections.ts`, which the public Desktop window
+shows as well (`AGENTS.md` section 5).
 
-- General.
-- Account.
-- Privacy.
-- Billing.
-- Usage.
-- Capabilities.
-- Connectors.
-- AGI Code.
-- AGI in Chrome.
-- Extensions.
-- Developer.
+| Item                                    | In the code | Where                                                                                                                                     |
+| --------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| General                                 | met         | Web settings modal                                                                                                                        |
+| Account                                 | met         | Web settings modal                                                                                                                        |
+| Privacy                                 | met         | Web settings modal                                                                                                                        |
+| Billing                                 | met         | Web settings modal                                                                                                                        |
+| Usage                                   | met         | Web settings modal                                                                                                                        |
+| Capabilities                            | met         | Web settings modal                                                                                                                        |
+| Connectors                              | met         | built-in section of the shared modal                                                                                                      |
+| AGI Code                                | partly met  | the `agi-code` panel renders only in the internal Tauri build (`apps/desktop/src/features/settings/`); public settings for it are in 16.8 |
+| AGI Extension (section `agi-in-chrome`) | partly met  | as AGI Code; the Chrome extension keeps its own settings page (`apps/extension/src/features/options/`)                                    |
+| Extensions                              | partly met  | as AGI Code; the public Desktop shows local MCP servers instead (16.10)                                                                   |
+| Developer                               | partly met  | as AGI Code; the CLI covers most of 16.11 with commands                                                                                   |
 
-Not every surface needs every panel in v1, but the vocabulary and eventual IA are
-locked.
+The section once called "AGI in Chrome" is named from `PRODUCT_NAMES.extension` (AGI
+Extension, D-2026-12-02-15); its key stays `agi-in-chrome`.
 
 ## 7. Trust Modes And Data Flow
+
+What each mode promises is declared as one object, `TRUST_MODE_CONTRACTS` in
+`packages/contracts/types/src/trust-mode-contract.ts`. Production reads only part of it:
+`evaluateProviderEgress` (`apps/web/lib/server/trust-boundary-crossing.ts`) reads `failover`
+and `keyAttribution`, and its two production callers (`apps/web/lib/server/free-quota-turn.ts`
+and `apps/web/app/api/artifacts/runtime/artifact-completion.ts`, through
+`buildProviderEgressGateResponse`) always pass `mode: 'managed'`, `platform-key` and no
+fallback, so in production it enforces the secret scan and never reaches a Local or BYOK
+branch; `apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.ts`
+reads `managed.mode` as a constant. `storage`,
+`cloudEgressAllowed` and `syncsAcrossDevices` have no reader, and `refuseTrustTransition`,
+which refuses a loosening transition until a person approves it, is called only from tests.
+The rows below cite the code each surface runs instead. `check:rust-egress-boundary` scans
+only `apps/desktop/src-tauri`, the internal Tauri build, so it is not evidence for a public
+surface.
 
 ### 7.1 Local Mode
 
 Local mode means:
 
-- No AGI account required.
-- Local storage by default.
-- Local model/runtime where available.
-- Local files remain local.
-- Local tools run on local device or local host.
-- No hidden provider/API/cloud call.
-- No sync unless the user explicitly signs in and moves selected content into a
-  synced app-chat boundary.
+| Item                                                                                                   | In the code | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No AGI account required                                                                                | partly met  | Mobile goes from the on-device age gate to onboarding to the app with no sign-in (`apps/mobile/app/index.tsx`), and Local is its default mode (`appMode: 'local'` in `apps/mobile/src/features/chat/store/appModeStore.ts`); the CLI and the Web's Local turns in the public Desktop window (`apps/web/features/chat/lib/local-turn.ts`, through the Desktop host) were not re-read for this item; Chrome has no Local by design                                                                                                                                                                                                                                                                                                                  |
+| Local storage by default                                                                               | partly met  | Mobile keeps Local, non-temporary chats only in the on-device `chat-message-store-local` store (`partialize` in `apps/mobile/stores/chat/chatMessageStore.ts`); CLI sessions are files under `~/.agiworkforce/managed_sessions/` (`apps/cli/src/sessions.rs`); on the Web a Local turn returns before any save (`runLocalTurn` and its branch in `useChatStream.ts`), but a new Local chat still creates a temporary row in `web_conversations` with the placeholder title and no messages (`createConversation` in `apps/web/lib/hooks/useConversations.ts`, called with `isTemporary: true` from `WebChatPage.tsx`, whose `titleStaysOnDevice` keeps the real title off the server); `storage: 'device'` in the contract has no reader          |
+| Local model/runtime where available                                                                    | met         | `apps/cli/src/local_models.rs` (Ollama, LM Studio); `packages/platform/local-llm` on Mobile                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Local files remain local                                                                               | partly met  | the Web refuses attachments on a Local turn (`LOCAL_ATTACHMENTS_UNSUPPORTED` in `useChatStream.ts`); Mobile refuses requests to the managed cloud while Cloud is not open (`guardedFetch` in `apps/mobile/lib/egressGuard.ts`); the `local-file-uploaded` violation in `suite-contracts.ts` is raised by nothing; the path of a Local attachment was not traced on Mobile or the CLI                                                                                                                                                                                                                                                                                                                                                              |
+| Local tools run on local device or local host                                                          | partly met  | not traced on the CLI or Mobile; `check:rust-egress-boundary` covers only the internal Tauri build, and `cloudEgressAllowed: false` has no reader                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| No hidden provider/API/cloud call                                                                      | partly met  | `guardedFetch` on Mobile; on the CLI, `CloudClient::admit` refuses every cloud request outside Managed (`apps/cli/src/cloud/client.rs`); `check:trust-boundaries` in CI (`.github/workflows/ci.yml`); on the Web a new Local chat calls `/api/chat/conversations` to create its temporary row (Local storage above)                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| No sync unless the user explicitly signs in and moves selected content into a synced app-chat boundary | met         | the CLI syncs only Managed sessions (`sync_to_account` in `apps/cli/src/agent/mod.rs`, refused below Managed by `CloudClient::admit`) and moves a Local session only by a reviewed fork (7.4); Mobile's sync engine reads only the cloud store (`apps/mobile/services/cloudSyncEngine.ts`), and Local chats live in the device store; the Web returns from a Local turn before any save, refuses a Cloud model in a chat that holds Local turns (`LOCAL_TURN_IN_CLOUD_CHAT`), and the row a new Local chat creates is temporary and holds no messages, which the conversation list and the sync pull leave out (`apps/web/app/api/chat/conversations/route.ts`, `apps/web/app/api/chat/sync/route.ts`); `syncsAcrossDevices: false` has no reader |
 
-Local mode must fail closed. If a requested capability requires remote compute,
-the app must show the requirement and offer a fork/continuation, not silently
-route.
+Local mode must fail closed. If a requested capability requires remote compute, the app
+must show the requirement and offer a fork/continuation, not silently route. Partly met:
+the CLI offers a reviewed fork to BYOK or Managed (7.4); the Web shows the BYOK fork dialog
+when a Local conversation turns to a BYOK model and then refuses to send (7.4); and Mobile refuses a Cloud model in Local mode
+(`apps/mobile/stores/chat/chatExecutionStore.ts`); the contract's `failover: 'refuse'` and
+`downgrade-needs-approval` are not reached in production (7).
 
 ### 7.2 BYOK Mode
 
 BYOK mode means:
 
-- The user supplies the provider key or endpoint credentials.
-- Prompts/files/tool payloads may go to the selected provider.
-- AGI does not pay for the inference.
-- AGI must label provider, model, endpoint class, and tool route.
-- Provider retention/training terms must be disclosed from verified metadata or
-  marked unknown.
+| Item                                                                                         | In the code | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The user supplies the provider key or endpoint credentials                                   | met         | `API_KEY_PROVIDERS` in `apps/cli/src/auth.rs`, kept in the OS keychain (`apps/cli/src/secure_store.rs`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Prompts/files/tool payloads may go to the selected provider                                  | partly met  | the CLI, and VS Code and Desktop AGI Code through the CLI app-server each of them starts (`apps/extension-vscode/src/integrations/localRuntimeClient.ts`, `apps/desktop/electron/runtime/developerSessionService.ts`): a turn goes to the provider of the user's own key (`API_KEY_PROVIDERS` in `apps/cli/src/auth.rs`); hosted AGI Code on the Web takes the person's own key for a coding agent ("Your API key for this agent", `needsUserCredential` in `apps/web/features/code/components/CodeComposer.tsx`; `cloud-code-session-open.ts` passes it into the sandbox through `resolveHarnessEnvs` in `apps/web/lib/e2b/runtime.ts`); Web chat refuses BYOK (7.4); `storage: 'user-provider'` in the contract has no reader                                                                                                     |
+| AGI does not pay for the inference                                                           | partly met  | the CLI calls the provider with the user's key from the OS keychain (`apps/cli/src/secure_store.rs`), and VS Code and Desktop AGI Code turns run in that CLI's app-server; a hosted AGI Code agent on the Web given the person's key calls that provider with it, while its sandbox runs on AGI; `keyAttribution: 'user-key'` is read by `evaluateProviderEgress`, but no production caller passes BYOK (7)                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| AGI must label provider, model, endpoint class, and tool route                               | partly met  | provider and model in the CLI status bar (`provider_label` in `apps/cli/src/design_system.rs`, drawn in `tui/tui_app.rs`); in VS Code the header pill shows "Your key" with the provider (`SESSION_IDENTITY_BY_SOURCE` in `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts`) and the model pill the model; Desktop AGI Code's session line shows the model and "Your key" but not the provider (`localSessionContext` in `apps/web/features/code/local-code.ts`); on the Web `ProvenanceFooter.tsx` and `LocalByokHandoffDialog.tsx`; endpoint classes exist in the registry (`REGISTRY_ENDPOINT_HOST_RULES`) but no label shows them; no tool-route label found; a hosted AGI Code session on the Web run with the person's key shows the chosen agent, and no provider, model or cost label was found for it |
+| Provider retention/training terms must be disclosed from verified metadata or marked unknown | partly met  | the catalog holds them (`training` and `dataRetention` per route in `packages/ai/model-registry/catalog/model-routes.json`; `getProviderTrainingPolicy` defaults to `unknown`); shown to workspace admins (`WorkspacePolicySection.tsx`), not to a BYOK user at send time                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
-BYOK cannot be treated as "private like Local." It is user-controlled provider
-routing, not local execution.
+BYOK cannot be treated as "private like Local." It is user-controlled provider routing,
+not local execution.
 
 ### 7.3 Cloud Mode
 
@@ -568,6 +643,12 @@ Cloud mode means:
   Account, metering, and abuse controls keep pace with Free usage; billing and
   commercial readiness gate paid acquisition.
 
+In the code: the paid waitlist and access-code gate is
+`apps/web/lib/server/billing-waitlist-access.ts`; the kill switch is read in
+`apps/web/lib/managed-compute-gate.ts`; metering is the managed usage ledger
+(`apps/web/db/neon/0182_managed_usage_microusd_ledger.sql`) and the plan windows in
+`packages/contracts/types/src/managed-usage-limits.ts`. All met.
+
 Public UI presents Managed Free as the Free plan, available after sign-in.
 Upgrade entry presents the paid waitlist/access-code gate. Capacity-specific
 access requests remain separate. The UI must not over-claim general
@@ -575,16 +656,31 @@ availability or SLA guarantees it cannot yet honor.
 
 ### 7.4 Trust Boundary Crossing
 
-Crossing from Local to BYOK or Cloud requires:
+Crossing from Local to BYOK or Cloud requires the steps below. The shared owner is
+`buildLocalToByokHandoffDraft` in `packages/platform/utils/src/privacyHandoff.ts`, the
+`HandoffDraft` type in `suite-contracts.ts` and `LocalByokHandoffDialog` in
+`packages/ui/unified-chat/src/components/LocalByokHandoffDialog.tsx`. On a public surface
+only the Web mounts the dialog (`WebChatPage.tsx`, when a Local conversation turns to a
+BYOK model), and its confirm step refuses: "Direct BYOK is not available on web. Nothing
+was sent." (`handleConfirmHandoff`). The CLI completes the crossing with its own owner, not
+the shared one: `/continue-with-byok` and `/continue-with-cloud` put an editable draft with
+the selected, secret-redacted transcript in the input (`continue_with_handoff_draft` in
+`apps/cli/src/claude_parity.rs`), and sending it unchanged forks the saved Local session
+(`complete_pending_privacy_handoff` in `apps/cli/src/agent/mod.rs`). The Desktop dialogs
+that complete a crossing (`ByokConversationDialog.tsx`, `CloudFolderAttachSheet.tsx`) are in
+`apps/desktop/src`, the internal Tauri build. `apps/cli/src/context_handoff.rs` reads the
+Chrome extension's selection link and is not a trust crossing.
 
-1. User action to continue/fork.
-2. Context selection.
-3. Secret scan/redaction warning.
-4. Payload preview.
-5. Provider/model/route label.
-6. Retention/cost disclosure.
-7. Consent.
-8. New branch/continuation, preserving the Local original.
+| Step                                                      | In the code | Where                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. User action to continue/fork                           | partly met  | the CLI's `/continue-with-byok` and `/continue-with-cloud` (`apps/cli/src/claude_parity.rs`); the Web dialog's confirm button refuses instead of continuing                                                                                                                                                                                                                                                                                    |
+| 2. Context selection                                      | met         | `candidates` and `selectedContextIds` in the Web dialog; on the CLI the command's argument sets how many recent messages go (`parse_handoff_limit`, default 8, in `apps/cli/src/claude_parity.rs`), and the draft counts what it left out                                                                                                                                                                                                      |
+| 3. Secret scan/redaction warning                          | partly met  | the Web dialog lists `redactionReport` findings and a `blocked` report disables confirm, but that dialog refuses at confirm; the CLI, the only public surface that completes a crossing, redacts the draft (`redact_secrets` in `apps/cli/src/secret_redaction.rs`) and shows redactions only as inline `[REDACTED_…]` placeholders, with no warning or count in the draft (`continue_with_handoff_draft`) or in its notice (`tui/tui_app.rs`) |
+| 4. Payload preview                                        | met         | `redactedPayload` shown before confirm on the Web; the CLI puts the redacted draft in the input to review and edit before it is sent (`continue_with_handoff_draft`)                                                                                                                                                                                                                                                                           |
+| 5. Provider/model/route label                             | partly met  | the CLI draft names the destination provider, trust mode and current model (`continue_with_handoff_draft`); the Web dialog labels the target provider and mode (`targetProviderLabel`, `formatProviderModeLabel`) but not the model                                                                                                                                                                                                            |
+| 6. Retention/cost disclosure                              | partly met  | on the CLI neither the draft nor its notice states cost or retention before the send; the CLI says "billed by your provider" only on its start view and cost lines (21.2) and states its own history retention in `/privacy-settings` (`render_privacy_settings` in `apps/cli/src/claude_parity.rs`); the Web dialog states the cost implication (`formatPrivacyModeUsageImplication`) and no retention                                        |
+| 7. Consent                                                | partly met  | on the CLI consent is sending the reviewed draft unchanged: `complete_pending_privacy_handoff` (`apps/cli/src/agent/mod.rs`, run first in `send_inner` in `agent/chat.rs`) forks only then, and drops the armed handoff when the text differs; on the Web `consentRequired` is set on every draft, nothing sets `consentedAt`, and the confirm refuses                                                                                         |
+| 8. New branch/continuation, preserving the Local original | partly met  | the CLI forks the saved Local session (`fork_redacted_continuation` in `apps/cli/src/platform/runtime/session_control.rs`), records the destination in the fork's `routing_authority` and leaves the source file unchanged; the Web refuses and leaves the Local conversation unchanged; the Desktop fork and Managed attach exist only in the internal Tauri build                                                                            |
 
 ## 8. Provider And Model Requirements
 
@@ -596,142 +692,138 @@ AGI must treat a route as:
 provider + endpoint class + model id + capability metadata + pricing metadata + privacy/retention claim + runtime health
 ```
 
-Model name alone is not enough.
+Model name alone is not enough. Met: each route in
+`packages/ai/model-registry/catalog/model-routes.json` names its provider, harness
+(endpoint class, `harnesses.json`), upstream model id, pricing, `dataRetention` and
+`training`; capabilities come from the generated catalog
+(`packages/contracts/types/src/models.json`) and runtime health from
+`packages/ai/routing/src/route-health-store.ts`.
 
 ### 8.2 Capability Metadata
 
-Each route needs metadata for:
+Each route needs metadata for the items below. Model-level fields are in
+`models.curation.json` (generated into `models.json`); route-level features are in the
+`features` of each harness in `harnesses.json`.
 
-- Text input/output.
-- Image input.
-- Audio input/output.
-- File input.
-- Video input/output where relevant.
-- Function/tool calling.
-- Parallel tool calls.
-- Tool search/deferred tool loading.
-- JSON/structured output.
-- Reasoning/thinking/effort controls.
-- Prompt caching.
-- Context length.
-- Max output.
-- Code execution.
-- Computer use.
-- Web search/fetch.
-- File search/RAG.
-- Remote MCP.
-- Local shell support.
-- Streaming format.
-- Background mode.
-- Stateful server conversation support.
-- Retention/storage defaults.
-- Cost/pricing units.
-- Rate limits and health.
+| Item                                 | In the code | Where                                                                                                                                |
+| ------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Text input/output                    | met         | `inputModalities`, `outputModalities`                                                                                                |
+| Image input                          | met         | `inputModalities` `image`, `imageInput.detailValues`                                                                                 |
+| Audio input/output                   | met         | `inputModalities` and `outputModalities` `audio`                                                                                     |
+| File input                           | partly met  | PDF only: `inputModalities` `pdf` and `documentInput`; other file types are not modelled                                             |
+| Video input/output where relevant    | met         | `inputModalities` `video`, `videoGeneration`                                                                                         |
+| Function/tool calling                | met         | `capabilities.tools`                                                                                                                 |
+| Parallel tool calls                  | partly met  | harness feature `parallelToolCalls`, declared on 5 of 38 harnesses                                                                   |
+| Tool search/deferred tool loading    | partly met  | harness feature `toolDiscovery`, declared on one harness                                                                             |
+| JSON/structured output               | met         | `capabilities.json`; harness `responseFormats`                                                                                       |
+| Reasoning/thinking/effort controls   | met         | `reasoning` (`control`, `supportedEfforts`, `defaultEffort`)                                                                         |
+| Prompt caching                       | met         | `capabilities.caching`, `cachePolicy`; route `cacheClass`; `promptCacheMinimumTokens` is recorded in the catalog but read by nothing |
+| Context length                       | met         | `contextWindow`, `maxInputTokens`                                                                                                    |
+| Max output                           | met         | `maxOutputTokens`                                                                                                                    |
+| Code execution                       | met         | `capabilities.codeExecution`; harness `codeExecution`                                                                                |
+| Computer use                         | met         | `capabilities.computerUse`                                                                                                           |
+| Web search/fetch                     | met         | `capabilities.search`; harness `webSearch`; `providerCompatibility.nativeWebFetch`                                                   |
+| File search/RAG                      | partly met  | harness feature `fileSearch`, declared on one harness                                                                                |
+| Remote MCP                           | partly met  | harness feature `mcp`, declared on one harness                                                                                       |
+| Local shell support                  | partly met  | harness feature `hostedShell`, declared on one harness                                                                               |
+| Streaming format                     | met         | `capabilities.streaming`; each provider's `sseDelimiter` is recorded in the catalog but read by nothing                              |
+| Background mode                      | not met     | no field                                                                                                                             |
+| Stateful server conversation support | not met     | no field; the OpenAI adapter can send `previous_response_id` (`translate-responses.ts`) but no route declares it                     |
+| Retention/storage defaults           | met         | route `dataRetention`; governance `zeroDataRetention`; `zeroRetentionPromptCache`                                                    |
+| Cost/pricing units                   | met         | route `pricing`; model input and output rates                                                                                        |
+| Rate limits and health               | met         | `rateLimits` in `routing-policies.json`, enforced by `packages/ai/routing/src/rate-limits.ts`; `route-health-store.ts`               |
 
 ### 8.3 Provider Groups
 
-The long-term provider setup should group routes as:
+The long-term provider setup should group routes as below. Providers are listed in the
+generated catalog (`providers` in `models.json`), adapters in `packages/ai/providers/`,
+and own-key providers in `API_KEY_PROVIDERS` (`apps/cli/src/auth.rs`).
 
-1. Direct provider keys:
-   - OpenAI.
-   - Anthropic.
-   - Google.
-   - xAI.
-   - Mistral.
-   - DeepSeek.
-   - Qwen/Alibaba Model Studio.
-   - Kimi/Moonshot.
-   - Z.ai/GLM.
-   - Bedrock.
-2. Hosted open-model APIs:
-   - OpenRouter.
-   - NVIDIA NIM.
-   - Groq.
-   - Hugging Face Inference Providers.
-   - Replicate.
-3. Local runtimes:
-   - Ollama.
-   - LM Studio.
-   - llama.cpp.
-   - vLLM.
-   - Text Generation Inference.
-   - MLX/Apple Silicon routes.
-4. AGI Managed Cloud:
-   - Free is open to every signed-in account (D-2026-12-01-01); paid
-     acquisition is waitlist/access-code gated.
-     `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is a kill-switch only.
+| Group                                                                                                                                                                                     | In the code | Where                                                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Direct provider keys: OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, Qwen/Alibaba Model Studio, Kimi/Moonshot, Z.ai/GLM, Bedrock                                                   | partly met  | adapter and own-key entry for OpenAI, Anthropic, Google, xAI, DeepSeek, Qwen, Moonshot and Z.ai (`zhipu`); Bedrock has a catalog provider record only; Mistral has only a harness record (`mistral/chat-completions` in `harnesses.json`) naming an adapter package that does not exist, and no provider record or route |
+| 2. Hosted open-model APIs: OpenRouter, NVIDIA NIM, Groq, Hugging Face Inference Providers, Replicate                                                                                      | partly met  | OpenRouter and NVIDIA NIM have an adapter and an own-key entry; Groq has an adapter only; Hugging Face and Replicate have neither                                                                                                                                                                                        |
+| 3. Local runtimes: Ollama, LM Studio, llama.cpp, vLLM, Text Generation Inference, MLX/Apple Silicon routes                                                                                | partly met  | Ollama and LM Studio in `apps/cli/src/local_models.rs` and their adapters; llama.cpp and vLLM have catalog provider records and code only in the internal Tauri build; Text Generation Inference and MLX have none                                                                                                       |
+| 4. AGI Managed Cloud: Free is open to every signed-in account (D-2026-12-01-01); paid acquisition is waitlist/access-code gated. `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is a kill-switch only | met         | `managed_cloud` provider; 7.3                                                                                                                                                                                                                                                                                            |
 
 ### 8.4 OpenAI-Specific Requirements
 
-For OpenAI direct BYOK:
+For OpenAI direct BYOK (owner: `packages/ai/providers/openai/src/`):
 
-- Prefer the current Responses API for new OpenAI-native capability when route
-  metadata supports it.
-- Preserve Chat Completions fallback for OpenAI-compatible providers and older
-  flows.
-- Use `store: false` for Local/BYOK privacy-preserving calls where supported and
-  appropriate.
-- Treat background mode as non-ZDR because it requires stored response data.
-- Track `previous_response_id`/conversation state consistently; do not mix state
-  strategies in one conversation.
-- Persist tool call/output turns, not only final text.
-- Use strict schemas for safety-critical tools.
-- Treat OpenAI built-in tools, local AGI tools, and remote MCP tools as separate
-  execution classes with separate disclosures.
+| Item                                                                                                                       | In the code | Where                                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prefer the current Responses API for new OpenAI-native capability when route metadata supports it                          | met         | `index.ts`: Responses API by default for catalog-known streamable chat models on the native route                                                                                                         |
+| Preserve Chat Completions fallback for OpenAI-compatible providers and older flows                                         | met         | `index.ts`, `compat-adapter.ts`                                                                                                                                                                           |
+| Use `store: false` for Local/BYOK privacy-preserving calls where supported and appropriate                                 | met         | server-side `store` stays off unless `responsesStore` is set (`index.ts`)                                                                                                                                 |
+| Treat background mode as non-ZDR because it requires stored response data                                                  | not met     | background mode is not implemented, so nothing labels it                                                                                                                                                  |
+| Track `previous_response_id`/conversation state consistently; do not mix state strategies in one conversation              | partly met  | `translate-responses.ts` sends `previous_response_id` when given and otherwise replays; no check against mixing found                                                                                     |
+| Persist tool call/output turns, not only final text                                                                        | partly met  | the Web keeps tool calls in `web_messages.metadata` (read back in `apps/web/lib/connectors/google-user-data.ts`); a trimmed tool result is kept for 24 hours only (`tool-result-store.ts` in the gateway) |
+| Use strict schemas for safety-critical tools                                                                               | met         | `resolveOpenAIToolStrictness` in `translate-responses.ts`                                                                                                                                                 |
+| Treat OpenAI built-in tools, local AGI tools, and remote MCP tools as separate execution classes with separate disclosures | partly met  | harness features record who provides each tool (`providerSupport`); no per-class disclosure found                                                                                                         |
 
 ### 8.5 Anthropic-Specific Requirements
 
-For Anthropic direct BYOK:
+For Anthropic direct BYOK (owner: `packages/ai/providers/anthropic/src/`):
 
-- Use Messages API semantics for custom agent loops.
-- Distinguish client tools from server tools.
-- Client tools return `tool_use` and require AGI to execute and return
-  `tool_result`.
-- Server tools return `server_tool_use` and execute on Anthropic infrastructure.
-- Handle `pause_turn` continuation for long-running server tools.
-- Preserve thinking blocks where required for tool-use continuity.
-- Use model/capability metadata from official Models API/docs, not guessed model
-  IDs.
-- Treat code execution, Files API, Managed Agents, MCP connectors, and agent
-  skills as non-ZDR or special-retention features unless official metadata says
-  otherwise.
+| Item                                                                                                                                                               | In the code | Where                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Use Messages API semantics for custom agent loops                                                                                                                  | met         | `translate.ts`, `stream.ts`                                                                                                                                                                |
+| Distinguish client tools from server tools                                                                                                                         | met         | `stream.ts` keeps `tool_use` and `server_tool_use` apart                                                                                                                                   |
+| Client tools return `tool_use` and require AGI to execute and return `tool_result`                                                                                 | met         | `translate.ts`                                                                                                                                                                             |
+| Server tools return `server_tool_use` and execute on Anthropic infrastructure                                                                                      | met         | `stream.ts`                                                                                                                                                                                |
+| Handle `pause_turn` continuation for long-running server tools                                                                                                     | partly met  | mapped to the `pause_turn` stop reason (`stream.ts`, `provider-adapter.ts`) and offered as Continue (`packages/ui/unified-chat/src/lib/continue-generation.ts`); no automatic continuation |
+| Preserve thinking blocks where required for tool-use continuity                                                                                                    | met         | `replay-policy.ts`; `redacted_thinking` replay in `stream.ts`                                                                                                                              |
+| Use model/capability metadata from official Models API/docs, not guessed model IDs                                                                                 | met         | sourced entries in `models.curation.json`; `check:model-id-literals`                                                                                                                       |
+| Treat code execution, Files API, Managed Agents, MCP connectors, and agent skills as non-ZDR or special-retention features unless official metadata says otherwise | partly met  | zero-data-retention is recorded per transport (`zeroDataRetention` in `provider-governance.json`), not per feature                                                                         |
 
 ### 8.6 Tool Search
 
 Tool search/deferred tool loading is a core AGI requirement. Large tool catalogs
-must not be dumped into every prompt.
+must not be dumped into every prompt. AGI should implement provider-neutral tool
+discovery:
 
-AGI should implement provider-neutral tool discovery:
-
-- Start with a small default tool set.
-- Search/load tools when relevant.
-- Expose provider-native tool search where supported.
-- Preserve tool source, permission, schema version, and retention label.
-- Support local fallback for providers without native tool search.
+| Item                                                                  | In the code | Where                                                                                                                                                        |
+| --------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Start with a small default tool set                                   | met         | `selectToolSchemas` and its byte budget in `apps/web/app/api/llm/v1/chat/completions/lib/tool-schema-loader.ts`; core tools in `apps/cli/src/tool_search.rs` |
+| Search/load tools when relevant                                       | met         | the same two owners; what is left out is listed on the tool directory tool                                                                                   |
+| Expose provider-native tool search where supported                    | partly met  | harness feature `toolDiscovery`, declared on one harness                                                                                                     |
+| Preserve tool source, permission, schema version, and retention label | partly met  | qualified names carry the source and permissions are kept; no schema version or retention label found                                                        |
+| Support local fallback for providers without native tool search       | met         | both owners above are provider-neutral                                                                                                                       |
 
 ## 9. Shared Agent Harness Requirements
 
 The same conceptual harness must power every surface, even if implementation
-details differ.
+details differ. The shared contract types are in `packages/contracts/types/src/suite-contracts.ts`;
+of the session ones, `ChatIntent`, `SyncedAppConversation`, `SyncedAppMessage` and
+`SuiteToolEvent` have no production reader, so 9.1 to 9.3 are read against what each
+surface persists: on the Web, `web_conversations` and `web_messages` (tool activity in
+`web_messages.metadata`, as `tools`, written by `apps/web/lib/hooks/useChatStream.ts`, and
+`agentActivity`, rebuilt and stored by
+`apps/web/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence.ts`); on the CLI,
+the session file (`ManagedSession` in `apps/cli/src/platform/runtime/session.rs`); on
+Mobile, the Local store (`ConversationSummary` and `ChatMessage` in
+`apps/mobile/types/chat.ts`, kept by `apps/mobile/stores/chat/chatMessageStore.ts`).
 
 ### 9.1 Sessions
 
 A session must include:
 
-- Session id.
-- Surface.
-- User/account state when applicable.
-- Trust mode.
-- Provider route.
-- Model route.
-- Project/workspace context.
-- Messages and tool events.
-- Attachments and generated files.
-- Memory references.
-- Artifact references.
-- Approval state.
-- Cancellation/interruption state.
-- Sync scope.
+| Item                               | In the code | Where                                                                                                                                                                                                                                                                      |
+| ---------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session id                         | met         | `web_conversations.id`; `ManagedSession.session_id`; `ConversationSummary.id` on Mobile                                                                                                                                                                                    |
+| Surface                            | partly met  | the CLI session's `created_by` and `client`; Mobile records only its own chats; the Web's `origin_surface` is set by the trigger in `apps/web/db/neon/0240_resource_provenance_columns.sql` from the `request.surface` setting, which no code sets, so Web rows carry none |
+| User/account state when applicable | met         | `user_id` and `organization_id` on `web_conversations`; a Mobile Local chat has no account by design                                                                                                                                                                       |
+| Trust mode                         | partly met  | `routing_authority.privacy_mode` on the CLI session; `executionMode` (`local` or `cloud`) on each Mobile conversation; the Web has no mode column and stamps `metadata.privacyMode` only on Local turns (`apps/web/features/chat/lib/local-turn.ts`)                       |
+| Provider route                     | met         | `web_messages.provider` and `web_conversations.selected_route_id`; `routing_authority.provider` on the CLI session; `provider` on Mobile conversations and messages                                                                                                        |
+| Model route                        | met         | `model` on `web_conversations` and `web_messages`; `ManagedSession.model`; `model` on Mobile conversations and messages                                                                                                                                                    |
+| Project/workspace context          | met         | `web_conversations.project_id`; `ManagedSession.workspace_root`; `projectId` on Mobile                                                                                                                                                                                     |
+| Messages and tool events           | met         | `web_messages` with `tools` and `agentActivity` in its metadata; `ManagedSession.messages`; Mobile messages with `toolCalls`                                                                                                                                               |
+| Attachments and generated files    | met         | `attachments` and `generatedFiles` in `web_messages.metadata` (`useChatStream.ts`); `attachments` and `artifacts` on Mobile messages; `file_changes` on the CLI session (`Created` marks a generated file)                                                                 |
+| Memory references                  | partly met  | `memoryCitations` in `web_messages.metadata`, written by `useChatStream.ts` and `local-turn.ts` and read by `MessageBubble.tsx`; `memoryCitations` on Mobile messages (`chatExecutionStore.ts`); not on the CLI session                                                    |
+| Artifact references                | met         | `web_artifacts.conversation_id` (`apps/web/db/neon/0039_artifact_cloud_sync.sql`, written by `apps/web/app/api/chat/sync/route.ts`); `artifacts` on Mobile messages                                                                                                        |
+| Approval state                     | met         | `requiresApproval` on Web tool entries and `cloudApproval` in `web_messages.metadata` (both written by `useChatStream.ts`); `ManagedSession.approvals` on the CLI (`apps/cli/src/app_server/cloud_turns/journal.rs`); `ToolCall.approvalDecision` on Mobile                |
+| Cancellation/interruption state    | partly met  | `finishReason` `stopped` and the `stream_cancelled` truncation in `assistant-turn-persistence.ts`; run status `cancelled` in `agentActivity`; Mobile marks a turn the app exit stopped (`stoppedByAppExit` in `chatMessageStore.ts`); not found on the CLI session         |
+| Sync scope                         | met         | `web_conversations.is_temporary`; Mobile `executionMode` picks the device store or the cloud store; the CLI syncs only Managed sessions (`sync_to_account` in `apps/cli/src/agent/mod.rs`, refused below Managed by `CloudClient::admit`)                                  |
 
 ### 9.2 Conversation Branching
 
@@ -742,92 +834,120 @@ AGI must support branches/forks because:
 - Developers need multi-track debugging.
 - Cloud handoff must not overwrite local context.
 
-Branch metadata must record:
+In-chat branches are `apps/web/lib/services/conversation-branch-service.ts`, stored in
+`conversation_branches` (`apps/web/db/neon/0022_chat_features.sql`); Mobile forks carry
+`parentConversationId` and `forkPointMessageId`; CLI forks carry `ManagedSession.fork`
+(`ManagedSessionForkMetadata`). `HandoffDraft` is built for the Web preview (7.4) and never
+stored. A CLI crossing fork (7.4) is that same fork record, written at the consented send
+(`complete_pending_privacy_handoff` in `apps/cli/src/agent/mod.rs`), with the destination in
+its `routing_authority` and the reviewed draft inside its first user message. Branch metadata must
+record:
 
-- Source session.
-- Selected context.
-- Trust boundary change.
-- Provider/model change.
-- Redaction result.
-- User consent time.
+| Item                  | In the code | Where                                                                                                                                                                                                                                                                                                                                             |
+| --------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source session        | met         | `conversation_branches.source_conversation_id`; `parentConversationId` on Mobile; `fork.source_session_id` on the CLI                                                                                                                                                                                                                             |
+| Selected context      | partly met  | the branch point (`branch_point_message_id`; `forkPointMessageId`; the CLI's `source_message_count`); a CLI crossing fork stores the selected messages only as text inside the reviewed draft, which is in its first user message, with no field naming them; the Web's selection for a crossing (`HandoffDraft.selectedContext`) is never stored |
+| Trust boundary change | partly met  | a CLI crossing fork records its destination mode and provider (`routing_authority`) and its source (`fork.source_session_id`), whose file is left unchanged, so the from and to modes sit in two files and no field records the change; the Web stores nothing (`HandoffDraft.targetPrivacyMode` exists only in the unsaved preview)              |
+| Provider/model change | partly met  | the branch is its own conversation with its own `model`; a CLI crossing fork also records the destination `routing_authority.provider`; no record of the change                                                                                                                                                                                   |
+| Redaction result      | not met     | a CLI crossing fork stores the redacted text but no report of what was redacted (`redact_secrets`, called by `select_handoff_transcript` in `apps/cli/src/claude_parity.rs`, returns only the text); the Web preview shows `HandoffDraft.redactionReport` but nothing stores it                                                                   |
+| User consent time     | partly met  | a CLI crossing fork is created at the consented send, so its `fork.forked_at` is the consent time, but every CLI fork sets that field and none is named for consent; nothing sets the Web's `HandoffDraft.consentedAt` (7.4)                                                                                                                      |
 
 ### 9.3 Tool Events
 
-Tool events must be persisted as first-class items:
+Tool events must be persisted as first-class items. Partly met: the Web keeps tool calls
+in message metadata (`tools` and `agentActivity` in `web_messages.metadata`), not as rows of
+their own; the CLI records them in its session events (`apps/cli/src/agent_events.rs`) and
+Mobile as `toolCalls` on a message. The fields are:
 
-- Tool name.
-- Tool source: AGI local, provider-native, remote MCP, connector, browser,
-  computer use, shell.
-- Arguments or redacted preview.
-- Approval state.
-- Execution result.
-- Error.
-- Duration.
-- Provider/runtime used.
-- Retention/storage label.
+| Item                                                                                         | In the code | Where                                                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tool name                                                                                    | met         | `name` on each Web tool entry (`ToolEntry` in `apps/web/features/chat/types/message-metadata.ts`) and `agentActivity` tool entry; `ToolCall.name` on Mobile                                                                                                                                                   |
+| Tool source: AGI local, provider-native, remote MCP, connector, browser, computer use, shell | partly met  | `category` on each `agentActivity` tool entry (`AgentEventToolCategory`: `mcp`, `connector`, `computer-use`, `shell`, `web-search` and others), set in `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts`; `connectorId` on Web tool entries; no field says whether AGI or the provider ran the tool |
+| Arguments or redacted preview                                                                | met         | `args` and `parameters` on Web tool entries, `input` on `agentActivity`; `redact_args` in `apps/cli/src/agent_events.rs`, called from `apps/cli/src/agent/chat.rs`                                                                                                                                            |
+| Approval state                                                                               | met         | `requiresApproval` on Web tool entries; `approval.decision` on `agentActivity` tool entries; `ToolCall.approvalDecision` on Mobile                                                                                                                                                                            |
+| Execution result                                                                             | met         | `result` on Web tool entries, `output` on `agentActivity`; `ToolCall.result` on Mobile                                                                                                                                                                                                                        |
+| Error                                                                                        | met         | `error` on Web tool entries, `agentActivity` and Mobile `ToolCall`                                                                                                                                                                                                                                            |
+| Duration                                                                                     | partly met  | `durationMs`, set by `useChatStream.ts` when a tool finishes, and `elapsedMs` on `agentActivity` tool entries (`packages/client/client-runtime/src/agentActivity.ts`); not on Mobile `ToolCall`                                                                                                               |
+| Provider/runtime used                                                                        | partly met  | stored per message (`web_messages.provider`), not per tool event                                                                                                                                                                                                                                              |
+| Retention/storage label                                                                      | not met     | no field on Web tool entries, `agentActivity` or Mobile `ToolCall`                                                                                                                                                                                                                                            |
 
 ### 9.4 Files
 
-Files must have:
+Files must have (owners: `GeneratedFile` and `ProjectKnowledgeFile` in `suite-contracts.ts`;
+chat uploads in `apps/web/db/neon/0422_chat_file_intakes.sql`). A generated file is stored
+as `GeneratedFileWire` (`packages/contracts/cloud-contracts/src/generated-files.ts`) in its
+message's `generatedFiles`, and the `GeneratedFile` record is rebuilt from it at render. A value
+the file takes from its stored message counts as recorded; a value made up at render does not:
 
-- File id.
-- Name.
-- MIME/type.
-- Size.
-- Source.
-- Surface.
-- Trust mode.
-- Storage location.
-- Scan/redaction status.
-- Provider-upload status.
-- Deletion behavior.
-- Artifact relationship if generated.
+| Item                               | In the code | Where                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| File id                            | met         | `id`                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Name                               | met         | `fileName`, `file_name`                                                                                                                                                                                                                                                                                                                                                                                                             |
+| MIME/type                          | met         | `mimeType`, `kind`                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Size                               | met         | `byteCount`                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Source                             | met         | a chat upload records its `conversation_id`; a generated file is stored in its message's `generatedFiles`; `computeSessionId` is filled at render (`generated-<message id>` on the Web, empty on Mobile)                                                                                                                                                                                                                            |
+| Surface                            | partly met  | `sourceSurface` is filled at render with the surface showing the file (`toGeneratedFile` in `MessageBubble.tsx`, `generatedFileArtifactsFromWire` on Mobile); neither the stored file record nor a chat upload records where the file came from                                                                                                                                                                                     |
+| Trust mode                         | partly met  | a generated file takes its message's trust mode at render (`messageTrustBoundary` in `MessageBubble.tsx`); Mobile sets Managed as a constant at render (`generatedFileArtifactsFromWire`), which holds because only a Cloud turn produces generated files (the `x_generated_files` deltas of the cloud stream in `chatExecutionStore.ts`; a Local turn returns before it); a chat upload records only whether the chat is temporary |
+| Storage location                   | met         | `uri`, `storageUri`, `staging_key`                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Scan/redaction status              | met         | `state`, `refusal_code` and `scan_job_id` on a chat upload                                                                                                                                                                                                                                                                                                                                                                          |
+| Provider-upload status             | not met     | no field                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Deletion behavior                  | partly met  | a chat upload's objects are purged and stamped `objects_purged_at` (`apps/web/lib/server/chat-file-intake/store.ts`); for a generated file `retentionExpiresAt` and `deletedAt` are declared on `GeneratedFile`, read for the card's retention label, and set by nothing                                                                                                                                                            |
+| Artifact relationship if generated | partly met  | `ArtifactManifest.generatedFileIds` is filled only by the internal Tauri build's local publish (`buildTrustBoundaryInput` in `packages/platform/artifacts/src/artifacts.ts`); on the Web a generated file and an artifact share only their message (`generatedFiles` in `web_messages.metadata`, `web_artifacts.message_id`)                                                                                                        |
 
 ### 9.5 Artifacts
 
-Artifacts must have:
+Artifacts must have (owner: `web_artifacts` in `apps/web/db/neon/0039_artifact_cloud_sync.sql`,
+written by `apps/web/app/api/chat/sync/route.ts`):
 
-- Artifact id.
-- Title.
-- Type.
-- Source message/tool/session.
-- Generated files.
-- Preview renderer.
-- Source view where applicable.
-- Version history.
-- Copy/download/export actions.
-- Share/publish state.
-- Error-fix loop.
-- Retention/delete behavior.
+| Item                         | In the code | Where                                                                                                                                                                                                                                                                                                |
+| ---------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Artifact id                  | met         | `web_artifacts.id`                                                                                                                                                                                                                                                                                   |
+| Title                        | met         | `web_artifacts.title`                                                                                                                                                                                                                                                                                |
+| Type                         | met         | `web_artifacts.artifact_type`                                                                                                                                                                                                                                                                        |
+| Source message/tool/session  | partly met  | conversation and message (`web_artifacts.conversation_id`, `message_id`); no tool or session field                                                                                                                                                                                                   |
+| Generated files              | partly met  | as Artifact relationship in 9.4                                                                                                                                                                                                                                                                      |
+| Preview renderer             | met         | `ArtifactRenderer.tsx` in unified-chat                                                                                                                                                                                                                                                               |
+| Source view where applicable | partly met  | partial on Mobile, CLI, VS Code and Chrome (F026-04)                                                                                                                                                                                                                                                 |
+| Version history              | partly met  | `apps/web/features/chat/components/artifacts/ArtifactVersionHistory.tsx`; partial on Web, Desktop and Mobile, missing elsewhere (F026-05)                                                                                                                                                            |
+| Copy/download/export actions | partly met  | partial on Chrome (F026-06)                                                                                                                                                                                                                                                                          |
+| Share/publish state          | partly met  | `apps/web/db/neon/0095_published_artifacts.sql`; missing on Chrome (F026-07)                                                                                                                                                                                                                         |
+| Error-fix loop               | partly met  | error and recovery panels; missing on CLI and VS Code, partial on Mobile and Chrome (F026-02)                                                                                                                                                                                                        |
+| Retention/delete behavior    | partly met  | an artifact is deleted as a tombstone (`web_artifacts.deleted_at`) and has no retention field; a generated file's `retentionExpiresAt` is read for the card's retention label (`summarizeGeneratedFileBundle` in `suite-contracts.ts`, rendered by both `GeneratedFileCard.tsx`) but nothing sets it |
 
 ### 9.6 Memory
 
 Memory must distinguish:
 
-- Saved user memory.
-- Chat-history reference.
-- Project memory.
-- Temporary chat exclusion.
-- Imported memory from other AI providers.
-- Surface-specific local memory.
+| Item                                    | In the code | Where                                                                                                                               |
+| --------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Saved user memory                       | partly met  | `apps/web/features/settings/sections/MemorySection.tsx`; partial on CLI and Chrome (F039-04)                                        |
+| Chat-history reference                  | met         | "Search past chats" in `MemorySection.tsx`                                                                                          |
+| Project memory                          | partly met  | `apps/web/db/neon/0135_project_scoped_memory.sql`; partial on Web, Desktop, Mobile and CLI, missing on VS Code and Chrome (F039-08) |
+| Temporary chat exclusion                | met         | `apps/web/lib/temporary-chat-policy.ts`                                                                                             |
+| Imported memory from other AI providers | partly met  | `apps/web/features/settings/components/ImportMemoryDialog.tsx`; missing on VS Code and Chrome (F039-10)                             |
+| Surface-specific local memory           | met         | the CLI's `apps/cli/src/memory.rs`; Mobile Local memory in `apps/mobile/src/features/memory/services/localMemoryWriter.ts`          |
 
-Temporary chats must not update or reference memory unless the user explicitly
-changes that behavior.
+Temporary chats must not update or reference memory unless the user explicitly changes
+that behavior. Met: `temporary-chat-policy.ts` leaves memory out of a temporary turn.
 
 ### 9.7 Approvals
 
 Approval prompts must be used for:
 
-- Local to BYOK/Cloud crossing.
-- External connector writes.
-- Browser actions on new/sensitive domains.
-- Computer-use actions with real-world consequences.
-- Shell/network/file operations outside safe defaults.
-- Sending files/screenshots/local workspace context to a provider.
-- Cloud spend or usage-credit actions.
+| Item                                                            | In the code | Where                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local to BYOK/Cloud crossing                                    | partly met  | the CLI asks by its reviewed draft and forks only when it is sent (7.4); the Web review dialog refuses the crossing at confirm, and the Managed-target review is mounted only in the internal Tauri build                                                                                    |
+| External connector writes                                       | partly met  | write approval for connector tools; partial on CLI (F055-08)                                                                                                                                                                                                                                 |
+| Browser actions on new/sensitive domains                        | met         | `apps/extension/src/features/options/site-permission-policy.ts`                                                                                                                                                                                                                              |
+| Computer-use actions with real-world consequences               | met         | a native yes per run in `apps/desktop/electron/runtime/computerUseRuns.ts`                                                                                                                                                                                                                   |
+| Shell/network/file operations outside safe defaults             | met         | `apps/cli/src/permissions.rs`; `developerApprovalAllows` in the Electron dispatcher                                                                                                                                                                                                          |
+| Sending files/screenshots/local workspace context to a provider | partly met  | the CLI's reviewed draft leaves attached files out and says how many (`continue_with_handoff_draft`); the Web BYOK review in 7.4 refuses at confirm; the Managed-target review ("Review what leaves this device") is mounted only in the internal Tauri build (`CloudFolderAttachSheet.tsx`) |
+| Cloud spend or usage-credit actions                             | met         | auto reload asks first (`useConfirmAction` in `apps/web/features/billing/components/AutoReloadPanel.tsx`); a purchase is a separate checkout step                                                                                                                                            |
 
 Approval prompts must show the action, target, provider/tool, risk, scope, and
-available choices.
+available choices. Partly met: tool events carry `riskLevel` and the choices
+`allow_once`, `allow_session`, `always_allow_workspace`, `always_allow_site` and `deny`
+(`PermissionDecision` in `suite-contracts.ts`); no shared prompt shows all six parts.
 
 ## 10. Mobile V1 PRD
 
@@ -1307,79 +1427,100 @@ owner.
 
 ## 16. Settings Requirements
 
+Settings status is read on the Web settings modal, which the public Desktop window also
+shows (`apps/web/features/settings/sections/`), and on the CLI, Chrome and Mobile where a
+row says so. Panels that exist only in `apps/desktop/src/features/settings/` render in the
+internal Tauri build, never in the public Desktop (`AGENTS.md` section 5), and do not
+count. A section 16 row reports that settings owner only and gives no ledger split unless it
+cites a feature ID; the
+same capability's per-surface status is in sections 9.6, 18 and 19, so a setting can be
+met here while the capability is partly met there.
+
 ### 16.1 General
 
 General settings must include:
 
-- Profile.
-- Full name.
-- What AGI should call the user.
-- Work description.
-- Instructions for AGI.
-- Preferences.
-- Voice.
-- Voice speed.
-- Notifications.
-- Response/completion preferences.
-- Code preferences.
-- Code permission requests.
-- Emails from AGI Code.
-- On the web.
-- Dispatch.
-- Dispatch messages.
+| Item                            | In the code | Where                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Profile                         | met         | profile photo in `GeneralSection.tsx`                                                                                                                                                                                                                                                                                                                    |
+| Full name                       | met         | `GeneralSection.tsx`                                                                                                                                                                                                                                                                                                                                     |
+| What AGI should call the user   | met         | "What should AGI call you?" in `PersonalizationSection.tsx`                                                                                                                                                                                                                                                                                              |
+| Work description                | met         | "What best describes your work?" in `PersonalizationSection.tsx`                                                                                                                                                                                                                                                                                         |
+| Instructions for AGI            | met         | `PersonalizationSection.tsx`                                                                                                                                                                                                                                                                                                                             |
+| Preferences                     | met         | response style, length, formatting and language in `PersonalizationSection.tsx`                                                                                                                                                                                                                                                                          |
+| Voice                           | met         | `VoiceSection.tsx`; read-aloud voice in `GeneralSection.tsx`                                                                                                                                                                                                                                                                                             |
+| Voice speed                     | met         | "Read-aloud speed" in `GeneralSection.tsx`                                                                                                                                                                                                                                                                                                               |
+| Notifications                   | met         | `NotificationsSection.tsx`                                                                                                                                                                                                                                                                                                                               |
+| Response/completion preferences | met         | "Reply ready" in `NotificationsSection.tsx`; `apps/web/features/chat/lib/completion-notification.ts`                                                                                                                                                                                                                                                     |
+| Code preferences                | partly met  | code wrapping and theme in `AppearanceSection.tsx`; Mobile `apps/mobile/src/features/settings/code/`                                                                                                                                                                                                                                                     |
+| Code permission requests        | partly met  | approval defaults in `apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx`; no code-specific setting                                                                                                                                                                                                                                     |
+| Emails from AGI Code            | not met     | no setting found                                                                                                                                                                                                                                                                                                                                         |
+| On the web                      | not met     | no setting found for AGI Code sessions on the web                                                                                                                                                                                                                                                                                                        |
+| Dispatch                        | not met     | built, Coming soon: Mobile's sender (`sendDispatchTask` in `apps/mobile/services/companion.ts`) returns nothing while `FEATURES.dispatch` and `FEATURES.companion` are `false` (`apps/mobile/lib/v1FeatureFlags.ts`); the Web's `RemoteComputerPage` shows Coming soon unless `remoteControlReleased()` (E31); the `cowork` settings panel is Tauri-only |
+| Dispatch messages               | not met     | no setting found                                                                                                                                                                                                                                                                                                                                         |
 
-Appearance settings are their own page (owner decision, 2026-11-19) and must include:
+Appearance settings are their own page (owner decision, 2026-11-19) and must include the
+items below. All met in `apps/web/features/settings/sections/AppearanceSection.tsx`.
 
-- Theme.
-- Accent colour.
-- Contrast.
-- Motion.
-- Chat font.
-- Chat text size.
-- Code wrapping.
-- Code theme.
+| Item           | In the code | Where                  |
+| -------------- | ----------- | ---------------------- |
+| Theme          | met         | "Theme"                |
+| Accent colour  | met         | "Accent colour"        |
+| Contrast       | met         | "Contrast"             |
+| Motion         | met         | "Motion"               |
+| Chat font      | met         | "Chat font"            |
+| Chat text size | met         | "Chat text size"       |
+| Code wrapping  | met         | "Wrap long code lines" |
+| Code theme     | met         | "Code theme"           |
 
 ### 16.2 Account
 
 Account settings must include:
 
-- Log out of all devices.
-- Delete account.
-- Subscription cancellation warning before delete when applicable.
-- Organization ID when applicable.
-- Active sessions.
-- Device.
-- Location.
-- Created.
-- Updated.
+| Item                                                            | In the code | Where                                                                                                                                                                                     |
+| --------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Log out of all devices                                          | met         | `SecuritySection.tsx`, pointed to from `AccountSection.tsx`                                                                                                                               |
+| Delete account                                                  | met         | `AccountSection.tsx`                                                                                                                                                                      |
+| Subscription cancellation warning before delete when applicable | partly met  | an App Store or Google Play subscription gets a cancel link after the deletion is scheduled (`delete-account-store-billing-link` in `AccountSection.tsx`); no warning before delete found |
+| Organization ID when applicable                                 | met         | `AccountSection.tsx`, shown only when the account is in an organization                                                                                                                   |
+| Active sessions                                                 | met         | `AccountSection.tsx`, `SecuritySection.tsx`                                                                                                                                               |
+| Device                                                          | met         | session row                                                                                                                                                                               |
+| Location                                                        | met         | session row                                                                                                                                                                               |
+| Created                                                         | met         | session row                                                                                                                                                                               |
+| Updated                                                         | met         | session row, labelled "Last active"                                                                                                                                                       |
 
 ### 16.3 Privacy
 
 Privacy settings must include:
 
-- Location.
-- Metadata.
-- Help improve AGI.
-- Data export.
-- Shared chats.
-- Memory preferences.
-- Search/reference chats.
-- Generate memory from chat history.
-- View/manage memory.
-- Import memory from other AI providers.
+| Item                                  | In the code | Where                                                                                                                                            |
+| ------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Location                              | not met     | deliberately absent: no location data is collected, so a toggle would be a dead control (`AGENTS.md` section 9; comment in `PrivacySection.tsx`) |
+| Metadata                              | not met     | as Location: the location-metadata toggle was removed for the same reason                                                                        |
+| Help improve AGI                      | met         | "Use my chats" and "Use my voice" in `PrivacySection.tsx`                                                                                        |
+| Data export                           | met         | `apps/web/features/settings/components/DataExportRow.tsx`                                                                                        |
+| Shared chats                          | met         | `SharedLinksSection.tsx`, linked from Privacy                                                                                                    |
+| Memory preferences                    | met         | `MemorySection.tsx`                                                                                                                              |
+| Search/reference chats                | met         | "Search past chats" in `MemorySection.tsx`                                                                                                       |
+| Generate memory from chat history     | met         | "Save memories from chats" in `MemorySection.tsx`                                                                                                |
+| View/manage memory                    | met         | `MemorySection.tsx`                                                                                                                              |
+| Import memory from other AI providers | met         | `ImportMemoryDialog.tsx`                                                                                                                         |
 
 ### 16.4 Billing
 
-Billing settings must include:
+Billing settings must include the items below (owner:
+`apps/web/features/settings/sections/BillingSection.tsx`):
 
-- Current plan.
-- Adjust plan.
-- Stripe/payment link where applicable.
-- Invoices.
-- Date due.
-- Total.
-- Status.
-- Action.
+| Item                                 | In the code | Where                                                                      |
+| ------------------------------------ | ----------- | -------------------------------------------------------------------------- |
+| Current plan                         | met         | plan and status                                                            |
+| Adjust plan                          | met         | `canAdjustPlan`                                                            |
+| Stripe/payment link where applicable | met         | Manage billing opens the Stripe portal                                     |
+| Invoices                             | met         | invoice list                                                               |
+| Date due                             | not met     | each invoice row shows its date (`created_at`), not a due date             |
+| Total                                | met         | the invoice amount (`formatBillingMoney`)                                  |
+| Status                               | met         | the invoice `status`                                                       |
+| Action                               | met         | Pay for an open invoice, View otherwise, both opening `hosted_invoice_url` |
 
 No new paid subscription or upgrade is sold before 2027-01-01 (R-07); until the
 founder opens purchasing, checkout ends at the waitlist or needs an access code
@@ -1396,103 +1537,128 @@ founder opens purchasing, checkout ends at the waitlist or needs an access code
 
 ### 16.6 Capabilities
 
-Capabilities must include:
+Capabilities must include (owner: `apps/web/features/settings/sections/CapabilitiesSection.tsx`):
 
-- Tool access mode.
-- Load tools when needed.
-- Connector discovery.
-- Visuals.
-- Artifacts.
-- AI-powered artifacts.
-- Inline visualizations.
-- Code execution.
-- File creation.
-- Network egress.
-- Domain allow list.
-- Skills.
+| Item                   | In the code | Where                                                                                                                                   |
+| ---------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Tool access mode       | met         | Tool access: Auto, On demand, Always available (`TOOL_ACCESS_MODES` in `packages/contracts/cloud-contracts/src/tool-access-setting.ts`) |
+| Load tools when needed | met         | On demand                                                                                                                               |
+| Connector discovery    | not met     | no setting found                                                                                                                        |
+| Visuals                | met         | "Artifacts and visualizations"                                                                                                          |
+| Artifacts              | met         | "Artifacts"                                                                                                                             |
+| AI-powered artifacts   | partly met  | artifacts can call a model (`apps/web/app/api/artifacts/runtime/`); no setting turns it on or off                                       |
+| Inline visualizations  | met         | "Inline visualizations"                                                                                                                 |
+| Code execution         | met         | "Cloud code execution and file creation"                                                                                                |
+| File creation          | met         | the same switch                                                                                                                         |
+| Network egress         | partly met  | the sandbox reaches only GitHub, npm and PyPI, stated beside the switch; not configurable                                               |
+| Domain allow list      | not met     | no setting found                                                                                                                        |
+| Skills                 | met         | its own built-in section (`skills` in `WEB_SETTINGS_BUILT_IN_SECTIONS`)                                                                 |
 
 ### 16.7 Connectors
 
-Connectors must include:
+Connectors must include (owner: `apps/web/features/connectors/`, rendered as the
+built-in Connectors section). The ledger rates the feature partial on Web (F010-07) for two
+gaps its feature page names: no default among several connected accounts of one service
+(Configure below) and plugin permissions shown only in an optional install notice (section 19, Permissions);
+the per-surface split is in section 19. Connectors as a whole are Coming soon
+(`CONNECTOR_RELEASE_STATE`); only the thirteen `SELECTIVELY_RELEASED_CONNECTOR_IDS` connect:
 
-- Directory.
-- Search.
-- Categories.
-- Connected list.
-- Details.
-- Configure.
-- Disconnect/uninstall.
-- OAuth/custom auth.
-- MCP servers.
-- Per-tool permissions.
-- Logs.
-- Admin/policy controls where applicable.
+| Item                                   | In the code | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Directory                              | met         | `apps/web/features/directory/services/connectors-directory.ts`                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Search                                 | met         | `hooks/use-connectors.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Categories                             | met         | `data/connectors.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Connected list                         | met         | `hooks/useConnectorsSettingsAdapter.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Details                                | met         | `hooks/useConnectorsSettingsAdapter.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Configure                              | partly met  | `hooks/useConnectorsSettingsAdapter.tsx`; no way to pick a default among several connected accounts of one service (gap in the F010-07 feature page, which the ledger rates partial on Web)                                                                                                                                                                                                                                                                          |
+| Disconnect/uninstall                   | met         | `hooks/use-connectors.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| OAuth/custom auth                      | partly met  | OAuth (`apps/web/app/api/connectors/oauth/`) connects the thirteen `SELECTIVELY_RELEASED_CONNECTOR_IDS` (`packages/contracts/types/src/connector-release.ts`); built, Coming soon: a custom connector (`createCustomConnector` in `apps/web/lib/connectors/custom-connector-creation.ts`) refuses through `assertConnectorsReleased`, and the settings offer no way to add one while `CONNECTOR_RELEASE_STATE` is `coming_soon` (`useConnectorsSettingsAdapter.tsx`) |
+| MCP servers                            | partly met  | the released directory connectors are remote MCP servers (for example `linear` in `apps/web/lib/connectors/directory/sources/first-party.json`); built, Coming soon: adding a custom MCP server and publishing a workspace server (`apps/web/app/api/settings/organization/mcp/route.ts`) refuse through `assertConnectorsReleased`                                                                                                                                  |
+| Per-tool permissions                   | met         | `components/ToolPermissionsPanel.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Logs                                   | met         | `components/ConnectorCallLog.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Admin/policy controls where applicable | met         | `apps/web/db/neon/0340_workspace_connector_tool_rules.sql`; `WorkspacePolicySection.tsx`                                                                                                                                                                                                                                                                                                                                                                             |
 
 ### 16.8 AGI Code
 
-AGI Code settings must include:
+AGI Code settings must include the items below. The public settings are in the hosted
+AGI Code page (`apps/web/features/code/`) and the Desktop host
+(`apps/web/features/desktop-host/`); the CLI takes most of them as flags or config.
 
-- Appearance/interface/form.
-- Transcript text size.
-- Session state classification.
-- Local sessions allowed.
-- Bypass permissions mode.
-- Remote control default.
-- Draw attention on notifications.
-- Worktree location.
-- Branch prefix.
-- Preview first.
-- Persist preview sessions.
-- Create pull request automatically.
-- Autofix pull request.
-- Auto-achieve/archive after PR.
-- Authorization tokens.
-- Dispatch/co-dispatch.
+| Item                              | In the code | Where                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Appearance/interface/form         | not met     | no AGI Code-specific setting found                                                                                                                                                                                                                                                                                                                                               |
+| Transcript text size              | partly met  | the Chat text size setting (`ChatTextSizeRow` in `AppearanceSection.tsx`) scales `.prose` and fenced code blocks (`.code-block-body` in `apps/web/app/globals.css`); the AGI Code transcript renders replies through `MarkdownContent`, so its code blocks follow the setting, but reply text sits in `.reply` at a fixed 16px (`CloudCodePage.module.css`) outside any `.prose` |
+| Session state classification      | partly met  | sessions are classified in `apps/web/features/code/components/CodeTranscript.tsx`; no setting                                                                                                                                                                                                                                                                                    |
+| Local sessions allowed            | not met     | no setting found; `apps/web/features/code/local-code.ts` runs local sessions whenever the Desktop host is present                                                                                                                                                                                                                                                                |
+| Bypass permissions mode           | met         | `LocalTurnControls.tsx` and `local-code.ts`; the CLI's permission modes (`apps/cli/src/permissions.rs`)                                                                                                                                                                                                                                                                          |
+| Remote control default            | not met     | built, Coming soon: `apps/web/features/desktop-host/components/RemoteControlSection.tsx` renders only `RemoteControlComingSoon` while `REMOTE_CONTROL_RELEASE_STATE` is `coming_soon` (`packages/contracts/types/src/remote-control-release.ts`, decision E31)                                                                                                                   |
+| Draw attention on notifications   | met         | `DesktopSettingsSection.tsx`                                                                                                                                                                                                                                                                                                                                                     |
+| Worktree location                 | met         | `apps/web/features/code/components/LocalWorktreePreferences.tsx`; `apps/desktop/electron/runtime/workspaceStore.ts`                                                                                                                                                                                                                                                              |
+| Branch prefix                     | met         | `worktreeBranchPrefix` in `LocalWorktreePreferences.tsx`                                                                                                                                                                                                                                                                                                                         |
+| Preview first                     | not met     | no setting found                                                                                                                                                                                                                                                                                                                                                                 |
+| Persist preview sessions          | not met     | no setting found                                                                                                                                                                                                                                                                                                                                                                 |
+| Create pull request automatically | not met     | no setting found                                                                                                                                                                                                                                                                                                                                                                 |
+| Autofix pull request              | not met     | no setting found                                                                                                                                                                                                                                                                                                                                                                 |
+| Auto-archive after PR             | met         | `LocalWorktreePreferences.tsx`; `apps/desktop/electron/runtime/sessionAutoArchive.ts`                                                                                                                                                                                                                                                                                            |
+| Authorization tokens              | not met     | no setting found                                                                                                                                                                                                                                                                                                                                                                 |
+| Dispatch/co-dispatch              | not met     | as Dispatch in 16.1                                                                                                                                                                                                                                                                                                                                                              |
 
-### 16.9 AGI In Chrome
+### 16.9 AGI Extension
 
-AGI in Chrome settings must include:
+AGI Extension settings (section `agi-in-chrome`) must include the items below. The
+extension's own settings page is `apps/extension/src/features/options/`; the Desktop host
+shows its pairing (`BrowserPairingSection.tsx`).
 
-- Extension connected status.
-- Native host status.
-- Site permissions.
-- Allowlist.
-- Blocklist.
-- Browser history permission.
-- Browser action mode.
-- File URL access.
-- Saved prompts.
-- Workflow recording.
-- Memory/browser context controls.
+| Item                            | In the code | Where                                                                                                                                                                                                                                                  |
+| ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Extension connected status      | met         | `apps/extension/src/features/native-bridge/pairing.ts`; `BrowserPairingSection.tsx`                                                                                                                                                                    |
+| Native host status              | met         | `apps/extension/src/features/native-bridge/reconnect.ts`                                                                                                                                                                                               |
+| Site permissions                | met         | `options/site-permission-policy.ts`                                                                                                                                                                                                                    |
+| Allowlist                       | met         | `options/site-allowlist.ts`                                                                                                                                                                                                                            |
+| Blocklist                       | met         | `apps/extension/src/features/site-policy/userBlocklist.ts`                                                                                                                                                                                             |
+| Browser history permission      | met         | `options/history-access-row.ts`                                                                                                                                                                                                                        |
+| Browser action mode             | met         | the "Browser control" select (Auto, Ask first, Full access, Yolo) in `options/site-permission-policy.ts`, mounted by `apps/extension/src/options.ts`; modes in `BrowserPermissionMode` (`apps/extension/src/features/computer-use/askBeforeActing.ts`) |
+| File URL access                 | partly met  | file pages are handled in `apps/extension/src/features/side-panel/surface-policy.ts`; no setting                                                                                                                                                       |
+| Saved prompts                   | partly met  | shortcuts in `options/shortcuts-section.ts`                                                                                                                                                                                                            |
+| Workflow recording              | partly met  | saved shortcuts replay on a schedule (`apps/extension/src/features/background/scheduled-shortcut-replay.ts`); no recorder                                                                                                                              |
+| Memory/browser context controls | partly met  | `options/data-handling-section.ts`                                                                                                                                                                                                                     |
 
 ### 16.10 Extensions
 
-Extensions settings must include:
+Extensions settings must include the items below. On the public Desktop, local
+extensions are local MCP servers in
+`apps/web/features/desktop-host/components/LocalMcpSettings.tsx`. The named entries are
+examples or requirements: that is open (section 25).
 
-- Installed local extensions.
-- Filesystem.
-- Context7.
-- Desktop commander.
-- Apify.
-- App notes.
-- Excel/local app connectors.
-- Configure.
-- Details.
-- Uninstall.
+| Item                       | In the code | Where                                                                                                                      |
+| -------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Installed local extensions | met         | `LocalMcpSettings.tsx`                                                                                                     |
+| Filesystem                 | met         | folder access in `apps/web/features/desktop-host/components/LocalAccessSection.tsx`                                        |
+| Context7                   | partly met  | listed as a remote connector (`apps/web/lib/connectors/directory/sources/vendor-directory.json`), not as a local extension |
+| Desktop commander          | not met     | not listed                                                                                                                 |
+| Apify                      | partly met  | as Context7                                                                                                                |
+| App notes                  | not met     | not listed                                                                                                                 |
+| Excel/local app connectors | not met     | not listed as a local extension                                                                                            |
+| Configure                  | met         | `LocalMcpSettings.tsx`                                                                                                     |
+| Details                    | met         | `LocalMcpSettings.tsx`                                                                                                     |
+| Uninstall                  | met         | Remove in `LocalMcpSettings.tsx`                                                                                           |
 
 ### 16.11 Developer
 
-Developer settings must include:
+Developer settings must include the items below. No public app has a Developer settings
+panel; the CLI covers most items as commands.
 
-- MCP config/logs.
-- Hooks.
-- Skills.
-- Plugins.
-- Provider diagnostics.
-- Feature flags.
-- Local runtime logs.
-- Sandbox/network allowlist.
-- Crash reports.
+| Item                      | In the code | Where                                                                                    |
+| ------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
+| MCP config/logs           | partly met  | `agi mcp` (`apps/cli/src/mcp/`); local servers in `LocalMcpSettings.tsx`; no log view    |
+| Hooks                     | partly met  | `agi hooks`                                                                              |
+| Skills                    | met         | Skills section; the CLI's `apps/cli/src/skills.rs`                                       |
+| Plugins                   | met         | Plugins section; `agi plugin`                                                            |
+| Provider diagnostics      | partly met  | `agi doctor` (`apps/cli/src/doctor.rs`)                                                  |
+| Feature flags             | partly met  | `agi features`                                                                           |
+| Local runtime logs        | partly met  | the Desktop app menu (`apps/desktop/electron/appMenu.ts`)                                |
+| Sandbox/network allowlist | partly met  | `agi sandbox` (`apps/cli/src/sandbox.rs`)                                                |
+| Crash reports             | met         | "Share crash and error reports" in `PrivacySection.tsx`; `apps/cli/src/crash_reports.rs` |
 
 ## 17. Files, Artifacts, And Generated Output
 
@@ -1510,50 +1676,56 @@ Examples:
 - App previews.
 - Charts and inline visualizations.
 
-Generated outputs must track:
+Generated outputs must track (owners: `GeneratedFile`, `ComputeSession` and
+`ArtifactManifest` in `packages/contracts/types/src/suite-contracts.ts`; stored as
+`GeneratedFileWire` in the message's `generatedFiles`, 9.4):
 
-- Source prompt.
-- Source model/provider.
-- Compute/session route.
-- File type.
-- Storage location.
-- Checksum.
-- Preview renderer.
-- Version.
-- Retention/deletion behavior.
-- Privacy/trust mode.
+| Item                        | In the code | Where                                                                                                                                                                                                                                       |
+| --------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source prompt               | not met     | no field                                                                                                                                                                                                                                    |
+| Source model/provider       | met         | the file's message records the model (`model` on `web_messages`) and the Web shows its provider (`ProvenanceFooter.tsx`); `ComputeSession.provider` and `model` are filled only by the internal Tauri build's local publish                 |
+| Compute/session route       | partly met  | the trust mode comes from the file's message (`messageTrustBoundary` in `MessageBubble.tsx`), but no compute session is stored: `computeSessionId` is made up at render (`generated-<message id>` in `toGeneratedFile`)                     |
+| File type                   | met         | `kind`, `mimeType`                                                                                                                                                                                                                          |
+| Storage location            | met         | `uri` on each generated file; `GeneratedFile` has no storage-scope field                                                                                                                                                                    |
+| Checksum                    | met         | `checksumSha256`                                                                                                                                                                                                                            |
+| Preview renderer            | met         | the card previews the file from its `uri` (`canPreview` in `summarizeGeneratedFileBundle`); `previewDerivatives` is never filled                                                                                                            |
+| Version                     | partly met  | stored files carry `version` and `parent_version_id` (`apps/web/db/neon/0257_file_versions_and_lineage.sql`); the shared record does not                                                                                                    |
+| Retention/deletion behavior | partly met  | `retentionExpiresAt` and `deletedAt` are declared on `GeneratedFile` and `ComputeSession`; `retentionExpiresAt` is read for the card's retention label, but nothing sets either for a generated file                                        |
+| Privacy/trust mode          | met         | `privacyMode`, taken from the file's message at render (9.4 Trust mode: the Web reads it from the stored message, and Mobile's constant Managed holds because only Cloud turns produce generated files; 9.4 is partly met for chat uploads) |
 
 Artifact UI must include:
 
-- Side panel or equivalent.
-- Preview/source switch when applicable.
-- Copy.
-- Download/export.
-- Version history.
-- Error-fix loop.
-- Share/publish controls where allowed.
+| Item                                  | In the code | Where                                                                 |
+| ------------------------------------- | ----------- | --------------------------------------------------------------------- |
+| Side panel or equivalent              | partly met  | missing on CLI, partial on VS Code and Chrome (F007-02)               |
+| Preview/source switch when applicable | partly met  | partial on Mobile, CLI, VS Code and Chrome (F026-04)                  |
+| Copy                                  | partly met  | partial on Chrome (F026-06)                                           |
+| Download/export                       | partly met  | partial on Chrome (F026-06)                                           |
+| Version history                       | partly met  | `ArtifactVersionHistory.tsx`; partial or missing everywhere (F026-05) |
+| Error-fix loop                        | partly met  | missing on CLI and VS Code, partial on Mobile and Chrome (F026-02)    |
+| Share/publish controls where allowed  | partly met  | missing on Chrome (F026-07)                                           |
 
 ### 17.1 Visual Artifact And Design Workspace
 
 The Claude Design reference folder introduces a deeper artifact mode that AGI
 must track as a future suite requirement. It is not Mobile v1 scope unless the
-founder explicitly narrows it into a small preview/share feature.
+founder explicitly narrows it into a small preview/share feature. None of it is built:
+the design canvas is missing on every surface (F032-03).
 
 AGI's visual artifact/design workspace must support:
 
-- Infinite or large pan/zoom canvas.
-- Fixed-size artboards for screens, slides, documents, or generated views.
-- Layers/assets/files panel.
-- Properties panel for selected object position, size, color, typography, and
-  opacity.
-- Prototype/preview mode for connected screens or deck-like flows.
-- Slide deck and design export where the generated format supports it.
-- Multi-artboard versioning/history.
-- Regenerate/iterate selected artboard or selected object.
-- Trust labels for the model/provider/tool route that created each generated
-  design object.
-- Storage, share, publish, and delete controls that follow artifact retention
-  rules.
+| Item                                                                                     | In the code | Where                                                                                                                                   |
+| ---------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Infinite or large pan/zoom canvas                                                        | not met     | F032-03                                                                                                                                 |
+| Fixed-size artboards for screens, slides, documents, or generated views                  | not met     |                                                                                                                                         |
+| Layers/assets/files panel                                                                | not met     |                                                                                                                                         |
+| Properties panel for selected object position, size, color, typography, and opacity      | not met     |                                                                                                                                         |
+| Prototype/preview mode for connected screens or deck-like flows                          | not met     |                                                                                                                                         |
+| Slide deck and design export where the generated format supports it                      | partly met  | decks export from the presentation workspace, not from a design canvas; partial on Mobile, missing on CLI, VS Code and Chrome (F030-11) |
+| Multi-artboard versioning/history                                                        | not met     |                                                                                                                                         |
+| Regenerate/iterate selected artboard or selected object                                  | not met     |                                                                                                                                         |
+| Trust labels for the model/provider/tool route that created each generated design object | not met     |                                                                                                                                         |
+| Storage, share, publish, and delete controls that follow artifact retention rules        | not met     |                                                                                                                                         |
 
 This workspace must use AGI-owned interaction and visual design. It may follow
 standard canvas/artboard conventions, but must not copy proprietary Claude
@@ -1561,73 +1733,92 @@ screens, icons, wording, or assets.
 
 ## 18. Memory Requirements
 
-Memory must be explicit and controllable.
+Memory must be explicit and controllable. The Web owner is
+`apps/web/features/settings/sections/MemorySection.tsx`.
 
 Required memory features:
 
-- View memory.
-- Add/edit/delete memory.
-- Disable memory.
-- Reference chat history toggle.
-- Generate memory from history toggle.
-- Project memory boundary.
-- Temporary chat exclusion.
-- Import memory from other AI providers.
+| Item                                  | In the code | Where                                                                                                              |
+| ------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------ |
+| View memory                           | partly met  | `MemorySection.tsx`; partial on CLI and Chrome (F039-04)                                                           |
+| Add/edit/delete memory                | met         | `MemorySection.tsx`; `MemoryEditor.tsx` in unified-chat                                                            |
+| Disable memory                        | partly met  | "Persistent memory"; missing on Chrome, partial elsewhere (F039-01)                                                |
+| Reference chat history toggle         | met         | "Search past chats"                                                                                                |
+| Generate memory from history toggle   | met         | "Save memories from chats"                                                                                         |
+| Project memory boundary               | partly met  | `0135_project_scoped_memory.sql`; partial on Web, Desktop, Mobile and CLI, missing on VS Code and Chrome (F039-08) |
+| Temporary chat exclusion              | met         | `apps/web/lib/temporary-chat-policy.ts`                                                                            |
+| Import memory from other AI providers | partly met  | `ImportMemoryDialog.tsx`; missing on VS Code and Chrome (F039-10)                                                  |
 
-Memory import should provide:
+Memory import should provide (owner: `apps/web/features/settings/components/ImportMemoryDialog.tsx`):
 
-- Instructions/prompt for the other AI provider.
-- Paste/upload/import screen.
-- Parsed candidate memories.
-- Dedupe.
-- Edit before save.
-- Approve all/start import.
+| Item                                          | In the code | Where                                                                            |
+| --------------------------------------------- | ----------- | -------------------------------------------------------------------------------- |
+| Instructions/prompt for the other AI provider | met         | "Copy prompt"                                                                    |
+| Paste/upload/import screen                    | met         | paste box and file input                                                         |
+| Parsed candidate memories                     | met         | candidate list                                                                   |
+| Dedupe                                        | met         | duplicates are marked and skipped; `0409_memory_import_workspace_unique_key.sql` |
+| Edit before save                              | partly met  | each candidate can be left out; no candidate text editing found                  |
+| Approve all/start import                      | met         | select all and import                                                            |
 
-Memory must never silently absorb Local-only sensitive data into synced/global
-memory.
+Memory must never silently absorb Local-only sensitive data into synced/global memory.
+Partly met: Mobile writes Local memory on the device (`localMemoryWriter.ts`); the Local
+contract's `syncsAcrossDevices: false` has no reader, and no memory-specific guard was
+found.
 
 ## 19. Connectors, MCP, Plugins, And Skills
 
 AGI connectors should be MCP-first where possible.
 
-Connector requirements:
+Connector requirements. The Web owner is 16.7. The ledger rates the connectors, plugins
+and skills feature built on Desktop, partial on Web, Mobile and CLI, and missing on VS Code
+and Chrome (F010-07), so no item is met on every surface:
 
-- Directory.
-- Search.
-- Categories.
-- Auth setup.
-- Permissions.
-- Tool list.
-- Per-tool approve/deny.
-- Logs.
-- Disconnect/delete behavior.
-- Admin policy where applicable.
+| Item                          | In the code | Where                                                                                                                                                                                                                                     |
+| ----------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Directory                     | partly met  | 16.7 Directory on Web and Desktop; partial on Mobile and CLI, missing on VS Code and Chrome (F010-07)                                                                                                                                     |
+| Search                        | partly met  | 16.7 Search on Web and Desktop; as Directory for the other surfaces (F010-07)                                                                                                                                                             |
+| Categories                    | partly met  | 16.7 Categories on Web and Desktop; as Directory for the other surfaces (F010-07)                                                                                                                                                         |
+| Auth setup                    | partly met  | 16.7 OAuth/custom auth on Web and Desktop, where OAuth covers only the released connectors and custom auth is Coming soon; partial on Mobile and CLI, which has no connect or reconnect command; missing on VS Code and Chrome (F010-07)  |
+| Permissions                   | partly met  | 16.7 Per-tool permissions on Web and Desktop, though on Web plugin permissions show only in an optional install notice; partial on Mobile and CLI, missing on VS Code and Chrome (F010-07); tool permissions are partial on CLI (F055-08) |
+| Tool list                     | partly met  | each connected app's tools in `components/ToolPermissionsPanel.tsx` on Web and Desktop; as Directory for the other surfaces (F010-07)                                                                                                     |
+| Per-tool approve/deny         | partly met  | Allow, Ask or Deny per tool, checked by the server before each connector call; partial on CLI (F055-08)                                                                                                                                   |
+| Logs                          | partly met  | 16.7 Logs on Web and Desktop; as Directory for the other surfaces (F010-07)                                                                                                                                                               |
+| Disconnect/delete behavior    | partly met  | 16.7 Disconnect/uninstall on Web and Desktop; as Directory for the other surfaces (F010-07)                                                                                                                                               |
+| Admin policy where applicable | partly met  | 16.7 Admin/policy controls on Web and Desktop; as Directory for the other surfaces (F010-07)                                                                                                                                              |
 
-Tool access modes:
+Tool access modes (`TOOL_ACCESS_MODES` in
+`packages/contracts/cloud-contracts/src/tool-access-setting.ts`, applied by
+`toolSchemaBudgetFor` in the gateway's `tool-schema-loader.ts`):
 
-- Off.
-- Ask/load when needed.
-- Auto-load safe tools.
-- Always available for selected conversation.
+| Item                                       | In the code | Where                                                               |
+| ------------------------------------------ | ----------- | ------------------------------------------------------------------- |
+| Off                                        | not met     | no `off` mode                                                       |
+| Ask/load when needed                       | met         | `on_demand`                                                         |
+| Auto-load safe tools                       | partly met  | `auto` loads the most relevant tools within a budget, not by safety |
+| Always available for selected conversation | partly met  | `always` applies to the account, not to one conversation            |
 
 Skills requirements:
 
-- User skills.
-- Project skills.
-- Marketplace/plugin skills.
-- Versioning.
-- Invocation from slash menu or plus menu.
-- Scope and permissions.
+| Item                                    | In the code | Where                                                                                                           |
+| --------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| User skills                             | met         | `apps/web/db/neon/0318_user_skill_files.sql`; Skills section                                                    |
+| Project skills                          | partly met  | the CLI (`apps/cli/src/skills.rs`); not found on the Web                                                        |
+| Marketplace/plugin skills               | partly met  | `apps/web/lib/services/plugin-installation-service.ts`; partial on CLI and VS Code, missing on Chrome (F054-02) |
+| Versioning                              | partly met  | content hashes in `packages/tools/skills/src/integrity.ts`; no version a person can pick                        |
+| Invocation from slash menu or plus menu | met         | `SlashCommandMenu.tsx` and `SkillMentionPicker.tsx` in unified-chat                                             |
+| Scope and permissions                   | partly met  | allowed tools are validated in `packages/tools/skills/src/validation.ts`; no per-skill permission setting       |
 
 Plugins requirements:
 
-- Install.
-- Enable/disable.
-- Update.
-- Uninstall.
-- Namespacing.
-- Marketplace/source controls.
-- Included MCP servers, skills, hooks, subagents, and prompts.
+| Item                                                        | In the code | Where                                                                                         |
+| ----------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
+| Install                                                     | met         | `plugin-installation-service.ts`; `apps/cli/src/installs.rs`                                  |
+| Enable/disable                                              | met         | `apps/web/features/plugins/client/installation-settings.ts`                                   |
+| Update                                                      | met         | `installation-settings.ts`; `installs.rs`                                                     |
+| Uninstall                                                   | met         | `installation-settings.ts`; `installs.rs`                                                     |
+| Namespacing                                                 | not met     | no namespacing rule found in `apps/cli/src/features/plugins/` or `apps/web/features/plugins/` |
+| Marketplace/source controls                                 | met         | `apps/cli/src/cloud/marketplaces.rs`; `agi marketplace`                                       |
+| Included MCP servers, skills, hooks, subagents, and prompts | met         | the plugin manifest in `apps/cli/src/features/plugins/plugins.rs`                             |
 
 ## 20. Scheduled Tasks, Dispatch, And Automations
 
@@ -1640,16 +1831,18 @@ acquisition remains waitlist/access-code gated.
 
 Required concepts:
 
-- Local scheduled task.
-- Cloud routine (Premium and up; Free and Basic have no scheduled tasks).
-- Thread automation.
-- Project automation.
-- Dispatch from mobile/web to Desktop.
-- Run history.
-- Pause/resume/delete.
-- Notification.
-- Permission review.
-- Worktree/session isolation when editing files.
+| Item                                                                   | In the code | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local scheduled task                                                   | met         | `apps/cli/src/schedules.rs`; `localRoutineService` on the Desktop (`apps/desktop/electron/runtime/dispatcher.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Cloud routine (Premium and up; Free and Basic have no scheduled tasks) | met         | `apps/web/app/api/schedules/`; `apps/web/lib/services/schedule-service.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Thread automation                                                      | not met     | a run writes its answer into a new chat (`writeScheduleRunIntoChat` in `schedule-service.ts`); no schedule attaches to an existing thread                                                                                                                                                                                                                                                                                                                                                                                           |
+| Project automation                                                     | partly met  | schedules filter by project (`projectId` in `apps/web/app/api/schedules/route.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Dispatch from mobile/web to Desktop                                    | not met     | built, Coming soon: Mobile's `sendDispatchTask` (`apps/mobile/services/companion.ts`) returns null while `FEATURES.dispatch` and `FEATURES.companion` are `false` (`apps/mobile/lib/v1FeatureFlags.ts`); the Web's `RemoteComputerPage` refuses and the Desktop never advertises pairing (`remoteControlAvailable` in `apps/desktop/electron/remote/remoteControlService.ts`) while `REMOTE_CONTROL_RELEASE_STATE` is `coming_soon` (E31); the report contract is `DISPATCH_TASK_REPORT` in `packages/contracts/local-runtime/src/` |
+| Run history                                                            | met         | `apps/web/app/api/schedules/[id]/runs/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Pause/resume/delete                                                    | met         | `is_enabled` and `paused_reason` in `schedule-service.ts`; `agi schedules pause` and `resume`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Notification                                                           | met         | "Scheduled task finished" in `NotificationsSection.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Permission review                                                      | met         | `apps/web/db/neon/0308_schedule_run_approval.sql`; approval fields in `schedule-service.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Worktree/session isolation when editing files                          | not met     | none found in `schedule-service.ts`, `apps/web/lib/services/scheduled-agent-executor.ts` or `apps/cli/src/schedules.rs`                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 Mobile v1 only needs the pieces required for Cloud sign-in and future Dispatch
 readiness. Desktop and CLI carry the deeper automation workflows later.
@@ -1658,25 +1851,32 @@ readiness. Desktop and CLI carry the deeper automation workflows later.
 
 ### 21.1 Local Privacy
 
-Local mode must be tested for:
+Local mode must be tested for the items below. The tests and guards are
+`check:trust-boundaries` and `trust-boundary.test.ts` in Web, Mobile, Chrome and VS Code;
+`check:rust-egress-boundary` covers only the internal Tauri build. The Local contract in `trust-mode-contract.ts` is declared but
+not read in production (7), so it is not cited as evidence here.
 
-- No hidden provider calls.
-- No hidden Cloud calls.
-- No hidden sync.
-- Local files stay local.
-- Local chats stay local unless explicitly moved.
+| Item                                           | In the code | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No hidden provider calls                       | met         | the guards above; `guardedFetch` on Mobile                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| No hidden Cloud calls                          | partly met  | `guardedFetch` refuses our cloud hosts while Mobile is not in Cloud (`apps/mobile/lib/egressGuard.ts`); `CloudClient::admit` on the CLI; the Web creates a temporary row for a new Local chat (7.1)                                                                                                                                                                                                                                                         |
+| No hidden sync                                 | met         | as the sync row of 7.1                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Local files stay local                         | partly met  | as the Local files row of 7.1                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Local chats stay local unless explicitly moved | partly met  | Mobile keeps Local chats in its device store and syncs only the cloud store; the CLI syncs only Managed sessions and moves a Local session only by a reviewed fork (7.4); the Web returns from a Local turn before any save and refuses the BYOK move (7.4), but a new Local chat still creates a temporary `web_conversations` row with the placeholder title and no messages, which the conversation list and the sync pull leave out (7.1 Local storage) |
 
 ### 21.2 BYOK Privacy
 
 BYOK must disclose:
 
-- Provider.
-- Model.
-- Endpoint class.
-- Native/server tool use.
-- Retention/training claim or unknown state.
-- Cost responsibility.
-- Payload preview for high-risk sends.
+| Item                                      | In the code | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Provider                                  | partly met  | the CLI status bar names the route (`provider_label` in `apps/cli/src/design_system.rs`, drawn in `tui/tui_app.rs`), as does each model switch (`model_switched_notice` in `apps/cli/src/output.rs`); VS Code's header pill shows "Your key" with the provider (`SESSION_IDENTITY_BY_SOURCE` in `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts`); Desktop AGI Code's session line shows "Your key" and the model but not the provider (`localSessionContext` in `apps/web/features/code/local-code.ts`); on the Web `ProvenanceFooter.tsx` and the handoff dialog; a hosted AGI Code session on the Web run with the person's key: no provider label found                                                                                                                                                                                                                                                                                                                                                                   |
+| Model                                     | partly met  | the CLI status bar shows the model beside the route (`tui/tui_app.rs`), as does `model_switched_notice`; VS Code's model pill (`renderModelPill` in `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts`); Desktop AGI Code's session line (`localModelLabel` in `localSessionContext`); `ProvenanceFooter.tsx` on Web chat; a hosted AGI Code session on the Web run with the person's key shows the agent, and no model label was found                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Endpoint class                            | not met     | in the registry, not shown                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Native/server tool use                    | not met     | no disclosure found                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Retention/training claim or unknown state | partly met  | as 7.2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Cost responsibility                       | partly met  | the CLI's start view says "billed by your provider" beside the trust mode (`tui/tui_app.rs`), and so do the REPL and one-shot turn cost lines and the session summary (`zero_cost_note` in `apps/cli/src/design_system.rs`, `provider_billing_suffix` in `apps/cli/src/output.rs`); VS Code and Desktop AGI Code run that CLI as an app-server whose threads are quiet (`agent.quiet` in `apps/cli/src/app_server/developer_host.rs`), so they never show those lines; VS Code says "Your provider bills these requests" in its account menu's usage list (`apps/extension-vscode/src/core/commandSetup.ts`), which a signed-in Free account does not get; Desktop AGI Code only hides the managed usage meter for a your-key session (`showManagedUsage` in `LocalSessionPanel.tsx`), and no cost statement was found there; `formatPrivacyModeUsageImplication` in `suite-contracts.ts` is shown only by the Web handoff dialog, which refuses BYOK; a hosted AGI Code session on the Web run with the person's key states no cost responsibility |
+| Payload preview for high-risk sends       | met         | the CLI's reviewed continuation draft, sent only unchanged (7.4); VS Code and Desktop AGI Code have no crossing to preview, because an app-server turn refuses a model in another trust mode and asks for a new session (`validate_privacy_boundary` in `apps/cli/src/agent/mod.rs`, called before each turn in `apps/cli/src/app_server/developer_host.rs`); the Web BYOK preview (7.4) never sends                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ### 21.3 Cloud Safety
 
@@ -1685,14 +1885,16 @@ access: they must keep pace with Free use, and they gate self-serve paid
 acquisition (`definition.md`, Launch Lock; `commercial.md`, Managed Credit
 Requirements):
 
-- Usage ledger exists.
-- Provider cost snapshots exist.
-- Monthly limits exist.
-- Abuse and fraud controls exist.
-- Refund/chargeback policy exists.
-- Retention and deletion controls exist.
-- Provider terms are reviewed.
-- Support/audit workflows exist.
+| Item                                  | In the code | Where                                                                                          |
+| ------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| Usage ledger exists                   | met         | `apps/web/db/neon/0182_managed_usage_microusd_ledger.sql`                                      |
+| Provider cost snapshots exist         | met         | provider cost events (`0166`, `0169`, `0180` in `apps/web/db/neon/`)                           |
+| Monthly limits exist                  | met         | `packages/contracts/types/src/managed-usage-limits.ts`                                         |
+| Abuse and fraud controls exist        | met         | `apps/web/lib/server/risk-signals.ts`; `apps/web/lib/rate-limit.ts`                            |
+| Refund/chargeback policy exists       | met         | `apps/web/app/refund-policy/page.tsx`; `apps/web/app/api/stripe-webhook/lib/dispute-events.ts` |
+| Retention and deletion controls exist | met         | `apps/web/lib/services/deletion-manifest.ts`                                                   |
+| Provider terms are reviewed           | met         | `packages/ai/model-registry/catalog/provider-governance.json` (qualification per transport)    |
+| Support/audit workflows exist         | met         | `apps/web/lib/server/support-access-service.ts`; `apps/web/app/api/settings/audit-logs/`       |
 
 ### 21.4 Browser And Computer Use
 
@@ -1700,13 +1902,15 @@ Browser/computer use must treat external content as untrusted.
 
 Required controls:
 
-- Site/app permission prompts.
-- Allowlists/blocklists.
-- High-impact confirmations.
-- No sensitive action without user approval.
-- Clear visible state while AGI controls browser/app.
-- Logs/audit trail.
-- Manual takeover path.
+| Item                                               | In the code | Where                                                                                                                       |
+| -------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Site/app permission prompts                        | met         | `apps/extension/src/features/options/site-permission-policy.ts`; a native yes per screen-control run (`computerUseRuns.ts`) |
+| Allowlists/blocklists                              | met         | `site-allowlist.ts`; `userBlocklist.ts`                                                                                     |
+| High-impact confirmations                          | met         | agent approval rules on every surface (F086-10)                                                                             |
+| No sensitive action without user approval          | met         | as above                                                                                                                    |
+| Clear visible state while AGI controls browser/app | met         | `apps/web/features/desktop-host/components/ComputerUseControlBar.tsx`                                                       |
+| Logs/audit trail                                   | partly met  | approval history in the extension (`options/approval-history-section.ts`); no computer-use step log a person can open       |
+| Manual takeover path                               | met         | `takeOver` and `handBack` in `ComputerUseControlBar.tsx`                                                                    |
 
 ## 22. Analytics And Telemetry
 
@@ -1714,23 +1918,30 @@ AGI needs enough telemetry to improve product quality without violating privacy.
 
 Allowed by default for public Local mode:
 
-- Crash/error metadata that does not include prompt/file content, if user policy
-  allows.
-- App version.
-- Device/platform metadata needed for debugging.
-- Feature availability state.
+| Item                                                                                  | In the code | Where                                                                                                                                                         |
+| ------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Crash/error metadata that does not include prompt/file content, if user policy allows | met         | `scrubErrorPayload` in `packages/platform/observability/src/scrub.ts` keeps only the error name and function names; the user's switch in `PrivacySection.tsx` |
+| App version                                                                           | met         | `version` in the CLI crash report (`apps/cli/src/crash_reports.rs`)                                                                                           |
+| Device/platform metadata needed for debugging                                         | met         | `os` and `arch` in the same report                                                                                                                            |
+| Feature availability state                                                            | not met     | no field found                                                                                                                                                |
 
-Not allowed without consent:
+Not allowed without consent (two paths were read for every item: error reports, whose
+scrubber above drops messages and paths, and Web product analytics, which load only after
+consent in `ProductAnalyticsConsentRow.tsx`; telemetry on Mobile, the Desktop shell and the
+extensions was not read):
 
-- Raw prompts.
-- Raw files.
-- Local file paths.
-- Local tool output.
-- Browser history.
-- Screenshots.
-- Generated content from Local chats.
+| Item                               | In the code | Where                                                                                      |
+| ---------------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
+| Raw prompts                        | partly met  | kept out of error reports and Web analytics; Mobile, Desktop shell and extensions not read |
+| Raw files                          | partly met  | as Raw prompts                                                                             |
+| Local file paths                   | partly met  | `scrubErrorPayload` drops paths; Mobile, Desktop shell and extensions not read             |
+| Local tool output                  | partly met  | as Raw prompts                                                                             |
+| Browser history                    | partly met  | as Raw prompts                                                                             |
+| Screenshots                        | partly met  | as Raw prompts                                                                             |
+| Generated content from Local chats | partly met  | as Raw prompts                                                                             |
 
-Telemetry settings must be visible under Privacy.
+Telemetry settings must be visible under Privacy. Met: crash reports and product
+analytics are both switches in `PrivacySection.tsx`.
 
 ## 23. Release Management
 
@@ -1832,17 +2043,22 @@ of 2026-12-05. Each stays as written until its owner settles it; product calls
 go to `audit/decisions/open-questions.md`, conflicts between documents to
 `audit/registers/contradictions.md`.
 
-| Item                                                                                                                                                                                        | Where                | Who settles it                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------ |
-| The serial surface order (Decision 20) against six-surface parity and the six-surface Free launch (section 23.4, `commercial.md`).                                                          | sections 1, 2.2      | founder (CX-009 in `audit/registers/contradictions.md`)                              |
-| Whether PR-4 (local inference on desktop without a paid plan) gives the public Desktop a Local chat or means AGI Code only; D-2026-09-15-04 keeps Desktop inference in Managed Cloud today. | sections 5.1, 12     | founder (`knowledge-base/10-requirements/open-product-choices.md`, PR-4 and Desktop) |
-| Which persona matters most commercially, and any segment size or demographic; the repository holds no user research.                                                                        | section 5            | founder                                                                              |
-| Whether developers become the strongest audience has no source beyond this document.                                                                                                        | section 5.2          | founder                                                                              |
-| Cloud developer turns on Free in the CLI and VS Code.                                                                                                                                       | sections 5.2, 13, 15 | open question 18                                                                     |
-| A Free usage screen on a build that sells nothing (Mobile).                                                                                                                                 | U-USE-003            | open question 14                                                                     |
-| The Mobile crash-free QA threshold.                                                                                                                                                         | section 10.14        | unknown owner                                                                        |
-| Which legal and policy pages every public page must link to.                                                                                                                                | W-LEGAL-001          | legal-policy owner                                                                   |
-| Acceptance criteria for the longer-term Desktop, CLI, Chrome and VS Code scope lists.                                                                                                       | sections 12 to 15    | product, as each area is next changed                                                |
+| Item                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Where                                                        | Who settles it                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The serial surface order (Decision 20) against six-surface parity and the six-surface Free launch (section 23.4, `commercial.md`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | sections 1, 2.2                                              | founder (CX-009 in `audit/registers/contradictions.md`)                                                                                                               |
+| Whether PR-4 (local inference on desktop without a paid plan) gives the public Desktop a Local chat or means AGI Code only; D-2026-09-15-04 keeps Desktop inference in Managed Cloud today.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | sections 5.1, 12                                             | founder (`knowledge-base/10-requirements/open-product-choices.md`, PR-4 and Desktop)                                                                                  |
+| Which persona matters most commercially, and any segment size or demographic; the repository holds no user research.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | section 5                                                    | founder                                                                                                                                                               |
+| Whether developers become the strongest audience has no source beyond this document.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | section 5.2                                                  | founder                                                                                                                                                               |
+| Cloud developer turns on Free in the CLI and VS Code.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | sections 5.2, 13, 15                                         | open question 18                                                                                                                                                      |
+| A Free usage screen on a build that sells nothing (Mobile).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | U-USE-003                                                    | open question 14                                                                                                                                                      |
+| The Mobile crash-free QA threshold.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | section 10.14                                                | unknown owner                                                                                                                                                         |
+| Which legal and policy pages every public page must link to.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | W-LEGAL-001                                                  | legal-policy owner                                                                                                                                                    |
+| Acceptance criteria for the longer-term Desktop, CLI, Chrome and VS Code scope lists.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | sections 12 to 15                                            | product, as each area is next changed                                                                                                                                 |
+| Whether the provider groups with no code (Mistral, Hugging Face, Replicate, Text Generation Inference, MLX) and Bedrock beyond its catalog record remain targets.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | section 8.3                                                  | product                                                                                                                                                               |
+| Whether the named third-party extensions in 16.10 (Desktop commander, App notes, Excel) are requirements or examples.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | section 16.10                                                | product                                                                                                                                                               |
+| Whether the Privacy settings Location and Metadata (16.3) stay requirements: the code leaves them out on purpose because no location data is collected (`PrivacySection.tsx`), so a toggle would be a dead control (`AGENTS.md` section 9).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | section 16.3                                                 | product                                                                                                                                                               |
+| Whether the AGI Code settings found nowhere (16.8: preview first, automatic and autofix pull requests, authorization tokens) are still wanted.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | section 16.8                                                 | product                                                                                                                                                               |
+| Whether a Managed CLI, VS Code or Desktop AGI Code session may appear in account history. CLI-SYNC-001 and VS-SYNC-001 say none does, as do `definition.md` (Surface Roles: the CLI has "no automatic sync into app chats"), item 4 of `docs/decisions/README.md`, the Developer Session row of `experience-contract.md` and P2's Must never see (5.2), and DT-CODE-003 keeps developer sessions out of Cloud chat. The CLI pushes every saved Managed session into the account's chat history after each turn (`sync_to_account` in `apps/cli/src/agent/mod.rs`, called from `send_inner` in `agent/chat.rs`); only a session that is not saved, as under `--no-session-persistence`, has no snapshot to push. VS Code's app-server threads run that path, since each adopts a saved session in `start_thread` in `apps/cli/src/app_server/developer_host.rs`, and Desktop AGI Code starts the same app-server (`apps/desktop/electron/runtime/developerSessionService.ts`); the Desktop path was read in the code, not run. The CLI's `/privacy-settings` text says a Managed Cloud chat stays in account history; 7.1, 9.1 and 21.1 describe that code. | CLI-SYNC-001, VS-SYNC-001, DT-CODE-003; sections 5.2, 13, 15 | product (a code-against-requirement conflict for `audit/registers/contradictions.md`; related flaw CLI-TURN-HISTORY-AUTHORITY-01 in `audit/registers/known-flaws.md`) |
 
 ## 26. Glossary
 

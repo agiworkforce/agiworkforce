@@ -83,6 +83,39 @@ for f in features:
     f["status_basis"] = "capability ledger audit of 2026-09-26 and later updates; where the feature page's reading of 2026-11-24 disagrees on whether the feature exists on an app, " + ("the page's reading is used" if POLICY else "the ledger is kept") + " and the case is listed in 90-meta/ledger-corrections.md"
     f["available_on"] = [a for a in APP_KEYS if f["implementation"][a] in ("built", "partial")]
 
+# The existence review is hand-maintained input (data/existence-resolution.json): the build applies it, so a rebuild cannot revert it.
+RESOLUTION = load_existence_resolution()
+known = {f["id"] for f in features}
+stale = sorted((set(RESOLUTION["cells"]) | set(RESOLUTION["ledger_unverified"])) - known)
+if stale: raise SystemExit(f"data/existence-resolution.json names features the registry does not have: {stale[:10]}")
+closed = set(RESOLUTION["closed_classes"])
+# Live reading of "unverified": an app whose items are all unverified or missing, at least one unverified. roll_up never returns it.
+live_unverified = {}
+for f in features:
+    for a in APP_KEYS:
+        real = [s for s in (cell_status(item_by_id[i].get("cells"), a) for i in f["items"]) if s != "n/a"]
+        if real and "unverified" in real and set(real) <= {"unverified", "missing"}: live_unverified.setdefault(f["id"], []).append(a)
+moved = sorted(i for i in set(live_unverified) | set(RESOLUTION["ledger_unverified"]) if set(live_unverified.get(i, [])) != set(RESOLUTION["ledger_unverified"].get(i, [])))
+if moved: raise SystemExit(f"data/existence-resolution.json is out of date: ledger_unverified differs from the ledger for {moved[:10]}; re-review those cells")
+for f in features:
+    cells = RESOLUTION["cells"].get(f["id"], {}); unv = live_unverified.get(f["id"], [])
+    for a, c in cells.items():
+        # The stored readings are a snapshot; a ledger or page reading that has moved since must be re-reviewed, not masked.
+        live_ledger = "unverified" if a in unv else f["implementation_ledger"][a]
+        live_page = f.get("implementation_page", {}).get(a, "not stated")
+        if (c["ledger"], c["page"]) != (live_ledger, live_page):
+            raise SystemExit(f"data/existence-resolution.json is out of date for {f['id']} {a}: stored ledger {c['ledger']!r} and page {c['page']!r}, now {live_ledger!r} and {live_page!r}; re-review the cell")
+        f["implementation"][a] = c["final"]; f["implementation_ledger"][a] = c["ledger"]
+    for a in unv:
+        f["implementation_ledger"][a] = "unverified"
+        # Where the page says nothing about the app either, the catalog shows the feature as not built and the cell stays open.
+        if f.get("implementation_page", {}).get(a, "not stated") == "not stated": f["implementation"][a] = "missing"
+    if "status_differs" in f:
+        f["status_differs"] = [a for a in f["status_differs"] if not (a in cells and cells[a]["class"] in closed)]
+        f["status_basis"] = RESOLUTION_BASIS
+    f.setdefault("status_differs", [])
+    f["available_on"] = [a for a in APP_KEYS if f["implementation"][a] in ("built", "partial")]
+
 reg_file.parent.mkdir(parents=True, exist_ok=True)
 reg_file.write_text(json.dumps({"built_on": BUILT_ON, "built_at_commit": BUILT_AT, "content_read_on": TODAY, "content_read_at_commit": HEAD, "features": features}, indent=1))
 placed = sum(len(f["items"]) for f in features)

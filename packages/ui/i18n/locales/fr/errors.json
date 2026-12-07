@@ -296,7 +296,8 @@
       "sharedFreeAllowance": "Le modèle gratuit a épuisé le quota partagé par tous les utilisateurs du forfait Free : ce n'est donc pas une limite de votre compte. Il se réinitialise selon le calendrier du fournisseur. Réessayez plus tard, ou utilisez votre propre clé de fournisseur.",
       "interrupted": "La réponse a été interrompue ; la partie reçue est conservée.",
       "emptyResponse": "Le modèle n'a renvoyé aucune réponse pour ce tour. Réessayez, ou reformulez votre message.",
-      "timeBudget": "Cette réponse a demandé plus de temps qu'une seule exécution n'en permet et s'est arrêtée avant d'être rédigée. Réessayez pour la relancer."
+      "timeBudget": "Cette réponse a demandé plus de temps qu'une seule exécution n'en permet et s'est arrêtée avant d'être rédigée. Réessayez pour la relancer.",
+      "contextFull": "Cette discussion est pleine. Commencez une nouvelle discussion pour continuer."
     },
     "rateLimitWait": "Ce modèle reçoit trop de requêtes en ce moment. Réessayez dans {{wait}}, ou passez à un autre modèle si votre forfait en inclut un.",
     "incomplete": "Ce tour ne s'est pas terminé. Aucune réponse n'a été reçue.",
@@ -321,7 +322,8 @@
       "interrupted": "la réponse s'est arrêtée en cours de route ; la partie reçue est conservée ci-dessus.",
       "sharedFreeAllowance": "le modèle gratuit a épuisé le quota partagé par tous les utilisateurs du forfait Free, ce qui n'est pas une limite de votre compte.",
       "emptyResponse": "aucune réponse n'a été renvoyée.",
-      "timeBudget": "cette réponse a demandé plus de temps qu'une seule exécution n'en permet et s'est arrêtée avant d'être rédigée."
+      "timeBudget": "cette réponse a demandé plus de temps qu'une seule exécution n'en permet et s'est arrêtée avant d'être rédigée.",
+      "contextFull": "cette discussion est pleine."
     },
     "wait": {
       "seconds_one": "environ {{count}} seconde",

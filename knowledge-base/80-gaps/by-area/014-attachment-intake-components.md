@@ -697,8 +697,8 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: Mobile, CLI, VS Code, Chrome
 - Features: [F014-07](../../20-features/014-attachment-intake-components/F014-07-attach-from-the-library-a-repository-or-a-folder.md)
-- Requirement items: S14.10, S14.11, S14.12
-- Detail: Mobile: S14.11; CLI: S14.10; VS Code: S14.10, S14.11, S14.12; Chrome: S14.10, S14.11
+- Requirement items: S14.10, S14.11
+- Detail: Mobile: S14.11; CLI: S14.10; VS Code: S14.10; Chrome: S14.10, S14.11
 
 ## GAP-F014-08-01
 

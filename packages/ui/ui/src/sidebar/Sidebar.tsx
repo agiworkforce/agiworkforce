@@ -33,6 +33,7 @@ import { isMenuPanelOpen, Menu, MenuItem, MenuSeparator } from './Menu';
 import { SessionItem, type SessionItemHandlers } from './SessionItem';
 import { getTemporalGroup, TEMPORAL_LABELS, toSafeDate } from './temporal';
 import { newestFirst } from './order';
+import { useShortViewport } from './useShortViewport';
 import { OPEN_SEARCH_SHORTCUT, TOGGLE_SIDEBAR_SHORTCUT } from './searchShortcut';
 import { resolveProjectIcon, resolveProjectAccentHex, hasKnownProjectIcon } from './project-icons';
 import type {
@@ -226,7 +227,9 @@ export function Sidebar(props: SidebarProps) {
   );
   const [focusedIndex, setFocusedIndex] = useState(-1);
   const [showAllProjects, setShowAllProjects] = useState(false);
-  const [projectsSectionCollapsed, setProjectsSectionCollapsed] = useState(false);
+  const shortViewport = useShortViewport();
+  const [projectsToggled, setProjectsToggled] = useState<boolean | null>(null);
+  const projectsSectionCollapsed = projectsToggled ?? shortViewport;
   const [expandedProjectIds, setExpandedProjectIds] = useState<Set<string>>(new Set());
   const [projectShowAllChats, setProjectShowAllChats] = useState<Set<string>>(new Set());
   const [recentsHeaderMenuOpen, setRecentsHeaderMenuOpen] = useState(false);
@@ -246,7 +249,7 @@ export function Sidebar(props: SidebarProps) {
     [projects, projectListEnabled],
   );
 
-  const PROJECTS_SHOW_LIMIT = 5;
+  const PROJECTS_SHOW_LIMIT = 3;
   const showOrganizeMenu =
     projectListEnabled && (pinnedProjects.length > 0 || unpinnedProjects.length > 0);
 
@@ -870,7 +873,7 @@ export function Sidebar(props: SidebarProps) {
                   <div className="group/projhdr mb-1 flex items-center gap-1 px-2 py-0.5">
                     <button
                       type="button"
-                      onClick={() => setProjectsSectionCollapsed((v) => !v)}
+                      onClick={() => setProjectsToggled(!projectsSectionCollapsed)}
                       aria-label={
                         projectsSectionCollapsed
                           ? t('sidebar.expandProjects', 'Expand projects')

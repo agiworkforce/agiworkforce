@@ -195,13 +195,13 @@ revision: "f51d16e747"
 
 ## GAP-F088-02-NOTBUILT
 
-**Contact support and support tickets: not built on CLI, Chrome**
+**Contact support and support tickets: not built on CLI**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, Chrome
+- Apps: CLI
 - Features: [F088-02](../../20-features/088-support-trust-and-policy-product/F088-02-contact-support-and-support-tickets.md)
 - Requirement items: S88.03
-- Detail: CLI: S88.03; Chrome: S88.03
+- Detail: CLI: S88.03
 
 ## GAP-F088-02-PARTLY
 

@@ -1,3 +1,10 @@
+---
+id: "DOC-70-qa-frontend-audit-claude-code-prompts"
+type: "qa"
+title: "Claude Code prompts for what is still open on Web"
+last_reviewed: "2026-11-24"
+revision: "f51d16e747"
+---
 # Claude Code prompts for what is still open on Web
 
 Written: 2026-11-26, after the final Web pass on branch `qa/web` (worktree `~/.cache/agi-audit/worktrees/qa-web`).

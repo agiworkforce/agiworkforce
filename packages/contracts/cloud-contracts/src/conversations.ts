@@ -104,6 +104,14 @@ export type ManagedCloudConversationTopic = z.infer<typeof ManagedCloudConversat
 export const ManagedCloudReflectRangeSchema = z.enum(['30d', '90d', '180d', '365d']);
 export type ManagedCloudReflectRange = z.infer<typeof ManagedCloudReflectRangeSchema>;
 
+export const ManagedCloudConversationContinuedFromSchema = z.object({
+  conversation_id: z.string().uuid().nullable(),
+  title: z.string().nullable(),
+});
+export type ManagedCloudConversationContinuedFrom = z.infer<
+  typeof ManagedCloudConversationContinuedFromSchema
+>;
+
 export const ManagedCloudConversationWireSchema = z.object({
   id: z.string().min(1),
   organization_id: z.string().uuid().nullable().optional(),
@@ -126,6 +134,13 @@ export const ManagedCloudConversationWireSchema = z.object({
   draft_updated_at: z.string().nullable().optional(),
   /** Standing instructions the owner gave this conversation only. */
   instructions: z.string().nullable().optional(),
+  /**
+   * The chat this one continues, resolved live on every read: both fields are
+   * null once the original is deleted or the reader cannot see it.
+   */
+  continued_from: ManagedCloudConversationContinuedFromSchema.nullable().optional(),
+  /** The summary this chat started from; only on the single-conversation read. */
+  continuation_summary: z.string().nullable().optional(),
   created_at: z.string().min(1),
   updated_at: z.string().min(1),
 });
@@ -296,6 +311,34 @@ export type ManagedCloudCreateConversationBranchRequest = z.infer<
   typeof ManagedCloudCreateConversationBranchRequestSchema
 >;
 
+/**
+ * `id` is minted once per click and reused only to resend after a network
+ * failure with no answer; any error response means a new click and a new id.
+ */
+export const ManagedCloudCreateConversationContinuationRequestSchema = z.object({
+  id: z.string().uuid(),
+  draft: z.string().max(MANAGED_CLOUD_MAX_DRAFT_LENGTH).optional(),
+});
+export type ManagedCloudCreateConversationContinuationRequest = z.infer<
+  typeof ManagedCloudCreateConversationContinuationRequestSchema
+>;
+
+export const ManagedCloudCreateConversationContinuationResponseSchema = z.object({
+  conversation: ManagedCloudConversationWireSchema,
+});
+export type ManagedCloudCreateConversationContinuationResponse = z.infer<
+  typeof ManagedCloudCreateConversationContinuationResponseSchema
+>;
+
+/** `error.context_window` on a `context_window_full` refusal. */
+export const ContextWindowFullDetailsSchema = z.object({
+  /** False for a temporary chat: New chat opens blank, with no summary. */
+  continue_with_summary: z.boolean(),
+  /** True only when a self-serve plan above the caller's has a larger cap. */
+  show_upgrade_cta: z.boolean(),
+});
+export type ContextWindowFullDetails = z.infer<typeof ContextWindowFullDetailsSchema>;
+
 export const ManagedCloudCreateConversationBranchResponseSchema = z.object({
   conversation: ManagedCloudConversationWireSchema,
 });
@@ -390,6 +433,8 @@ export interface ManagedCloudConversation {
   activeLeafMessageId?: string | null;
   workMode?: CloudAgentWorkMode;
   needsYou?: boolean;
+  continuedFrom?: { conversationId: string | null; title: string | null } | null;
+  continuationSummary?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -427,6 +472,19 @@ export function normalizeManagedCloudConversation(
       : {}),
     ...(wire.work_mode ? { workMode: wire.work_mode } : {}),
     ...(wire.needs_you ? { needsYou: true } : {}),
+    ...(wire.continued_from !== undefined
+      ? {
+          continuedFrom: wire.continued_from
+            ? {
+                conversationId: wire.continued_from.conversation_id,
+                title: wire.continued_from.title,
+              }
+            : null,
+        }
+      : {}),
+    ...(wire.continuation_summary !== undefined
+      ? { continuationSummary: wire.continuation_summary }
+      : {}),
     createdAt: wire.created_at,
     updatedAt: wire.updated_at,
   };
@@ -461,6 +519,10 @@ export function managedCloudConversationMessagesPath(conversationId: string): st
 
 export function managedCloudConversationBranchesPath(conversationId: string): string {
   return `${managedCloudConversationPath(conversationId)}/branches`;
+}
+
+export function managedCloudConversationContinuationsPath(conversationId: string): string {
+  return `${managedCloudConversationPath(conversationId)}/continuations`;
 }
 
 /**

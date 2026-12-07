@@ -199,3 +199,13 @@ Legal and compliance review:
     will enterprise or public-sector sales need a VPAT conformance report? Options: (A) a
     self-assessed report from step 5 of `docs/compliance/accessibility.md`, no cost; (B) a paid
     third-party audit, stronger for procurement.
+
+Founder business decisions, from the visual QA of 2026-12-06:
+
+32. **Computer use on Free.** Free's Desktop shows an "Any app" computer-use switch that it can turn
+    on, while Claude offers computer use on paid individual plans only (Claude help page, read
+    2026-11-19, `docs/research/desktop-leaders-2026-11-19.md`) and `docs/product/commercial.md` does not
+    list it among the things Free lacks. Options: (A) paid-only, Upgrade on Free, no added cost and
+    the leaders' practice; (B) keep it on Free on a Local model or the person's own key only, no
+    managed inference cost but a Free surface that can act on the whole machine; (C) keep it on Free
+    on managed models, which adds recurring inference cost for the longest and costliest turns.

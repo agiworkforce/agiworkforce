@@ -432,6 +432,7 @@ pub(crate) fn privacy_for_dump(
     provider_override: Option<&str>,
 ) -> Option<super::PrivacyMode> {
     let resolved = crate::models::plan_first_provider_override(
+        config,
         account,
         model,
         &config.default.model,

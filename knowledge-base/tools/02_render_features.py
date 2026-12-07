@@ -28,7 +28,7 @@ def req_source(r, f):
         return "capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item " + ", ".join(ids)
     return src
 review = {p["id"]: p["review"] for p in (load_raw("review") or {}).get("pages", []) if p and p.get("review")}
-LABEL = {"built": "built", "partial": "partly built", "missing": "not built", "n/a": "does not apply"}
+LABEL = {"built": "built", "partial": "partly built", "missing": "not built", "n/a": "does not apply", "unverified": "not verified"}
 
 
 def bullets(xs, empty="none found"):
@@ -156,16 +156,25 @@ for f in reg: by_area.setdefault((f["area"], f["area_slug"]), []).append(f)
 for (sec, slug), fs in by_area.items():
     d = KB / "20-features" / slug
     if d.exists():
-        for old in d.glob("F*.md"): old.unlink()
+        for old in d.glob("F*.md"):
+            if old.relative_to(KB).as_posix() not in HAND_MAINTAINED: old.unlink()
     write(f"20-features/{slug}/README.md", render_area(sec, slug, fs))
     for f in fs: write(feature_file(f), render_feature(f))
 
 cat = [{"id": f["id"], "name": f["name"], "aliases": (deep.get(f["id"]) or {}).get("aliases", []), "description": (deep.get(f["id"]) or {}).get("summary") or f["use"], "area": f["area"], "area_title": f["area_title"],
         "implementation": f["implementation"], "implementation_basis": f.get("status_basis", "ledger audit"), "implementation_ledger_audit": f.get("implementation_ledger", f["implementation"]), "existence_disagrees_with_ledger_on": f.get("status_differs", []), "page_lists_unfinished_parts_on": f.get("status_unfinished_noted", []), "implementation_page_reading": f.get("implementation_page", {}), "verification": f["verification"], "available_on": f["available_on"], "requirement_items": f["items"], "page": feature_file(f), "written": f["id"] in deep} for f in reg]
-write("20-features/catalog.json", json.dumps({"built_on": BUILT_ON, "built_at_commit": BUILT_AT, "content_read_on": TODAY, "content_read_at_commit": HEAD, "features": cat}, indent=1))
+RESOLUTION = load_existence_resolution()
+for i, c in enumerate(cat):
+    extra = {}
+    if c["id"] in RESOLUTION["ledger_unverified"]: extra["ledger_unverified_on"] = RESOLUTION["ledger_unverified"][c["id"]]
+    if c["id"] in RESOLUTION["cells"]: extra["existence_resolution"] = RESOLUTION["cells"][c["id"]]
+    cat[i] = {k2: v2 for k, v in c.items() for k2, v2 in ([(k, v)] + (list(extra.items()) if k == "existence_disagrees_with_ledger_on" else []))}
+catalog = {"built_on": BUILT_ON, "built_at_commit": BUILT_AT, "content_read_on": TODAY, "content_read_at_commit": HEAD, "features": cat}
+if RESOLUTION["review"]: catalog["existence_review"] = RESOLUTION["review"]
+write("20-features/catalog.json", json.dumps(catalog, indent=1))
 o = [front_matter(id="CATALOG-features", type="catalog", title="Feature catalog", last_reviewed=TODAY, revision=HEAD) + "# Feature catalog", "",
      f"{len(reg)} features in {len(by_area)} product areas. Each has a stable identifier that never changes. Columns give the state of the code per app: built, partly, no (not built), n/a. Whether a person has seen it work is on each feature's page.", "",
-     "Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [registry.json](registry.json).", ""]
+     "Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [registry.json](registry.json).", ""] + (RESOLUTION["readme"] + [""] if RESOLUTION["readme"] else [])
 short = {"built": "built", "partial": "partly", "missing": "no", "n/a": "n/a"}
 for (sec, slug), fs in sorted(by_area.items(), key=lambda kv: int(kv[0][0])):
     o += [f"## {sec}. {area_title(sec)}", "", f"[Area page]({slug}/README.md)", "", "| ID | Feature | " + " | ".join(n for _, n in APPS) + " |", "|---|---|" + "---|" * len(APPS)]

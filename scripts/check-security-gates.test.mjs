@@ -164,6 +164,153 @@ test('turning a documented blocking gate into a warning fails the build', () => 
   );
 });
 
+// AUDIT-SECURITY-GATE-JOB-WARNING-01: GitHub reports a job with continue-on-error
+// as passed whatever its steps do, so a blocking gate is blocking only when both
+// its job and its step carry no warning flag.
+test('a registered gate whose job is continue-on-error fails the build', () => {
+  const drifted = structuredClone(workflow);
+  drifted.jobs.security['continue-on-error'] = true;
+  const failures = repositoryFailures({
+    policy,
+    workflow: drifted,
+    denyToml,
+    workflows,
+    manifest,
+    lockfile,
+  });
+  assert.ok(
+    failures.some((message) =>
+      message.includes('js-dependency-audit-high is registered as blocking but job security'),
+    ),
+    failures.join('\n'),
+  );
+});
+
+test('a warning flag the guard cannot evaluate is refused rather than read as blocking', () => {
+  for (const place of ['job', 'step']) {
+    const drifted = structuredClone(workflow);
+    const job = drifted.jobs.security;
+    const target =
+      place === 'job'
+        ? job
+        : job.steps.find(
+            (candidate) => candidate.name === 'Dependency audit (JS), high (blocking, FIX-043)',
+          );
+    target['continue-on-error'] = "${{ github.event_name == 'pull_request' }}";
+    const failures = repositoryFailures({
+      policy,
+      workflow: drifted,
+      denyToml,
+      workflows,
+      manifest,
+      lockfile,
+    });
+    assert.ok(
+      failures.some((message) =>
+        message.includes(`js-dependency-audit-high is registered as blocking but ${place}`),
+      ),
+      `${place}: ${failures.join('\n')}`,
+    );
+  }
+});
+
+// AUDIT-SECURITY-GATE-EXTERNAL-EXCLUSION-CENSUS-01: a gate-owning workflow other
+// than the primary one is censused for warning steps too.
+test('an unregistered warning step in a loaded gate-owning workflow fails the build', () => {
+  const external = Object.keys(workflows)[0];
+  assert.ok(external, 'the policy loads at least one gate-owning workflow');
+  const drifted = structuredClone(workflows);
+  const [jobName] = Object.keys(drifted[external].jobs);
+  drifted[external].jobs[jobName].steps.push({
+    name: 'Container scan, quietly not blocking',
+    run: 'trivy image app',
+    'continue-on-error': true,
+  });
+  const failures = repositoryFailures({
+    policy,
+    workflow,
+    denyToml,
+    workflows: drifted,
+    manifest,
+    lockfile,
+  });
+  assert.deepEqual(failures, [
+    `${external}: ${jobName} step "Container scan, quietly not blocking" is continue-on-error but is not registered in .github/security-gate-policy.json`,
+  ]);
+});
+
+test('an unregistered warning job in a loaded gate-owning workflow fails the build', () => {
+  const external = Object.keys(workflows)[0];
+  const drifted = structuredClone(workflows);
+  const [jobName] = Object.keys(drifted[external].jobs);
+  drifted[external].jobs[jobName]['continue-on-error'] = true;
+  const failures = repositoryFailures({
+    policy,
+    workflow,
+    denyToml,
+    workflows: drifted,
+    manifest,
+    lockfile,
+  });
+  assert.ok(
+    failures.some((message) =>
+      message.includes(`${external}: ${jobName} job is continue-on-error but is not registered`),
+    ),
+    failures.join('\n'),
+  );
+});
+
+test('an exclusion registered for another workflow does not excuse the same job and step', () => {
+  const external = Object.keys(workflows)[0];
+  const existing = policy.exclusions.find((entry) => entry.kind === 'continue-on-error');
+  const drifted = structuredClone(workflows);
+  drifted[external].jobs[existing.job] = {
+    steps: [{ name: existing.step, run: 'true', 'continue-on-error': true }],
+  };
+  const failures = repositoryFailures({
+    policy,
+    workflow,
+    denyToml,
+    workflows: drifted,
+    manifest,
+    lockfile,
+  });
+  assert.ok(
+    failures.some((message) => message.startsWith(`${external}: ${existing.job} step`)),
+    failures.join('\n'),
+  );
+});
+
+// AUDIT-SECURITY-EXCLUSION-OWNER-SHAPE-01: truthiness is not a reason, an owner
+// or a tracking id.
+test('an exclusion whose reason, owner or tracking is not text fails the build', () => {
+  const malformed = structuredClone(policy);
+  const entry = malformed.exclusions.find((candidate) => candidate.kind === 'continue-on-error');
+  entry.reason = [];
+  entry.owner = {};
+  entry.tracking = true;
+  const failures = repositoryFailures({
+    policy: malformed,
+    workflow,
+    denyToml,
+    workflows,
+    manifest,
+    lockfile,
+  });
+  for (const field of ['reason', 'owner', 'tracking']) {
+    assert.ok(
+      failures.includes(`exclusion ${entry.id} must state a ${field}`),
+      `${field}: ${failures.join('\n')}`,
+    );
+  }
+});
+
+test('a pnpm audit waiver whose owner is not text fails the build', () => {
+  const failures = auditWaiverFailures({ entry: { owner: ['Platform lead'], tracking: '  ' } });
+  assert.ok(failures.includes('exclusion scoped-audit-waiver must state a owner'));
+  assert.ok(failures.includes('exclusion scoped-audit-waiver must state a tracking'));
+});
+
 test('an exclusion left behind after the step starts blocking is reported as stale', () => {
   const drifted = structuredClone(workflow);
   const step = drifted.jobs['rust-desktop-cli'].steps.find(

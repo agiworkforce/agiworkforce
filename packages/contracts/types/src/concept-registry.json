@@ -65,6 +65,7 @@
       "writeFunctions": [],
       "mutators": [
         "apps/web/app/api/chat/conversations/[id]/route.ts",
+        "apps/web/app/api/chat/conversations/[id]/continuations/route.ts",
         "apps/web/app/api/chat/conversations/bulk/route.ts"
       ],
       "projections": ["packages/contracts/cloud-contracts/src/sync.ts"],

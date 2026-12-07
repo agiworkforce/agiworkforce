@@ -138,13 +138,13 @@ revision: "f51d16e747"
 
 ## GAP-F038-02-NOTBUILT
 
-**Course material for the session: not built on Mobile, CLI, VS Code, Chrome**
+**Course material for the session: not built on Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, CLI, VS Code, Chrome
+- Apps: Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F038-02](../../20-features/038-learning-and-study-products/F038-02-course-material-for-the-session.md)
 - Requirement items: S38.05
-- Detail: Mobile: S38.05; CLI: S38.05; VS Code: S38.05; Chrome: S38.05
+- Detail: Desktop: S38.05; Mobile: S38.05; CLI: S38.05; VS Code: S38.05; Chrome: S38.05
 
 ## GAP-F038-03-01
 
@@ -239,13 +239,13 @@ revision: "f51d16e747"
 
 ## GAP-F038-04-NOTBUILT
 
-**Guided teaching style: not built on Chrome**
+**Guided teaching style: not built on Web, Desktop, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Chrome
+- Apps: Web, Desktop, Chrome
 - Features: [F038-04](../../20-features/038-learning-and-study-products/F038-04-guided-teaching-style.md)
 - Requirement items: S38.08, S38.09, S38.10, S38.11, S38.12, S38.13
-- Detail: Chrome: S38.08, S38.09, S38.10, S38.11, S38.12, S38.13
+- Detail: Web: S38.08, S38.09, S38.10, S38.11, S38.12, S38.13; Desktop: S38.08, S38.09, S38.10, S38.11, S38.12, S38.13; Chrome: S38.08, S38.09, S38.10, S38.11, S38.12, S38.13
 
 ## GAP-F038-05-01
 
@@ -294,13 +294,13 @@ revision: "f51d16e747"
 
 ## GAP-F038-05-NOTBUILT
 
-**Practice questions and answer feedback: not built on CLI, VS Code, Chrome**
+**Practice questions and answer feedback: not built on Web, Desktop, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Web, Desktop, CLI, VS Code, Chrome
 - Features: [F038-05](../../20-features/038-learning-and-study-products/F038-05-practice-questions-and-answer-feedback.md)
 - Requirement items: S38.14, S38.19, S38.20
-- Detail: CLI: S38.14, S38.19, S38.20; VS Code: S38.14, S38.19, S38.20; Chrome: S38.14, S38.19, S38.20
+- Detail: Web: S38.14, S38.19, S38.20; Desktop: S38.14, S38.19, S38.20; CLI: S38.14, S38.19, S38.20; VS Code: S38.14, S38.19, S38.20; Chrome: S38.14, S38.19, S38.20
 
 ## GAP-F038-06-01
 

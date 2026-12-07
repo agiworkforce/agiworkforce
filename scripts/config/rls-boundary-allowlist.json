@@ -328,6 +328,10 @@
     {
       "path": "apps/web/lib/services/prompt-cache-reuse.ts",
       "reason": "sizes a cached prefix lifetime from timestamps only: the caller's own live messages in the turn's workspace, and a per-model aggregate over the cost ledger that spans users by design; no content is read, and a failed read leaves the default lifetime"
+    },
+    {
+      "path": "apps/web/lib/server/conversation-id-holder.ts",
+      "reason": "asks whether the verified account already holds a client-minted conversation id in any workspace, deleted or not, which row-level security cannot answer from the active workspace; the statement is keyed by user_id and the id and returns only a flag"
     }
   ]
 }
