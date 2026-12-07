@@ -1,15 +1,18 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getNextUpgradeTier } from '@agiworkforce/types';
 import { refuseBlockedSchedulePrompt } from '../prompt-secret-policy';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
-import { createError } from '@/lib/errors';
+import { AppError, ErrorCode, createError } from '@/lib/errors';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
+import { UPGRADE_HREF } from '@/lib/services/managed-usage-request-service';
 import {
   ScheduleConflictError,
+  ScheduleLimitError,
   ScheduleNotFoundError,
   ScheduleValidationError,
   deleteSchedule,
@@ -24,6 +27,16 @@ export const runtime = 'nodejs';
 type RouteContext = { params: Promise<{ id: string }> };
 
 function rethrowScheduleError(error: unknown): never {
+  if (error instanceof ScheduleLimitError) {
+    // The same refusal the create route gives for the same limit.
+    throw new AppError(ErrorCode.SUBSCRIPTION_REQUIRED, error.message, 403, {
+      code: error.limit === 0 ? 'schedules_not_in_plan' : 'schedule_limit_reached',
+      limit: error.limit,
+      ...(getNextUpgradeTier(error.planTier) === null
+        ? {}
+        : { recovery: { action: 'upgrade', href: UPGRADE_HREF } }),
+    }).asUserSafe();
+  }
   if (error instanceof ScheduleValidationError) throw createError.validation(error.message);
   if (error instanceof ScheduleNotFoundError) throw createError.notFound('Schedule not found');
   if (error instanceof ScheduleConflictError) throw createError.conflict(error.message);
@@ -106,8 +119,9 @@ async function handleToggleSchedule(request: NextRequest, context: RouteContext)
     throw createError.validation('isActive must be a boolean');
   }
   try {
+    const planTier = body['isActive'] ? await resolveEntitledPlanTier(db, userId) : null;
     return NextResponse.json({
-      schedule: await setScheduleEnabled(db, userId, id, body['isActive']),
+      schedule: await setScheduleEnabled(db, userId, id, body['isActive'], { planTier }),
     });
   } catch (error) {
     rethrowScheduleError(error);

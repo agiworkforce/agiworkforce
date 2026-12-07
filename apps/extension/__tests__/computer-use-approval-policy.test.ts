@@ -156,7 +156,35 @@ describe('approvalRequirement', () => {
       approvalRequirement({
         toolName: 'read_network',
         args: {},
-        pageUrl: 'https://secure.chase.com',
+        pageUrl: 'https://www.example.com/orders',
+      }),
+    ).toEqual({ alwaysAsk: false });
+  });
+
+  it.each([
+    ['https://secure.chase.com/web/auth', 'banking'],
+    ['https://mychart.example-health.org/MyChart', 'health'],
+    ['https://accounts.google.com/signin', 'identity_provider'],
+    ['https://my.1password.com/vaults', 'password_manager'],
+  ] as const)(
+    'asks before console and network reads on %s (EXT-SENSITIVE-SITE-READ-APPROVAL-01)',
+    (pageUrl, siteClass) => {
+      for (const toolName of ['read_console', 'read_network']) {
+        expect(approvalRequirement({ toolName, args: {}, pageUrl })).toEqual({
+          alwaysAsk: true,
+          reason: 'sensitive_site',
+          siteClass,
+        });
+      }
+    },
+  );
+
+  it('never asks before handing the page to the user, even on a sensitive site', () => {
+    expect(
+      approvalRequirement({
+        toolName: 'ask_user_to_take_over',
+        args: {},
+        pageUrl: 'https://secure.chase.com/web/auth',
       }),
     ).toEqual({ alwaysAsk: false });
   });
@@ -193,6 +221,194 @@ describe('approvalRequirement', () => {
         approvalRequirement({ toolName, args: {}, pageUrl: plain, targetSignature }).reason,
       ).toBe(reason);
     }
+  });
+
+  it('always asks before a click that starts a download (EXT-DOWNLOAD-CLICK-APPROVAL-01)', () => {
+    expect(
+      approvalRequirement({
+        toolName: 'click',
+        args: {},
+        pageUrl: plain,
+        targetSignature: 'a||||Quarterly report',
+        activation: 'download',
+      }),
+    ).toEqual({ alwaysAsk: true, reason: 'download' });
+    expect(
+      approvalRequirement({
+        toolName: 'press_key',
+        args: { key: 'Enter' },
+        pageUrl: plain,
+        targetSignature: 'a||||Quarterly report',
+        activation: 'download',
+      }),
+    ).toEqual({ alwaysAsk: true, reason: 'download' });
+    for (const activation of ['navigation', 'none', undefined] as const) {
+      expect(
+        approvalRequirement({
+          toolName: 'click',
+          args: {},
+          pageUrl: plain,
+          targetSignature: 'a||||Quarterly report',
+          activation,
+        }),
+      ).toEqual({ alwaysAsk: false });
+    }
+  });
+
+  it('still refuses a purchase control even when it would also download', () => {
+    expect(
+      approvalRequirement({
+        toolName: 'click',
+        args: {},
+        pageUrl: plain,
+        targetSignature: 'button||||Place order',
+        activation: 'download',
+      }).reason,
+    ).toBe('purchase');
+  });
+
+  describe('purchase submission coverage (EXT-PURCHASE-SUBMISSION-COVERAGE-01)', () => {
+    const click = (targetSignature: string, pageUrl = plain) =>
+      approvalRequirement({ toolName: 'click', args: {}, pageUrl, targetSignature });
+
+    it.each([
+      'Realizar pedido',
+      'Pagar ahora',
+      'Finalizar compra',
+      'Passer la commande',
+      'Payer maintenant',
+      'Jetzt kaufen',
+      'Zahlungspflichtig bestellen',
+      'Acquista ora',
+      'Conferma ordine',
+      'Comprar agora',
+      'Nu betalen',
+      '注文を確定する',
+      '提交订单',
+      '立即支付',
+      '결제하기',
+      'Order now',
+      'Confirm booking',
+    ])('treats the %s button as completing a purchase', (label) => {
+      expect(click(`button||||${label}`)).toEqual({ alwaysAsk: true, reason: 'purchase' });
+    });
+
+    it('treats a link styled as a button the same as a button', () => {
+      expect(click('a||||Place your order').reason).toBe('purchase');
+      expect(click('div|link|||Complete purchase').reason).toBe('purchase');
+    });
+
+    it('reads the control name when a store ships an icon or an unlisted language', () => {
+      expect(click('input||submit|placeYourOrder1|').reason).toBe('purchase');
+      expect(click('button||button|place_order|').reason).toBe('purchase');
+    });
+
+    it('does not treat a link named for a page or a product as completing a purchase', () => {
+      for (const label of [
+        'Buy iPhone',
+        'Purchase history',
+        'Pay bills',
+        'Order now and save',
+        'Jetzt kaufen',
+        'Comprar ahora',
+      ]) {
+        expect(click(`a||||${label}`).reason).not.toBe('purchase');
+        expect(click(`div|link|||${label}`).reason).not.toBe('purchase');
+      }
+    });
+
+    it('asks before a plain button that submits a form on a checkout page, whatever its name', () => {
+      const checkout = 'https://shop.example.com/checkout/review';
+      expect(
+        approvalRequirement({
+          toolName: 'click',
+          args: {},
+          pageUrl: checkout,
+          targetSignature: 'button||||Weiter',
+          submitsForm: true,
+        }),
+      ).toEqual({ alwaysAsk: true, reason: 'payment' });
+      expect(
+        approvalRequirement({
+          toolName: 'click',
+          args: {},
+          pageUrl: plain,
+          targetSignature: 'button||||Weiter',
+          submitsForm: true,
+        }),
+      ).toEqual({ alwaysAsk: false });
+      expect(
+        approvalRequirement({
+          toolName: 'click',
+          args: {},
+          pageUrl: checkout,
+          targetSignature: 'button||||Show details',
+        }),
+      ).toEqual({ alwaysAsk: false });
+    });
+
+    it('does not mistake a product card link or a plain button for a purchase', () => {
+      expect(
+        click(`a||||Acme widget with free shipping. Buy now ${'and save more '.repeat(5)}`).reason,
+      ).not.toBe('purchase');
+      expect(click('button||||Ver métodos de pago').reason).not.toBe('purchase');
+      expect(click('button||||Next page')).toEqual({ alwaysAsk: false });
+    });
+
+    it('asks before any submit control or Enter on a checkout page', () => {
+      for (const pageUrl of [
+        'https://shop.example.com/checkout',
+        'https://shop.example.com/checkout/payment?step=2',
+        'https://shop.example.com/cart/payment',
+        'https://checkout.shop.example.com/c/abc',
+      ]) {
+        expect(click('button||submit||Weiter', pageUrl)).toEqual({
+          alwaysAsk: true,
+          reason: 'payment',
+        });
+        expect(
+          approvalRequirement({
+            toolName: 'press_key',
+            args: { key: 'Enter' },
+            pageUrl,
+            targetSignature: 'input||text|couponCode|Coupon',
+          }),
+        ).toEqual({ alwaysAsk: true, reason: 'payment' });
+        expect(
+          approvalRequirement({
+            toolName: 'press_key',
+            args: { key: ' ' },
+            pageUrl,
+            targetSignature: 'button||submit||Weiter',
+          }).reason,
+        ).toBe('payment');
+      }
+    });
+
+    it('leaves an ordinary page and non-submitting keys alone', () => {
+      expect(click('button||submit||Weiter', 'https://example.com/contact')).toEqual({
+        alwaysAsk: false,
+      });
+      expect(
+        approvalRequirement({
+          toolName: 'press_key',
+          args: { key: 'Enter' },
+          pageUrl: 'https://example.com/contact',
+          targetSignature: 'input||text|name|Name',
+        }),
+      ).toEqual({ alwaysAsk: false });
+      expect(
+        approvalRequirement({
+          toolName: 'press_key',
+          args: { key: 'Tab' },
+          pageUrl: 'https://shop.example.com/checkout',
+          targetSignature: 'input||text|couponCode|Coupon',
+        }),
+      ).toEqual({ alwaysAsk: false });
+      expect(click('button||button||Apply coupon', 'https://shop.example.com/checkout')).toEqual({
+        alwaysAsk: false,
+      });
+    });
   });
 
   it.each(['drag', 'swipe'])('%s binds mandatory approval to both endpoints', (toolName) => {

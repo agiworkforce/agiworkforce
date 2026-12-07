@@ -358,6 +358,13 @@ describe('background dispatch is wired to the sink', () => {
     expect(background).toContain('if (delivery && text) transcript.push(text)');
   });
 
+  it('judges a recovered scheduled run by the same unfinished states as a live one (EXT-UNATTENDED-FAILED-RUN-SUCCESS-01)', () => {
+    expect(background).toMatch(
+      /unattendedRunFailure\(state\.journal\.cloudRun\?\.state\)[\s\S]*?scheduledTaskError\(unfinished\.code, unfinished\.message\)/,
+    );
+    expect(background).not.toContain("terminalState === 'awaiting_input'");
+  });
+
   it('journals scheduled Cloud work before dispatch and rejoins it after restart', () => {
     expect(background).toContain('beginScheduledTaskRunJournal({');
     expect(background).toContain('delivery.requestId = initialJournal.requestId');
