@@ -73,6 +73,12 @@ const mockNeonQuery = vi.fn();
 const mockNeonExecute = vi.fn();
 const TEST_DEVELOPER_JWT_SECRET = 'test-developer-jwt-secret-at-least-32-bytes';
 process.env['JWT_SECRET'] = TEST_DEVELOPER_JWT_SECRET;
+type AdultEligibilityOriginalModule = typeof import('@/lib/server/adult-eligibility');
+vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
+  ...(await importOriginal<AdultEligibilityOriginalModule>()),
+  readAdultEligibilityState: vi.fn(async () => 'confirmed'),
+}));
+
 process.env['CSRF_SECRET'] = 'api-auth-step-up-secret-at-least-32-bytes';
 
 vi.mock('@/lib/server/neon-db', () => ({

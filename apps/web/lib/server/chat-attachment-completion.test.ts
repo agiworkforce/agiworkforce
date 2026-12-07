@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   getMediaAssetByStoragePathname: vi.fn(),
   getMediaAssetByContentHash: vi.fn(),
   getBoundedPrivateObject: vi.fn(),
+  extendUploadScan: vi.fn(),
 }));
 
 vi.mock('@/lib/server/object-storage', async (importOriginal) => ({
@@ -49,6 +50,9 @@ vi.mock('@/lib/security/upload-scan', async (importOriginal) => ({
   uploadFindingRejects: vi.fn(() => false),
   uploadRefusalMessage: vi.fn(() => 'refused'),
 }));
+vi.mock('@/lib/security/inline-upload-scan', () => ({
+  extendUploadScan: mocks.extendUploadScan,
+}));
 vi.mock('@/lib/security/outbound-content-inspection', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule2>()),
   inspectOutboundContent: vi.fn(async () => ({ action: 'allowed' })),
@@ -63,6 +67,8 @@ vi.mock('@/lib/moderation', async (importOriginal) => ({
   recordModerationEvent: vi.fn(),
 }));
 
+import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+import { deletePrivateObject } from '@/lib/server/object-storage';
 import {
   completeChatAttachmentUpload,
   resolveTemporaryChatUpload,
@@ -108,6 +114,7 @@ beforeEach(() => {
   mocks.getMediaAssetByStoragePathname.mockResolvedValue(null);
   mocks.getMediaAssetByContentHash.mockResolvedValue(null);
   mocks.insertMediaAsset.mockResolvedValue('asset-1');
+  mocks.extendUploadScan.mockImplementation(async (head: unknown) => head);
 });
 
 describe('completeChatAttachmentUpload conversation provenance', () => {
@@ -182,6 +189,48 @@ describe('completeChatAttachmentUpload conversation provenance', () => {
 
     expect(query).not.toHaveBeenCalled();
     expect(insertedParams()).not.toHaveProperty('conversationId');
+  });
+});
+
+describe('completeChatAttachmentUpload inspection past the head', () => {
+  const { db } = dbReturning([]);
+
+  it('reads the scan that follows the head over the stored bytes and the declared name and type', async () => {
+    await complete(db);
+
+    const [head, bytes, declared] = mocks.extendUploadScan.mock.calls[0]!;
+    expect(head).toEqual({ ok: true, findings: [] });
+    expect(Buffer.from(bytes as Uint8Array).toString()).toBe('hello');
+    expect(declared).toEqual({ fileName: 'notes.txt', mimeType: 'text/plain' });
+  });
+
+  it('purges the upload and refuses it when that scan finds a credential', async () => {
+    mocks.extendUploadScan.mockResolvedValue({
+      ok: false,
+      findings: [{ code: 'credential_material', detail: 'Stripe live secret key at byte 300000' }],
+    });
+
+    await expect(complete(db)).rejects.toMatchObject({ statusCode: 400 });
+
+    expect(deletePrivateObject).toHaveBeenCalled();
+    expect(mocks.insertMediaAsset).not.toHaveBeenCalled();
+  });
+
+  it('hands what that scan reports without refusing to the workspace data policy', async () => {
+    mocks.extendUploadScan.mockResolvedValue({
+      ok: true,
+      findings: [{ code: 'credential_material', detail: 'High-entropy string at byte 300000' }],
+    });
+
+    await complete(db);
+
+    expect(inspectOutboundContent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        priorFindings: [
+          expect.objectContaining({ scanner: 'upload_scan', name: 'credential_material' }),
+        ],
+      }),
+    );
   });
 });
 

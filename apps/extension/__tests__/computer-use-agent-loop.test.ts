@@ -1368,3 +1368,82 @@ describe('the trail a run leaves behind', () => {
     expect(JSON.stringify(written)).not.toContain('private-subject');
   });
 });
+
+describe('peekActivation reads what a click or Enter would start, without acting', () => {
+  const evaluateInPage = (expr: string): unknown =>
+    // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
+    new Function('document', `return ${expr}`)(document);
+
+  function pageWith(markup: string): void {
+    document.body.innerHTML = markup;
+    Object.defineProperty(document, 'elementFromPoint', {
+      configurable: true,
+      value: () => document.querySelector('a, button, input'),
+    });
+    chromeMock.debugger.sendCommand.mockImplementation(
+      (target: unknown, method: string, params: unknown, callback: (result: unknown) => void) => {
+        const expr = (params as { expression?: string } | undefined)?.expression ?? '';
+        if (method === 'Runtime.evaluate' && expr.startsWith('({ width: innerWidth')) {
+          callback({ result: { type: 'object', value: { width: 1000, height: 800 } } });
+          return;
+        }
+        if (
+          method === 'Runtime.evaluate' &&
+          (expr.startsWith('(() => { const el = ') || expr.includes('const result = { pageUrl'))
+        ) {
+          try {
+            callback({ result: { type: 'object', value: evaluateInPage(expr) } });
+          } catch (error) {
+            callback({ result: { type: 'undefined' }, exceptionDetails: { text: String(error) } });
+          }
+          return;
+        }
+        const defaultImpl = (chromeMock.debugger as Record<string, unknown>)
+          ._defaultSendCommandImpl as (
+          t: unknown,
+          m: string,
+          p: unknown,
+          cb: (result: unknown) => void,
+        ) => void;
+        defaultImpl(target, method, params, callback);
+      },
+    );
+  }
+
+  it('reports a same-origin download link as a download', async () => {
+    pageWith('<a href="/report.zip" download>Quarterly report</a>');
+    const driver = await import('../src/features/computer-use/cdpDriver');
+
+    await expect(driver.peekActivation(42, { x: 20, y: 20 }, null)).resolves.toEqual({
+      kind: 'download',
+      submitsForm: false,
+    });
+  });
+
+  it('reports a plain button in a form as submitting it, whatever its name or type attribute', async () => {
+    pageWith('<form action="/pay" method="post"><button>Weiter</button></form>');
+    const driver = await import('../src/features/computer-use/cdpDriver');
+
+    await expect(driver.peekActivation(42, { x: 20, y: 20 }, null)).resolves.toMatchObject({
+      submitsForm: true,
+    });
+  });
+
+  it('reports Enter in a field of a form as submitting it, and a form-less button as nothing', async () => {
+    pageWith(
+      '<form action="/pay" method="post"><input type="text" name="coupon" autofocus></form>',
+    );
+    document.querySelector('input')!.focus();
+    const driver = await import('../src/features/computer-use/cdpDriver');
+
+    await expect(driver.peekActivation(42, null, 'Enter')).resolves.toMatchObject({
+      submitsForm: true,
+    });
+
+    pageWith('<button type="button">Show details</button>');
+    await expect(driver.peekActivation(42, { x: 20, y: 20 }, null)).resolves.toEqual({
+      kind: 'none',
+      submitsForm: false,
+    });
+  });
+});

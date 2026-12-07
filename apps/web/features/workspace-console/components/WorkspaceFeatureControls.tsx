@@ -35,6 +35,7 @@ import {
   useWorkspaceRoles,
 } from '../hooks/use-workspace-roles';
 import { WorkspacePolicyDiagnostics } from './WorkspacePolicyDiagnostics';
+import { WorkspaceToolApprovals } from './WorkspaceToolApprovals';
 
 export const GOVERNED_FEATURES: readonly WorkspaceFeature[] = [
   'work',
@@ -574,6 +575,11 @@ export function WorkspaceFeatureControls() {
     <div className="flex flex-col gap-6">
       <WorkspaceDefaults
         controls={overview.policy.controls}
+        canEdit={overview.canManagePolicy}
+        configured={overview.configured}
+      />
+      <WorkspaceToolApprovals
+        metadata={overview.policy.metadata}
         canEdit={overview.canManagePolicy}
         configured={overview.configured}
       />

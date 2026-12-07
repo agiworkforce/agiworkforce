@@ -558,6 +558,29 @@ pub async fn ensure_plan_models_cached() {
     let _ = tier_for_send().await;
 }
 
+/// The model a session nobody configured should start on when the catalog
+/// default is one its route cannot run. The catalog default is a flagship that
+/// only the top plans include, so a Pro or Team account's first prompt would
+/// be refused with "choose a model your plan includes". This returns the plan's
+/// own default instead, and only when the signed-in account really runs it:
+/// a session that can already run the selected model, a signed-out one, and a
+/// plan without Cloud in the CLI (which gets the paywall) keep what they have.
+///
+/// `selected_is_blocked` is the route decision for the selected model, so an
+/// account that also holds its own provider key stays on that key.
+pub(crate) fn plan_start_model(
+    account: &crate::models::AccountRoute,
+    tier: &UserTier,
+    selected: &str,
+    selected_is_blocked: bool,
+) -> Option<&'static str> {
+    if !selected_is_blocked {
+        return None;
+    }
+    let start = tier.default_model_id()?;
+    (start != selected && account.runs_managed(start)).then_some(start)
+}
+
 fn plan_models_fetch_admitted(privacy: crate::platform::runtime::session::PrivacyMode) -> bool {
     crate::cloud::CloudClient::admit(privacy).is_ok()
 }
@@ -1913,6 +1936,69 @@ mod tests {
     #[test]
     fn byok_has_no_default_model() {
         assert_eq!(UserTier::Byok.default_model_id(), None);
+    }
+
+    // -- plan_start_model tests ----------------------------------------------
+
+    /// CLI-MANAGED-DEFAULT-MODEL-PLAN-01
+    #[test]
+    fn a_plan_that_cannot_run_the_catalog_default_starts_on_its_own_default() {
+        use crate::models::AccountRoute;
+
+        let flagship = crate::model_catalog::tier_allowed_models("flagship_additions")
+            .into_iter()
+            .next()
+            .expect("the catalog names a flagship model");
+        let own = UserTier::Pro.default_model_id().expect("Pro has a default");
+        assert_ne!(own, flagship);
+
+        let pro = AccountRoute::with(true, Some(UserTier::Pro));
+        assert_eq!(
+            plan_start_model(&pro, &UserTier::Pro, &flagship, true),
+            Some(own)
+        );
+        assert_eq!(
+            plan_start_model(&pro, &UserTier::Pro, &flagship, false),
+            None,
+            "a route that already runs the selected model is left alone"
+        );
+        assert_eq!(
+            plan_start_model(&pro, &UserTier::Pro, own, true),
+            None,
+            "nothing to switch to when the plan default is the selected model"
+        );
+    }
+
+    #[test]
+    fn a_signed_out_session_or_a_plan_without_cloud_in_the_cli_keeps_its_default() {
+        use crate::models::AccountRoute;
+
+        let flagship = crate::model_catalog::tier_allowed_models("flagship_additions")
+            .into_iter()
+            .next()
+            .expect("the catalog names a flagship model");
+        assert_eq!(
+            plan_start_model(
+                &AccountRoute::with(false, Some(UserTier::Pro)),
+                &UserTier::Pro,
+                &flagship,
+                true
+            ),
+            None,
+            "a signed-out session is never moved to the managed route"
+        );
+        for tier in [UserTier::Free, UserTier::Basic, UserTier::Byok] {
+            assert_eq!(
+                plan_start_model(
+                    &AccountRoute::with(true, Some(tier.clone())),
+                    &tier,
+                    &flagship,
+                    true
+                ),
+                None,
+                "{tier:?} is refused with the paywall, not given a model"
+            );
+        }
     }
 
     // -- status_label tests -------------------------------------------------

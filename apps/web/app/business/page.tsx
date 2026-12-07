@@ -10,6 +10,7 @@ import {
 import {
   BILLING_PLAN_PRICING,
   CONNECTORS_COMING_SOON_MESSAGE,
+  ENTERPRISE_SSO_COMING_SOON_LABEL,
   connectorsReleased,
 } from '@agiworkforce/types';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
@@ -117,7 +118,7 @@ export default function BusinessPage() {
             },
             {
               k: 'Admin',
-              v: `Workspace accounts today. Single sign-on, SCIM directory provisioning, the audit trail with its JSONL export, and per-workspace retention windows are built and configured by your own workspace owner, gated on the ${BILLING_PLAN_PRICING.enterprise.label} entitlement. The enterprise page states what is not built.`,
+              v: `Workspace accounts today. SCIM directory provisioning, the audit trail with its JSONL export, and per-workspace retention windows are built and configured by your own workspace owner, gated on the ${BILLING_PLAN_PRICING.enterprise.label} entitlement. Single sign-on is ${ENTERPRISE_SSO_COMING_SOON_LABEL}. The enterprise page states what is not built.`,
             },
           ]}
         />
@@ -147,7 +148,7 @@ export default function BusinessPage() {
             {
               meta: 'Governance',
               title: 'Enterprise',
-              body: `Security review, single sign-on, the audit trail, and retention windows, gated on the ${BILLING_PLAN_PRICING.enterprise.label} entitlement.`,
+              body: `Security review, the audit trail, and retention windows, gated on the ${BILLING_PLAN_PRICING.enterprise.label} entitlement. Single sign-on is ${ENTERPRISE_SSO_COMING_SOON_LABEL}.`,
               href: '/enterprise',
             },
           ]}
