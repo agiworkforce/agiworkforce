@@ -33,7 +33,7 @@ export function emailBelongsToDomain(email: string, domain: string): boolean {
     .trim()
     .toLowerCase();
   const expected = domain.trim().toLowerCase();
-  return host === expected || host.endsWith(`.${expected}`);
+  return host === expected;
 }
 
 export async function provisionEnterpriseSignIn(

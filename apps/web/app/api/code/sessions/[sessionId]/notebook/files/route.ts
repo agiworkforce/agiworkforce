@@ -56,6 +56,7 @@ async function handleList(request: NextRequest, context: RouteContext) {
       {
         request,
       },
+      'code',
     ),
   );
   if (accessGateResponse) return accessGateResponse;
@@ -113,6 +114,7 @@ async function handleUpload(request: NextRequest, context: RouteContext) {
     entitlement.subscription,
     authenticatedRequestSurface(request),
     { request },
+    'code',
   );
   const accessGateResponse = buildManagedComputeAccessGateResponse(accessDecision);
   if (accessGateResponse) return accessGateResponse;

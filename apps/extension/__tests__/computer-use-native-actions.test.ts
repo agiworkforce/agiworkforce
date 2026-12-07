@@ -241,6 +241,7 @@ describe('native browser input', () => {
       url: null,
       kind: 'none',
       method: null,
+      submitsForm: false,
     });
     expect(calls('Input.dispatchKeyEvent')).toEqual([]);
   });
@@ -251,6 +252,7 @@ describe('native browser input', () => {
         url: 'https://fixture.test/search?q=',
         kind: 'navigation',
         method: 'get',
+        submitsForm: true,
       }),
     ).rejects.toThrow('changed after approval');
     expect(calls('Input.dispatchKeyEvent')).toEqual([]);
@@ -259,6 +261,7 @@ describe('native browser input', () => {
       url: null,
       kind: 'none',
       method: null,
+      submitsForm: false,
     });
     expect(calls('Input.dispatchKeyEvent')).toHaveLength(2);
   });

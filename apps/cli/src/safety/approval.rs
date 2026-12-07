@@ -292,6 +292,10 @@ fn git_discards_work(subcommand: &str, args: &[&str]) -> bool {
                     .is_some_and(|at| at + 1 < args.len())
         }
         "reset" => args.contains(&"--hard"),
+        // `--discard-changes` and its aliases overwrite local edits to switch.
+        "switch" => {
+            short_flag('f') || args.contains(&"--force") || args.contains(&"--discard-changes")
+        }
         _ => false,
     }
 }
@@ -393,6 +397,10 @@ mod tests {
             "git checkout main -- src/app.rs",
             "git checkout -f main",
             "git reset HEAD~1 --hard",
+            "git switch --discard-changes main",
+            "git switch -f main",
+            "git switch --force main",
+            "git -C repo switch --discard-changes main",
         ] {
             assert_eq!(
                 super::super::classify_command(command),
@@ -408,6 +416,7 @@ mod tests {
             "git restore --staged src/app.rs",
             "git checkout main",
             "git checkout -b feature",
+            "git switch main",
         ] {
             assert_ne!(
                 super::super::classify_command(command),
@@ -626,5 +635,152 @@ mod tests {
         // quote trimming, it falls through to Unknown (which prompts the user).
         assert_eq!(classify("sed -n '5p\" file.txt"), CommandSafety::Unknown);
         assert_eq!(classify("sed -n \"5p' file.txt"), CommandSafety::Unknown);
+    }
+
+    /// CLI-FIND-QUOTED-FLAG-SAFE-01: the flag is judged after the shell removes
+    /// its quotes, so quoting, escaping or splitting it does not make it a name.
+    #[test]
+    fn a_quoted_escaped_or_split_find_action_is_dangerous() {
+        for command in [
+            "find . '-delete'",
+            "find . \"-delete\"",
+            "find . -\\delete",
+            "find . -de\"lete\"",
+            "find . -d'e'lete",
+            "find . '-exec' rm {} ;",
+            "find . -ex''ec rm {} ;",
+            "find . \"-execdir\" rm {} +",
+            "find . '-ok' rm {} ;",
+            "find . '-fprintf' /tmp/x %p",
+            "find . '-fprint0' /tmp/x",
+        ] {
+            assert_eq!(classify(command), CommandSafety::Dangerous, "{command}");
+        }
+    }
+
+    #[test]
+    fn find_without_an_action_stays_safe_and_an_unreadable_one_is_not() {
+        for command in [
+            "find . -name '*.rs'",
+            "find src -type f -name \"*.tmp\"",
+            "find . -executable",
+        ] {
+            assert_eq!(classify(command), CommandSafety::Safe, "{command}");
+        }
+        // An unterminated quote is not words the shell would pass on.
+        assert_ne!(classify("find . -name 'unfinished"), CommandSafety::Safe);
+    }
+
+    /// A flag spelled by the shell at run time is not one this classifier can
+    /// read, so it is not cleared either.
+    #[test]
+    fn a_flag_the_shell_composes_at_run_time_is_never_safe() {
+        for command in [
+            "find . $'-delete'",
+            "find . -{delete,print}",
+            "find . \"$FLAG\"",
+            "rg $'--pre' sh pattern",
+            "rg \"$FLAG\" pattern",
+            "base64 $'-o' out in",
+            "base64 -{o,d} out in",
+        ] {
+            assert_ne!(classify(command), CommandSafety::Safe, "{command}");
+        }
+        // A glob or a quoted brace cannot start an option.
+        assert_eq!(classify("find . -name '*.{rs,toml}'"), CommandSafety::Safe);
+        assert_eq!(classify("rg pattern src/*.rs"), CommandSafety::Safe);
+    }
+
+    /// CLI-RG-QUOTED-PRE-SAFE-01
+    #[test]
+    fn a_quoted_escaped_or_clustered_ripgrep_option_that_runs_a_program_is_dangerous() {
+        for command in [
+            "rg '--pre' sh pattern",
+            "rg \"--pre=sh\" pattern",
+            "rg --pr\\e=sh pattern",
+            "rg '--hostname-bin' ./tool pattern",
+            "rg \"--hostname-bin=./tool\" pattern",
+            "rg '--search-zip' pattern",
+            "rg '-z' pattern",
+            "rg -iz pattern",
+            "rg -zi pattern",
+        ] {
+            assert_eq!(classify(command), CommandSafety::Dangerous, "{command}");
+        }
+        for command in [
+            "rg pattern src",
+            "rg -n -g '*.z' pattern",
+            "rg -A3 -B3 pattern",
+            "rg --pre-glob '*.log' pattern",
+        ] {
+            assert_eq!(classify(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// CLI-BASE64-QUOTED-OUTPUT-SAFE-01
+    #[test]
+    fn a_quoted_or_clustered_base64_output_option_is_dangerous() {
+        for command in [
+            "base64 '-o' out in",
+            "base64 \"-o\" out in",
+            "base64 \"--output=out\" in",
+            "base64 '--output' out in",
+            "base64 -do out in",
+            "base64 -Do out in",
+            "base64 -d \"-o\" out in",
+            "base64 -ob out in",
+        ] {
+            assert_eq!(classify(command), CommandSafety::Dangerous, "{command}");
+        }
+        for command in ["base64 in", "base64 -d in", "base64 -w0 in", "base64 -D in"] {
+            assert_eq!(classify(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// CLI-SED-QUOTED-EDIT-SAFE-01: a quoted `-i`, `-e` or `--in-place` is the
+    /// flag, not a file named with a quote in front of it.
+    #[test]
+    fn a_quoted_sed_flag_after_the_print_is_not_a_file_name() {
+        for command in [
+            "sed -n 5p '-i' file.txt",
+            "sed -n 5p \"-i\" file.txt",
+            "sed -n 5p '--in-place' file.txt",
+            "sed -n 5p \"-e\" '1w /tmp/out' file.txt",
+            "sed -n 5p '-f' script.sed file.txt",
+            "sed -n 5p '-n' file.txt",
+            "sed -n \"$p\" file.txt",
+            "sed -n 5p 'a;b'",
+            "sed -n 5p \"$(cat target)\"",
+        ] {
+            assert_ne!(classify(command), CommandSafety::Safe, "{command}");
+        }
+        for command in [
+            "sed -n '5p' 'my file.txt'",
+            "sed -n \"1,5p\" a.txt b.txt",
+            "sed -n '$p' file.txt",
+        ] {
+            assert_eq!(classify(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// The same whitespace split sat in the neighbours of find, rg, base64 and
+    /// sed that can also answer Safe.
+    #[test]
+    fn a_quoted_option_of_sort_tree_and_ip_is_read_as_the_option_it_is() {
+        for command in [
+            "sort '--output=out' in",
+            "sort \"-o\" out in",
+            "sort '--compress-program=sh' in",
+            "tree '-o' out",
+            "tree \"-R\"",
+            "ip addr \"add\" 10.0.0.1/24 dev eth0",
+            "ip route 'flush' all",
+            "uniq in 'out'",
+        ] {
+            assert_ne!(classify(command), CommandSafety::Safe, "{command}");
+        }
+        for command in ["sort in", "tree -L 2", "ip addr show", "uniq in"] {
+            assert_eq!(classify(command), CommandSafety::Safe, "{command}");
+        }
     }
 }

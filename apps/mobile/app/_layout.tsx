@@ -706,6 +706,15 @@ export default function RootLayout() {
   }, [openSecureStorage]);
 
   useEffect(() => {
+    // A restart loses the timer that removes a shared export, so nothing can still be retained.
+    void import('@/services/dsarTemporaryFile')
+      .then(({ purgeDsarTemporaryFiles }) => purgeDsarTemporaryFiles())
+      .catch((err) => {
+        console.warn('[RootLayout] Leftover data export cleanup failed:', err);
+      });
+  }, []);
+
+  useEffect(() => {
     if (!isUnlocked) return;
     initialize();
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -273,6 +273,14 @@ function clearLocalCloudAccountStateNow({ keepUnsentWork }: ClearCloudAccountOpt
     const { useWaitlistStore } = require('@/src/features/waitlist/store');
     useWaitlistStore.getState().clear();
   });
+
+  runTeardownStep('retained data exports', () => {
+    const { purgeDsarTemporaryFiles } = require('@/services/dsarTemporaryFile');
+    // The teardown is synchronous, so the removal runs on its own and reports its own failure.
+    void purgeDsarTemporaryFiles().catch((error: unknown) => {
+      console.warn('[auth] Failed to clear Cloud retained data exports state:', error);
+    });
+  });
   /* eslint-enable @typescript-eslint/no-require-imports */
 }
 

@@ -1098,6 +1098,16 @@ impl GitOperation {
     }
 }
 
+/// The paths a `git clean --dry-run` lists, one `Would remove <path>` line
+/// each. A nested repository it would skip is not listed as removed.
+fn parse_clean_dry_run(stdout: &str) -> Vec<PathBuf> {
+    stdout
+        .lines()
+        .filter_map(|line| line.strip_prefix("Would remove "))
+        .map(PathBuf::from)
+        .collect()
+}
+
 fn checked_text(value: &str, field: &str) -> Result<String> {
     if value.trim().is_empty() {
         bail!("git {field} must not be empty");
@@ -1813,6 +1823,20 @@ impl GitApi {
 
     async fn run(&self, operation: &GitOperation) -> Result<GitOutput> {
         let argv = operation.argv()?;
+        self.run_argv(operation, argv, false).await
+    }
+
+    /// [`Self::run`] with the argument list chosen by the caller, under the
+    /// guards `operation` decides: its repository config check, its hooks and
+    /// its timeout. `plain_messages` pins git's own wording to English, for a
+    /// caller that reads what git prints rather than only whether it
+    /// succeeded; a hook an operation runs never sees it.
+    async fn run_argv(
+        &self,
+        operation: &GitOperation,
+        argv: Vec<String>,
+        plain_messages: bool,
+    ) -> Result<GitOutput> {
         check_repository_config(&self.root, operation.config_use()).await?;
         if let Some(remote) = operation.remote() {
             self.configured_remote(remote).await?;
@@ -1847,6 +1871,9 @@ impl GitApi {
         };
         command.current_dir(&self.root);
         agiworkforce_worktree::name_bare_git_dir(command.as_std_mut(), &self.root);
+        if plain_messages {
+            command.env("LC_ALL", "C");
+        }
         command.args(operation.host_settings());
         command.args(&argv);
         if operation.reaches_network() {
@@ -2451,20 +2478,43 @@ impl GitApi {
     /// instead of asking the user to imagine them. An operation that discards
     /// nothing returns an empty list.
     pub async fn discarded_by(&self, operation: &GitOperation) -> Result<Vec<PathBuf>> {
-        let snapshot = self.status(RepositoryId::new("workspace")).await?;
-        let paths = |tracked: bool| {
-            snapshot
-                .changes
-                .iter()
-                .filter(move |change| (change.kind == ChangeKind::Untracked) != tracked)
-                .map(|change| change.path.clone())
-                .collect::<Vec<_>>()
-        };
-        Ok(match operation {
-            GitOperation::Reset { mode, .. } if mode.discards_working_tree() => paths(true),
-            GitOperation::Clean { .. } => paths(false),
-            _ => Vec::new(),
-        })
+        match operation {
+            GitOperation::Reset { mode, .. } if mode.discards_working_tree() => {
+                let snapshot = self.status(RepositoryId::new("workspace")).await?;
+                Ok(snapshot
+                    .changes
+                    .iter()
+                    .filter(|change| change.kind != ChangeKind::Untracked)
+                    .map(|change| change.path.clone())
+                    .collect())
+            }
+            GitOperation::Clean { .. } => self.clean_would_remove(operation).await,
+            _ => Ok(Vec::new()),
+        }
+    }
+
+    /// What `git clean` would delete, asked of git with the same flags and
+    /// `--dry-run`. The status list cannot answer it: it leaves out ignored
+    /// files that `-x` deletes, shows an untracked directory that a clean
+    /// without `-d` keeps, and hides every untracked file when the repository
+    /// sets `status.showUntrackedFiles=no`.
+    async fn clean_would_remove(&self, operation: &GitOperation) -> Result<Vec<PathBuf>> {
+        let argv = operation
+            .argv()?
+            .into_iter()
+            .map(|argument| {
+                if argument == "--force" {
+                    "--dry-run".to_string()
+                } else {
+                    argument
+                }
+            })
+            .collect();
+        let output = self.run_argv(operation, argv, true).await?;
+        if !output.success {
+            bail!("git clean --dry-run failed: {}", output.stderr.trim());
+        }
+        Ok(parse_clean_dry_run(&output.stdout))
     }
 
     pub async fn fetch(&self, remote: &str, prune: bool) -> Result<()> {
@@ -3640,6 +3690,100 @@ mod tests {
             vec![PathBuf::from("scratch.txt")]
         );
         assert!(!dir.path().join("scratch.txt").exists());
+    }
+
+    /// CLI-GIT-CLEAN-OMITS-IGNORED-01: the prompt lists what git itself would
+    /// delete, which is not what `git status` shows.
+    #[tokio::test]
+    async fn a_clean_names_every_file_it_would_delete_and_none_it_would_keep() {
+        let dir = tempfile::tempdir().unwrap();
+        init_repo(dir.path());
+        let git = GitApi::at(dir.path());
+        std::fs::create_dir_all(dir.path().join(".git/info")).unwrap();
+        std::fs::write(dir.path().join(".git/info/exclude"), "*.log\n").unwrap();
+        std::fs::write(dir.path().join("build.log"), "ignored\n").unwrap();
+        std::fs::write(dir.path().join("scratch.txt"), "untracked\n").unwrap();
+        std::fs::create_dir_all(dir.path().join("sub")).unwrap();
+        std::fs::write(
+            dir.path().join("sub/notes.txt"),
+            "untracked, in a directory\n",
+        )
+        .unwrap();
+
+        let would_remove = |directories: bool, ignored: bool| {
+            let git = git.clone();
+            async move {
+                let mut paths = git
+                    .discarded_by(&GitOperation::Clean {
+                        directories,
+                        ignored,
+                    })
+                    .await
+                    .unwrap();
+                paths.sort();
+                paths
+            }
+        };
+        let paths = |names: &[&str]| names.iter().map(PathBuf::from).collect::<Vec<_>>();
+
+        assert_eq!(
+            would_remove(false, false).await,
+            paths(&["scratch.txt"]),
+            "without -d an untracked directory stays, though status lists it"
+        );
+        assert_eq!(
+            would_remove(true, false).await,
+            paths(&["scratch.txt", "sub/"])
+        );
+        assert_eq!(
+            would_remove(true, true).await,
+            paths(&["build.log", "scratch.txt", "sub/"]),
+            "-x also deletes ignored files, which status never lists"
+        );
+        assert!(
+            dir.path().join("build.log").exists(),
+            "naming what a clean would delete must not delete it"
+        );
+
+        assert_eq!(
+            git.clean(true, true).await.expect("clean"),
+            paths(&["build.log", "scratch.txt", "sub/"])
+        );
+        assert!(!dir.path().join("build.log").exists());
+    }
+
+    #[tokio::test]
+    async fn a_clean_names_untracked_files_a_repository_hides_from_status() {
+        let dir = tempfile::tempdir().unwrap();
+        init_repo(dir.path());
+        SyncCommand::new("git")
+            .current_dir(dir.path())
+            .args(["config", "status.showUntrackedFiles", "no"])
+            .output()
+            .expect("git available");
+        let git = GitApi::at(dir.path());
+        std::fs::write(dir.path().join("scratch.txt"), "untracked\n").unwrap();
+
+        assert_eq!(
+            git.discarded_by(&GitOperation::Clean {
+                directories: false,
+                ignored: false,
+            })
+            .await
+            .unwrap(),
+            vec![PathBuf::from("scratch.txt")]
+        );
+    }
+
+    #[test]
+    fn a_clean_dry_run_lists_only_what_it_would_remove() {
+        assert_eq!(
+            parse_clean_dry_run(
+                "Would remove build.log\nWould skip repository vendor/dep/\nWould remove sub/\n"
+            ),
+            vec![PathBuf::from("build.log"), PathBuf::from("sub/")]
+        );
+        assert!(parse_clean_dry_run("").is_empty());
     }
 
     #[tokio::test]

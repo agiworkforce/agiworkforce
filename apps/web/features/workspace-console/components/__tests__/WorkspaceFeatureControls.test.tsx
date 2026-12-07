@@ -182,6 +182,15 @@ describe('WorkspaceFeatureControls', () => {
     expect(patch.controls.featureAccess.projects).toBe(false);
   });
 
+  it('carries the control that stops members running tools without asking', () => {
+    withPolicy();
+    render(<WorkspaceFeatureControls />);
+
+    expect(
+      screen.getByRole('switch', { name: 'Allow members to run actions without asking' }),
+    ).toBeChecked();
+  });
+
   it('refuses to save from here before a workspace policy exists', () => {
     withPolicy(false);
     render(<WorkspaceFeatureControls />);

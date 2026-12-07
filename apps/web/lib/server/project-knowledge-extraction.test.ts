@@ -34,8 +34,12 @@ const pdfMocks = vi.hoisted(() => ({
 }));
 
 const transcribeMocks = vi.hoisted(() => ({ transcribeScannedPages: vi.fn() }));
+// The PDFs here are fixtures for a mocked pdf.js, which the document scan could not read; its own
+// tests (lib/security/inline-upload-scan.test.ts) read real documents.
+const inlineScan = vi.hoisted(() => ({ extendUploadScan: vi.fn() }));
 
 vi.mock('@/lib/server/object-storage', () => storageMocks);
+vi.mock('@/lib/security/inline-upload-scan', () => inlineScan);
 vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => pdfMocks);
 vi.mock('./scanned-document-text', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
@@ -52,6 +56,8 @@ function checksum(data: Buffer): string {
 describe('extractProjectKnowledgeFile', () => {
   beforeEach(() => {
     transcribeMocks.transcribeScannedPages.mockReset();
+    inlineScan.extendUploadScan.mockReset();
+    inlineScan.extendUploadScan.mockImplementation(async (head: unknown) => head);
     storageMocks.objectKeyFromStorageUri.mockReturnValue(
       'knowledge-files/projects/project-1/object.txt',
     );
@@ -76,6 +82,35 @@ describe('extractProjectKnowledgeFile', () => {
       'knowledge-files/projects/project-1/object.txt',
       data.byteLength,
     );
+  });
+
+  it('refuses a file whose text past the head or inside a document holds a credential', async () => {
+    const data = Buffer.from('Launch date: October 4.');
+    storageMocks.getBoundedPrivateObject.mockResolvedValue({ data, contentType: 'text/plain' });
+    inlineScan.extendUploadScan.mockResolvedValue({
+      ok: false,
+      findings: [{ code: 'credential_material', detail: 'Stripe live secret key at byte 300000' }],
+    });
+
+    await expect(
+      extractProjectKnowledgeFile({
+        projectId: 'project-1',
+        storageUri: 'https://files.example.test/knowledge-files/projects/project-1/object.txt',
+        fileName: 'launch.txt',
+        mimeType: 'text/plain',
+        byteCount: data.byteLength,
+        checksumSha256: checksum(data),
+      }),
+    ).rejects.toMatchObject({ code: 'content_rejected' });
+
+    const [head, bytes, declared] = inlineScan.extendUploadScan.mock.calls[0] as [
+      { ok: boolean },
+      Uint8Array,
+      { fileName: string; mimeType: string },
+    ];
+    expect(head.ok).toBe(true);
+    expect(Buffer.from(bytes).equals(data)).toBe(true);
+    expect(declared).toEqual({ fileName: 'launch.txt', mimeType: 'text/plain' });
   });
 
   it('extracts a spreadsheet the project uploaded, sheet names and formulas included', async () => {

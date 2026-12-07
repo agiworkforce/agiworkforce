@@ -6,6 +6,7 @@ import {
   MAX_FILE_TEXT_CHARS,
 } from '@agiworkforce/types';
 import { matchDenylistedUpload } from '@/lib/moderation';
+import { extendUploadScan } from '@/lib/security/inline-upload-scan';
 import {
   scanUploadBytes,
   uploadRefusalMessage,
@@ -361,10 +362,14 @@ export async function extractProjectKnowledgeFile(
     );
   }
 
-  const scan = await scanUploadBytes(object.data, declaredMimeType, {
-    leadsObject: true,
-    filename: input.fileName,
-  });
+  const scan = await extendUploadScan(
+    await scanUploadBytes(object.data, declaredMimeType, {
+      leadsObject: true,
+      filename: input.fileName,
+    }),
+    object.data,
+    { fileName: input.fileName, mimeType: declaredMimeType },
+  );
   if (!scan.ok) {
     throw new ProjectKnowledgeExtractionError(
       'content_rejected',

@@ -364,6 +364,21 @@ const SANDBOX_ADD_ATTR = [
 ];
 
 /**
+ * A `<link>` is kept for the stylesheets and icons a page loads from the CDN
+ * hosts the policy admits. Every other relation is a resource hint
+ * (`dns-prefetch`, `preconnect`, `prefetch`, `prerender`), and no CSP fetch
+ * directive governs the lookup or connection one starts, so a hostname chosen
+ * by an injected model output could carry conversation text to a name server
+ * the author controls. A link with no relation does nothing and is dropped too.
+ */
+const ALLOWED_LINK_RELATIONS: ReadonlySet<string> = new Set(['stylesheet', 'icon', 'shortcut']);
+
+function linkRelIsAllowed(rel: string | null): boolean {
+  const tokens = (rel ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  return tokens.length > 0 && tokens.every((token) => ALLOWED_LINK_RELATIONS.has(token));
+}
+
+/**
  * Run DOMPurify in sandbox mode with hooks installed atomically.
  *
  * @param html      Input HTML.
@@ -387,6 +402,10 @@ function runSandboxDOMPurify(html: string, wholeDoc: boolean): string {
   const elHookName = 'afterSanitizeAttributes';
   const iframeHook = (...args: unknown[]) => {
     const node = args[0] as Element | undefined;
+    if (node?.tagName?.toLowerCase() === 'link') {
+      if (!linkRelIsAllowed(node.getAttribute('rel'))) node.remove();
+      return;
+    }
     if (!node || node.tagName?.toLowerCase() !== 'iframe') return;
     const s = node.getAttribute('sandbox');
     if (s === null) {
@@ -478,6 +497,7 @@ export function buildSandboxSrcDoc(html: string): string {
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="x-dns-prefetch-control" content="off">
     ${SANDBOX_CSP_META}
     <style>
       body {

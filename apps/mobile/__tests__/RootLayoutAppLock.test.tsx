@@ -253,6 +253,11 @@ jest.mock('../services/backgroundFetch', () => ({
   unregisterBackgroundFetch: jest.fn(),
 }));
 
+const mockPurgeDsarTemporaryFiles = jest.fn();
+jest.mock('../services/dsarTemporaryFile', () => ({
+  purgeDsarTemporaryFiles: () => mockPurgeDsarTemporaryFiles(),
+}));
+
 import RootLayout from '../app/_layout';
 
 async function renderRootLayout() {
@@ -268,6 +273,36 @@ beforeEach(() => {
   mockHydrateBiometricFlag.mockReset().mockResolvedValue(undefined);
   mockRestoreLanguage.mockReset().mockResolvedValue({ directionChanged: false });
   mockReloadApp.mockReset().mockResolvedValue(undefined);
+  mockPurgeDsarTemporaryFiles.mockReset().mockResolvedValue(undefined);
+});
+
+describe('RootLayout start-up export sweep', () => {
+  it('removes data exports a killed process left in the cache, even while the app is locked', async () => {
+    mockGate.isUnlocked = false;
+
+    await renderRootLayout();
+
+    expect(mockPurgeDsarTemporaryFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps starting when the sweep fails', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mockPurgeDsarTemporaryFiles.mockRejectedValue(new Error('disk unavailable'));
+    try {
+      await renderRootLayout();
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(warn).toHaveBeenCalledWith(
+        '[RootLayout] Leftover data export cleanup failed:',
+        expect.any(Error),
+      );
+      expect(screen.getByTestId('app-lock-overlay')).toBeTruthy();
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
 
 describe('RootLayout app lock at cold launch', () => {

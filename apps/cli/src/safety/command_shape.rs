@@ -900,6 +900,56 @@ fn find_exec_payload(args: &[String]) -> Option<String> {
     (!commands.is_empty()).then(|| commands.join("\n"))
 }
 
+/// One word of a simple command as the shell hands it to the program.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct ShellWord {
+    /// The word with its quotes and escapes removed. A redirection operator
+    /// reads as `>` and a separator as `;`, so a caller that only accepts plain
+    /// operands refuses both.
+    pub(super) text: String,
+    /// The shell decides the value at run time (expansion, substitution, glob).
+    pub(super) dynamic: bool,
+}
+
+/// The words of one command segment, program first, read with the grammar the
+/// command walk uses. A classifier that splits on whitespace instead reads
+/// `'-delete'`, `-"exec"` and `-d'o'` as operands, so a quoted flag looks like
+/// a file name and the command is waved through. `None` when the text is not
+/// readable as words (an unterminated quote), which callers must not clear.
+pub(super) fn shell_words(command: &str) -> Option<Vec<ShellWord>> {
+    shlex::split(command)?;
+    Some(
+        lex(command)
+            .tokens
+            .into_iter()
+            .map(|token| match token {
+                Token::Word(word) => {
+                    // `$'…'` and brace expansion leave a word whose value
+                    // the shell decides, whatever this reading made of it.
+                    let Dequoted {
+                        text,
+                        dynamic,
+                        ansi_c_or_locale,
+                        brace_expansion,
+                    } = dequote(&word);
+                    ShellWord {
+                        text,
+                        dynamic: dynamic || ansi_c_or_locale || brace_expansion,
+                    }
+                }
+                Token::Redirect => ShellWord {
+                    text: ">".to_string(),
+                    dynamic: false,
+                },
+                Token::Separator => ShellWord {
+                    text: ";".to_string(),
+                    dynamic: false,
+                },
+            })
+            .collect(),
+    )
+}
+
 struct WrapperSpec {
     options_with_value: &'static [&'static str],
     command_options: &'static [&'static str],
@@ -2035,6 +2085,53 @@ mod tests {
         assert_eq!(programs("find . -name '*.rs'"), vec!["find"]);
         assert_eq!(programs("trap 'rm -rf x' EXIT"), vec!["trap", "rm"]);
         assert_eq!(programs("trap -p"), vec!["trap"]);
+    }
+
+    /// CLI-FIND-LATER-EXEC-UNSEEN-01: a later `-exec` runs a program a rule
+    /// or the never-run floor must see, not only the first one.
+    #[test]
+    fn every_find_exec_action_contributes_its_program() {
+        let sorted_programs = |command: &str| {
+            let mut seen = programs(command);
+            seen.sort();
+            seen
+        };
+        assert_eq!(
+            sorted_programs("find . -exec true \\; -exec rm -rf x \\;"),
+            vec!["find", "rm", "true"]
+        );
+        assert_eq!(
+            sorted_programs("find . -execdir true {} + -exec rm x {} \\;"),
+            vec!["find", "rm", "true"]
+        );
+        assert_eq!(
+            sorted_programs("find . -ok true {} \\; -okdir rm {} \\;"),
+            vec!["find", "rm", "true"]
+        );
+        // The action name is judged after quoting, like every other word.
+        assert!(reaches("find . '-exec' true \\; \"-exec\" rm x \\;", "rm"));
+    }
+
+    #[test]
+    fn shell_words_read_quoting_the_way_the_shell_hands_it_to_the_program() {
+        let texts = |command: &str| -> Option<Vec<String>> {
+            shell_words(command).map(|words| words.into_iter().map(|word| word.text).collect())
+        };
+        assert_eq!(
+            texts("find . '-delete' \"-ex\"ec -d'o'"),
+            Some(
+                ["find", ".", "-delete", "-exec", "-do"]
+                    .map(String::from)
+                    .to_vec()
+            )
+        );
+        assert_eq!(
+            texts("sed -n 5p > out"),
+            Some(["sed", "-n", "5p", ">", "out"].map(String::from).to_vec())
+        );
+        assert!(shell_words("sed -n \"$p\"").is_some_and(|words| words[2].dynamic));
+        assert!(shell_words("sed -n '$p'").is_some_and(|words| !words[2].dynamic));
+        assert_eq!(texts("find . -name 'unfinished"), None);
     }
 
     #[test]

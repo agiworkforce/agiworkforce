@@ -485,7 +485,11 @@ describe('turning the switch off', () => {
 
   beforeEach(() => {
     recordCloudProviderConsent();
+    // No unrecorded token at start: the door removes one when the switch reads off, and these
+    // cases count the removals the turn-off itself makes.
+    mockSiriEnabled.mockReturnValue(true);
     uninstallDoor = installCloudModeDoor();
+    mockSiriEnabled.mockReturnValue(false);
     setMode('cloud');
   });
 
