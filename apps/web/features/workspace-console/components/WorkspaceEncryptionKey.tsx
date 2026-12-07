@@ -310,8 +310,9 @@ function ManagedKey({
             Revoke
           </h3>
           <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-            Revoking makes everything sealed under this key unreadable, for this workspace and for
-            AGI Workforce. Only the owner can do it, and a legal hold blocks it.
+            Revoking makes the audit stream&rsquo;s saved secret unreadable, for this workspace and
+            for AGI Workforce. Chats, files and memories are not sealed under this key and are not
+            affected. Only the owner can do it, and a legal hold blocks it.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -333,7 +334,7 @@ function ManagedKey({
                 confirm({
                   title: 'Revoke the workspace key?',
                   description:
-                    'Everything sealed under this key becomes permanently unreadable. Chats, files and memories that depend on it stop working for every member. This cannot be undone.',
+                    'The audit stream’s saved secret becomes permanently unreadable. Chats, files and memories are not sealed under this key and are not affected. This cannot be undone.',
                   confirmLabel: 'Revoke key',
                   destructive: true,
                   onConfirm: () =>

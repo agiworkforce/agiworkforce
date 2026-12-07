@@ -272,9 +272,9 @@ describe('POST /v2/scans', () => {
 
   it('reads past PDF stream bodies and still finds a token outside them', async () => {
     const h = await harness();
-    const stream = (after: string) =>
+    const stream = (after: string, dictionary = '/Length 24 /Filter /FlateDecode') =>
       Buffer.from(
-        `%PDF-1.7\n1 0 obj\n<< /Length 24 >>\nstream\n/JS (app.alert(1)) /Launch\nendstream\nendobj\n${after}%%EOF\n`,
+        `%PDF-1.7\n1 0 obj\n<< ${dictionary} >>\nstream\n/JS (app.alert(1)) /Launch\nendstream\nendobj\n${after}%%EOF\n`,
         'latin1',
       );
 
@@ -288,6 +288,18 @@ describe('POST /v2/scans', () => {
       outcome: 'infected',
       reason: 'active_pdf',
     });
+  });
+
+  it('refuses a token in the body of a stream that names no filter', async () => {
+    const h = await harness();
+    const unfiltered = Buffer.from(
+      '%PDF-1.7\n1 0 obj\n<< /Length 24 >>\nstream\n/JS (app.alert(1)) /Launch\nendstream\nendobj\n%%EOF\n',
+      'latin1',
+    );
+
+    const scan = await scanned(h, unfiltered, { mimeType: 'application/pdf' });
+
+    expect(scan.done.body['verdict']).toMatchObject({ outcome: 'infected', reason: 'active_pdf' });
   });
 
   it('fails closed when clamd answers before the stream ends', async () => {

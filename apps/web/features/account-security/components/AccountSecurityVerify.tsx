@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Spinner } from '@agiworkforce/ui';
+import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 import {
   ACCOUNT_SECURITY_POLICY,
   ACCOUNT_SECURITY_SETTINGS_PATH,
@@ -47,6 +47,7 @@ function leave(target: string): void {
 export function AccountSecurityVerify({ redirectTo }: { redirectTo: string }) {
   const host = useElectronHost();
   const signOut = useSignOut();
+  const { confirm, dialog } = useConfirmAction();
   const [webAuthn, setWebAuthn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -151,6 +152,22 @@ export function AccountSecurityVerify({ redirectTo }: { redirectTo: string }) {
     }
   }, []);
 
+  const leaveSession = useCallback(() => void signOut({ redirectUrl: '/login' }), [signOut]);
+  const requestSignOut = useCallback(() => {
+    if (!hold?.startedOnThisSession) {
+      leaveSession();
+      return;
+    }
+    confirm({
+      title: 'Sign out and leave recovery unfinished?',
+      description:
+        'Recovery can only be finished from this session, which started it. If you sign out, you cannot finish it, and the recovery key you used stays spent.',
+      confirmLabel: 'Sign out',
+      destructive: true,
+      onConfirm: leaveSession,
+    });
+  }, [confirm, hold, leaveSession]);
+
   const holdEnded = hold !== null && new Date(hold.unlocksAt).getTime() <= Date.now();
   const inWindow = webAuthn === true;
 
@@ -179,14 +196,11 @@ export function AccountSecurityVerify({ redirectTo }: { redirectTo: string }) {
           </p>
         ) : null}
         <div className={AUTH_STEP_LINKS_CLASS}>
-          <button
-            type="button"
-            className={AUTH_QUIET_BUTTON_CLASS}
-            onClick={() => void signOut({ redirectUrl: '/login' })}
-          >
+          <button type="button" className={AUTH_QUIET_BUTTON_CLASS} onClick={requestSignOut}>
             Sign out
           </button>
         </div>
+        {dialog}
       </div>
     );
   }

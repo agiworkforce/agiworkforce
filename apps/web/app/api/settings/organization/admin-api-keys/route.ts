@@ -14,6 +14,10 @@ import { readValidatedJsonBody } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { requireStepUp } from '@/lib/server/step-up-auth';
 import {
+  adultEligibilityRefusalResponse,
+  refuseWithoutAdultEligibility,
+} from '@/lib/server/adult-eligibility-gate';
+import {
   createAdminApiKey,
   grantableKeyScopes,
   listAdminApiKeys,
@@ -116,6 +120,14 @@ async function handlePost(request: NextRequest): Promise<NextResponse | Response
     'identity.manage',
     'Your workspace role does not allow creating workspace API keys.',
   );
+
+  const ageRefusal = await refuseWithoutAdultEligibility({
+    userId,
+    origin: new URL(request.url).origin,
+    returnTo: '/settings/team',
+    gate: 'workspace-api-key-create',
+  });
+  if (ageRefusal) return adultEligibilityRefusalResponse(ageRefusal);
 
   const idempotencyKey = readIdempotencyKey(request);
   const body = await readValidatedJsonBody(request, CreateSchema, 'Invalid workspace API key');

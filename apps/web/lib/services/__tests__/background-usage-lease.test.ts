@@ -37,7 +37,10 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
-import { reserveBackgroundUsage } from '../background-usage-lease';
+import {
+  BACKGROUND_FAILURE_USAGE_UNKNOWN,
+  reserveBackgroundUsage,
+} from '../background-usage-lease';
 
 // An ordinary (non-flagship) OpenAI text model. The provider default is a
 // flagship since flagship status follows the minimum plan tier (5c75ce468f).
@@ -259,6 +262,29 @@ describe('reserveBackgroundUsage on Free', () => {
     expect(mocks.reserve).not.toHaveBeenCalled();
   });
 
+  // BILLING-FREE-NETWORK-CAP-PARTIAL-01: background calls passed no network,
+  // so the Free per-network cap never counted them.
+  it('carries the request network to the Free hold, so the per-network cap counts the call', async () => {
+    await reserveBackgroundUsage({
+      db: DB as never,
+      userId: 'user-1',
+      organizationId: null,
+      planTier: 'free',
+      idempotencyKey: 'title:conversation-1',
+      requestHash: 'hash-1',
+      provider: 'openai',
+      model: MODEL,
+      estimatedPromptTokens: 300,
+      maxOutputTokens: 40,
+      leaseSeconds: 60,
+      networkId: 'net6:2001:db8:1:2::/64',
+    });
+
+    expect(mocks.begin).toHaveBeenCalledWith(
+      expect.objectContaining({ networkId: 'net6:2001:db8:1:2::/64', feature: 'background' }),
+    );
+  });
+
   it('refuses a call the Free windows cannot cover', async () => {
     mocks.begin.mockResolvedValue({ ok: false });
 
@@ -353,6 +379,78 @@ describe('reserveBackgroundUsage when a used answer cannot be kept', () => {
       reservation: { id: 'free-reservation-1' },
       outcome: 'failed',
     });
+  });
+});
+
+// BILLING-BACKGROUND-FAILURE-COST-ROW-01: the owner chose that a call failing
+// after the provider started is not charged and its provider cost is always
+// recorded. Before, it settled at zero and wrote no cost row.
+describe('reserveBackgroundUsage when the provider started and no usage came back', () => {
+  const admissionMicrousd = () =>
+    LLMCostCalculator.calculateCostMicrousd('openai', MODEL, {
+      promptTokens: 300,
+      completionTokens: 40,
+      totalTokens: 340,
+    });
+
+  it('settles a paid call at zero and records its admission estimate as absorbed cost', async () => {
+    const background = await lease('max');
+    await background.providerStarted();
+    await background.failed({ reason: 'stream_error' });
+
+    expect(mocks.finalize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        actualCostCents: 0,
+        absorbedProviderCostMicrousd: admissionMicrousd(),
+        absorbedReason: BACKGROUND_FAILURE_USAGE_UNKNOWN,
+      }),
+    );
+    expect(admissionMicrousd()).toBeGreaterThan(0);
+  });
+
+  it('settles a Free call charging nothing and books the estimate on its cost row', async () => {
+    const background = await lease('free');
+    await background.providerStarted();
+    await background.failed({ reason: 'stream_error' });
+
+    expect(mocks.settle).toHaveBeenCalledWith({
+      reservation: { id: 'free-reservation-1' },
+      outcome: 'failed',
+      provider: 'openai',
+      model: MODEL,
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+      cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: admissionMicrousd() },
+    });
+  });
+
+  it('records nothing for a call that failed before the provider started', async () => {
+    const background = await lease('max');
+    await background.failed({ reason: 'route_refused' });
+
+    expect(mocks.finalize).toHaveBeenCalledWith(
+      expect.not.objectContaining({ absorbedProviderCostMicrousd: expect.anything() }),
+    );
+  });
+
+  it('keeps the measured spend when the caller reports what the provider produced', async () => {
+    const background = await lease('max');
+    await background.providerStarted();
+    await background.failed(
+      { type: 'summary' },
+      { provider: 'openai', model: MODEL, usage: TITLE_USAGE, reason: 'empty_summary' },
+    );
+
+    expect(mocks.finalize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        absorbedProviderCostMicrousd: LLMCostCalculator.calculateCostMicrousd(
+          'openai',
+          MODEL,
+          TITLE_USAGE,
+        ),
+        absorbedReason: 'empty_summary',
+      }),
+    );
   });
 });
 

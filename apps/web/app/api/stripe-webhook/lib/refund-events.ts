@@ -248,6 +248,34 @@ async function endRefundedPlan(
   );
 }
 
+/**
+ * The account a refunded charge paid for: the profile that holds the customer,
+ * else the subscription row that does, else the account a top-up charge names
+ * in the metadata this server wrote at checkout.
+ */
+async function resolveRefundedChargeAccount(
+  db: DatabaseAdapter,
+  stripeCustomerId: string,
+  charge: Stripe.Charge,
+): Promise<{ id: string } | null> {
+  const [profile] = await db.query<{ id: string }>(
+    'select id from profiles where stripe_customer_id = $1 limit 1',
+    [stripeCustomerId],
+  );
+  if (profile?.id) return { id: profile.id };
+  const [subscription] = await db.query<{ user_id: string | null }>(
+    'select user_id from subscriptions where stripe_customer_id = $1 and user_id is not null limit 1',
+    [stripeCustomerId],
+  );
+  if (subscription?.user_id) return { id: subscription.user_id };
+  const namedUserId = charge.metadata?.['user_id'];
+  if (!namedUserId) return null;
+  const [named] = await db.query<{ id: string }>('select id from profiles where id = $1 limit 1', [
+    namedUserId,
+  ]);
+  return named?.id ? { id: named.id } : null;
+}
+
 export async function handleChargeRefunded(
   db: DatabaseAdapter,
   stripe: Stripe,
@@ -268,16 +296,14 @@ export async function handleChargeRefunded(
   );
   if (!stripeCustomerId || charge.amount_refunded <= 0) return;
 
-  const [profile] = await db.query<{ id: string }>(
-    'select id from profiles where stripe_customer_id = $1 limit 1',
-    [stripeCustomerId],
-  );
-  if (!profile?.id) {
-    logger.warn(
-      { stripeCustomerId, chargeId: charge.id },
-      'No user found for refunded charge - credits not revoked',
+  const profile = await resolveRefundedChargeAccount(db, stripeCustomerId, charge);
+  if (!profile) {
+    // Marking the event handled here would keep what the refund paid for. The
+    // mapping is written by the checkout and subscription events, which can
+    // land after the refund, so the event fails and Stripe delivers it again.
+    throw new Error(
+      `Refunded Charge ${charge.id} has no account for its customer yet; the credit is not revoked until one is found`,
     );
-    return;
   }
 
   const description = `${CHARGE_REFUND_LEDGER_DESCRIPTION_PREFIX}${charge.id}`;

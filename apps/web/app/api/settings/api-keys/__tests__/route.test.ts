@@ -17,6 +17,18 @@ vi.mock('@/lib/services/entitlement-resolution', async () => ({
   ...(await vi.importActual<EntitlementResolutionModule>('@/lib/services/entitlement-resolution')),
   resolveEntitledPlanTier: (...args: unknown[]) => mockPlanTier(...args),
 }));
+const ageDecision = vi.hoisted(() => ({
+  state: 'confirmed' as 'confirmed' | 'confirmation_required' | 'ineligible',
+  unreadable: false,
+}));
+type AdultEligibilityOriginalModule = typeof import('@/lib/server/adult-eligibility');
+vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
+  ...(await importOriginal<AdultEligibilityOriginalModule>()),
+  readAdultEligibilityState: vi.fn(async () => {
+    if (ageDecision.unreadable) throw new Error('adult eligibility unreadable');
+    return ageDecision.state;
+  }),
+}));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
 vi.mock('@/lib/logger', () => ({
@@ -88,6 +100,8 @@ function createdRow(expiresAt: string | null) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  ageDecision.state = 'confirmed';
+  ageDecision.unreadable = false;
   mockPlanTier.mockResolvedValue(PLAN_WITH_API);
   let active = false;
   const outerQuery = (sql: string, params: unknown[]) => {
@@ -257,6 +271,37 @@ describe('creating an API key on a plan without API access', () => {
     expect(mockAudit).not.toHaveBeenCalledWith(
       expect.objectContaining({ eventType: 'api_key_created' }),
     );
+  });
+});
+
+describe('creating an API key without a current 18 and over decision', () => {
+  const refusedCases = [
+    ['an account still to be asked', 'confirmation_required', 'age_confirmation_required'],
+    ['an account that is not eligible', 'ineligible', 'age_ineligible'],
+  ] as const;
+
+  it.each(refusedCases)('refuses %s and mints nothing', async (_label, state, code) => {
+    ageDecision.state = state;
+
+    const response = await POST(createRequest({ name: 'New key', scopes: ['models:read'] }));
+
+    expect(response.status).toBe(403);
+    const body = (await response.json()) as { error: { code: string }; minimum_age: number };
+    expect(body.error.code).toBe(code);
+    expect(body.minimum_age).toBe(18);
+    expect(mockQuery).not.toHaveBeenCalled();
+    expect(mockAudit).not.toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'api_key_created' }),
+    );
+  });
+
+  it('refuses with a retry answer, not a key, when the decision cannot be read', async () => {
+    ageDecision.unreadable = true;
+
+    const response = await POST(createRequest({ name: 'New key', scopes: ['models:read'] }));
+
+    expect(response.status).toBe(503);
+    expect(mockQuery).not.toHaveBeenCalled();
   });
 });
 
