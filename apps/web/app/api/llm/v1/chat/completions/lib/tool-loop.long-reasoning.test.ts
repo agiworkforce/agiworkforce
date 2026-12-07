@@ -19,6 +19,7 @@ import {
   CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,
 } from '@/lib/deadline-policy';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const SETTLE_TICKS = 6;
 const REASONING_MS = CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS + 40_000;
@@ -96,6 +97,7 @@ async function settle(): Promise<void> {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-long-reasoning',
     chatRequest: { model: 'gpt-test', messages: [], stream: true } as never,

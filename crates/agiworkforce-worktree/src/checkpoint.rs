@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use crate::git::{common_dir, Git};
+use crate::git::{common_dir, work_tree_names_git_dir, Git};
 use crate::managed::ARCHIVE_REF_PREFIX;
 use crate::runner::{CommandRunner, PinnedRunner};
 use crate::snapshot::{
@@ -212,6 +212,9 @@ impl Workspace {
         let (Some(top), Some(git_dir)) = (lines.next(), lines.next()) else {
             return Ok(None);
         };
+        if !work_tree_names_git_dir(Path::new(top), Path::new(git_dir)) {
+            return Ok(None);
+        }
         Ok(Some(Self {
             top: PathBuf::from(top),
             git_dir: PathBuf::from(git_dir),
@@ -1043,6 +1046,24 @@ mod tests {
             vec![format!("{ARCHIVE_REF_PREFIX}gone/0a1b2c3d")]
         );
         assert!(confirmed.kept_archives.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_bare_layout_planted_in_a_work_tree_is_not_a_workspace() {
+        let repo = tempfile::tempdir().unwrap();
+        init_repo(repo.path());
+        let planted = repo.path().join("planted");
+        git(repo.path(), &["init", "-q", "--bare", "planted"]);
+        git(&planted, &["config", "core.bare", "false"]);
+        git(&planted, &["config", "core.worktree", ".."]);
+        assert!(Workspace::discover(&TokioCommandRunner, &planted)
+            .await
+            .unwrap()
+            .is_none());
+        assert!(Workspace::discover(&TokioCommandRunner, repo.path())
+            .await
+            .unwrap()
+            .is_some());
     }
 
     #[tokio::test]

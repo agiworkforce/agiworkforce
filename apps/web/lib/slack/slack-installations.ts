@@ -22,6 +22,11 @@ export interface SlackInstallationWithToken extends SlackInstallation {
   botToken: string;
 }
 
+export interface SavedSlackInstallation extends SlackInstallation {
+  /** Who holds the installer role after the save: the first installer is kept. */
+  installedByUserId: string | null;
+}
+
 export interface InstalledSlackWorkspace {
   id: string;
   teamId: string;
@@ -63,8 +68,8 @@ export async function saveSlackInstallation(
     botToken: string;
     installedByUserId: string;
   },
-): Promise<SlackInstallation> {
-  const [row] = await db.query<InstallationRow>(
+): Promise<SavedSlackInstallation> {
+  const [row] = await db.query<InstallationRow & { installed_by_user_id: string | null }>(
     `insert into slack_installations (
        team_id, team_name, enterprise_id, app_id, bot_user_id, bot_scopes, bot_token_enc,
        installed_by_user_id
@@ -76,8 +81,11 @@ export async function saveSlackInstallation(
             bot_user_id = excluded.bot_user_id,
             bot_scopes = excluded.bot_scopes,
             bot_token_enc = excluded.bot_token_enc,
-            installed_by_user_id = excluded.installed_by_user_id
-     returning id, team_id, team_name, app_id, bot_user_id`,
+            installed_by_user_id = coalesce(
+              slack_installations.installed_by_user_id,
+              excluded.installed_by_user_id
+            )
+     returning id, team_id, team_name, app_id, bot_user_id, installed_by_user_id`,
     [
       input.teamId,
       input.teamName.slice(0, 200),
@@ -90,7 +98,7 @@ export async function saveSlackInstallation(
     ],
   );
   if (!row) throw new Error('The Slack installation was not saved');
-  return mapInstallation(row);
+  return { ...mapInstallation(row), installedByUserId: row.installed_by_user_id };
 }
 
 export async function findSlackInstallation(
@@ -126,6 +134,50 @@ export async function findSlackInstallationById(
   return {
     ...mapInstallation(row),
     botToken: decryptConnectorToken(row.bot_token_enc, BOT_TOKEN_PURPOSE),
+  };
+}
+
+export interface SlackWorkspaceHolding {
+  installation: SlackInstallationWithToken;
+  isInstaller: boolean;
+  /** The owner's linked Slack users in this workspace, oldest first. */
+  linkedSlackUserIds: string[];
+}
+
+/** How one account holds a Slack workspace: as its installer, through linked Slack users, or not. */
+export async function readSlackWorkspaceHolding(
+  db: DatabaseAdapter,
+  input: { teamId: string; userId: string },
+): Promise<SlackWorkspaceHolding | null> {
+  const [row] = await db.query<
+    InstallationRow & { bot_token_enc: string; is_installer: boolean; linked: unknown }
+  >(
+    `select installation.id, installation.team_id, installation.team_name, installation.app_id,
+            installation.bot_user_id, installation.bot_token_enc,
+            coalesce(installation.installed_by_user_id = $2, false) as is_installer,
+            coalesce(
+              (select json_agg(link.slack_user_id order by link.created_at)
+                 from slack_account_links as link
+                where link.installation_id = installation.id
+                  and link.user_id = $2),
+              '[]'::json
+            ) as linked
+       from slack_installations as installation
+      where installation.team_id = $1
+      limit 1`,
+    [input.teamId, input.userId],
+  );
+  if (!row) return null;
+  const linked = Array.isArray(row.linked)
+    ? row.linked.filter((value): value is string => typeof value === 'string')
+    : [];
+  return {
+    installation: {
+      ...mapInstallation(row),
+      botToken: decryptConnectorToken(row.bot_token_enc, BOT_TOKEN_PURPOSE),
+    },
+    isInstaller: row.is_installer === true,
+    linkedSlackUserIds: linked,
   };
 }
 

@@ -559,6 +559,7 @@ pub async fn file_patch(
             "--no-color",
             "--no-ext-diff",
             "--no-textconv",
+            "--submodule=short",
             from,
             to,
             "--",
@@ -1196,7 +1197,7 @@ mod tests {
         for (n, name) in names.iter().enumerate() {
             std::fs::write(repo.path().join(name), format!("content {n}\n")).unwrap();
         }
-        let mut paths: Vec<String> = names.iter().map(|name| name.to_string()).collect();
+        let mut paths: Vec<String> = names.iter().map(ToString::to_string).collect();
         paths.push("README.md".to_string());
         paths.push("missing.txt".to_string());
 
@@ -1305,6 +1306,54 @@ mod tests {
             self.0.lock().unwrap().push(held);
             self.output(command, stdin, timeout).await
         }
+    }
+
+    /// A runner that records the arguments of every command it runs.
+    struct Recording(StdMutex<Vec<Vec<String>>>);
+
+    #[async_trait::async_trait]
+    impl CommandRunner for Recording {
+        async fn output(
+            &self,
+            command: tokio::process::Command,
+            stdin: Option<Vec<u8>>,
+            timeout: Option<Duration>,
+        ) -> std::io::Result<std::process::Output> {
+            self.0.lock().unwrap().push(
+                command
+                    .as_std()
+                    .get_args()
+                    .map(|arg| arg.to_string_lossy().into_owned())
+                    .collect(),
+            );
+            TokioCommandRunner.output(command, stdin, timeout).await
+        }
+    }
+
+    #[tokio::test]
+    async fn a_file_patch_is_asked_for_with_submodules_shown_as_revisions() {
+        let repo = tempfile::tempdir().unwrap();
+        init_repo(repo.path());
+        std::fs::write(repo.path().join("README.md"), "changed\n").unwrap();
+        git(repo.path(), &["commit", "-q", "-am", "change"]);
+        let runner = Recording(StdMutex::new(Vec::new()));
+        let change = TreeChange {
+            path: "README.md".to_string(),
+            status: ChangeStatus::Modified,
+            binary: false,
+        };
+
+        let patch = file_patch(&runner, repo.path(), "HEAD~1", "HEAD", &change)
+            .await
+            .unwrap();
+
+        assert!(patch.text.contains("+changed"));
+        let calls = runner.0.lock().unwrap();
+        let diff = calls
+            .iter()
+            .find(|args| args.iter().any(|arg| arg == "diff-tree"))
+            .expect("a diff-tree call");
+        assert!(diff.contains(&"--submodule=short".to_string()), "{diff:?}");
     }
 
     #[tokio::test]

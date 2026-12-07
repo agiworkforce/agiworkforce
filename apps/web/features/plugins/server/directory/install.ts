@@ -43,6 +43,7 @@ import { installedVersion } from './entries';
 import { findPluginDirectoryRecord } from './memory-cache';
 import { isDirectoryMarketplaceRepository, type DirectoryFetch } from './official-marketplace';
 import { fetchPluginSkillFiles, pluginContentPaths } from './skill-files';
+import { pinMarketplaceEntry } from './own-source-pin';
 import { installedSkillsCacheParams, writeInstalledSkills } from './snapshot-cache';
 import type { InstalledDirectorySkill, PluginDirectoryEntry } from './types';
 
@@ -242,7 +243,7 @@ export async function writeDependencyPlan(
   const entryInstallations = await installMarketplaceEntries(
     tx,
     userId,
-    plan.entries.map(({ found }) => found.entry),
+    plan.entries.map(({ found, pin }) => ({ entry: found.entry, pin })),
   );
   for (const { resolved, found } of plan.entries) {
     const installationId = entryInstallations.get(found.entry.id);
@@ -326,11 +327,14 @@ export async function installDirectoryPlugin(
   }
   const root = checked.source;
 
-  const skills = await fetchPluginSkillFiles(
+  const { skills, refused } = await fetchPluginSkillFiles(
     { ...root.location, sha: root.sha },
     pluginContentPaths(record.runtime.components),
     context.fetchImpl,
   );
+  if (refused.length > 0) {
+    return { status: 'blocked', message: refused[0]!.reason, installCommand: null };
+  }
   if (skills.length === 0) {
     return { status: 'skills-unavailable', message: INSTALL_SKILLS_UNAVAILABLE_MESSAGE };
   }
@@ -404,6 +408,10 @@ export async function installMarketplaceEntryPlugin(
   }
 
   const context = dependencyContext(db, userId, deps);
+  const pinned = await pinMarketplaceEntry(found, context.fetchImpl);
+  if (pinned.status === 'refused') {
+    return { status: 'blocked', message: pinned.message, installCommand: null };
+  }
   const planned = await planDependencies(
     context,
     async () => ({
@@ -422,7 +430,12 @@ export async function installMarketplaceEntryPlugin(
   await writeDependencySkills(plan);
   const written = await db.transaction(async (tx) => {
     const installationIds = await writeDependencyPlan(tx, userId, plan);
-    const installation = await installMarketplaceEntry(tx, userId, entryId);
+    const installation = await installMarketplaceEntry(
+      tx,
+      userId,
+      entryId,
+      pinned.status === 'pinned' ? pinned.pin : null,
+    );
     return { installation, installationIds };
   });
 

@@ -23,11 +23,13 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions';
 import { MANAGED_TOOL_INVENTORY_MESSAGE_NAME } from '@/app/api/llm/v1/chat/completions/lib/managed-tool-inventory';
 import { checkpointToolCallIds } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
+import { TEST_KILL_SWITCH_SUBJECT } from '@/app/api/llm/v1/chat/completions/lib/__fixtures__/kill-switch-subject';
 
 const RUN_ID = '0190a000-0000-7000-8000-000000000001';
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'agi-work-request-1',
     managedUsage: {

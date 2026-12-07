@@ -10,7 +10,9 @@ type ScanModule6 = typeof import('@/lib/github-install-app-return');
 
 const mocks = vi.hoisted(() => ({
   execute: vi.fn(async (..._args: unknown[]) => undefined),
-  cookieGet: vi.fn((_name: string) => ({ value: 'c'.repeat(64) })),
+  cookieGet: vi.fn((_name: string): { value: string } | undefined => ({
+    value: `${'c'.repeat(64)}.attacker-user`,
+  })),
   cookieSet: vi.fn((_options: unknown) => undefined),
   generateState: vi.fn(() => 'a'.repeat(64)),
   getAuthorizationUrl: vi.fn(
@@ -77,7 +79,11 @@ describe('GitHub installation callback ownership proof', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.execute.mockResolvedValue(undefined);
-    mocks.cookieGet.mockReturnValue({ value: 'c'.repeat(64) });
+    mocks.cookieGet.mockImplementation((name: string) =>
+      name === '__Host-github_install_state'
+        ? { value: `${'c'.repeat(64)}.attacker-user` }
+        : undefined,
+    );
     mocks.linkingAvailable.mockReturnValue(false);
     mocks.recordAppInstallation.mockResolvedValue(null);
   });
@@ -115,25 +121,30 @@ describe('GitHub installation callback ownership proof', () => {
     );
     expect(mocks.cookieSet).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: 'github_install_state',
+        name: '__Host-github_install_state',
         value: '',
         maxAge: 0,
+        path: '/',
       }),
     );
     expect(mocks.cookieSet).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: 'github_pending_installation_id',
-        value: '987654',
+        name: '__Host-github_pending_installation_id',
+        value: '987654.attacker-user',
         httpOnly: true,
+        secure: true,
+        path: '/',
         sameSite: 'lax',
         maxAge: 600,
       }),
     );
     expect(mocks.cookieSet).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: 'github_oauth_state',
-        value: 'a'.repeat(64),
+        name: '__Host-github_oauth_state',
+        value: `${'a'.repeat(64)}.attacker-user`,
         httpOnly: true,
+        secure: true,
+        path: '/',
         sameSite: 'lax',
         maxAge: 600,
       }),
@@ -142,7 +153,7 @@ describe('GitHub installation callback ownership proof', () => {
   });
 
   it('rejects a malformed state even when the cookie and query happen to match', async () => {
-    mocks.cookieGet.mockReturnValue({ value: 'short-state' });
+    mocks.cookieGet.mockReturnValue({ value: 'short-state.attacker-user' });
     mocks.linkingAvailable.mockReturnValue(true);
 
     const response = await GET(
@@ -159,7 +170,7 @@ describe('GitHub installation callback ownership proof', () => {
 
   it('records an app install against its pending row without a cookie or web session', async () => {
     mocks.linkingAvailable.mockReturnValue(true);
-    mocks.cookieGet.mockReturnValue(undefined as never);
+    mocks.cookieGet.mockReturnValue(undefined);
     mocks.recordAppInstallation.mockResolvedValue({
       oauthState: 'd'.repeat(64),
       codeChallenge: 'row-challenge',
@@ -194,7 +205,28 @@ describe('GitHub installation callback ownership proof', () => {
     expect(mocks.recordAppInstallation).toHaveBeenCalledWith('c'.repeat(64), 987654);
     expect(response.status).toBe(307);
     expect(mocks.cookieSet).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'github_pending_installation_id', value: '987654' }),
+      expect.objectContaining({
+        name: '__Host-github_pending_installation_id',
+        value: '987654.attacker-user',
+      }),
     );
+  });
+
+  it('ignores an install state cookie without the host prefix', async () => {
+    mocks.linkingAvailable.mockReturnValue(true);
+    mocks.cookieGet.mockImplementation((name: string) =>
+      name === 'github_install_state' ? { value: 'c'.repeat(64) } : undefined,
+    );
+
+    const response = await GET(
+      new NextRequest(
+        `http://localhost:3000/api/github/install?installation_id=987654&state=${'c'.repeat(64)}`,
+      ),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'http://localhost:3000/connectors?github=invalid_state',
+    );
+    expect(mocks.getAuthorizationUrl).not.toHaveBeenCalled();
   });
 });

@@ -11,7 +11,11 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { requireCurrentUserId } from '@/lib/server/neon-chat';
 import { getUserScopedDb } from '@/lib/server/rls-db';
-import { getWebPushPublicKey, isDeliverableSubscription } from '@/lib/services/web-push-service';
+import {
+  getWebPushPublicKey,
+  isDeliverableSubscription,
+  MAX_WEB_PUSH_SUBSCRIPTIONS_PER_USER,
+} from '@/lib/services/web-push-service';
 
 export const runtime = 'nodejs';
 
@@ -95,19 +99,40 @@ async function handleSubscribe(request: NextRequest): Promise<NextResponse> {
     throw createError.forbidden('Push subscription registered to another user');
   }
 
+  // Every stored endpoint is dialled on each notification, so the account keeps
+  // only its most recently seen registrations. The per-account lock keeps two
+  // concurrent registrations from both counting under the cap.
   try {
-    await db.execute(
-      `insert into public.web_push_subscriptions
-         (user_id, endpoint, p256dh, auth, user_agent, last_seen_at)
-       values ($1, $2, $3, $4, $5, now())
-       on conflict (endpoint) do update set
-         p256dh       = excluded.p256dh,
-         auth         = excluded.auth,
-         user_agent   = excluded.user_agent,
-         last_seen_at = now()
-       where public.web_push_subscriptions.user_id = excluded.user_id`,
-      [userId, subscription.endpoint, subscription.p256dh, subscription.auth, userAgent],
-    );
+    await db.transaction(async (tx) => {
+      await tx.query(`select pg_advisory_xact_lock(hashtextextended($1::text, 0))`, [
+        `agi:web-push-subscriptions:${userId}`,
+      ]);
+      await tx.execute(
+        `insert into public.web_push_subscriptions
+           (user_id, endpoint, p256dh, auth, user_agent, last_seen_at)
+         values ($1, $2, $3, $4, $5, now())
+         on conflict (endpoint) do update set
+           p256dh       = excluded.p256dh,
+           auth         = excluded.auth,
+           user_agent   = excluded.user_agent,
+           last_seen_at = now()
+         where public.web_push_subscriptions.user_id = excluded.user_id`,
+        [userId, subscription.endpoint, subscription.p256dh, subscription.auth, userAgent],
+      );
+      await tx.query(
+        `delete from public.web_push_subscriptions
+          where user_id = $1
+            and id in (
+              select id
+                from public.web_push_subscriptions
+               where user_id = $1
+               order by (endpoint = $2) desc, last_seen_at desc, created_at desc, id
+              offset $3
+            )
+          returning id`,
+        [userId, subscription.endpoint, MAX_WEB_PUSH_SUBSCRIPTIONS_PER_USER],
+      );
+    });
   } catch (error) {
     logger.error({ error, userId }, 'Failed to store web push subscription');
     throw createError.internal('Failed to register for notifications');

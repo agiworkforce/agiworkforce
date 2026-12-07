@@ -18,11 +18,11 @@ async function handleDownload(
 ) {
   const rateLimit = await withRateLimit(request, 'skills-catalog-read');
   if (rateLimit) return rateLimit;
-  const { db, userId } = await getUserScopedDb(request, { resolveOrganization: false });
+  const { db, userId, organizationId } = await getUserScopedDb(request);
 
   const name = requireSkillName((await context.params).name);
 
-  const enabledPluginIds = await listPermittedPluginIds(db, userId);
+  const enabledPluginIds = await listPermittedPluginIds(db, { userId, organizationId });
   const download = await getBundledSkillDownloadForPlugins(enabledPluginIds, name);
   if (download === null) {
     throw createError.notFound(`Bundled skill "${name}" not found`);

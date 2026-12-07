@@ -58,18 +58,25 @@ describe('verifyCronRequest', () => {
     expect(source).not.toMatch(/authHeader\s*[!=]==|[!=]==\s*`Bearer/);
   });
 
-  it('fails closed when no secret or explicit local bypass is configured', () => {
+  it('fails closed when no secret is configured', () => {
     vi.stubEnv('CRON_SECRET', '');
     vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('CRON_DEV_BYPASS', '');
     expect(verifyCronRequest(request())).toBe(false);
   });
 
-  it('allows the explicit development bypass only from loopback', () => {
-    vi.stubEnv('CRON_SECRET', '');
+  it.each(['localhost:3000', '127.0.0.1:3000', '[::1]:3000', 'localhost.attacker.example'])(
+    'refuses a development request without the secret whatever its Host header (%s)',
+    (host) => {
+      vi.stubEnv('CRON_SECRET', '');
+      vi.stubEnv('NODE_ENV', 'development');
+      vi.stubEnv('CRON_DEV_BYPASS', '1');
+      expect(verifyCronRequest(request(host))).toBe(false);
+    },
+  );
+
+  it('accepts a development request that carries the configured secret', () => {
+    vi.stubEnv('CRON_SECRET', 'local-cron-secret');
     vi.stubEnv('NODE_ENV', 'development');
-    vi.stubEnv('CRON_DEV_BYPASS', '1');
-    expect(verifyCronRequest(request('localhost:3000'))).toBe(true);
-    expect(verifyCronRequest(request('preview.example.com'))).toBe(false);
+    expect(verifyCronRequest(request('localhost:3000', 'Bearer local-cron-secret'))).toBe(true);
   });
 });

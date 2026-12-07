@@ -27,7 +27,10 @@ export interface RunningServer {
   stop: () => void;
 }
 
-export async function startServer(overrides: Record<string, string>): Promise<RunningServer> {
+/** An override of `undefined` leaves that variable unset in the server's environment. */
+export async function startServer(
+  overrides: Record<string, string | undefined>,
+): Promise<RunningServer> {
   const port = await freePort();
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
@@ -37,18 +40,20 @@ export async function startServer(overrides: Record<string, string>): Promise<Ru
   delete env['TRUST_PROXY'];
   delete env['ADMIN_API_KEY'];
   delete env['SIGNALING_INTERNAL_SECRET'];
-  Object.assign(
-    env,
-    {
-      NODE_ENV: 'production',
-      PORT: String(port),
-      SIGNALING_PORT: String(port),
-      SIGNALING_HOST: '127.0.0.1',
-      SIGNALING_WS_PATH: '/ws',
-      NEON_DATABASE_URL: 'postgresql://test:test@127.0.0.1:54321/test',
-    },
-    overrides,
-  );
+  Object.assign(env, {
+    NODE_ENV: 'production',
+    PORT: String(port),
+    SIGNALING_PORT: String(port),
+    SIGNALING_HOST: '127.0.0.1',
+    SIGNALING_WS_PATH: '/ws',
+    NEON_DATABASE_URL: 'postgresql://test:test@127.0.0.1:54321/test',
+    TRUST_PROXY: 'false',
+    SIGNALING_INTERNAL_SECRET: 'harness-internal-secret-0123456789abcdef',
+  });
+  for (const [name, value] of Object.entries(overrides)) {
+    if (value === undefined) delete env[name];
+    else env[name] = value;
+  }
 
   const child: ChildProcessWithoutNullStreams = spawn(
     resolve(serviceRoot, 'node_modules/.bin/tsx'),

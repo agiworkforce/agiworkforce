@@ -273,6 +273,25 @@ describe.skipIf(!live)('the in-home lockdown on a real agent home', () => {
     expect(read.facts.url.startsWith('chrome-error://')).toBe(true);
   }, 60_000);
 
+  it('blocks a denied site in the running browser after a wake writes the site rules', async () => {
+    const { applyAgentHomeLockdown } = await import('../agent-home-lockdown');
+    const { inspectCloudHostPage } = await import('@/lib/device-steps/cloud-host-inspect');
+    expect((await applyAgentHomeLockdown(sandbox, { allow: [], deny: ['example.com'] })).ok).toBe(
+      true,
+    );
+    // Chrome reloads a changed policy file on its own a few seconds after it changes.
+    await new Promise((resolve) => setTimeout(resolve, 10_000));
+    await run(
+      `runuser -u browser -- env DISPLAY=:0 HOME=/home/browser XAUTHORITY=/home/browser/.Xauthority google-chrome --user-data-dir=/home/browser/profile 'https://www.example.com/' </dev/null >/dev/null 2>&1 &`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    const read = await inspectCloudHostPage(sandbox, null);
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(read.facts.url.startsWith('chrome-error://')).toBe(true);
+    expect((await applyAgentHomeLockdown(sandbox, null)).ok).toBe(true);
+  }, 90_000);
+
   it('refuses the DevTools window while the probe still reads the page', async () => {
     const { inspectCloudHostPage } = await import('@/lib/device-steps/cloud-host-inspect');
     await open(`${pageBase}/checkout.html`);

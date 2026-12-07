@@ -1,6 +1,11 @@
 import { Writable } from 'node:stream';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { FakeStore, startInProcessRelay, type InProcessRelay } from './in-process.js';
+import {
+  FakeStore,
+  INTERNAL_SECRET,
+  startInProcessRelay,
+  type InProcessRelay,
+} from './in-process.js';
 
 vi.unmock('../../src/logger.js');
 const { buildLogger, logger } = await import('../../src/logger.js');
@@ -11,7 +16,7 @@ beforeAll(async () => {
 });
 
 describe('HTTP parser log privacy', () => {
-  it('does not log malformed request content through the JSON parser error', async () => {
+  it('does not log malformed internal request content through the JSON parser error', async () => {
     const lines: string[] = [];
     const stream = new Writable({
       write(chunk: Buffer, _encoding, callback) {
@@ -26,7 +31,10 @@ describe('HTTP parser log privacy', () => {
     try {
       const response = await fetch(`${relay.http}/pairings`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${INTERNAL_SECRET}`,
+        },
         body: sentinel,
       });
       await response.text();

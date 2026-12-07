@@ -8,14 +8,19 @@ import {
   type ContextPolicySnapshot,
 } from '@/lib/services/context-policy-snapshot';
 import { withoutToolSchemaState, type ToolSchemaState } from './tool-schema-state';
-import { hasUntrustedContext } from './turn-trust-context';
+import { hasUntrustedContext, type TurnTrustSnapshot } from './turn-trust-context';
+import { stripReservedCallerTools } from './caller-tool-reservation';
 import {
   isManagedToolInventoryVersion,
   MANAGED_TOOL_INVENTORY_MESSAGE_NAME,
   type ManagedToolInventoryFields,
 } from './managed-tool-inventory';
 import { resolveUsageCreditsNotice } from '@/lib/server/usage-credits-notice';
-import { admitDeepResearchRun } from '@/lib/server/deep-research-count';
+import {
+  admitDeepResearchContinuation,
+  admitDeepResearchRun,
+  type DeepResearchRunAdmission,
+} from '@/lib/server/deep-research-count';
 import { conversationInstructionBlock } from '@/lib/prompts/conversation-instructions';
 import {
   agentAllowsImageGeneration,
@@ -686,6 +691,7 @@ import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
+import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
 import {
   KILL_SWITCHES_UNVERIFIABLE,
   readInferenceKillSwitches,
@@ -921,6 +927,8 @@ export const ChatCompletionRequestSchema = z
           .optional(),
         deliverable: z.unknown().optional(),
         guidance: z.string().trim().min(1).max(RESEARCH_GUIDANCE_MAX_CHARS).optional(),
+        /** The id the run's last plan event carried; anything else is counted as a new run. */
+        run_id: z.string().trim().max(64).optional(),
       })
       .optional(),
     code_execution: z.boolean().optional(),
@@ -2203,6 +2211,13 @@ export type ProcessedRequest = {
   sensitiveContextPresent?: boolean;
   contextPolicySnapshot?: ContextPolicySnapshot;
   untrustedContextPresent?: boolean;
+  /** The turn's trust state a resumed checkpoint restored; see `turn-trust-context.ts`. */
+  turnTrust?: TurnTrustSnapshot;
+  /**
+   * Who the operator kill switches are read for when a switchable tool runs.
+   * Required: a request that names nobody would read every switch as open.
+   */
+  killSwitchSubject: FlagSubject;
   /**
    * A trigger's event, written by an outside system, is in the prompt. The gate
    * counts it for outward calls only (`untrustedEventInContext`).
@@ -2334,6 +2349,8 @@ export type ProcessedRequest = {
   quotaWarningHeader: string | null;
   isFlagshipRequest: boolean;
   researchMode?: boolean;
+  /** The counted Deep Research run this turn belongs to; its plan events hand it to the client. */
+  researchRunId?: string;
   researchResume?: {
     sources: Array<{ url: string; title?: string; snippet?: string; retrieved_at?: string }>;
     steps: ResearchStep[];
@@ -4612,6 +4629,7 @@ async function processAdmittedRequest(
   }
   const pickedModel = chatRequest.model;
   if (chatRequest.personalization === false) chatRequest.memory_enabled = false;
+  stripReservedCallerTools(chatRequest, resolveAuthenticatedSurface(request, auth));
   const callerToolFields: CallerToolFields = {
     ...(chatRequest.tools !== undefined ? { tools: chatRequest.tools } : {}),
     ...(chatRequest.tool_choice !== undefined ? { tool_choice: chatRequest.tool_choice } : {}),
@@ -5222,7 +5240,12 @@ async function processAdmittedRequest(
   );
   if (!ownership.ok) return ownership;
   if (!safety.ok) return safety;
-  if (ownership.agentTurn) applyAgentTurnConfig(chatRequest, ownership.agentTurn);
+  if (ownership.agentTurn) {
+    applyAgentTurnConfig(chatRequest, ownership.agentTurn, subscription.plan_tier);
+  }
+  // `requestedModel` was read before an agent's model could replace Auto, so the
+  // named-model checks below read this instead.
+  const selectionIsNamed = !isAutoModeModelId(chatRequest.model);
 
   const conversationIsTemporary = ownership.isTemporary;
   const conversationProjectId = ownership.projectId;
@@ -5507,6 +5530,12 @@ async function processAdmittedRequest(
   }
 
   const pastChatSources: readonly PastChatCitation[] = turnContext?.pastChatSources ?? [];
+  // Recalled chats keep the memory layer for prompt order, but an earlier reply
+  // can carry text from a page, an email or a connector result, so the turn's
+  // injection checks count them as outside content.
+  const recalledChatsInContext =
+    Boolean(turnContext?.pastChatPrompt) ||
+    turnProjectBlocks.some((block) => block.sourceClass === 'project_sibling_chat');
   if (turnContext?.pastChatPrompt) {
     chatRequest.messages.unshift({ role: 'system', content: turnContext.pastChatPrompt });
     dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'memory');
@@ -5514,6 +5543,11 @@ async function processAdmittedRequest(
 
   const loadedManagedMemories: readonly ManagedMemoryContextItem[] = turnContext?.memories ?? [];
   const memoryCitations = turnContext?.memoryCitations ?? [];
+  // A fact the model saved while outside content was in its turn is read back
+  // as that content, so a planted instruction cannot launder itself through memory.
+  const memoryFromOutsideContent =
+    Boolean(turnContext?.memoryPrompt) &&
+    loadedManagedMemories.some((memory) => memory.fromOutsideContent === true);
   if (turnContext?.memoryPrompt) {
     applyManagedMemoryContext(chatRequest, turnContext.memoryPrompt);
     dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'memory');
@@ -6134,9 +6168,9 @@ async function processAdmittedRequest(
   }
 
   if (routeDecision.status === 'unavailable') {
-    const explicitRefusal = isAutoModeModelId(requestedModel)
-      ? null
-      : workspacePolicyRefusalFor(baseRoutingRequest, workspaceModelPolicy, routeSelection);
+    const explicitRefusal = selectionIsNamed
+      ? workspacePolicyRefusalFor(baseRoutingRequest, workspaceModelPolicy, routeSelection)
+      : null;
     if (explicitRefusal && !explicitRefusal.allowed) {
       logger.info(
         {
@@ -6153,9 +6187,9 @@ async function processAdmittedRequest(
       trainingOptOut &&
       resolveAutoRoute({ ...baseRoutingRequest, noTrainingOnly: false }).status === 'selected'
     ) {
-      return isAutoModeModelId(requestedModel)
-        ? noTrainingModelUnavailable(await googleUserDataPromise)
-        : modelMayTrainRefusal(healthSpacePromise, googleUserDataPromise);
+      return selectionIsNamed
+        ? modelMayTrainRefusal(healthSpacePromise, googleUserDataPromise)
+        : noTrainingModelUnavailable(await googleUserDataPromise);
     }
     if (routeDecision.code === 'model_not_available_in_region') {
       return { ok: false, response: modelNotAvailableInRegionResponse() };
@@ -6166,7 +6200,7 @@ async function processAdmittedRequest(
       routeDecision.code === 'explicit_model_ineligible' &&
       !ownership.selectedRouteId &&
       !freeTrialEnabled &&
-      !isAutoModeModelId(requestedModel) &&
+      selectionIsNamed &&
       !checkModelTierAccess(chatRequest.model, subscription.plan_tier)
     ) {
       return {
@@ -6187,7 +6221,10 @@ async function processAdmittedRequest(
     );
     return {
       ok: false,
-      response: modelRouteUnavailableResponse(Boolean(ownership.selectedRouteId), requestedModel),
+      response: modelRouteUnavailableResponse(
+        Boolean(ownership.selectedRouteId),
+        chatRequest.model,
+      ),
     };
   }
 
@@ -6399,6 +6436,15 @@ async function processAdmittedRequest(
   const webSearchAsked = chatRequest.web_search === true || chatRequest.web_fetch === true;
   const imageCardsAsked =
     chatRequest.x_interactive_cards?.supported.includes(IMAGE_CARD_KIND) === true;
+  // Who the operator switches are read for. The tool loop reads them again
+  // when a switchable tool runs, so a call the turn did not offer stays off.
+  const killSwitchSubject = buildFlagSubject(request, {
+    userId,
+    workspaceId: (await scopedDbPromise).organizationId,
+    role: null,
+    plan: subscription.plan_tier,
+    surface: chatSurface,
+  });
   if (
     chatRequest.research === true ||
     chatRequest.work_mode === 'agiwork' ||
@@ -6406,27 +6452,19 @@ async function processAdmittedRequest(
     webSearchAsked ||
     imageCardsAsked
   ) {
-    const { organizationId: gatedWorkspaceId } = await scopedDbPromise;
-    const gatedSubject = buildFlagSubject(request, {
-      userId,
-      workspaceId: gatedWorkspaceId,
-      role: null,
-      plan: subscription.plan_tier,
-      surface: chatSurface,
-    });
     if (chatRequest.work_mode === 'agiwork') {
-      await assertCapabilityAvailable(gatedSubject, WORK_CAPABILITY, 'AGI Work');
+      await assertCapabilityAvailable(killSwitchSubject, WORK_CAPABILITY, 'AGI Work');
     }
     if (chatRequest.research === true) {
-      await assertCapabilityAvailable(gatedSubject, 'canUseDeepResearch', 'Deep Research');
+      await assertCapabilityAvailable(killSwitchSubject, 'canUseDeepResearch', 'Deep Research');
     }
     if (
       chatRequest.research === true ||
       (webSearchRequestedByCaller && chatRequest.work_mode !== 'agiwork')
     ) {
-      await assertCapabilityAvailable(gatedSubject, 'canUseWebSearch', 'Web search');
+      await assertCapabilityAvailable(killSwitchSubject, 'canUseWebSearch', 'Web search');
     }
-    const gate = await readKillSwitchGate(gatedSubject).catch((gateError: unknown) => {
+    const gate = await readKillSwitchGate(killSwitchSubject).catch((gateError: unknown) => {
       logger.error(
         { error: gateError, userId },
         'Kill-switch gate unreadable; switchable turn tools are withheld',
@@ -6535,7 +6573,7 @@ async function processAdmittedRequest(
 
   if (
     !freeTrialEnabled &&
-    !isAutoModeModelId(requestedModel) &&
+    selectionIsNamed &&
     !checkModelTierAccess(chatRequest.model, subscription.plan_tier)
   ) {
     return {
@@ -6544,11 +6582,7 @@ async function processAdmittedRequest(
     };
   }
 
-  if (
-    trainingOptOut &&
-    !isAutoModeModelId(requestedModel) &&
-    !modelKeepsInputsOutOfTraining(chatRequest.model)
-  ) {
+  if (trainingOptOut && selectionIsNamed && !modelKeepsInputsOutOfTraining(chatRequest.model)) {
     return modelMayTrainRefusal(healthSpacePromise, googleUserDataPromise);
   }
 
@@ -6564,6 +6598,7 @@ async function processAdmittedRequest(
       (
         await loadSelectableSkillCatalog({
           db: (await scopedDbPromise).db,
+          organizationId: (await scopedDbPromise).organizationId,
           userId,
           loadEnabledPluginIds,
           loadInstallOverrides: loadSkillInstallOverrides,
@@ -7007,6 +7042,8 @@ async function processAdmittedRequest(
   // content gets the gated `url_fetch` instead.
   const turnCarriesUntrustedContent =
     attachmentAssetIds.length > 0 ||
+    recalledChatsInContext ||
+    memoryFromOutsideContent ||
     chatRequest.messages.some(
       (message) => dynamicSystemMessageRefs.get(message) === 'untrusted_context',
     ) ||
@@ -7274,6 +7311,7 @@ async function processAdmittedRequest(
 
   let freeTrial: FreeTrialReservation | undefined;
   let managedUsage: ManagedUsageRequestReservation | undefined;
+  let researchRunId: string | undefined;
 
   if (freeTrialEnabled) {
     estimatedCostMicrousd = 0;
@@ -7458,9 +7496,9 @@ async function processAdmittedRequest(
       }
     }
 
-    // A Deep Research run is counted when it starts; a resumed or approved
-    // continuation of the same run is not counted again.
-    let researchRun: { release: () => Promise<void> } | null = null;
+    // A Deep Research run is counted when it starts. A continuation is not
+    // counted again only when it carries the id the server issued for that run.
+    let researchRun: DeepResearchRunAdmission | null = null;
     try {
       const scoped = await scopedDbPromise;
       if (scoped.userId !== userId) {
@@ -7470,8 +7508,22 @@ async function processAdmittedRequest(
           'tenant_mismatch',
         );
       }
-      if (researchMode && !chatRequest.research_resume) {
-        researchRun = await admitDeepResearchRun({ userId, plan: subscription.plan_tier });
+      if (researchMode) {
+        researchRun = chatRequest.research_resume
+          ? await admitDeepResearchContinuation({
+              userId,
+              plan: subscription.plan_tier,
+              runId: chatRequest.research_resume.run_id,
+              approvedSteps: chatRequest.research_resume.approved_steps ?? [],
+              priorSteps: chatRequest.research_resume.steps ?? [],
+              question: lastUserMessageText(chatRequest),
+            })
+          : await admitDeepResearchRun({
+              userId,
+              plan: subscription.plan_tier,
+              question: lastUserMessageText(chatRequest),
+            });
+        researchRunId = researchRun.runId;
       }
       isFlagshipRequest = isFlagshipModel(chatRequest.model);
       quotaFeature = turnQuotaFeature({ model: chatRequest.model, deviceHost });
@@ -8458,6 +8510,7 @@ async function processAdmittedRequest(
     managedUsage,
     chatRequest,
     callerToolFields,
+    killSwitchSubject,
     conversationId: chatRequest.conversation_id,
     conversationIsTemporary,
     healthSpaceProjectId: await healthSpacePromise,
@@ -8488,6 +8541,8 @@ async function processAdmittedRequest(
     promptVariants: rolloutInputs.promptVariants,
     ...(dynamicSystemBlocks.some((block) => block.layer === 'untrusted_context') ||
     contextTrim?.droppedUntrustedToolContent === true ||
+    recalledChatsInContext ||
+    memoryFromOutsideContent ||
     ownership.continuationSummary?.untrusted === true ||
     attachmentAssetIds.length > 0
       ? { untrustedContextPresent: true }
@@ -8549,6 +8604,7 @@ async function processAdmittedRequest(
     quotaWarningHeader,
     isFlagshipRequest,
     researchMode,
+    ...(researchRunId ? { researchRunId } : {}),
     ...(webSearchDomainPolicy ? { webSearchDomainPolicy } : {}),
     ...(researchMode && chatRequest.research_sources
       ? {

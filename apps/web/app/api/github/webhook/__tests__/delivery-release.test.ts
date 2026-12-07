@@ -40,7 +40,8 @@ vi.mock('@/lib/server/neon-db', () => ({
   }),
 }));
 vi.mock('@/lib/server/claimed-user-scope-db', () => ({ createClaimedUserScopedDb: () => ({}) }));
-vi.mock('@/lib/services/entitlement-resolution', () => ({
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<EntitlementResolutionModule>()),
   resolveEntitledPlanTier: async () => 'pro',
 }));
 vi.mock('@/lib/services/organization-policy-code-gate', () => ({
@@ -52,7 +53,8 @@ vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
 }));
 vi.mock('@/lib/managed-compute-gate', () => ({ isManagedComputePrivateBetaEnabled: () => true }));
 vi.mock('@/lib/triggers/trigger-ingest', () => ({ ingestTriggerEvent: async () => [] }));
-vi.mock('@/lib/github-app', () => ({
+vi.mock('@/lib/github-app', async (importOriginal) => ({
+  ...(await importOriginal<GithubAppModule>()),
   GITHUB_WEBHOOK_SECRET: mocks.secret,
   verifyGitHubWebhookSignature: (body: string, sig: string, secret: string) =>
     sig === mocks.hmac(secret, body),
@@ -68,6 +70,7 @@ vi.mock('@/lib/github-app', () => ({
 }));
 
 import { POST } from '@/app/api/github/webhook/route';
+type GithubAppModule = typeof import('@/lib/github-app');
 
 const DELIVERY_ID = 'delivery-installation-deleted-1';
 
@@ -130,3 +133,4 @@ describe('a webhook receipt is kept only for a delivery that was fully handled',
 });
 
 type ImportedModule0 = typeof import('@/lib/services/organization-policy-gate');
+type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');

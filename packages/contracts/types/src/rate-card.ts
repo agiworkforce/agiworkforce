@@ -29,6 +29,7 @@ export const RATE_CARD_FEATURES = [
   'web_search_openai',
   'web_search_images_perplexity',
   'places_text_search',
+  'places_photo',
   'image_generation_openai_low',
   'image_generation_openai_medium',
   'image_generation_openai_high',
@@ -174,6 +175,15 @@ export const FEATURE_RATE_CARD: Readonly<Record<RateCardFeature, RateCardEntry>>
     includedInPlans: 'no_plan',
     source: 'https://developers.google.com/maps/billing-and-pricing/pricing',
     verifiedOn: '2026-09-05',
+  },
+  places_photo: {
+    unit: 'request',
+    providerCogsMicrousd: 7_000,
+    providerCogsBasis: 'rate_card',
+    includedInPlans: 'all_plans',
+    source:
+      'https://developers.google.com/maps/billing-and-pricing/pricing (Places API Place Details Photos, $7.00 per 1,000 successful Place Photos (New) requests)',
+    verifiedOn: '2026-12-05',
   },
   image_generation_openai_low: {
     unit: 'image',

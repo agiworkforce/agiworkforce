@@ -28,10 +28,10 @@ The cli app is `agi`, a Rust terminal coding agent (crate `agiworkforce-cli`, pr
 | Free usage screen | `agi usage` and `/usage` show a Free account its plan and an Upgrade link to the pricing page only, with no meter, credit figure, history or session credit estimate. Seen on a release build in the visual QA re-shoot of 2026-12-06 (plain and full-screen, 120x36 and 80x24; no Free frame shows a credit figure); a Free sign-in is labelled Managed with the plan notice, not Your key. Not seen: an aged tier cache, a real light terminal. | S72.18, S72.10 (pass) |
 | Cloud in the CLI for Free | Open founder question 18; option A (Premium and up) is what runs today. | audit/decisions/open-questions.md:98 |
 | Local-model memory limit | Local Ollama turns send no `num_ctx`. | CLI-OLLAMA-CONTEXT-WINDOW-01 |
-| Command-safety classifier | Several approval bypass rows are open (quoted find, ripgrep, sed, base64, git effects). | CLI-FIND-QUOTED-FLAG-SAFE-01 and its neighbours, known-flaws.md |
+| Command-safety classifier | The quoted find, ripgrep, sed and base64 bypasses and the later find `-exec` are fixed in the security fix branch of 2026-12-05 (unit-tested, not yet released). Still open: git effects and file names that exist only at run time. | CLI-GIT-EFFECT-LABELED-READ-01, CLI-SAFE-RUNTIME-PROC-ENVIRON-01, known-flaws.md |
 | No Windows sandbox, no platform code signing | Documented limits, not defects of this page. | CLI-WINDOWS-COMMAND-APPROVAL-UNAVAILABLE-01; docs/runbooks/cli-release.md |
 
-The register holds 101 open rows whose ID starts with `CLI-` (counted 2026-12-05); search it by ID, do not read it whole.
+The register holds 102 open rows whose ID starts with `CLI-` (counted 2026-12-06); search it by ID, do not read it whole.
 
 ## Release state (updated 2026-12-05)
 
@@ -162,11 +162,17 @@ CI runs `cargo test --locked -p agiworkforce-cli` under `xvfb-run` (.github/work
 
 [requirement] (docs/product/surface-feature-matrix.md; docs/product/commercial.md lines 96-110; D-2026-12-01-12)
 
+## Security changes in the 2026-12-05 fix branch (unit-tested, not yet released)
+
+- `agi review --post` asks before posting when run in a terminal, and a review runs with no tools, no memory and no project instructions (`apps/cli/src/review.rs`).
+- A CLI A2A server now accepts the CLI's own token: headers are matched in any case, so the client's lowercase `authorization` is no longer refused (`apps/cli/src/features/a2a/server.rs`).
+- A credential file (such as `.env` or a private key) is refused as a context file by the app server and by agent context attachment (`developer_host.rs`, `agent/mod.rs`).
+
 ## Known defect families (IDs, not rows)
 
 Quote a row from `audit/registers/known-flaws.md` by ID before reporting anything new. The families that matter for launch:
 
-- Approval and command safety: CLI-NEVER-RUN-FLOOR-SPELLINGS-01, CLI-FIND-QUOTED-FLAG-SAFE-01, CLI-RG-QUOTED-PRE-SAFE-01, CLI-SED-QUOTED-EDIT-SAFE-01, CLI-BASE64-QUOTED-OUTPUT-SAFE-01, CLI-GIT-EFFECT-LABELED-READ-01, CLI-FIND-LATER-EXEC-UNSEEN-01, CLI-ALLOW-ALL-RATES-GIT-MEDIUM-01, CLI-BYPASS-MODE-DENY-PRECEDENCE-01, CLI-WINDOWS-COMMAND-APPROVAL-UNAVAILABLE-01.
+- Approval and command safety: CLI-NEVER-RUN-FLOOR-SPELLINGS-01, CLI-SAFE-RUNTIME-PROC-ENVIRON-01, CLI-GIT-EFFECT-LABELED-READ-01, CLI-ALLOW-ALL-RATES-GIT-MEDIUM-01, CLI-BYPASS-MODE-DENY-PRECEDENCE-01, CLI-WINDOWS-COMMAND-APPROVAL-UNAVAILABLE-01.
 - Free and plan display: CLI-MANAGED-DEFAULT-MODEL-PLAN-01, CLI-CLOSED-TOPUP-RECOVERY-COPY-01.
 - Local models: CLI-OLLAMA-CONTEXT-WINDOW-01.
 - Release and install: WEB-CLI-DISTRIBUTION-STATUS-COPY-01, WEB-CLI-ARCHIVE-INTEGRITY-UX-01, WEB-CLI-ARCHIVE-SMOKE-COVERAGE-01, CLI-RELEASE-MANIFEST-VERSION-UNBOUND-01, CLI-UPDATE-INSTALL-METHOD-01.
