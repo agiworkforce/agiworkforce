@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Console note: 'The seat allowance follows your billing agreement and cannot be lowered below occupied seats.' (WorkspaceBillingSummary.tsx:94-95).
+- Console note: 'The seat allowance follows your billing agreement.' When fewer seats are paid for than are in use, the console and the Team settings seat card show one line instead: 'N of M seats in use. Members past M have no seat until you free seats or buy more.' (lib/billing/team-seat-capacity.ts, WorkspaceBillingSummary.tsx, TeamSection.tsx).
 - No-seat error from the invitation path: 'This organization has no licensed seats available. Free a seat by removing a member or revoking a pending invitation, or purchase more seats.' (apps/web/lib/services/organization-seat-service.ts:95).
 - 403 on first Team purchase: 'Paid upgrades are opening in stages. Join the waitlist or enter an access code to continue.' (billing-waitlist-access.ts:19).
 - Offline payment conflict: 'This transfer cannot be applied to the invoice: <reason>.' (invoicing.ts, reportOfflinePayment).
@@ -219,7 +219,7 @@ From reading the code. Not a test result.
 | Account | Signed-in account; workspace actions need an organization membership (billing-contract/route.ts:96-100). |
 | Permissions | billing.read to view contract and invoices; billing.contracts.manage to report payments or terminate; team admin access also required (billing-contract/route.ts:96-111). Invitations require invitation management permission (invitations/route.ts:58). |
 | Subscription | Team plans are per seat with a minimum of 2 seats; Enterprise is contract priced and not sold self-serve (checkout/route.ts:222-227; checkout.ts:23-31). First paid purchase needs upgrade access. |
-| Limits and metering | Seat limits MIN_PURCHASABLE_SEATS and MAX_PURCHASABLE_SEATS (checkout.ts:3-6); the seat constraint organizations_seats_within_license stops over-allocation (organization-seat-service.ts:72); rate limits on checkout and upgrade routes are configuration (names not opened). |
+| Limits and metering | Seat limits MIN_PURCHASABLE_SEATS and MAX_PURCHASABLE_SEATS (checkout.ts:3-6); a seat purchase is always written as licensed_seats, even below the seats in use; the owner and the earliest-joined members up to that count keep seats and the rest resolve to no seat (entitlement-resolution.ts SEAT_CANDIDATES_SQL); new members and pending invitations past the licence are refused by the membership and invitation triggers, which raise organizations_seats_within_license (migration 0466; organization-seat-service.ts isSeatCeilingError); rate limits on checkout and upgrade routes are configuration (names not opened). |
 | Feature flags | AGI_BILLING_WAITLIST_OPEN forces paid upgrades open; the run-time switch is read by readBillingUpgradesOpen (billing-waitlist-access.ts:30-40). |
 | Model compatibility | None found in the code. |
 | Provider restrictions | Seats for web-billed plans only; store-owned plans are refused (route.seats.test.ts:235). |
@@ -286,7 +286,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Where to look when it fails**
 
 - Logs 'Failed to verify paid upgrade access', 'Failed to verify existing subscription' (checkout/route.ts).
-- Constraint name organizations_seats_within_license on over-allocation.
+- Error name organizations_seats_within_license, raised by the membership and invitation triggers (0466) when a new seat would exceed the licence; the CHECK constraint of that name was dropped.
 - Table enterprise_offline_payment_records; audit rows from logAdminDataAccess with resourceType enterprise_contract.
 - Runbook docs/runbooks/enterprise-billing.md (not read).
 

@@ -2,15 +2,24 @@ import { waitForDesktopShell } from '../support/desktop-shell';
 
 const ARTIFACT_SCHEME = 'artifact';
 
+// The artifact runs in a frame nested inside the renderer with an opaque
+// origin of its own, so it reports to the app window directly (`top`), and
+// its messages arrive with origin "null".
 const INTERACTIVE_ARTIFACT_HTML =
   '<!DOCTYPE html><html><head><title>Live counter</title></head><body>' +
   '<p id="target">not-yet-run</p>' +
   '<script>' +
   'document.getElementById("target").textContent = "script-ran-in-preview";' +
-  'parent.postMessage({type:"artifact-script-probe",targetText:document.getElementById("target").textContent},"*");' +
+  'function attempt(run){try{return String(run());}catch(error){return "threw";}}' +
+  'top.postMessage({type:"artifact-script-probe",targetText:document.getElementById("target").textContent,' +
+  'origin:self.origin,' +
+  'cookie:attempt(function(){document.cookie="artifact-probe=1";return document.cookie;}),' +
+  'renderer:attempt(function(){return parent.document.title;}),' +
+  'storage:attempt(function(){localStorage.setItem("k","kept");return localStorage.getItem("k");}),' +
+  'webrtc:typeof RTCPeerConnection},"*");' +
   'fetch("https://example.com/agi-artifact-egress-probe",{mode:"no-cors"}).then(' +
-  'function(){parent.postMessage({type:"artifact-egress-probe",egress:"allowed"},"*")},' +
-  'function(){parent.postMessage({type:"artifact-egress-probe",egress:"blocked"},"*")});' +
+  'function(){top.postMessage({type:"artifact-egress-probe",egress:"allowed"},"*")},' +
+  'function(){top.postMessage({type:"artifact-egress-probe",egress:"blocked"},"*")});' +
   '</script>' +
   '</body></html>';
 
@@ -25,6 +34,13 @@ interface ProbeState {
   complete: boolean;
   error: string | null;
   scriptTargetText: string | null;
+  isolation: {
+    origin: string;
+    cookie: string;
+    renderer: string;
+    storage: string;
+    webrtc: string;
+  } | null;
   egress: 'allowed' | 'blocked' | null;
 }
 
@@ -54,8 +70,7 @@ describe('DES-C15 · artifact previews have their own origin in the packaged app
   it('resolves the artifact origin from the Tauri runtime, not from a guess', async () => {
     const origin = await browser.execute((scheme: string) => {
       const internals = (window as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'] as
-        | { convertFileSrc?: (path: string, protocol?: string) => string }
-        | undefined;
+        { convertFileSrc?: (path: string, protocol?: string) => string } | undefined;
       if (typeof internals?.convertFileSrc !== 'function') return null;
       const url = new URL(internals.convertFileSrc('', scheme));
       return `${url.protocol}//${url.host}`;
@@ -77,13 +92,13 @@ describe('DES-C15 · artifact previews have their own origin in the packaged app
           complete: false,
           error: null as string | null,
           scriptTargetText: null as string | null,
+          isolation: null as ProbeState['isolation'],
           egress: null as 'allowed' | 'blocked' | null,
         };
         w[key] = state;
 
         const internals = w['__TAURI_INTERNALS__'] as
-          | { convertFileSrc?: (path: string, protocol?: string) => string }
-          | undefined;
+          { convertFileSrc?: (path: string, protocol?: string) => string } | undefined;
         if (typeof internals?.convertFileSrc !== 'function') {
           state.error = 'no Tauri runtime in this document';
           return;
@@ -106,6 +121,38 @@ describe('DES-C15 · artifact previews have their own origin in the packaged app
         frame.style.zIndex = '2147483647';
 
         window.addEventListener('message', (event: MessageEvent) => {
+          const probeData = event.data as
+            | {
+                type?: string;
+                targetText?: string;
+                egress?: string;
+                origin?: string;
+                cookie?: string;
+                renderer?: string;
+                storage?: string;
+                webrtc?: string;
+              }
+            | undefined;
+          if (
+            event.origin === 'null' &&
+            event.source !== frame.contentWindow &&
+            probeData &&
+            typeof probeData === 'object'
+          ) {
+            if (probeData.type === 'artifact-script-probe') {
+              state.scriptTargetText = probeData.targetText ?? null;
+              state.isolation = {
+                origin: String(probeData.origin),
+                cookie: String(probeData.cookie),
+                renderer: String(probeData.renderer),
+                storage: String(probeData.storage),
+                webrtc: String(probeData.webrtc),
+              };
+            } else if (probeData.type === 'artifact-egress-probe') {
+              state.egress = probeData.egress === 'allowed' ? 'allowed' : 'blocked';
+            }
+            return;
+          }
           if (event.source !== frame.contentWindow) return;
           if (event.origin !== origin && event.origin !== 'null') return;
           const data = event.data as { type?: string; error?: string } | undefined;
@@ -125,15 +172,6 @@ describe('DES-C15 · artifact previews have their own origin in the packaged app
           }
           if (data.type === 'render-error') {
             state.error = data.error ?? 'unknown render error';
-            return;
-          }
-          const probeData = data as { type?: string; targetText?: string; egress?: string };
-          if (probeData.type === 'artifact-script-probe') {
-            state.scriptTargetText = probeData.targetText ?? null;
-            return;
-          }
-          if (probeData.type === 'artifact-egress-probe') {
-            state.egress = probeData.egress === 'allowed' ? 'allowed' : 'blocked';
           }
         });
 
@@ -178,6 +216,17 @@ describe('DES-C15 · artifact previews have their own origin in the packaged app
     expect(state?.scriptTargetText).toBe('script-ran-in-preview');
 
     await browser.saveScreenshot('/tmp/agi-desktop-artifact-origin-interactive.png');
+  });
+
+  it('gives the artifact an opaque origin with no shared storage, cookies or WebRTC', async () => {
+    const state = await readProbe();
+    expect(state?.isolation).toEqual({
+      origin: 'null',
+      cookie: 'threw',
+      renderer: 'threw',
+      storage: 'kept',
+      webrtc: 'undefined',
+    });
   });
 
   it('keeps the artifact origin egress-blocked', async () => {

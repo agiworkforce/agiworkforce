@@ -88,22 +88,49 @@ function calls(url: string, method = 'GET') {
   );
 }
 
+async function confirmCopy(): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue in a new chat' }));
+}
+
 beforeEach(() => {
   replace.mockReset();
   fetchMock.mockReset();
 });
 
 describe('continuing a shared conversation', () => {
-  it('announces that it is working while the copy is in flight', () => {
+  it('announces that it is working while the share loads', () => {
     fetchMock.mockImplementation(() => new Promise(() => {}));
     render(<ContinueSharedSessionPage />);
 
+    expect(screen.getByRole('status')).toHaveTextContent('Opening the shared chat…');
+  });
+
+  it('creates nothing until the reader confirms', async () => {
+    serve({
+      share: Response.json({ title: 'Shared plan', messages: sharedMessages(3) }),
+      workspace: ORG_WORKSPACE,
+    });
+    render(<ContinueSharedSessionPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Shared plan' })).toBeInTheDocument();
+    expect(
+      screen.getByText('3 messages from a shared chat will be copied into a new chat in Team A.'),
+    ).toBeInTheDocument();
+    expect(calls('/api/chat/conversations', 'POST')).toHaveLength(0);
+    expect(calls(`/api/chat/conversations/${CREATED}/messages/bulk`, 'POST')).toHaveLength(0);
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/chat');
+
+    await confirmCopy();
+
     expect(screen.getByRole('status')).toHaveTextContent('Setting up your conversation…');
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(`/chat/${CREATED}`));
+    expect(calls('/api/chat/conversations', 'POST')).toHaveLength(1);
   });
 
   it('copies every shared message into a new conversation and opens it', async () => {
     serve({ share: Response.json({ title: 'Shared plan', messages: sharedMessages(250) }) });
     render(<ContinueSharedSessionPage />);
+    await confirmCopy();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(`/chat/${CREATED}`));
     const copied = calls(`/api/chat/conversations/${CREATED}/messages/bulk`, 'POST').flatMap(
@@ -124,6 +151,7 @@ describe('continuing a shared conversation', () => {
       }),
     });
     render(<ContinueSharedSessionPage />);
+    await confirmCopy();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(`/chat/${CREATED}`));
     const copied = calls(`/api/chat/conversations/${CREATED}/messages/bulk`, 'POST').flatMap(
@@ -185,6 +213,7 @@ describe('continuing a shared conversation', () => {
       bulk: () => (failCopy ? new Response(null, { status: 503 }) : Response.json({ inserted: 3 })),
     });
     render(<ContinueSharedSessionPage />);
+    await confirmCopy();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The shared messages could not be copied, so no new conversation was kept.',
@@ -194,6 +223,7 @@ describe('continuing a shared conversation', () => {
 
     failCopy = false;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await confirmCopy();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(`/chat/${CREATED}`));
   });
@@ -205,6 +235,7 @@ describe('continuing a shared conversation', () => {
       discard: () => new Response(null, { status: 500 }),
     });
     render(<ContinueSharedSessionPage />);
+    await confirmCopy();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The shared messages could not all be copied. A partial copy may be in your chat list.',
@@ -218,6 +249,7 @@ describe('continuing a shared conversation', () => {
       bulk: () => new Response(null, { status: 503 }),
     });
     render(<ContinueSharedSessionPage />);
+    await confirmCopy();
 
     await screen.findByRole('alert');
     const scoped = [
@@ -234,6 +266,7 @@ describe('continuing a shared conversation', () => {
   it('targets the personal workspace explicitly when none is selected', async () => {
     serve({ share: Response.json({ title: 'Shared plan', messages: sharedMessages(1) }) });
     render(<ContinueSharedSessionPage />);
+    await confirmCopy();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(`/chat/${CREATED}`));
     const created = calls('/api/chat/conversations', 'POST');

@@ -193,16 +193,15 @@ describe('storing the Premium seat count Stripe bills', () => {
     expect(loggerMocks.warn).not.toHaveBeenCalled();
   });
 
-  it('follows Stripe down on Premium seats even when the total is refused for being below the seats in use', async () => {
+  it('follows Stripe down on Premium seats when the total is below the seats in use', async () => {
     const { persistPurchasedSeatsOnOrganization } = await loadSeats();
     const { db, calls } = recordingDb({
-      organization: [],
-      existing: [{ id: 'org_1', seats_consumed: 9, stripe_subscription_id: 'sub_team' }],
+      organization: [{ id: 'org_1', licensed_seats: 4, seats_consumed: 9 }],
     });
 
     await expect(
       persistPurchasedSeatsOnOrganization(db, { ...TEAM_INPUT, seats: 4, premiumSeats: 0 }),
-    ).resolves.toBe('below_consumed_seats');
+    ).resolves.toBe('persisted');
 
     expect(calls.find((call) => call.sql.includes('set licensed_premium_seats'))?.params).toEqual([
       0,

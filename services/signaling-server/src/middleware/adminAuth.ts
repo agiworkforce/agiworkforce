@@ -1,35 +1,12 @@
 import type { Request, Response, NextFunction } from 'express';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { resolveClientIp } from '../client-ip.js';
-import {
-  AUTH_FAILURE_WINDOW_MS_DEFAULT,
-  AUTH_LOCKOUT_DURATION_MS_DEFAULT,
-  MAX_AUTH_FAILURES_DEFAULT,
-} from '../constants.js';
-import { envPositiveInteger } from '../env.js';
+import { resolveClientKey } from '../client-ip.js';
 import { logger } from '../logger.js';
+import { createCredentialLockout, type LockoutStatus } from './credentialLockout.js';
 
 const ADMIN_API_KEY = process.env['ADMIN_API_KEY'];
 
-const MAX_AUTH_FAILURES = envPositiveInteger('MAX_AUTH_FAILURES', MAX_AUTH_FAILURES_DEFAULT);
-
-const AUTH_LOCKOUT_DURATION_MS = envPositiveInteger(
-  'AUTH_LOCKOUT_DURATION_MS',
-  AUTH_LOCKOUT_DURATION_MS_DEFAULT,
-);
-
-const AUTH_FAILURE_WINDOW_MS = envPositiveInteger(
-  'AUTH_FAILURE_WINDOW_MS',
-  AUTH_FAILURE_WINDOW_MS_DEFAULT,
-);
-
-interface AuthFailureEntry {
-  failures: number;
-  firstFailure: number;
-  lockedUntil: number | null;
-}
-
-const authFailures = new Map<string, AuthFailureEntry>();
+const adminLockout = createCredentialLockout('admin_api_key');
 
 const COMPARE_KEY = randomBytes(32);
 
@@ -40,67 +17,42 @@ function secureCompare(a: string, b: string): boolean {
   return timingSafeEqual(ha, hb);
 }
 
-function recordAuthFailure(ip: string): void {
-  const now = Date.now();
-  let entry = authFailures.get(ip);
-
-  if (!entry || now - entry.firstFailure > AUTH_FAILURE_WINDOW_MS) {
-    entry = {
-      failures: 1,
-      firstFailure: now,
-      lockedUntil: null,
-    };
-  } else {
-    entry.failures++;
+function presentedAdminKey(req: Request): string | undefined {
+  const authHeader = req.headers['authorization'];
+  if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer) return bearer;
   }
-
-  if (entry.failures >= MAX_AUTH_FAILURES && !entry.lockedUntil) {
-    entry.lockedUntil = now + AUTH_LOCKOUT_DURATION_MS;
-    logger.warn({ ip, failures: entry.failures }, 'IP locked out due to auth failures');
-  }
-
-  authFailures.set(ip, entry);
+  const xApiKey = req.headers['x-api-key'];
+  return (Array.isArray(xApiKey) ? xApiKey[0] : xApiKey) || undefined;
 }
 
-function isLockedOut(ip: string): { locked: boolean; retryAfter?: number } {
-  const entry = authFailures.get(ip);
-  if (!entry || !entry.lockedUntil) {
-    return { locked: false };
-  }
-
-  const now = Date.now();
-  if (entry.lockedUntil <= now) {
-    authFailures.delete(ip);
-    return { locked: false };
-  }
-
-  return {
-    locked: true,
-    retryAfter: Math.ceil((entry.lockedUntil - now) / 1000),
-  };
+export function refuseLockedOut(res: Response, status: Extract<LockoutStatus, { locked: true }>) {
+  res.setHeader('Retry-After', String(status.retryAfter));
+  res.status(429).json({
+    error: 'TOO_MANY_AUTH_FAILURES',
+    message: 'Too many authentication failures. Please try again later.',
+    retryAfter: status.retryAfter,
+  });
 }
 
-function clearAuthFailure(ip: string): void {
-  authFailures.delete(ip);
+/**
+ * True when the request presents a credential already served from its address.
+ * The admin limiters give only such a caller its own bucket; anything else,
+ * the valid key on first use included, is charged to the address, so the
+ * limiter never compares a key and its answer reveals nothing about a guess.
+ */
+export function isServedAdminCaller(req: Request): boolean {
+  const ip = resolveClientKey(req);
+  return ip !== null && adminLockout.wasServed(ip, presentedAdminKey(req));
 }
 
 export function adminAuthMiddleware(req: Request, res: Response, next: NextFunction): void {
-  const ip = resolveClientIp(req);
+  const ip = resolveClientKey(req);
   if (ip === null) {
     res.status(403).json({
       error: 'CLIENT_ADDRESS_UNKNOWN',
       message: 'The client address could not be established.',
-    });
-    return;
-  }
-
-  const lockoutStatus = isLockedOut(ip);
-  if (lockoutStatus.locked) {
-    res.setHeader('Retry-After', String(lockoutStatus.retryAfter));
-    res.status(429).json({
-      error: 'TOO_MANY_AUTH_FAILURES',
-      message: 'Too many authentication failures. Please try again later.',
-      retryAfter: lockoutStatus.retryAfter,
     });
     return;
   }
@@ -114,22 +66,21 @@ export function adminAuthMiddleware(req: Request, res: Response, next: NextFunct
     return;
   }
 
-  let apiKey: string | undefined;
-
-  const authHeader = req.headers['authorization'];
-  if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
-    apiKey = authHeader.slice(7).trim();
+  const apiKey = presentedAdminKey(req);
+  const lockoutStatus = adminLockout.status(ip);
+  if (lockoutStatus.locked && !adminLockout.wasServed(ip, apiKey)) {
+    refuseLockedOut(res, lockoutStatus);
+    return;
   }
 
-  if (!apiKey) {
-    const xApiKey = req.headers['x-api-key'];
-    if (xApiKey) {
-      apiKey = Array.isArray(xApiKey) ? xApiKey[0] : xApiKey;
-    }
+  if (apiKey && secureCompare(apiKey, ADMIN_API_KEY)) {
+    adminLockout.recordServed(ip, apiKey);
+    next();
+    return;
   }
 
+  adminLockout.recordFailure(ip);
   if (!apiKey) {
-    recordAuthFailure(ip);
     logger.warn({ ip }, 'Admin auth failed: no API key provided');
     res.status(401).json({
       error: 'UNAUTHORIZED',
@@ -138,18 +89,11 @@ export function adminAuthMiddleware(req: Request, res: Response, next: NextFunct
     return;
   }
 
-  if (!secureCompare(apiKey, ADMIN_API_KEY)) {
-    recordAuthFailure(ip);
-    logger.warn({ ip }, 'Admin auth failed: invalid API key');
-    res.status(401).json({
-      error: 'UNAUTHORIZED',
-      message: 'Invalid API key.',
-    });
-    return;
-  }
-
-  clearAuthFailure(ip);
-  next();
+  logger.warn({ ip }, 'Admin auth failed: invalid API key');
+  res.status(401).json({
+    error: 'UNAUTHORIZED',
+    message: 'Invalid API key.',
+  });
 }
 
 export function isAdminEnabled(): boolean {
@@ -157,22 +101,5 @@ export function isAdminEnabled(): boolean {
 }
 
 export function cleanupAuthFailures(): void {
-  const now = Date.now();
-  for (const [ip, entry] of authFailures.entries()) {
-    if (now - entry.firstFailure > AUTH_FAILURE_WINDOW_MS) {
-      if (!entry.lockedUntil || entry.lockedUntil <= now) {
-        authFailures.delete(ip);
-      }
-    }
-  }
-
-  if (authFailures.size > 10_000) {
-    const entries = [...authFailures.entries()].sort(
-      (a, b) => a[1].firstFailure - b[1].firstFailure,
-    );
-    const excess = entries.slice(0, authFailures.size - 5_000);
-    for (const [ip] of excess) {
-      authFailures.delete(ip);
-    }
-  }
+  adminLockout.cleanup();
 }

@@ -1,5 +1,10 @@
 import { withGatedPageFetch } from '@/lib/url-fetch/url-fetch-tool';
-import { hasUntrustedContext } from './turn-trust-context';
+import {
+  hasUntrustedContext,
+  parseTurnTrustSnapshot,
+  storeTurnTrust,
+  type TurnTrustSnapshot,
+} from './turn-trust-context';
 import { z } from 'zod';
 import {
   CONTEXT_POLICY_SNAPSHOT_KEY,
@@ -33,6 +38,7 @@ const CHECKPOINT_MODEL_SELECTION_KEY = 'x_model_selection';
 const CHECKPOINT_TURN_TOOL_PROHIBITION_KEY = 'x_turn_tool_prohibition';
 export const CHECKPOINT_LARGE_FILE_TURN_KEY = 'x_large_file_turn';
 const CHECKPOINT_UNTRUSTED_CONTEXT_KEY = 'x_untrusted_context_present';
+const CHECKPOINT_TURN_TRUST_KEY = 'x_turn_trust';
 const CHECKPOINT_USER_MESSAGE_KEY = 'user_message';
 const CHECKPOINT_PRIVATE_KEYS: readonly string[] = [
   CONTEXT_POLICY_SNAPSHOT_KEY,
@@ -42,6 +48,7 @@ const CHECKPOINT_PRIVATE_KEYS: readonly string[] = [
   TOOL_SCHEMA_STATE_CHECKPOINT_KEY,
   CHECKPOINT_LARGE_FILE_TURN_KEY,
   CHECKPOINT_UNTRUSTED_CONTEXT_KEY,
+  CHECKPOINT_TURN_TRUST_KEY,
   CHECKPOINT_USER_MESSAGE_KEY,
 ];
 
@@ -82,7 +89,7 @@ export function buildApprovalCheckpointRequest(
   toolSchemaState?: ToolSchemaState,
   contextPolicySnapshot?: ContextPolicySnapshot,
   largeFileTurn?: LargeFileTurn,
-  untrustedContextPresent?: boolean,
+  turnTrust?: boolean | TurnTrustSnapshot,
 ): Record<string, unknown> {
   const {
     messages: _messages,
@@ -97,6 +104,9 @@ export function buildApprovalCheckpointRequest(
   const savedLargeFileTurn = largeFileTurn
     ? CheckpointLargeFileTurnSchema.safeParse(largeFileTurn)
     : null;
+  const trustSnapshot = typeof turnTrust === 'object' ? parseTurnTrustSnapshot(turnTrust) : null;
+  const untrustedContextPresent =
+    turnTrust === true || (typeof turnTrust === 'object' && turnTrust.untrusted);
   return {
     ...publicRequest,
     ...callerToolFields,
@@ -109,27 +119,33 @@ export function buildApprovalCheckpointRequest(
     ...(savedLargeFileTurn?.success
       ? { [CHECKPOINT_LARGE_FILE_TURN_KEY]: savedLargeFileTurn.data }
       : {}),
-    ...(untrustedContextPresent === true ? { [CHECKPOINT_UNTRUSTED_CONTEXT_KEY]: true } : {}),
+    ...(untrustedContextPresent ? { [CHECKPOINT_UNTRUSTED_CONTEXT_KEY]: true } : {}),
+    ...(trustSnapshot ? { [CHECKPOINT_TURN_TRUST_KEY]: trustSnapshot } : {}),
   };
 }
 
 /**
  * A resumed request is rebuilt from text messages, so nothing in it says the
- * paused turn held outside content. The saved mark only ever sets the flag,
- * never clears it; a checkpoint saved before the mark existed is read from the
- * files it kept.
+ * paused turn held outside content or which addresses the person showed it.
+ * The saved marks only ever set the untrusted flag, never clear it; a
+ * checkpoint saved before them is read from the files it kept. Whatever
+ * request processing captured from the rebuilt request is replaced: its user
+ * messages can hold a caller's observations, so a resume without a saved
+ * snapshot shows no addresses at all.
  */
-function restoreUntrustedContext(
-  processed: ProcessedRequest,
-  request: Record<string, unknown>,
-): void {
-  if (
+function restoreTurnTrust(processed: ProcessedRequest, request: Record<string, unknown>): void {
+  const snapshot = parseTurnTrustSnapshot(request[CHECKPOINT_TURN_TRUST_KEY]);
+  const untrusted =
+    snapshot?.untrusted === true ||
     request[CHECKPOINT_UNTRUSTED_CONTEXT_KEY] === true ||
     (processed.turnAttachments ?? []).length > 0 ||
-    processed.largeFileTurn !== undefined
-  ) {
-    processed.untrustedContextPresent = true;
-  }
+    processed.largeFileTurn !== undefined;
+  if (untrusted) processed.untrustedContextPresent = true;
+  storeTurnTrust(processed, {
+    untrusted,
+    shownUrls: snapshot?.shownUrls ?? [],
+    ...(snapshot?.searchUrls ? { searchUrls: snapshot.searchUrls } : {}),
+  });
 }
 
 /**
@@ -207,7 +223,7 @@ export function restoreCheckpointedTurn(
   processed.toolSchemaState = schemaState.success ? schemaState.data : undefined;
   processed.turnAttachments = checkpointTurnAttachments(checkpoint.request);
   processed.largeFileTurn = checkpointLargeFileTurn(checkpoint.request);
-  restoreUntrustedContext(processed, checkpoint.request);
+  restoreTurnTrust(processed, checkpoint.request);
   restoreLargeFileTools(processed);
   restoreCheckpointMessages(processed, checkpoint);
   restoreGatedPageFetch(processed);

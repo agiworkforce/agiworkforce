@@ -10,7 +10,7 @@ import {
 import { PRODUCT_NAMES, TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { confirmApplicationsUnchanged, gateApplications } from './applicationControl';
 import { showDevicePrompt } from './devicePrompts';
-import { ComputerUseRefused, readFrontWindow } from './computerUseService';
+import { ComputerUseRefused, readFrontWindow, restoreClipboard } from './computerUseService';
 import { showNativeMessage } from './nativeSurface';
 import {
   askUserDuringRun,
@@ -70,6 +70,7 @@ async function gateClipboardKeys(
   await confirmScreenStepStillWanted(command);
   if (state !== 'granted') throw new ComputerUseRefused('permission', CLIPBOARD_REFUSED);
   consumeSingleUse('clipboard.read', GLOBAL_SCOPE);
+  await restoreClipboard();
 }
 
 async function reviewReason(command: string, args: StepArgs): Promise<string | null> {

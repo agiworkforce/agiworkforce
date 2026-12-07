@@ -19,6 +19,7 @@ vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
 import { runToolLoop, type ToolLoopApprovalCheckpoint } from './tool-loop';
 import { toolApprovalActionHash } from './tool-approval-action';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 type ToolLoopAnthropicModule = typeof import('./tool-loop-anthropic');
 type RuntimeModule = typeof import('@/lib/e2b/runtime');
@@ -70,6 +71,7 @@ function toolCallStream(name: string, args: Record<string, unknown>) {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'fixture-policy-request',
     chatRequest: {

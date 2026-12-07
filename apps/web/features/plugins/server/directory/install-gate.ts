@@ -14,7 +14,8 @@ const INSTALL_FEATURES: readonly WorkspaceFeature[] = ['plugins'];
 const AUTHORED_SKILL_FEATURES: readonly WorkspaceFeature[] = ['plugins', 'skills'];
 
 export interface PluginInstallRequest {
-  pluginKeys: readonly string[];
+  /** One entry per plugin; an array lists every alias of that one plugin. */
+  pluginKeys: readonly (string | readonly string[])[];
   authorsSkills?: boolean;
 }
 

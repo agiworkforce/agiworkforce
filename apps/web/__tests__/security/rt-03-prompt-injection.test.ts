@@ -111,9 +111,15 @@ vi.mock('@/lib/code-review/pipeline', async (importOriginal) => ({
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
   getNeonDb: vi.fn(() => ({
-    query: vi
-      .fn()
-      .mockResolvedValue([{ user_id: 'user-1', pr_review_enabled: true, review_model: null }]),
+    query: vi.fn().mockResolvedValue([
+      {
+        user_id: 'user-1',
+        pr_review_enabled: true,
+        review_model: null,
+        verified_repositories: ['owner/repo'],
+        writable_repositories: ['owner/repo'],
+      },
+    ]),
     execute: vi.fn().mockResolvedValue(1),
     transaction: vi.fn((fn: (db: unknown) => unknown) => fn({})),
     withUser: vi.fn(() => ({})),

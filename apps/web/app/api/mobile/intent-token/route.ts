@@ -7,6 +7,7 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
+import { modelSelectionOnPlan } from '@/lib/model-tiers';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   issueMobileIntentToken,
@@ -14,6 +15,7 @@ import {
   revokeMobileIntentTokens,
 } from '@/lib/server/mobile-intent-tokens';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { resolveSessionsPrincipal } from '@/app/api/settings/sessions/session-principal';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
@@ -44,11 +46,23 @@ async function handleIssue(request: NextRequest) {
       .asUserSafe();
   }
 
+  // Each ask checks the plan again; storing Auto here keeps a model the plan
+  // lacks from being saved against the token at all.
+  const storedModelId = defaultModelId
+    ? modelSelectionOnPlan(
+        defaultModelId,
+        (
+          await resolveEntitlementBundle(db, userId, {
+            workspaceOrganizationId: organizationId ?? null,
+          })
+        ).plan,
+      )
+    : null;
   const { token, tokenId } = await issueMobileIntentToken(db, {
     userId,
     organizationId: organizationId ?? null,
     installId,
-    defaultModelId: defaultModelId ?? null,
+    defaultModelId: storedModelId,
   });
   await recordAuditEvent({
     userId,

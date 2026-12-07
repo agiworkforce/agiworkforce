@@ -25,6 +25,14 @@ vi.mock('@/lib/server/code-execution-policy', async (importOriginal) => ({
 }));
 
 import { executeOfferedToolCall } from './tool-loop';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 
 function fakeExecutor(): E2BExecutor & {
   dispose: ReturnType<typeof vi.fn>;
@@ -55,6 +63,7 @@ function runCode(conversationId: string | null) {
     requestId: 'request-1',
     planTier: 'pro',
     surface: 'web',
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   });
 }
 

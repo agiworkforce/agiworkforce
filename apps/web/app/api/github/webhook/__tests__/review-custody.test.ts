@@ -149,7 +149,15 @@ const SYNCHRONIZE = {
   action: 'synchronize',
   installation: { id: 42 },
   repository: { full_name: 'owner/repo' },
-  pull_request: { number: 7, draft: false },
+  pull_request: { number: 7, draft: false, author_association: 'MEMBER' },
+};
+
+const LINKED_INSTALLATION = {
+  user_id: 'user-1',
+  pr_review_enabled: true,
+  review_model: null,
+  verified_repositories: ['owner/repo'],
+  writable_repositories: ['owner/repo'],
 };
 
 const REAL_DIFF = 'diff --git a/a.ts b/a.ts\n@@ -1,1 +1,2 @@\n const a = 1;\n+const b = 2;';
@@ -180,7 +188,7 @@ describe('every attempt that was started is settled', () => {
     mocks.reviewPullRequestDiff.mockResolvedValue(outcome());
     mocks.query.mockImplementation(async (sql: string) => {
       if (sql.includes('from github_installations')) {
-        return [{ user_id: 'user-1', pr_review_enabled: true, review_model: null }];
+        return [LINKED_INSTALLATION];
       }
       if (sql.includes('count(*)')) return [{ cnt: '0' }];
       if (sql.includes('insert into github_pr_review_attempts')) return [{ id: 'attempt-1' }];
@@ -247,7 +255,7 @@ describe('a review is published against the commit it read', () => {
     mocks.reviewPullRequestDiff.mockResolvedValue(outcome());
     mocks.query.mockImplementation(async (sql: string) => {
       if (sql.includes('from github_installations')) {
-        return [{ user_id: 'user-1', pr_review_enabled: true, review_model: null }];
+        return [LINKED_INSTALLATION];
       }
       if (sql.includes('count(*)')) return [{ cnt: '0' }];
       if (sql.includes('insert into github_pr_review_attempts')) return [{ id: 'attempt-1' }];

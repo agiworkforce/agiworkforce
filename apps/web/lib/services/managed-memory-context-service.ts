@@ -42,6 +42,12 @@ export interface ManagedMemoryContextItem {
   content: string;
   category: string | null;
   pinned: boolean;
+  /**
+   * The fact was saved by the model while outside content was in its turn, so
+   * a turn that loads it counts as holding outside content. Absent or false for
+   * a fact the person wrote.
+   */
+  fromOutsideContent?: boolean;
 }
 
 export interface ManagedMemoryContextSource extends ManagedMemoryContextItem {
@@ -319,6 +325,26 @@ export const MEMORY_SOURCES = ['mobile', 'desktop', 'web', 'auto'] as const;
 export type MemorySource = (typeof MEMORY_SOURCES)[number];
 
 export const AUTO_MEMORY_SOURCE: MemorySource = 'auto';
+
+/**
+ * Appended to a memory's source when model-written text was stored in a turn
+ * that held untrusted content (a fetched page, a connector result, an
+ * attachment). The device prefix stays first so source suppression keeps
+ * matching it.
+ */
+export const UNTRUSTED_CONTEXT_MEMORY_ORIGIN = 'untrusted_context';
+
+/** Whether a stored source carries the untrusted-context origin `memorySourceWithOrigin` writes. */
+export function memorySourceFromOutsideContent(source: string | null | undefined): boolean {
+  return (source ?? '').split(':').includes(UNTRUSTED_CONTEXT_MEMORY_ORIGIN);
+}
+
+export function memorySourceWithOrigin(
+  source: string,
+  origin: { untrustedContext: boolean },
+): string {
+  return origin.untrustedContext ? `${source}:${UNTRUSTED_CONTEXT_MEMORY_ORIGIN}` : source;
+}
 
 export function normalizeSuppressedMemorySources(value: unknown): MemorySource[] {
   if (!Array.isArray(value)) return [];
@@ -1294,7 +1320,9 @@ export async function loadManagedMemoryContext(
 
       const values: unknown[] = [params.userId];
       const sourceFilter = suppressed.length
-        ? `and coalesce(source, 'web') <> all($${values.push(suppressed)}::text[])`
+        ? `and coalesce(source, 'web') <> all($${values.push(suppressed)}::text[])
+           and coalesce(source, 'web') not like all(
+             array(select device || ':%' from unnest($${values.length}::text[]) as device))`
         : '';
       const projectIndex = scope.projectId ? values.push(scope.projectId) : 0;
       const workspaceFilter = workspaceMemoryPredicate(values.push(params.organizationId ?? null));
@@ -1309,12 +1337,14 @@ export async function loadManagedMemoryContext(
         content: string;
         category: string | null;
         pinned: boolean;
+        source: string | null;
         updated_at: string | Date | null;
       }>(
         `select id,
             content,
             category,
             coalesce((to_jsonb(user_memories)->>'pinned')::boolean, false) as pinned,
+            source,
             updated_at
        from user_memories
       where user_id = $1 and ${activeMemoryPredicate()} ${sourceFilter} ${projectFilter}
@@ -1349,6 +1379,7 @@ export async function loadManagedMemoryContext(
         content: row.content,
         category: row.category,
         pinned: row.pinned,
+        fromOutsideContent: memorySourceFromOutsideContent(row.source),
         source: contextSource({
           sourceClass: 'account_memory',
           locator: `user_memories/${row.id}`,
@@ -1395,6 +1426,7 @@ export function managedMemoryContextLoader(
           content: memory.content,
           category: memory.category,
           pinned: memory.pinned,
+          fromOutsideContent: memory.fromOutsideContent === true,
         });
         return { source: memory.source, text: memory.content };
       });
@@ -1423,6 +1455,24 @@ export async function loadProjectMemoryScope(
   );
   if (!row) return GLOBAL_MEMORY_SCOPE;
   return { projectId: params.projectId, usesGlobalMemory: row.uses_global_memory !== false };
+}
+
+/**
+ * The project a conversation belongs to, read on the server. Memory written or
+ * read for a conversation takes its project from here, never from a caller's
+ * argument, so a fact learned in a confined project cannot land in account
+ * memory.
+ */
+export async function conversationProjectId(
+  db: ManagedMemoryContextDb,
+  params: { userId: string; conversationId: string | null | undefined },
+): Promise<string | null> {
+  if (!params.conversationId) return null;
+  const [row] = await db.query<{ project_id: string | null }>(
+    `select project_id from web_conversations where id = $1::uuid and user_id = $2 limit 1`,
+    [params.conversationId, params.userId],
+  );
+  return row?.project_id ?? null;
 }
 
 export function formatManagedMemorySystemPrompt(

@@ -4,18 +4,24 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 type ScanModule0 = typeof import('@/lib/services/cloud-code-session-service');
 
-const { mockGetUserScopedDb, mockRateLimit, mockE2bReady, mockReadFile } = vi.hoisted(() => ({
-  mockGetUserScopedDb: vi.fn(),
-  mockRateLimit: vi.fn(),
-  mockE2bReady: vi.fn(),
-  mockReadFile: vi.fn(),
-}));
+const { mockGetUserScopedDb, mockRateLimit, mockE2bReady, mockManagedComputeBeta, mockReadFile } =
+  vi.hoisted(() => ({
+    mockGetUserScopedDb: vi.fn(),
+    mockRateLimit: vi.fn(),
+    mockE2bReady: vi.fn(),
+    mockManagedComputeBeta: vi.fn(),
+    mockReadFile: vi.fn(),
+  }));
 
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mockRateLimit }));
 vi.mock('@/lib/e2b/gate', () => ({ e2bProvisioningReady: mockE2bReady }));
+vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
+  ...(await importOriginal<ManagedComputeGateModule>()),
+  isManagedComputePrivateBetaEnabled: mockManagedComputeBeta,
+}));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mockGetUserScopedDb }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: {
@@ -30,6 +36,7 @@ vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
 import { CloudCodeNotFoundError } from '@/lib/services/cloud-code-session-service';
 import { createDatabaseAdapterFake } from '@/test/database-adapter-fake';
 import { GET } from './route';
+type ManagedComputeGateModule = typeof import('@/lib/managed-compute-gate');
 
 const db = createDatabaseAdapterFake();
 
@@ -64,11 +71,19 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockRateLimit.mockResolvedValue(null);
   mockE2bReady.mockReturnValue(true);
+  mockManagedComputeBeta.mockReturnValue(true);
   mockGetUserScopedDb.mockResolvedValue({ db, userId: 'user-1', organizationId: null });
   mockReadFile.mockResolvedValue({ session: SESSION, bytes: new TextEncoder().encode('hello') });
 });
 
 describe('GET /notebook/files/[...path]', () => {
+  it('refuses while managed compute is switched off, before the session is claimed', async () => {
+    mockManagedComputeBeta.mockReturnValue(false);
+    const response = await GET(getRequest('output.bin'), context(['output.bin']));
+    expect(response.status).toBe(503);
+    expect(mockReadFile).not.toHaveBeenCalled();
+  });
+
   it('streams the file bytes with an attachment disposition', async () => {
     const response = await GET(getRequest('output.bin'), context(['output.bin']));
 

@@ -727,6 +727,7 @@ impl TuiApp {
             );
         }
         let mut branch_command = agiworkforce_worktree::host_git();
+        crate::platform::runtime::git::name_bare_cwd(&mut branch_command);
         branch_command.args(["rev-parse", "--abbrev-ref", "HEAD"]);
         let git_branch = crate::platform::runtime::git::host_git_output(branch_command)
             .ok()

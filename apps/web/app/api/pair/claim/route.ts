@@ -21,6 +21,12 @@ import { remoteControlStandingRefusal } from '@/lib/feature-flags/remote-control
 import { readRequestingDeviceId } from '@/lib/device-steps/requesting-device';
 
 const SIGNALING_TIMEOUT_MS = 10_000;
+const DEVICE_NOT_REGISTERED_MESSAGES = {
+  mobile:
+    'This phone has not finished signing in yet. Close and reopen the app, then try pairing again.',
+  other:
+    'This browser has not finished signing in yet. Reload the page or sign in again, then try pairing again.',
+} as const;
 
 const claimSchema = z.object({ code: z.string().min(1).max(64) }).strict();
 
@@ -96,7 +102,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Invalid pairing code' }, { status: 400 });
   }
 
+  // The pairing names the phone so that every recheck asks whether the phone is
+  // still signed in. A claim from a phone the registry cannot name would pair a
+  // device no revocation can reach, so it is refused until the phone registers.
   const deviceId = await readRequestingDeviceId(db, request, userId);
+  if (!deviceId) {
+    return NextResponse.json(
+      {
+        error: 'device_not_registered',
+        message: DEVICE_NOT_REGISTERED_MESSAGES[surface === 'mobile' ? 'mobile' : 'other'],
+      },
+      { status: 403 },
+    );
+  }
 
   let signalingResponse: Response;
   try {
@@ -112,7 +130,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         body: JSON.stringify({
           role: 'mobile',
           accountId: userId,
-          ...(deviceId ? { deviceId } : {}),
+          deviceId,
         }),
         signal: AbortSignal.timeout(SIGNALING_TIMEOUT_MS),
       },

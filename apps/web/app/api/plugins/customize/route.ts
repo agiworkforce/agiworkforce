@@ -16,6 +16,8 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { customizePlugin } from '@/features/plugins/server/directory/customize';
 import { refusePluginInstall } from '@/features/plugins/server/directory/install-gate';
+import { pluginNotPermittedResponse } from '@/features/plugins/server/directory/install-responses';
+import { resolvePluginUse } from '@/lib/services/workspace-plugin-access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,8 +44,14 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
   });
   if (refused) return refused;
 
-  const result = await customizePlugin(db, userId, parsed.data);
+  const result = await customizePlugin(
+    db,
+    await resolvePluginUse(db, { userId, organizationId }),
+    parsed.data,
+  );
   switch (result.status) {
+    case 'not-permitted':
+      return pluginNotPermittedResponse(result.message);
     case 'missing':
       return NextResponse.json(
         {

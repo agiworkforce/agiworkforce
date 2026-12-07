@@ -251,6 +251,7 @@ import { CONNECTORS } from '@/features/connectors/data/connectors';
 import { CONNECTOR_CAPABILITIES } from '@/lib/connectors/catalog';
 
 import { DELETE, GET, POST } from './route';
+import { deleteGitHubAppInstallation } from '@/lib/github-app';
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -745,6 +746,53 @@ describe('/api/connectors managed-cloud capability boundary', () => {
     const body = (await response.json()) as { success: boolean; vendorNotice?: string };
     expect(body.success).toBe(true);
     expect(body.vendorNotice).toContain('saved tool permissions could not be cleared');
+  });
+
+  it('only unlinks a GitHub installation the account cannot act for, and says the App stays', async () => {
+    mocks.query.mockImplementation(async (sql: unknown) =>
+      String(sql).includes('from github_installations')
+        ? [
+            {
+              installation_id: '987654',
+              account_login: 'acme-org',
+              ownership_verified: true,
+              installation_authority: null,
+            },
+          ]
+        : [],
+    );
+
+    const response = await DELETE(deleteRequest('github'));
+
+    expect(response.status).toBe(200);
+    expect(deleteGitHubAppInstallation).not.toHaveBeenCalled();
+    expect(
+      mocks.execute.mock.calls.some(([sql]) =>
+        String(sql).includes('delete from github_installations'),
+      ),
+    ).toBe(true);
+    const body = (await response.json()) as { vendorNotice?: string };
+    expect(body.vendorNotice).toMatch(/stays installed/);
+  });
+
+  it('uninstalls a GitHub installation its owner disconnects, by its numeric id', async () => {
+    mocks.query.mockImplementation(async (sql: unknown) =>
+      String(sql).includes('from github_installations')
+        ? [
+            {
+              installation_id: '987654',
+              account_login: 'octo',
+              ownership_verified: true,
+              installation_authority: 'account_owner',
+            },
+          ]
+        : [],
+    );
+
+    const response = await DELETE(deleteRequest('github'));
+
+    expect(response.status).toBe(200);
+    expect(deleteGitHubAppInstallation).toHaveBeenCalledWith(987654);
   });
 
   it('fails closed when the real GitHub installation signal cannot be loaded', async () => {

@@ -8204,7 +8204,7 @@ async function requestBrowserSiteAccess(
     controls.cards.prepend(card);
     _ctx.needsMessageRebuild = true;
     renderMessages();
-    card.querySelector('button')?.focus();
+    card.focus();
   });
   releaseBrowserTurnControls(streamId);
   if (access.status === 'granted') {
@@ -8375,7 +8375,7 @@ async function confirmBrowserTaskStart(streamId: string, goal: string): Promise<
     controls.cards.prepend(card);
     _ctx.needsMessageRebuild = true;
     renderMessages();
-    card.querySelector('button')?.focus();
+    card.focus();
   });
   releaseBrowserTurnControls(streamId);
   return approved;
@@ -8400,7 +8400,7 @@ async function confirmHistorySearch(
     controls.cards.prepend(card);
     _ctx.needsMessageRebuild = true;
     renderMessages();
-    card.querySelector('button')?.focus();
+    card.focus();
   });
   releaseBrowserTurnControls(streamId);
   return approved;

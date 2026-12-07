@@ -12,6 +12,7 @@ import type {
   RoutingRegistryView,
 } from '../auto';
 import type { RoutingRuntimeState } from '../runtime-state';
+type TypesModule = typeof import('@agiworkforce/types');
 
 const SYNTHETIC_MODEL_KEY = 'route-ranking-test-model';
 const SYNTHETIC_DEFAULT_PROVIDER = 'route-ranking-test-default-provider';
@@ -147,6 +148,7 @@ function stateWithUnavailableRoute(routeId: string): RoutingRuntimeState {
 afterEach(() => {
   vi.resetModules();
   vi.doUnmock('@agiworkforce/model-registry');
+  vi.doUnmock('@agiworkforce/types');
 });
 
 async function resolveWithRegistry(
@@ -266,6 +268,18 @@ describe('ranked route selection', () => {
   });
 
   it('does not offer a route whose harness the trust mode cannot reach', async () => {
+    // Managed cloud admits a model only on a plan grant, which the catalog the
+    // synthetic model is missing from cannot give; grant it so the route rule
+    // is what this case judges.
+    vi.doMock('@agiworkforce/types', async (importOriginal) => {
+      const actual = await importOriginal<TypesModule>();
+      return {
+        ...actual,
+        canAccessModelForSubscriptionTier: (modelId: string, tier: string) =>
+          modelId === SYNTHETIC_MODEL_KEY ||
+          actual.canAccessModelForSubscriptionTier(modelId, tier),
+      };
+    });
     const decision = await resolveWithRegistry({ ...BYOK_REQUEST, trustMode: 'managed_cloud' });
     if (decision.status !== 'selected') throw new Error('expected a selected route');
 

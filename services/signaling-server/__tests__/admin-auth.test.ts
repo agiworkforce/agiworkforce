@@ -50,8 +50,48 @@ describe('admin auth lockout threshold', () => {
     const auth = await loadAdminAuth({ MAX_AUTH_FAILURES: '1' });
 
     expect(attempt(auth, WRONG).status).toBe(401);
+    expect(attempt(auth, WRONG)).toEqual({ status: 429, passed: false });
+    expect(attempt(auth, {})).toEqual({ status: 429, passed: false });
+  });
+
+  it('refuses a locked-out address before comparing a key it has not been served with', async () => {
+    const auth = await loadAdminAuth({ MAX_AUTH_FAILURES: '1' });
+
+    expect(attempt(auth, WRONG).status).toBe(401);
     expect(attempt(auth, WRONG).status).toBe(429);
     expect(attempt(auth, VALID)).toEqual({ status: 429, passed: false });
+    expect(attempt(auth, { authorization: `Bearer ${ADMIN_KEY}` })).toEqual({
+      status: 429,
+      passed: false,
+    });
+  });
+
+  it('a valid key passes while the address is locked out once it has been served there', async () => {
+    const auth = await loadAdminAuth({ MAX_AUTH_FAILURES: '2' });
+
+    expect(attempt(auth, VALID).passed).toBe(true);
+    expect(attempt(auth, WRONG).status).toBe(401);
+    expect(attempt(auth, WRONG).status).toBe(401);
+    expect(attempt(auth, WRONG).status).toBe(429);
+    expect(attempt(auth, VALID).passed).toBe(true);
+    expect(attempt(auth, WRONG).status).toBe(429);
+    expect(attempt(auth, { 'x-api-key': 'another-guess' }).status).toBe(429);
+  });
+
+  it('serves a credential only on the address it was served from', async () => {
+    const auth = await loadAdminAuth({ MAX_AUTH_FAILURES: '1' });
+
+    expect(attempt(auth, VALID, '198.51.100.30').passed).toBe(true);
+    expect(attempt(auth, WRONG, '198.51.100.31').status).toBe(401);
+    expect(attempt(auth, VALID, '198.51.100.31')).toEqual({ status: 429, passed: false });
+  });
+
+  it('locks out a whole IPv6 /56, not one address in it', async () => {
+    const auth = await loadAdminAuth({ MAX_AUTH_FAILURES: '1' });
+
+    expect(attempt(auth, WRONG, '2001:db8:0:1::1').status).toBe(401);
+    expect(attempt(auth, WRONG, '2001:db8:0:2::2').status).toBe(429);
+    expect(attempt(auth, WRONG, '2001:db8:1::1').status).toBe(401);
   });
 
   it('allows exactly the configured number of failures', async () => {
@@ -65,7 +105,7 @@ describe('admin auth lockout threshold', () => {
     const auth = await loadAdminAuth({ MAX_AUTH_FAILURES: '1' });
 
     expect(attempt(auth, {}).status).toBe(401);
-    expect(attempt(auth, VALID).status).toBe(429);
+    expect(attempt(auth, WRONG).status).toBe(429);
   });
 
   it('applies the threshold to the first failure of a new window', async () => {
@@ -82,7 +122,7 @@ describe('admin auth lockout threshold', () => {
     expect(attempt(auth, WRONG).status).toBe(429);
   });
 
-  it('admits a valid key after an ordinary failure and after the lock expires', async () => {
+  it('admits a valid key after an ordinary failure and lifts the lock when it expires', async () => {
     vi.useFakeTimers({ now: 0 });
     const auth = await loadAdminAuth({ MAX_AUTH_FAILURES: '2', AUTH_LOCKOUT_DURATION_MS: '500' });
 
@@ -90,8 +130,8 @@ describe('admin auth lockout threshold', () => {
     expect(attempt(auth, VALID).passed).toBe(true);
     expect(attempt(auth, WRONG).status).toBe(401);
     expect(attempt(auth, WRONG).status).toBe(401);
-    expect(attempt(auth, VALID).status).toBe(429);
+    expect(attempt(auth, WRONG).status).toBe(429);
     vi.setSystemTime(501);
-    expect(attempt(auth, VALID).passed).toBe(true);
+    expect(attempt(auth, WRONG).status).toBe(401);
   });
 });

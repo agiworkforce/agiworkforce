@@ -6,7 +6,12 @@ import { resolveSupportAccountContext } from '../../account/context-resolver';
 import { CUSTOM_SERVER_PREFIX } from '@/lib/connectors/custom-server-ids';
 import { clearConnectorToolPermissions } from '@/lib/connectors/mcp-custom-connections';
 import { disconnectConnectorOAuthGrant } from '@/lib/connectors/oauth-access';
-import { deleteGitHubAppInstallation } from '@/lib/github-app';
+import {
+  GITHUB_UNLINKED_NOTICE,
+  deleteGitHubAppInstallation,
+  mayUninstallGitHubApp,
+  type InstallationAuthorityRow,
+} from '@/lib/github-app';
 import { evictConnectorOAuthCaches } from '@/lib/user-connector-tools';
 import { SupportActionRefusal, type SupportActionResult } from '../types';
 
@@ -48,12 +53,30 @@ export async function assertConnectorRevocable(
   }
 }
 
-async function uninstallGitHubApp(db: DatabaseAdapter, userId: string): Promise<void> {
-  const installations = await db.query<{ installation_id: number }>(
-    'select installation_id from github_installations where user_id = $1',
+/**
+ * Uninstalls the App at GitHub only for a link that may act for the whole
+ * account (`mayUninstallGitHubApp`); every other link is removed from AGI
+ * alone. Returns whether any installation was left installed at GitHub.
+ */
+async function uninstallGitHubApp(db: DatabaseAdapter, userId: string): Promise<boolean> {
+  const installations = await db.query<
+    InstallationAuthorityRow & { installation_id: string | number }
+  >(
+    `select installation_id,
+            account_login,
+            ownership_verified_at is not null as ownership_verified,
+            installation_authority
+       from github_installations
+      where user_id = $1`,
     [userId],
   );
-  for (const { installation_id: installationId } of installations) {
+  let appLeftInstalled = false;
+  for (const row of installations) {
+    if (!mayUninstallGitHubApp(row)) {
+      appLeftInstalled = true;
+      continue;
+    }
+    const installationId = Number(row.installation_id);
     const revocation = await deleteGitHubAppInstallation(installationId);
     if (revocation.status !== 'failed' && revocation.status !== 'unavailable') continue;
     logger.error(
@@ -67,6 +90,7 @@ async function uninstallGitHubApp(db: DatabaseAdapter, userId: string): Promise<
     );
   }
   await db.execute(`delete from github_installations where user_id = $1`, [userId]);
+  return appLeftInstalled;
 }
 
 export async function executeRevokeConnector(args: {
@@ -77,8 +101,9 @@ export async function executeRevokeConnector(args: {
   const { db, userId, connectorId } = args;
   if (connectorId.startsWith(CUSTOM_SERVER_PREFIX)) refuseCustomConnector();
 
+  let appLeftInstalled = false;
   if (connectorId === 'github') {
-    await uninstallGitHubApp(db, userId);
+    appLeftInstalled = await uninstallGitHubApp(db, userId);
   } else {
     await disconnectConnectorOAuthGrant(userId, connectorId);
     await evictConnectorOAuthCaches(userId, connectorId);
@@ -91,11 +116,12 @@ export async function executeRevokeConnector(args: {
   }
 
   const cleared = await clearConnectorToolPermissions(db, userId, connectorId);
+  const message = cleared
+    ? `“${connectorId}” is disconnected. Its saved tool permissions were cleared, so reconnecting will ask you again.`
+    : `“${connectorId}” is disconnected, but its saved tool permissions could not be cleared, so reconnecting may reuse them. Reset them under Settings → Connections.`;
 
   return {
     kind: 'completed',
-    message: cleared
-      ? `“${connectorId}” is disconnected. Its saved tool permissions were cleared, so reconnecting will ask you again.`
-      : `“${connectorId}” is disconnected, but its saved tool permissions could not be cleared, so reconnecting may reuse them. Reset them under Settings → Connections.`,
+    message: appLeftInstalled ? `${message} ${GITHUB_UNLINKED_NOTICE}` : message,
   };
 }

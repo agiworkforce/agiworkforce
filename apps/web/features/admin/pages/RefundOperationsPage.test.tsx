@@ -27,6 +27,23 @@ const STORE_REQUEST = {
   createdAt: '2026-10-01T00:00:00.000Z',
   billingCountry: null,
   statutoryWithdrawal: false,
+  statutory: null,
+};
+
+const TEAM_WITHDRAWAL = {
+  ...STORE_REQUEST,
+  id: '7a2c9e41-1b3d-4c5e-8f60-0a1b2c3d4e5f',
+  chargeId: 'ch_teamplan001',
+  chargeAmountCents: 10_000,
+  chargeCurrency: 'eur',
+  reason: 'statutory_withdrawal',
+  billingCountry: 'DE',
+  statutoryWithdrawal: true,
+  statutory: {
+    minimumCents: 6_667,
+    floorCents: 6_667,
+    repayment: { dueAt: '2026-11-03T12:00:00.000Z', daysRemaining: -2, overdue: true },
+  },
 };
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -124,5 +141,98 @@ describe('arriving from the founder console', () => {
         '/api/admin/billing-refunds?q=user_1',
       ),
     );
+  });
+});
+
+describe('a reviewed 14-day withdrawal', () => {
+  function serveWithdrawal() {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        return jsonResponse({
+          refundId: 're_1',
+          refundStatus: 'succeeded',
+          amountCents: 1_000,
+          currency: 'eur',
+          planEnded: true,
+          request: null,
+          customerNotified: true,
+        });
+      }
+      return jsonResponse({ pending: [TEAM_WITHDRAWAL] });
+    });
+  }
+
+  function posted(): Record<string, unknown>[] {
+    return fetchMock.mock.calls
+      .filter(([, init]) => (init as RequestInit | undefined)?.method === 'POST')
+      .map(([, init]) => JSON.parse(String((init as RequestInit).body)) as Record<string, unknown>);
+  }
+
+  it('shows what is owed, the repayment date and that it is overdue', async () => {
+    serveWithdrawal();
+    render(<RefundOperationsPage />);
+
+    const clock = await screen.findByText(/14-day withdrawal: owed/);
+    expect(clock.closest('[data-overdue]')).toHaveAttribute('data-overdue', 'true');
+    expect(clock).toHaveTextContent('€66.67');
+    expect(screen.getByText('2 days overdue')).toBeInTheDocument();
+  });
+
+  it('will not send a refund below the owed amount until the reviewer records why', async () => {
+    serveWithdrawal();
+    render(<RefundOperationsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Refund' }));
+    fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: '10' } });
+    fireEvent.change(screen.getByLabelText(/Reason, recorded on the audit entry/), {
+      target: { value: 'Partial refund agreed.' },
+    });
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Refund' }).at(-1) as Element);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('is owed €66.67');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Why you refund less than is owed/), {
+      target: { value: 'The buyer is a business, not a consumer.' },
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Refund' }).at(-1) as Element);
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Refund' }),
+    );
+
+    await waitFor(() => expect(posted()).toHaveLength(1));
+    expect(posted()[0]).toMatchObject({
+      action: 'refund',
+      amountCents: 1_000,
+      statutoryOverride: 'The buyer is a business, not a consumer.',
+    });
+  });
+
+  it('will not decline it until the reviewer records why it gets nothing', async () => {
+    serveWithdrawal();
+    render(<RefundOperationsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Decline' }));
+    fireEvent.change(screen.getByLabelText(/Reason, sent to the customer/), {
+      target: { value: 'Not eligible.' },
+    });
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Decline' }).at(-1) as Element);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Record why it is declined');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Why this 14-day withdrawal gets nothing/), {
+      target: { value: 'The buyer is a business, not a consumer.' },
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Decline' }).at(-1) as Element);
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Decline' }),
+    );
+
+    await waitFor(() => expect(posted()).toHaveLength(1));
+    expect(posted()[0]).toMatchObject({
+      action: 'decline',
+      statutoryOverride: 'The buyer is a business, not a consumer.',
+    });
   });
 });
