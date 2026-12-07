@@ -254,5 +254,14 @@
   "scheduledTasksAndSandboxes_one": "{{count}} 个定时任务，{{minutes}} 分钟托管沙箱",
   "scheduledTasksAndSandboxesHours_one": "{{count}} 个定时任务，{{hours}} 小时托管沙箱",
   "scheduledTasksAndSandboxes_other": "{{count}} 个定时任务，{{minutes}} 分钟托管沙箱",
-  "scheduledTasksAndSandboxesHours_other": "{{count}} 个定时任务，{{hours}} 小时托管沙箱"
+  "scheduledTasksAndSandboxesHours_other": "{{count}} 个定时任务，{{hours}} 小时托管沙箱",
+  "cardFreeMemory": "在各个对话之间保留的记忆",
+  "cardFreeVoice": "语音对话，每月 {{minutes}} 分钟",
+  "cardFreeSkillsAndFiles": "技能，以及 Word、Excel、PowerPoint、PDF 和文本文件",
+  "cardFreeConnectors": "适用于现已上线应用的连接器",
+  "cardFreeSandbox": "在沙盒中运行的代码",
+  "compareRowOfficeFiles": "Word、Excel、PowerPoint、PDF 和文本文件",
+  "compareRowVoice": "语音对话",
+  "compareVoiceMinutes": "每月 {{minutes}} 分钟",
+  "compareConnectorsSomeApps": "适用于现已上线的应用"
 }
