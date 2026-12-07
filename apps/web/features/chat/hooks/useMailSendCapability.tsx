@@ -154,6 +154,9 @@ export function useMailSendCapability(
   return useMemo<EmailSendCapability | null>(() => {
     const value = capability?.conversationId === conversationId ? capability.value : null;
     if (!conversationId || !value) return null;
+    if (value.state === 'coming_soon') {
+      return { state: 'connect', connectorName: value.connectorName };
+    }
     if (value.state === 'connect') {
       return {
         state: 'connect',

@@ -98,7 +98,7 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
   const [showEmptyFields, setShowEmptyFields] = useState(false);
   const [focusedField, setFocusedField] = useState<EmailField | null>(null);
   const { confirm, dialog: discardDialog } = useConfirmAction();
-  const [mailNotice, setMailNotice] = useState<'copied' | 'failed' | null>(null);
+  const [mailNotice, setMailNotice] = useState<'copied' | 'failed' | 'connect-soon' | null>(null);
   const { copyState, copy } = useRichBlockCopy();
   const { save, saving, error: saveError, canPersist } = useRichBlockEdit();
   const capability = useEmailSendCapability();
@@ -247,6 +247,17 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
     capability?.state === 'connect'
       ? t('richBlock.connectMail', 'Connect {{connector}}', { connector: capability.connectorName })
       : '';
+  const connectText = t('richBlock.connect', 'Connect');
+
+  const requestConnect = () => {
+    if (capability?.state !== 'connect') return;
+    if (capability.connect) {
+      setMailNotice(null);
+      capability.connect();
+      return;
+    }
+    setMailNotice('connect-soon');
+  };
 
   const primaryAction =
     capability?.state === 'send' && cardRef ? (
@@ -275,10 +286,10 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
         className={MAIL_PILL_CLASS}
         aria-label={connectLabel}
         title={connectLabel}
-        onClick={capability.connect}
+        onClick={requestConnect}
       >
         <Plug className="h-4 w-4" aria-hidden="true" />
-        <span className="@max-md:sr-only">{connectLabel}</span>
+        <span className="@max-md:sr-only">{connectText}</span>
       </Button>
     ) : null;
 
@@ -387,17 +398,21 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
             'richBlock.saveFailed',
             'Changes could not be saved. Your draft is kept here; try again.',
           )
-        : mailNotice === 'failed'
-          ? t(
-              'richBlock.mailCopyFailed',
-              'This message is too long for a mail link and could not be copied, so the mail app was not opened. Try again.',
-            )
-          : copyState === 'failed'
-            ? copyLabel
-            : t(
-                'richBlock.bodyCopiedForMail',
-                'This message is too long for a mail link, so it was copied. Paste it into the new email.',
-              )}
+        : mailNotice === 'connect-soon'
+          ? t('richBlock.connectMailComingSoon', 'Connecting {{connector}} is coming soon.', {
+              connector: capability?.state === 'connect' ? capability.connectorName : '',
+            })
+          : mailNotice === 'failed'
+            ? t(
+                'richBlock.mailCopyFailed',
+                'This message is too long for a mail link and could not be copied, so the mail app was not opened. Try again.',
+              )
+            : copyState === 'failed'
+              ? copyLabel
+              : t(
+                  'richBlock.bodyCopiedForMail',
+                  'This message is too long for a mail link, so it was copied. Paste it into the new email.',
+                )}
     </p>
   ) : null;
 

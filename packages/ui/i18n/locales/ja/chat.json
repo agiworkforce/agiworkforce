@@ -528,6 +528,8 @@
     "writingCopied": "テキストをコピーしました",
     "copyFailed": "コピーできませんでした。クリップボードを利用できません",
     "openInMail": "メールアプリで開く",
+    "connect": "接続",
+    "connectMailComingSoon": "{{connector}}の接続は近日公開です。",
     "bodyCopiedForMail": "本文がメールリンクには長すぎるため、コピーしました。新しいメールに貼り付けてください。",
     "mailCopyFailed": "このメッセージはメールリンクには長すぎ、コピーもできなかったため、メールアプリは開きませんでした。もう一度お試しください。",
     "expandWriting": "大きく開いて読む・編集する",
