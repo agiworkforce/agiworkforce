@@ -25,7 +25,8 @@ vi.mock('@/features/chat/lib/use-model-favourites', () => ({}));
 vi.mock('@/features/connectors/hooks/use-connectors', () => ({}));
 vi.mock('@/features/connectors/hooks/use-connector-capabilities', () => ({}));
 vi.mock('@agiworkforce/unified-chat', () => ({}));
-vi.mock('@/features/notifications/lib/web-push-client', () => ({
+vi.mock('@/features/notifications/lib/web-push-client', async (importOriginal) => ({
+  ...(await importOriginal<WebPushClientModule>()),
   disableWebPush: vi.fn(async () => undefined),
 }));
 
@@ -521,3 +522,4 @@ describe('a sign-out scoped to one session', () => {
 
 type ImportedModule1 = typeof import('./web-settings-store');
 type ImportedModule0 = typeof import('@/features/connectors/stores/tool-permissions-store');
+type WebPushClientModule = typeof import('@/features/notifications/lib/web-push-client');
