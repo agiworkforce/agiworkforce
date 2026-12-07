@@ -7,6 +7,7 @@ import {
   sanitizeHtmlForSandbox,
   buildSandboxSrcDoc,
   hasXSSRisk,
+  sanitizeNotebookOutputHTML,
 } from './html-sanitizer';
 
 function hasScript(html: string): boolean {
@@ -652,6 +653,40 @@ describe('buildSandboxSrcDoc, SSR safety (DOMPurify hooks API unavailable)', () 
     const out = buildSandboxSrcDoc('<body><button id="b">x</button><script>1</script></body>');
     expect(typeof out).toBe('string');
     expect(out.toLowerCase()).toContain('<script');
+  });
+});
+
+describe('sanitizeNotebookOutputHTML, a sandbox DataFrame repr reaches the page inert', () => {
+  it('strips scripts, event handlers and inline styles', () => {
+    const out = sanitizeNotebookOutputHTML(
+      '<table style="position:fixed"><tr><td onclick="steal()">1</td></tr></table><script>steal()</script>',
+    );
+    expect(hasScript(out)).toBe(false);
+    expect(hasEventHandler(out)).toBe(false);
+    expect(out).not.toMatch(/style\s*=/i);
+    expect(out).toContain('<td>1</td>');
+  });
+
+  it('keeps an inline image and drops a remote image source', () => {
+    const inline = 'data:image/png;base64,iVBORw0KGgo=';
+    const out = sanitizeNotebookOutputHTML(
+      `<img src="${inline}" alt="plot"><img src="https://collector.example/pixel.png" alt="beacon">`,
+    );
+    expect(out).toContain(`src="${inline}"`);
+    expect(out).not.toContain('collector.example');
+    expect(out).toContain('alt="beacon"');
+  });
+
+  it('drops a paint that fetches a remote resource and keeps a local gradient reference', () => {
+    const out = sanitizeNotebookOutputHTML(
+      '<svg><path fill="url(https://collector.example/p.svg#g)" stroke="url(#local)" d="M0 0"></path></svg>',
+    );
+    expect(out).not.toContain('collector.example');
+    expect(out).toContain('stroke="url(#local)"');
+  });
+
+  it('returns nothing for empty input', () => {
+    expect(sanitizeNotebookOutputHTML('')).toBe('');
   });
 });
 

@@ -214,6 +214,65 @@ describe('POST /api/voice/live/sessions/[sessionId]/extend', () => {
     );
   });
 
+  it('refuses a paid block past the next one before reserving anything (S-F29)', async () => {
+    const response = await extend({ block: 1000 });
+
+    expect(response.status).toBe(409);
+    expect(await errorBody(response)).toMatchObject({ code: 'voice_block_out_of_order' });
+    expect(mocks.readReservation).not.toHaveBeenCalled();
+    expect(mocks.reserveStep).not.toHaveBeenCalled();
+    expect(mocks.assertTierUnitAllowance).not.toHaveBeenCalled();
+    expect(mocks.fund).not.toHaveBeenCalled();
+    expect(mocks.scheduleCheck).toHaveBeenCalledWith(
+      expect.objectContaining({ fundedSeconds: LIVE_VOICE_BLOCK_SECONDS }),
+    );
+  });
+
+  it('cannot fund a far block by replaying one that already went through (S-F29)', async () => {
+    mocks.readReservation.mockResolvedValue({
+      reservedMicrousd: 120_000,
+      extensionStatus: 'extended',
+      extensionMicrousd: 60_000,
+    });
+
+    const response = await extend({ block: 1000 });
+
+    expect(response.status).toBe(409);
+    expect(mocks.fund).not.toHaveBeenCalled();
+  });
+
+  it('answers a paid block the session already holds without reserving or raising its funding (S-F29)', async () => {
+    mocks.getSession.mockResolvedValue({
+      ...activeSession(),
+      fundedSeconds: 3 * LIVE_VOICE_BLOCK_SECONDS,
+    });
+
+    const response = await extend({ block: 2 });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ceilingSeconds: 3 * LIVE_VOICE_BLOCK_SECONDS });
+    expect(mocks.reserveStep).not.toHaveBeenCalled();
+    expect(mocks.fund).toHaveBeenCalledWith(
+      expect.objectContaining({ fundedSeconds: 3 * LIVE_VOICE_BLOCK_SECONDS }),
+    );
+  });
+
+  it('funds the next block after the reservation landed but the funding write did not', async () => {
+    mocks.readReservation.mockResolvedValue({
+      reservedMicrousd: 120_000,
+      extensionStatus: 'extended',
+      extensionMicrousd: 60_000,
+    });
+
+    const response = await extend({ block: 2 });
+
+    expect(response.status).toBe(200);
+    expect(mocks.reserveStep).not.toHaveBeenCalled();
+    expect(mocks.fund).toHaveBeenCalledWith(
+      expect.objectContaining({ fundedSeconds: 2 * LIVE_VOICE_BLOCK_SECONDS }),
+    );
+  });
+
   it('funds nothing new when the block is refused, and still ends the call where its funding runs out', async () => {
     mocks.reserveStep.mockImplementation(async (input: { operationKey: string }) => {
       if (input.operationKey === 'provider:2') {
@@ -236,6 +295,11 @@ describe('POST /api/voice/live/sessions/[sessionId]/extend', () => {
   });
 
   it('checks the monthly voice minutes before it reserves the block', async () => {
+    mocks.getSession.mockResolvedValue({
+      ...activeSession(),
+      fundedSeconds: 2 * LIVE_VOICE_BLOCK_SECONDS,
+    });
+
     await extend({ block: 3 });
 
     expect(mocks.assertTierUnitAllowance).toHaveBeenCalledWith(

@@ -853,16 +853,8 @@ async fn webhook_handler(
     headers: axum::http::HeaderMap,
     body: String,
 ) -> axum::response::Response {
-    // Rate limit: 60 requests/minute per server
-    if !state.rate_limiter.check().await {
-        return (
-            axum::http::StatusCode::TOO_MANY_REQUESTS,
-            "Rate limit exceeded (60 requests/minute)".to_string(),
-        )
-            .into_response();
-    }
-
-    // Authenticate if token is configured
+    // Authenticated first, so a caller without the token cannot spend the
+    // budget the real sender's deliveries share.
     if let Some(ref expected_token) = state.token {
         if !webhook_request_authenticated(&headers, &body, expected_token) {
             return (
@@ -871,6 +863,14 @@ async fn webhook_handler(
             )
                 .into_response();
         }
+    }
+
+    if !state.rate_limiter.check().await {
+        return (
+            axum::http::StatusCode::TOO_MANY_REQUESTS,
+            "Rate limit exceeded (60 requests/minute)".to_string(),
+        )
+            .into_response();
     }
 
     let path = uri.path().to_string();
@@ -2169,6 +2169,64 @@ mod tests {
         };
         let result = validate_triggers(&[&trigger]);
         assert!(result.is_err());
+    }
+
+    async fn deliver(state: &WebhookState, authorization: Option<&str>) -> axum::http::StatusCode {
+        let mut headers = axum::http::HeaderMap::new();
+        if let Some(value) = authorization {
+            headers.insert(
+                axum::http::header::AUTHORIZATION,
+                value.parse().expect("header value"),
+            );
+        }
+        webhook_handler(
+            axum::extract::State(state.clone()),
+            axum::extract::OriginalUri("/deploy".parse().expect("uri")),
+            headers,
+            String::new(),
+        )
+        .await
+        .status()
+    }
+
+    #[tokio::test]
+    async fn unauthenticated_webhook_calls_do_not_spend_the_delivery_budget() {
+        const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let trigger = TriggerConfig {
+            id: "deploy".to_string(),
+            trigger_type: TriggerType::Webhook,
+            prompt: Some("Deploy".to_string()),
+            model: None,
+            enabled: true,
+            cron: None,
+            webhook_path: None,
+            watch_path: None,
+            watch_glob: None,
+            filter: Default::default(),
+        };
+        let state = WebhookState {
+            triggers: HashMap::from([("/deploy".to_string(), trigger)]),
+            token: Some(TOKEN.to_string()),
+            tx,
+            rate_limiter: RateLimiter::new(60),
+        };
+
+        for attempt in [None, Some("Bearer wrong-token")]
+            .into_iter()
+            .cycle()
+            .take(120)
+        {
+            assert_eq!(
+                deliver(&state, attempt).await,
+                axum::http::StatusCode::UNAUTHORIZED
+            );
+        }
+
+        assert_eq!(
+            deliver(&state, Some(&format!("Bearer {TOKEN}"))).await,
+            axum::http::StatusCode::ACCEPTED
+        );
     }
 
     #[test]

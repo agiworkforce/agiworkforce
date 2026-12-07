@@ -10,6 +10,7 @@ import { logger } from '@/lib/logger';
 import { withPrivateNoStore } from '@/lib/private-cache-policy';
 import { withRateLimit } from '@/lib/rate-limit';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { clearHostStateCookie, readHostStateCookie } from '@/lib/security/host-state-cookie';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { getUserScopedDb, type UserScopedDb } from '@/lib/server/rls-db';
 import {
@@ -42,16 +43,7 @@ function statesMatch(expected: string, received: string): boolean {
 }
 
 async function finish(origin: string, status: SlackInstallStatus): Promise<NextResponse> {
-  const cookieStore = await cookies();
-  cookieStore.set({
-    name: SLACK_INSTALL_STATE_COOKIE,
-    value: '',
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 0,
-    path: SLACK_OAUTH_CALLBACK_PATH,
-  });
+  clearHostStateCookie(await cookies(), SLACK_INSTALL_STATE_COOKIE);
   return NextResponse.redirect(slackSettingsUrl(origin, status));
 }
 
@@ -81,18 +73,14 @@ async function handleGet(request: NextRequest): Promise<Response> {
   const params = new URL(request.url).searchParams;
   if (params.get('error')) return finish(origin, 'denied');
 
-  const cookieStore = await cookies();
-  const stored = cookieStore.get(SLACK_INSTALL_STATE_COOKIE)?.value ?? '';
-  const separator = stored.indexOf('.');
-  const storedState = separator > 0 ? stored.slice(0, separator) : '';
-  const storedUserId = separator > 0 ? stored.slice(separator + 1) : '';
+  const storedState =
+    readHostStateCookie(await cookies(), SLACK_INSTALL_STATE_COOKIE, userId) ?? '';
   const state = params.get('state') ?? '';
   const code = params.get('code') ?? '';
   if (
     !STATE_PATTERN.test(state) ||
     !STATE_PATTERN.test(storedState) ||
     !statesMatch(storedState, state) ||
-    storedUserId !== userId ||
     !code
   ) {
     logger.warn(
@@ -132,20 +120,28 @@ async function handleGet(request: NextRequest): Promise<Response> {
     installedByUserId: userId,
   });
 
-  await recordAuditEvent({
-    userId,
-    eventType: 'connector_added',
-    request,
-    endpoint: ENDPOINT,
-    organizationId,
-    detail: {
-      resourceType: 'slack_installation',
-      resourceId: installation.id,
-      resourceName: installation.teamName,
-      connectorId: 'slack-app',
-      provider: 'slack',
-    },
-  });
+  const alreadyInstalled = installation.installedByUserId !== userId;
+  if (alreadyInstalled) {
+    logger.info(
+      { teamId: installation.teamId },
+      'Slack workspace re-installed by someone other than its installer; the installer is kept',
+    );
+  } else {
+    await recordAuditEvent({
+      userId,
+      eventType: 'connector_added',
+      request,
+      endpoint: ENDPOINT,
+      organizationId,
+      detail: {
+        resourceType: 'slack_installation',
+        resourceId: installation.id,
+        resourceName: installation.teamName,
+        connectorId: 'slack-app',
+        provider: 'slack',
+      },
+    });
+  }
 
   if (access.authedUserId && (await slackPlanAllowed(scopedDb, userId, organizationId))) {
     const slackUserId = access.authedUserId;
@@ -195,7 +191,7 @@ async function handleGet(request: NextRequest): Promise<Response> {
     }
   }
 
-  return finish(origin, 'installed');
+  return finish(origin, alreadyInstalled ? 'already_installed' : 'installed');
 }
 
 export const GET = withPrivateNoStore(handleGet);

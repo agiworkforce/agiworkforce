@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { PLUGIN_SCAN_RULES_VERSION } from '@agiworkforce/client-runtime/plugins';
+
 import { NeonMcpResponseCacheStore } from '@/lib/connectors/mcp-runtime-cache';
 import {
   CACHE_PARAMS_VERSION,
@@ -124,7 +126,8 @@ export async function clearPluginIngestLease(): Promise<void> {
 }
 
 /**
- * Every input the fetch actually follows is in the key.
+ * Every input the fetch actually follows is in the key, and so is the version
+ * of the scan rules that admitted the bytes, so a rules change re-admits them.
  *
  * The entry is shared across tenants, which is correct only while the key fully
  * determines the bytes. It did not: an own-source install fetches from a branch
@@ -140,6 +143,7 @@ export function installedSkillsCacheParams(
 ): string {
   return [
     CACHE_PARAMS_VERSION,
+    `scan${PLUGIN_SCAN_RULES_VERSION}`,
     marketplaceRepositoryUrl.toLowerCase(),
     pluginKey,
     sha,

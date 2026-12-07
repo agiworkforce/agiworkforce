@@ -167,6 +167,7 @@ describe('resolving the web loaders through the engine', () => {
       content: MEMORY_ROW.content,
       category: 'preference',
       pinned: true,
+      fromOutsideContent: false,
     });
   });
 });

@@ -335,3 +335,47 @@ describe('definition validation', () => {
     ).toBe(false);
   });
 });
+
+describe('a subject that could not establish some facts (S-F57)', () => {
+  const versionKill = definition({
+    key: 'capability.web_search',
+    defaultVariant: 'on',
+    rules: [
+      rule({ id: 'broken-build', conditions: { clientVersion: { max: '2.0.0' } }, variant: 'off' }),
+    ],
+  });
+  const countryOn = definition({
+    key: 'capability.web_search',
+    defaultVariant: 'off',
+    rules: [rule({ id: 'only-us', conditions: { countries: ['US'] }, variant: 'on' })],
+  });
+
+  it('reads a switch closed for some builds as closed when the build is unknown', () => {
+    const unattended = subject({ clientVersion: null, unknownFacts: ['clientVersion'] });
+    expect(evaluateFlag(versionKill, unattended, {}, NOW).enabled).toBe(false);
+  });
+
+  it('never opens a switch on a rule it can only guess matches', () => {
+    const unattended = subject({ country: null, unknownFacts: ['country'] });
+    expect(evaluateFlag(countryOn, unattended, {}, NOW).enabled).toBe(false);
+  });
+
+  it('leaves a request that simply lacks the fact as before', () => {
+    expect(evaluateFlag(versionKill, subject({ clientVersion: null }), {}, NOW).enabled).toBe(true);
+  });
+
+  it('still lets a rule on a known fact decide', () => {
+    const elsewhere = definition({
+      ...versionKill,
+      rules: [
+        rule({
+          id: 'broken-build-ios',
+          conditions: { clientVersion: { max: '2.0.0' }, surfaces: ['ios'] },
+          variant: 'off',
+        }),
+      ],
+    });
+    const unattended = subject({ clientVersion: null, unknownFacts: ['clientVersion'] });
+    expect(evaluateFlag(elsewhere, unattended, {}, NOW).enabled).toBe(true);
+  });
+});

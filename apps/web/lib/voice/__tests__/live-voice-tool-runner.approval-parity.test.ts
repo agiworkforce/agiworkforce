@@ -28,6 +28,17 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', async (importOriginal
 
 import { handleLiveVoiceToolCall } from '../live-voice-tool-runner';
 
+const VOICE_SUBJECT = {
+  userId: 'user-1',
+  workspaceId: null,
+  role: null,
+  plan: 'pro',
+  region: null,
+  country: null,
+  surface: 'web',
+  clientVersion: null,
+};
+
 const CONVERSATION_ID = '0190a000-0000-7000-8000-000000000005';
 const POST_COMMENT = 'mcp__github__post_issue_comment';
 const ARCHIVE = 'mcp__notes__archive_note';
@@ -65,6 +76,8 @@ function call(db: DatabaseAdapter, name: string, decision?: 'approved' | 'reject
     conversationId: CONVERSATION_ID,
     modelId: 'voice-backend',
     offeredTools: [name],
+    textFilesOnly: false,
+    killSwitchSubject: VOICE_SUBJECT,
     call: {
       callId: 'call-1',
       name,
@@ -90,6 +103,8 @@ describe('a live voice connector approval', () => {
       conversationId: CONVERSATION_ID,
       modelId: 'voice-backend',
       offeredTools: ['write_file'],
+      textFilesOnly: false,
+      killSwitchSubject: VOICE_SUBJECT,
       call: { callId: 'invalid-write', name: 'write_file', arguments: '{"path":"draft.txt"}' },
     });
     expect(result).toMatchObject({
@@ -109,6 +124,8 @@ describe('a live voice connector approval', () => {
       conversationId: CONVERSATION_ID,
       modelId: 'voice-backend',
       offeredTools: ['write_file'],
+      textFilesOnly: false,
+      killSwitchSubject: VOICE_SUBJECT,
       call: {
         callId: 'empty-write',
         name: 'write_file',
@@ -126,6 +143,8 @@ describe('a live voice connector approval', () => {
       conversationId: CONVERSATION_ID,
       modelId: 'voice-backend',
       offeredTools: ['write_file'],
+      textFilesOnly: false,
+      killSwitchSubject: VOICE_SUBJECT,
       call: {
         callId: 'sandbox-write',
         name: 'write_file',

@@ -1,4 +1,7 @@
 export const STATUTORY_WITHDRAWAL_DAYS = 14;
+// Directive 2011/83/EU Art. 13(1): repayment no later than 14 days after the
+// trader is told of the withdrawal, which is when the request is filed.
+export const STATUTORY_REPAYMENT_DAYS = 14;
 export const UNUSED_REFUND_WINDOW_DAYS = 7;
 
 export const REFUND_REQUEST_REASONS = [

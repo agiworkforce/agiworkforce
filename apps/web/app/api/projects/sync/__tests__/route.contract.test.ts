@@ -8,12 +8,14 @@ import { BILLING_PLAN_UNRECOGNIZED_MESSAGE, ErrorCode } from '@agiworkforce/type
 
 vi.mock('server-only', () => ({}));
 
-const { mockQuery, mockGetSubscription, releaseContents, transactionState } = vi.hoisted(() => ({
-  mockQuery: vi.fn(),
-  mockGetSubscription: vi.fn(),
-  releaseContents: vi.fn(async (_tx: unknown, _scope: unknown) => undefined),
-  transactionState: { active: false, committed: 0 },
-}));
+const { mockQuery, mockGetSubscription, releaseContents, transactionState, mockFeatureGate } =
+  vi.hoisted(() => ({
+    mockFeatureGate: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
+    mockQuery: vi.fn(),
+    mockGetSubscription: vi.fn(),
+    releaseContents: vi.fn(async (_tx: unknown, _scope: unknown) => undefined),
+    transactionState: { active: false, committed: 0 },
+  }));
 
 vi.mock('@/lib/rate-limit', () => ({
   withRateLimit: vi.fn(async () => null),
@@ -45,6 +47,11 @@ vi.mock('@/lib/server/rls-db', () => ({
     userId: 'user_contract_1',
     organizationId: '11111111-1111-4111-8111-111111111111',
   })),
+}));
+
+vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
+  buildWorkspaceFeatureGateResponse: mockFeatureGate,
 }));
 
 vi.mock('@/lib/server/project-deletion', async (importOriginal) => ({
@@ -196,6 +203,48 @@ describe('POST /api/projects/sync, shared cloud contract', () => {
     expect(response.status).toBe(500);
     expect(await response.json()).not.toHaveProperty('applied');
     expect(transactionState.committed).toBe(0);
+  });
+
+  const createPush = (baseVersion: string) =>
+    POST(
+      new Request('http://localhost:3000/api/projects/sync', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ projects: [{ id: PROJ_ID, name: 'Shadow project', baseVersion }] }),
+      }) as never,
+    );
+
+  it.each(['0', '000'])(
+    'refuses a create (baseVersion %s) when the workspace has Projects turned off',
+    async (baseVersion) => {
+      mockFeatureGate.mockResolvedValueOnce(
+        Response.json(
+          { error: { type: 'organization_policy', code: 'feature_disabled', feature: 'projects' } },
+          { status: 403 },
+        ),
+      );
+
+      const res = await createPush(baseVersion);
+
+      expect(res.status).toBe(403);
+      expect(await res.json()).toMatchObject({ error: { code: 'feature_disabled' } });
+      expect(mockFeatureGate).toHaveBeenCalledWith(
+        'user_contract_1',
+        expect.anything(),
+        'projects',
+        'unknown',
+      );
+      expect(mockQuery).not.toHaveBeenCalled();
+      expect(transactionState.committed).toBe(0);
+    },
+  );
+
+  it('does not ask the Projects switch for a batch that only edits existing projects', async () => {
+    mockQuery.mockResolvedValueOnce([
+      { kind: 'applied', id: PROJ_ID, server_version: '6', current: null },
+    ]);
+    expect((await deletePush()).status).toBe(200);
+    expect(mockFeatureGate).not.toHaveBeenCalled();
   });
 
   it('push ack parses against ProjectsSyncPushResponseSchema', async () => {

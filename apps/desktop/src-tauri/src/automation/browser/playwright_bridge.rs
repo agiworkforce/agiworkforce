@@ -83,26 +83,47 @@ pub struct BrowserHandle {
     pub ws_endpoint: String,
 }
 
+/// The DevTools endpoint of the browser this app started, or of one an
+/// earlier run of it started and left recorded in the automation profile.
+/// Before any such browser runs there is no endpoint, and every call fails
+/// rather than reaching whatever else listens on a loopback port.
 #[derive(Debug, Clone)]
 pub struct CdpEndpoint {
-    port: u16,
+    port: Option<u16>,
 }
+
+const NO_BROWSER_RUNNING: &str =
+    "No browser started by this app is running. Open a browser tab to start one.";
 
 impl CdpEndpoint {
     pub fn new(port: u16) -> Self {
-        Self { port }
+        Self { port: Some(port) }
     }
 
-    pub fn port(&self) -> u16 {
+    /// No browser started by this app is running.
+    pub fn none() -> Self {
+        Self { port: None }
+    }
+
+    pub fn port(&self) -> Option<u16> {
         self.port
     }
 
-    pub fn http_base_url(&self) -> String {
-        format!("http://127.0.0.1:{}", self.port)
+    fn live_port(&self) -> Result<u16> {
+        self.port
+            .ok_or_else(|| Error::Other(NO_BROWSER_RUNNING.to_string()))
     }
 
-    pub fn direct_page_ws_url(&self, tab_id: &str) -> String {
-        format!("ws://127.0.0.1:{}/devtools/page/{}", self.port, tab_id)
+    pub fn http_base_url(&self) -> Result<String> {
+        Ok(format!("http://127.0.0.1:{}", self.live_port()?))
+    }
+
+    pub fn direct_page_ws_url(&self, tab_id: &str) -> Result<String> {
+        Ok(format!(
+            "ws://127.0.0.1:{}/devtools/page/{}",
+            self.live_port()?,
+            tab_id
+        ))
     }
 
     fn http_client(&self) -> Result<reqwest::Client> {
@@ -113,7 +134,7 @@ impl CdpEndpoint {
     }
 
     pub async fn list_targets(&self) -> Result<Vec<CdpTarget>> {
-        let targets_url = format!("{}/json", self.http_base_url());
+        let targets_url = format!("{}/json", self.http_base_url()?);
 
         tracing::debug!("Fetching CDP targets from {}", targets_url);
 
@@ -124,8 +145,8 @@ impl CdpEndpoint {
             .await
             .map_err(|e| {
                 Error::Other(format!(
-                    "Failed to connect to Chrome DevTools at {}. Is Chrome running with --remote-debugging-port={}? Error: {}",
-                    targets_url, self.port, e
+                    "Failed to connect to Chrome DevTools at {}: {}",
+                    targets_url, e
                 ))
             })?
             .json()
@@ -137,7 +158,7 @@ impl CdpEndpoint {
     }
 
     pub async fn browser_ws_endpoint(&self) -> Result<String> {
-        let version_url = format!("{}/json/version", self.http_base_url());
+        let version_url = format!("{}/json/version", self.http_base_url()?);
         let version: CdpVersionInfo = self
             .http_client()?
             .get(&version_url)
@@ -189,7 +210,7 @@ impl CdpEndpoint {
     pub async fn create_target(&self, url: &str) -> Result<CdpTarget> {
         let create_url = format!(
             "{}/json/new?{}",
-            self.http_base_url(),
+            self.http_base_url()?,
             urlencoding::encode(url)
         );
         let client = self.http_client()?;
@@ -224,7 +245,7 @@ impl CdpEndpoint {
     }
 
     pub async fn resolve_page_ws_endpoint(&self, tab_id: &str) -> Result<String> {
-        let fallback = self.direct_page_ws_url(tab_id);
+        let fallback = self.direct_page_ws_url(tab_id)?;
 
         match self.list_targets().await {
             Ok(targets) => {
@@ -240,7 +261,7 @@ impl CdpEndpoint {
             }
             Err(error) => {
                 tracing::warn!(
-                    "Failed to resolve CDP target metadata for tab {} on port {}: {}. Falling back to the direct websocket URL.",
+                    "Failed to resolve CDP target metadata for tab {} on port {:?}: {}. Falling back to the direct websocket URL.",
                     tab_id,
                     self.port,
                     error
@@ -251,26 +272,132 @@ impl CdpEndpoint {
     }
 }
 
-#[derive(Debug, Clone)]
-pub struct PlaywrightConfig {
-    pub node_path: String,
-    pub playwright_path: String,
-    pub ws_port: u16,
+/// The file Chrome writes into its profile folder once DevTools listens:
+/// the port on the first line, the browser target's path
+/// (`/devtools/browser/<id>`) on the second. Launching with
+/// `--remote-debugging-port=0` lets the OS pick a free port, and this file is
+/// the only place the app learns it, so the browser it talks to is the one
+/// that wrote into its own private profile, never a listener someone else
+/// opened on a well-known port.
+const DEVTOOLS_ACTIVE_PORT_FILE: &str = "DevToolsActivePort";
+
+/// What a browser recorded in its profile's [`DEVTOOLS_ACTIVE_PORT_FILE`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DevToolsRecord {
+    port: u16,
+    browser_path: Option<String>,
 }
 
-impl Default for PlaywrightConfig {
-    fn default() -> Self {
-        // Allow CDP port to be overridden via CDP_PORT env var
-        let ws_port = std::env::var("CDP_PORT")
-            .ok()
-            .and_then(|v| v.parse::<u16>().ok())
-            .unwrap_or(9222);
-        Self {
-            node_path: "node".to_string(),
-            playwright_path: "npx playwright".to_string(),
-            ws_port,
-        }
+fn parse_devtools_record(contents: &str) -> Option<DevToolsRecord> {
+    let mut lines = contents.lines().map(str::trim);
+    let port = lines
+        .next()?
+        .parse::<u16>()
+        .ok()
+        .filter(|port| *port != 0)?;
+    let browser_path = lines
+        .next()
+        .filter(|path| path.starts_with("/devtools/browser/"))
+        .map(str::to_string);
+    Some(DevToolsRecord { port, browser_path })
+}
+
+fn read_devtools_record(profile_dir: &std::path::Path) -> Option<DevToolsRecord> {
+    std::fs::read_to_string(profile_dir.join(DEVTOOLS_ACTIVE_PORT_FILE))
+        .ok()
+        .as_deref()
+        .and_then(parse_devtools_record)
+}
+
+/// Removes the record an earlier browser left, so the next one read is the
+/// one the browser about to start writes.
+fn remove_stale_devtools_record(profile_dir: &std::path::Path) -> Result<()> {
+    match std::fs::remove_file(profile_dir.join(DEVTOOLS_ACTIVE_PORT_FILE)) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(Error::Other(format!(
+            "Could not clear the browser's old DevTools record in {}: {error}",
+            profile_dir.display()
+        ))),
     }
+}
+
+/// Creates the profile folder and, on Unix, makes it readable by this
+/// account only: it holds the automation browser's cookies and its DevTools
+/// record.
+fn prepare_profile_dir(profile_dir: &std::path::Path) -> Result<()> {
+    std::fs::create_dir_all(profile_dir).map_err(|error| {
+        Error::Other(format!(
+            "Could not create the browser profile folder {}: {error}",
+            profile_dir.display()
+        ))
+    })?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(profile_dir, std::fs::Permissions::from_mode(0o700)).map_err(
+            |error| {
+                Error::Other(format!(
+                    "Could not make the browser profile folder {} private: {error}",
+                    profile_dir.display()
+                ))
+            },
+        )?;
+    }
+    Ok(())
+}
+
+/// A DevTools endpoint the app has matched to a browser it started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct LiveDevTools {
+    port: u16,
+    browser_path: String,
+    ws_endpoint: String,
+}
+
+/// Asks the recorded port for its browser target and accepts the answer only
+/// when it is a loopback URL on that port whose path is the one recorded.
+/// `require_recorded_path` is set when adopting a browser from an earlier
+/// run: without the recorded path, nothing ties the listener to it.
+async fn confirm_devtools_record(
+    record: &DevToolsRecord,
+    require_recorded_path: bool,
+) -> std::result::Result<LiveDevTools, String> {
+    if require_recorded_path && record.browser_path.is_none() {
+        return Err("the record names no browser target".to_string());
+    }
+    let ws_endpoint = CdpEndpoint::new(record.port)
+        .browser_ws_endpoint()
+        .await
+        .map_err(|error| error.to_string())?;
+    let url = Url::parse(&ws_endpoint).map_err(|error| error.to_string())?;
+    let loopback = matches!(
+        url.host(),
+        Some(url::Host::Ipv4(ip)) if ip.is_loopback()
+    ) || matches!(url.host(), Some(url::Host::Ipv6(ip)) if ip.is_loopback())
+        || matches!(url.host(), Some(url::Host::Domain("localhost")));
+    if !loopback || url.port() != Some(record.port) {
+        return Err(format!(
+            "port {} answered with an endpoint elsewhere",
+            record.port
+        ));
+    }
+    let browser_path = url.path().to_string();
+    let path_matches = match record.browser_path.as_deref() {
+        Some(recorded) => recorded == browser_path,
+        None => browser_path.starts_with("/devtools/browser/"),
+    };
+    if !path_matches {
+        return Err(format!(
+            "port {} is answered by a browser other than the one recorded",
+            record.port
+        ));
+    }
+    Ok(LiveDevTools {
+        port: record.port,
+        browser_path,
+        ws_endpoint,
+    })
 }
 
 /// Operator override for the executable the browser-control runtime launches.
@@ -555,45 +682,110 @@ fn discover_chromium() -> Result<String> {
 }
 
 pub struct PlaywrightBridge {
-    config: PlaywrightConfig,
     browsers: Arc<Mutex<HashMap<String, BrowserHandle>>>,
     /// `Some(child)` for a browser this process started, `None` for one that
     /// was already running on the DevTools port and got adopted on reconnect.
     /// The distinction decides how the browser is closed: a child we own is
     /// killed, an adopted one is asked to close over CDP.
     browser_processes: Arc<Mutex<HashMap<String, Option<Child>>>>,
+    /// The DevTools endpoint of the browser this bridge started or adopted.
+    live: Arc<std::sync::Mutex<Option<LiveDevTools>>>,
 }
 
 impl PlaywrightBridge {
     pub async fn new() -> Result<Self> {
         Ok(Self {
-            config: PlaywrightConfig::default(),
             browsers: Arc::new(Mutex::new(HashMap::new())),
             browser_processes: Arc::new(Mutex::new(HashMap::new())),
+            live: Arc::new(std::sync::Mutex::new(None)),
         })
     }
 
-    pub async fn with_config(config: PlaywrightConfig) -> Result<Self> {
-        Ok(Self {
-            config,
-
-            browsers: Arc::new(Mutex::new(HashMap::new())),
-            browser_processes: Arc::new(Mutex::new(HashMap::new())),
-        })
+    fn live(&self) -> Option<LiveDevTools> {
+        self.live
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
+    fn set_live(&self, live: Option<LiveDevTools>) {
+        *self
+            .live
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = live;
+    }
+
+    /// Forgets the live endpoint when it belongs to one of `ws_endpoints`.
+    fn forget_live_if_any_of(&self, ws_endpoints: &[String]) {
+        let mut live = self
+            .live
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if live
+            .as_ref()
+            .is_some_and(|current| ws_endpoints.contains(&current.ws_endpoint))
+        {
+            *live = None;
+        }
+    }
+
+    /// The endpoint of the browser this bridge started or adopted; with none
+    /// running, an endpoint whose every call fails.
     pub fn endpoint(&self) -> CdpEndpoint {
-        CdpEndpoint::new(self.config.ws_port)
+        self.live()
+            .map(|live| CdpEndpoint::new(live.port))
+            .unwrap_or_else(CdpEndpoint::none)
     }
 
-    pub fn cdp_port(&self) -> u16 {
-        self.config.ws_port
+    pub fn cdp_port(&self) -> Option<u16> {
+        self.live().map(|live| live.port)
     }
 
-    /// Spawn `exe` and wait for it to open the configured DevTools port.
+    /// The endpoint, when the browser behind it still answers as the one this
+    /// bridge started. A browser that has gone, or a port now answered by
+    /// something else, is forgotten.
+    pub async fn running_endpoint(&self) -> Option<CdpEndpoint> {
+        let live = self.live()?;
+        let record = DevToolsRecord {
+            port: live.port,
+            browser_path: Some(live.browser_path.clone()),
+        };
+        match confirm_devtools_record(&record, true).await {
+            Ok(_) => Some(CdpEndpoint::new(live.port)),
+            Err(reason) => {
+                tracing::info!("The browser-control runtime is no longer reachable: {reason}");
+                self.forget_live_if_any_of(&[live.ws_endpoint]);
+                None
+            }
+        }
+    }
+
+    /// A browser an earlier run started against `profile_dir` that is still
+    /// running: its record names a port and browser target, and that port
+    /// answers with exactly that target. A listener the app cannot tie to its
+    /// own profile is never adopted.
+    async fn adoptable_browser(&self, profile_dir: &std::path::Path) -> Option<LiveDevTools> {
+        let record = read_devtools_record(profile_dir)?;
+        match confirm_devtools_record(&record, true).await {
+            Ok(live) => Some(live),
+            Err(reason) => {
+                tracing::info!("Not adopting the browser recorded in the profile: {reason}");
+                None
+            }
+        }
+    }
+
+    fn profile_dir_for(options: &BrowserOptions) -> Result<std::path::PathBuf> {
+        match options.user_data_dir.as_deref() {
+            Some(dir) => Ok(std::path::PathBuf::from(dir)),
+            None => default_automation_profile_dir().map(std::path::PathBuf::from),
+        }
+    }
+
+    /// Spawn `exe` and wait for it to open DevTools and record the port in
+    /// `profile_dir`.
     ///
-    /// Two failure modes are distinguished, because they need different fixes
-    /// and the old code reported neither:
+    /// Two failure modes are distinguished, because they need different fixes:
     ///
     /// * the process exits before DevTools opens, the usual cause on a stock
     ///   machine (an already-running instance took over the command line, a
@@ -601,7 +793,7 @@ impl PlaywrightBridge {
     ///   short-circuits the moment `try_wait` reports an exit and the child's
     ///   own stderr is included, instead of burning the whole timeout and
     ///   throwing the output away.
-    /// * the process is alive but never opens the port, reported after a
+    /// * the process is alive but never opens DevTools, reported after a
     ///   bounded wait, with the child cleaned up so nothing is left running.
     ///
     /// Neither path can spin: every loop iteration re-checks the deadline.
@@ -609,9 +801,10 @@ impl PlaywrightBridge {
         &self,
         exe: &str,
         args: &[String],
+        profile_dir: &std::path::Path,
         timeout: Duration,
-    ) -> Result<(Child, String)> {
-        let port = self.config.ws_port;
+    ) -> Result<(Child, LiveDevTools)> {
+        remove_stale_devtools_record(profile_dir)?;
 
         let mut child = Command::new(exe)
             .args(args)
@@ -624,42 +817,43 @@ impl PlaywrightBridge {
                 ))
             })?;
 
-        let endpoint = self.endpoint();
         let deadline = tokio::time::Instant::now() + timeout;
+        let mut last_problem = "the browser has not recorded a DevTools port yet".to_string();
 
         loop {
-            match endpoint.browser_ws_endpoint().await {
-                Ok(ws_endpoint) => return Ok((child, ws_endpoint)),
-                Err(probe_error) => {
-                    match child.try_wait() {
-                        Ok(Some(status)) => {
-                            let stderr = drain_child_stderr(&mut child);
-                            let _ = child.wait();
-                            return Err(Error::Other(format!(
-                                "The browser executable \"{exe}\" exited ({status}) before Chrome DevTools opened on port {port}. \
-                                 This usually means another instance of the same browser was already running and took over the \
-                                 launch, or the profile directory could not be used. Browser output: {stderr}"
-                            )));
-                        }
-                        Ok(None) => {}
-                        Err(error) => {
-                            tracing::warn!(
-                                "Could not check the browser process state while waiting for CDP on port {}: {}",
-                                port,
-                                error
-                            );
-                        }
-                    }
-
-                    if tokio::time::Instant::now() >= deadline {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                        return Err(Error::Other(format!(
-                            "The browser executable \"{exe}\" started but Chrome DevTools never became reachable on port {port} within {}s: {probe_error}",
-                            timeout.as_secs()
-                        )));
-                    }
+            if let Some(record) = read_devtools_record(profile_dir) {
+                match confirm_devtools_record(&record, false).await {
+                    Ok(live) => return Ok((child, live)),
+                    Err(reason) => last_problem = reason,
                 }
+            }
+
+            match child.try_wait() {
+                Ok(Some(status)) => {
+                    let stderr = drain_child_stderr(&mut child);
+                    let _ = child.wait();
+                    return Err(Error::Other(format!(
+                        "The browser executable \"{exe}\" exited ({status}) before Chrome DevTools opened. \
+                         This usually means another instance of the same browser was already running and took over the \
+                         launch, or the profile directory could not be used. Browser output: {stderr}"
+                    )));
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    tracing::warn!(
+                        "Could not check the browser process state while waiting for DevTools: {}",
+                        error
+                    );
+                }
+            }
+
+            if tokio::time::Instant::now() >= deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(Error::Other(format!(
+                    "The browser executable \"{exe}\" started but Chrome DevTools never became reachable within {}s: {last_problem}",
+                    timeout.as_secs()
+                )));
             }
 
             tokio::time::sleep(Duration::from_millis(250)).await;
@@ -674,34 +868,35 @@ impl PlaywrightBridge {
         tracing::info!("Launching {:?} browser", browser_type);
 
         let browser_id = uuid::Uuid::new_v4().to_string();
+        let profile_dir = Self::profile_dir_for(&options)?;
+        prepare_profile_dir(&profile_dir)?;
 
-        // Reconnect before relaunch. A browser started by an earlier app run is
-        // still listening on the DevTools port, and spawning a second instance
-        // against the same profile only makes the new process hand off its
-        // command line and exit. Adopting the running one is what "reconnect"
-        // means for this runtime.
-        let (child, ws_endpoint) = match self.endpoint().browser_ws_endpoint().await {
-            Ok(existing) => {
+        // Reconnect before relaunch. A browser started by an earlier app run
+        // still holds the profile, and spawning a second instance against it
+        // only makes the new process hand off its command line and exit. It is
+        // adopted only when the profile's own record vouches for it.
+        let (child, live) = match self.adoptable_browser(&profile_dir).await {
+            Some(live) => {
                 tracing::info!(
-                    "Chrome DevTools already reachable on port {}; adopting the running browser instead of spawning another",
-                    self.config.ws_port
+                    "The browser recorded in the automation profile is still running; adopting it instead of spawning another"
                 );
-                (None, existing)
+                (None, live)
             }
-            Err(_) => {
+            None => {
                 let (exe, args) = self.build_browser_command(&browser_type, &options)?;
-                let (child, ws_endpoint) = self
-                    .spawn_and_await_cdp(&exe, &args, LAUNCH_CDP_TIMEOUT)
+                let (child, live) = self
+                    .spawn_and_await_cdp(&exe, &args, &profile_dir, LAUNCH_CDP_TIMEOUT)
                     .await?;
-                (Some(child), ws_endpoint)
+                (Some(child), live)
             }
         };
 
         let handle = BrowserHandle {
             id: browser_id.clone(),
             browser_type: browser_type.clone(),
-            ws_endpoint: ws_endpoint.clone(),
+            ws_endpoint: live.ws_endpoint.clone(),
         };
+        self.set_live(Some(live));
 
         // Acquire both locks in consistent order: browsers -> processes
         // This matches close_browser_by_id to prevent deadlocks
@@ -719,6 +914,7 @@ impl PlaywrightBridge {
 
         let mut stopped = false;
         let mut adopted_ws_endpoint = None;
+        let mut closed_ws_endpoint = None;
 
         {
             // Acquire both locks in consistent order: browsers -> processes
@@ -726,6 +922,7 @@ impl PlaywrightBridge {
             let mut processes = self.browser_processes.lock().await;
 
             if let Some(handle) = browsers.remove(id) {
+                closed_ws_endpoint = Some(handle.ws_endpoint.clone());
                 match processes.remove(id) {
                     Some(Some(mut child)) => {
                         tracing::info!("Killing browser process for {}", id);
@@ -758,8 +955,7 @@ impl PlaywrightBridge {
                 .await
             {
                 tracing::debug!(
-                    "CDP Browser.close on port {} returned an error (usually the socket closing): {}",
-                    self.config.ws_port,
+                    "CDP Browser.close returned an error (usually the socket closing): {}",
                     error
                 );
             }
@@ -775,10 +971,12 @@ impl PlaywrightBridge {
                 .await
         {
             tracing::warn!(
-                "Browser {} was killed but Chrome DevTools is still answering on port {}. A relaunch may attach to the previous instance.",
-                id,
-                self.config.ws_port
+                "Browser {} was killed but its Chrome DevTools port is still answering.",
+                id
             );
+        }
+        if let Some(ws_endpoint) = closed_ws_endpoint {
+            self.forget_live_if_any_of(&[ws_endpoint]);
         }
 
         Ok(())
@@ -795,20 +993,26 @@ impl PlaywrightBridge {
             .map(|(id, _)| id.clone())
             .collect();
 
+        let mut ended = Vec::with_capacity(launched.len());
         for id in &launched {
             if let Some(Some(mut child)) = processes.remove(id) {
                 let _ = child.kill();
                 let _ = child.wait();
             }
-            browsers.remove(id);
+            if let Some(handle) = browsers.remove(id) {
+                ended.push(handle.ws_endpoint);
+            }
         }
+        self.forget_live_if_any_of(&ended);
 
         launched.len()
     }
 
     fn build_browser_args(&self, options: &BrowserOptions) -> Result<Vec<String>> {
         let mut args = vec![
-            format!("--remote-debugging-port={}", self.config.ws_port),
+            // Port 0: the OS picks a free port and the browser records it in
+            // the profile (see `DEVTOOLS_ACTIVE_PORT_FILE`).
+            "--remote-debugging-port=0".to_string(),
             "--no-first-run".to_string(),
             "--no-default-browser-check".to_string(),
         ];
@@ -820,11 +1024,8 @@ impl PlaywrightBridge {
         // Always pass a profile directory. See `default_automation_profile_dir`:
         // without one the spawned process hands off to an already-running
         // Chrome and exits before the DevTools port is ever opened.
-        let user_data_dir = match options.user_data_dir.clone() {
-            Some(dir) => dir,
-            None => default_automation_profile_dir()?,
-        };
-        args.push(format!("--user-data-dir={}", user_data_dir));
+        let user_data_dir = Self::profile_dir_for(options)?;
+        args.push(format!("--user-data-dir={}", user_data_dir.display()));
 
         if let Some(ref proxy) = options.proxy {
             args.push(format!("--proxy-server={}", proxy));
@@ -1192,13 +1393,8 @@ mod tests {
         port
     }
 
-    async fn bridge_on_free_port() -> PlaywrightBridge {
-        PlaywrightBridge::with_config(PlaywrightConfig {
-            ws_port: free_local_port(),
-            ..PlaywrightConfig::default()
-        })
-        .await
-        .expect("bridge construction")
+    async fn bridge() -> PlaywrightBridge {
+        PlaywrightBridge::new().await.expect("bridge construction")
     }
 
     #[tokio::test]
@@ -1250,7 +1446,8 @@ mod tests {
         // hands off to a running instance and exits immediately. The launcher
         // must say so straight away instead of waiting out the whole timeout
         // and reporting a bare connection error.
-        let bridge = bridge_on_free_port().await;
+        let bridge = bridge().await;
+        let profile = tempfile::tempdir().unwrap();
         let (exe, args) = if cfg!(windows) {
             (
                 r"C:\Windows\System32\cmd.exe".to_string(),
@@ -1268,7 +1465,7 @@ mod tests {
 
         let started = std::time::Instant::now();
         let error = bridge
-            .spawn_and_await_cdp(&exe, &args, Duration::from_secs(6))
+            .spawn_and_await_cdp(&exe, &args, profile.path(), Duration::from_secs(6))
             .await
             .expect_err("a process that exits immediately must not look like a launched browser")
             .to_string();
@@ -1294,7 +1491,8 @@ mod tests {
         // The other half of "never spin indefinitely": the process stays alive
         // but the port never opens, so the bounded wait has to end and the
         // child must not be left running.
-        let bridge = bridge_on_free_port().await;
+        let bridge = bridge().await;
+        let profile = tempfile::tempdir().unwrap();
         let (exe, args) = if cfg!(windows) {
             (
                 r"C:\Windows\System32\cmd.exe".to_string(),
@@ -1309,7 +1507,7 @@ mod tests {
 
         let started = std::time::Instant::now();
         let error = bridge
-            .spawn_and_await_cdp(&exe, &args, Duration::from_secs(1))
+            .spawn_and_await_cdp(&exe, &args, profile.path(), Duration::from_secs(1))
             .await
             .expect_err("a process that never opens the port must not look like a launched browser")
             .to_string();
@@ -1324,9 +1522,10 @@ mod tests {
         );
     }
 
-    /// Stand-in for a browser that is already listening on the DevTools port:
-    /// answers `/json/version` with a `webSocketDebuggerUrl` and nothing else.
-    fn spawn_fake_cdp_version_endpoint(ws_url: &'static str) -> u16 {
+    /// Stand-in for a DevTools listener: answers `/json/version` with a
+    /// `webSocketDebuggerUrl` on its own port at `browser_path`, and nothing
+    /// else. Returns the port.
+    fn spawn_fake_cdp_version_endpoint(browser_path: &'static str) -> u16 {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind fake CDP endpoint");
         let port = listener.local_addr().expect("read local addr").port();
 
@@ -1353,7 +1552,8 @@ mod tests {
                     }
                 }
 
-                let body = format!("{{\"webSocketDebuggerUrl\":\"{ws_url}\"}}");
+                let body =
+                    format!("{{\"webSocketDebuggerUrl\":\"ws://127.0.0.1:{port}{browser_path}\"}}");
                 let response = format!(
                     "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
                     body.len(),
@@ -1367,36 +1567,137 @@ mod tests {
         port
     }
 
+    fn write_devtools_record(profile: &std::path::Path, contents: &str) {
+        std::fs::write(profile.join(DEVTOOLS_ACTIVE_PORT_FILE), contents).unwrap();
+    }
+
     #[tokio::test]
-    async fn launch_adopts_a_browser_that_is_already_serving_devtools() {
-        // "Reconnect" in the browser-control lifecycle: a runtime left by an
-        // earlier app run still owns the port and the automation profile.
-        // Spawning a second instance against that profile only makes the new
-        // process hand off its command line and die, so the running one has to
-        // be adopted, without consulting executable discovery at all.
-        let port = spawn_fake_cdp_version_endpoint("ws://127.0.0.1:1/devtools/browser/adopted");
-        let bridge = PlaywrightBridge::with_config(PlaywrightConfig {
-            ws_port: port,
-            ..PlaywrightConfig::default()
-        })
-        .await
-        .expect("bridge construction");
+    async fn a_listener_on_the_old_fixed_port_is_never_adopted() {
+        // Anything answering DevTools on a loopback port, as a process on the
+        // old fixed port 9222 would, is adopted only when the profile's own
+        // record names that port and that browser target.
+        let port = spawn_fake_cdp_version_endpoint("/devtools/browser/planted");
+        let bridge = bridge().await;
+        let profile = tempfile::tempdir().unwrap();
 
-        let handle = bridge
-            .launch_browser(BrowserType::Chromium, BrowserOptions::default())
-            .await
-            .expect("a running DevTools endpoint must be adopted, not relaunched");
-
-        assert_eq!(
-            handle.ws_endpoint,
-            "ws://127.0.0.1:1/devtools/browser/adopted"
-        );
-
-        let processes = bridge.browser_processes.lock().await;
         assert!(
-            matches!(processes.get(&handle.id), Some(None)),
-            "adopting a running browser must not register a child process to kill"
+            bridge.endpoint().port().is_none(),
+            "before a launch there is no endpoint to talk to"
         );
+        assert!(bridge.endpoint().http_base_url().is_err());
+        assert_eq!(
+            bridge.adoptable_browser(profile.path()).await,
+            None,
+            "no record: nothing is adopted"
+        );
+
+        write_devtools_record(profile.path(), &format!("{port}\n/devtools/browser/ours\n"));
+        assert_eq!(
+            bridge.adoptable_browser(profile.path()).await,
+            None,
+            "a listener answering with another browser target is not ours"
+        );
+
+        write_devtools_record(profile.path(), &format!("{port}\n"));
+        assert_eq!(
+            bridge.adoptable_browser(profile.path()).await,
+            None,
+            "a record naming no browser target vouches for nothing"
+        );
+
+        write_devtools_record(
+            profile.path(),
+            &format!("{port}\n/devtools/browser/planted\n"),
+        );
+        let adopted = bridge
+            .adoptable_browser(profile.path())
+            .await
+            .expect("the browser the profile records is adopted");
+        assert_eq!(adopted.port, port);
+        assert_eq!(
+            adopted.ws_endpoint,
+            format!("ws://127.0.0.1:{port}/devtools/browser/planted")
+        );
+
+        let args = bridge
+            .build_browser_args(&BrowserOptions::default())
+            .unwrap();
+        let debugging: Vec<&String> = args
+            .iter()
+            .filter(|arg| arg.starts_with("--remote-debugging"))
+            .collect();
+        assert_eq!(debugging, vec!["--remote-debugging-port=0"]);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_launched_browser_is_found_through_its_own_profile_record() {
+        let port = spawn_fake_cdp_version_endpoint("/devtools/browser/launched");
+        let bridge = bridge().await;
+        let profile = tempfile::tempdir().unwrap();
+        write_devtools_record(
+            profile.path(),
+            "1\n/devtools/browser/left-by-an-earlier-run\n",
+        );
+        let script = format!(
+            "sleep 0.3; printf '{port}\\n/devtools/browser/launched\\n' > \"$1/{DEVTOOLS_ACTIVE_PORT_FILE}\"; sleep 30"
+        );
+        let args = vec![
+            "-c".to_string(),
+            script,
+            "sh".to_string(),
+            profile.path().to_string_lossy().into_owned(),
+        ];
+
+        let (mut child, live) = bridge
+            .spawn_and_await_cdp("/bin/sh", &args, profile.path(), Duration::from_secs(10))
+            .await
+            .expect("the browser's own record leads to it");
+        let _ = child.kill();
+        let _ = child.wait();
+
+        assert_eq!(live.port, port);
+        assert_eq!(live.browser_path, "/devtools/browser/launched");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_profile_folder_is_private_to_this_account() {
+        use std::os::unix::fs::PermissionsExt;
+        let parent = tempfile::tempdir().unwrap();
+        let profile = parent.path().join("automation");
+
+        prepare_profile_dir(&profile).unwrap();
+
+        let mode = std::fs::metadata(&profile).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+    }
+
+    #[test]
+    fn a_devtools_record_is_read_defensively() {
+        assert_eq!(
+            parse_devtools_record("9333\n/devtools/browser/abc\n"),
+            Some(DevToolsRecord {
+                port: 9333,
+                browser_path: Some("/devtools/browser/abc".to_string()),
+            })
+        );
+        assert_eq!(
+            parse_devtools_record("9333"),
+            Some(DevToolsRecord {
+                port: 9333,
+                browser_path: None,
+            })
+        );
+        assert_eq!(
+            parse_devtools_record("9333\n/elsewhere\n")
+                .unwrap()
+                .browser_path,
+            None
+        );
+        assert_eq!(parse_devtools_record(""), None);
+        assert_eq!(parse_devtools_record("0\n/devtools/browser/abc"), None);
+        assert_eq!(parse_devtools_record("not-a-port"), None);
     }
 
     #[tokio::test]
@@ -1416,11 +1717,19 @@ mod tests {
     #[test]
     fn test_cdp_endpoint_uses_configured_port() {
         let endpoint = CdpEndpoint::new(13377);
-        assert_eq!(endpoint.port(), 13377);
-        assert_eq!(endpoint.http_base_url(), "http://127.0.0.1:13377");
+        assert_eq!(endpoint.port(), Some(13377));
+        assert_eq!(endpoint.http_base_url().unwrap(), "http://127.0.0.1:13377");
         assert_eq!(
-            endpoint.direct_page_ws_url("tab-123"),
+            endpoint.direct_page_ws_url("tab-123").unwrap(),
             "ws://127.0.0.1:13377/devtools/page/tab-123"
         );
+    }
+
+    #[test]
+    fn no_endpoint_reaches_no_port() {
+        let endpoint = CdpEndpoint::none();
+        assert_eq!(endpoint.port(), None);
+        assert!(endpoint.http_base_url().is_err());
+        assert!(endpoint.direct_page_ws_url("tab-123").is_err());
     }
 }

@@ -206,6 +206,11 @@ export interface MessageResearchState {
   clarify?: ClarifyQuestion[];
   /** A short title the planning turn gave the research. */
   planTitle?: string;
+  /**
+   * The id the run's latest plan event carried. A continuation sends it back as
+   * `research_resume.run_id`; without it the server counts a new run.
+   */
+  runId?: string;
 }
 
 // Types

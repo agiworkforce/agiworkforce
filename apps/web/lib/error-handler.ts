@@ -22,7 +22,7 @@ import { logger } from './logger';
 import { captureServerError } from './observability/error-capture';
 import { recordHttpRequest } from './observability/metrics';
 import { httpRequestLabels } from './observability/request-labels';
-import { redactAttributes, redactValue } from './observability/redact';
+import { redactAttributes, redactPathTokens, redactValue } from './observability/redact';
 import {
   PayloadCeilingExceededError,
   findPayloadCeilingBreach,
@@ -366,7 +366,7 @@ export function withErrorHandler<T extends unknown[]>(
 
 function safeUrlPath(raw: string): string | undefined {
   try {
-    return new URL(raw).pathname;
+    return redactPathTokens(new URL(raw).pathname);
   } catch {
     return undefined;
   }

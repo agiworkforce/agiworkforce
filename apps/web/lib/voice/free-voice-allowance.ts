@@ -234,26 +234,18 @@ export async function grantFreeVoiceSeconds(input: {
   });
 }
 
-/**
- * Ends a session at what it used, never more than it was granted, and returns
- * the rest of its grant to the month. Null when the session holds no grant, so
- * a caller can tell a session this allowance funded from one it did not.
- */
-export async function settleFreeVoiceSeconds(input: {
-  db: DatabaseAdapter;
-  userId: string;
-  sessionId: string;
-  usedSeconds: number;
-}): Promise<number | null> {
+async function settleSession(
+  input: { db: DatabaseAdapter; userId: string; sessionId: string; usedSeconds: number },
+  ceiling: 'grant' | 'none',
+): Promise<number | null> {
   return input.db.transaction(async (tx) => {
     await lockUser(tx, input.userId);
     const session = await readSession(tx, input.userId, input.sessionId);
     if (!session) return null;
     if (session.settledSeconds !== null) return session.settledSeconds;
-    const billedSeconds = Math.min(
-      session.grantedSeconds,
-      Math.max(0, Math.ceil(input.usedSeconds)),
-    );
+    const usedSeconds = Math.max(0, Math.ceil(input.usedSeconds));
+    const billedSeconds =
+      ceiling === 'grant' ? Math.min(session.grantedSeconds, usedSeconds) : usedSeconds;
     await tx.execute(
       `insert into public.usage_events (user_id, event_type, quantity, metadata)
        values ($1, $2, $3, $4::jsonb)`,
@@ -266,6 +258,36 @@ export async function settleFreeVoiceSeconds(input: {
     );
     return billedSeconds;
   });
+}
+
+/**
+ * Ends a session at what it used, never more than it was granted, and returns
+ * the rest of its grant to the month. Null when the session holds no grant, so
+ * a caller can tell a session this allowance funded from one it did not.
+ */
+export async function settleFreeVoiceSeconds(input: {
+  db: DatabaseAdapter;
+  userId: string;
+  sessionId: string;
+  usedSeconds: number;
+}): Promise<number | null> {
+  return settleSession(input, 'grant');
+}
+
+/**
+ * Ends a dictation at the audio length it really had, even past its grant.
+ * The grant is sized from the file before the provider has read it, so a file
+ * encoded below the assumed byte rate holds more audio than it was granted;
+ * the excess counts against the month instead of being forgiven. Live voice
+ * meters its own blocks and keeps the grant ceiling.
+ */
+export async function settleFreeDictationSeconds(input: {
+  db: DatabaseAdapter;
+  userId: string;
+  sessionId: string;
+  usedSeconds: number;
+}): Promise<number | null> {
+  return settleSession(input, 'none');
 }
 
 export function freeVoiceAllowanceUsedError(resetsAt: string): ManagedUsageRequestError {

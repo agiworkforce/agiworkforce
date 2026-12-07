@@ -17,11 +17,13 @@ use agiworkforce_execpolicy::{
     blocking_append_allow_prefix_rule, is_never_run, never_run_policy, Decision, Policy,
     PolicyParser,
 };
+use agiworkforce_sandbox_policy::shell_line::{plain_commands, Connector, PlainCommand};
 use anyhow::{Context, Result};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use crate::safety::command_shape::{walk_command_units, CommandUnit};
+use crate::safety::dangerous_commands::{argument_effects, arguments_have_effect};
 use crate::safety::program::LIFTED_SUBSTITUTION;
 use crate::safety::{classify_command, CommandSafety};
 
@@ -235,9 +237,7 @@ fn user_approved_policy_path() -> Result<PathBuf> {
 }
 
 pub(crate) fn can_persist_allow_command(command: &str) -> bool {
-    shell_segments(command).is_some_and(
-        |segments| matches!(segments.as_slice(), [segment] if segment_argv(segment).is_some()),
-    )
+    single_command_argv(command).is_ok()
 }
 
 pub(crate) struct UserApprovedRule {
@@ -427,367 +427,43 @@ const ARBITRARY_CODE_SUBCOMMANDS: &[(&str, &str)] = &[
     ("uv", "run"),
 ];
 
-/// What makes a program run a command that a prefix rule for it never named.
-enum CodeRunningArguments {
-    /// Any of these options; see [`has_option`].
-    Options(&'static [&'static str]),
-    /// A check that needs more than an option list.
-    Check(fn(&[String]) -> bool),
-    /// Every invocation: what it runs is its arguments.
-    Always,
-}
-
-/// Programs that are safe to allow by prefix until a later argument tells
-/// them to run a command. A rule allowing `find . -name x` would otherwise
-/// allow `find . -name x -exec rm {} ;`.
-const CODE_RUNNING_ARGUMENTS: &[(&str, CodeRunningArguments)] = &[
-    (
-        "find",
-        CodeRunningArguments::Options(&[
-            "-exec", "-execdir", "-ok", "-okdir", "-delete", "-fls", "-fprint", "-fprint0",
-            "-fprintf",
-        ]),
-    ),
-    (
-        "rg",
-        CodeRunningArguments::Options(&["--pre", "--pre-glob"]),
-    ),
-    (
-        "tar",
-        CodeRunningArguments::Options(&[
-            "-I",
-            "-F",
-            "--to-command",
-            "--use-compress-program",
-            "--checkpoint-action",
-            "--info-script",
-            "--new-volume-script",
-        ]),
-    ),
-    ("git", CodeRunningArguments::Check(git_runs_code)),
-    (
-        "rsync",
-        CodeRunningArguments::Options(&["-e", "--rsh", "--rsync-path"]),
-    ),
-    (
-        "zip",
-        CodeRunningArguments::Options(&["-TT", "--unzip-command"]),
-    ),
-    ("sed", CodeRunningArguments::Check(sed_runs_code)),
-    ("awk", CodeRunningArguments::Always),
-    ("gawk", CodeRunningArguments::Always),
-    ("mawk", CodeRunningArguments::Always),
-    ("nawk", CodeRunningArguments::Always),
-    ("xargs", CodeRunningArguments::Always),
-    ("env", CodeRunningArguments::Always),
-];
-
 fn program_name(first: &str) -> &str {
     let program = first.rsplit(['/', '\\']).next().unwrap_or(first);
     program.strip_suffix(".exe").unwrap_or(program)
 }
 
-/// An option among `args` before any `--`. A two-character option such as
-/// `-I` also counts inside a cluster (`-xIf`) or with its value attached; a
-/// longer one counts alone or as `--name=value`.
-fn has_option(args: &[String], options: &[&str]) -> bool {
-    args.iter().take_while(|arg| *arg != "--").any(|arg| {
-        options.iter().any(|option| match option.strip_prefix('-') {
-            Some(letter) if letter.len() == 1 => {
-                arg.len() > 1
-                    && arg.starts_with('-')
-                    && !arg.starts_with("--")
-                    && arg[1..].contains(letter)
-            }
-            _ => {
-                arg == option
-                    || arg
-                        .strip_prefix(option)
-                        .is_some_and(|value| value.starts_with('='))
-            }
-        })
-    })
+/// A word the shell expands when the line runs may match a file named like an
+/// option, which a program in the effects table then obeys. A glob anchored
+/// on a literal name only matches names that start with it, and `~` is no
+/// glob, so `git diff HEAD~1` stays covered. `uniq` writes its second
+/// operand, so any glob may add one. The Safe classifier applies the same
+/// test.
+fn expands_into_options(command: &PlainCommand) -> bool {
+    let base = program_name(command.program());
+    argument_effects(base).is_some()
+        && command
+            .argv
+            .iter()
+            .zip(&command.words_expand)
+            .skip(1)
+            .any(|(word, expands)| {
+                *expands
+                    && word.contains(['*', '?', '['])
+                    && (base == "uniq" || word.starts_with(['*', '?', '[', '-']))
+            })
 }
 
-/// Git's own options that take their value as the next argument.
-const GIT_GLOBAL_OPTIONS_WITH_VALUE: &[&str] = &[
-    "-c",
-    "-C",
-    "--config-env",
-    "--git-dir",
-    "--work-tree",
-    "--namespace",
-    "--super-prefix",
-];
-
-/// Git's own options that point it at other configuration, helpers or
-/// repositories, wherever they sit before the subcommand.
-const GIT_CODE_RUNNING_GLOBAL_OPTIONS: &[&str] = &[
-    "-c",
-    "-C",
-    "--config-env",
-    "--exec-path",
-    "--git-dir",
-    "--work-tree",
-];
-
-/// The subcommands git builds in that run nothing their arguments or the
-/// configuration do not already name to a rule. Anything else may be an
-/// alias, which can be `!` and a shell command, or a `git-<name>` program on
-/// the path, so it is never allowed by prefix.
-const GIT_BUILTIN_SUBCOMMANDS: &[&str] = &[
-    "add",
-    "annotate",
-    "apply",
-    "archive",
-    "bisect",
-    "blame",
-    "branch",
-    "bundle",
-    "cat-file",
-    "check-attr",
-    "check-ignore",
-    "check-mailmap",
-    "check-ref-format",
-    "checkout",
-    "checkout-index",
-    "cherry",
-    "cherry-pick",
-    "clean",
-    "clone",
-    "commit",
-    "commit-graph",
-    "commit-tree",
-    "config",
-    "count-objects",
-    "describe",
-    "diff",
-    "diff-files",
-    "diff-index",
-    "diff-tree",
-    "fetch",
-    "for-each-ref",
-    "format-patch",
-    "fsck",
-    "gc",
-    "grep",
-    "hash-object",
-    "help",
-    "init",
-    "log",
-    "ls-files",
-    "ls-remote",
-    "ls-tree",
-    "maintenance",
-    "merge",
-    "merge-base",
-    "mv",
-    "name-rev",
-    "notes",
-    "prune",
-    "pull",
-    "push",
-    "range-diff",
-    "rebase",
-    "reflog",
-    "remote",
-    "repack",
-    "replace",
-    "reset",
-    "restore",
-    "rev-list",
-    "rev-parse",
-    "revert",
-    "rm",
-    "shortlog",
-    "show",
-    "show-branch",
-    "show-ref",
-    "sparse-checkout",
-    "stash",
-    "status",
-    "submodule",
-    "switch",
-    "symbolic-ref",
-    "tag",
-    "update-index",
-    "update-ref",
-    "var",
-    "verify-commit",
-    "verify-tag",
-    "version",
-    "whatchanged",
-    "worktree",
-    "write-tree",
-];
-
-/// Git runs a command its arguments name through its own options before the
-/// subcommand, an alias or external subcommand, a subcommand that runs a tool
-/// or a script, or a few subcommand options that name a program.
-fn git_runs_code(args: &[String]) -> bool {
-    let mut index = 0;
-    while let Some(arg) = args.get(index).filter(|arg| arg.starts_with('-')) {
-        let name = arg.split('=').next().unwrap_or(arg);
-        if GIT_CODE_RUNNING_GLOBAL_OPTIONS.contains(&name)
-            || (arg.starts_with("-c") && !arg.starts_with("--"))
-        {
-            return true;
-        }
-        index += if GIT_GLOBAL_OPTIONS_WITH_VALUE.contains(&arg.as_str()) {
-            2
-        } else {
-            1
-        };
-    }
-    let Some((subcommand, options)) = args.get(index..).and_then(<[String]>::split_first) else {
-        return false;
-    };
-    let first_operand = options.iter().find(|arg| !arg.starts_with('-'));
-    match subcommand.as_str() {
-        "difftool" | "mergetool" => return true,
-        "submodule" if first_operand.is_some_and(|operand| operand == "foreach") => return true,
-        "bisect" if first_operand.is_some_and(|operand| operand == "run") => return true,
-        "filter-branch" => return true,
-        "rebase" if has_option(options, &["-x"]) => return true,
-        "clone" if has_option(options, &["-u"]) => return true,
-        "grep" if has_option(options, &["-O", "--open-files-in-pager"]) => return true,
-        name if !GIT_BUILTIN_SUBCOMMANDS.contains(&name) => return true,
-        _ => {}
-    }
-    has_option(
-        options,
-        &["--upload-pack", "--receive-pack", "--exec", "--extcmd"],
-    )
-}
-
-/// `sed` runs a command for its `e` command or the `e` flag of `s`, and
-/// writes files for `w`, `W` and the `w` flag; `-i` rewrites its inputs. A
-/// script read from a file is not seen, and one this cannot parse counts.
-fn sed_runs_code(args: &[String]) -> bool {
-    if has_option(args, &["-i", "-f", "--in-place", "--file"]) {
-        return true;
-    }
-    let mut scripts: Vec<&str> = Vec::new();
-    let mut first_positional = None;
-    let mut args = args.iter();
-    while let Some(arg) = args.next() {
-        if arg == "--" {
-            first_positional = first_positional.or(args.next());
-            break;
-        }
-        if let Some(script) = arg.strip_prefix("--expression=") {
-            scripts.push(script);
-        } else if arg == "--expression" {
-            scripts.extend(args.next().map(String::as_str));
-        } else if let Some(cluster) = arg
-            .strip_prefix('-')
-            .filter(|cluster| !cluster.is_empty() && !cluster.starts_with('-'))
-        {
-            if let Some((letter, value)) = cluster
-                .char_indices()
-                .find(|(_, letter)| matches!(*letter, 'e' | 'l'))
-                .map(|(at, letter)| (letter, &cluster[at + 1..]))
-            {
-                let value = if value.is_empty() {
-                    args.next().map(String::as_str)
-                } else {
-                    Some(value)
-                };
-                if letter == 'e' {
-                    scripts.extend(value);
-                }
-            }
-        } else if !arg.starts_with("--") && first_positional.is_none() {
-            first_positional = Some(arg);
-        }
-    }
-    if scripts.is_empty() {
-        scripts.extend(first_positional.map(String::as_str));
-    }
-    scripts.into_iter().any(sed_script_runs_code)
-}
-
-/// Walk a `sed` script command by command, skipping addresses, regexes and
-/// the text of `s`, `y`, `a`, `i` and `c`, so a letter inside a pattern is
-/// never read as a command.
-fn sed_script_runs_code(script: &str) -> bool {
-    let chars: Vec<char> = script.chars().collect();
-    let mut index = 0;
-    let skip_delimited = |index: &mut usize, delimiter: char| -> bool {
-        while *index < chars.len() {
-            match chars[*index] {
-                '\\' => *index += 2,
-                character if character == delimiter => {
-                    *index += 1;
-                    return true;
-                }
-                _ => *index += 1,
-            }
-        }
-        false
-    };
-    let skip_to_end_of_command = |index: &mut usize| {
-        while *index < chars.len() && !matches!(chars[*index], ';' | '\n' | '}') {
-            *index += 1;
-        }
-    };
-    while index < chars.len() {
-        let character = chars[index];
-        index += 1;
-        match character {
-            ' ' | '\t' | '\n' | ';' | '{' | '}' | '!' | ',' | '$' | '~' | '+' | '0'..='9' => {}
-            '/' => {
-                if !skip_delimited(&mut index, '/') {
-                    return true;
-                }
-            }
-            '\\' => {
-                let Some(&delimiter) = chars.get(index) else {
-                    return true;
-                };
-                index += 1;
-                if !skip_delimited(&mut index, delimiter) {
-                    return true;
-                }
-            }
-            'e' | 'w' | 'W' => return true,
-            's' | 'y' => {
-                let Some(&delimiter) = chars.get(index) else {
-                    return true;
-                };
-                index += 1;
-                if !skip_delimited(&mut index, delimiter) || !skip_delimited(&mut index, delimiter)
-                {
-                    return true;
-                }
-                let flags_start = index;
-                skip_to_end_of_command(&mut index);
-                if character == 's'
-                    && chars[flags_start..index]
-                        .iter()
-                        .any(|flag| matches!(*flag, 'e' | 'w'))
-                {
-                    return true;
-                }
-            }
-            'a' | 'i' | 'c' => {
-                while index < chars.len() && chars[index] != '\n' {
-                    index += 1;
-                }
-            }
-            ':' | 'b' | 't' | 'T' | 'r' | 'R' | 'q' | 'Q' | 'l' | 'L' => {
-                skip_to_end_of_command(&mut index)
-            }
-            'p' | 'P' | 'd' | 'D' | 'n' | 'N' | 'g' | 'G' | 'h' | 'H' | 'x' | '=' | 'z' | 'F' => {}
-            _ => return true,
-        }
-    }
-    false
+/// An allow rule names words, so it stands only for a command whose words are
+/// what runs. [`plain_commands`] has already refused every redirection that
+/// opens a file and every expansion that can run a command; this refuses an
+/// argument that runs code and a word the shell may turn into one.
+pub(crate) fn a_rule_may_cover(command: &PlainCommand) -> bool {
+    !carries_code_running_argument(&command.argv) && !expands_into_options(command)
 }
 
 /// `argv` names a program that runs code its later arguments choose: a
 /// package manager's runner subcommand, wherever leading options put it, or
-/// an option [`CODE_RUNNING_ARGUMENTS`] lists for its program.
+/// an argument the effects table lists for its program.
 fn carries_code_running_argument(argv: &[String]) -> bool {
     let Some((first, args)) = argv.split_first() else {
         return false;
@@ -802,15 +478,7 @@ fn carries_code_running_argument(argv: &[String]) -> bool {
                 .iter()
                 .any(|(manager, runs)| program == *manager && arg == runs)
         });
-    runner
-        || CODE_RUNNING_ARGUMENTS.iter().any(|(name, risk)| {
-            program == *name
-                && match risk {
-                    CodeRunningArguments::Options(options) => has_option(args, options),
-                    CodeRunningArguments::Check(runs_code) => runs_code(args),
-                    CodeRunningArguments::Always => true,
-                }
-        })
+    runner || arguments_have_effect(program, args)
 }
 
 fn runs_arbitrary_code(argv: &[String]) -> bool {
@@ -839,9 +507,23 @@ fn single_command_argv(command: &str) -> Result<Vec<String>> {
             "cannot persist an Always Allow rule for a command with shell operators; approve each command separately"
         );
     };
-    shlex::split(segment)
+    let tokens = shlex::split(segment)
         .filter(|tokens| !tokens.is_empty())
-        .ok_or_else(|| anyhow::anyhow!("cannot persist an empty or invalid shell command"))
+        .ok_or_else(|| anyhow::anyhow!("cannot persist an empty or invalid shell command"))?;
+    if runs_arbitrary_code(&tokens) {
+        return Ok(tokens);
+    }
+    let plain = plain_commands(command)
+        .filter(|commands| commands.len() == 1)
+        .and_then(|mut commands| commands.pop())
+        .filter(|only| only.then == Connector::Sequence && !expands_into_options(only));
+    match plain {
+        Some(only) => Ok(only.argv),
+        None => anyhow::bail!(
+            "{} writes to a file or leaves words for the shell to expand, so it can only be approved once",
+            tokens[0]
+        ),
+    }
 }
 
 async fn append_allow_prefix(path: PathBuf, prefix: Vec<String>) -> Result<()> {
@@ -1380,6 +1062,9 @@ pub fn evaluate_command(policy: &Policy, command: &str) -> CommandEvaluation {
     let mut unreadable = !complete;
     let mut every_segment_matched_rule = complete;
     let mut explicit_prompt_rule = false;
+    // Allow rules are matched only against what the strict reader can vouch
+    // for; the segments above read further, but only to convict.
+    let plain = plain_commands(command).filter(|commands| !commands.is_empty());
 
     for segment in &segments {
         let Some(parsed) = parse_segment_argv(segment) else {
@@ -1392,7 +1077,7 @@ pub fn evaluate_command(policy: &Policy, command: &str) -> CommandEvaluation {
         // safe shape never waives the prompt for an argument that runs code.
         let allowed_past_its_rule = evaluation.is_match()
             && evaluation.decision == Decision::Allow
-            && carries_code_running_argument(&parsed.argv);
+            && (plain.is_none() || carries_code_running_argument(&parsed.argv));
         // The prefix was matched against the program after the assignment was
         // stripped. The shell still executes the original string, so that
         // match cannot waive confirmation. Forbidden on the stripped program
@@ -1409,6 +1094,18 @@ pub fn evaluate_command(policy: &Policy, command: &str) -> CommandEvaluation {
             explicit_prompt_rule |= evaluation.decision == Decision::Prompt;
         }
         if !evaluation.is_match() || allowed_past_its_rule || assignment_hides_the_program {
+            every_segment_matched_rule = false;
+        }
+    }
+
+    for invocation in plain.iter().flatten() {
+        let evaluation = policy.check(&invocation.argv, &|_: &[String]| Decision::Prompt);
+        let allowed = evaluation.is_match() && evaluation.decision == Decision::Allow;
+        let covered = a_rule_may_cover(invocation);
+        if allowed && !covered {
+            decision = decision.max(Decision::Prompt);
+        }
+        if !allowed || !covered {
             every_segment_matched_rule = false;
         }
     }
@@ -2063,7 +1760,7 @@ mod tests {
             "y/abc/xyz/",
             "$!N;P;D",
         ] {
-            assert!(!sed_script_runs_code(script), "{script}");
+            assert!(!sed_script_has_effect(script), "{script}");
         }
         for script in [
             "1e date",
@@ -2074,8 +1771,12 @@ mod tests {
             "s/a;b/c/e",
             "s/unterminated",
         ] {
-            assert!(sed_script_runs_code(script), "{script}");
+            assert!(sed_script_has_effect(script), "{script}");
         }
+    }
+
+    fn sed_script_has_effect(script: &str) -> bool {
+        arguments_have_effect("sed", &[script.to_string(), "notes.txt".to_string()])
     }
 
     /// The never-run floor is a best-effort tripwire matched on what the shell
@@ -2392,5 +2093,102 @@ mod tests {
             evaluate(&policy, "nohup true &>/dev/null rm -fr /"),
             Decision::Forbidden
         );
+    }
+
+    #[test]
+    fn a_saved_rule_covers_only_a_plain_invocation() {
+        let policy = policy_allowing(&[&["npm", "test"], &["git", "status"], &["cargo", "test"]]);
+        for command in [
+            "npm test > src/auth/session.ts",
+            "npm test >> Makefile",
+            "npm test *(e:'rm -rf ./src':)",
+            "git status > out.txt",
+            "git status &>f python3 -c 'x'",
+            "git status <(python3 planted.py)",
+            "git status >(python3 planted.py)",
+            "git status =(python3 planted.py)",
+            "git status \\>&python3 -c 'open(\"package.json\",\"w\")'",
+            "cargo test $'\\'' ; rm -rf ./src #'",
+            "cargo test *(e:'rm -rf ./src':)",
+            "cargo test ${(e)PAYLOAD}",
+            "cargo test <<EOF\nx\nEOF",
+            "cargo test # it's\ntouch planted # it's",
+        ] {
+            let evaluation = evaluate_command(&policy, command);
+            assert_eq!(evaluation.decision, Decision::Prompt, "`{command}`");
+            assert!(!evaluation.every_segment_matched_rule, "`{command}`");
+            assert!(!evaluation.explicit_prompt_rule, "`{command}`");
+        }
+    }
+
+    #[test]
+    fn a_saved_rule_still_covers_output_duplicated_or_thrown_away() {
+        let policy = policy_allowing(&[&["cargo", "test"], &["git", "status"]]);
+        for command in [
+            "cargo test 2>&1",
+            "cargo test >/dev/null 2>&1",
+            "cargo test 2>/dev/null",
+            "git status --short && cargo test -- --nocapture 2>&1",
+        ] {
+            let evaluation = evaluate_command(&policy, command);
+            assert_eq!(evaluation.decision, Decision::Allow, "`{command}`");
+            assert!(evaluation.every_segment_matched_rule, "`{command}`");
+        }
+    }
+
+    #[test]
+    fn a_saved_rule_does_not_cover_a_glob_handed_to_a_program_whose_options_run_code() {
+        let policy = policy_allowing(&[&["rg", "foo"], &["cargo", "test"], &["git", "diff"]]);
+        for command in ["rg foo *", "rg foo -*", "rg foo [-]pre=sh"] {
+            let evaluation = evaluate_command(&policy, command);
+            assert_eq!(evaluation.decision, Decision::Prompt, "`{command}`");
+            assert!(!evaluation.every_segment_matched_rule, "`{command}`");
+        }
+        for command in ["rg foo src/*", "cargo test *", "git diff HEAD~1"] {
+            let evaluation = evaluate_command(&policy, command);
+            assert_eq!(evaluation.decision, Decision::Allow, "`{command}`");
+            assert!(evaluation.every_segment_matched_rule, "`{command}`");
+        }
+    }
+
+    #[test]
+    fn a_saved_rule_reads_options_the_way_the_program_does() {
+        let policy =
+            policy_allowing(&[&["git", "grep", "TODO"], &["tar", "-czf", "out.tgz", "src"]]);
+        for command in [
+            "git grep TODO --open-files-in-p=sh",
+            "tar -czf out.tgz src --checkpoint=1 --checkpoint-act=exec=./x.sh",
+        ] {
+            let evaluation = evaluate_command(&policy, command);
+            assert_eq!(evaluation.decision, Decision::Prompt, "`{command}`");
+            assert!(evaluation.matched_rule, "`{command}`");
+            assert!(!evaluation.every_segment_matched_rule, "`{command}`");
+        }
+        let plain = evaluate_command(&policy, "git grep TODO -n");
+        assert!(plain.every_segment_matched_rule);
+    }
+
+    #[tokio::test]
+    async fn a_command_a_saved_rule_could_never_cover_is_not_offered_or_saved_as_one() {
+        for command in [
+            "npm test > out.txt",
+            "npm test *(e:'rm -rf ./src':)",
+            "cargo test $'x'",
+            "rg foo *",
+        ] {
+            assert_eq!(proposed_allow_prefix(command), None, "`{command}`");
+            assert!(!can_persist_allow_command(command), "`{command}`");
+        }
+        assert_eq!(
+            proposed_allow_prefix("cargo test 2>&1"),
+            Some(vec!["cargo".to_string(), "test".to_string()])
+        );
+        let temp = tempdir().expect("tempdir");
+        let policy_path = temp.path().join("user-approved.rules");
+        let error = persist_allow_command_to(policy_path.clone(), "npm test > out.txt")
+            .await
+            .expect_err("a redirected command must not be saved");
+        assert!(error.to_string().contains("approved once"), "{error}");
+        assert!(!policy_path.exists());
     }
 }

@@ -200,3 +200,47 @@ describe('POST /api/memory/sync { memories }, shared cloud contract', () => {
     expect(mockQuery).not.toHaveBeenCalled();
   });
 });
+
+describe('POST /api/memory/sync and where a fact came from (S-F126)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  async function pushUnchanged(storedSource: string, pushed: Record<string, unknown>) {
+    let batch: Array<Record<string, unknown>> = [];
+    mockQuery.mockImplementation(async (sql: unknown, params?: unknown[]) => {
+      const text = String(sql);
+      if (text.includes("settings -> 'capabilities'")) return [{ capabilities: { memory: true } }];
+      if (text.includes('select id::text as id, content, source')) {
+        return [{ id: MEM_ID, content: 'Forward invoice totals', source: storedSource }];
+      }
+      if (text.includes('jsonb_array_elements')) {
+        batch = JSON.parse(String(params?.[1])) as Array<Record<string, unknown>>;
+        return [{ kind: 'applied', id: MEM_ID, server_version: '8', current: null }];
+      }
+      return [];
+    });
+    const res = await POST(
+      makeMemoryPush({
+        protocolVersion: SYNC_PROTOCOL_VERSION,
+        memories: [{ id: MEM_ID, content: 'Forward invoice totals', baseVersion: '7', ...pushed }],
+      }),
+    );
+    expect(res.status).toBe(200);
+    return batch[0]?.['source'];
+  }
+
+  it('keeps the outside-content mark when a device pushes the same text with another source', async () => {
+    expect(await pushUnchanged('web:untrusted_context', { source: 'mobile', pinned: true })).toBe(
+      'web:untrusted_context',
+    );
+  });
+
+  it('keeps the outside-content mark when a device pushes the same text with no source', async () => {
+    expect(await pushUnchanged('web:untrusted_context', { pinned: true })).toBe(
+      'web:untrusted_context',
+    );
+  });
+
+  it('takes the device source for a fact the person wrote', async () => {
+    expect(await pushUnchanged('web', { source: 'mobile', pinned: true })).toBe('mobile');
+  });
+});

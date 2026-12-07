@@ -96,9 +96,17 @@ import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-s
 
 const SANDBOX_OWNER = 'user-sandbox-owner';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 import type { E2BExecutor } from '@/lib/e2b/types';
 import { EXECUTE_CODE_TOOL, e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
 import { CHAT_TOOL_LOOP_BUDGET_MS, FUNCTION_TEARDOWN_RESERVE_MS } from '@/lib/deadline-policy';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
 
 function sseStreamFrom(lines: string[]): ReadableStream {
   const encoder = new TextEncoder();
@@ -120,6 +128,7 @@ function chunk(delta: Record<string, unknown>, finishReason: string | null = nul
 function makeProcessed(conversationId?: string): ProcessedRequest {
   return {
     chatSurface: 'web' as const,
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     requestId: 'req-1',
     chatRequest: { model: 'fixture-model', messages: [], stream: true } as never,
     conversationId,
@@ -1521,6 +1530,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       completedSteps: 0,
       messages: [{ role: 'user', content: 'run print(1+1)' }],
       toolSchemaState: { loadedQualifiedNames: [] },
+      turnTrust: { untrusted: false, shownUrls: [] },
     });
     expect(output).not.toContain('agent_time_budget_reached');
     expect(output).not.toContain('data: [DONE]');

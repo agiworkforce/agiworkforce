@@ -9,9 +9,12 @@ import {
   deviceStepCapability,
   deviceStepScope,
 } from '@agiworkforce/local-runtime-contract';
+import type { IdentitySession } from '@agiworkforce/identity';
 import {
   STEP_CAPABILITY_ADVERTISEMENTS,
   clearDeviceForRemoteSteps,
+  identitySessionCheck,
+  pairedDevicesSignedIn,
   readRegisteredDevice,
   stopRemoteWorkOnDevice,
   type RegisteredDevice,
@@ -466,5 +469,174 @@ describe('a queued relay revoke that outlived its device', () => {
         last_seen_at: '2026-09-29T10:05:00.000Z',
       }),
     ).toBe(false);
+  });
+});
+
+describe('a phone that proves its sign-in only with an identity session', () => {
+  const USER = 'user_phone_owner';
+  const PHONE = '0190a000-0000-7000-8000-0000000000bb';
+  const DESKTOP = '0190a000-0000-7000-8000-0000000000aa';
+
+  function session(overrides: Partial<IdentitySession> = {}): IdentitySession {
+    return {
+      id: 'sess_phone',
+      userId: USER,
+      status: 'active',
+      createdAt: null,
+      lastActiveAt: null,
+      expireAt: null,
+      latestActivity: null,
+      ...overrides,
+    };
+  }
+
+  function provider(answer: IdentitySession | null | Error) {
+    return {
+      name: 'clerk',
+      getSession: vi.fn(async (_sessionId: string) => {
+        if (answer instanceof Error) throw answer;
+        return answer;
+      }),
+    };
+  }
+
+  const phoneRow = {
+    device_id: PHONE,
+    credential_family_id: null,
+    identity_session_id: 'sess_phone',
+    live_credential: null,
+  };
+  const desktopRow = {
+    device_id: DESKTOP,
+    credential_family_id: 'family-1',
+    identity_session_id: null,
+    live_credential: true,
+  };
+
+  it('a session-only device whose session was revoked ends its pairing', async () => {
+    const identity = provider(session({ status: 'revoked' }));
+
+    expect(
+      await pairedDevicesSignedIn(
+        database([desktopRow, phoneRow]),
+        USER,
+        [DESKTOP, PHONE],
+        identitySessionCheck(identity),
+      ),
+    ).toBe(false);
+    expect(identity.getSession).toHaveBeenCalledWith('sess_phone');
+  });
+
+  it("keeps a pairing whose phone session is still live and this account's", async () => {
+    expect(
+      await pairedDevicesSignedIn(
+        database([desktopRow, phoneRow]),
+        USER,
+        [DESKTOP, PHONE],
+        identitySessionCheck(provider(session())),
+      ),
+    ).toBe(true);
+  });
+
+  it('ends a pairing whose phone session is gone or belongs to another account', async () => {
+    for (const answer of [null, session({ userId: 'user_someone_else' })]) {
+      expect(
+        await pairedDevicesSignedIn(
+          database([phoneRow]),
+          USER,
+          [PHONE],
+          identitySessionCheck(provider(answer)),
+        ),
+      ).toBe(false);
+    }
+  });
+
+  it('an unreadable provider leaves the answer unknown rather than signed in or out', async () => {
+    await expect(
+      pairedDevicesSignedIn(
+        database([phoneRow]),
+        USER,
+        [PHONE],
+        identitySessionCheck(provider(new Error('provider unreachable'))),
+      ),
+    ).rejects.toThrow(/provider unreachable/);
+  });
+
+  it('ends a pairing when one session is revoked even if another cannot be read', async () => {
+    const identity = {
+      name: 'clerk',
+      getSession: vi.fn(async (sessionId: string) => {
+        if (sessionId === 'sess_desktop') throw new Error('provider timed out');
+        return session({ status: 'revoked' });
+      }),
+    };
+    const sessionDesktop = {
+      ...desktopRow,
+      credential_family_id: null,
+      live_credential: null,
+      identity_session_id: 'sess_desktop',
+    };
+
+    expect(
+      await pairedDevicesSignedIn(
+        database([sessionDesktop, phoneRow]),
+        USER,
+        [DESKTOP, PHONE],
+        identitySessionCheck(identity),
+      ),
+    ).toBe(false);
+  });
+
+  it('settles a pairing the rows already ended without asking the provider', async () => {
+    const identity = provider(new Error('provider unreachable'));
+    const revokedDesktop = { ...desktopRow, live_credential: false };
+
+    expect(
+      await pairedDevicesSignedIn(
+        database([revokedDesktop, phoneRow]),
+        USER,
+        [PHONE, DESKTOP],
+        identitySessionCheck(identity),
+      ),
+    ).toBe(false);
+    expect(await pairedDevicesSignedIn(database([phoneRow]), USER, [PHONE, DESKTOP])).toBe(false);
+    expect(identity.getSession).not.toHaveBeenCalled();
+  });
+
+  it('asks the provider once per session however often one check is asked', async () => {
+    const identity = provider(session());
+    const check = identitySessionCheck(identity);
+
+    await Promise.all([
+      pairedDevicesSignedIn(database([phoneRow]), USER, [PHONE], check),
+      pairedDevicesSignedIn(database([phoneRow]), USER, [PHONE], check),
+    ]);
+
+    expect(identity.getSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses to compare sessions from a provider whose subject is not the stored user id', async () => {
+    const identity = { ...provider(session()), name: 'another-provider' };
+
+    expect(await identitySessionCheck(identity)(USER, 'sess_phone')).toBe(false);
+    expect(identity.getSession).not.toHaveBeenCalled();
+  });
+
+  it('reads a registered phone whose session was revoked as unauthenticated', async () => {
+    const device = await readRegisteredDevice(
+      database([
+        row({
+          surface: 'mobile',
+          credential_family_id: null,
+          live_credential: null,
+          identity_session_id: 'sess_phone',
+        }),
+      ]),
+      { userId: USER, installId: INSTALL_ID, now: NOW },
+      identitySessionCheck(provider(session({ status: 'ended' }))),
+    );
+
+    expect(device?.authenticated).toBe(false);
+    expect(clearDeviceForRemoteSteps(declaration(), device).decision).toBe('withdrawn');
   });
 });

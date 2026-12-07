@@ -447,17 +447,177 @@ describe('a proxied stream the caller stops before the usage frame', () => {
     expect(usage?.outputTokens).toBeGreaterThan(0);
   });
 
-  it('leaves reported output and a call that delivered nothing as observed', () => {
+  it('keeps a reported output count larger than what reached the caller', () => {
     const reported = {
       model: 'test-openai-model',
       inputTokens: 10,
-      outputTokens: 5,
+      outputTokens: 5_000,
       cacheReadTokens: 0,
       cacheWriteTokens: 0,
       cacheWrite1hTokens: 0,
     };
 
-    expect(stoppedProviderProxyUsage(metering, reported, delivered)).toBe(reported);
-    expect(stoppedProviderProxyUsage(metering, null, '')).toBeNull();
+    expect(stoppedProviderProxyUsage(metering, reported, delivered)).toMatchObject({
+      inputTokens: 10,
+      outputTokens: 5_000,
+    });
+  });
+
+  it('bills the prompt estimate for a stream that ended before reporting or delivering anything', () => {
+    expect(stoppedProviderProxyUsage(metering, null, '')).toMatchObject({
+      inputTokens: 2_500,
+      outputTokens: 0,
+    });
+  });
+});
+
+describe('the frame that closes a stream', () => {
+  const metering = { estimatedPromptTokens: 2_500, reservedModel: 'test-anthropic-model' };
+
+  it('does not take the message_start output placeholder as the final count when the stream is cut', () => {
+    const accumulator = parser.createStreamAccumulator();
+    accumulator.push(
+      sseFrame('message_start', {
+        type: 'message_start',
+        message: {
+          model: 'test-anthropic-model',
+          usage: { input_tokens: 900, output_tokens: 1 },
+        },
+      }),
+    );
+    const answer = 'A long streamed answer the caller already received. '.repeat(40);
+    accumulator.push(
+      sseFrame('content_block_delta', {
+        type: 'content_block_delta',
+        delta: { type: 'text_delta', text: answer },
+      }),
+    );
+
+    expect(accumulator.terminalUsageSeen()).toBe(false);
+    const usage = stoppedProviderProxyUsage(
+      metering,
+      accumulator.finish(),
+      accumulator.deliveredText(),
+    );
+    expect(usage.inputTokens).toBe(900);
+    expect(usage.outputTokens).toBeGreaterThan(100);
+  });
+
+  it('takes every count message_delta carries, including a grown input and the searches it ran', () => {
+    const accumulator = parser.createStreamAccumulator();
+    accumulator.push(
+      sseFrame('message_start', {
+        type: 'message_start',
+        message: {
+          model: 'test-anthropic-model',
+          usage: { input_tokens: 2_679, output_tokens: 3, cache_read_input_tokens: 0 },
+        },
+      }),
+    );
+    accumulator.push(
+      sseFrame('message_delta', {
+        type: 'message_delta',
+        delta: { stop_reason: 'end_turn' },
+        usage: {
+          input_tokens: 10_682,
+          output_tokens: 510,
+          cache_read_input_tokens: null,
+          server_tool_use: { web_search_requests: 1 },
+        },
+      }),
+    );
+    accumulator.push(sseFrame('message_stop', { type: 'message_stop' }));
+
+    expect(accumulator.terminalUsageSeen()).toBe(true);
+    expect(accumulator.finish()).toMatchObject({
+      inputTokens: 10_682,
+      outputTokens: 510,
+      cacheReadTokens: 0,
+      webSearchRequests: 1,
+    });
+  });
+
+  it('carries the served speed tier from a streamed and a non-streamed answer', () => {
+    const accumulator = parser.createStreamAccumulator();
+    accumulator.push(
+      sseFrame('message_start', {
+        type: 'message_start',
+        message: { model: 'test-anthropic-model', usage: { input_tokens: 5, output_tokens: 1 } },
+      }),
+    );
+    accumulator.push(
+      sseFrame('message_delta', {
+        type: 'message_delta',
+        delta: { stop_reason: 'end_turn' },
+        usage: { output_tokens: 9, speed: 'fast' },
+      }),
+    );
+    expect(accumulator.finish()?.speed).toBe('fast');
+    expect(
+      parser.parseJsonBody({ usage: { input_tokens: 5, output_tokens: 9, speed: 'fast' } })?.speed,
+    ).toBe('fast');
+  });
+
+  it('counts the hosted searches an OpenAI response ran, not failed calls or page reads', () => {
+    const output = [
+      { type: 'web_search_call', id: 'ws_1', status: 'completed', action: { type: 'search' } },
+      { type: 'web_search_call', id: 'ws_2', status: 'completed', action: { type: 'search' } },
+      { type: 'web_search_call', id: 'ws_3', status: 'failed', action: { type: 'search' } },
+      { type: 'web_search_call', id: 'ws_4', status: 'completed', action: { type: 'open_page' } },
+    ];
+    expect(
+      openaiParser.parseJsonBody({
+        model: 'test-openai-model',
+        output,
+        usage: { input_tokens: 10, output_tokens: 4 },
+      }),
+    ).toMatchObject({ webSearchRequests: 2, webFetchRequests: 1 });
+
+    const accumulator = openaiParser.createStreamAccumulator();
+    accumulator.push(rawSseData({ type: 'response.output_item.done', item: output[0] }));
+    accumulator.push(
+      rawSseData({
+        type: 'response.completed',
+        response: {
+          model: 'test-openai-model',
+          output,
+          usage: { input_tokens: 10, output_tokens: 4 },
+        },
+      }),
+    );
+    expect(accumulator.terminalUsageSeen()).toBe(true);
+    expect(accumulator.finish()).toMatchObject({ webSearchRequests: 2 });
+  });
+
+  it('reads the 12-hour cache writes an OpenAI response reports', () => {
+    expect(
+      openaiParser.parseJsonBody({
+        usage: {
+          input_tokens: 100,
+          output_tokens: 1,
+          input_tokens_details: {
+            cached_tokens: 0,
+            cache_write_tokens: 60,
+            cache_write_tokens_details: { ttl_12h_tokens: 40 },
+          },
+        },
+      }),
+    ).toMatchObject({ cacheWriteTokens: 60, cacheWrite12hTokens: 40 });
+  });
+
+  it('treats an OpenAI stream as closed only at its terminal response event', () => {
+    const accumulator = openaiParser.createStreamAccumulator();
+    accumulator.push(
+      rawSseData({ type: 'response.created', response: { model: 'test-openai-model' } }),
+    );
+    accumulator.push(rawSseData({ type: 'response.output_text.delta', delta: 'hi' }));
+    expect(accumulator.terminalUsageSeen()).toBe(false);
+    accumulator.push(
+      rawSseData({
+        type: 'response.failed',
+        response: { model: 'test-openai-model', usage: { input_tokens: 7, output_tokens: 2 } },
+      }),
+    );
+    expect(accumulator.terminalUsageSeen()).toBe(true);
   });
 });
