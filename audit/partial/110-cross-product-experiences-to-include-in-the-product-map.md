@@ -199,6 +199,19 @@ Code: `apps/web/lib/e2b/gate.ts:16-16`, `apps/extension-vscode/src/features/clou
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
+## S110.27: Disconnected integration → reconnect and resume.
+
+- Done when: When a connected integration expires mid-task, the user is prompted to reconnect and the interrupted turn or run continues from where it stopped once reauthorized.
+- Wave: 3
+- Already works on: vscode, api
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial |  |  |
+| desktop | partial |  |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+
 ## S110.28: Published output → versioned update.
 
 - Done when: A published output is updated in place: the user changes it, republishes to the same link, and the new version is recorded and reversible.

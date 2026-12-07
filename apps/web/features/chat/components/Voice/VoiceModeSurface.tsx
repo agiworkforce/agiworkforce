@@ -24,7 +24,12 @@ import {
 import { LIVE_VOICES } from '@features/chat/lib/live-voices';
 import { useVoiceSessionStore } from '@features/chat/stores/voice-session-store';
 import { useModelStore } from '@shared/stores/model-store';
-import { formatVoiceCallTime, VOICE_SESSION_STATUS } from '@agiworkforce/unified-chat';
+import {
+  ConnectorConnectProvider,
+  formatVoiceCallTime,
+  VOICE_SESSION_STATUS,
+} from '@agiworkforce/unified-chat';
+import { consentConnectHandler } from '@/features/connectors/hooks/use-connectors';
 import { liveVoiceOutputRef } from '@features/chat/hooks/use-voice-session';
 import { useDesktopHost } from '@/features/desktop-host/lib/host';
 import { useVisualSession } from '@/lib/visual/use-visual-session';
@@ -495,7 +500,9 @@ export function VoiceModeSurface({
       ) : null}
       {session.toolOutcomes.length > 0 ? (
         <div data-testid="voice-tool-results" className="w-full max-w-md text-sm">
-          <ToolTimeline tools={toolEntries} />
+          <ConnectorConnectProvider value={consentConnectHandler}>
+            <ToolTimeline tools={toolEntries} />
+          </ConnectorConnectProvider>
           {session.toolOutcomes.flatMap((outcome) =>
             outcome.files
               .filter((file) => isGeneratedFilePath(file.uri))

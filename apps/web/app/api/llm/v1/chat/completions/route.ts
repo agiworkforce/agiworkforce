@@ -21,6 +21,8 @@ import { addContextWindowNoticeHeader } from '@agiworkforce/cloud-contracts';
 import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
+import { addConnectorOfferHeader } from '@/lib/connectors/connector-offer-header';
+import { connectorOfferForTurn } from '@/lib/connectors/connector-offer';
 import { addWorkModeHeaders } from './lib/turn-work-mode';
 import { observeFreeLaneAttemptFailure } from '@/lib/services/free-lane/runtime-state-service';
 import { recordResilienceObservation, resolveFailoverBreakerView } from './lib/route-breaker';
@@ -837,6 +839,24 @@ async function dispatchChatCompletions(
     // MCP or connector tools and takes the single-turn path.
     const modelSupportsTools =
       getModelMetadataById(processed.chatRequest.model)?.capabilities?.tools ?? true;
+    // Started beside the tool catalog and awaited before the first header is
+    // written; it reads nothing unless the request names an app or asks about
+    // the user's own data. A model without tools would gain nothing from it.
+    const connectorOfferPending = modelSupportsTools
+      ? connectorOfferForTurn({
+          request,
+          userId,
+          db: requestDb,
+          conversationId: processed.conversationId,
+          // Only what the person typed: an attachment or an expanded document
+          // that names an app is not a request to connect it.
+          userText: processed.typedUserText ?? '',
+          planTier: processed.subscriptionTier,
+          organizationId: processed.organizationId,
+          surface: processed.chatSurface,
+          agentConfig: processed.agentTurn?.config ?? null,
+        })
+      : Promise.resolve(null);
     const userConnectorToolsEnabled =
       processed.chatRequest.connector_tools_enabled !== false &&
       (processed.connectorsAllowed ??
@@ -913,6 +933,7 @@ async function dispatchChatCompletions(
       agentAllowsConnector(processed.agentTurn?.config ?? null, tool.serverId),
     );
     const mcpTools = [...operatorTools, ...connectorTools];
+    processed.connectorOffer = await connectorOfferPending;
 
     // A provider-native search runs inside the provider's own turn, so it never
     // reaches the tool loop as a call and cannot be gated there. When the
@@ -982,6 +1003,7 @@ async function dispatchChatCompletions(
         addRouteLaneHeader(headers, processed);
         addWorkModeHeaders(headers, processed);
         addResearchOfferHeader(headers, processed);
+        addConnectorOfferHeader(headers, processed);
         // Name the connectors whose tools did not fit under this plan's
         // ceiling so the client can surface it. Header-encoded because this is
         // decided before the first SSE frame and applies to the whole turn.

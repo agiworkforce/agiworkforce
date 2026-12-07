@@ -29,6 +29,7 @@ import { randomUUID } from 'node:crypto';
 import { isAppError } from '@agiworkforce/utils';
 import { assertAssistantContinuationSeed } from '@/lib/server/assistant-content-edits';
 import { ASSISTANT_CONTENT_CHANGED_REASON } from '@agiworkforce/cloud-contracts';
+import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
@@ -2189,6 +2190,11 @@ export type ProcessedRequest = {
    * second extractor.
    */
   autoMemorySourceText?: string;
+  /**
+   * The text parts of the latest user message as the client sent it, before
+   * any attachment, pasted document or prepared file text is expanded into it.
+   */
+  typedUserText?: string;
   autoMemoryIncludeSensitiveTopics?: boolean;
   promptVariants?: Readonly<Record<string, number>>;
   /**
@@ -2213,6 +2219,11 @@ export type ProcessedRequest = {
   toolApprovalPolicy?: ToolApprovalPolicy;
   toolLockdown?: boolean;
   connectorsAllowed?: boolean;
+  /**
+   * The apps this reply offers to connect, decided from the request before the
+   * first frame and sent in `X-AGI-Connector-Offer`. Absent for no card.
+   */
+  connectorOffer?: ConnectorOffer | null;
   /** The custom agent this conversation runs as, already checked usable for this turn. */
   agentTurn?: AgentTurnConfig | null;
   toolExecutionObserved?: boolean;
@@ -8513,6 +8524,7 @@ async function processAdmittedRequest(
     autoMemoryFacts,
     autoMemoryFactsRequireToolFreeTurn,
     ...(autoMemorySourceText ? { autoMemorySourceText } : {}),
+    typedUserText: requestedUserText,
     autoMemoryIncludeSensitiveTopics: managedMemoryPolicy.includeSensitiveTopics === true,
     promptVariants: rolloutInputs.promptVariants,
     ...(dynamicSystemBlocks.some((block) => block.layer === 'untrusted_context') ||

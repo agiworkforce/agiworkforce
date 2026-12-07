@@ -587,5 +587,16 @@
     "withTitle": "{{title}}에서 이어짐",
     "earlier": "이전 채팅에서 이어짐",
     "summary": "요약"
+  },
+  "connectorOffer": {
+    "needsApp": "계속하려면 {{app}}이(가) 필요합니다",
+    "needsOneOf": "계속하려면 다음 앱 중 하나가 필요합니다",
+    "notNow": "나중에",
+    "connect": "연결",
+    "connecting": "연결 중…",
+    "upgrade": "업그레이드",
+    "comingSoon": "곧 제공 예정",
+    "continuesWhenConnected": "{{app}}이(가) 연결되면 이 답변이 이어집니다. 이미 변경한 내용이 있으면 이어지지 않습니다.",
+    "retryAfterConnect": "연결한 후 이 요청을 다시 실행하세요."
   }
 }

@@ -207,6 +207,7 @@ vi.mock('./context-compaction', async (importOriginal) => {
 import { CreditService } from '@/lib/services/credit-service';
 import { isScheduleTool } from '@/lib/server/tools/schedule-tool';
 import { processRequest } from './request-processor';
+import { connectorOfferCandidates } from '@/lib/connectors/connector-offer';
 import type { AuthGateSuccess } from './auth-gate';
 import { MANAGED_TOOL_INVENTORY_MESSAGE_NAME } from './managed-tool-inventory';
 
@@ -1234,5 +1235,45 @@ describe('what the plan leaves out, under chat prompt v20', () => {
 
     expect(joined).toContain(chatSystemPromptSection(v20, 'plan_locked_rules_mobile'));
     expect(joined).not.toContain(chatSystemPromptSection(v20, 'plan_locked_rules_web'));
+  });
+});
+
+describe('the text the inline Connect card matches', () => {
+  it('is only what the person typed, never an attachment expanded into the message', async () => {
+    const assetId = '6f0c3d2a-1b4e-4c8d-9a7b-2e5f1c0d9e8a';
+    mocks.hydrate.mockImplementation(
+      async (messages: Array<{ role: string; content: unknown }>) => {
+        const latest = messages.at(-1);
+        if (latest && Array.isArray(latest.content)) {
+          latest.content = latest.content.map((part: { type: string }) =>
+            part.type === 'file'
+              ? { type: 'text', text: 'Exported from my Notion workspace and our Jira tickets.' }
+              : part,
+          );
+        }
+      },
+    );
+
+    const result = await processRequest(
+      chatRequestFor('typed-text-only', {
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'Summarize this file' },
+              { type: 'file', file: { asset_id: assetId } },
+            ],
+          },
+        ],
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const expanded = JSON.stringify(result.chatRequest.messages.at(-1)?.content);
+    expect(expanded).toContain('my Notion workspace');
+    expect(result.typedUserText).toBe('Summarize this file');
+    expect(connectorOfferCandidates(result.typedUserText ?? '')).toEqual([]);
   });
 });

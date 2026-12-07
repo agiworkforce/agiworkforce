@@ -46,6 +46,7 @@ import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import type { AgentEventSource, CloudWorkMode, ManagedMemoryCitations } from '@agiworkforce/types';
 import type { ManagedMediaImageAspectRatio } from '@agiworkforce/cloud-contracts';
 import type { ContextWindowNotice } from '@agiworkforce/cloud-contracts';
+import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
 import type {
   PaywallSlot,
   SendReplayMetadata,
@@ -282,6 +283,8 @@ export interface MessageMetadata {
   researchOffer?: boolean;
   /** The chat passed the share of its plan budget at which a new chat is offered; it still takes messages. */
   contextWindow?: ContextWindowNotice;
+  /** The apps this reply offers to connect, from `X-AGI-Connector-Offer`. */
+  connectorOffer?: ConnectorOffer;
   /** The substitution code of a reply another model wrote, saved once that reply has text. */
   fallbackReason?: string;
   /**
