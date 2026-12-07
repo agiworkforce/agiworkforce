@@ -587,5 +587,16 @@
     "withTitle": "Continuazione di {{title}}",
     "earlier": "Continuazione di una chat precedente",
     "summary": "Riepilogo"
+  },
+  "connectorOffer": {
+    "needsApp": "Serve {{app}} per continuare",
+    "needsOneOf": "Serve una di queste app per continuare",
+    "notNow": "Non ora",
+    "connect": "Connetti",
+    "connecting": "Connessione…",
+    "upgrade": "Passa a un piano superiore",
+    "comingSoon": "Disponibile a breve",
+    "continuesWhenConnected": "Questa risposta continuerà quando {{app}} sarà connesso, a meno che non abbia già fatto una modifica.",
+    "retryAfterConnect": "Dopo la connessione, esegui di nuovo questa richiesta."
   }
 }

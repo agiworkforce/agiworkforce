@@ -23,6 +23,7 @@ import {
   openNewChatUrl,
 } from '@/features/chat/lib/conversation-path';
 import { useWindowEdgeOffset } from '@/features/chat/hooks/use-window-edge-offset';
+import { useConnectIntentContinuation } from '@/features/chat/hooks/useConnectIntentContinuation';
 import { useUsageWarningDismissals } from '@/features/chat/hooks/use-usage-warning-dismissals';
 import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-output-format';
 import { isKeepableChatMessage } from '@/lib/chat-kept-messages';
@@ -6192,6 +6193,17 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     if (!lastAssistantMessage) return;
     void handleRegenerateMessage(lastAssistantMessage.id);
   }, [lastAssistantMessage, handleRegenerateMessage]);
+
+  const continueAfterConnect = useCallback(
+    (messageId: string) => void handleRegenerateMessage(messageId),
+    [handleRegenerateMessage],
+  );
+  useConnectIntentContinuation({
+    conversationId: displayedConversationId ?? null,
+    messages: displayedMessages,
+    isStreaming,
+    regenerate: continueAfterConnect,
+  });
 
   const canUseVoice = useCapability('canUseVoice');
   const canUseAgiWorkHome = useCapability('canUseAgiWork');

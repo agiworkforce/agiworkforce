@@ -49,6 +49,7 @@ its date; a later record or the code can supersede it):
 - `2026-12-04-engineering-decisions.md` (E33-E43: CLI never-run floor is best-effort, Free projects and Chrome, consent-first analytics, scheduled checks fail when unmeasured, context cap per plan with New chat and a summary, agent-context indexes rendered and not committed, Chrome Free has no browser tools, Chrome near-limit notice offers View usage, the AGI Code editor tab name, the signed-out AGI Code panel)
 - `2026-12-07-founder-decisions.md` (D-2026-12-07-01: a Free chat follows the model's long-context price step and offers a new chat from four fifths of its budget; amends E38)
 - `2026-12-07-email-card-connect.md` (D-2026-12-07-02: the email draft card says Connect with Open in mail app beside it, and says connecting is coming soon while no mail connector is released)
+- `2026-12-07-inline-connector-connect.md` (D-2026-12-07-03: a chat offers Connect inline for any connector a request needs and carries on once connected; supersedes D-2026-09-28-24)
 - `wire-or-cut.md`
 
 Archived source material:
