@@ -12,6 +12,8 @@
 //! reported as a write, and one segment nobody models is reported as unknown.
 
 use super::approval::strip_path;
+use super::command_shape::shell_words;
+use super::dangerous_commands::{GIT_GLOBAL_OPTIONS_WITHOUT_VALUE, GIT_GLOBAL_OPTIONS_WITH_VALUE};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum FilesystemEffect {
@@ -120,15 +122,62 @@ const GIT_READS: &[&str] = &[
     "version",
 ];
 
-fn git_effect(subcommand: Option<&str>) -> FilesystemEffect {
-    match subcommand {
+/// The subcommand `git` will run and the words after it, with the global
+/// options in front skipped the way `classify_git` skips them. `git -C repo
+/// clean -fd` is `clean`, whatever sits in front of it.
+fn git_subcommand<'a, 'w>(rest: &'a [&'w str]) -> (Option<&'w str>, &'a [&'w str]) {
+    let mut index = 0;
+    while let Some(arg) = rest.get(index).copied() {
+        if GIT_GLOBAL_OPTIONS_WITH_VALUE.contains(&arg) {
+            index += 2;
+        } else if GIT_GLOBAL_OPTIONS_WITHOUT_VALUE.contains(&arg)
+            || GIT_GLOBAL_OPTIONS_WITH_VALUE.iter().any(|option| {
+                arg.strip_prefix(*option)
+                    .is_some_and(|attached| attached.starts_with('=') || !option.starts_with("--"))
+            })
+        {
+            index += 1;
+        } else {
+            break;
+        }
+    }
+    let index = index.min(rest.len());
+    (
+        rest.get(index).copied(),
+        rest.get(index + 1..).unwrap_or(&[]),
+    )
+}
+
+fn git_effect(rest: &[&str]) -> FilesystemEffect {
+    let (subcommand, arguments) = git_subcommand(rest);
+    let effect = match subcommand {
         None | Some("--version") => FilesystemEffect::Read,
         Some(sub) if GIT_READS.contains(&sub) => FilesystemEffect::Read,
         Some("clean") | Some("rm") => FilesystemEffect::Delete,
-        // A global option such as `-C dir` hides the subcommand.
+        // An option nobody models (`-c`, `--exec-path`) hides the subcommand.
         Some(sub) if sub.starts_with('-') => FilesystemEffect::Unknown,
         Some(_) => FilesystemEffect::Write,
+    };
+    if effect != FilesystemEffect::Read {
+        return effect;
     }
+    // A subcommand that mostly inspects can still destroy or write: `reflog
+    // expire` drops the entries that recover lost commits, and `--output`
+    // sends a diff or log into a file.
+    if subcommand == Some("reflog")
+        && arguments
+            .iter()
+            .any(|arg| matches!(*arg, "expire" | "delete"))
+    {
+        return FilesystemEffect::Delete;
+    }
+    if arguments
+        .iter()
+        .any(|arg| *arg == "--output" || arg.starts_with("--output="))
+    {
+        return FilesystemEffect::Write;
+    }
+    effect
 }
 
 /// The strongest filesystem effect any segment of `command` can have.
@@ -141,7 +190,15 @@ pub(crate) fn classify_filesystem_effect(command: &str) -> FilesystemEffect {
 }
 
 fn classify_segment(segment: &str) -> FilesystemEffect {
-    let words: Vec<&str> = segment.split_whitespace().collect();
+    // Read the words as the shell passes them on: `'-delete'` and `"-i"` are
+    // the flags they spell, and an `rm` in quotes is still `rm`. A segment
+    // that cannot be read as words keeps the whitespace split.
+    let dequoted: Option<Vec<String>> =
+        shell_words(segment).map(|words| words.into_iter().map(|word| word.text).collect());
+    let words: Vec<&str> = match &dequoted {
+        Some(words) => words.iter().map(String::as_str).collect(),
+        None => segment.split_whitespace().collect(),
+    };
     let Some(first) = words.first() else {
         return FilesystemEffect::None;
     };
@@ -163,7 +220,7 @@ fn classify_segment(segment: &str) -> FilesystemEffect {
                 FilesystemEffect::Read
             }
         }
-        "git" => git_effect(rest.first().copied()),
+        "git" => git_effect(rest),
         "sed" => {
             if rest.iter().any(|arg| sed_argument_edits_in_place(arg)) {
                 FilesystemEffect::Write
@@ -267,7 +324,9 @@ mod tests {
             ("git mv a b", FilesystemEffect::Write),
             ("git tag v1", FilesystemEffect::Write),
             ("git rm notes.txt", FilesystemEffect::Delete),
-            ("git -C sub status", FilesystemEffect::Unknown),
+            // A global option picks the repository; the subcommand decides.
+            ("git -C sub status", FilesystemEffect::Read),
+            ("git -c core.pager=cat log", FilesystemEffect::Unknown),
         ] {
             assert_eq!(classify_filesystem_effect(command), expected, "{command}");
         }
@@ -390,5 +449,62 @@ mod tests {
             classify_filesystem_effect("ls | xargs cat"),
             FilesystemEffect::Read
         );
+    }
+
+    /// CLI-GIT-EFFECT-LABELED-READ-01: none of these is a read, and the prompt
+    /// must not say so.
+    #[test]
+    fn git_commands_that_discard_or_write_are_never_labelled_as_reads() {
+        for (command, expected) in [
+            ("git switch --discard-changes main", FilesystemEffect::Write),
+            ("git switch -f main", FilesystemEffect::Write),
+            ("git checkout -f main", FilesystemEffect::Write),
+            ("git restore src/app.rs", FilesystemEffect::Write),
+            ("git reset --hard HEAD~1", FilesystemEffect::Write),
+            ("git rm notes.txt", FilesystemEffect::Delete),
+            ("git clean -fd", FilesystemEffect::Delete),
+            ("git -C repo clean -fd", FilesystemEffect::Delete),
+            ("git -Crepo clean -fd", FilesystemEffect::Delete),
+            (
+                "git --git-dir=repo/.git clean -fdx",
+                FilesystemEffect::Delete,
+            ),
+            ("git --no-pager -C repo rm -r src", FilesystemEffect::Delete),
+            ("git -C repo reset --hard", FilesystemEffect::Write),
+            (
+                "git reflog expire --expire=now --all",
+                FilesystemEffect::Delete,
+            ),
+            ("git reflog delete HEAD@{1}", FilesystemEffect::Delete),
+            ("git diff --output=patch.diff", FilesystemEffect::Write),
+            ("git log --output patch.txt", FilesystemEffect::Write),
+            ("git 'clean' -fd", FilesystemEffect::Delete),
+            ("git -C repo \"rm\" notes.txt", FilesystemEffect::Delete),
+        ] {
+            assert_eq!(classify_filesystem_effect(command), expected, "{command}");
+        }
+        for command in ["git reflog", "git -C repo log -1", "git diff --stat"] {
+            assert_eq!(
+                classify_filesystem_effect(command),
+                FilesystemEffect::Read,
+                "{command}"
+            );
+        }
+    }
+
+    /// A quoted flag is the flag: the effect shown must not depend on the
+    /// spelling.
+    #[test]
+    fn a_quoted_flag_changes_the_effect_the_same_as_the_bare_one() {
+        for (command, expected) in [
+            ("find . '-delete'", FilesystemEffect::Delete),
+            ("find . \"-delete\"", FilesystemEffect::Delete),
+            ("find . '-exec' rm {} ;", FilesystemEffect::Unknown),
+            ("sed '-i' s/a/b/ file", FilesystemEffect::Write),
+            ("sed \"-ni\" s/a/b/p file", FilesystemEffect::Write),
+            ("sort '-o' out in", FilesystemEffect::Write),
+        ] {
+            assert_eq!(classify_filesystem_effect(command), expected, "{command}");
+        }
     }
 }

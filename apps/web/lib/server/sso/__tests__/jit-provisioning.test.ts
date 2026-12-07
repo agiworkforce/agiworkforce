@@ -130,9 +130,12 @@ describe('single sign-on just-in-time provisioning', () => {
     );
   });
 
-  it('matches the domain and its subdomains only', () => {
+  it('matches the verified domain exactly, as SCIM and account security do', () => {
     expect(emailBelongsToDomain('a@acme.test', 'acme.test')).toBe(true);
-    expect(emailBelongsToDomain('a@eu.acme.test', 'acme.test')).toBe(true);
+    expect(emailBelongsToDomain('a@ACME.test', ' Acme.Test ')).toBe(true);
+    expect(emailBelongsToDomain('a@eu.acme.test', 'acme.test')).toBe(false);
+    expect(emailBelongsToDomain('a@evil.acme.test', 'acme.test')).toBe(false);
+    expect(emailBelongsToDomain('a@acme.test.evil.test', 'acme.test')).toBe(false);
     expect(emailBelongsToDomain('a@notacme.test', 'acme.test')).toBe(false);
     expect(emailBelongsToDomain('acme.test', 'acme.test')).toBe(false);
   });

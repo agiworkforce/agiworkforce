@@ -80,7 +80,6 @@
     "releases/desktop-cloud/latest",
     "releases/desktop-cloud/update/[arch]/[version]",
     "research/reports",
-    "schedules/[id]",
     "schedules/[id]/share",
     "search",
     "settings/2fa",

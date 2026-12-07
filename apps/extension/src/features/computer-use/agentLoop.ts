@@ -38,6 +38,7 @@ import {
   readsWithoutActing,
 } from './approvalPolicy';
 import { evaluateSiteAccess } from '../site-policy/store';
+import { watchClickDownloads } from './clickDownloadWatch';
 import {
   sitePolicyDenialMessage,
   startAutomationAttempt,
@@ -378,6 +379,23 @@ async function interactionReceipt(
   };
 }
 
+const clickDownloadWatches = new WeakMap<AgentLoopOptions, () => void>();
+
+/** Holds a download this action starts to the download rule, whatever the click was named. */
+function armClickDownloadWatch(
+  tabId: number,
+  options: AgentLoopOptions,
+  pageUrl: string | null | undefined,
+): void {
+  clickDownloadWatches.get(options)?.();
+  clickDownloadWatches.set(
+    options,
+    watchClickDownloads({
+      ownerPageUrls: async () => [pageUrl, await getTabUrl(tabId).catch(() => null)],
+    }),
+  );
+}
+
 async function executeTool(
   tabId: number,
   toolName: string,
@@ -527,6 +545,7 @@ async function executeTool(
     }
 
     case 'click': {
+      armClickDownloadWatch(tabId, options, approvedTargets?.documentUrl);
       const selector = args['selector'];
       const x = args['x'];
       const y = args['y'];
@@ -691,6 +710,7 @@ async function executeTool(
         (typeof index !== 'number' || !Number.isSafeInteger(index) || index < 0)
       )
         throw new Error('press_key index must be a nonnegative integer');
+      armClickDownloadWatch(tabId, options, approvedTargets?.documentUrl);
       const before = await runOwnedOperation(options, () =>
         cdp.readInteractionState(tabId, options.signal),
       );
@@ -1372,6 +1392,10 @@ interface ActionTargetSignatures {
   // An element's label and position say nothing about which page it is on: a
   // single-page app can route to a same-labelled button in the same place.
   documentUrl?: string | null;
+  // What the click or Enter would start, so a download asks like download_file
+  // and a checkout form submission asks like a payment.
+  activation?: 'navigation' | 'download' | 'none';
+  submitsForm?: boolean;
   sourceSignature?: string | null;
   destinationSignature?: string | null;
   historyTarget?: cdp.HistoryNavigationTarget | null;
@@ -1379,6 +1403,32 @@ interface ActionTargetSignatures {
   tabPlan?: TaskTabPlan;
   windowPlan?: TaskWindowResizePlan;
   siteToolPlan?: BrowserSiteToolPlan;
+}
+
+async function activationFor(
+  tabId: number,
+  toolName: string,
+  args: Record<string, unknown>,
+  options: AgentLoopOptions,
+): Promise<Pick<ActionTargetSignatures, 'activation' | 'submitsForm'>> {
+  const clicks = toolName === 'click' && args['button'] !== 'right';
+  const enters =
+    toolName === 'press_key' &&
+    args['index'] === undefined &&
+    typeof args['key'] === 'string' &&
+    /^enter$/i.test(args['key']);
+  if (!clicks && !enters) return {};
+  try {
+    const peeked = await runOwnedOperation(options, () =>
+      clicks
+        ? cdp.peekActivation(tabId, pointerTarget(args), null, options.signal)
+        : cdp.peekActivation(tabId, null, 'Enter', options.signal),
+    );
+    return { activation: peeked.kind, ...(peeked.submitsForm ? { submitsForm: true } : {}) };
+  } catch {
+    throwIfCancelled(options.signal);
+    return {};
+  }
 }
 
 async function actionTargetSignatures(
@@ -1423,7 +1473,13 @@ async function actionTargetSignatures(
     };
   const targetSignature = await targetSignatureFor(tabId, toolName, args, options);
   const documentUrl = await runOwnedOperation(options, () => getTabUrl(tabId));
-  if (toolName !== 'drag' && toolName !== 'swipe') return { targetSignature, documentUrl };
+  if (toolName !== 'drag' && toolName !== 'swipe') {
+    return {
+      targetSignature,
+      documentUrl,
+      ...(await activationFor(tabId, toolName, args, options)),
+    };
+  }
   const signature = async (prefix: string): Promise<string | null> => {
     try {
       return await runOwnedOperation(options, () =>

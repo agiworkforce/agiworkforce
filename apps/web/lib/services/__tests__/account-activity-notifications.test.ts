@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ record: vi.fn() }));
+const mocks = vi.hoisted(() => ({ record: vi.fn(), email: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('../notification-service', () => ({
+type NotificationEmailServiceOriginalModule = typeof import('../notification-email-service');
+vi.mock('../notification-email-service', async (importOriginal) => ({
+  ...(await importOriginal<NotificationEmailServiceOriginalModule>()),
+  sendSecurityAlertEmail: (...args: unknown[]) => mocks.email(...args),
+}));
+type NotificationServiceOriginalModule = typeof import('../notification-service');
+vi.mock('../notification-service', async (importOriginal) => ({
+  ...(await importOriginal<NotificationServiceOriginalModule>()),
   recordNotification: (...args: unknown[]) => mocks.record(...args),
 }));
 
@@ -20,8 +27,16 @@ const db = {} as never;
 
 beforeEach(() => {
   mocks.record.mockReset();
-  mocks.record.mockResolvedValue({ recorded: true });
+  mocks.record.mockResolvedValue({ recorded: true, failed: false });
+  mocks.email.mockReset();
+  mocks.email.mockResolvedValue(undefined);
 });
+
+function dbWithAddress(email: string | null) {
+  return {
+    query: vi.fn(async () => [{ opted_out: false, email }]),
+  } as never;
+}
 
 describe('account activity notifications', () => {
   it('records a device sign-in as a security event that opens linked devices', async () => {
@@ -101,6 +116,42 @@ describe('identity security notifications', () => {
       target: { kind: 'settings', id: 'security' },
       dedupeKey: 'identity:new_location:session-9',
     });
+  });
+
+  it('emails the account holder when the notice is newly recorded', async () => {
+    await notifyIdentitySecurityEvent(dbWithAddress('holder@example.com'), {
+      userId: 'user-1',
+      event: 'new_location',
+    });
+
+    expect(mocks.email).toHaveBeenCalledTimes(1);
+    expect(mocks.email.mock.calls[0]![0]).toMatchObject({
+      to: 'holder@example.com',
+      idempotencyKey: 'user-1:identity:new_location:account',
+    });
+  });
+
+  it('still sends the security email when the in-app notice could not be recorded', async () => {
+    mocks.record.mockResolvedValueOnce({ recorded: false, failed: true });
+
+    await notifyIdentitySecurityEvent(dbWithAddress('holder@example.com'), {
+      userId: 'user-1',
+      event: 'new_location',
+    });
+
+    expect(mocks.email).toHaveBeenCalledTimes(1);
+    expect(mocks.email.mock.calls[0]![0]).toMatchObject({ to: 'holder@example.com' });
+  });
+
+  it('sends no second email for a notice that was already recorded', async () => {
+    mocks.record.mockResolvedValueOnce({ recorded: false, failed: false });
+
+    await notifyIdentitySecurityEvent(dbWithAddress('holder@example.com'), {
+      userId: 'user-1',
+      event: 'new_location',
+    });
+
+    expect(mocks.email).not.toHaveBeenCalled();
   });
 
   it.each([

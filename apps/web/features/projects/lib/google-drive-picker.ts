@@ -51,6 +51,20 @@ export async function fetchGoogleDrivePickerConfig(): Promise<GoogleDrivePickerR
   return parsed.data;
 }
 
+/**
+ * The loader carries the page's nonce, read from a script the server rendered,
+ * so the page's script policy admits it by that nonce and no Google host has to
+ * be listed. A browser hides the attribute's value but keeps the `nonce` property.
+ */
+export function createGoogleApiScript(documentRef: Document): HTMLScriptElement {
+  const script = documentRef.createElement('script');
+  script.src = GOOGLE_API_SCRIPT;
+  script.async = true;
+  const nonce = documentRef.querySelector<HTMLScriptElement>('script[nonce]')?.nonce;
+  if (nonce) script.nonce = nonce;
+  return script;
+}
+
 let pickerLoad: Promise<GooglePickerNamespace> | null = null;
 
 function loadGooglePicker(): Promise<GooglePickerNamespace> {
@@ -72,9 +86,7 @@ function loadGooglePicker(): Promise<GooglePickerNamespace> {
       finish();
       return;
     }
-    const script = document.createElement('script');
-    script.src = GOOGLE_API_SCRIPT;
-    script.async = true;
+    const script = createGoogleApiScript(document);
     script.onload = finish;
     script.onerror = () => reject(new Error('Google Drive could not be opened. Try again.'));
     document.head.appendChild(script);
