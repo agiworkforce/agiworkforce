@@ -3911,8 +3911,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
-          "why": "The capability table records canUsePlugins false for mobile and nothing under apps/mobile installs a plugin.",
+          "state": "present",
+          "via": "route",
+          "entry": "apps/mobile/app/(app)/plugins/index.tsx",
+          "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 40,
             "done": 2,
