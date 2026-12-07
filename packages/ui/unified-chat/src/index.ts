@@ -393,8 +393,11 @@ export type {
 export {
   contextWindowFullMessage,
   contextWindowFullSummaryFailedMessage,
+  contextWindowNewChatWithSummaryLabel,
+  contextWindowUpgradeLabel,
   continuedFromLabel,
   readContextWindowFullDetails,
+  resolveContextWindowAlmostFull,
   resolveContextWindowFull,
   type ContextWindowFullState,
   type ContinuedFromLabel,

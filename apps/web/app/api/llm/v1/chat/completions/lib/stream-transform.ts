@@ -10,6 +10,7 @@ import { buildCpstUsageFields } from '@/lib/cpst-telemetry';
 import { addFallbackReasonHeader, addModelEscalationHeaders } from '@/lib/chat-fallback-reason';
 import { addAppliedEffortHeaders } from '@agiworkforce/types';
 import { addSecretRedactionNoticeHeader } from '@agiworkforce/cloud-contracts';
+import { addContextWindowNoticeHeader } from '@agiworkforce/cloud-contracts';
 import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
@@ -1100,6 +1101,7 @@ export async function buildAdapterStreamResponse(
     requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
   });
   addSecretRedactionNoticeHeader(streamHeaders, processed);
+  addContextWindowNoticeHeader(streamHeaders, processed);
   addAttachmentTruncationHeader(streamHeaders, processed);
   addProjectSourcesHeader(streamHeaders, processed);
   addRouteLaneHeader(streamHeaders, processed);
