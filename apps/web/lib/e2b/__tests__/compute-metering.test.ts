@@ -603,6 +603,22 @@ describe('reserveSandboxComputeInterval', () => {
     expect(reserveManagedUsageRequest).not.toHaveBeenCalled();
   });
 
+  // BILLING-FREE-NETWORK-CAP-PARTIAL-01: a standalone Free sandbox passed no
+  // network, so the Free per-network cap never counted it.
+  it('carries the request network to the Free hold, so the per-network cap counts the sandbox', async () => {
+    const mod = await loadModule();
+    await mod.reserveSandboxComputeInterval({
+      ...reserveInput,
+      planTier: 'free',
+      ttlMs: 600_000,
+      networkId: 'net4:203.0.113.7',
+    });
+
+    expect(beginFreeTrialRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ networkId: 'net4:203.0.113.7', feature: 'sandbox' }),
+    );
+  });
+
   it('keeps a short hold reserved until the reclaim sweep can bill the interval its caller left open', async () => {
     const mod = await loadModule();
     const { PAUSED_SANDBOX_MAX_AGE_MS, RECLAIM_SWEEP_INTERVAL_MS } =

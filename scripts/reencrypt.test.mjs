@@ -167,6 +167,8 @@ function declaredConnectorSecretColumns() {
 const UNSWEPT_CONNECTOR_SECRETS = {
   'public.connector_oauth_authorizations.code_verifier_enc':
     'pending authorization, expires ten minutes after it is written; waiting out the expiry is the sweep',
+  'public.github_install_authorizations.code_verifier_enc':
+    'pending GitHub App install, expires ten minutes after it is written (APP_INSTALL_TTL_MINUTES); waiting out the expiry is the sweep',
   'public.user_custom_connectors.oauth_client_secret_enc':
     'no key-version column; auth_header_key_version tracks only auth_header_enc',
   'public.mcp_oauth_clients.client_secret_enc': 'no key-version column',

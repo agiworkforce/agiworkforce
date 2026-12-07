@@ -1224,6 +1224,11 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     register('agi-workforce.signIn', async () => {
       const ok = await signInPreferringCli(context.secrets, cliCapabilities);
       if (ok) {
+        // A project applied under whichever account was here before is not this
+        // account's choice, and its instructions must not ride into this one's turns.
+        await clearActiveCloudProject(context.workspaceState);
+        projectsTreeProvider.refresh();
+        sidebarProvider.pushActiveProject();
         artifactContentProvider.clear();
         artifactsTreeProvider.refresh();
         await clearAccountTierCache(context);
@@ -1253,6 +1258,11 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       }
       await clearAccountTierCache(context);
       await getAccountMemoryStore()?.forgetLocalCache();
+      // The applied project is the signed-out account's: its instructions would
+      // ride into the next account's Local or own-key turns.
+      await clearActiveCloudProject(context.workspaceState);
+      projectsTreeProvider.refresh();
+      sidebarProvider.pushActiveProject();
       artifactContentProvider.clear();
       artifactsTreeProvider.refresh();
       sidebarProvider.refreshAccountPresentation();

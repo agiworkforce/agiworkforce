@@ -10,6 +10,7 @@ vi.mock('@/features/marketing/components/Reveal', () => ({
   Reveal: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
+import { ENTERPRISE_SSO_COMING_SOON_LABEL } from '@agiworkforce/types';
 import BusinessPage from './page';
 
 describe('BusinessPage', () => {
@@ -20,5 +21,14 @@ describe('BusinessPage', () => {
     expect(headings).toHaveLength(1);
     expect(headings[0]).toBeVisible();
     expect(headings[0]?.textContent?.trim()).toBeTruthy();
+  });
+
+  it('labels single sign-on Coming soon instead of presenting it as built', () => {
+    const { container } = render(<BusinessPage />);
+    const text = container.textContent ?? '';
+
+    expect(text).toContain(`Single sign-on is ${ENTERPRISE_SSO_COMING_SOON_LABEL}`);
+    expect(text).not.toMatch(/Single sign-on, SCIM directory provisioning/u);
+    expect(text).not.toMatch(/Security review, single sign-on/u);
   });
 });

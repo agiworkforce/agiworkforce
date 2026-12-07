@@ -1,3 +1,4 @@
+use super::command_shape::shell_words;
 use super::dangerous_commands::{
     BASE64_DANGEROUS_OPTIONS, FIND_DANGEROUS_OPTIONS, GIT_BRANCH_READONLY_FLAGS,
     GIT_GLOBAL_OPTIONS_WITHOUT_VALUE, GIT_GLOBAL_OPTIONS_WITH_VALUE, GIT_PUSH_FORCE_FLAGS,
@@ -13,7 +14,8 @@ pub(crate) fn strip_path(word: &str) -> &str {
 }
 
 /// Match an option token against a known option name, including the attached-value
-/// spellings (`--output=x`, `-ox`) that a bare equality check lets through.
+/// spellings (`--output=x`, `-ox`) and the clustered short spellings (`-do`,
+/// `-iz`) that a bare equality check lets through.
 /// Bare prefix matching is confined to single-character short options, so a longer
 /// predicate that merely starts with a dangerous one (`find -executable` vs
 /// `-exec`) is not swept up.
@@ -28,13 +30,23 @@ fn matches_option(arg: &str, option: &str) -> bool {
             return true;
         }
     }
-    let Some(rest) = arg.strip_prefix(option) else {
-        return false;
-    };
-    if rest.starts_with('=') {
-        return true;
+    if let Some(flag) = short_option_flag(option) {
+        // A short option can sit anywhere in a cluster, and what follows it is
+        // its value: `base64 -do out` writes `out`, `rg -iz` searches archives.
+        return arg
+            .strip_prefix('-')
+            .is_some_and(|cluster| !cluster.starts_with('-') && cluster.contains(flag));
     }
-    !option.starts_with("--") && option.len() == 2 && !rest.is_empty()
+    arg.strip_prefix(option)
+        .is_some_and(|rest| rest.starts_with('='))
+}
+
+/// The letter of a single-letter option such as `-o`; `None` for `--output`
+/// and for the multi-letter single-dash predicates `find` uses.
+fn short_option_flag(option: &str) -> Option<char> {
+    let mut letters = option.strip_prefix('-')?.chars();
+    let flag = letters.next().filter(|letter| *letter != '-')?;
+    letters.next().is_none().then_some(flag)
 }
 
 fn any_option_matches(arg: &str, options: &[&str]) -> bool {
@@ -64,22 +76,35 @@ pub(super) fn classify_rm(command: &str) -> CommandSafety {
 
 /// Classify `find`, dangerous if any exec/delete options are present.
 pub(super) fn classify_find(command: &str) -> CommandSafety {
-    let args: Vec<&str> = command.split_whitespace().collect();
-    for arg in &args[1..] {
-        if any_option_matches(arg, FIND_DANGEROUS_OPTIONS) {
-            return CommandSafety::Dangerous;
-        }
-    }
-    CommandSafety::Safe
+    classify_dangerous_options(command, FIND_DANGEROUS_OPTIONS)
 }
 
 /// Classify `rg`, dangerous if any execution/compressed-search options are present.
 pub(super) fn classify_rg(command: &str) -> CommandSafety {
-    let args: Vec<&str> = command.split_whitespace().collect();
-    for arg in &args[1..] {
-        if any_option_matches(arg, RG_DANGEROUS_OPTIONS) {
-            return CommandSafety::Dangerous;
-        }
+    classify_dangerous_options(command, RG_DANGEROUS_OPTIONS)
+}
+
+/// Dangerous when any argument, after the shell removes its quotes and escapes,
+/// is one of `options`. A command whose words cannot be read is never Safe, and
+/// neither is one with an argument the shell composes at run time that could
+/// turn out to be an option (`$'-delete'`, `-{delete,print}`, `"$FLAG"`): a
+/// glob such as `*.log` cannot start an option, so it stays harmless.
+fn classify_dangerous_options(command: &str, options: &[&str]) -> CommandSafety {
+    let Some(words) = shell_words(command) else {
+        return CommandSafety::Unknown;
+    };
+    let arguments = &words[words.len().min(1)..];
+    if arguments
+        .iter()
+        .any(|word| any_option_matches(&word.text, options))
+    {
+        return CommandSafety::Dangerous;
+    }
+    if arguments
+        .iter()
+        .any(|word| word.dynamic && word.text.starts_with(['$', '`', '{', '-']))
+    {
+        return CommandSafety::Unknown;
     }
     CommandSafety::Safe
 }
@@ -92,51 +117,39 @@ pub(super) fn classify_rg(command: &str) -> CommandSafety {
 /// flag, shell metacharacter, or second expression must fall through to Unknown
 /// (which prompts) instead of riding along on the safe-looking pattern.
 pub(super) fn classify_sed(command: &str) -> CommandSafety {
-    let args: Vec<&str> = command.split_whitespace().collect();
-    if args.len() < 3 || args[1] != "-n" {
+    let Some(words) = shell_words(command) else {
+        return CommandSafety::Unknown;
+    };
+    if words.len() < 3 || words[1].text != "-n" || words[1].dynamic {
         return CommandSafety::Unknown;
     }
 
-    // Strip at most one *matched* surrounding quote pair from the expression.
-    // Asymmetric trimming (independent trim_start/trim_end of both quote
-    // chars) would normalize a mixed-quote expression like `'5p"` into a
-    // "safe" print pattern; require a matched pair so mismatched quotes fall
-    // through to the Unknown fallback (which prompts the user) instead.
-    let expr = strip_matched_quotes(args[2]);
-    if !is_sed_readonly_print(expr) {
+    // The expression is judged as the shell hands it over: `'5p'` and `"5p"`
+    // are the print, `"$p"` is whatever `$p` expands to, and a mixed pair such
+    // as `'5p"` never closes, so it is not words at all.
+    let expression = &words[2];
+    if expression.dynamic || !is_sed_readonly_print(&expression.text) {
         return CommandSafety::Unknown;
     }
 
-    if args[3..].iter().any(|arg| !is_plain_file_operand(arg)) {
+    if words[3..]
+        .iter()
+        .any(|word| !is_plain_file_operand(&word.text))
+    {
         return CommandSafety::Unknown;
     }
 
     CommandSafety::Safe
 }
 
-/// A trailing token that can only name a file to read: no flags, no shell
-/// metacharacters (redirection, chaining, expansion).
+/// A trailing word that can only name a file to read: no flags, no shell
+/// metacharacters (redirection, chaining, expansion). Judged after the shell
+/// removes quoting, so `'-i'` is the flag it is.
 fn is_plain_file_operand(arg: &str) -> bool {
     !arg.starts_with('-')
         && !arg
             .chars()
             .any(|c| matches!(c, '>' | '<' | '|' | ';' | '&' | '$' | '`' | '(' | ')'))
-}
-
-/// Strip exactly one matched pair of surrounding quotes (`'...'` or `"..."`).
-/// Returns the input unchanged if it is not wrapped in a single matched pair
-/// (including mixed quotes such as `'5p"`), so callers never treat an
-/// asymmetrically quoted expression as if the quotes were balanced.
-fn strip_matched_quotes(s: &str) -> &str {
-    let bytes = s.as_bytes();
-    if bytes.len() >= 2 {
-        let first = bytes[0];
-        let last = bytes[bytes.len() - 1];
-        if (first == b'\'' || first == b'"') && first == last {
-            return &s[1..s.len() - 1];
-        }
-    }
-    s
 }
 
 /// Check if a sed expression is a read-only print: `Np`, `M,Np`, `$p`.
@@ -164,13 +177,7 @@ pub(super) fn is_sed_readonly_print(expr: &str) -> bool {
 
 /// Classify `base64`, dangerous if output file options are present.
 pub(super) fn classify_base64(command: &str) -> CommandSafety {
-    let args: Vec<&str> = command.split_whitespace().collect();
-    for arg in &args[1..] {
-        if any_option_matches(arg, BASE64_DANGEROUS_OPTIONS) {
-            return CommandSafety::Dangerous;
-        }
-    }
-    CommandSafety::Safe
+    classify_dangerous_options(command, BASE64_DANGEROUS_OPTIONS)
 }
 
 /// Classify `git`, enhanced validation that skips global options, blocks `-c`,
@@ -304,6 +311,10 @@ fn git_discards_work(subcommand: &str, args: &[&str]) -> bool {
                     .is_some_and(|at| at + 1 < args.len())
         }
         "reset" => args.contains(&"--hard"),
+        // `--discard-changes` and its aliases overwrite local edits to switch.
+        "switch" => {
+            short_flag('f') || args.contains(&"--force") || args.contains(&"--discard-changes")
+        }
         _ => false,
     }
 }
@@ -406,6 +417,10 @@ mod tests {
             "git checkout main -- src/app.rs",
             "git checkout -f main",
             "git reset HEAD~1 --hard",
+            "git switch --discard-changes main",
+            "git switch -f main",
+            "git switch --force main",
+            "git -C repo switch --discard-changes main",
         ] {
             assert_eq!(
                 super::super::classify_command(command),
@@ -421,6 +436,7 @@ mod tests {
             "git restore --staged src/app.rs",
             "git checkout main",
             "git checkout -b feature",
+            "git switch main",
         ] {
             assert_ne!(
                 super::super::classify_command(command),
@@ -504,19 +520,6 @@ mod tests {
             super::super::classify_command("git push origin 'main"),
             CommandSafety::Unknown
         );
-    }
-
-    #[test]
-    fn strip_matched_quotes_strips_balanced_pairs_only() {
-        assert_eq!(strip_matched_quotes("'$p'"), "$p");
-        assert_eq!(strip_matched_quotes("\"5p\""), "5p");
-        // No surrounding quotes, unchanged.
-        assert_eq!(strip_matched_quotes("5p"), "5p");
-        // Mismatched quotes must NOT be normalized into a stripped form.
-        assert_eq!(strip_matched_quotes("'5p\""), "'5p\"");
-        assert_eq!(strip_matched_quotes("\"5p'"), "\"5p'");
-        // A single bare quote is not a pair.
-        assert_eq!(strip_matched_quotes("'"), "'");
     }
 
     #[test]
@@ -606,5 +609,201 @@ mod tests {
             classify_sed("sed -n \"5p' file.txt"),
             CommandSafety::Unknown
         );
+    }
+
+    /// CLI-FIND-QUOTED-FLAG-SAFE-01: the flag is judged after the shell removes
+    /// its quotes, so quoting, escaping or splitting it does not make it a name.
+    #[test]
+    fn a_quoted_escaped_or_split_find_action_is_dangerous() {
+        for command in [
+            "find . '-delete'",
+            "find . \"-delete\"",
+            "find . -\\delete",
+            "find . -de\"lete\"",
+            "find . -d'e'lete",
+            "find . '-exec' rm {} ;",
+            "find . -ex''ec rm {} ;",
+            "find . \"-execdir\" rm {} +",
+            "find . '-ok' rm {} ;",
+            "find . '-fprintf' /tmp/x %p",
+            "find . '-fprint0' /tmp/x",
+        ] {
+            assert_eq!(
+                classify_find(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+            assert_ne!(
+                super::super::classify_command(command),
+                CommandSafety::Safe,
+                "{command}"
+            );
+        }
+    }
+
+    #[test]
+    fn find_without_an_action_stays_safe_and_an_unreadable_one_is_not() {
+        for command in [
+            "find . -name '*.rs'",
+            "find src -type f -name \"*.tmp\"",
+            "find . -executable",
+        ] {
+            assert_eq!(classify_find(command), CommandSafety::Safe, "{command}");
+        }
+        // An unterminated quote is not words the shell would pass on.
+        assert_eq!(
+            classify_find("find . -name 'unfinished"),
+            CommandSafety::Unknown
+        );
+    }
+
+    /// A flag spelled by the shell at run time is not one this classifier can
+    /// read, so it is not cleared either.
+    #[test]
+    fn a_flag_the_shell_composes_at_run_time_is_never_safe() {
+        for command in [
+            "find . $'-delete'",
+            "find . -{delete,print}",
+            "find . \"$FLAG\"",
+            "rg $'--pre' sh pattern",
+            "rg \"$FLAG\" pattern",
+            "base64 $'-o' out in",
+            "base64 -{o,d} out in",
+        ] {
+            let verdict = if command.starts_with("find") {
+                classify_find(command)
+            } else if command.starts_with("rg") {
+                classify_rg(command)
+            } else {
+                classify_base64(command)
+            };
+            assert_ne!(verdict, CommandSafety::Safe, "{command}");
+        }
+        // A glob or a quoted brace cannot start an option.
+        assert_eq!(
+            classify_find("find . -name '*.{rs,toml}'"),
+            CommandSafety::Safe
+        );
+        assert_eq!(classify_rg("rg pattern src/*.rs"), CommandSafety::Safe);
+    }
+
+    /// CLI-RG-QUOTED-PRE-SAFE-01
+    #[test]
+    fn a_quoted_escaped_or_clustered_ripgrep_option_that_runs_a_program_is_dangerous() {
+        for command in [
+            "rg '--pre' sh pattern",
+            "rg \"--pre=sh\" pattern",
+            "rg --pr\\e=sh pattern",
+            "rg '--hostname-bin' ./tool pattern",
+            "rg \"--hostname-bin=./tool\" pattern",
+            "rg '--search-zip' pattern",
+            "rg '-z' pattern",
+            "rg -iz pattern",
+            "rg -zi pattern",
+        ] {
+            assert_eq!(classify_rg(command), CommandSafety::Dangerous, "{command}");
+            assert_ne!(
+                super::super::classify_command(command),
+                CommandSafety::Safe,
+                "{command}"
+            );
+        }
+        for command in [
+            "rg pattern src",
+            "rg -n -g '*.z' pattern",
+            "rg -A3 -B3 pattern",
+            "rg --pre-glob '*.log' pattern",
+        ] {
+            assert_eq!(classify_rg(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// CLI-BASE64-QUOTED-OUTPUT-SAFE-01
+    #[test]
+    fn a_quoted_or_clustered_base64_output_option_is_dangerous() {
+        for command in [
+            "base64 '-o' out in",
+            "base64 \"-o\" out in",
+            "base64 \"--output=out\" in",
+            "base64 '--output' out in",
+            "base64 -do out in",
+            "base64 -Do out in",
+            "base64 -d \"-o\" out in",
+            "base64 -ob out in",
+        ] {
+            assert_eq!(
+                classify_base64(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+            assert_ne!(
+                super::super::classify_command(command),
+                CommandSafety::Safe,
+                "{command}"
+            );
+        }
+        for command in ["base64 in", "base64 -d in", "base64 -w0 in", "base64 -D in"] {
+            assert_eq!(classify_base64(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// CLI-SED-QUOTED-EDIT-SAFE-01: a quoted `-i`, `-e` or `--in-place` is the
+    /// flag, not a file named with a quote in front of it.
+    #[test]
+    fn a_quoted_sed_flag_after_the_print_is_not_a_file_name() {
+        for command in [
+            "sed -n 5p '-i' file.txt",
+            "sed -n 5p \"-i\" file.txt",
+            "sed -n 5p '--in-place' file.txt",
+            "sed -n 5p \"-e\" '1w /tmp/out' file.txt",
+            "sed -n 5p '-f' script.sed file.txt",
+            "sed -n 5p '-n' file.txt",
+            "sed -n \"$p\" file.txt",
+            "sed -n 5p 'a;b'",
+            "sed -n 5p \"$(cat target)\"",
+        ] {
+            assert_eq!(classify_sed(command), CommandSafety::Unknown, "{command}");
+            assert_ne!(
+                super::super::classify_command(command),
+                CommandSafety::Safe,
+                "{command}"
+            );
+        }
+        for command in [
+            "sed -n '5p' 'my file.txt'",
+            "sed -n \"1,5p\" a.txt b.txt",
+            "sed -n '$p' file.txt",
+        ] {
+            assert_eq!(classify_sed(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// The same whitespace split sat in the neighbours of find, rg, base64 and
+    /// sed that can also answer Safe.
+    #[test]
+    fn a_quoted_option_of_sort_tree_and_ip_is_read_as_the_option_it_is() {
+        for command in [
+            "sort '--output=out' in",
+            "sort \"-o\" out in",
+            "sort '--compress-program=sh' in",
+            "tree '-o' out",
+            "tree \"-R\"",
+            "ip addr \"add\" 10.0.0.1/24 dev eth0",
+            "ip route 'flush' all",
+            "uniq in 'out'",
+        ] {
+            assert_ne!(
+                super::super::classify_command(command),
+                CommandSafety::Safe,
+                "{command}"
+            );
+        }
+        for command in ["sort in", "tree -L 2", "ip addr show", "uniq in"] {
+            assert_eq!(
+                super::super::classify_command(command),
+                CommandSafety::Safe,
+                "{command}"
+            );
+        }
     }
 }

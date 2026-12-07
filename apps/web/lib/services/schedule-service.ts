@@ -900,6 +900,22 @@ export async function assertScheduleQuota(
   userId: string,
   planTier: string | null | undefined,
 ): Promise<void> {
+  await assertSchedulesWithinPlan(db, userId, planTier, 'add');
+}
+
+/**
+ * The plan's schedule allowance, asked before a schedule is added and before a
+ * paused one is turned back on. Counting the stored schedules is the same
+ * measure both times: one being resumed is already counted, so it may run only
+ * while the count is within the plan, and an account that moved to a smaller
+ * plan resumes nothing until it is back inside it (WEB-SCHEDULE-RESUME-PLAN-QUOTA-01).
+ */
+async function assertSchedulesWithinPlan(
+  db: DatabaseAdapter,
+  userId: string,
+  planTier: string | null | undefined,
+  intent: 'add' | 'resume',
+): Promise<void> {
   const limit = getPlanMaxScheduledTasks(planTier);
   if (limit === null) return;
 
@@ -914,9 +930,12 @@ export async function assertScheduleQuota(
   }
 
   const existing = await countSchedules(db, userId);
-  if (existing >= limit) {
+  if (intent === 'add' ? existing >= limit : existing > limit) {
+    const allowance = `${label} plans can have up to ${limit} scheduled ${limit === 1 ? 'task' : 'tasks'}.`;
     throw new ScheduleLimitError(
-      `${label} plans can have up to ${limit} scheduled ${limit === 1 ? 'task' : 'tasks'}. Delete one or upgrade to add another.`,
+      intent === 'add'
+        ? `${allowance} Delete one or upgrade to add another.`
+        : `${allowance} You have ${existing}. Delete ${existing - limit} or upgrade to turn this one back on.`,
       planTier ?? 'unknown',
       limit,
     );
@@ -1185,6 +1204,9 @@ export async function updateSchedule(
         creditCapMessage(definition.creditCapMicrousd, creditsUsedMicrousd),
       );
     }
+    if (definition.isEnabled && !current.isEnabled) {
+      await assertSchedulesWithinPlan(tx, userId, options.planTier, 'resume');
+    }
     const pausedReason =
       !definition.isEnabled && current.pausedReason === 'approval_required'
         ? 'approval_required'
@@ -1250,7 +1272,7 @@ export async function setScheduleEnabled(
   userId: string,
   taskId: string,
   enabled: boolean,
-  options: { now?: Date } = {},
+  options: { planTier: string | null | undefined; now?: Date },
 ): Promise<ScheduleTask> {
   return db.transaction(async (tx) => {
     const { task: current, creditsUsedMicrousd } = await lockSchedule(tx, userId, taskId);
@@ -1262,6 +1284,9 @@ export async function setScheduleEnabled(
     if (enabled) {
       if (current.maxExecutions !== null && current.executionCount >= current.maxExecutions) {
         throw new ScheduleConflictError('Schedule has reached its execution limit');
+      }
+      if (!current.isEnabled) {
+        await assertSchedulesWithinPlan(tx, userId, options.planTier, 'resume');
       }
       const capMicrousd = creditCapMicrousdOf(current);
       if (capMicrousd !== null && isCreditCapReached(capMicrousd, creditsUsedMicrousd)) {

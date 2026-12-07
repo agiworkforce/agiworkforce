@@ -161,6 +161,7 @@ import {
   ASK_BEFORE_ACTING_KEY,
   actionNeedsApproval,
   readBrowserPermissionMode,
+  trackBrowserPermissionMode,
 } from './features/computer-use/askBeforeActing';
 import { asksInAutoMode } from './features/computer-use/crucialActions';
 import { restrictStorageToTrustedContexts } from './features/background/storageAccess';
@@ -240,6 +241,7 @@ import {
   executeChromeManagedApproval,
   executeChromeManagedToolInput,
   normalizeChromeManagedRoutingMetadata,
+  unattendedRunFailure,
   type ChromeManagedChatResult,
   type ChromeManagedResumeCallbacks,
   type ChromeManagedToolHandoffOutcome,
@@ -3046,16 +3048,9 @@ async function resumeScheduledTaskJournal(
   if (deliveryFailure) {
     return scheduledTaskError('server_error', 'The recovered answer could not be proven durable.');
   }
-  const terminalState = state.journal.cloudRun?.state;
-  if (result.status === 'success' && terminalState === 'awaiting_input') {
-    return scheduledTaskError(
-      'invalid_request',
-      'The scheduled AGI Cloud run requires input and cannot finish unattended.',
-    );
-  }
-  if (result.status === 'success' && terminalState === 'paused') {
-    return scheduledTaskError('invalid_request', 'The scheduled AGI Cloud run is paused.');
-  }
+  const unfinished =
+    result.status === 'success' ? unattendedRunFailure(state.journal.cloudRun?.state) : undefined;
+  if (unfinished) return scheduledTaskError(unfinished.code, unfinished.message);
   return result;
 }
 
@@ -6402,7 +6397,7 @@ async function handleMessageAsync(
       } catch {
         return failStart('AGI_START_COMPUTER_USE: approval preference could not be loaded');
       }
-      const permissionMode = readBrowserPermissionMode(askPref[ASK_BEFORE_ACTING_KEY]);
+      const initialPermissionMode = readBrowserPermissionMode(askPref[ASK_BEFORE_ACTING_KEY]);
       if (startWasCancelled()) {
         return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
       }
@@ -6498,6 +6493,10 @@ async function handleMessageAsync(
       callerTask?.signal.addEventListener('abort', onCallerAbort, { once: true });
       if (callerTask?.signal.aborted) onCallerAbort();
 
+      const liveMode = trackBrowserPermissionMode(initialPermissionMode, {
+        get: (key) => chrome.storage.local.get(key),
+        onChanged: chrome.storage.onChanged,
+      });
       const allowedForTask = new Set<string>();
       const approvedUploadFiles = new WeakMap<
         Record<string, unknown>,
@@ -6512,6 +6511,7 @@ async function handleMessageAsync(
         signal: AbortSignal | undefined,
         requirement: ActionApprovalRequirement,
       ): Promise<boolean> => {
+        const permissionMode = await liveMode.refresh();
         const needsApproval = await actionNeedsApproval({
           alwaysAsk: requirement.alwaysAsk,
           reason: requirement.reason,
@@ -6721,7 +6721,9 @@ async function handleMessageAsync(
       computerUseGuidance.set(lease.runId, guidanceQueue);
       const handedBackPages = handedBackPagesFor(cuMsg);
       const completion = runAgentLoop(cuGoal, cuTabId, {
-        unattended: permissionMode === 'yolo',
+        get unattended() {
+          return liveMode.current === 'yolo';
+        },
         captureReviewFrames: true,
         model: computerUseModel,
         fallbackAfterProviderRejection,
@@ -6807,6 +6809,7 @@ async function handleMessageAsync(
       computerUseRuns.trackCompletion(lease, completion);
       void completion
         .finally(() => {
+          liveMode.stop();
           callerTask?.signal.removeEventListener('abort', onCallerAbort);
           if (computerUseGuidance.get(lease.runId) === guidanceQueue)
             computerUseGuidance.delete(lease.runId);

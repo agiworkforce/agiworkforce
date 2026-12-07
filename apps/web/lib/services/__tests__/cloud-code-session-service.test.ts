@@ -64,12 +64,17 @@ vi.mock('@/lib/e2b/templates', async (importOriginal) => {
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getPlanMaxSandboxes, type CreateCloudCodeSessionInput } from '@agiworkforce/types';
-import { CHAT_COMPLETIONS_FUNCTION_LIMIT_MS } from '@/lib/deadline-policy';
 import { getE2BExecutor } from '@/lib/e2b/runtime';
-import { CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS } from '@/lib/services/cloud-code-turn-budget';
+import {
+  CLOUD_CODE_AGENT_TURN_BUDGET_MS,
+  CLOUD_CODE_AGENT_TURN_SANDBOX_HOLD_MS,
+  CLOUD_CODE_ROUTE_FUNCTION_LIMIT_MS,
+  CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS,
+} from '@/lib/services/cloud-code-turn-budget';
 import { getInstallationAccessToken } from '@/lib/github-app';
 import { getUserGithubInstallations } from '@/lib/user-connector-tools';
 import {
+  CLOUD_CODE_RUN_LEASE_MARGIN_SECONDS,
   CLOUD_CODE_RUN_LEASE_SECONDS,
   CloudCodeConflictError,
   CloudCodeLimitError,
@@ -1026,13 +1031,21 @@ describe('cloud code session run lease', () => {
   }
 
   it('outlives the longest turn the platform will let run', () => {
-    // The agent route declares maxDuration = 300, tied to this same limit. The
-    // lease clock starts at claim time, strictly after the request began, so a
-    // TTL above the platform's kill point means a live turn can never lose its
-    // session to a second claimant.
-    expect(CLOUD_CODE_RUN_LEASE_SECONDS * 1_000).toBeGreaterThan(
-      CHAT_COMPLETIONS_FUNCTION_LIMIT_MS,
+    // WEB-CODE-RUN-LEASE-SHORTER-THAN-TURN-01. The agent and approvals routes
+    // declare maxDuration = 800 and the other session routes 600; the agent
+    // turn budget sits under the first. The lease clock starts at claim time,
+    // strictly after the request began, so a TTL past every holder's platform
+    // kill point, plus the margin, means a live turn can never lose its session
+    // to a second claimant such as opening Changes.
+    const longestHolderMs = Math.max(
+      CLOUD_CODE_ROUTE_FUNCTION_LIMIT_MS,
+      CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS,
+      CLOUD_CODE_AGENT_TURN_SANDBOX_HOLD_MS,
     );
+    expect(CLOUD_CODE_RUN_LEASE_SECONDS * 1_000).toBeGreaterThanOrEqual(
+      longestHolderMs + CLOUD_CODE_RUN_LEASE_MARGIN_SECONDS * 1_000,
+    );
+    expect(CLOUD_CODE_AGENT_TURN_BUDGET_MS).toBeLessThan(CLOUD_CODE_RUN_LEASE_SECONDS * 1_000);
   });
 
   it('records a bounded lease when a run claims a ready session', async () => {

@@ -42,6 +42,7 @@ async function handleDownload(request: NextRequest, context: RouteContext) {
       {
         request,
       },
+      'code',
     ),
   );
   if (accessGateResponse) return accessGateResponse;

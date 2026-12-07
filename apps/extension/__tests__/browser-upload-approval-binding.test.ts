@@ -78,7 +78,7 @@ function harness() {
     pendingComputerUseApprovals,
     chrome: chromeMock,
     APPROVAL_TIMEOUT_MS,
-    permissionMode: 'full',
+    liveMode: { refresh: async () => 'full' as const, current: 'full' as const },
     asksInAutoMode,
     allowedForTask: new Set<string>(),
     readsWithoutActing,

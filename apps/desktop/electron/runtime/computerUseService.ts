@@ -166,17 +166,23 @@ function startHelper(): ChildProcessWithoutNullStreams | ComputerUseUnsupported 
 
   const child = spawn(resolved.path, [], { stdio: ['pipe', 'pipe', 'pipe'] });
   child.stdout.setEncoding('utf8');
+  // A helper that was stopped can still deliver output and an exit after its
+  // replacement has started. Those belong to nobody now: acting on them would
+  // answer, or reject, requests that were sent to the replacement.
   child.stdout.on('data', (chunk: string) => {
+    if (helper !== child) return;
     const framed = frameHelperLines(buffer + chunk);
     buffer = framed.rest;
     for (const line of framed.lines) readHelperLine(line);
   });
   child.on('exit', () => {
+    if (helper !== child) return;
     helper = null;
     buffer = '';
     settleAllPending(new ComputerUseRefused('failed', 'The input helper stopped unexpectedly.'));
   });
   child.on('error', (error) => {
+    if (helper !== child) return;
     helper = null;
     settleAllPending(new ComputerUseRefused('failed', error.message));
   });
@@ -188,10 +194,15 @@ export function forgetLastFrame(): void {
   lastFrame = null;
 }
 
-export function stopComputerUseHelper(): void {
-  helper?.kill();
+function discardHelper(message: string): void {
+  helper?.kill('SIGKILL');
   helper = null;
-  settleAllPending(new ComputerUseRefused('failed', 'The input helper was stopped.'));
+  buffer = '';
+  settleAllPending(new ComputerUseRefused('failed', message));
+}
+
+export function stopComputerUseHelper(): void {
+  discardHelper('The input helper was stopped.');
 }
 
 function sendToHelper(request: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -200,8 +211,14 @@ function sendToHelper(request: Record<string, unknown>): Promise<Record<string, 
     return Promise.reject(new ComputerUseRefused('unsupported', started.reason));
   }
   return new Promise<Record<string, unknown>>((resolve, reject) => {
+    // A helper that has not answered may still be typing or holding a drag, and
+    // requests written behind it would run once it came back. Reporting the
+    // step as failed is only true if nothing more runs, so the helper is killed
+    // and every request waiting on it is rejected with it.
     const timer = setTimeout(() => {
-      reject(new ComputerUseRefused('failed', 'The input helper did not answer.'));
+      discardHelper(
+        'The input helper did not answer, so it was stopped. Anything it was typing may be partly entered. Take a new screenshot before the next step.',
+      );
     }, HELPER_REPLY_TIMEOUT_MS);
     pending.push({
       resolve: (payload) => {

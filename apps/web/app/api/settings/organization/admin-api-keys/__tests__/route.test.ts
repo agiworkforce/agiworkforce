@@ -20,6 +20,19 @@ const { mockQuery, mockRecordAuditEvent, transactions } = vi.hoisted(() => ({
   }>,
 }));
 
+const ageDecision = vi.hoisted(() => ({
+  state: 'confirmed' as 'confirmed' | 'confirmation_required' | 'ineligible',
+  unreadable: false,
+}));
+type AdultEligibilityOriginalModule = typeof import('@/lib/server/adult-eligibility');
+vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
+  ...(await importOriginal<AdultEligibilityOriginalModule>()),
+  readAdultEligibilityState: vi.fn(async () => {
+    if (ageDecision.unreadable) throw new Error('adult eligibility unreadable');
+    return ageDecision.state;
+  }),
+}));
+
 vi.mock('@/lib/observability/error-capture', async () => ({
   ...(await vi.importActual<ErrorCaptureModule>('@/lib/observability/error-capture')),
   captureServerError: vi.fn(),
@@ -263,6 +276,8 @@ beforeEach(() => {
   );
   idempotency.clear();
   transactions.length = 0;
+  ageDecision.state = 'confirmed';
+  ageDecision.unreadable = false;
   capturedScope.organizationId = ORG;
   vi.mocked(requireCsrfToken).mockResolvedValue(null);
   vi.mocked(withRateLimit).mockResolvedValue(null);
@@ -331,6 +346,35 @@ describe('/api/settings/organization/admin-api-keys', () => {
     );
 
     expect(res.status).toBe(403);
+    expect(mockQuery.mock.calls.some(([sql]) => /insert into/i.test(String(sql)))).toBe(false);
+  });
+
+  it.each([
+    ['an account still to be asked', 'confirmation_required', 403, 'age_confirmation_required'],
+    ['an account that is not eligible', 'ineligible', 403, 'age_ineligible'],
+  ] as const)('mints no workspace key for %s', async (_label, state, status, code) => {
+    bind('owner');
+    ageDecision.state = state;
+
+    const res = await POST(
+      send('POST', { name: 'SIEM', scopes: ['audit.read'], expiresInDays: 90 }) as never,
+    );
+
+    expect(res.status).toBe(status);
+    expect((await res.json()).error.code).toBe(code);
+    expect(mockQuery.mock.calls.some(([sql]) => /insert into/i.test(String(sql)))).toBe(false);
+    expect(mockRecordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('mints no workspace key when the age decision cannot be read', async () => {
+    bind('owner');
+    ageDecision.unreadable = true;
+
+    const res = await POST(
+      send('POST', { name: 'SIEM', scopes: ['audit.read'], expiresInDays: 90 }) as never,
+    );
+
+    expect(res.status).toBe(503);
     expect(mockQuery.mock.calls.some(([sql]) => /insert into/i.test(String(sql)))).toBe(false);
   });
 
