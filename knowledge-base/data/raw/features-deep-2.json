@@ -140316,10 +140316,10 @@
                 "work_needed": "Decide whether a unified entry is wanted on terminal surfaces; build it or record the decision."
               },
               {
-                "gap": "Product documents say mobile and VS Code have no plugin support, but code exists on both.",
+                "gap": "Product documents say VS Code has no plugin support, but an account marketplace exists there.",
                 "affects": "Anyone reading docs or planning work",
-                "evidence": "docs/product/surface-feature-matrix.md:376-378 versus apps/mobile/src/features/plugins/PluginsScreen.tsx and apps/extension-vscode/src/features/surfaces/accountMarketplace.ts",
-                "work_needed": "Regenerate or correct the matrix; fix the hard-coded mobile:false, cli:false, vscode:false in the managed-plugins descriptor (packages/contracts/types/src/capabilities.ts:305-307) if those surfaces are meant to count."
+                "evidence": "docs/product/surface-feature-matrix.md (Plugins row, VS Code) and audit/ledger/feature-surface-map.json versus apps/extension-vscode/src/features/surfaces/accountMarketplace.ts. Mobile was the other half of this gap and was corrected on 2026-12-07: the map names the mobile route and the descriptor reads the capability matrix for mobile",
+                "work_needed": "Decide from the code whether the VS Code account marketplace counts as plugin support, then correct the map cell and regenerate the matrix; the managed-plugins descriptor still hard-codes cli:false and vscode:false (packages/contracts/types/src/capabilities.ts:306-307), to change only if those surfaces are meant to count."
               },
               {
                 "gap": "Chrome extension has no skills, connectors or plugins area.",

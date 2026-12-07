@@ -19527,7 +19527,7 @@
 {"id": "GAP-F053-12-04", "type": "gap", "title": "No usage or success history; install total is only a count of installs.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-NOTBUILT", "type": "gap", "title": "Customize area and tabs: not built on Mobile, CLI, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-01", "type": "gap", "title": "No unified Customize destination on CLI, VS Code and Chrome.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F054-01-02", "type": "gap", "title": "Product documents say mobile and VS Code have no plugin support, but code exists on both.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F054-01-02", "type": "gap", "title": "Product documents say VS Code has no plugin support, but an account marketplace exists there.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-03", "type": "gap", "title": "Chrome extension has no skills, connectors or plugins area.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-04", "type": "gap", "title": "CLI Discover tab text implies the public directory can be searched.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-05", "type": "gap", "title": "Empty and failure states of Customize were not exercised by any test I read for the Skills and Connectors tabs.", "path": "80-gaps/gaps.jsonl"}
