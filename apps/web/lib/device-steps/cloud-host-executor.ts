@@ -27,7 +27,7 @@ import {
   CLOUD_HOST_ROOTS,
   type CloudHostDeclaration,
 } from './cloud-host';
-import type { CloudComputerActionClass } from '@agiworkforce/cloud-contracts';
+import type { CloudComputerActionClass, WebDomainRules } from '@agiworkforce/cloud-contracts';
 
 import { inspectCloudHostPage } from './cloud-host-inspect';
 import { assessCloudHostStepOn, type CloudHostSafetyContext } from './cloud-host-safety';
@@ -53,7 +53,7 @@ export interface CloudHostStepResult {
 }
 
 export interface CloudHostStepDeps {
-  wake: (host: CloudHostDeclaration) => Promise<AgentHomeWake>;
+  wake: (host: CloudHostDeclaration, siteRules: WebDomainRules | null) => Promise<AgentHomeWake>;
   readControl: (host: CloudHostDeclaration) => Promise<AgentHomeControlRead>;
   touch: (host: CloudHostDeclaration, sandbox: AgentHomeSandbox) => Promise<void>;
   sleep: (ms: number) => Promise<void>;
@@ -67,12 +67,13 @@ export interface CloudHostStepSafety extends CloudHostSafetyContext {
 }
 
 const defaultDeps: CloudHostStepDeps = {
-  wake: (host) =>
+  wake: (host, siteRules) =>
     wakeAgentHome({
       userId: host.userId,
       agentId: host.agentId,
       planTier: host.planTier,
       conversationId: host.conversationId,
+      siteRules,
     }),
   readControl: (host) => readAgentHomeControl(host.userId, host.agentId),
   touch: (host, sandbox) => touchAgentHome(host, sandbox),
@@ -331,7 +332,7 @@ export async function executeCloudHostStep(
   if (before.control.holder === 'person')
     return { content: PERSON_HOLDS_CONTROL_MESSAGE, isError: true };
 
-  const woken = await deps.wake(host);
+  const woken = await deps.wake(host, safety.siteRules ?? null);
   if (!woken.ok) return { content: woken.message, isError: true };
 
   if (cloudHostStepNeedsAssessment(step.tool)) {

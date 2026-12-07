@@ -62,8 +62,6 @@ export function resetCronAuthThrottleForTests(): void {
 export function verifyCronRequest(request: Pick<Request, 'headers'>): boolean {
   const authHeader = request.headers.get('authorization');
   const cronSecret = process.env['CRON_SECRET'];
-  const nodeEnv = process.env['NODE_ENV'];
-  const devBypass = process.env['CRON_DEV_BYPASS'] === '1';
 
   if (cronSecret) {
     if (cronSecret.length < MIN_CRON_SECRET_LENGTH && !weakSecretWarned) {
@@ -85,24 +83,12 @@ export function verifyCronRequest(request: Pick<Request, 'headers'>): boolean {
     return accepted;
   }
 
-  if (nodeEnv === 'development' && devBypass) {
-    const host = (request.headers.get('host') ?? '').toLowerCase();
-    const isLoopbackHost =
-      host.startsWith('localhost') || host.startsWith('127.0.0.1') || host.startsWith('[::1]');
-    if (!isLoopbackHost) {
-      logger.error({ nodeEnv, host }, 'CRON_DEV_BYPASS rejected · request not from loopback host');
-      return false;
-    }
-    logger.warn(
-      { nodeEnv, host },
-      'CRON_SECRET unset; CRON_DEV_BYPASS=1 + loopback host · allowing dev request',
-    );
-    return true;
-  }
-
+  // No secret means no caller can be told apart from any other: the server
+  // cannot see the peer address, and the Host header is the client's to write.
+  // Local runs set CRON_SECRET like every other environment.
   logger.error(
-    { nodeEnv, vercelEnv: process.env['VERCEL_ENV'], devBypass },
-    'CRON_SECRET not set and CRON_DEV_BYPASS not enabled · denying request',
+    { nodeEnv: process.env['NODE_ENV'], vercelEnv: process.env['VERCEL_ENV'] },
+    'CRON_SECRET not set · denying request',
   );
   return false;
 }

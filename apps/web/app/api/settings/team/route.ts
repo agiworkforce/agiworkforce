@@ -10,6 +10,7 @@ import { logger } from '@/lib/logger';
 import { getClerkAuthUser } from '@/lib/api-auth';
 import { requireCsrfToken } from '@/lib/csrf';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { visibleAvatarUrl } from '@/lib/server/avatar-url';
 import { requireStepUp } from '@/lib/server/step-up-auth';
 import { stepUpEmailResource } from '@/lib/server/step-up/actions';
 import {
@@ -52,7 +53,7 @@ function formatMember(row: MemberWithProfile, currentUserId: string) {
     organizationId: row.organization_id,
     email: row.email ?? '',
     name: row.display_name ?? row.email ?? row.user_id,
-    avatarUrl: row.avatar_url ?? null,
+    avatarUrl: visibleAvatarUrl(row.user_id, row.avatar_url),
     role: row.role,
     seatType: normalizeTeamSeatType(row.seat_type),
     premiumPaidThrough:

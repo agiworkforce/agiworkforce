@@ -5,6 +5,12 @@
       "module": "packages/ui/unified-chat/src/lib/sanitize-svg.ts",
       "test": "packages/ui/unified-chat/src/components/__tests__/sanitizeSvg.xss.test.ts",
       "reason": "An element and attribute allowlist over the parsed SVG tree with a URL scheme check on every href, not DOMPurify; the test drives script, handler, foreignObject, script-URL, animation and style vectors through it."
+    },
+    {
+      "name": "sanitizeNotebookOutputHTML",
+      "module": "apps/web/shared/utils/html-sanitizer.ts",
+      "test": "apps/web/shared/utils/html-sanitizer.test.ts",
+      "reason": "DOMPurify with the default tag allowlist, no style attribute and no data attributes returns a DOM fragment, then every img src that is not a data:image URL and every fill or stroke that references a non-local url() is removed before the fragment is serialised, so a DataFrame repr cannot fetch from another origin; the test drives script, handler, style, remote image and remote paint vectors through it and fails when either removal is taken out."
     }
   ],
   "sinks": [

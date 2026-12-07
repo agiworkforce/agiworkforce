@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   requireCsrfToken: vi.fn(async () => null),
   withRateLimit: vi.fn(async () => null),
   getUserScopedDb: vi.fn(),
+  requestingDeviceId: vi.fn(async (): Promise<string | null> => null),
 }));
 
 vi.mock('@/lib/managed-compute-gate', () => ({
@@ -27,6 +28,10 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.getUserScopedDb }));
+vi.mock('@/lib/device-steps/requesting-device', async (importOriginal) => ({
+  ...(await importOriginal<RequestingDeviceModule>()),
+  readRequestingDeviceId: mocks.requestingDeviceId,
+}));
 vi.mock('@/lib/workspace-audit', () => ({
   recordWorkspaceAuditEvent: mocks.recordWorkspaceAuditEvent,
 }));
@@ -44,11 +49,13 @@ vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
 }));
 
 import { POST } from '../route';
+type RequestingDeviceModule = typeof import('@/lib/device-steps/requesting-device');
 
 type AgiTypesModule = typeof import('@agiworkforce/types');
 
 const CODE = 'ABCD1234WXYZ';
 const USER_ID = 'user-1';
+const PHONE_DEVICE_ID = '0190a000-0000-7000-8000-0000000000bb';
 
 function claimRequest(body: unknown): NextRequest {
   return new NextRequest('http://localhost/api/pair/claim', {
@@ -102,6 +109,7 @@ describe('POST /api/pair/claim', () => {
     mocks.featureGate.mockResolvedValue(null);
     mocks.requireCsrfToken.mockResolvedValue(null);
     mocks.withRateLimit.mockResolvedValue(null);
+    mocks.requestingDeviceId.mockResolvedValue(PHONE_DEVICE_ID);
     mocks.getUserScopedDb.mockResolvedValue({
       db: { query: vi.fn(), execute: vi.fn() },
       userId: USER_ID,
@@ -119,7 +127,7 @@ describe('POST /api/pair/claim', () => {
   // The relay has no verifier for a user token, so this route is the only place
   // the claiming account is established. If it ever stopped sending it, the
   // relay would refuse rather than pair the wrong account.
-  it('tells the relay which authenticated account is claiming, under the internal secret', async () => {
+  it('tells the relay which authenticated account and registered phone are claiming, under the internal secret', async () => {
     const fetchMock = relayReturns(200, relayClaim());
 
     const response = await POST(claimRequest({ code: CODE }));
@@ -131,7 +139,41 @@ describe('POST /api/pair/claim', () => {
     expect(url).toBe(`https://signal.example.test/pairings/${CODE}/claim`);
     expect(init.redirect).toBe('error');
     expect((init.headers as Record<string, string>)['Authorization']).toBe('Bearer signal-secret');
-    expect(JSON.parse(String(init.body))).toEqual({ role: 'mobile', accountId: USER_ID });
+    expect(JSON.parse(String(init.body))).toEqual({
+      role: 'mobile',
+      accountId: USER_ID,
+      deviceId: PHONE_DEVICE_ID,
+    });
+  });
+
+  it('a claim from an unregistered phone is refused before it reaches the relay', async () => {
+    const fetchMock = relayReturns(200, relayClaim());
+    mocks.requestingDeviceId.mockResolvedValue(null);
+
+    const response = await POST(claimRequest({ code: CODE }));
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      error: 'device_not_registered',
+      message: expect.stringContaining('try pairing again'),
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mocks.recordWorkspaceAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['mobile', 'This phone'],
+    ['web', 'This browser'],
+  ] as const)('names the %s claimer in the unregistered-device refusal', async (surface, lead) => {
+    relayReturns(200, relayClaim());
+    mocks.requestingDeviceId.mockResolvedValue(null);
+    const scoped = await mocks.getUserScopedDb();
+    mocks.getUserScopedDb.mockResolvedValue({ ...scoped, surface });
+
+    const response = await POST(claimRequest({ code: CODE }));
+
+    expect(response.status).toBe(403);
+    expect((await response.json()).message).toContain(lead);
   });
 
   it('refuses an unauthenticated caller before it reaches the relay', async () => {

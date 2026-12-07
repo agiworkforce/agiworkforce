@@ -33,7 +33,12 @@ vi.mock('@/lib/server/neon-chat', () => ({ requireCurrentUserId: mockRequireUser
 vi.mock('@/lib/egress-policy', () => ({ assertResolvedPublicHostname: mockResolveHost }));
 vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: vi.fn(async () => ({
-    db: { execute: mockExecute, query: mockQuery },
+    db: {
+      execute: mockExecute,
+      query: mockQuery,
+      transaction: async (run: (tx: unknown) => unknown) =>
+        run({ execute: mockExecute, query: mockQuery }),
+    },
     userId: await mockRequireUser(),
     organizationId: null,
   })),
@@ -46,6 +51,7 @@ const { isDeliverableSubscription } = await vi.importActual<ImportedModule0>(
 vi.mock('@/lib/services/web-push-service', () => ({
   getWebPushPublicKey: mockPublicKey,
   isDeliverableSubscription,
+  MAX_WEB_PUSH_SUBSCRIPTIONS_PER_USER: 10,
 }));
 
 const { GET, POST, DELETE } = await import('../route');
@@ -125,6 +131,39 @@ describe('POST /api/web-push', () => {
 
     expect(response.status).toBe(200);
     expect(mockExecute).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the new registration and evicts the least recently seen past the per-account cap', async () => {
+    const statements: string[] = [];
+    mockQuery.mockImplementation(async (sql: string) => {
+      statements.push(String(sql));
+      return [];
+    });
+    mockExecute.mockImplementation(async (sql: string) => {
+      statements.push(String(sql));
+      return 1;
+    });
+
+    const response = await POST(request('POST', { endpoint: ENDPOINT, keys: validKeys() }));
+
+    expect(response.status).toBe(200);
+    const lock = statements.findIndex((sql) => sql.includes('pg_advisory_xact_lock'));
+    const upsert = statements.findIndex((sql) =>
+      sql.includes('insert into public.web_push_subscriptions'),
+    );
+    const evict = statements.findIndex((sql) =>
+      sql.includes('delete from public.web_push_subscriptions'),
+    );
+    expect(lock).toBeGreaterThan(-1);
+    expect(upsert).toBeGreaterThan(lock);
+    expect(evict).toBeGreaterThan(upsert);
+    const evictCall = mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes('delete from public.web_push_subscriptions'),
+    ) as [string, unknown[]];
+    expect(evictCall[0]).toMatch(
+      /order by \(endpoint = \$2\) desc, last_seen_at desc[\s\S]*offset \$3/,
+    );
+    expect(evictCall[1]).toEqual(['user-owner', ENDPOINT, 10]);
   });
 
   it('refuses to move an endpoint that already belongs to another account', async () => {

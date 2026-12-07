@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   createClaimedUserScopedDb: vi.fn((db: unknown) => db),
   executor: vi.fn(),
   scheduledAgentExecutor: vi.fn(),
+  readSlackWorkspaceHolding: vi.fn(),
+  isFullSlackWorkspaceMember: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -30,14 +32,29 @@ vi.mock('@/lib/services/schedule-service', async (importOriginal) => {
     processClaimedScheduleRun: mocks.processClaimedScheduleRun,
   };
 });
+vi.mock('@/lib/slack/slack-installations', async (importOriginal) => ({
+  ...(await importOriginal<SlackInstallationsModule>()),
+  readSlackWorkspaceHolding: mocks.readSlackWorkspaceHolding,
+}));
+vi.mock('@/lib/slack/slack-api', async (importOriginal) => {
+  const actual = await importOriginal<SlackApiModule>();
+  return {
+    SlackApiError: actual.SlackApiError,
+    isSlackTokenRevoked: actual.isSlackTokenRevoked,
+    isFullSlackWorkspaceMember: mocks.isFullSlackWorkspaceMember,
+  };
+});
 vi.mock('../trigger-ingest', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   settleTriggerDelivery: mocks.settleTriggerDelivery,
 }));
 
 import { ScheduleConflictError } from '@/lib/services/schedule-service';
+import { SlackApiError } from '@/lib/slack/slack-api';
 import { PermanentJobError } from '@/lib/jobs/job-service';
 import { fireEventTriggerJob, promptWithEventContext } from '../trigger-fire';
+type SlackInstallationsModule = typeof import('@/lib/slack/slack-installations');
+type SlackApiModule = typeof import('@/lib/slack/slack-api');
 
 const TRIGGER_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -317,5 +334,104 @@ describe('fireEventTriggerJob', () => {
     broken.job.payload = { triggerId: TRIGGER_ID } as never;
 
     await expect(fireEventTriggerJob(broken)).rejects.toBeInstanceOf(PermanentJobError);
+  });
+});
+
+describe('a Slack event trigger', () => {
+  const slackTriggerRow = { ...triggerRow, source: 'slack', source_account: 'T1' };
+
+  function slackContext(db: DatabaseAdapter = database([slackTriggerRow])) {
+    const fired = context(db);
+    fired.job.payload.event = {
+      ...fired.job.payload.event,
+      source: 'slack',
+      type: 'message',
+    };
+    return fired;
+  }
+
+  function holding(overrides: Record<string, unknown> = {}) {
+    return {
+      installation: { id: 'inst-1', teamId: 'T1', botToken: 'xoxb-test' },
+      isInstaller: false,
+      linkedSlackUserIds: ['U1'],
+      ...overrides,
+    };
+  }
+
+  beforeEach(() => {
+    mocks.readSlackWorkspaceHolding.mockResolvedValue(holding());
+    mocks.isFullSlackWorkspaceMember.mockResolvedValue(true);
+  });
+
+  it("a guest's trigger does not fire on a public-channel event", async () => {
+    mocks.isFullSlackWorkspaceMember.mockResolvedValue(false);
+
+    const result = await fireEventTriggerJob(slackContext());
+
+    expect(result).toEqual({ skipped: 'slack_not_a_full_member' });
+    expect(mocks.isFullSlackWorkspaceMember).toHaveBeenCalledWith('xoxb-test', {
+      userId: 'U1',
+      teamId: 'T1',
+    });
+    expect(mocks.createEventTriggeredScheduleRun).not.toHaveBeenCalled();
+    expect(mocks.processClaimedScheduleRun).not.toHaveBeenCalled();
+    expect(mocks.settleTriggerDelivery).toHaveBeenCalledWith(
+      expect.anything(),
+      'event-1',
+      'filtered',
+      expect.stringContaining('is a full member of it'),
+    );
+  });
+
+  it('fires for a linked full member of the workspace', async () => {
+    const result = await fireEventTriggerJob(slackContext());
+
+    expect(result).toMatchObject({ runId: 'run-1', status: 'success' });
+    expect(mocks.readSlackWorkspaceHolding).toHaveBeenCalledWith(expect.anything(), {
+      teamId: 'T1',
+      userId: 'user-1',
+    });
+  });
+
+  it('fires for the installer without asking Slack', async () => {
+    mocks.readSlackWorkspaceHolding.mockResolvedValue(
+      holding({ isInstaller: true, linkedSlackUserIds: [] }),
+    );
+
+    await expect(fireEventTriggerJob(slackContext())).resolves.toMatchObject({ runId: 'run-1' });
+    expect(mocks.isFullSlackWorkspaceMember).not.toHaveBeenCalled();
+  });
+
+  it('does not fire once the owner no longer holds the workspace', async () => {
+    mocks.readSlackWorkspaceHolding.mockResolvedValue(holding({ linkedSlackUserIds: [] }));
+
+    await expect(fireEventTriggerJob(slackContext())).resolves.toEqual({
+      skipped: 'slack_not_a_full_member',
+    });
+    expect(mocks.createEventTriggeredScheduleRun).not.toHaveBeenCalled();
+  });
+
+  it('does not fire when the bot token was revoked', async () => {
+    mocks.isFullSlackWorkspaceMember.mockRejectedValue(
+      new SlackApiError('users.info', 'invalid_auth'),
+    );
+
+    await expect(fireEventTriggerJob(slackContext())).resolves.toEqual({
+      skipped: 'slack_not_a_full_member',
+    });
+  });
+
+  it('retries rather than fires when Slack cannot answer', async () => {
+    mocks.isFullSlackWorkspaceMember.mockRejectedValue(new SlackApiError('users.info', 'http_503'));
+
+    await expect(fireEventTriggerJob(slackContext())).rejects.toThrow('http_503');
+    expect(mocks.createEventTriggeredScheduleRun).not.toHaveBeenCalled();
+    expect(mocks.settleTriggerDelivery).toHaveBeenCalledWith(
+      expect.anything(),
+      'event-1',
+      'failed',
+      expect.stringContaining('could not confirm'),
+    );
   });
 });

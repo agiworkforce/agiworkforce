@@ -132,7 +132,7 @@ describe('code settings connections', () => {
     mockSessions.status = 'ready';
     mockSessions.availability = AVAILABLE;
     mockFetchInstallations.mockResolvedValue([ORG, PERSON]);
-    mockDisconnect.mockResolvedValue(undefined);
+    mockDisconnect.mockResolvedValue(null);
     mockStartInstall.mockResolvedValue({ kind: 'dismissed' });
     useCodePreferences.setState({ defaultNetworkAccess: 'trusted' });
   });
@@ -251,6 +251,26 @@ describe('code settings connections', () => {
     expect(mockDisconnect).toHaveBeenCalledWith(11);
     await waitFor(() => expect(screen.queryByText('acme-inc')).toBeNull());
     expect(screen.getByText('octo')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    alertSpy.mockRestore();
+  });
+
+  it('says the GitHub App stays installed when the disconnect only unlinks it from AGI', async () => {
+    const stillInstalled =
+      'GitHub is disconnected from AGI. The GitHub App stays installed on that account until an owner or admin removes it on GitHub.';
+    mockDisconnect.mockResolvedValue(stillInstalled);
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const screen = render(<CodeSettingsScreen />);
+    await waitFor(() => expect(screen.getByText('acme-inc')).toBeTruthy());
+
+    fireEvent.press(screen.getByLabelText('Disconnect acme-inc'));
+    await act(async () => {
+      alertSpy.mock.calls[0]?.[2]?.[1]?.onPress?.();
+    });
+
+    await waitFor(() => expect(screen.queryByText('acme-inc')).toBeNull());
+    expect(screen.getByText(stillInstalled)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
     alertSpy.mockRestore();
   });
 

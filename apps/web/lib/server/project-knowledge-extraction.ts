@@ -24,6 +24,7 @@ import {
 } from './pdf-attachment-content';
 import {
   getProjectKnowledgeObject,
+  isProjectKnowledgeUploadKey,
   type ProjectKnowledgeObject,
 } from './project-knowledge-object-storage';
 import {
@@ -289,7 +290,11 @@ export async function extractProjectKnowledgeFile(
 ): Promise<ProjectKnowledgeExtraction> {
   const objectKey = objectKeyFromStorageUri(input.storageUri);
   const expectedPrefix = `knowledge-files/projects/${input.projectId}/`;
-  if (!objectKey || !objectKey.startsWith(expectedPrefix)) {
+  if (
+    !objectKey ||
+    !objectKey.startsWith(expectedPrefix) ||
+    !isProjectKnowledgeUploadKey(objectKey)
+  ) {
     throw new ProjectKnowledgeExtractionError(
       'invalid_storage_uri',
       'The uploaded file location is invalid. Upload the file again.',

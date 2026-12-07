@@ -8,6 +8,12 @@
 //
 // It decides nothing. Every request has already passed the device-step contract
 // and the user's computer.use grant before it reaches here.
+//
+// While a run goes on without the clipboard grant, the app has it set the
+// clipboard aside: every type of every item is copied into this process's
+// memory and the clipboard is emptied, so a click on Paste in a menu finds
+// nothing. The copy is put back when the app asks, when stdin closes, and on
+// SIGTERM, SIGINT or SIGHUP, so stopping the helper gives the clipboard back.
 
 import AppKit
 import Carbon
@@ -205,6 +211,55 @@ func pressKey(_ key: String, modifiers: [String]) throws {
   up.post(tap: .cghidEventTap)
 }
 
+typealias HeldClipboardItem = [(type: NSPasteboard.PasteboardType, data: Data)]
+
+let clipboardLock = NSLock()
+var clipboardAside: [HeldClipboardItem]? = nil
+
+func setClipboardAside() throws {
+  clipboardLock.lock()
+  defer { clipboardLock.unlock() }
+  if clipboardAside != nil { return }
+  let pasteboard = NSPasteboard.general
+  let items = pasteboard.pasteboardItems ?? []
+  let copied: [HeldClipboardItem] = items.map { item in
+    item.types.compactMap { type in item.data(forType: type).map { (type: type, data: $0) } }
+  }
+  // Emptying a clipboard that could not be read would lose what it holds.
+  if !items.isEmpty && copied.allSatisfy({ $0.isEmpty }) {
+    throw Failure(message: "The clipboard could not be read, so it was not set aside.")
+  }
+  clipboardAside = copied
+  pasteboard.clearContents()
+}
+
+func restoreClipboard() {
+  clipboardLock.lock()
+  defer { clipboardLock.unlock() }
+  guard let copied = clipboardAside else { return }
+  clipboardAside = nil
+  let pasteboard = NSPasteboard.general
+  pasteboard.clearContents()
+  let items: [NSPasteboardItem] = copied.filter { !$0.isEmpty }.map { entries in
+    let item = NSPasteboardItem()
+    for entry in entries { item.setData(entry.data, forType: entry.type) }
+    return item
+  }
+  if !items.isEmpty { pasteboard.writeObjects(items) }
+}
+
+let endingQueue = DispatchQueue(label: "agi-input.ending")
+let endingSignals: [DispatchSourceSignal] = [SIGTERM, SIGINT, SIGHUP].map { number in
+  signal(number, SIG_IGN)
+  let source = DispatchSource.makeSignalSource(signal: number, queue: endingQueue)
+  source.setEventHandler {
+    restoreClipboard()
+    exit(0)
+  }
+  source.resume()
+  return source
+}
+
 func secureInputOwner() -> Int32? {
   guard let session = CGSessionCopyCurrentDictionary() as? [String: Any],
     let owner = session["kCGSSessionSecureInputPID"] as? NSNumber
@@ -313,6 +368,10 @@ func perform(_ request: [String: Any]) throws -> [String: Any] {
       throw Failure(message: "A key request needs \"key\".")
     }
     try pressKey(key, modifiers: request["modifiers"] as? [String] ?? [])
+  case "clipboardAside":
+    try setClipboardAside()
+  case "clipboardRestore":
+    restoreClipboard()
   default:
     throw Failure(message: "\"\(action)\" is not an action this device runs.")
   }
@@ -358,3 +417,5 @@ while let line = readLine(strippingNewline: true) {
         : ["id": id!, "ok": false, "error": "\(error)"])
   }
 }
+
+restoreClipboard()

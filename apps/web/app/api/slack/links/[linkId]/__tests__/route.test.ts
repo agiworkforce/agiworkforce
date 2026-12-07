@@ -67,7 +67,8 @@ vi.mock('@/lib/security-audit', () => ({
   sanitizeAuditDetail: vi.fn(),
   recordAuditEvent: mocks.recordAuditEvent,
 }));
-vi.mock('@/lib/slack/slack-links', () => ({
+vi.mock('@/lib/slack/slack-links', async (importOriginal) => ({
+  ...(await importOriginal<SlackLinksModule>()),
   SlackLinkConflictError: class SlackLinkConflictError extends Error {},
   consumeSlackLinkRequest: vi.fn(),
   isSlackLinkToken: vi.fn(),
@@ -82,6 +83,7 @@ vi.mock('@/lib/slack/slack-links', () => ({
 import { createError } from '@/lib/errors';
 
 import { DELETE } from '../route';
+type SlackLinksModule = typeof import('@/lib/slack/slack-links');
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const LINK = '33333333-3333-4333-8333-333333333333';

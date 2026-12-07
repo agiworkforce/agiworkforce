@@ -5,7 +5,11 @@
  * artifact policy and React runs the pinned shared document under it, SVG and
  * the fallback stay script-free.
  */
-import { ARTIFACT_CSP_CONTENT } from '@agiworkforce/types';
+import {
+  ARTIFACT_CSP_CONTENT,
+  ARTIFACT_WEBRTC_CSP_DIRECTIVE,
+  ARTIFACT_WEBRTC_GUARD_SCRIPT,
+} from '@agiworkforce/types';
 import { buildReactPreviewDocument } from '@agiworkforce/unified-chat/react-preview-document';
 import { lightColors } from '@/src/ui/theme/tokens';
 
@@ -40,8 +44,7 @@ const EXTERNAL_CONTENT_REASON = 'it loads content from another site';
 const PREVIEW_SURFACE = lightColors.background;
 const PREVIEW_TEXT = lightColors.textPrimary;
 
-const MERMAID_CONTENT_SECURITY_POLICY =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:;";
+const MERMAID_CONTENT_SECURITY_POLICY = `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; ${ARTIFACT_WEBRTC_CSP_DIRECTIVE};`;
 
 const MERMAID_VIEWPORT = 'width=device-width, initial-scale=1, minimum-scale=1, shrink-to-fit=no';
 
@@ -103,6 +106,7 @@ export function buildMermaidPreviewHtml(
     '<meta charset="utf-8">',
     `<meta name="viewport" content="${MERMAID_VIEWPORT}">`,
     `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
+    ARTIFACT_WEBRTC_GUARD_SCRIPT,
     `<style>html{margin:0;padding:0;background:${background};overflow:auto;}body{margin:0;padding:${MERMAID_PAGE_PADDING}px;background:${background};}#c{display:block;width:max-content;min-width:100%;}#c svg{display:block;margin:0 auto;max-width:none !important;}</style>`,
     '</head><body>',
     '<div id="c"></div>',
@@ -198,7 +202,7 @@ export function buildSandboxedArtifactHtml(
   if (kind === 'react') {
     return buildReactPreviewDocument(
       content,
-      `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_CSP_CONTENT}">${ERROR_REPORTER}`,
+      `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_CSP_CONTENT}">${ARTIFACT_WEBRTC_GUARD_SCRIPT}${ERROR_REPORTER}`,
     );
   }
   const runsScripts = kind === 'html';
@@ -210,7 +214,7 @@ export function buildSandboxedArtifactHtml(
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
-    runsScripts ? ERROR_REPORTER : '',
+    runsScripts ? `${ARTIFACT_WEBRTC_GUARD_SCRIPT}${ERROR_REPORTER}` : '',
     '<style>',
     `html,body{margin:0;padding:12px;background:${PREVIEW_SURFACE};color:${PREVIEW_TEXT};`,
     'font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;line-height:1.5;}',

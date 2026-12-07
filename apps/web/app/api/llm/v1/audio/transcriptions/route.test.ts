@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   grantFree: vi.fn(),
   sweep: vi.fn(),
   settleFree: vi.fn(),
+  settleDictation: vi.fn(),
   providerCost: vi.fn(),
 }));
 
@@ -136,6 +137,7 @@ vi.mock('@/lib/voice/free-voice-allowance', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   grantFreeVoiceSeconds: (...args: unknown[]) => mocks.grantFree(...args),
   settleFreeVoiceSeconds: (...args: unknown[]) => mocks.settleFree(...args),
+  settleFreeDictationSeconds: (...args: unknown[]) => mocks.settleDictation(...args),
 }));
 vi.mock('@/app/api/voice/live/sessions/lib/voice-session-reconcile', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
@@ -168,6 +170,7 @@ const {
 } = await import('./route');
 
 const RECORDER_WEBM_TYPE = 'audio/webm;codecs=opus';
+const { webmOpus } = await import('@/lib/voice/__tests__/audio-fixtures');
 
 function transcriptionRequest(
   headers: Record<string, string> = {},
@@ -226,6 +229,7 @@ beforeEach(() => {
   mocks.clientDelivered.mockResolvedValue(undefined);
   mocks.grantFree.mockResolvedValue({ granted: true, grantedSeconds: 1, fresh: true });
   mocks.settleFree.mockResolvedValue(1);
+  mocks.settleDictation.mockResolvedValue(1);
   mocks.providerCost.mockResolvedValue(undefined);
   mocks.sweep.mockResolvedValue(0);
   vi.stubGlobal('fetch', mocks.fetch);
@@ -399,8 +403,9 @@ describe('POST /api/llm/v1/audio/transcriptions, on the Free monthly voice allow
       limitSeconds: 600,
     });
     expect(grant.seconds).toBeGreaterThan(0);
-    expect(mocks.settleFree).toHaveBeenCalledTimes(1);
-    expect(mocks.settleFree.mock.calls[0]![0]).toMatchObject({
+    expect(mocks.settleFree).not.toHaveBeenCalled();
+    expect(mocks.settleDictation).toHaveBeenCalledTimes(1);
+    expect(mocks.settleDictation.mock.calls[0]![0]).toMatchObject({
       userId: 'user-1',
       sessionId: IDEMPOTENCY_KEY,
       usedSeconds: grant.seconds,
@@ -433,6 +438,109 @@ describe('POST /api/llm/v1/audio/transcriptions, on the Free monthly voice allow
     expect(mocks.providerStarted).not.toHaveBeenCalled();
     expect(mocks.finalize).not.toHaveBeenCalled();
     expect(mocks.clientDelivered).not.toHaveBeenCalled();
+  });
+
+  it('settles a low-bitrate recording at the provider-reported duration when it outruns the size estimate', async () => {
+    const providerSeconds = 1_500.2;
+    providerReturns({ text: 'hello', usage: { type: 'duration', seconds: providerSeconds } });
+
+    const response = await POST(transcriptionRequest({ 'Idempotency-Key': IDEMPOTENCY_KEY }));
+
+    expect(response.status).toBe(200);
+    const grant = mocks.grantFree.mock.calls[0]![0] as { seconds: number };
+    expect(grant.seconds).toBeLessThan(providerSeconds);
+    expect(mocks.settleFree).not.toHaveBeenCalled();
+    expect(mocks.settleDictation).toHaveBeenCalledTimes(1);
+    expect(mocks.settleDictation.mock.calls[0]![0]).toMatchObject({
+      sessionId: IDEMPOTENCY_KEY,
+      usedSeconds: Math.ceil(providerSeconds),
+    });
+  });
+
+  it.each([
+    ['a low-bitrate', 15],
+    ['an honest 32 kb/s', 80],
+  ])(
+    'counts %s Opus recording on a token-billed model at its decoded length',
+    async (_, packetBytes) => {
+      const recording = webmOpus({ packets: 3_000, packetBytes });
+      providerReturns({
+        text: 'hello',
+        usage: { type: 'tokens', input_tokens: 400, output_tokens: 100 },
+      });
+
+      const response = await POST(
+        transcriptionRequest({ 'Idempotency-Key': IDEMPOTENCY_KEY }, RECORDER_WEBM_TYPE, recording),
+      );
+
+      expect(response.status).toBe(200);
+      expect(mocks.grantFree.mock.calls[0]![0]).toMatchObject({ seconds: 60 });
+      expect(mocks.settleDictation.mock.calls[0]![0]).toMatchObject({ usedSeconds: 60 });
+    },
+  );
+
+  it('counts an unreadable recording at the lowest Opus rate', async () => {
+    const lowBitrateOpus = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, ...new Uint8Array(59_996)]);
+    const opusFloorSeconds = Math.ceil(lowBitrateOpus.length / 750);
+    providerReturns({
+      text: 'hello',
+      usage: { type: 'tokens', input_tokens: 400, output_tokens: 100 },
+    });
+
+    const response = await POST(
+      transcriptionRequest(
+        { 'Idempotency-Key': IDEMPOTENCY_KEY },
+        RECORDER_WEBM_TYPE,
+        lowBitrateOpus,
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    expect(opusFloorSeconds).toBeGreaterThan(
+      estimateAudioSeconds(lowBitrateOpus.length, 'audio/webm'),
+    );
+    expect(mocks.grantFree.mock.calls[0]![0]).toMatchObject({ seconds: opusFloorSeconds });
+    expect(mocks.settleDictation.mock.calls[0]![0]).toMatchObject({
+      usedSeconds: opusFloorSeconds,
+    });
+  });
+
+  it('keeps the paid reservation on the cost estimate, not the free allowance floor', async () => {
+    mocks.getSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    const bytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, ...new Uint8Array(59_996)]);
+    providerReturns({ text: 'hello' });
+
+    const response = await POST(transcriptionRequest({}, RECORDER_WEBM_TYPE, bytes));
+
+    expect(response.status).toBe(200);
+    expect(mocks.grantFree).not.toHaveBeenCalled();
+    expect(mocks.reserve.mock.calls[0]![0]).toMatchObject({
+      reservedUsage: { estimatedAudioSeconds: estimateAudioSeconds(bytes.length, 'audio/webm') },
+    });
+  });
+
+  it('keeps the size estimate when the provider-reported duration is shorter', async () => {
+    const bytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, ...new Uint8Array(20_000)]);
+    providerReturns({ text: 'hello', usage: { type: 'duration', seconds: 1 } });
+
+    const response = await POST(
+      transcriptionRequest({ 'Idempotency-Key': IDEMPOTENCY_KEY }, 'audio/webm', bytes),
+    );
+
+    expect(response.status).toBe(200);
+    const grant = mocks.grantFree.mock.calls[0]![0] as { seconds: number };
+    expect(grant.seconds).toBeGreaterThan(1);
+    expect(mocks.settleDictation.mock.calls[0]![0]).toMatchObject({ usedSeconds: grant.seconds });
+  });
+
+  it('settles on the size estimate when the provider reports no usage', async () => {
+    providerReturns({ text: 'hello' });
+
+    const response = await POST(transcriptionRequest({ 'Idempotency-Key': IDEMPOTENCY_KEY }));
+
+    expect(response.status).toBe(200);
+    const grant = mocks.grantFree.mock.calls[0]![0] as { seconds: number };
+    expect(mocks.settleDictation.mock.calls[0]![0]).toMatchObject({ usedSeconds: grant.seconds });
   });
 
   it('refuses a developer API key on the Free plan before any grant or provider spend', async () => {

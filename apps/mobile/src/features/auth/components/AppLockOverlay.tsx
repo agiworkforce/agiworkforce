@@ -18,9 +18,9 @@ export function AppLockOverlay({
   variant = 'locked',
 }: {
   onUnlock: () => void;
-  // A user whose biometrics changed, or whose device lost its enrolment, can
-  // never satisfy the gate again. Without this the only way out is a reinstall,
-  // which deletes every Local Mode conversation on the device.
+  // A user whose device lock no longer works can never satisfy the gate again.
+  // Anyone who can pass the device lock would unlock instead, so the reset turns
+  // App Lock off only after erasing Local data, unless the device has no lock.
   onReset?: () => void;
   variant?: 'locked' | 'cover';
 }) {
@@ -68,11 +68,11 @@ export function AppLockOverlay({
             testID="app-lock-reset"
             onPress={onReset}
             accessibilityRole="button"
-            accessibilityLabel="Reset app lock and sign out"
+            accessibilityLabel="Reset app lock"
             style={styles.resetButton}
           >
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              Can&apos;t unlock? Reset app lock and sign out
+              Can&apos;t unlock? Reset app lock
             </Text>
           </Pressable>
         ) : null}

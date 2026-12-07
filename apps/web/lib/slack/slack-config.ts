@@ -5,9 +5,11 @@ import { isConnectorTokenStorageAvailable } from '@/lib/custom-connector-crypto'
 import { SLACK_SIGNING_SECRET_ENV } from '@/lib/triggers/trigger-signatures';
 
 import {
+  SLACK_LINK_RESULT_PARAM,
   SLACK_SETTINGS_SECTION,
   SLACK_SETTINGS_STATUS_PARAM,
   type SlackInstallStatus,
+  type SlackLinkResult,
 } from './slack-contract';
 
 export const SLACK_BOT_SCOPES = [
@@ -24,9 +26,17 @@ export const SLACK_LINK_PATH = '/slack/link';
 export const SLACK_OAUTH_CALLBACK_PATH = '/api/slack/oauth/callback';
 export const SLACK_AUTHORIZE_URL = 'https://slack.com/oauth/v2/authorize';
 export const SLACK_INSTALL_STATE_COOKIE = 'slack_install_state';
+// Sign in with Slack proves which Slack user is linking. Its callback sits under the install
+// callback so the one registered redirect URL covers both (Slack accepts a subdirectory).
+export const SLACK_OPENID_AUTHORIZE_URL = 'https://slack.com/openid/connect/authorize';
+export const SLACK_OPENID_ISSUER = 'https://slack.com';
+export const SLACK_OPENID_SCOPES = ['openid'] as const;
+export const SLACK_LINK_CALLBACK_PATH = `${SLACK_OAUTH_CALLBACK_PATH}/link`;
+export const SLACK_LINK_STATE_COOKIE = 'slack_link_state';
 
 export const SLACK_LINK_TTL_SECONDS = 15 * 60;
 export const SLACK_INSTALL_STATE_TTL_SECONDS = 10 * 60;
+export const SLACK_LINK_STATE_TTL_SECONDS = 10 * 60;
 export const SLACK_APPROVAL_TTL_HOURS = 24;
 
 export const SLACK_CONTEXT_LIMITS = {
@@ -79,6 +89,16 @@ export function isSlackAppConfigured(): boolean {
 
 export function slackOAuthRedirectUri(origin: string): string {
   return new URL(SLACK_OAUTH_CALLBACK_PATH, origin).toString();
+}
+
+export function slackLinkRedirectUri(origin: string): string {
+  return new URL(SLACK_LINK_CALLBACK_PATH, origin).toString();
+}
+
+export function slackLinkResultUrl(origin: string, result: SlackLinkResult): string {
+  const url = new URL(SLACK_LINK_PATH, origin);
+  url.searchParams.set(SLACK_LINK_RESULT_PARAM, result);
+  return url.toString();
 }
 
 export function slackSettingsUrl(origin: string, status?: SlackInstallStatus): string {

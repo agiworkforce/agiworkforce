@@ -33,7 +33,10 @@ vi.mock('@/lib/rate-limit', () => ({
   })),
 }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn().mockResolvedValue(null) }));
-vi.mock('@/lib/model-tiers', () => ({ canAccessModel: vi.fn(() => true) }));
+vi.mock('@/lib/model-tiers', async (importOriginal) => ({
+  ...(await importOriginal<ModelTiersModule>()),
+  canAccessModel: vi.fn(() => true),
+}));
 // Terms standing is the auth gate's own concern (auth-gate-terms.test.ts); these
 // turns run for an account that accepted the current version.
 vi.mock('@/lib/server/terms', async (importOriginal) => ({
@@ -244,6 +247,7 @@ vi.mock('@/lib/services/llm-cost-calculator', () => ({
 }));
 
 import { POST } from '@/app/api/llm/v1/chat/completions/route';
+type ModelTiersModule = typeof import('@/lib/model-tiers');
 
 const ZERO_COST_MODEL = (() => {
   const model = listCanonicalModels().find(

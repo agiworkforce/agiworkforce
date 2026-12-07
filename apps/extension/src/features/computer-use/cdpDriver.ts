@@ -8,6 +8,7 @@ import {
   MAX_CHAT_ATTACHMENT_BYTES,
   MAX_CHAT_ATTACHMENT_COUNT,
 } from '@agiworkforce/cloud-contracts';
+import type { ActionActivation } from './approvalPolicy';
 import type { ResolvedBrowserUserFile } from './userFileUpload';
 import { toScriptLiteral } from './scriptLiteral';
 import {
@@ -1282,27 +1283,20 @@ async function dispatchMouseClick(
   }
 }
 
-interface ActivationDestination {
+interface ActivationDestination extends ActionActivation {
   pageUrl: string;
   targetSignature: string | null;
-  url: string | null;
-  kind: 'navigation' | 'download' | 'none';
-  /** The activation submits a form, by its submit button or Enter in one of its fields. */
-  submitsForm?: boolean;
 }
 
-function activationReader(
+async function readActivationDestination(
   tabId: number,
-  point: { x: number; y: number } | null,
+  target: string,
   key: string | null,
   signal?: AbortSignal,
-): () => Promise<ActivationDestination> {
-  const target = point
-    ? `${POINT_ELEMENT_JS}(${toScriptLiteral(point.x)}, ${toScriptLiteral(point.y)})`
-    : `(${FOCUSED_FIELD_ELEMENT_JS})(document)`;
+): Promise<ActivationDestination> {
   const expression = `(() => {
     const element = ${target};
-    const result = { pageUrl: location.href, targetSignature: element ? (${ELEMENT_SIGNATURE_JS})(element) : null, url: null, kind: 'none' };
+    const result = { pageUrl: location.href, targetSignature: element ? (${ELEMENT_SIGNATURE_JS})(element) : null, url: null, kind: 'none', method: null, submitsForm: false };
     if (!element) return result;
     const key = ${toScriptLiteral(key)};
     let current = element;
@@ -1340,6 +1334,7 @@ function activationReader(
     if (form && (key === null || key === 'Enter' || key === 'Space')) {
       result.submitsForm = true;
       const method = submitter?.getAttribute('formmethod') || Element.prototype.getAttribute.call(form, 'method') || 'get';
+      result.method = method.toLowerCase();
       if (method.toLowerCase() !== 'dialog') {
         const action = submitter?.getAttribute('formaction') ?? Element.prototype.getAttribute.call(form, 'action');
         result.url = new URL(action || form.ownerDocument.defaultView.location.href, form.baseURI).href;
@@ -1348,26 +1343,30 @@ function activationReader(
     }
     return result;
   })()`;
-  return async (): Promise<ActivationDestination> => {
-    const response = await sendCommand<CdpObjectResult>(
-      tabId,
-      'Runtime.evaluate',
-      { expression, returnByValue: true },
-      signal,
-    );
-    if (response.exceptionDetails)
-      throw new Error(describeEvalException(response.exceptionDetails));
-    const value = response.result.value as ActivationDestination | undefined;
-    if (
-      !value ||
-      typeof value.pageUrl !== 'string' ||
-      !['navigation', 'download', 'none'].includes(value.kind) ||
-      (value.submitsForm !== undefined && typeof value.submitsForm !== 'boolean') ||
-      (value.url !== null && typeof value.url !== 'string')
-    )
-      throw new Error('The action destination could not be inspected.');
-    return value;
-  };
+  const response = await sendCommand<CdpObjectResult>(
+    tabId,
+    'Runtime.evaluate',
+    { expression, returnByValue: true },
+    signal,
+  );
+  if (response.exceptionDetails) throw new Error(describeEvalException(response.exceptionDetails));
+  const value = response.result.value as ActivationDestination | undefined;
+  if (
+    !value ||
+    typeof value.pageUrl !== 'string' ||
+    !['navigation', 'download', 'none'].includes(value.kind) ||
+    (value.url !== null && typeof value.url !== 'string') ||
+    (value.method != null && typeof value.method !== 'string') ||
+    (value.submitsForm != null && typeof value.submitsForm !== 'boolean')
+  )
+    throw new Error('The action destination could not be inspected.');
+  return { ...value, method: value.method ?? null, submitsForm: value.submitsForm === true };
+}
+
+function sameActivation(a: ActionActivation, b: ActionActivation): boolean {
+  return (
+    a.url === b.url && a.kind === b.kind && a.method === b.method && a.submitsForm === b.submitsForm
+  );
 }
 
 async function assertKnownActivationDestination(
@@ -1376,7 +1375,11 @@ async function assertKnownActivationDestination(
   key: string | null,
   signal?: AbortSignal,
 ): Promise<ActivationDestination> {
-  const read = activationReader(tabId, point, key, signal);
+  const target = point
+    ? `${POINT_ELEMENT_JS}(${toScriptLiteral(point.x)}, ${toScriptLiteral(point.y)})`
+    : `(${FOCUSED_FIELD_ELEMENT_JS})(document)`;
+  const read = (): Promise<ActivationDestination> =>
+    readActivationDestination(tabId, target, key, signal);
   const initial = await read();
   if (initial.url && initial.kind !== 'none') {
     if (initial.kind === 'download') {
@@ -1397,30 +1400,42 @@ async function assertKnownActivationDestination(
   if (
     current.pageUrl !== initial.pageUrl ||
     current.targetSignature !== initial.targetSignature ||
-    current.url !== initial.url ||
-    current.kind !== initial.kind
+    !sameActivation(current, initial)
   )
     throw new Error('The action target or destination changed. Read the page again before acting.');
   return initial;
 }
 
 /**
- * What a left click on this target, or Enter on the focused control, would
- * start, read without acting or authorizing anything, so the caller can ask
- * before a download or a form submission begins.
+ * What a click (no key) or a key on the target would open, download or submit,
+ * read for the approval policy without authorizing the destination. With no
+ * target it is the focused element; with an index it is the element pressKey
+ * and click act on.
  */
-export async function peekActivation(
+export async function inspectActivation(
   tabId: number,
   target: BrowserTarget | null,
-  key: 'Enter' | null,
+  key: string | null,
   signal?: AbortSignal,
-): Promise<{ kind: ActivationDestination['kind']; submitsForm: boolean }> {
+): Promise<ActionActivation> {
   return withDebugger(
     tabId,
     async () => {
-      const point = target === null ? null : await targetToCoords(tabId, target, signal, 'click');
-      const read = await activationReader(tabId, point, key, signal)();
-      return { kind: read.kind, submitsForm: read.submitsForm === true };
+      let element = `(${FOCUSED_FIELD_ELEMENT_JS})(document)`;
+      if (target !== null) {
+        const indexed = indexedTarget(tabId, target, 'activation');
+        const point = indexed ? null : validatePoint(target as { x: number; y: number });
+        element = indexed
+          ? buildIndexedElementExpression(indexed.selector, indexed.signature || undefined)
+          : `${POINT_ELEMENT_JS}(${toScriptLiteral(point!.x)}, ${toScriptLiteral(point!.y)})`;
+      }
+      const { url, kind, method, submitsForm } = await readActivationDestination(
+        tabId,
+        element,
+        key,
+        signal,
+      );
+      return { url, kind, method, submitsForm };
     },
     signal,
   );
@@ -1487,6 +1502,7 @@ export async function click(
     clickCount?: 1 | 2;
     pointerType?: 'mouse' | 'touch';
     expectedSignature?: string | null;
+    expectedActivation?: ActionActivation | null;
   } = {},
 ): Promise<ActionPoint> {
   return withDebugger(
@@ -1504,8 +1520,16 @@ export async function click(
           );
         }
         point = await targetToCoords(tabId, target, signal, 'click');
-        if ((options.button ?? 'left') !== 'right')
-          await assertKnownActivationDestination(tabId, point, null, signal);
+        if ((options.button ?? 'left') !== 'right') {
+          const destination = await assertKnownActivationDestination(tabId, point, null, signal);
+          if (
+            options.expectedActivation &&
+            !sameActivation(destination, options.expectedActivation)
+          )
+            throw new Error(
+              'What the click would open or submit changed after approval. Read the page again before clicking.',
+            );
+        }
         return point;
       };
       if (options.pointerType === 'touch') {
@@ -1929,6 +1953,7 @@ export async function pressKey(
   targetIndex?: number,
   signal?: AbortSignal,
   expectedSignature?: string | null,
+  expectedActivation?: ActionActivation | null,
 ): Promise<void> {
   if (key === ' ') key = 'Space';
   if (
@@ -2001,8 +2026,13 @@ export async function pressKey(
       const fence = await captureHeldInputFence(tabId, true, signal);
       if (expectedSignature && fence?.focusSignature && fence.focusSignature !== expectedSignature)
         throw new Error('The focused key target changed before the key press.');
-      if (key === 'Enter' || key === 'Space')
-        await assertKnownActivationDestination(tabId, null, key, signal);
+      if (key === 'Enter' || key === 'Space') {
+        const destination = await assertKnownActivationDestination(tabId, null, key, signal);
+        if (expectedActivation && !sameActivation(destination, expectedActivation))
+          throw new Error(
+            'What the key would submit or open changed after approval. Read the page again before pressing the key.',
+          );
+      }
       let pressed = false;
       try {
         await sendCommand(

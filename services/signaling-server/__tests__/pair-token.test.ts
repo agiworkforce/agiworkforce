@@ -193,11 +193,19 @@ describe('the relay binds every token site to an account', () => {
   });
 
   it('will not mint a claim token for an unauthenticated caller', () => {
-    const guard = source.slice(source.indexOf('function isInternalCaller('));
-    expect(guard.slice(0, guard.indexOf('\n}'))).toContain(
+    const compare = source.slice(source.indexOf('function presentsInternalSecret('));
+    expect(compare.slice(0, compare.indexOf('\n}'))).toContain(
       'constantTimeCompare(token, SIGNALING_SECRET)',
     );
-    const claimRoute = source.slice(source.indexOf("app.post('/pairings/:code/claim'"));
+    const guard = source.slice(source.indexOf('function internalCallerGuard('));
+    expect(guard.slice(0, guard.indexOf('\n}'))).toMatch(
+      /if \(presentsInternalSecret\(req\)\) \{\s*verifiedInternalCallers\.add\(req\);/,
+    );
+    expect(source.match(/verifiedInternalCallers\.add\(/g)).toHaveLength(1);
+    const claimAt = source.search(/app\.post\(\s*'\/pairings\/:code\/claim',/);
+    expect(claimAt).toBeGreaterThan(-1);
+    const claimRoute = source.slice(claimAt);
+    expect(claimRoute).toMatch(/^app\.post\(\s*'\/pairings\/:code\/claim',\s*internalCallerGuard,/);
     const handler = claimRoute.slice(0, claimRoute.indexOf('\n});'));
     expect(handler).toContain('if (!isInternalCaller(req))');
     expect(handler).toContain('authorizePairTokenClaim(sessionData.metadata');

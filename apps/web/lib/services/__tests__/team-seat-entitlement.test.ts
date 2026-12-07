@@ -102,6 +102,7 @@ function seatCandidate(overrides: object = {}) {
     seat_rank: 3,
     ...seat(),
     subscription_id: 'sub-owner-1',
+    funding_plan_tier: 'team',
     status: 'active',
     current_period_start: PERIOD_START,
     current_period_end: PERIOD_END,
@@ -339,12 +340,14 @@ describe('the monthly ledger sweep', () => {
         {
           organization_id: 'org-1',
           billing_plan_tier: 'team',
+          funding_plan_tier: 'team',
           user_id: 'standard-member',
           ...seat(),
         },
         {
           organization_id: 'org-1',
           billing_plan_tier: 'team',
+          funding_plan_tier: 'team',
           user_id: 'premium-member',
           ...PREMIUM_SEAT,
         },

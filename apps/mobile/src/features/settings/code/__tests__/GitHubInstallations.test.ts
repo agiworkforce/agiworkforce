@@ -9,6 +9,7 @@ jest.mock('@/services/api', () => ({
 }));
 
 import {
+  GITHUB_UNLINKED_APP_STILL_INSTALLED,
   disconnectGitHubInstallation,
   fetchGitHubInstallations,
 } from '@/src/features/cloud-code/githubInstall';
@@ -50,13 +51,23 @@ describe('linked GitHub accounts', () => {
       new Response(JSON.stringify({ success: true }), { status: 200 }),
     );
 
-    await disconnectGitHubInstallation(11);
+    await expect(disconnectGitHubInstallation(11)).resolves.toBeNull();
 
     expect(mockApiFetch).toHaveBeenCalledWith('/api/github/installations', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ installationId: 11 }),
     });
+  });
+
+  it('says the App stays installed when the link could only be removed from AGI', async () => {
+    mockApiFetch.mockResolvedValue(
+      new Response(JSON.stringify({ success: true, revoked: 'unlinked' }), { status: 200 }),
+    );
+
+    await expect(disconnectGitHubInstallation(11)).resolves.toBe(
+      GITHUB_UNLINKED_APP_STILL_INSTALLED,
+    );
   });
 
   it('throws the server message when GitHub still holds the installation', async () => {

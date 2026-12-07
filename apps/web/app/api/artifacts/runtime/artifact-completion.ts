@@ -35,6 +35,8 @@ import {
 } from '@/lib/services/managed-compute-access';
 import { enforceManagedContentSafetyPreference } from '@/lib/services/managed-content-safety-service';
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
+import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { evaluateActiveWorkspacePolicy } from '@/lib/services/organization-policy-gate';
 import type { ArtifactRuntimeCompleteResponse } from '@agiworkforce/cloud-contracts';
 import { connectorDisplayName } from '@/app/chat/live-artifacts/live-artifact-contract';
@@ -288,6 +290,13 @@ export async function respondToArtifactCompletion(
       signal: request.signal,
       plan,
       idempotencyKey: request.headers.get('idempotency-key'),
+      killSwitchSubject: buildFlagSubject(request, {
+        userId: scoped.userId,
+        workspaceId: scoped.organizationId,
+        role: null,
+        plan: entitlement.plan,
+        surface: authenticatedRequestSurface(request),
+      }),
     });
     if (input.onCompleted) {
       await input.onCompleted().catch((error: unknown) => {

@@ -20,7 +20,17 @@ export interface FlagSubject {
   clientVersion: string | null;
   /** Staff of this deployment. Absent means unestablished, which is not staff. */
   internalStaff?: boolean;
+  /**
+   * Facts this subject could not establish, such as the country and client
+   * build of a run no client sent. A rule whose only unmet conditions are on
+   * these facts is read the most restrictive way: it matches when it serves
+   * `off` and does not when it serves anything else. Absent, an unset fact
+   * matches no condition on it, as for a request that simply lacks it.
+   */
+  unknownFacts?: readonly UnknownFlagFact[];
 }
+
+export type UnknownFlagFact = 'plan' | 'country' | 'surface' | 'clientVersion';
 
 export type FlagEvaluationReason =
   'kill_switch' | 'expired' | 'user_override' | 'workspace_override' | 'rule' | 'default';
@@ -81,18 +91,36 @@ function staffMatches(conditions: FlagConditions, subject: FlagSubject): boolean
   return conditions.internalStaffOnly !== true || subject.internalStaff === true;
 }
 
-export function conditionsMatch(conditions: FlagConditions, subject: FlagSubject): boolean {
+function conditionsMatchUnless(
+  conditions: FlagConditions,
+  subject: FlagSubject,
+  unknown: ReadonlySet<UnknownFlagFact>,
+): boolean {
   return (
     staffMatches(conditions, subject) &&
     includesValue(conditions.userIds, subject.userId) &&
     includesValue(conditions.workspaceIds, subject.workspaceId) &&
     includesValue(conditions.roles, subject.role) &&
-    includesValue(conditions.plans, subject.plan) &&
+    (unknown.has('plan') || includesValue(conditions.plans, subject.plan)) &&
     includesValue(conditions.regions, subject.region) &&
-    includesValue(conditions.countries, subject.country) &&
-    includesValue(conditions.surfaces, subject.surface) &&
-    clientVersionMatches(conditions.clientVersion, subject.clientVersion)
+    (unknown.has('country') || includesValue(conditions.countries, subject.country)) &&
+    (unknown.has('surface') || includesValue(conditions.surfaces, subject.surface)) &&
+    (unknown.has('clientVersion') ||
+      clientVersionMatches(conditions.clientVersion, subject.clientVersion))
   );
+}
+
+const NO_UNKNOWN_FACTS: ReadonlySet<UnknownFlagFact> = new Set();
+
+export function conditionsMatch(conditions: FlagConditions, subject: FlagSubject): boolean {
+  return conditionsMatchUnless(conditions, subject, NO_UNKNOWN_FACTS);
+}
+
+/** `maybe`: the rule matches only if a fact the subject could not establish has the right value. */
+function ruleMatch(conditions: FlagConditions, subject: FlagSubject): 'yes' | 'maybe' | 'no' {
+  if (conditionsMatch(conditions, subject)) return 'yes';
+  const unknown = new Set(subject.unknownFacts ?? []);
+  return unknown.size > 0 && conditionsMatchUnless(conditions, subject, unknown) ? 'maybe' : 'no';
 }
 
 export function rolloutPercentage(rollout: FlagRollout | undefined, nowMs: number): number {
@@ -178,12 +206,15 @@ export function evaluateFlag(
     }
   }
   for (const rule of definition.rules) {
-    if (!conditionsMatch(rule.conditions, subject)) continue;
+    const match = ruleMatch(rule.conditions, subject);
+    if (match === 'no') continue;
     const bucketId = bucketSubjectId(rule, subject);
     if (bucketId === null) continue;
     const bucket = stableBucket(`${definition.key}:${rule.id}:${bucketId}`) * PERCENT_SCALE;
     if (bucket >= rolloutPercentage(rule.rollout, nowMs)) continue;
-    return result(definition, servedVariant(definition.key, rule, bucketId), 'rule', rule.id);
+    const variant = servedVariant(definition.key, rule, bucketId);
+    if (match === 'maybe' && variant !== FLAG_OFF_VARIANT) continue;
+    return result(definition, variant, 'rule', rule.id);
   }
   return result(definition, definition.defaultVariant, 'default');
 }
