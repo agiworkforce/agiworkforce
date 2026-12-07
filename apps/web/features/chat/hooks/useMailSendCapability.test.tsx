@@ -84,6 +84,26 @@ describe('useMailSendCapability', () => {
     expect(result.current).toBeNull();
   });
 
+  it('offers Connect without a connect flow while connecting is not offered yet', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ capability: { state: 'coming_soon', connectorName: 'Gmail' } }),
+    );
+    const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
+    await waitFor(() => expect(result.current?.state).toBe('connect'));
+    if (result.current?.state !== 'connect') throw new Error('expected connect');
+    expect(result.current.connectorName).toBe('Gmail');
+    expect(result.current.connect).toBeUndefined();
+  });
+
+  it('provides nothing for a state this client does not know', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ capability: { state: 'something_new', connectorName: 'Gmail' } }),
+    );
+    const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(result.current).toBeNull();
+  });
+
   it('opens the connector start flow with a return to this chat', async () => {
     fetchMock.mockResolvedValueOnce(
       json({
@@ -106,6 +126,8 @@ describe('useMailSendCapability', () => {
     await waitFor(() => expect(result.current?.state).toBe('connect'));
     if (result.current?.state !== 'connect') throw new Error('expected connect');
     expect(result.current.connectorName).toBe('Gmail');
+    if (!result.current.connect)
+      throw new Error('a released connector must carry a connect handler');
     result.current.connect();
     expect(assign).toHaveBeenCalledWith(
       `/api/connectors/oauth/start?connectorId=gmail&returnPath=${encodeURIComponent(`/chat/${CONVERSATION_ID}`)}`,

@@ -52,7 +52,8 @@ export type EmailSendCapability =
   | {
       state: 'connect';
       connectorName: string;
-      connect: () => void;
+      /** Absent while connecting this account is not offered yet. */
+      connect?: () => void;
       message?: EmailMessageScope;
     }
   | {

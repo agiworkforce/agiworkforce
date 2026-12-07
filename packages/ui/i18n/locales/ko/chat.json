@@ -528,6 +528,8 @@
     "writingCopied": "텍스트가 복사됨",
     "copyFailed": "복사하지 못했습니다. 클립보드를 사용할 수 없습니다",
     "openInMail": "메일 앱에서 열기",
+    "connect": "연결",
+    "connectMailComingSoon": "{{connector}} 연결은 곧 제공됩니다.",
     "bodyCopiedForMail": "메일 링크에 담기에는 본문이 너무 길어 복사했습니다. 새 이메일에 붙여넣으세요.",
     "mailCopyFailed": "이 메시지는 메일 링크에 쓰기에는 너무 길고 복사도 할 수 없어 메일 앱을 열지 않았습니다. 다시 시도하세요.",
     "expandWriting": "크게 열어 읽고 편집",

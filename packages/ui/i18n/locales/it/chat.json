@@ -528,6 +528,8 @@
     "writingCopied": "Testo copiato",
     "copyFailed": "Copia non riuscita, appunti non disponibili",
     "openInMail": "Apri nell’app di posta",
+    "connect": "Collega",
+    "connectMailComingSoon": "Presto potrai collegare {{connector}}.",
     "bodyCopiedForMail": "Questo messaggio è troppo lungo per un link email, quindi è stato copiato. Incollalo nella nuova email.",
     "mailCopyFailed": "Questo messaggio è troppo lungo per un link email e non è stato possibile copiarlo, quindi l'app di posta non è stata aperta. Riprova.",
     "expandWriting": "Apri in grande per leggere e modificare",

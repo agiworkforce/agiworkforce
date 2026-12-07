@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAIL_SENDS_METADATA_KEY,
+  MailCapabilityResponseSchema,
   MailDraftSchema,
   MailSendRequestSchema,
   mailDraftFingerprintSource,
@@ -85,5 +86,25 @@ describe('findMailPlaceholder', () => {
         body: 'As noted [1], the lease said "teh" [sic]. See [the docs](https://example.test) and [address].',
       }),
     ).toBeNull();
+  });
+});
+
+describe('mail capability', () => {
+  it('reads the coming soon state with the connector name only', () => {
+    expect(
+      MailCapabilityResponseSchema.safeParse({
+        capability: { state: 'coming_soon', connectorName: 'Gmail' },
+      }).success,
+    ).toBe(true);
+    expect(
+      MailCapabilityResponseSchema.safeParse({
+        capability: { state: 'coming_soon', connectorName: '' },
+      }).success,
+    ).toBe(false);
+    expect(
+      MailCapabilityResponseSchema.safeParse({
+        capability: { state: 'coming_soon', connectorName: 'Gmail', connectUrl: '/x' },
+      }).success,
+    ).toBe(false);
   });
 });
