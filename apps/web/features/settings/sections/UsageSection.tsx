@@ -42,6 +42,7 @@ import { usageWorkloadLabel } from '@/lib/billing/usage-attribution';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
 import { toUserMessage } from '@/lib/user-error-message';
+import { formatUsageResetMoment } from '@/lib/usage-reset-moment';
 import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSectionLink';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
@@ -141,17 +142,6 @@ function formatAbsolute(value: string): string {
     hour: 'numeric',
     minute: '2-digit',
   });
-}
-
-function formatResetMoment(value: string, nowMs: number): string {
-  const at = new Date(value);
-  const sameDay = at.toDateString() === new Date(nowMs).toDateString();
-  return at.toLocaleString(
-    undefined,
-    sameDay
-      ? { hour: 'numeric', minute: '2-digit' }
-      : { weekday: 'short', hour: 'numeric', minute: '2-digit' },
-  );
 }
 
 type UsageStatus = 'none' | 'on-track' | 'close' | 'limit';
@@ -339,7 +329,8 @@ function UsageBar({
 
 /** A plan window as a share left and its reset; never in credits (owner decision 2026-12-02). */
 function usageDetail(percentRemaining: number, resetAt: string | null, nowMs: number): string {
-  if (percentRemaining <= 0 && resetAt) return `Resets at ${formatResetMoment(resetAt, nowMs)}`;
+  const resetMoment = percentRemaining <= 0 ? formatUsageResetMoment(resetAt, nowMs) : null;
+  if (resetMoment) return `Resets at ${resetMoment}`;
   const remaining = formatUsageRemaining(percentRemaining);
   const resets = formatUsageResetIn(resetAt, nowMs);
   if (!resets || !resetAt) return remaining;

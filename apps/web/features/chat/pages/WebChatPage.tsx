@@ -466,6 +466,7 @@ import { useFreeModelPromotion } from '../hooks/use-free-model-promotion';
 import { UnavailableModelNotice } from '../components/UnavailableModelNotice';
 import { LocalByokHandoffDialog, type ChatMessage } from '@agiworkforce/unified-chat';
 import { useFreeTrialStore } from '../stores/freeTrialStore';
+import { useFreeLimitHydration } from '../hooks/use-free-limit-hydration';
 import { cn } from '@shared/lib/utils';
 import {
   useManagedCloudProjects,
@@ -1953,6 +1954,13 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   const { usage: managedUsageSummary, refresh: refreshManagedUsageSummary } =
     useManagedUsageSummary();
+  useFreeLimitHydration(managedUsageSummary, {
+    enabled:
+      isWebsiteFreeTrial &&
+      localModelSelection === null &&
+      !freeQuotaSelection(activeModelId) &&
+      activeModelId !== freeModelPromotion?.modelId,
+  });
   /*
    * The one limit worth warning about, named in prose above the composer, so
    * the first signal a user gets is not a refused message mid-task.
@@ -7282,7 +7290,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const continuationSummary = displayedConversation?.continuationSummary ?? null;
   const continuedFromHeader = useMemo(
     () =>
-      continuedFrom === undefined ? null : (
+      !continuedFrom ? null : (
         <ContinuedFromHeader
           continuedFrom={continuedFrom}
           summary={continuationSummary}

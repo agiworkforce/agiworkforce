@@ -10,8 +10,11 @@ export interface ContinuedFromLinkProps {
 }
 
 export interface ContinuedFromHeaderProps {
-  /** As the conversation read resolved it: both fields null once the original is gone. */
-  continuedFrom: { conversationId: string | null; title: string | null } | null;
+  /**
+   * As the conversation read resolved it: both fields null once the original is
+   * gone. Null (or absent) means the chat continues nothing and no header shows.
+   */
+  continuedFrom: { conversationId: string | null; title: string | null } | null | undefined;
   /** The summary this chat started from, shown under a disclosure so nothing hidden steers the model. */
   summary?: string | null;
   /** Where the original opens; the host owns its routes. */
@@ -35,7 +38,10 @@ function PlainLink({ href, className, children }: ContinuedFromLinkProps) {
 /**
  * The top of a chat that continues a full one: "Continued from <title>" linking
  * back, or "Continued from an earlier chat" when the original was deleted, and
- * the summary the new chat carries, readable under Summary.
+ * the summary the new chat carries, readable under Summary. A chat that
+ * continues nothing (the read's `continued_from` is null) gets no header: the
+ * "earlier chat" wording is for an original that was deleted, which arrives as
+ * an object with both fields null.
  */
 export function ContinuedFromHeader({
   continuedFrom,
@@ -44,6 +50,7 @@ export function ContinuedFromHeader({
   renderLink = PlainLink,
   className,
 }: ContinuedFromHeaderProps) {
+  if (!continuedFrom) return null;
   const label = continuedFromLabel(continuedFrom);
   const originalId = continuedFrom?.conversationId ?? null;
   const summaryText = summary?.trim();
