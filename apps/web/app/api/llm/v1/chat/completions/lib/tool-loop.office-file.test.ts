@@ -36,7 +36,14 @@ function stream(events: unknown[]): ReadableStream<Uint8Array> {
   });
 }
 
-function officeToolCallStream(): ReadableStream<Uint8Array> {
+function officeToolCallStream(
+  args: Record<string, unknown> = {
+    format: 'docx',
+    filename: 'release-plan',
+    title: 'Release plan',
+    content: '# Order\n\n- Website\n- Mobile\n- Desktop',
+  },
+): ReadableStream<Uint8Array> {
   return stream([
     {
       choices: [
@@ -49,12 +56,7 @@ function officeToolCallStream(): ReadableStream<Uint8Array> {
                 type: 'function',
                 function: {
                   name: 'create_office_file',
-                  arguments: JSON.stringify({
-                    format: 'docx',
-                    filename: 'release-plan',
-                    title: 'Release plan',
-                    content: '# Order\n\n- Website\n- Mobile\n- Desktop',
-                  }),
+                  arguments: JSON.stringify(args),
                 },
               },
             ],
@@ -229,5 +231,67 @@ describe('managed Office file tool loop', () => {
     expect(persistence.persist).not.toHaveBeenCalled();
     expect(output).toContain('An authenticated file owner is required.');
     expect(output).not.toContain('x_generated_files');
+  });
+
+  it('stores a changed file as the next version of the earlier one and says so', async () => {
+    const earlier = '22222222-2222-4222-8222-222222222222';
+    provider.stream
+      .mockResolvedValueOnce(
+        officeToolCallStream({
+          format: 'xlsx',
+          filename: 'budget-tracker.xlsx',
+          title: 'Budget tracker',
+          replaces_file_id: earlier,
+          sheets: [
+            {
+              name: 'Budget',
+              rows: [
+                ['Category', 'Jun', 'Jul', 'Total'],
+                ['Salary', 4300, 4300, '=SUM(B2:C2)'],
+              ],
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(finalStream());
+    persistence.persist.mockResolvedValue({
+      ok: true,
+      version: 2,
+      parentFileId: null,
+      file: {
+        id: 'asset-budget-v2',
+        file_name: 'budget-tracker.xlsx',
+        mime_type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        uri: '/api/files/asset-budget-v2',
+        byte_count: 4096,
+        kind: 'xlsx',
+        checksum_sha256: 'b'.repeat(64),
+        surface: 'file',
+        previewable: true,
+      },
+    });
+
+    await collect(runToolLoop(makeProcessed(), { approvalMode: 'auto', userId: 'user-1' }));
+
+    expect(persistence.persist).toHaveBeenCalledWith(
+      expect.objectContaining({ provenance: { supersedesFileId: earlier } }),
+    );
+    const persisted = persistence.persist.mock.calls[0]?.[0] as { data: Buffer };
+    const sheet = await (
+      await JSZip.loadAsync(persisted.data)
+    )
+      .file('xl/worksheets/sheet1.xml')!
+      .async('string');
+    expect(sheet).toContain('<f>SUM(B2:C2)</f><v>8600</v>');
+
+    const secondRequest = provider.stream.mock.calls[1]?.[2] as ProcessedRequest['llmRequest'];
+    const result = secondRequest.messages.find(
+      (message) => message.role === 'tool' && message.tool_call_id === 'call_office_1',
+    );
+    expect(JSON.parse(String(result?.content))).toMatchObject({
+      ok: true,
+      verification: { recalculation: 'calculated' },
+      file: { id: 'asset-budget-v2', version: 2, name: 'budget-tracker.xlsx' },
+    });
   });
 });
