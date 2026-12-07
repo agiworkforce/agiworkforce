@@ -7307,9 +7307,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       planTier={subscriptionTier}
       onUpgrade={() => handleOpenUpgradeDialog()}
       onOpenConversation={(conversationId) => router.push(conversationHref(conversationId))}
-      onStartTemporaryChat={(draft) => {
+      onStartNewChat={(draft) => {
+        const temporary = temporaryChatActive;
         handleNewChat();
-        useChatStore.getState().setPendingTemporaryChat(true);
+        if (temporary) useChatStore.getState().setPendingTemporaryChat(true);
         if (draft) setComposerPrefill(draft);
       }}
     />

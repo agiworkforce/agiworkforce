@@ -45,6 +45,7 @@ export * from './managed-cloud-chat-attachments-client';
 export * from './managed-upload';
 export * from './project-knowledge';
 export * from './secret-redaction-notice';
+export * from './context-window-notice';
 export * from './route-lane';
 export * from './managed-cloud-project-knowledge-client';
 export * from './resumable-uploads';
