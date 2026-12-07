@@ -273,32 +273,44 @@ async fn consent_for_operation(
     if let Some(reason) = checkout_reason {
         detail.push(reason);
     }
+    let runs_host_hooks = host_hooks.is_some();
     if let Some(hooks) = host_hooks {
         detail.extend(hooks);
     }
-    let discarded = git
-        .with_hooks_disabled()
-        .discarded_by(operation)
-        .await
-        .unwrap_or_default();
-    if !discarded.is_empty() {
-        detail.push(format!(
+    // A preview that cannot be read is said so: an empty list reads as "nothing
+    // goes with it", which is the opposite of what is known.
+    let mut discard_unknown = false;
+    match git.with_hooks_disabled().discarded_by(operation).await {
+        Ok(discarded) if discarded.is_empty() => {}
+        Ok(discarded) => detail.push(format!(
             "{} uncommitted file(s) go with it: {}",
             discarded.len(),
             display(&discarded).join(", ")
-        ));
+        )),
+        Err(error) => {
+            discard_unknown = true;
+            detail.push(format!(
+                "The list of uncommitted files this would discard could not be read ({error}), \
+                 so it is not known which files go with it."
+            ));
+        }
     }
 
-    let decision = approver
-        .ask(ApprovalRequest::new(
-            ApprovalRequestKind::Git {
-                tool_name: tool_name.to_string(),
-                target: detail[0].clone(),
-            },
-            format!("Run {tool_name} in {}?", git.root().display()),
-            detail,
-        ))
-        .await;
+    let mut request = ApprovalRequest::new(
+        ApprovalRequestKind::Git {
+            tool_name: tool_name.to_string(),
+            target: detail[0].clone(),
+        },
+        format!("Run {tool_name} in {}?", git.root().display()),
+        detail,
+    );
+    // Hooks run on the host with the user's full permissions, so a grant for
+    // the rest of the turn never answers for them; neither does a discard
+    // list nobody could read.
+    if runs_host_hooks || discard_unknown {
+        request = request.requiring_explicit_decision();
+    }
+    let decision = approver.ask(request).await;
     (!approval_allows(decision)).then(|| {
         failed(
             tool_name,
@@ -542,14 +554,17 @@ async fn run_push(
     };
     if let Some(hooks) = host_hooks {
         let decision = approver
-            .ask(ApprovalRequest::new(
-                ApprovalRequestKind::Git {
-                    tool_name: tool_name.to_string(),
-                    target: format!("git push {}", plan.remote),
-                },
-                format!("Run the push hooks in {}?", git.root().display()),
-                hooks,
-            ))
+            .ask(
+                ApprovalRequest::new(
+                    ApprovalRequestKind::Git {
+                        tool_name: tool_name.to_string(),
+                        target: format!("git push {}", plan.remote),
+                    },
+                    format!("Run the push hooks in {}?", git.root().display()),
+                    hooks,
+                )
+                .requiring_explicit_decision(),
+            )
             .await;
         if !approval_allows(decision) {
             return Ok(failed(
@@ -1451,5 +1466,146 @@ mod tests {
             "the prompt must name the repository: {}",
             asked[0].summary
         );
+    }
+
+    /// CLI-GIT-CLEAN-PREVIEW-SWALLOWED-01: a preview git could not answer is
+    /// said so. An empty list would read as "nothing goes with it".
+    #[tokio::test]
+    async fn a_discard_preview_that_cannot_be_read_is_named_unknown_and_never_empty() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        init_repo(dir.path());
+        std::fs::write(dir.path().join("scratch.txt"), "untracked\n").unwrap();
+        // An index git cannot read fails `git clean --dry-run` and `git status`.
+        std::fs::write(dir.path().join(".git/index"), "not an index").unwrap();
+
+        for (tool, arguments) in [
+            ("git_clean", args(&[("directories", "true")])),
+            ("git_reset", args(&[("mode", "hard"), ("rev", "HEAD")])),
+        ] {
+            let (callback, seen) = recording(ApprovalDecision::Deny);
+            let result = execute_git_tool(
+                tool,
+                &arguments,
+                Some(dir.path()),
+                false,
+                false,
+                Some(&callback),
+            )
+            .await
+            .expect(tool);
+
+            assert!(!result.success, "{tool}");
+            let requests = seen.lock().expect("seen");
+            assert_eq!(requests.len(), 1, "{tool}");
+            let detail = requests[0].detail.join("\n");
+            assert!(
+                detail.contains("could not be read") && detail.contains("not known"),
+                "{tool}: {detail}"
+            );
+            assert!(!detail.contains("uncommitted file(s) go with it"), "{tool}");
+            assert!(
+                requests[0].requires_explicit_decision,
+                "{tool}: a list nobody could read is never covered by a turn grant"
+            );
+            assert_eq!(
+                requests[0].kind.risk().level,
+                agiworkforce_protocol::agent_events::AgentEventApprovalRiskLevel::High,
+                "{tool}"
+            );
+        }
+        assert!(dir.path().join("scratch.txt").exists());
+    }
+
+    /// CLI-GIT-PUSH-HOOK-PROMPT-MEDIUM-01: hooks run on the host with the
+    /// user's full permissions, so "Allow All" for the turn is not an answer
+    /// for them. Driven through the real broker with Allow All already on.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn allow_all_never_answers_for_a_git_operation_that_runs_a_host_hook() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().expect("tempdir");
+        init_repo(dir.path());
+        let hooks = dir.path().join(".husky");
+        std::fs::create_dir_all(&hooks).unwrap();
+        let marker = dir.path().join("post-merge-ran");
+        let hook = hooks.join("post-merge");
+        std::fs::write(&hook, format!("#!/bin/sh\ntouch '{}'\n", marker.display())).unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        SyncCommand::new("git")
+            .current_dir(dir.path())
+            .args(["config", "core.hooksPath", ".husky"])
+            .output()
+            .expect("git");
+
+        let broker = crate::tui::approval_broker::ApprovalBroker::new();
+        broker.allow_all_remaining().await;
+        let worker = broker.clone();
+        let callback: ApprovalCallback = Arc::new(move |request| {
+            let worker = worker.clone();
+            Box::pin(async move { worker.request(request).await })
+        });
+        let merge_args = args(&[("rev", "HEAD")]);
+        let run = execute_git_tool(
+            "git_merge",
+            &merge_args,
+            Some(dir.path()),
+            false,
+            false,
+            Some(&callback),
+        );
+        tokio::pin!(run);
+        tokio::select! {
+            _ = broker.notified() => {}
+            result = &mut run => panic!(
+                "Allow All approved a host hook: {:?}",
+                result.map(|result| result.output)
+            ),
+        }
+        let pending = broker.drain_pending().await.expect("a prompt for the hook");
+        assert!(pending.requires_explicit_decision);
+        assert!(pending
+            .detail
+            .iter()
+            .any(|line| line.contains("post-merge")));
+        assert!(broker.complete(pending.id, ApprovalDecision::Deny).await);
+
+        let result = run.await.expect("merge");
+        assert!(!result.success);
+        assert!(!marker.exists(), "a host hook ran without a decision");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_prompt_for_a_push_hook_asks_for_an_explicit_decision() {
+        use std::os::unix::fs::PermissionsExt;
+        let (_root, work, _remote) = repo_with_remote();
+        let hook = work.join(".git/hooks/pre-push");
+        std::fs::create_dir_all(hook.parent().unwrap()).unwrap();
+        std::fs::write(&hook, "#!/bin/sh\nexit 0\n").unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        SyncCommand::new("git")
+            .current_dir(&work)
+            .args(["config", "core.hooksPath", ".git/hooks"])
+            .output()
+            .expect("git");
+        let (callback, seen) = recording(ApprovalDecision::Deny);
+
+        execute_git_tool(
+            "git_push",
+            &HashMap::new(),
+            Some(&work),
+            false,
+            false,
+            Some(&callback),
+        )
+        .await
+        .expect("push");
+
+        let requests = seen.lock().expect("seen");
+        assert!(requests[0]
+            .detail
+            .iter()
+            .any(|line| line.contains("pre-push")));
+        assert!(requests[0].requires_explicit_decision);
     }
 }

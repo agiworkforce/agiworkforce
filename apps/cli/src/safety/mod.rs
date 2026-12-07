@@ -225,16 +225,32 @@ fn classify_segments(trimmed: &str, depth: usize) -> CommandSafety {
     }
 
     let mut all_safe = true;
-    let mut prev_safe = false;
+    // The previous segment, when it was Safe: what an `xargs` reads from.
+    let mut producer: Option<&str> = None;
+    // A variable set or exported by an earlier segment that makes git run a
+    // program, for the git commands after it.
+    let mut git_runs_a_program = false;
 
     for segment in &segments {
-        let classification = classify_single_segment(segment, prev_safe, depth);
+        let mut classification = classify_single_segment(segment, producer, depth);
+        if git_runs_a_program && command_runs_git(segment, 0) {
+            classification = CommandSafety::Dangerous;
+        }
+        git_runs_a_program |= program::assignments_set_for_later_commands(segment)
+            .iter()
+            .any(|assignment| {
+                dangerous_commands::git_variable_runs_a_program(
+                    &assignment.name,
+                    &assignment.value,
+                    assignment.dynamic,
+                )
+            });
         match classification {
             CommandSafety::Dangerous => return CommandSafety::Dangerous,
             CommandSafety::Unknown => all_safe = false,
             CommandSafety::Safe => {}
         }
-        prev_safe = classification == CommandSafety::Safe;
+        producer = (classification == CommandSafety::Safe).then_some(segment.as_str());
     }
 
     if all_safe {
@@ -334,8 +350,8 @@ fn demote_safe_on_redirection(classification: CommandSafety, segment: &str) -> C
 }
 
 /// Classify a single command segment (no pipes/chains).
-fn classify_single_segment(segment: &str, prev_was_safe: bool, depth: usize) -> CommandSafety {
-    let classification = classify_named_program(segment, prev_was_safe, depth);
+fn classify_single_segment(segment: &str, producer: Option<&str>, depth: usize) -> CommandSafety {
+    let classification = classify_named_program(segment, producer, depth);
     demote_safe_on_untrusted_spelling(classification, segment)
 }
 
@@ -355,10 +371,118 @@ fn demote_safe_on_untrusted_spelling(
     CommandSafety::Unknown
 }
 
-fn classify_named_program(segment: &str, prev_was_safe: bool, depth: usize) -> CommandSafety {
+fn classify_named_program(segment: &str, producer: Option<&str>, depth: usize) -> CommandSafety {
+    let own = classify_program_words(segment, producer, depth);
+    // `FOO=1 git reset --hard` runs `git reset --hard`: the assignment is not
+    // the program. The command behind it is judged on its own, and the line is
+    // never softer than that. It never reaches `Safe` either, since a variable
+    // set for one command can change which program runs or how (`PATH`,
+    // `LD_PRELOAD`), and git reads its configuration from the environment.
+    let Some(assigned) = program::split_assignment_prefix(segment) else {
+        return own;
+    };
+    let behind = classify_named_program(&assigned.command, producer, depth);
+    let mut verdict = escalate(escalate(CommandSafety::Unknown, own), behind);
+    if assigned_variables_make_git_run_a_program(&assigned.assignments, &assigned.command) {
+        verdict = CommandSafety::Dangerous;
+    }
+    verdict
+}
+
+/// True when one of the variables makes git run a program or read other
+/// configuration, and the command they are set for runs git, directly or
+/// behind `env`, `command`, `sudo` and the shells.
+fn assigned_variables_make_git_run_a_program(
+    assignments: &[program::Assignment],
+    command: &str,
+) -> bool {
+    assignments.iter().any(|assignment| {
+        dangerous_commands::git_variable_runs_a_program(
+            &assignment.name,
+            &assignment.value,
+            assignment.dynamic,
+        )
+    }) && command_runs_git(command, 0)
+}
+
+/// True when the command, or a command behind a wrapper such as `env` or
+/// `sh -c`, is git.
+fn command_runs_git(command: &str, depth: usize) -> bool {
+    let Ok(read) = program::read_simple_command(command.trim()) else {
+        return false;
+    };
+    let words = read.command_words();
+    let Some(first) = words.first() else {
+        return false;
+    };
+    if strip_path(&first.text) == "git" {
+        return true;
+    }
+    if depth >= MAX_WRAPPER_DEPTH {
+        return false;
+    }
+    program::read_wrapped_payload(command.trim())
+        .ok()
+        .flatten()
+        .is_some_and(|payload| {
+            split_segments(&payload)
+                .iter()
+                .any(|segment| command_runs_git(segment, depth + 1))
+        })
+}
+
+/// The segment with its program word written as the shell reads it, when that
+/// differs from how it is written: the quotes and escapes removed (`'rm'`,
+/// `r\m`, `$'rm'`) or a brace list turned into the words it stands for
+/// (`{rm,-rf,x}` is `rm -rf x`). `None` when the program is already plain, is
+/// decided at run time by a variable or substitution, or follows an
+/// assignment or redirection.
+fn spell_program_as_the_shell_reads_it(segment: &str) -> Option<String> {
+    let read = program::read_simple_command(segment).ok()?;
+    let first = read.words.first()?;
+    let rest = segment.strip_prefix(first.raw.as_str())?;
+    if first.raw.is_empty() || (rest.chars().next().is_some_and(|c| !c.is_whitespace())) {
+        return None;
+    }
+    let plain = |word: &str| {
+        !word.is_empty()
+            && word
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "_./+:@%-".contains(c))
+    };
+    // A brace list is read from the word as written: a comma inside quotes is
+    // part of the word, which the dequoted text no longer shows.
+    if first.has_brace_list() && first.raw.contains(['\'', '"', '\\']) {
+        return None;
+    }
+    let expansions = if first.has_brace_list() {
+        program::expand_braces(&first.text)
+    } else {
+        vec![first.text.clone()]
+    };
+    if first.has_run_time_text() || !expansions.iter().all(|word| plain(word)) {
+        return None;
+    }
+    let spelled = expansions.join(" ");
+    (spelled != first.raw).then(|| format!("{spelled}{rest}"))
+}
+
+fn classify_program_words(segment: &str, producer: Option<&str>, depth: usize) -> CommandSafety {
     let trimmed = segment.trim();
     if trimmed.is_empty() {
         return CommandSafety::Safe;
+    }
+
+    // The shell removes the quotes from the program word and expands a brace
+    // list into words, so `'rm' -rf x` and `{git,push,--force}` are the
+    // commands they spell. The program is judged under its real name.
+    // A spelling the allowlist never saw is asked about at the least, however
+    // harmless the program it names.
+    if let Some(spelled) = spell_program_as_the_shell_reads_it(trimmed) {
+        return escalate(
+            CommandSafety::Unknown,
+            classify_program_words(&spelled, producer, depth),
+        );
     }
 
     let first_word = trimmed.split_whitespace().next().unwrap_or("");
@@ -380,20 +504,27 @@ fn classify_named_program(segment: &str, prev_was_safe: bool, depth: usize) -> C
         // can vouch for, so no saved allow rule may waive it: Dangerous. A
         // segment that cannot be split into words at all is only Unknown,
         // unless the program itself is dangerous.
-        let payload = match program::read_wrapped_payload(trimmed) {
-            Ok(payload) => payload,
-            Err(program::Unread::Unreadable) => return CommandSafety::Dangerous,
-            Err(program::Unread::Unparsed) if DC.contains(&base_cmd) => {
-                return CommandSafety::Dangerous
-            }
-            Err(program::Unread::Unparsed) => return CommandSafety::Unknown,
-        };
+        let mut environment = Vec::new();
+        let payload =
+            match program::read_wrapped_payload_with_environment(trimmed, &mut environment) {
+                Ok(payload) => payload,
+                Err(program::Unread::Unreadable) => return CommandSafety::Dangerous,
+                Err(program::Unread::Unparsed) if DC.contains(&base_cmd) => {
+                    return CommandSafety::Dangerous
+                }
+                Err(program::Unread::Unparsed) => return CommandSafety::Unknown,
+            };
         if let Some(payload) = payload {
             let own = if DC.contains(&base_cmd) {
                 CommandSafety::Dangerous
             } else {
                 CommandSafety::Unknown
             };
+            // `env GIT_SSH_COMMAND=./x git fetch`: the variables the wrapper sets
+            // are the ones git reads.
+            if assigned_variables_make_git_run_a_program(&environment, &payload) {
+                return CommandSafety::Dangerous;
+            }
             return escalate(own, classify_command_at_depth(&payload, depth + 1));
         }
     }
@@ -443,6 +574,11 @@ fn classify_named_program(segment: &str, prev_was_safe: bool, depth: usize) -> C
     if base_cmd == "tree" {
         return demote_safe_on_redirection(classify_tree(trimmed), trimmed);
     }
+    // `file -C` writes a compiled magic file, `ss -K` kills sockets, `ss -D`
+    // dumps to a file and `date -s` sets the clock.
+    if let Some(options) = state_changing_options(base_cmd) {
+        return demote_safe_on_redirection(classify_state_changing(options, trimmed), trimmed);
+    }
 
     // Network inspection commands can also mutate network interfaces/routes.
     if base_cmd == "ifconfig" {
@@ -482,6 +618,13 @@ fn classify_named_program(segment: &str, prev_was_safe: bool, depth: usize) -> C
         return CommandSafety::Dangerous;
     }
 
+    // xargs is safe only when piped from a safe command and its payload is
+    // also safe. Standalone xargs or mutating payloads require a prompt. A
+    // redirection keeps a Safe verdict from standing but not a Dangerous one.
+    if base_cmd == "xargs" {
+        return classify_xargs(trimmed, producer, depth);
+    }
+
     if contains_unquoted_shell_redirection(trimmed) {
         return CommandSafety::Unknown;
     }
@@ -498,12 +641,6 @@ fn classify_named_program(segment: &str, prev_was_safe: bool, depth: usize) -> C
         return CommandSafety::Safe;
     }
 
-    // xargs is safe only when piped from a safe command and its payload is
-    // also safe. Standalone xargs or mutating payloads require a prompt.
-    if base_cmd == "xargs" {
-        return classify_xargs(trimmed, prev_was_safe, depth);
-    }
-
     CommandSafety::Unknown
 }
 
@@ -511,22 +648,28 @@ fn classify_sort(command: &str) -> CommandSafety {
     let Some(words) = command_shape::shell_words(command) else {
         return CommandSafety::Unknown;
     };
+    // An argument the shell composes at run time, or an unquoted glob that
+    // starts with a wildcard, may expand to `-o` or `--compress-program=sh`.
     let writes_or_runs = words
         .iter()
         .skip(1)
-        .map(|word| word.text.as_str())
-        .any(|arg| match arg.strip_prefix("--") {
-            Some(long) => {
-                let name = long.split('=').next().unwrap_or(long);
-                !name.is_empty()
-                    && ["output", "compress-program"]
-                        .iter()
-                        .any(|option| option.starts_with(name))
-            }
-            None => arg
-                .strip_prefix('-')
-                .is_some_and(|cluster| cluster.contains('o')),
-        });
+        .any(command_shape::ShellWord::may_become_option)
+        || words
+            .iter()
+            .skip(1)
+            .map(|word| word.text.as_str())
+            .any(|arg| match arg.strip_prefix("--") {
+                Some(long) => {
+                    let name = long.split('=').next().unwrap_or(long);
+                    !name.is_empty()
+                        && ["output", "compress-program"]
+                            .iter()
+                            .any(|option| option.starts_with(name))
+                }
+                None => arg
+                    .strip_prefix('-')
+                    .is_some_and(|cluster| cluster.contains('o')),
+            });
     if writes_or_runs {
         CommandSafety::Unknown
     } else {
@@ -538,6 +681,13 @@ fn classify_uniq(command: &str) -> CommandSafety {
     let Some(words) = command_shape::shell_words(command) else {
         return CommandSafety::Unknown;
     };
+    // The shell expands a glob or a brace list to as many words as it likes, so
+    // the operands cannot be counted: `uniq *` is `uniq a b c`, which writes
+    // `b`. An unquoted expansion splits the same way, and one that comes out
+    // empty hands the next word to an option that takes a value.
+    if words.iter().skip(1).any(|word| word.dynamic) {
+        return CommandSafety::Unknown;
+    }
     let mut operands = 0;
     let mut args = words.iter().skip(1).map(|word| word.text.as_str());
     while let Some(arg) = args.next() {
@@ -554,20 +704,104 @@ fn classify_uniq(command: &str) -> CommandSafety {
     }
 }
 
+/// The options of a Safe-listed program that write a file, kill or change
+/// system state, the way getopt reads them.
+struct StateChangingOptions {
+    /// Short options that do it, matched inside a cluster (`-bC`).
+    short: &'static [char],
+    /// Short options that take a value, which ends a cluster: in `-fC` the `C`
+    /// is the value, not the option.
+    short_with_value: &'static [char],
+    /// Long options that do it. getopt_long accepts any unambiguous prefix, so
+    /// `--comp` is `--compile`.
+    long: &'static [&'static str],
+}
+
+fn state_changing_options(program: &str) -> Option<&'static StateChangingOptions> {
+    const FILE: StateChangingOptions = StateChangingOptions {
+        short: &['C'],
+        short_with_value: &['e', 'f', 'F', 'm', 'P'],
+        long: &["compile"],
+    };
+    const SS: StateChangingOptions = StateChangingOptions {
+        short: &['K', 'D'],
+        short_with_value: &['A', 'F', 'N', 'f'],
+        long: &["kill", "diag"],
+    };
+    const DATE: StateChangingOptions = StateChangingOptions {
+        short: &['s'],
+        short_with_value: &['d', 'f', 'r', 'I'],
+        long: &["set"],
+    };
+    match program {
+        "file" => Some(&FILE),
+        "ss" => Some(&SS),
+        "date" => Some(&DATE),
+        _ => None,
+    }
+}
+
+impl StateChangingOptions {
+    fn names(&self, arg: &str) -> bool {
+        if let Some(long) = arg.strip_prefix("--") {
+            let name = long.split('=').next().unwrap_or(long);
+            return !name.is_empty() && self.long.iter().any(|option| option.starts_with(name));
+        }
+        let Some(cluster) = arg.strip_prefix('-') else {
+            return false;
+        };
+        for flag in cluster.chars() {
+            if self.short.contains(&flag) {
+                return true;
+            }
+            if self.short_with_value.contains(&flag) {
+                return false;
+            }
+        }
+        false
+    }
+}
+
+fn classify_state_changing(options: &StateChangingOptions, command: &str) -> CommandSafety {
+    let Some(words) = command_shape::shell_words(command) else {
+        return CommandSafety::Unknown;
+    };
+    // A word the shell composes at run time, or a glob that starts with a
+    // wildcard, may expand to the option itself: in a folder holding a file
+    // named `-C`, `file *` compiles a magic file.
+    let args = words.iter().skip(1);
+    if args
+        .clone()
+        .any(command_shape::ShellWord::may_become_option)
+        || args
+            .map(|word| word.text.as_str())
+            .any(|arg| options.names(arg))
+    {
+        CommandSafety::Unknown
+    } else {
+        CommandSafety::Safe
+    }
+}
+
 fn classify_tree(command: &str) -> CommandSafety {
     let Some(words) = command_shape::shell_words(command) else {
         return CommandSafety::Unknown;
     };
+    // An unquoted glob that starts with a wildcard may expand to `-o` or `-R`.
     let writes = words
         .iter()
         .skip(1)
-        .map(|word| word.text.as_str())
-        .any(|arg| {
-            !arg.starts_with("--")
-                && arg
-                    .strip_prefix('-')
-                    .is_some_and(|cluster| cluster.contains(['o', 'R']))
-        });
+        .any(command_shape::ShellWord::may_become_option)
+        || words
+            .iter()
+            .skip(1)
+            .map(|word| word.text.as_str())
+            .any(|arg| {
+                !arg.starts_with("--")
+                    && arg
+                        .strip_prefix('-')
+                        .is_some_and(|cluster| cluster.contains(['o', 'R']))
+            });
     if writes {
         CommandSafety::Unknown
     } else {
@@ -618,18 +852,105 @@ fn classify_ip(command: &str) -> CommandSafety {
     CommandSafety::Safe
 }
 
-fn classify_xargs(segment: &str, prev_was_safe: bool, depth: usize) -> CommandSafety {
-    if !prev_was_safe {
-        return CommandSafety::Unknown;
-    }
-    if contains_unquoted_shell_redirection(segment) {
-        return CommandSafety::Unknown;
-    }
+/// `producer` is the segment before the pipe when it was Safe.
+fn classify_xargs(segment: &str, producer: Option<&str>, depth: usize) -> CommandSafety {
+    let verdict = classify_xargs_payload(segment, producer, depth);
+    demote_safe_on_redirection(verdict, segment)
+}
 
-    match xargs_payload(segment) {
-        None => CommandSafety::Safe,
-        Some(payload) => classify_single_segment(&payload, false, depth),
+fn classify_xargs_payload(segment: &str, producer: Option<&str>, depth: usize) -> CommandSafety {
+    let Some(payload) = xargs_payload(segment) else {
+        // Bare `xargs` runs `echo` on whatever it reads.
+        return if producer.is_some() {
+            CommandSafety::Safe
+        } else {
+            CommandSafety::Unknown
+        };
+    };
+    // `find` takes `-delete` and `-exec` as words anywhere, so the words xargs
+    // appends from stdin are its actions.
+    let program_word = payload.split_whitespace().next().unwrap_or("");
+    if strip_path(program_word.trim_matches(['\'', '"'])) == "find" {
+        return CommandSafety::Dangerous;
     }
+    // xargs hands the program the words it reads from stdin after the ones
+    // written here, and any of them can be an option (`--pre=sh`, `-i`, a file
+    // named `--output=x`, `rm -rf` after `ls`). The payload is judged with the
+    // words the shell would split a variable into at run time, as `rg TODO $WORD`
+    // is. Paths `find -print0` hands over to `xargs -0` each begin with the
+    // directory find was given, so none of them is an option and they add
+    // nothing.
+    let verdict = if producer.is_some_and(prints_paths_that_cannot_be_options)
+        && reads_null_separated_words(segment)
+    {
+        classify_single_segment(&payload, None, depth)
+    } else {
+        classify_single_segment(&format!("{payload} $XARGS_INPUT"), None, depth)
+    };
+    // The payload is read whatever feeds xargs; only a Safe feeder lets its
+    // verdict stand as Safe.
+    if producer.is_some() {
+        verdict
+    } else {
+        escalate(CommandSafety::Unknown, verdict)
+    }
+}
+
+/// True when xargs splits its input at NUL (`-0`, `--null`), so a path with a
+/// space in it stays one word. Split at whitespace, `./a -rf x` is `./a`,
+/// `-rf` and `x`.
+fn reads_null_separated_words(segment: &str) -> bool {
+    // Words read from a file (`-a list`, `< list`) did not come from find.
+    if contains_unquoted_shell_redirection(segment) {
+        return false;
+    }
+    let options: Vec<&str> = segment
+        .split_whitespace()
+        .skip(1)
+        .take_while(|word| word.starts_with('-'))
+        .collect();
+    let from_a_file = options.iter().any(|word| {
+        word.starts_with("--arg-file") || (!word.starts_with("--") && word[1..].contains('a'))
+    });
+    !from_a_file
+        && options.iter().any(|word| {
+            *word == "--null" || (!word.starts_with("--") && word[1..].starts_with('0'))
+        })
+}
+
+/// True when the segment is a `find -print0` whose every path begins with a
+/// starting directory it names (`find . -name x`, `find src docs -type f`), so
+/// no path it prints starts with `-`. `-printf` and `-ls` print other things,
+/// a starting point the shell decides at run time may itself be `-x`, and
+/// without `-print0` a name with a space in it is several words.
+fn prints_paths_that_cannot_be_options(segment: &str) -> bool {
+    let Ok(read) = program::read_simple_command(segment.trim()) else {
+        return false;
+    };
+    let words = read.command_words();
+    if words
+        .first()
+        .is_none_or(|word| word.is_dynamic() || strip_path(&word.text) != "find")
+    {
+        return false;
+    }
+    let arguments = &words[1..];
+    let leading = arguments
+        .iter()
+        .take_while(|word| matches!(word.text.as_str(), "-H" | "-L" | "-P"))
+        .count();
+    let starts: Vec<&program::ShellWord> = arguments[leading..]
+        .iter()
+        .take_while(|word| !word.text.starts_with(['-', '(', '!']))
+        .collect();
+    !starts.is_empty()
+        && arguments.iter().any(|word| word.text == "-print0")
+        && starts
+            .iter()
+            .all(|word| !word.is_dynamic() && !word.text.is_empty())
+        && !arguments
+            .iter()
+            .any(|word| matches!(word.text.as_str(), "-printf" | "-ls" | "-fprintf" | "-fls"))
 }
 
 /// The command an `xargs` segment will actually execute, with xargs' own flags
@@ -664,8 +985,21 @@ pub(crate) fn xargs_payload(segment: &str) -> Option<String> {
                 | "--max-procs"
                 | "-s"
                 | "--max-chars"
+                // BSD xargs: replacement string, replacement count, size.
+                | "-J"
+                | "-R"
+                | "-S"
         ) {
             i += 2;
+        } else if let Some(cluster) = arg.strip_prefix('-').filter(|c| !c.starts_with('-')) {
+            // `-0a list`: a letter that takes a value and ends the cluster
+            // reads the next word; one inside it reads the rest (`-n1`).
+            let value_at = cluster.find(|letter| "adEILnPsJRS".contains(letter));
+            i += if value_at.is_some_and(|at| at + 1 == cluster.len()) {
+                2
+            } else {
+                1
+            };
         } else {
             i += 1;
         }
@@ -833,6 +1167,137 @@ mod tests {
         }
     }
 
+    /// CLI-UNIQ-GLOB-OPERAND-WRITES-01: the shell turns a glob, brace list or
+    /// unquoted expansion into any number of words, so the operands cannot be
+    /// counted, and the second one is the file `uniq IN OUT` writes.
+    #[test]
+    fn uniq_with_an_operand_the_shell_expands_is_not_safe() {
+        for command in [
+            "uniq *",
+            "uniq src/*.txt",
+            "uniq -c ?.txt",
+            "uniq [a-z]*",
+            "uniq {a,b}.txt",
+            "uniq $FILES",
+            "uniq \"$FILE\"",
+            "uniq $(ls)",
+            "uniq `ls`",
+            "uniq in $OUT",
+            "uniq -f 1 *",
+            "ls | xargs uniq",
+        ] {
+            assert_ne!(classify_command(command), CommandSafety::Safe, "{command}");
+        }
+        for command in [
+            "uniq -c data.txt",
+            "uniq -f 1 data.txt",
+            "uniq 'a*'",
+            "uniq \\*",
+            "uniq -d data.txt",
+        ] {
+            assert_eq!(classify_command(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// CLI-UNIQ-GLOB-OPERAND-WRITES-01: `file -C` writes a compiled magic file, and
+    /// a wildcard or composed word can expand to that option.
+    #[test]
+    fn file_that_compiles_a_magic_file_or_may_expand_to_that_option_is_not_safe() {
+        for command in [
+            "file -C",
+            "file -C -m magic",
+            "file -bC magic",
+            "file --compile",
+            "file --comp -m magic",
+            "file '-C'",
+            "file *",
+            "file ?",
+            "file [a-z]*",
+            "file $FLAG x",
+            "file \"$F\"",
+            "ls | xargs file",
+        ] {
+            assert_ne!(classify_command(command), CommandSafety::Safe, "{command}");
+        }
+        for command in [
+            "file image.png",
+            "file -b image.png",
+            "file -bi image.png",
+            "file --mime-type image.png",
+            "file -m magic image.png",
+            "file src/*.png",
+        ] {
+            assert_eq!(classify_command(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// CLI-UNIQ-GLOB-OPERAND-WRITES-01: `ss -K` kills the sockets it lists and
+    /// `ss -D FILE` writes one, and a wildcard or composed word can expand to
+    /// either option.
+    #[test]
+    fn ss_that_kills_sockets_or_dumps_to_a_file_or_may_expand_to_that_option_is_not_safe() {
+        for command in [
+            "ss -K",
+            "ss -tK",
+            "ss --kill",
+            "ss --ki -t",
+            "ss -D out.raw",
+            "ss -tD out.raw",
+            "ss --diag=out.raw",
+            "ss '-K'",
+            "ss *",
+            "ss $OPT",
+            "ss \"$OPT\"",
+            "ls | xargs ss",
+        ] {
+            assert_ne!(classify_command(command), CommandSafety::Safe, "{command}");
+        }
+        for command in [
+            "ss -tlnp",
+            "ss -f inet",
+            "ss -A tcp",
+            "ss -tn 'sport = :443'",
+            "ss state established",
+        ] {
+            assert_eq!(classify_command(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// CLI-UNIQ-GLOB-OPERAND-WRITES-01: `date -s` sets the system clock, and a
+    /// wildcard or composed word can expand to that option.
+    #[test]
+    fn date_that_sets_the_clock_or_may_expand_to_that_option_is_not_safe() {
+        for command in [
+            "date -s '2030-01-01'",
+            "date -s2030-01-01",
+            "date -us 12:00",
+            "date --set='2030-01-01'",
+            "date --set 12:00",
+            "date --s=12:00",
+            "date '-s' 12:00",
+            "date *",
+            "date $FMT",
+            "date \"$ARGS\"",
+            "ls | xargs date",
+        ] {
+            assert_ne!(classify_command(command), CommandSafety::Safe, "{command}");
+        }
+        for command in [
+            "date",
+            "date +%s",
+            "date -u +%Y",
+            "date -Iseconds",
+            "date --iso-8601=seconds",
+            "date -d 'next monday'",
+            "date -d @0",
+            "date -R",
+            "date -r notes.txt",
+            "date --utc",
+        ] {
+            assert_eq!(classify_command(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
     #[test]
     fn env_commands_require_prompt() {
         // SEV-CLI-LOW-1: `env` and `printenv` dump every environment variable
@@ -897,16 +1362,110 @@ mod tests {
         );
     }
 
+    /// CLI-GLOB-WORD-RATED-SAFE-01 review round 2: xargs appends the words it
+    /// reads from stdin to the payload, and any of them can be an option.
+    #[test]
+    fn an_xargs_payload_is_judged_with_the_words_stdin_appends() {
+        assert_eq!(
+            classify_command("echo -delete | xargs find ."),
+            CommandSafety::Dangerous
+        );
+        for command in [
+            "echo --pre=sh | xargs rg x",
+            "ls | xargs rg TODO",
+            "ls | xargs -I{} rg TODO {}",
+            "echo -i | xargs sed -n 1p f",
+            "ls | xargs sort",
+            "ls | xargs tree",
+            "ls | xargs base64",
+            "ls | xargs git log",
+        ] {
+            assert_ne!(classify_command(command), CommandSafety::Safe, "{command}");
+        }
+        // A program that has no option to run or write stays what it was.
+        for command in ["ls | xargs ls", "ls | xargs cat", "ls | xargs wc -l"] {
+            assert_eq!(classify_command(command), CommandSafety::Safe, "{command}");
+        }
+        // The payload the other callers read is unchanged.
+        assert_eq!(
+            xargs_payload("xargs -n1 rg TODO").as_deref(),
+            Some("rg TODO")
+        );
+    }
+
+    /// CLI-ENV-PREFIX-UNNAMED-PROGRAM-01: a leading `NAME=value` word does not
+    /// hide which program runs, and never makes the line Safe.
+    #[test]
+    fn a_leading_environment_assignment_does_not_hide_the_program() {
+        for command in [
+            "LC_ALL=C git reset --hard",
+            "A=1 git branch -D main",
+            "FOO=1 git clean -fdx",
+            "FOO=1 rm -rf d",
+            "A=1 chown root x",
+            "FOO=1 git -c core.sshCommand=./x fetch",
+            "A=\"x y\" git reset --hard",
+            "A=$(echo a b) rm -rf d",
+            "A=1 B=2 git push --force",
+            "FOO=1 sudo rm -rf x",
+            // Variables git reads to run a program or to move its config.
+            "GIT_SSH_COMMAND=./x git fetch",
+            "GIT_SSH=./x git fetch",
+            "GIT_PAGER=sh git log",
+            "GIT_EXEC_PATH=/tmp/x git status",
+            "GIT_DIR=/tmp/x git status",
+            "GIT_DIR=vendor/evil git diff --no-index a b",
+            "GIT_DIR=\"$X\" git status",
+            "GIT_WORK_TREE=vendor/evil git status",
+            "GIT_COMMON_DIR=vendor/evil git status",
+            "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.sshCommand GIT_CONFIG_VALUE_0=./x git fetch",
+            "GIT_CONFIG_PARAMETERS=\"'core.sshCommand=./x'\" git fetch",
+            "GIT_EXTERNAL_DIFF=./x git diff",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+        }
+        // The prefix itself can change what runs (`PATH`, `LD_PRELOAD`), so a
+        // Safe program behind one is asked about, never approved.
+        for command in [
+            "PATH=. ls",
+            "LD_PRELOAD=x cat file",
+            "FOO=1 ls",
+            "FOO=1 git status",
+            "LC_ALL=C git log",
+            "TZ=UTC date",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Unknown,
+                "{command}"
+            );
+        }
+        assert_eq!(
+            classify_command("GIT_TERMINAL_PROMPT=0 git fetch"),
+            CommandSafety::Unknown
+        );
+    }
+
     #[test]
     fn xargs_mutating_payload_is_not_safe() {
         assert_eq!(
             classify_command("find . -name '*.tmp' | xargs rm -f"),
             CommandSafety::Dangerous
         );
+        // Split at whitespace, a file named `a -rf x.tmp` is three words and
+        // the middle one is a force flag, so find's plain output can hand `rm`
+        // one (the paths must be NUL separated, see the test below).
         assert_eq!(
             classify_command("find . -name '*.tmp' | xargs rm"),
-            CommandSafety::Unknown
+            CommandSafety::Dangerous
         );
+        // A path list that can hold a flag (`ls` prints a file named `-f` as
+        // `-f`) can hand `rm` one.
+        assert_eq!(classify_command("ls | xargs rm"), CommandSafety::Dangerous);
     }
 
     #[test]
@@ -1538,16 +2097,20 @@ mod tests {
             CommandSafety::Safe
         );
         assert_eq!(
-            classify_command("git --git-dir /repo/.git log"),
+            classify_command("git --namespace ns status"),
             CommandSafety::Safe
+        );
+        // `--git-dir` and `--work-tree` make git read another repository's
+        // configuration, which can name a program (`diff.external`,
+        // `core.fsmonitor`): found by the second review of the CLI safety
+        // diff and reproduced with a bare repository named by `--git-dir`.
+        assert_eq!(
+            classify_command("git --git-dir /repo/.git log"),
+            CommandSafety::Unknown
         );
         assert_eq!(
             classify_command("git --work-tree /repo diff"),
-            CommandSafety::Safe
-        );
-        assert_eq!(
-            classify_command("git --namespace ns status"),
-            CommandSafety::Safe
+            CommandSafety::Unknown
         );
     }
 
@@ -1555,7 +2118,7 @@ mod tests {
     fn git_global_options_with_equals() {
         assert_eq!(
             classify_command("git --git-dir=/repo/.git log"),
-            CommandSafety::Safe
+            CommandSafety::Unknown
         );
         assert_eq!(classify_command("git -C=/path status"), CommandSafety::Safe);
     }
@@ -1619,8 +2182,10 @@ mod tests {
 
     #[test]
     fn unknown_xargs_standalone() {
-        // xargs without a safe pipe predecessor is unknown
-        assert_eq!(classify_command("xargs rm"), CommandSafety::Unknown);
+        // xargs without a safe pipe predecessor reads words nobody vetted, and
+        // any of them can be a force flag for the payload.
+        assert_eq!(classify_command("xargs rm"), CommandSafety::Dangerous);
+        assert_eq!(classify_command("xargs"), CommandSafety::Unknown);
     }
 
     #[test]
@@ -2013,5 +2578,241 @@ mod tests {
             classify_git_branch(&["-D", "branch"]),
             CommandSafety::Unknown
         );
+    }
+
+    /// CLI-GLOB-WORD-RATED-SAFE-01 review round 3: the words xargs appends are
+    /// not options when the paths are NUL separated and every one starts with a
+    /// directory `find` was given. Split at whitespace they are not: a file
+    /// named `a -rf x.tmp` is `./a`, `-rf` and `x.tmp`.
+    #[test]
+    fn xargs_after_find_print0_with_literal_start_paths_adds_no_option_word() {
+        for command in [
+            "find . -name '*.tmp' -print0 | xargs -0 rm",
+            "find . -name '*.orig' -print0 | xargs -0 rm",
+            "find src docs -type f -print0 | xargs -0 rm",
+            "find -L . -name x -print0 | xargs -0 rm",
+            "find . -print0 | xargs --null rm",
+            "find . -print0 | xargs -0 -n 10 rm",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Unknown,
+                "{command}"
+            );
+        }
+        // A force flag written out, plain output (white space splits a name),
+        // and any producer whose output can start with `-`, keep their rating.
+        for command in [
+            "find . -name x -print0 | xargs -0 rm -f",
+            "find . -name x | xargs rm",
+            "find . -print0 | xargs rm",
+            "find . | xargs -0 rm",
+            "find . -print0 | xargs -0 -a list rm",
+            "find . -print0 | xargs -0a list rm",
+            "find . -print0 | xargs -0 --arg-file=list rm",
+            "find . -print0 | xargs -0 rm < list",
+            "ls | xargs rm",
+            "ls | xargs -x rm",
+            "find . -printf '%f\\0' -print0 | xargs -0 rm",
+            "find . -ls -print0 | xargs -0 rm",
+            "find $DIR -print0 | xargs -0 rm",
+            "find \"$DIR\" -print0 | xargs -0 rm",
+            "find -print0 | xargs -0 rm",
+            "git ls-files -z | xargs -0 rm",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+        }
+    }
+
+    /// The payload is read whatever feeds xargs, and its program is read the
+    /// way the shell reads it.
+    #[test]
+    fn an_xargs_payload_is_read_after_any_producer_and_by_its_real_name() {
+        for command in [
+            "printf x | xargs rm -rf d",
+            "true | xargs rm -rf d",
+            "xargs rm -rf d",
+            "ls | xargs 'rm' -rf x",
+            "ls | xargs \"rm\" -rf x",
+            "ls | xargs -J % rm -rf %",
+            "ls | xargs -R 2 rm -rf x",
+            "echo x | xargs -S 100 rm -rf x",
+            "xargs git push --force",
+            "true | xargs rm -rf d 2>/dev/null",
+            "xargs rm -rf d > out",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+        }
+        assert_eq!(classify_command("xargs"), CommandSafety::Unknown);
+        assert_eq!(classify_command("xargs rm"), CommandSafety::Dangerous);
+        assert_eq!(classify_command("ls | xargs cat"), CommandSafety::Safe);
+        assert_eq!(classify_command("ls | xargs"), CommandSafety::Safe);
+        assert_eq!(
+            xargs_payload("xargs -J % rm -rf %").as_deref(),
+            Some("rm -rf %")
+        );
+        // A value-taking letter that ends a cluster reads the next word, and
+        // one inside the cluster reads the rest of it.
+        assert_eq!(
+            xargs_payload("xargs -0a list rm -f").as_deref(),
+            Some("rm -f")
+        );
+        assert_eq!(xargs_payload("xargs -0n1 rm -f").as_deref(), Some("rm -f"));
+        assert_eq!(xargs_payload("xargs -0I{} rm {}").as_deref(), Some("rm {}"));
+    }
+
+    /// The program word is read after the shell removes its quotes and expands
+    /// a brace list, so quoting or escaping its name does not hide it.
+    #[test]
+    fn a_program_name_the_shell_dequotes_or_brace_expands_is_rated_by_its_real_name() {
+        for command in [
+            "'rm' -rf x",
+            "\"rm\" -rf x",
+            "r\\m -rf x",
+            "$'rm' -rf x",
+            "{rm,-rf,x}",
+            "'chown' root x",
+            "\"dd\" if=/dev/zero of=/dev/disk0",
+            "'chmod' 777 x",
+            "$'git' push --force",
+            "{git,push,--force}",
+            "'/bin/rm' -rf x",
+            "\"git\" reset --hard",
+            "'sudo' rm -rf x",
+            "'mv' x /etc/hosts",
+            "git {reset,--hard}",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+        }
+        // A spelling the allowlist never saw is never auto-approved, whatever
+        // the program it names; it is rated Unknown at the least.
+        for command in [
+            "'ls' -la",
+            "\"cat\" file",
+            "{ls,-la}",
+            "'git' status",
+            "$'ls' -la",
+        ] {
+            assert_ne!(classify_command(command), CommandSafety::Safe, "{command}");
+        }
+        // A comma inside quotes is not a brace list: `{"cat,x",rm}` is the
+        // two words `cat,x` and `rm`, and the program is `cat,x`, not `rm -rf`.
+        assert_eq!(classify_command("{\"rm,-rf\",x} d"), CommandSafety::Unknown);
+        assert_eq!(classify_command("'rm' x"), CommandSafety::Unknown);
+        assert_eq!(classify_command("ls -la"), CommandSafety::Safe);
+    }
+
+    /// bash and zsh also run the command behind `NAME+=value` and
+    /// `NAME[subscript]=value`.
+    #[test]
+    fn append_and_array_assignments_do_not_hide_the_program() {
+        for command in [
+            "A+=1 git push --force",
+            "A[0]=1 git reset --hard",
+            "A+=1 git -c core.sshCommand=./x fetch",
+            "A[0]+=1 rm -rf d",
+            "A=1 B+=2 chown root x",
+            "A[i]=1 sh -c 'rm -rf d'",
+            // A `[` or `+` after the `=` is part of the value.
+            "A=x[1] git push --force",
+            "FOO=\"[a]\" rm -rf d",
+            "A=b+=c git reset --hard",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+        }
+        assert_eq!(classify_command("A+=1 ls"), CommandSafety::Unknown);
+        assert_eq!(
+            classify_command("A[0]=1 git status"),
+            CommandSafety::Unknown
+        );
+    }
+
+    /// CLI-ENV-PREFIX-UNNAMED-PROGRAM-01 review round 3: a variable that
+    /// names a program is rated by the program, so a harmless one does not
+    /// turn an ordinary git command Dangerous.
+    #[test]
+    fn a_git_variable_naming_a_harmless_program_is_not_dangerous() {
+        for command in [
+            "GIT_PAGER=cat git log -5",
+            "PAGER=cat git diff",
+            "GIT_EDITOR=true git rebase --continue",
+            "GIT_EDITOR=true git commit --amend",
+            "GIT_SEQUENCE_EDITOR=true git rebase -i main",
+            "GIT_CONFIG_GLOBAL=/dev/null git status",
+            "GIT_CONFIG_NOSYSTEM=1 git status",
+            "GIT_DIR=.git git status",
+            "GIT_WORK_TREE=. git status",
+            "GIT_PAGER= git log",
+            "GIT_EDITOR=: git commit",
+            "env GIT_PAGER=cat git log",
+            "command git log",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Unknown,
+                "{command}"
+            );
+        }
+    }
+
+    /// The same variables, naming a program that does something, are Dangerous
+    /// in every spelling that sets them for git.
+    #[test]
+    fn a_git_variable_naming_a_program_that_runs_is_dangerous_in_every_spelling() {
+        for command in [
+            "GIT_PAGER=sh git log",
+            "GIT_EDITOR=./x git commit",
+            "GIT_SSH_COMMAND=./x git fetch",
+            "GIT_SSH_COMMAND=\"$X\" git fetch",
+            "GIT_PAGER=rm git log",
+            "GIT_CONFIG_GLOBAL=./evil git status",
+            "env GIT_SSH_COMMAND=./x git fetch",
+            "env -i GIT_SSH_COMMAND=./x git fetch",
+            "sudo GIT_SSH_COMMAND=./x git fetch",
+            "GIT_SSH_COMMAND=./x command git fetch",
+            "GIT_SSH_COMMAND=./x env git fetch",
+            "GIT_SSH_COMMAND=./x sh -c 'git fetch'",
+            "export GIT_SSH_COMMAND=./x; git fetch",
+            "export GIT_SSH_COMMAND=./x && git fetch",
+            "GIT_SSH_COMMAND=./x; git fetch",
+            "declare -x GIT_PAGER=sh; git log",
+            "export GIT_EXEC_PATH=/tmp/x; git status",
+            "export GIT_CONFIG_COUNT=1; cd src; git status",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+        }
+        // The variable only matters to git.
+        for command in [
+            "EDITOR=./x ls",
+            "export GIT_SSH_COMMAND=./x; ls",
+            "export PAGER=cat; git log",
+            "env GIT_PAGER=cat git log",
+        ] {
+            assert_ne!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "{command}"
+            );
+        }
     }
 }

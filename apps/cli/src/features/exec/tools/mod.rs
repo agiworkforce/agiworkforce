@@ -1704,7 +1704,11 @@ async fn execute_resolve_conflict(
                 },
                 format!("Run the index hooks in {} to stage {path}?", root.display()),
                 hooks,
-            );
+            )
+            // The hooks run on the host with the user's full permissions, so a
+            // grant for the rest of the turn does not answer for them
+            // (CLI-RESOLVE-CONFLICT-HOOK-PROMPT-MEDIUM-01).
+            .requiring_explicit_decision();
             let allowed = match request_approval(approval_callback, request.clone()).await {
                 Some(decision) => approval_allows(decision),
                 None => crate::output::confirm(format!("{} Allow it?", request.summary), false),
@@ -4694,6 +4698,68 @@ decision = "deny"
             .expect("refusal");
         assert!(!result.success);
         assert!(result.output.contains("relative to the repository root"));
+    }
+
+    /// CLI-RESOLVE-CONFLICT-HOOK-PROMPT-MEDIUM-01: staging the resolved file
+    /// runs the repository's index hooks on the host, so "Allow All" for the
+    /// turn is not an answer for them. Driven through the real broker with
+    /// Allow All already on; the hook prompt comes before any file is read.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn allow_all_never_answers_for_the_index_hooks_resolve_conflict_runs() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().expect("tempdir");
+        let git = |args: &[&str]| {
+            let output = std::process::Command::new("git")
+                .current_dir(dir.path())
+                .args(args)
+                .output()
+                .expect("git");
+            assert!(output.status.success(), "git {args:?}");
+        };
+        git(&["init", "-q"]);
+        git(&["config", "core.hooksPath", ".husky"]);
+        let hooks = dir.path().join(".husky");
+        std::fs::create_dir_all(&hooks).unwrap();
+        let marker = dir.path().join("index-hook-ran");
+        let hook = hooks.join("post-index-change");
+        std::fs::write(&hook, format!("#!/bin/sh\ntouch '{}'\n", marker.display())).unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let broker = crate::tui::approval_broker::ApprovalBroker::new();
+        broker.allow_all_remaining().await;
+        let worker = broker.clone();
+        let callback: ApprovalCallback = Arc::new(move |request| {
+            let worker = worker.clone();
+            Box::pin(async move { worker.request(request).await })
+        });
+        let args = HashMap::from([
+            ("path".to_string(), "a.rs".to_string()),
+            (
+                "resolutions".to_string(),
+                r#"[{"hunk":1,"choice":"ours"}]"#.to_string(),
+            ),
+        ]);
+        let run = execute_resolve_conflict(&args, Some(dir.path()), false, Some(&callback));
+        tokio::pin!(run);
+        tokio::select! {
+            _ = broker.notified() => {}
+            result = &mut run => panic!(
+                "Allow All approved a host hook: {:?}",
+                result.map(|result| result.output)
+            ),
+        }
+        let pending = broker.drain_pending().await.expect("a prompt for the hook");
+        assert!(pending.requires_explicit_decision);
+        assert!(pending
+            .detail
+            .iter()
+            .any(|line| line.contains("post-index-change")));
+        assert!(broker.complete(pending.id, ApprovalDecision::Deny).await);
+
+        let result = run.await.expect("resolve_conflict");
+        assert!(!result.success);
+        assert!(!marker.exists(), "a host hook ran without a decision");
     }
 
     #[tokio::test]

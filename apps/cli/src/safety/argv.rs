@@ -103,15 +103,24 @@ pub(crate) fn parse_simple_command(command: &str) -> Option<(String, Vec<String>
 }
 
 /// A leading `NAME=value` word is an environment assignment the shell applies
-/// to the command that follows, not a program.
+/// to the command that follows, not a program. bash and zsh also read
+/// `NAME+=value` and `NAME[subscript]=value` (`NAME[0]+=value`) as one, and run
+/// the command behind it.
 pub(crate) fn is_env_assignment(word: &str) -> bool {
-    match word.split_once('=') {
-        None => false,
-        Some((name, _)) => {
-            !name.is_empty()
-                && !name.starts_with(|c: char| c.is_ascii_digit())
-                && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-        }
+    let is_name = |name: &str| {
+        !name.is_empty()
+            && !name.starts_with(|c: char| c.is_ascii_digit())
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    };
+    // The first `=` ends the name part; a `[` or `+` after it is part of the
+    // value (`A=x[1]`, `A=b+=c`).
+    let Some((target, _)) = word.split_once('=') else {
+        return false;
+    };
+    let target = target.strip_suffix('+').unwrap_or(target);
+    match target.split_once('[') {
+        Some((name, subscript)) => subscript.ends_with(']') && is_name(name),
+        None => is_name(target),
     }
 }
 
