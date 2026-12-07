@@ -72,6 +72,13 @@ impl CompactionUsage {
     }
 }
 
+/// Whether a failed call moves on to the next model in the chain: the chain's
+/// own rule, or a provider that says this account's quota is spent, which no
+/// retry on the same model can fix.
+fn rotates_on(chain: &crate::routing::fallback::FallbackChain, error: &CliError) -> bool {
+    chain.should_rotate(error) || error.is_spent_provider_quota()
+}
+
 fn fallback_provider_for(
     current: &crate::models::Provider,
     model: &str,
@@ -2145,7 +2152,7 @@ impl TurnHostAdapter<'_> {
                     .fallback_chain
                     .as_ref()
                     .zip(last_err.downcast_ref::<CliError>())
-                    .map(|(chain, err)| chain.should_rotate(err))
+                    .map(|(chain, err)| rotates_on(chain, err))
                     .unwrap_or(false);
                 if !prefer_fallback {
                     if let Some(cli_err) = last_err.downcast_ref::<CliError>() {
@@ -2184,7 +2191,7 @@ impl TurnHostAdapter<'_> {
                     if let Some(chain) = self.session.fallback_chain.clone() {
                         let cli_err_kind = last_err
                             .downcast_ref::<CliError>()
-                            .map(|c| (c.kind(), chain.should_rotate(c)));
+                            .map(|c| (c.kind(), rotates_on(&chain, c)));
                         if let Some((kind, true)) = cli_err_kind {
                             for fallback_model in chain.rotation_after(&self.session.model) {
                                 let prev_model = self.session.model.clone();
@@ -3921,6 +3928,27 @@ async fn settle_document(
 mod tests {
     use super::*;
     use std::collections::HashMap;
+
+    #[test]
+    fn a_spent_provider_quota_rotates_to_the_next_model_but_a_plain_refusal_does_not() {
+        let chain = crate::routing::fallback::FallbackChain::parse("primary-model,backup-model");
+        let spent = CliError::usage_limit(
+            agiworkforce_llm::error::PROVIDER_QUOTA_EXHAUSTED_CODE,
+            "You exceeded your current quota.",
+            None,
+            None,
+        );
+        assert!(rotates_on(&chain, &spent));
+        assert!(rotates_on(&chain, &CliError::rate_limited("openai", None)));
+        assert!(!rotates_on(
+            &chain,
+            &CliError::usage_limit("rolling_weekly_limit_reached", "Limit reached.", None, None)
+        ));
+        assert!(!rotates_on(
+            &chain,
+            &CliError::api("openai", 400, "bad request")
+        ));
+    }
 
     fn renderer_session() -> (
         AgentSession,

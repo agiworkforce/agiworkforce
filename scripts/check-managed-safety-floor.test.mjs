@@ -127,7 +127,118 @@ test('an entry point that classifies after the job already exists fails', () => 
   });
   const verdict = audit(root, EMPTY_BASELINE);
   assert.equal(verdict.problems.length, 1);
-  assert.ok(verdict.problems[0].includes('after it has already created the job'));
+  assert.ok(verdict.problems[0].includes('no prompt classification refuses first'));
+});
+
+// AUDIT-EVAL-SLOT-GATE-TEXT-CREDIT-01 (managed admission and delivery): the
+// gate is a call on the path to the write whose refusal leaves first.
+function admissionRoute(body) {
+  return ['export async function POST() {', ...body, '}'].join('\n');
+}
+
+test('a prompt gate in a comment, an unused string or an unrelated function admits nothing', () => {
+  const variants = {
+    comment: admissionRoute([
+      '  // moderateManagedPrompt({ segments: [prompt] })',
+      '  return createImageGenerationJob({ prompt });',
+    ]),
+    string: admissionRoute([
+      "  const note = 'moderateManagedPrompt(';",
+      '  return createImageGenerationJob({ prompt });',
+    ]),
+    unrelated: [
+      'function audit() {',
+      '  const verdict = moderateManagedPrompt({ segments: [prompt] });',
+      '  if (!verdict.allowed) return verdict;',
+      '}',
+      admissionRoute(['  return createImageGenerationJob({ prompt });']),
+    ].join('\n'),
+    ignored: admissionRoute([
+      '  const verdict = moderateManagedPrompt({ segments: [prompt] });',
+      '  return createImageGenerationJob({ prompt });',
+    ]),
+  };
+  for (const [name, route] of Object.entries(variants)) {
+    const root = tree({ ...WHOLE, [`${API_ROOT}/media/image/generate/route.ts`]: route });
+    const verdict = audit(root, EMPTY_BASELINE);
+    assert.equal(verdict.problems.length, 1, name);
+  }
+});
+
+test('a job created in a private helper is gated by the caller that refuses first', () => {
+  const route = [
+    'async function submit(prompt) {',
+    '  return createVideoGenerationJob({ prompt });',
+    '}',
+    admissionRoute([
+      '  const moderation = moderateManagedPrompt({ segments: [prompt] });',
+      '  if (!moderation.allowed) {',
+      '    return refuse(moderation);',
+      '  }',
+      '  return submit(prompt);',
+    ]),
+  ].join('\n');
+  const root = tree({ ...WHOLE, [`${API_ROOT}/media/video/generate/route.ts`]: route });
+  assert.deepEqual(audit(root, EMPTY_BASELINE).problems, []);
+});
+
+test('a delivery screen in a comment, after the write or on one branch only does not screen', () => {
+  const head = [
+    "import { buildAiGeneratedProvenance } from '@/lib/compliance/ai-act';",
+    'export async function deliver(bytes, failed) {',
+  ];
+  const write =
+    '  return insertMediaAsset({ metadata: { aiAct: buildAiGeneratedProvenance({}) } });';
+  const variants = {
+    comment: [...head, '  // await moderateGeneratedMedia({ bytes });', write, '}'],
+    late: [
+      ...head,
+      '  const id = await insertMediaAsset({ metadata: { aiAct: buildAiGeneratedProvenance({}) } });',
+      '  const verdict = await moderateGeneratedMedia({ bytes });',
+      '  if (!verdict.allowed) return verdict;',
+      '  return id;',
+      '}',
+    ],
+    branch: [
+      ...head,
+      '  const verdict = failed ? null : await moderateGeneratedMedia({ bytes });',
+      '  if (verdict && !verdict.allowed) return verdict;',
+      write,
+      '}',
+    ],
+  };
+  for (const [name, lines] of Object.entries(variants)) {
+    const root = tree({ ...WHOLE, [`${SERVICES_ROOT}/image-delivery.ts`]: lines.join('\n') });
+    const problems = audit(root, EMPTY_BASELINE).problems;
+    assert.equal(problems.length, 1, name);
+    assert.ok(problems[0].includes('without screening the bytes'), name);
+  }
+});
+
+// AUDIT-MANAGED-SAFETY-VOCABULARY-TEXT-CREDIT-01: a rule is an element of the
+// RULES array, not an id/category pair that appears in its text.
+test('rule entries left in comments carry no category', () => {
+  const commented = [
+    "export type ModerationCategory = 'csae' | 'likeness';",
+    '',
+    'const RULES: readonly ModerationRule[] = [',
+    "  // { id: 'csae.sexualized-minor', category: 'csae', weight: 100 },",
+    "  /* { id: 'likeness.impersonation-request', category: 'likeness', weight: 100 }, */",
+    '];',
+  ].join('\n');
+  assert.equal(ruleCategories(commented), null);
+  const root = tree({ ...WHOLE, [CLASSIFIER_FILE]: commented });
+  const problems = audit(root, EMPTY_BASELINE).problems;
+  assert.equal(problems.length, 1);
+  assert.ok(problems[0].includes('no longer carries a readable rule table'));
+});
+
+test('a commented category in the union is not a declared category', () => {
+  const classifier = CLASSIFIER.replace(
+    "'csae' | 'likeness';",
+    "'csae' | /* 'wmd' | */ 'likeness';",
+  );
+  assert.deepEqual(declaredCategories(classifier), ['csae', 'likeness']);
 });
 
 test('an import of the gate is not a call to it', () => {

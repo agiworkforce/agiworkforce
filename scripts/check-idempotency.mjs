@@ -8,6 +8,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+
+import ts from 'typescript';
+
 import { readTableColumns } from './check-resource-metadata.mjs';
 import { readPrimaryKeys } from './check-identifier-discipline.mjs';
 
@@ -44,6 +47,37 @@ function readSource(repoRoot, relativePath) {
   }
 }
 
+/** The WHERE clause of a partial index, or null for an index over every row. */
+export function indexPredicate(afterColumns) {
+  const found = /\bwhere\b([\s\S]*)$/.exec(afterColumns);
+  return found ? found[1].trim() : null;
+}
+
+/**
+ * Whether a partial unique index still makes every request identity unique.
+ * PostgreSQL enforces a partial unique index only among the rows its predicate
+ * admits, so the only predicate that leaves the identity fully covered is one
+ * that drops rows carrying no key at all: `<indexed column> is not null`,
+ * joined by `and`. `where false`, a status filter or a soft-delete filter
+ * leave identical requests free to insert twice outside it.
+ */
+export function predicateCoversEveryKey(predicate, columns) {
+  if (predicate === null) return true;
+  const conjuncts = predicate
+    .replace(/^\(+|\)+$/g, '')
+    .split(/\s+and\s+/)
+    .map((part) =>
+      part
+        .trim()
+        .replace(/^\(+|\)+$/g, '')
+        .trim(),
+    );
+  return conjuncts.every((part) => {
+    const column = /^"?([a-z_][a-z0-9_]*)"?\s+is\s+not\s+null$/.exec(part)?.[1];
+    return column !== undefined && columns.includes(column);
+  });
+}
+
 /** Every unique constraint and unique index the migrations declare. */
 export function readUniqueKeys(repoRoot = REPO_ROOT) {
   const dir = path.join(repoRoot, MIGRATIONS_DIR);
@@ -62,7 +96,11 @@ export function readUniqueKeys(repoRoot = REPO_ROOT) {
     for (const match of sql.matchAll(
       /create\s+unique\s+index\s+(?:concurrently\s+)?(?:if\s+not\s+exists\s+)?[a-z_][a-z0-9_]*\s+on\s+(?:only\s+)?(?:public\s*\.\s*)?([a-z_][a-z0-9_]*)\s*\(([^)]*)\)/g,
     )) {
-      add(match[1], match[2].split(','));
+      const end = sql.indexOf(';', match.index + match[0].length);
+      const rest = sql.slice(match.index + match[0].length, end === -1 ? sql.length : end);
+      const columns = match[2].split(',').map((column) => column.trim().replace(/"/g, ''));
+      if (!predicateCoversEveryKey(indexPredicate(rest), columns)) continue;
+      add(match[1], columns);
     }
     for (const match of sql.matchAll(
       /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\s*\.\s*)?([a-z_][a-z0-9_]*)\s*\(([\s\S]*?)\n\s*\)\s*;/g,
@@ -117,10 +155,18 @@ function checkOperations({ repoRoot, contract, tables, errors }) {
       continue;
     }
     const source = readSource(repoRoot, operation.enforcedBy) ?? '';
-    if (!new RegExp(contract.enforcementMatch, 'i').test(source)) {
+    const code = executableText(operation.enforcedBy, source);
+    if (!new RegExp(contract.enforcementMatch, 'i').test(code)) {
       errors.push(
         `${operation.enforcedBy}: is named as the at-most-once fence for "${name}" and claims no ` +
           'key. Nothing there refuses a second run of the same request.',
+      );
+    }
+    const stores = operation.tables ?? [];
+    if (stores.length > 0 && !stores.some((table) => new RegExp(`\\b${table}\\b`).test(code))) {
+      errors.push(
+        `${operation.enforcedBy}: is named as the fence for "${name}" and never touches ` +
+          `${stores.join(', ')}, the stores "${name}" claims, so it fences some other operation.`,
       );
     }
     for (const table of operation.tables ?? []) {
@@ -138,6 +184,72 @@ function checkOperations({ repoRoot, contract, tables, errors }) {
       );
     }
   }
+}
+
+function referencedElsewhere(declaration) {
+  if (!ts.isIdentifier(declaration.name)) return true;
+  const name = declaration.name.text;
+  let count = 0;
+  const visit = (node) => {
+    if (ts.isIdentifier(node) && node.text === name && node !== declaration.name) count += 1;
+    ts.forEachChild(node, visit);
+  };
+  visit(declaration.getSourceFile());
+  return count > 0;
+}
+
+/** Whether a literal's text reaches a query, a refusal or a caller, or is dropped. */
+function literalUsed(node) {
+  let child = node;
+  let parent = node.parent;
+  while (
+    parent &&
+    (ts.isParenthesizedExpression(parent) ||
+      ts.isTemplateSpan(parent) ||
+      ts.isTemplateExpression(parent) ||
+      ts.isAsExpression(parent) ||
+      ts.isArrayLiteralExpression(parent) ||
+      ts.isConditionalExpression(parent) ||
+      (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.PlusToken))
+  ) {
+    child = parent;
+    parent = parent.parent;
+  }
+  if (!parent) return false;
+  if (ts.isCallExpression(parent) || ts.isNewExpression(parent)) {
+    return (parent.arguments ?? []).includes(child);
+  }
+  if (ts.isTaggedTemplateExpression(parent)) return true;
+  if (ts.isReturnStatement(parent) || ts.isThrowStatement(parent)) return true;
+  if (ts.isArrowFunction(parent)) return parent.body === child;
+  if (ts.isVariableDeclaration(parent)) return referencedElsewhere(parent);
+  if (ts.isPropertyAssignment(parent)) return literalUsed(parent.parent);
+  return false;
+}
+
+/**
+ * The parts of an enforcing module that run: SQL without its comments, and
+ * for code, its identifiers plus every string a query, a refusal or a caller
+ * receives. A marker in a comment or in a string nothing reads fences nothing.
+ */
+export function executableText(relativePath, source) {
+  if (relativePath.endsWith('.sql')) return stripSqlComments(source);
+  const kind = relativePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(relativePath, source, ts.ScriptTarget.Latest, true, kind);
+  const parts = [];
+  const visit = (node) => {
+    if (ts.isIdentifier(node)) parts.push(node.text);
+    else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      if (literalUsed(node)) parts.push(node.text);
+    } else if (ts.isTemplateExpression(node)) {
+      if (literalUsed(node)) {
+        parts.push(node.head.text, ...node.templateSpans.map((span) => span.literal.text));
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return parts.join('\n');
 }
 
 function exists(repoRoot, relativePath) {

@@ -285,3 +285,84 @@ test('the expression helpers read whole expressions', () => {
   });
   assert.equal(sink.verdict, 'static');
 });
+
+// AUDIT-HTML-SANITIZER-MODULE-CREDIT-01: a sanitizer is the exported function whose
+// own body returns what DOMPurify returned, not any function in a module where
+// DOMPurify.sanitize appears somewhere, in code or in a comment.
+const BUBBLE_USING_CLEAN = `
+import { cleanHtml } from '../../shared/clean';
+export function Bubble({ text }) {
+  return <div dangerouslySetInnerHTML={{ __html: cleanHtml(text) }} />;
+}
+`;
+
+const UNSAFE_SANITIZER_MODULES = {
+  'a pass-through beside another function that purifies': `
+import DOMPurify from 'dompurify';
+export function cleanHtml(dirty) {
+  return dirty;
+}
+export function purifyElsewhere(dirty) {
+  return DOMPurify.sanitize(dirty);
+}
+`,
+  'a pass-through under a comment that names the purifier': `
+import DOMPurify from 'dompurify';
+// cleanHtml used to return DOMPurify.sanitize(dirty)
+export function cleanHtml(dirty) {
+  return dirty;
+}
+`,
+  'a helper that purifies and returns the input instead': `
+import DOMPurify from 'dompurify';
+export function cleanHtml(dirty) {
+  DOMPurify.sanitize(dirty);
+  return dirty;
+}
+`,
+  'a purifying helper the module never exports': `
+import DOMPurify from 'dompurify';
+function cleanHtml(dirty) {
+  return DOMPurify.sanitize(dirty);
+}
+export const unrelated = 1;
+`,
+};
+
+test('sanitizer credit is bound to the exported function and the value it returns', () => {
+  for (const [shape, module] of Object.entries(UNSAFE_SANITIZER_MODULES)) {
+    const root = fixture({
+      'apps/web/shared/clean.ts': module,
+      'apps/web/features/chat/Bubble.tsx': BUBBLE_USING_CLEAN,
+    });
+    assert.equal(checkRawHtmlSinks(root).failures.length, 1, `${shape} earned sanitizer credit`);
+  }
+});
+
+test('a sanitizer that guards empty input and returns the purified value through a local passes', () => {
+  const root = fixture({
+    'apps/web/shared/clean.ts': `
+import DOMPurify from 'dompurify';
+export function cleanHtml(html, level = 'standard') {
+  if (!html) {
+    return '';
+  }
+  const sanitized = DOMPurify.sanitize(html, { USE_PROFILES: { html: level !== 'strict' } });
+  return sanitized as string;
+}
+`,
+    'apps/web/features/chat/Bubble.tsx': BUBBLE_USING_CLEAN,
+  });
+  assert.deepEqual(checkRawHtmlSinks(root).failures, []);
+});
+
+test('a purifying arrow function exported by name passes', () => {
+  const root = fixture({
+    'apps/web/shared/clean.ts': `
+import DOMPurify from 'dompurify';
+export const cleanHtml = (dirty: string): string => DOMPurify.sanitize(dirty);
+`,
+    'apps/web/features/chat/Bubble.tsx': BUBBLE_USING_CLEAN,
+  });
+  assert.deepEqual(checkRawHtmlSinks(root).failures, []);
+});

@@ -140,6 +140,45 @@ describe('durable image job persistence boundary', () => {
     expect(params).toContain('agi.media.web.image.operation-123');
   });
 
+  it("marks a job temporary only from the caller's own chat in the admitted workspace", async () => {
+    const query = vi.fn().mockResolvedValue([row()]);
+    const db = { query } as never;
+
+    await createImageGenerationJob({
+      db,
+      id: JOB_ID,
+      userId: 'user-1',
+      organizationId: '33333333-3333-4333-8333-333333333333',
+      conversationId: '44444444-4444-4444-8444-444444444444',
+      idempotencyKey: 'agi.media.web.image.operation-123',
+      requestHash: 'a'.repeat(64),
+      billingLeaseToken: 'lease-image',
+      provider: 'openai',
+      model: 'catalog-image-model',
+      operation: 'generate',
+      prompt: 'a sunset',
+      plan: {
+        aspectRatio: '1:1',
+        quality: 'standard',
+        legacySize: '1024x1024',
+        transparentBackground: false,
+      },
+      imageCount: 1,
+      sourceSurface: 'web',
+      estimatedCostMicrousd: 4000,
+    });
+
+    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql.replace(/\s+/g, ' ')).toMatch(
+      /select 1 from public\.web_conversations c where c\.id = \$4::uuid and c\.user_id = \$2 and c\.organization_id is not distinct from \$3::uuid/i,
+    );
+    expect(params.slice(1, 4)).toEqual([
+      'user-1',
+      '33333333-3333-4333-8333-333333333333',
+      '44444444-4444-4444-8444-444444444444',
+    ]);
+  });
+
   it('counts each attempt and only claims a job nothing else holds', async () => {
     const query = vi.fn().mockResolvedValue([row({ status: 'processing', attempts: 1 })]);
     const db = { query } as never;

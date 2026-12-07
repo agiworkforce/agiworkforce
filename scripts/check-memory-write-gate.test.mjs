@@ -94,7 +94,11 @@ test('accepts a store whose driving route decided through the gate', () => {
     'apps/web/app/api/memory/import/route.ts': [
       'import { memoryWriteAdmission } from "@/lib/services/managed-memory-context-service";',
       'import { save } from "@/lib/memory/store";',
-      'export async function POST() { await memoryWriteAdmission(); return save(); }',
+      'export async function POST() {',
+      '  const decision = await memoryWriteAdmission();',
+      '  if (!decision.eligible) return null;',
+      '  return save();',
+      '}',
     ].join('\n'),
   });
   const result = spawnSync(process.execPath, [GUARD], { cwd: dir, encoding: 'utf8' });
@@ -116,6 +120,61 @@ test('exits non-zero when the gate module is gone', () => {
   const result = spawnSync(process.execPath, [GUARD], { cwd: dir, encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /is missing/);
+});
+
+// AUDIT-MEMORY-WRITE-GATE-TEXT-CREDIT-01: the gate is an awaited admission
+// decision that stops the write, not the gate's name somewhere in the module.
+test('a gate named in a comment or an unused string does not gate the write', () => {
+  for (const mention of [
+    '// memoryWriteAdmission(db, input)',
+    "const note = 'memoryWriteAdmission(';",
+  ]) {
+    const problems = auditSource('apps/web/lib/services/rogue.ts', `${mention}\n${UNGATED}`);
+    assert.equal(problems.length, 1, mention);
+  }
+});
+
+test('an admission decision that is called and ignored does not gate the write', () => {
+  const ignored = UNGATED.replace(
+    '  return db.query(',
+    '  await memoryWriteAdmission(db, { userId, content });\n  return db.query(',
+  );
+  assert.equal(auditSource('apps/web/lib/services/rogue.ts', ignored).length, 1);
+  const unread = UNGATED.replace(
+    '  return db.query(',
+    '  const decision = await memoryWriteAdmission(db, { userId, content });\n  return db.query(',
+  );
+  assert.equal(auditSource('apps/web/lib/services/rogue.ts', unread).length, 1);
+});
+
+test('a per-item decision that filters the batch the write takes gates the write', () => {
+  const filtered = [
+    'export async function sync(db, userId, items) {',
+    '  const admitted = [];',
+    '  for (const item of items) {',
+    '    const decision = await memoryWriteAdmission(db, { userId, content: item });',
+    '    if (decision.eligible) admitted.push(item);',
+    '  }',
+    '  return db.query(`insert into user_memories (user_id, content) select $1, x from unnest($2) x`, [userId, admitted]);',
+    '}',
+  ].join('\n');
+  assert.deepEqual(auditSource('apps/web/app/api/memory/sync/route.ts', filtered), []);
+  const unfiltered = filtered.replace('[userId, admitted]', '[userId, items]');
+  assert.equal(auditSource('apps/web/app/api/memory/sync/route.ts', unfiltered).length, 1);
+});
+
+test('a driving route that ignores the decision does not gate the store', () => {
+  const dir = makeSandbox({
+    [GATE_MODULE]: 'export function memoryWriteAdmission() {}',
+    'apps/web/lib/memory/store.ts': UNGATED,
+    'apps/web/app/api/memory/import/route.ts': [
+      'import { memoryWriteAdmission } from "@/lib/services/managed-memory-context-service";',
+      'import { save } from "@/lib/memory/store";',
+      'export async function POST() { await memoryWriteAdmission(); return save(); }',
+    ].join('\n'),
+  });
+  const result = spawnSync(process.execPath, [GUARD], { cwd: dir, encoding: 'utf8' });
+  assert.equal(result.status, 1, result.stdout);
 });
 
 test('holds over the repository it guards', () => {

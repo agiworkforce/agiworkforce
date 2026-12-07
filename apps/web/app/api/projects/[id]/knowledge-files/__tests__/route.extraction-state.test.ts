@@ -134,7 +134,7 @@ describe('POST knowledge-files records why a file has no extracted text', () => 
     const res = await post('scan.png', 'image/png');
 
     expect(res.status).toBe(201);
-    const summary = insertParams()[5];
+    const summary = insertParams()[7];
     expect(summary).toContain('Not readable');
     expect(summary).toContain('images');
   });
@@ -151,7 +151,7 @@ describe('POST knowledge-files records why a file has no extracted text', () => 
     const res = await post('scanned.pdf', 'application/pdf');
 
     expect(res.status).toBe(201);
-    const summary = insertParams()[5];
+    const summary = insertParams()[7];
     expect(summary).toContain('Not readable');
     expect(summary).toContain('no text could be extracted');
   });
@@ -168,6 +168,6 @@ describe('POST knowledge-files records why a file has no extracted text', () => 
     const res = await post('launch.txt', 'text/plain');
 
     expect(res.status).toBe(201);
-    expect(insertParams()[5]).toBeNull();
+    expect(insertParams()[7]).toBeNull();
   });
 });

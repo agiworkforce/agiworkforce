@@ -523,6 +523,13 @@ describe('POST /api/media/image/generate', () => {
   beforeEach(() => {
     jobMaxAttempts = DURABLE_IMAGE_JOB.maxAttempts;
     vi.clearAllMocks();
+    // A provider URL is now downloaded so the output screen can read it; a test
+    // that queues no second response gets a valid image.
+    mockFetch.mockImplementation(async () => ({
+      ok: true,
+      headers: { get: () => 'image/jpeg' },
+      arrayBuffer: async () => Uint8Array.from(Buffer.from(VALID_JPEG_BASE64, 'base64')).buffer,
+    }));
     afterCallbacks.length = 0;
     jobQueueMocks.enqueue.mockResolvedValue({ id: 'bg-1', status: 'queued', created: true });
     let currentJob: typeof DURABLE_IMAGE_JOB = DURABLE_IMAGE_JOB;
