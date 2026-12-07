@@ -517,6 +517,9 @@ describe('legal holds', () => {
     });
     h.query.mockImplementation(async (sql: string, params?: unknown[]) => {
       const text = String(sql);
+      if (/from public\.organization_members/i.test(text)) {
+        return [{ user_id: 'a' }, { user_id: 'b' }];
+      }
       if (/insert into public\.legal_hold_custodians/i.test(text)) {
         h.custodianInserts.push(params ?? []);
         return [];
@@ -551,6 +554,7 @@ describe('legal holds', () => {
     h.query.mockImplementation(async (sql: string) => {
       const text = String(sql);
       statements.push(text);
+      if (/from public\.organization_members/i.test(text)) return [{ user_id: 'user-held' }];
       if (/insert into public\.legal_holds/i.test(text)) return [{ id: 'hold-1' }];
       return [hold()];
     });
@@ -565,7 +569,77 @@ describe('legal holds', () => {
     });
 
     expect(statements[0]).toMatch(/pg_advisory_xact_lock\(/);
-    expect(statements[1]).toMatch(/insert into public\.legal_holds/i);
+    expect(statements[1]).toMatch(/from public\.organization_members/i);
+    expect(statements[2]).toMatch(/insert into public\.legal_holds/i);
+  });
+
+  function membershipHarness(members: string[]) {
+    const h = harness({ holds: [hold()] });
+    h.query.mockImplementation(async (sql: string, params?: unknown[]) => {
+      const text = String(sql);
+      if (/from public\.organization_members/i.test(text)) {
+        const [organizationId, userIds, statuses] = (params ?? []) as [string, string[], string[]];
+        expect(statuses).toEqual(['active', 'suspended', 'deprovisioned']);
+        return organizationId === ORG
+          ? userIds.filter((id) => members.includes(id)).map((user_id) => ({ user_id }))
+          : [];
+      }
+      if (/insert into public\.legal_hold_custodians/i.test(text)) {
+        h.custodianInserts.push(params ?? []);
+        return [];
+      }
+      if (/insert into public\.legal_holds/i.test(text)) {
+        h.holdInserts.push(params ?? []);
+        return [{ id: 'hold-1' }];
+      }
+      return [hold()];
+    });
+    return h;
+  }
+
+  it('refuses a member hold whose subject has no membership row in this workspace', async () => {
+    const h = membershipHarness([]);
+    await expect(
+      createLegalHold(h.db, {
+        organizationId: ORG,
+        name: 'Matter 41',
+        reason: null,
+        scope: 'member',
+        subjectUserId: 'user-elsewhere',
+        createdByUserId: 'user-admin',
+      }),
+    ).rejects.toThrow(/members of this workspace/i);
+    expect(h.holdInserts).toEqual([]);
+  });
+
+  it('refuses a custodian hold when any custodian is not a member, writing nothing', async () => {
+    const h = membershipHarness(['user-member']);
+    await expect(
+      createLegalHold(h.db, {
+        organizationId: ORG,
+        name: 'Matter 41',
+        reason: null,
+        scope: 'custodian',
+        subjectUserId: null,
+        custodianUserIds: ['user-member', 'user-elsewhere'],
+        createdByUserId: 'user-admin',
+      }),
+    ).rejects.toThrow(/members of this workspace/i);
+    expect(h.holdInserts).toEqual([]);
+    expect(h.custodianInserts).toEqual([]);
+  });
+
+  it('accepts a former member whose membership was deprovisioned', async () => {
+    const h = membershipHarness(['user-former']);
+    await createLegalHold(h.db, {
+      organizationId: ORG,
+      name: 'Matter 41',
+      reason: null,
+      scope: 'member',
+      subjectUserId: 'user-former',
+      createdByUserId: 'user-admin',
+    });
+    expect(h.holdInserts[0]?.[4]).toBe('user-former');
   });
 });
 

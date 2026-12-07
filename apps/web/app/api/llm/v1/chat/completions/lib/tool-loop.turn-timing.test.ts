@@ -28,6 +28,7 @@ vi.mock('@/lib/server/container-files', async (importOriginal) => {
 import { runToolLoop } from './tool-loop';
 import { createTurnTiming, runWithTurnTiming } from './turn-timing';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 function sseStreamFrom(lines: string[]): ReadableStream {
   const encoder = new TextEncoder();
@@ -48,6 +49,7 @@ function chunk(delta: Record<string, unknown>, finishReason: string | null = nul
 
 function makeProcessed(goal?: string): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-timing',
     chatRequest: {

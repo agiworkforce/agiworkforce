@@ -56,6 +56,14 @@ import { toolResultEvent } from './tool-loop';
 import { fenceFetchedPage, urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
 import { requireProviderDefaultModel } from '@agiworkforce/types';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 
 type LoggerModule = typeof import('@/lib/logger');
 type ToolLoopAnthropicModule = typeof import('./tool-loop-anthropic');
@@ -140,6 +148,7 @@ function makeProcessed(messages: ProviderMessage[] = []): ProcessedRequest {
       max_tokens: 2048,
       tools: [{ google_search: {} }, urlFetchToolDef()],
     },
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   } as unknown as ProcessedRequest;
 }
 

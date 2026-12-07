@@ -368,6 +368,7 @@ export interface SendMessageOptions {
     approvedSteps: ResearchStep[];
     deliverable?: ResearchDeliverableSpec;
     guidance?: string;
+    runId?: string;
   };
   researchSources?: ResearchSourceRequest;
   research?: boolean;
@@ -3364,6 +3365,9 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                         : {}),
                       ...(options.researchResume.guidance
                         ? { guidance: options.researchResume.guidance }
+                        : {}),
+                      ...(options.researchResume.runId
+                        ? { run_id: options.researchResume.runId }
                         : {}),
                     },
                   }

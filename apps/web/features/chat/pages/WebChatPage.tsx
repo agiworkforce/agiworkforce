@@ -6299,6 +6299,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 approvedSteps: approvedResearchSteps(research.steps),
                 ...(research.runConfig ? { deliverable: research.runConfig.deliverable } : {}),
                 ...(guidance ? { guidance } : {}),
+                ...(research.runId ? { runId: research.runId } : {}),
               },
               ...(research.runConfig ? { researchSources: research.runConfig.sources } : {}),
               ...replacing,
@@ -6597,6 +6598,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 steps: [],
                 approvedSteps: [],
                 guidance: options?.answers ?? '',
+                ...(research.runId ? { runId: research.runId } : {}),
               },
               ...replacing,
             }),
@@ -6643,6 +6645,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
               approvedSteps: approved,
               ...(options?.deliverable ? { deliverable: options.deliverable } : {}),
               ...(options?.answers ? { guidance: options.answers } : {}),
+              ...(research.runId ? { runId: research.runId } : {}),
             },
             ...(options &&
             (options.files ||

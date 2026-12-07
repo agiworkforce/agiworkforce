@@ -48,6 +48,7 @@ import { connectorToolPermissionsFromEntries } from './connector-tool-permission
 import type { ProcessedRequest } from './request-processor';
 import { runToolLoop } from './tool-loop';
 import { toolSchemaBudgetFor } from './tool-schema-loader';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const PULL_REQUEST_TOOL = 'mcp__github__get_pull_request_diff';
 const SLACK_TOOL = 'mcp__slack__post_channel_message';
@@ -87,6 +88,7 @@ const SCOPE = { requestId: 'req-shadow-1', userId: 'tool-access-user' } as Seman
 function makeProcessed(decisionScope?: SemanticDecisionScope): ProcessedRequest {
   const messages = [{ role: 'user' as const, content: 'read the pull request diff for me' }];
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-shadow-1',
     chatRequest: { model: 'gpt-test', messages, stream: true } as never,

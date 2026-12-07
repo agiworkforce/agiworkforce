@@ -1,16 +1,29 @@
-// What the conversation already holds, read off its messages, for the two
-// legs of the injection check that do not depend on the pending call. Pure,
-// so request processing can ask it before the tool loop exists.
+// The turn's trust state, for the injection check: whether outside content or
+// an event is in the run, and which addresses the person showed it. This module
+// is its one owner; request processing, the tool loop and the checkpoint read
+// and write it here. Pure apart from the write-through noted on `createTurnTrust`.
 
+import { z } from 'zod';
+import {
+  DOM_SUMMARY_HEADING,
+  isBrowserDomObservationText,
+} from '@agiworkforce/client-runtime/observation-history';
+import { DEVICE_SCREENSHOT_MESSAGE_PREFIX } from '@agiworkforce/cloud-contracts';
 import type { ProcessedRequest } from './request-processor';
 import { messageCarriesSummarizedUntrustedHistory } from './summarized-history';
-import { untrustedToolContentInContext } from './tool-call-gate';
+import {
+  collectContextUrls,
+  normalizeContextUrl,
+  toolResultCarriesUntrustedContent,
+  untrustedToolContentInContext,
+} from './tool-call-gate';
 
 /**
  * The fields read here, which the processed message and the request's own wire
  * message both carry, so request processing can ask before it builds the turn.
  */
 interface TurnMessage {
+  role?: string;
   content?: unknown;
   multimodal_content?: unknown[] | undefined;
   tool_calls?: unknown;
@@ -61,4 +74,247 @@ export function hasUntrustedContext(
     ) ||
     untrustedToolContentInContext(priorToolCallNames(messages))
   );
+}
+
+const MAX_SHOWN_URLS = 512;
+const MAX_SHOWN_URL_CHARS = 4_096;
+
+const SnapshotUrlsSchema = z.array(z.string().min(1).max(MAX_SHOWN_URL_CHARS)).max(MAX_SHOWN_URLS);
+
+/**
+ * What a paused turn hands its resume: the only carrier of the turn's trust
+ * state. `shownUrls` are the addresses the person wrote or approved, which
+ * clear their whole site; `searchUrls` are search-result links, which clear
+ * only themselves. A snapshot that loses `searchUrls` on the way only asks more.
+ */
+export const TurnTrustSnapshotSchema = z.object({
+  untrusted: z.boolean(),
+  shownUrls: SnapshotUrlsSchema,
+  searchUrls: SnapshotUrlsSchema.optional(),
+});
+
+export type TurnTrustSnapshot = z.infer<typeof TurnTrustSnapshotSchema>;
+
+function normalizedUrls(urls: readonly string[]): string[] {
+  return urls.flatMap((url) => {
+    const normalized = normalizeContextUrl(url);
+    return normalized ? [normalized] : [];
+  });
+}
+
+/** A saved snapshot, or null when it is missing or malformed, which a resume reads as no shown URLs. */
+export function parseTurnTrustSnapshot(raw: unknown): TurnTrustSnapshot | null {
+  const parsed = TurnTrustSnapshotSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  return {
+    untrusted: parsed.data.untrusted,
+    shownUrls: normalizedUrls(parsed.data.shownUrls),
+    ...(parsed.data.searchUrls ? { searchUrls: normalizedUrls(parsed.data.searchUrls) } : {}),
+  };
+}
+
+/**
+ * Where a processed request carries the snapshot. Typed structurally so the
+ * reader and writer below work whether or not `ProcessedRequest` declares the
+ * field yet; `untrustedContextPresent` keeps the shape from being a weak type.
+ */
+export interface TurnTrustCarrier {
+  turnTrust?: TurnTrustSnapshot | undefined;
+  untrustedContextPresent?: boolean | undefined;
+  untrustedEventPresent?: boolean | undefined;
+}
+
+export function readTurnTrust(processed: TurnTrustCarrier): TurnTrustSnapshot | undefined {
+  return processed.turnTrust;
+}
+
+export function storeTurnTrust(processed: TurnTrustCarrier, snapshot: TurnTrustSnapshot): void {
+  processed.turnTrust = snapshot;
+  if (snapshot.untrusted) processed.untrustedContextPresent = true;
+}
+
+const TRIGGERING_EVENT_BLOCK = /<triggering_event>[\s\S]*?(?:<\/triggering_event>|$)/gi;
+// What `fenceUntrustedContent` writes: an opening tag, its sentinel comment
+// line, the fenced text and the closing tag.
+const FENCED_BLOCK = /<([a-z][\w-]*)>\n<!--[^\n]*-->\n[\s\S]*?(?:<\/\1>|$)/gi;
+
+function messageTexts(message: TurnMessage): string[] {
+  const texts: string[] = [];
+  if (typeof message.content === 'string') texts.push(message.content);
+  const parts: unknown[] = Array.isArray(message.content)
+    ? (message.content as unknown[])
+    : (message.multimodal_content ?? []);
+  for (const part of parts) {
+    const { type, text } = part as { type?: string; text?: unknown };
+    if (type === 'text' && typeof text === 'string') texts.push(text);
+  }
+  return texts;
+}
+
+// A site the person names without a scheme ("open example.com"). Read only
+// from the person's own text, as `https://<host>/`.
+const BARE_HOST =
+  /(?<![\w@./:-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})(?![\w-]|\.[a-z0-9])/gi;
+
+function bareHostUrls(text: string): string[] {
+  return [...text.matchAll(BARE_HOST)].map((match) => `https://${match[1]!.toLowerCase()}/`);
+}
+
+function isCallerObservation(text: string): boolean {
+  return (
+    text.startsWith(DEVICE_SCREENSHOT_MESSAGE_PREFIX) ||
+    (text.includes(DOM_SUMMARY_HEADING) && isBrowserDomObservationText(text))
+  );
+}
+
+/**
+ * The addresses the person wrote in their own messages. Tool results, the
+ * assistant's text, a trigger's event block, fenced outside text and a
+ * caller's page or screen observations are never read, because a URL any of
+ * those carry was written by someone else.
+ */
+export function capturePersonShownUrls(messages: readonly TurnMessage[]): string[] {
+  const texts: string[] = [];
+  for (const message of messages) {
+    if (message.role !== 'user') continue;
+    for (const text of messageTexts(message)) {
+      if (isCallerObservation(text)) continue;
+      const own = text.replace(TRIGGERING_EVENT_BLOCK, ' ').replace(FENCED_BLOCK, ' ');
+      texts.push(own, ...bareHostUrls(own));
+    }
+  }
+  return [...collectContextUrls(texts)].slice(0, MAX_SHOWN_URLS);
+}
+
+/** The snapshot a fresh turn starts from, captured from the request as the person sent it. */
+export function captureTurnTrust(input: {
+  messages: readonly TurnMessage[];
+  untrustedContextPresent?: boolean | undefined;
+}): TurnTrustSnapshot {
+  return {
+    untrusted:
+      input.untrustedContextPresent === true ||
+      hasUntrustedContext({ untrustedContextPresent: false }, input.messages),
+    shownUrls: capturePersonShownUrls(input.messages),
+  };
+}
+
+/** The parts of a provider stream line that report a hosted search or page fetch. */
+export interface ProviderTrustLine {
+  searchActivity?: boolean | undefined;
+  serverToolStart?: unknown;
+  serverToolResults?: readonly { sources: readonly { url: string }[] }[] | undefined;
+  serverFetchSources?: readonly { url: string }[] | undefined;
+}
+
+/** A provider-run search or fetch: its result is in the model's context before any of our gates see it. */
+export function providerLineCarriesOutsideContent(line: ProviderTrustLine): boolean {
+  return (
+    line.searchActivity === true ||
+    line.serverToolStart !== undefined ||
+    (line.serverToolResults?.length ?? 0) > 0 ||
+    (line.serverFetchSources?.length ?? 0) > 0
+  );
+}
+
+export interface TurnTrust {
+  /** Outside content is in the run: the U leg. */
+  readonly untrusted: boolean;
+  /** An outside system's event started the run. */
+  readonly event: boolean;
+  /** What the person wrote or approved: the gate's `siteClearingUrls`. */
+  readonly shownUrls: ReadonlySet<string>;
+  /** Those and the search-result links: the gate's `knownUrls`, matched exactly. */
+  readonly knownUrls: ReadonlySet<string>;
+  noteToolResult(
+    qualifiedName: string,
+    result: { isError: boolean; untrustedContent?: boolean },
+  ): void;
+  /** A provider-run search or fetch: its result is in the model's context before any of our gates see it. */
+  noteProviderLine(line: ProviderTrustLine): void;
+  /** A provider step read back from a journal said it ran a search or fetch; its lines were not kept. */
+  noteJournaledProviderContent(): void;
+  noteCallerObservation(): void;
+  /** Links from a structured search result list, never from result text. */
+  noteSearchSources(sources: Iterable<{ url: string }>): void;
+  /** An address the person approved the run to open. */
+  noteApprovedAddress(url: unknown): void;
+  snapshot(): TurnTrustSnapshot;
+}
+
+/**
+ * The live trust state of one run of the tool loop. A snapshot on the request
+ * (a resume restored it) wins; a resumed turn without one shows no URLs, so
+ * every unshown address asks; a fresh turn captures the person's own messages.
+ * Outside content noted during the run also sets
+ * `processed.untrustedContextPresent`, which every checkpoint writer already
+ * saves: a provider-run search leaves no tool call a resume could read it from.
+ */
+export function createTurnTrust(
+  processed: TurnTrustCarrier & Pick<ProcessedRequest, 'chatRequest'>,
+  messages: readonly TurnMessage[],
+  options: { continuesTurn: boolean },
+): TurnTrust {
+  const restored = readTurnTrust(processed);
+  let untrusted = restored?.untrusted === true || hasUntrustedContext(processed, messages);
+  const shownUrls = new Set<string>(
+    restored
+      ? restored.shownUrls
+      : options.continuesTurn
+        ? []
+        : capturePersonShownUrls(processed.chatRequest?.messages ?? messages),
+  );
+  const searchUrls = new Set<string>(restored?.searchUrls ?? []);
+  const knownUrls = new Set<string>([...shownUrls, ...searchUrls]);
+  const event = processed.untrustedEventPresent === true;
+
+  function markUntrusted(): void {
+    untrusted = true;
+    processed.untrustedContextPresent = true;
+  }
+
+  function addUrl(into: Set<string>, raw: unknown): void {
+    if (into.size >= MAX_SHOWN_URLS) return;
+    const normalized = normalizeContextUrl(raw);
+    if (!normalized || normalized.length > MAX_SHOWN_URL_CHARS) return;
+    into.add(normalized);
+    knownUrls.add(normalized);
+  }
+
+  return {
+    get untrusted() {
+      return untrusted;
+    },
+    event,
+    shownUrls,
+    knownUrls,
+    noteToolResult(qualifiedName, result) {
+      if (toolResultCarriesUntrustedContent(qualifiedName, result)) markUntrusted();
+    },
+    noteProviderLine(line) {
+      if (providerLineCarriesOutsideContent(line)) markUntrusted();
+      for (const result of line.serverToolResults ?? []) {
+        for (const source of result.sources) addUrl(searchUrls, source.url);
+      }
+    },
+    noteJournaledProviderContent() {
+      markUntrusted();
+    },
+    noteCallerObservation() {
+      markUntrusted();
+    },
+    noteSearchSources(sources) {
+      for (const source of sources) addUrl(searchUrls, source.url);
+    },
+    noteApprovedAddress(url) {
+      addUrl(shownUrls, url);
+    },
+    snapshot() {
+      return {
+        untrusted,
+        shownUrls: [...shownUrls],
+        ...(searchUrls.size > 0 ? { searchUrls: [...searchUrls] } : {}),
+      };
+    },
+  };
 }

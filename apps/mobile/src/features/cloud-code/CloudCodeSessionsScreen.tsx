@@ -26,6 +26,7 @@ import { useComputerCodeSessions } from './components/useComputerCodeSessions';
 import { codeSessionHref } from '@/src/features/companion/components/CodeSessionsCard';
 import { NewCloudCodeSessionSheet } from './components/NewCloudCodeSessionSheet';
 import { useCloudCodeAccess } from './useCloudCodeAccess';
+import { stageCloudCodeGoal } from './goalHandoff';
 import { useCloudCodeSessions } from './useCloudCodeSessions';
 import { useCloudCodeRequests } from './cloudCodeRequests';
 import { startBackgroundCloudCodeGoal } from './backgroundCloudCodeGoal';
@@ -356,12 +357,13 @@ function SessionList({ accountKey, onBack }: { accountKey: string; onBack: () =>
     (session: CloudCodeSession, goal: string) => {
       setNewSessionOpen(false);
       void load('background');
+      stageCloudCodeGoal({ accountKey, sessionId: session.id, goal });
       router.push({
         pathname: '/(app)/cloud-code/[sessionId]',
-        params: { sessionId: session.id, goal },
+        params: { sessionId: session.id },
       } as Parameters<typeof router.push>[0]);
     },
-    [load, router],
+    [accountKey, load, router],
   );
 
   const handleCreatedInBackground = useCallback(() => {

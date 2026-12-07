@@ -29,6 +29,7 @@ const input = {
   workMode: 'chat' as const,
   provider: 'anthropic',
   model: 'claude-test',
+  planTier: 'pro',
 };
 
 function database(conversationAgent: { agent_id: string | null }[]) {
@@ -79,14 +80,14 @@ describe('admitting a turn in an agent thread', () => {
     );
   });
 
-  it('leaves a turn with no conversation unbound and asks nothing', async () => {
+  it('leaves a turn with no conversation unbound and reads no conversation', async () => {
     const { db, query } = database([]);
 
     await admitConversationTurn(db, input);
 
-    expect(query).not.toHaveBeenCalled();
+    expect(query.mock.calls.some(([sql]) => String(sql).includes('web_conversations'))).toBe(false);
     expect(mocks.createCloudAgentRun).toHaveBeenCalledWith(
-      db,
+      expect.anything(),
       expect.not.objectContaining({ agentId: expect.anything() }),
     );
   });

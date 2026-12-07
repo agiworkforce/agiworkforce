@@ -5,7 +5,6 @@ type ScanModule1 = typeof import('@/lib/rate-limit');
 type ScanModule2 = typeof import('@/lib/api-auth');
 type ScanModule3 = typeof import('@/lib/csrf');
 type ScanModule4 = typeof import('@/lib/logger');
-type ScanModule5 = typeof import('@/lib/github-app');
 type ScanModule6 = typeof import('@/lib/github-install-app-return');
 
 const { auditSpy } = vi.hoisted(() => ({
@@ -15,22 +14,22 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   recordAuditEvent: auditSpy,
 }));
-import { createHash } from 'node:crypto';
+
+const VERIFIED = {
+  installationId: 987654,
+  accountLogin: 'verified-org',
+  accountType: 'Organization' as const,
+  verifiedRepositories: ['verified-org/app'],
+  writableRepositories: [],
+  installationAuthority: 'none' as const,
+};
 
 const mocks = vi.hoisted(() => ({
   userId: 'user-1',
-  consume: vi.fn(
-    async (..._args: unknown[]): Promise<{ installationId: number; codeVerifier: string } | null> =>
-      null,
-  ),
+  consume: vi.fn(async (..._args: unknown[]): Promise<{ verified: unknown } | null> => null),
   link: vi.fn(async (..._args: unknown[]) => true),
-  exchangeCode: vi.fn(async (..._args: unknown[]) => 'ghu_ephemeral'),
-  findInstallation: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({
-    installationId: 987654,
-    accountLogin: 'verified-org',
-    accountType: 'Organization',
-    verifiedRepositories: [],
-  })),
+  verify: vi.fn(async (..._args: unknown[]): Promise<string> => 'verified'),
+  fetch: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -50,15 +49,11 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<ScanModule4>()),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
-vi.mock('@/lib/github-app', async (importOriginal) => ({
-  ...(await importOriginal<ScanModule5>()),
-  exchangeGitHubOAuthCode: (...args: unknown[]) => mocks.exchangeCode(...args),
-  findGitHubInstallationForUser: (...args: unknown[]) => mocks.findInstallation(...args),
-}));
 vi.mock('@/lib/github-install-app-return', async (importOriginal) => ({
   ...(await importOriginal<ScanModule6>()),
   consumeAppInstall: (...args: unknown[]) => mocks.consume(...args),
   linkVerifiedGitHubInstallation: (...args: unknown[]) => mocks.link(...args),
+  verifyAppInstall: (...args: unknown[]) => mocks.verify(...args),
 }));
 
 import { POST } from './route';
@@ -80,62 +75,86 @@ async function statusOf(response: Response): Promise<string> {
 describe('POST /api/github/install/complete', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.consume.mockResolvedValue({ installationId: 987654, codeVerifier: 'verifier-a' });
-    mocks.exchangeCode.mockResolvedValue('ghu_ephemeral');
+    vi.stubGlobal('fetch', mocks.fetch);
+    mocks.consume.mockResolvedValue({ verified: VERIFIED });
     mocks.link.mockResolvedValue(true);
-    mocks.findInstallation.mockResolvedValue({
-      installationId: 987654,
-      accountLogin: 'verified-org',
-      accountType: 'Organization',
-      verifiedRepositories: [],
-    });
+    mocks.verify.mockResolvedValue('verified');
+    mocks.userId = 'user-1';
   });
 
-  it('links the installation after GitHub confirms the authorizing user can reach it', async () => {
+  it('redeems the code for the signed-in starter, then links the proof it recorded', async () => {
+    const response = await POST(completeRequest({ state: STATE, code: 'one-time-code' }));
+
+    expect(await statusOf(response)).toBe('connected');
+    expect(mocks.verify).toHaveBeenCalledWith(
+      'user-1',
+      STATE,
+      'one-time-code',
+      'http://localhost:3000/api/github/oauth/callback',
+    );
+    expect(mocks.verify.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.consume.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("refuses an account completing another account's install", async () => {
+    mocks.userId = 'attacker';
+    mocks.verify.mockResolvedValue('invalid_state');
+    mocks.consume.mockResolvedValue(null);
+
+    const response = await POST(completeRequest({ state: STATE, code: 'victim-code' }));
+
+    expect(await statusOf(response)).toBe('invalid_state');
+    expect(mocks.verify).toHaveBeenCalledWith('attacker', STATE, 'victim-code', expect.any(String));
+    expect(mocks.link).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed exchange without linking anything', async () => {
+    mocks.verify.mockRejectedValue(new Error('GitHub OAuth code exchange failed: 400'));
+
+    const response = await POST(completeRequest({ state: STATE, code: 'stale-code' }));
+
+    expect(await statusOf(response)).toBe('failed');
+    expect(mocks.link).not.toHaveBeenCalled();
+  });
+
+  it('links the installation GitHub proved at the callback, without calling GitHub again', async () => {
     const response = await POST(completeRequest({ state: STATE, code: 'one-time-code' }));
 
     expect(await statusOf(response)).toBe('connected');
     expect(mocks.consume).toHaveBeenCalledWith('user-1', STATE);
-    expect(mocks.exchangeCode).toHaveBeenCalledWith(
-      'one-time-code',
-      'http://localhost:3000/api/github/oauth/callback',
-      'verifier-a',
-    );
-    expect(mocks.findInstallation).toHaveBeenCalledWith('ghu_ephemeral', 987654);
-    expect(mocks.link).toHaveBeenCalledWith(
-      'user-1',
-      expect.objectContaining({ installationId: 987654 }),
-    );
+    expect(mocks.link).toHaveBeenCalledWith('user-1', VERIFIED);
+    expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
-  it('refuses an account that did not start the install and never touches the code', async () => {
+  it('refuses an account that did not start the install', async () => {
     mocks.consume.mockResolvedValue(null);
 
     const response = await POST(completeRequest({ state: STATE, code: 'one-time-code' }));
 
     expect(await statusOf(response)).toBe('invalid_state');
-    expect(mocks.exchangeCode).not.toHaveBeenCalled();
     expect(mocks.link).not.toHaveBeenCalled();
   });
 
-  it('does not link when GitHub does not show the installation to the authorizing user', async () => {
-    mocks.findInstallation.mockResolvedValue(null);
+  it('does not link an install GitHub never proved, whatever code the app sends', async () => {
+    mocks.consume.mockResolvedValue({ verified: null });
 
     const response = await POST(completeRequest({ state: STATE, code: 'one-time-code' }));
 
     expect(await statusOf(response)).toBe('ownership_failed');
     expect(mocks.link).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
   it('reports an installation another account already owns', async () => {
     mocks.link.mockResolvedValue(false);
 
-    const response = await POST(completeRequest({ state: STATE, code: 'one-time-code' }));
+    const response = await POST(completeRequest({ state: STATE }));
 
     expect(await statusOf(response)).toBe('already_linked');
   });
 
-  it('records the linked installation, and never the code, state or token', async () => {
+  it('records the linked installation, and never the code or state', async () => {
     const response = await POST(completeRequest({ state: STATE, code: 'one-time-code' }));
 
     expect(await statusOf(response)).toBe('connected');
@@ -149,23 +168,25 @@ describe('POST /api/github/install/complete', () => {
       source: 'github',
       status: 'connected',
     });
-    expect(JSON.stringify(event['detail'])).not.toMatch(/one-time-code|ghu_|verifier|b{64}/);
+    expect(JSON.stringify(event['detail'])).not.toMatch(/one-time-code|b{64}/);
   });
 
   it('records nothing when the installation does not link', async () => {
     mocks.link.mockResolvedValue(false);
-    await POST(completeRequest({ state: STATE, code: 'one-time-code' }));
-    mocks.findInstallation.mockResolvedValue(null);
-    await POST(completeRequest({ state: STATE, code: 'one-time-code' }));
+    await POST(completeRequest({ state: STATE }));
+    mocks.consume.mockResolvedValue({ verified: null });
+    await POST(completeRequest({ state: STATE }));
 
     expect(auditSpy).not.toHaveBeenCalled();
   });
 
-  it('closes a denied authorization without exchanging anything', async () => {
+  it('closes a denied authorization, spending the row and linking nothing', async () => {
     const response = await POST(completeRequest({ state: STATE, error: 'denied' }));
 
     expect(await statusOf(response)).toBe('denied');
-    expect(mocks.exchangeCode).not.toHaveBeenCalled();
+    expect(mocks.verify).not.toHaveBeenCalled();
+    expect(mocks.consume).toHaveBeenCalledWith('user-1', STATE);
+    expect(mocks.link).not.toHaveBeenCalled();
   });
 
   it('rejects a malformed state', async () => {
@@ -173,25 +194,5 @@ describe('POST /api/github/install/complete', () => {
 
     expect(response.status).toBe(400);
     expect(mocks.consume).not.toHaveBeenCalled();
-  });
-
-  it('cannot complete a code minted for another install, because its verifier does not match', async () => {
-    const challengeOf = (verifier: string) =>
-      createHash('sha256').update(verifier).digest('base64url');
-    const codeChallenges = new Map([['victim-code', challengeOf('verifier-victim')]]);
-    mocks.exchangeCode.mockImplementation(async (...args: unknown[]) => {
-      const [code, , verifier] = args as [string, string, string | undefined];
-      if (!verifier || codeChallenges.get(code) !== challengeOf(verifier)) {
-        throw new Error('GitHub OAuth code exchange failed: 400');
-      }
-      return 'ghu_victim';
-    });
-    mocks.consume.mockResolvedValue({ installationId: 987654, codeVerifier: 'verifier-attacker' });
-
-    const response = await POST(completeRequest({ state: STATE, code: 'victim-code' }));
-
-    expect(await statusOf(response)).toBe('failed');
-    expect(mocks.findInstallation).not.toHaveBeenCalled();
-    expect(mocks.link).not.toHaveBeenCalled();
   });
 });

@@ -43,8 +43,8 @@ use std::process::Output;
 
 use crate::git::{
     configured_git_command_blocking, host_git_output_blocking, host_state_dir, open_regular_file,
-    read_user_config, untrusted_roots, write_private_file, Git, GIT_NOT_FOUND, GIT_TIMED_OUT,
-    GIT_TIMEOUT,
+    read_user_config, reading_any_layout, untrusted_roots, work_tree_names_git_dir,
+    write_private_file, Git, GIT_NOT_FOUND, GIT_TIMED_OUT, GIT_TIMEOUT,
 };
 use crate::runner::CommandRunner;
 
@@ -220,13 +220,14 @@ pub const REPOSITORY_CONFIG_QUERY: [&str; 6] = [
     concat!(code_running_keys!(), "|", promisor_keys!()),
 ];
 
-/// The arguments, after `git`, that print the top of the work tree and the
-/// common git directory, absolute, one per line.
-const REPOSITORY_LOCATION_QUERY: [&str; 4] = [
+/// The arguments, after `git`, that print the top of the work tree, the
+/// common git directory and the git directory itself, absolute, one per line.
+const REPOSITORY_LOCATION_QUERY: [&str; 5] = [
     "rev-parse",
     "--path-format=absolute",
     "--show-toplevel",
     "--git-common-dir",
+    "--absolute-git-dir",
 ];
 
 /// One code-running setting from a repository, as recorded and compared.
@@ -627,7 +628,9 @@ fn included_file(target: &str, including: &Path) -> PathBuf {
 /// Where a repository lives, from [`REPOSITORY_LOCATION_QUERY`]: the top of
 /// its work tree, or the folder asked about when git named none, and its
 /// common git directory, or `None` when git did not read one there, with
-/// what git said instead.
+/// what git said instead. A repository whose work tree's `.git` does not
+/// name the git directory git found, as a bare layout planted in a work tree
+/// does, is not read either.
 struct Location {
     top: PathBuf,
     common_dir: Option<PathBuf>,
@@ -638,16 +641,36 @@ struct Location {
 /// from the one asked about upwards holds a repository.
 const NO_REPOSITORY: &str = "not a git repository";
 
+/// Why a location is refused when the work tree's `.git` does not name the
+/// git directory git found.
+const NAMES_NO_GIT_DIR: &str = "the work tree's .git does not name the git directory git found";
+
 impl Location {
-    fn read(output: &Output, dir: &Path) -> Self {
+    /// `names_back` is whether git discovered the repository from `dir`, as
+    /// opposed to being told its git directory: only then must the work
+    /// tree's `.git` name the git directory git found.
+    fn read(output: &Output, dir: &Path, names_back: bool) -> Self {
         let text = String::from_utf8_lossy(&output.stdout);
         let mut lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
         match (output.status.success(), lines.next(), lines.next()) {
-            (true, Some(top), Some(common)) => Self {
-                top: PathBuf::from(top),
-                common_dir: Some(normalize(Path::new(common))),
-                unread: String::new(),
-            },
+            (true, Some(top), Some(common)) => {
+                let names_git_dir = lines.next().is_some_and(|git_dir| {
+                    !names_back || work_tree_names_git_dir(Path::new(top), Path::new(git_dir))
+                });
+                if names_git_dir {
+                    Self {
+                        top: PathBuf::from(top),
+                        common_dir: Some(normalize(Path::new(common))),
+                        unread: String::new(),
+                    }
+                } else {
+                    Self {
+                        top: dir.to_path_buf(),
+                        common_dir: None,
+                        unread: NAMES_NO_GIT_DIR.to_string(),
+                    }
+                }
+            }
             _ => Self {
                 top: dir.to_path_buf(),
                 common_dir: None,
@@ -829,14 +852,16 @@ async fn read_repository(runner: &dyn CommandRunner, dir: &Path) -> Result<(Loca
 
 async fn locate(runner: &dyn CommandRunner, dir: &Path) -> Result<Location> {
     let located = Git::at(runner, dir)
+        .reading_any_layout()
         .run(REPOSITORY_LOCATION_QUERY, None)
         .await?;
-    Ok(Location::read(&located, dir))
+    Ok(Location::read(&located, dir, !runner.pins_git_dir()))
 }
 
 async fn read_config(runner: &dyn CommandRunner, dir: &Path) -> Result<Output> {
     Git::at(runner, dir)
         .with_user_config()
+        .reading_any_layout()
         .run(REPOSITORY_CONFIG_QUERY, None)
         .await
 }
@@ -873,15 +898,17 @@ fn read_repository_blocking(dir: &Path) -> Result<(Location, Output)> {
 fn locate_blocking(dir: &Path) -> Result<Location> {
     crate::git::prepare_user_config_blocking();
     let mut located = configured_git_command_blocking(dir)?;
+    reading_any_layout(&mut located);
     located.args(REPOSITORY_LOCATION_QUERY);
     let located = run_blocking(located, "find the repository")?;
-    Ok(Location::read(&located, dir))
+    Ok(Location::read(&located, dir, true))
 }
 
 fn read_config_blocking(dir: &Path) -> Result<Output> {
     crate::git::prepare_user_config_blocking();
     let mut config = configured_git_command_blocking(dir)?;
     read_user_config(&mut config);
+    reading_any_layout(&mut config);
     config.args(REPOSITORY_CONFIG_QUERY);
     run_blocking(config, "read the repository's settings")
 }
@@ -1088,9 +1115,10 @@ const SUBMODULE_DEPTH: usize = 8;
 pub fn check_submodule_git_dirs_blocking(dir: &Path) -> Result<()> {
     crate::git::prepare_user_config_blocking();
     let mut located = configured_git_command_blocking(dir)?;
+    reading_any_layout(&mut located);
     located.args(REPOSITORY_LOCATION_QUERY);
     let located = run_blocking(located, "find the repository")?;
-    let location = Location::read(&located, dir);
+    let location = Location::read(&located, dir, true);
     let Some(common_dir) = location.common_dir.as_deref() else {
         anyhow::bail!(
             "host git did not run because the repository at {} could not be read: {}",
@@ -1100,6 +1128,7 @@ pub fn check_submodule_git_dirs_blocking(dir: &Path) -> Result<()> {
     };
     let modules = normalize(&common_dir.join("modules"));
     let mut modules_query = configured_git_command_blocking(dir)?;
+    reading_any_layout(&mut modules_query);
     modules_query.args([
         "rev-parse",
         "--path-format=absolute",
@@ -1802,6 +1831,7 @@ worktree\0file:.git/config.worktree\0include.path\n../x.cfg\0";
                 .await
                 .unwrap(),
             repo.path(),
+            true,
         );
         let (dir, name) = baseline_file(location.common_dir.as_deref().unwrap()).unwrap();
         let file = std::fs::read_to_string(dir.join(name)).unwrap();
@@ -1901,6 +1931,49 @@ worktree\0file:.git/config.worktree\0include.path\n../x.cfg\0";
                 .expect_err("a lazy fetch starts automatic maintenance");
             assert!(refused.to_string().contains("hook.x.command"), "{refused}");
         }
+    }
+
+    #[tokio::test]
+    async fn a_location_whose_work_tree_does_not_name_the_git_directory_is_not_read() {
+        let repo = tempfile::tempdir().unwrap();
+        git(repo.path(), &["init", "-q", "-b", "main"]);
+        let located = Git::at(&TokioCommandRunner, repo.path())
+            .run(REPOSITORY_LOCATION_QUERY, None)
+            .await
+            .unwrap();
+        assert!(located.status.success());
+        assert!(Location::read(&located, repo.path(), true)
+            .common_dir
+            .is_some());
+
+        let text = String::from_utf8_lossy(&located.stdout).into_owned();
+        let mut lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.len(), 3, "{text}");
+        let planted = repo.path().join("planted");
+        std::fs::create_dir(&planted).unwrap();
+        lines[2] = planted.to_str().unwrap();
+        for stdout in [lines.join("\n"), lines[..2].join("\n")] {
+            let moved = Output {
+                status: located.status,
+                stdout: stdout.into_bytes(),
+                stderr: Vec::new(),
+            };
+            let location = Location::read(&moved, repo.path(), true);
+            assert!(location.common_dir.is_none());
+            assert_eq!(location.unread, NAMES_NO_GIT_DIR);
+            assert!(!location.holds_no_repository());
+        }
+        let named = Output {
+            status: located.status,
+            stdout: lines.join("\n").into_bytes(),
+            stderr: Vec::new(),
+        };
+        assert!(
+            Location::read(&named, repo.path(), false)
+                .common_dir
+                .is_some(),
+            "a git directory the host named is not one git discovered"
+        );
     }
 
     #[tokio::test]
@@ -2036,6 +2109,7 @@ worktree\0file:.git/config.worktree\0include.path\n../x.cfg\0";
                 .await
                 .unwrap(),
             repo.path(),
+            true,
         );
         let (dir, name) = baseline_file(location.common_dir.as_deref().unwrap()).unwrap();
         let file = std::fs::read_to_string(dir.join(name)).unwrap();

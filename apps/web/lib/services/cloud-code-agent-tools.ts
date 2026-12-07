@@ -15,11 +15,14 @@ import 'server-only';
  *    anything it does not positively recognize as safe. A classifier that
  *    defaults to "safe" is worse than no classifier, because it launders
  *    unreviewed commands through an approval UI that always says yes.
- *  - **No parsing-based safety claims.** We do not tokenize a shell line and
- *    reason about "the command", `sh -c`, backticks, `$( )`, `&&`, `;` and
- *    pipes all defeat that. Anything containing shell metacharacters is
- *    escalated rather than inspected further. This is deliberately blunter
- *    than a real shell parser and that is the point.
+ *  - **No parsing-based safety claims about shell syntax.** `sh -c`, backticks,
+ *    `$( )`, `&&`, `;` and pipes defeat any attempt to reason about "the
+ *    command", so anything containing shell metacharacters, backslashes or an
+ *    unquoted glob is escalated rather than inspected further. Only a plain
+ *    word list is read, with quotes removed, and a read-only command stays
+ *    `safe` only when every flag on it is on that command's allowlist: an
+ *    unknown, abbreviated or code-running option (`rg --pre`, `git grep -O`,
+ *    `find -delete`, `tree -o`) asks, however it is spelled.
  *  - **Denied means denied.** A small set of actions are never approvable from
  *    an agent turn, because approving them in a chat UI cannot be informed
  *    consent (credential exfiltration, host escape, history rewrites).
@@ -54,29 +57,607 @@ export interface CommandClassification {
 
 const SHELL_METACHARACTERS = /[;&|`$(){}<>\n\r]|\|\||&&/;
 
-const READ_ONLY_COMMANDS = new Set([
-  'ls',
-  'pwd',
-  'cat',
-  'head',
-  'tail',
-  'wc',
-  'stat',
-  'file',
-  'find',
-  'grep',
-  'rg',
-  'tree',
-  'du',
-  'df',
-  'basename',
-  'dirname',
-  'realpath',
-  'diff',
-  'which',
-  'whoami',
-  'date',
+/**
+ * What a read-only command may carry. A flag that is not named here sends the
+ * command to approval, so a code-running or file-writing option can never be
+ * waved through by a denylist that missed a spelling of it.
+ */
+interface FlagSpec {
+  /** Boolean short flags, which may be clustered (`-rn`). */
+  short?: string;
+  /** Short flags that take a value, attached (`-A3`) or as the next word. */
+  shortValue?: string;
+  /** Long flags written exactly, with no value. */
+  long?: readonly string[];
+  /** Long flags written exactly, bare or as `--name=value`; never take the next word. */
+  longEq?: readonly string[];
+  /** Long flags written as `--name=value` or `--name value`. */
+  longValue?: readonly string[];
+  /** `-5` style line counts. */
+  numeric?: boolean;
+  /** Which words that are not flags the command accepts; any when absent. */
+  positional?: (word: string) => boolean;
+}
+
+const GIT_REVISION_FLAGS: FlagSpec = {
+  short: 'pusRMCcmqzwbaiEF',
+  shortValue: 'USGnL',
+  numeric: true,
+  long: [
+    'cached',
+    'staged',
+    'name-only',
+    'name-status',
+    'numstat',
+    'shortstat',
+    'summary',
+    'patch',
+    'no-patch',
+    'raw',
+    'no-color',
+    'no-ext-diff',
+    'no-textconv',
+    'ignore-space-change',
+    'ignore-all-space',
+    'ignore-blank-lines',
+    'ignore-space-at-eol',
+    'ignore-cr-at-eol',
+    'minimal',
+    'patience',
+    'histogram',
+    'text',
+    'binary',
+    'full-index',
+    'check',
+    'no-renames',
+    'pickaxe-all',
+    'oneline',
+    'graph',
+    'all',
+    'branches',
+    'tags',
+    'remotes',
+    'follow',
+    'reverse',
+    'merges',
+    'no-merges',
+    'first-parent',
+    'topo-order',
+    'date-order',
+    'abbrev-commit',
+    'no-abbrev-commit',
+    'left-right',
+    'cherry-pick',
+    'boundary',
+    'full-history',
+    'simplify-by-decoration',
+    'source',
+    'root',
+    'invert-grep',
+    'regexp-ignore-case',
+    'extended-regexp',
+    'fixed-strings',
+    'numbered',
+    'email',
+  ],
+  longEq: [
+    'stat',
+    'color',
+    'word-diff',
+    'pretty',
+    'format',
+    'unified',
+    'abbrev',
+    'decorate',
+    'date',
+    'find-renames',
+    'find-copies',
+    'relative',
+    'no-walk',
+    'dirstat',
+  ],
+  longValue: [
+    'max-count',
+    'skip',
+    'author',
+    'committer',
+    'grep',
+    'since',
+    'until',
+    'after',
+    'before',
+    'diff-filter',
+    'group',
+  ],
+};
+
+const GIT_SUBCOMMAND_FLAGS: Readonly<Record<string, FlagSpec>> = {
+  status: {
+    short: 'sbzv',
+    long: [
+      'short',
+      'branch',
+      'long',
+      'show-stash',
+      'ahead-behind',
+      'no-ahead-behind',
+      'renames',
+      'no-renames',
+    ],
+    longEq: ['porcelain', 'ignored', 'untracked-files'],
+  },
+  diff: GIT_REVISION_FLAGS,
+  log: GIT_REVISION_FLAGS,
+  show: GIT_REVISION_FLAGS,
+  shortlog: { ...GIT_REVISION_FLAGS, short: `${GIT_REVISION_FLAGS.short}nse` },
+  blame: {
+    short: 'wlbfsetpMC',
+    shortValue: 'L',
+    long: ['porcelain', 'line-porcelain', 'incremental', 'show-name', 'show-number', 'show-email'],
+    longEq: ['abbrev'],
+  },
+  'ls-files': {
+    short: 'cdmokiusztvf',
+    shortValue: 'x',
+    long: [
+      'cached',
+      'deleted',
+      'modified',
+      'others',
+      'ignored',
+      'stage',
+      'unmerged',
+      'killed',
+      'directory',
+      'no-empty-directory',
+      'deduplicate',
+      'full-name',
+    ],
+    longEq: ['abbrev', 'format'],
+    longValue: ['exclude'],
+  },
+  'rev-parse': {
+    short: 'q',
+    long: [
+      'show-toplevel',
+      'git-dir',
+      'absolute-git-dir',
+      'git-common-dir',
+      'show-prefix',
+      'show-cdup',
+      'is-inside-work-tree',
+      'is-inside-git-dir',
+      'is-bare-repository',
+      'is-shallow-repository',
+      'verify',
+      'quiet',
+      'symbolic',
+      'symbolic-full-name',
+      'all',
+      'branches',
+      'tags',
+      'remotes',
+    ],
+    longEq: ['short', 'abbrev-ref'],
+  },
+  describe: {
+    long: ['tags', 'always', 'all', 'contains', 'first-parent', 'exact-match', 'long'],
+    longEq: ['abbrev', 'dirty', 'broken'],
+    longValue: ['match', 'exclude', 'candidates'],
+  },
+  grep: {
+    short: 'iIvwxcnlLhHEFGPaqzpWTs',
+    shortValue: 'eABC',
+    long: [
+      'line-number',
+      'ignore-case',
+      'word-regexp',
+      'invert-match',
+      'files-with-matches',
+      'files-without-match',
+      'count',
+      'extended-regexp',
+      'fixed-strings',
+      'perl-regexp',
+      'basic-regexp',
+      'text',
+      'full-name',
+      'cached',
+      'untracked',
+      'recursive',
+      'show-function',
+      'function-context',
+      'heading',
+      'break',
+      'no-color',
+      'and',
+      'or',
+      'not',
+    ],
+    longEq: ['color'],
+    longValue: ['max-depth', 'after-context', 'before-context', 'context'],
+  },
+};
+
+const NO_FLAGS: FlagSpec = {};
+
+const READ_ONLY_COMMAND_FLAGS: Readonly<Record<string, FlagSpec>> = {
+  ls: {
+    short: 'aAlhRtrS1dFpiskLHGogn',
+    long: [
+      'all',
+      'almost-all',
+      'human-readable',
+      'recursive',
+      'reverse',
+      'directory',
+      'classify',
+      'size',
+      'inode',
+      'dereference',
+    ],
+  },
+  pwd: { short: 'LP' },
+  cat: {
+    short: 'nbsETvAetu',
+    long: [
+      'number',
+      'number-nonblank',
+      'squeeze-blank',
+      'show-ends',
+      'show-tabs',
+      'show-all',
+      'show-nonprinting',
+    ],
+  },
+  head: {
+    short: 'qvz',
+    shortValue: 'nc',
+    numeric: true,
+    long: ['quiet', 'silent', 'verbose'],
+    longValue: ['lines', 'bytes'],
+  },
+  tail: {
+    short: 'qvz',
+    shortValue: 'nc',
+    numeric: true,
+    long: ['quiet', 'silent', 'verbose'],
+    longValue: ['lines', 'bytes'],
+  },
+  wc: { short: 'lwcmL', long: ['lines', 'words', 'bytes', 'chars', 'max-line-length'] },
+  stat: {
+    short: 'fLt',
+    shortValue: 'c',
+    long: ['dereference', 'file-system', 'terse'],
+    longValue: ['format'],
+  },
+  file: {
+    short: 'biLkzn',
+    long: ['brief', 'mime', 'mime-type', 'mime-encoding', 'dereference'],
+  },
+  grep: {
+    short: 'ivwxclLnHhoqsrREFGPIabzT',
+    shortValue: 'emABC',
+    long: [
+      'ignore-case',
+      'invert-match',
+      'word-regexp',
+      'line-regexp',
+      'count',
+      'files-with-matches',
+      'files-without-match',
+      'line-number',
+      'with-filename',
+      'no-filename',
+      'only-matching',
+      'quiet',
+      'no-messages',
+      'recursive',
+      'dereference-recursive',
+      'extended-regexp',
+      'fixed-strings',
+      'basic-regexp',
+      'perl-regexp',
+      'text',
+      'null',
+    ],
+    longValue: [
+      'regexp',
+      'max-count',
+      'after-context',
+      'before-context',
+      'context',
+      'include',
+      'exclude',
+      'exclude-dir',
+      'binary-files',
+    ],
+  },
+  rg: {
+    short: 'iSswxvclLnNHIoqFUau.0',
+    shortValue: 'egtTmABCjMdr',
+    long: [
+      'ignore-case',
+      'smart-case',
+      'case-sensitive',
+      'word-regexp',
+      'line-regexp',
+      'invert-match',
+      'count',
+      'count-matches',
+      'files-with-matches',
+      'files-without-match',
+      'files',
+      'line-number',
+      'no-line-number',
+      'with-filename',
+      'no-filename',
+      'only-matching',
+      'quiet',
+      'fixed-strings',
+      'hidden',
+      'no-ignore',
+      'unrestricted',
+      'text',
+      'multiline',
+      'heading',
+      'no-heading',
+      'column',
+      'json',
+      'stats',
+      'no-messages',
+      'follow',
+    ],
+    longValue: [
+      'regexp',
+      'glob',
+      'iglob',
+      'type',
+      'type-not',
+      'max-count',
+      'after-context',
+      'before-context',
+      'context',
+      'max-depth',
+      'threads',
+      'max-columns',
+      'replace',
+    ],
+  },
+  tree: {
+    short: 'adfilpsugDFCnNQh',
+    shortValue: 'LIP',
+    long: ['noreport', 'dirsfirst', 'prune'],
+    longValue: ['filelimit'],
+  },
+  du: {
+    short: 'achskmbxS',
+    shortValue: 'd',
+    long: ['summarize', 'human-readable', 'total', 'all', 'apparent-size'],
+    longValue: ['max-depth'],
+  },
+  df: { short: 'hkTiaPl', long: ['human-readable', 'all', 'local'] },
+  basename: { short: 'az', shortValue: 's', long: ['multiple', 'zero'], longValue: ['suffix'] },
+  dirname: { short: 'z', long: ['zero'] },
+  realpath: {
+    short: 'emsLPqz',
+    long: [
+      'canonicalize-existing',
+      'canonicalize-missing',
+      'no-symlinks',
+      'logical',
+      'physical',
+      'quiet',
+      'strip',
+      'zero',
+    ],
+    longValue: ['relative-to', 'relative-base'],
+  },
+  diff: {
+    short: 'uqrsiybBEZNaStw',
+    shortValue: 'UC',
+    long: [
+      'brief',
+      'recursive',
+      'ignore-case',
+      'ignore-space-change',
+      'ignore-all-space',
+      'ignore-blank-lines',
+      'new-file',
+      'report-identical-files',
+      'text',
+      'side-by-side',
+      'strip-trailing-cr',
+      'minimal',
+    ],
+    longValue: ['exclude'],
+  },
+  which: { short: 'a' },
+  whoami: NO_FLAGS,
+  date: {
+    short: 'u',
+    shortValue: 'dr',
+    long: ['utc', 'universal'],
+    longValue: ['date', 'reference'],
+    positional: (word) => word.startsWith('+'),
+  },
+};
+
+const FIND_STARTING_OPTIONS: ReadonlySet<string> = new Set(['-L', '-H', '-P']);
+const FIND_BARE_PRIMARIES: ReadonlySet<string> = new Set([
+  '!',
+  '-not',
+  '-and',
+  '-or',
+  '-a',
+  '-o',
+  '-true',
+  '-false',
+  '-print',
+  '-print0',
+  '-ls',
+  '-empty',
+  '-prune',
+  '-depth',
+  '-readable',
+  '-writable',
+  '-executable',
+  '-nogroup',
+  '-nouser',
+  '-xdev',
+  '-mount',
 ]);
+const FIND_VALUED_PRIMARIES: ReadonlySet<string> = new Set([
+  '-name',
+  '-iname',
+  '-path',
+  '-ipath',
+  '-wholename',
+  '-iwholename',
+  '-regex',
+  '-iregex',
+  '-type',
+  '-xtype',
+  '-maxdepth',
+  '-mindepth',
+  '-size',
+  '-mtime',
+  '-mmin',
+  '-atime',
+  '-amin',
+  '-ctime',
+  '-cmin',
+  '-newer',
+  '-perm',
+  '-user',
+  '-group',
+  '-uid',
+  '-gid',
+  '-links',
+  '-inum',
+]);
+
+function findPrimariesAllowed(args: readonly string[]): boolean {
+  let index = 0;
+  while (index < args.length && FIND_STARTING_OPTIONS.has(args[index]!)) index += 1;
+  while (index < args.length && !args[index]!.startsWith('-') && args[index] !== '!') index += 1;
+  for (; index < args.length; index += 1) {
+    const word = args[index]!;
+    if (FIND_BARE_PRIMARIES.has(word)) continue;
+    if (FIND_VALUED_PRIMARIES.has(word)) {
+      index += 1;
+      continue;
+    }
+    return false;
+  }
+  return true;
+}
+
+/**
+ * The word after a flag that takes a value is skipped, not read. A command that
+ * does not consume it parses it as an option instead, so a value that looks
+ * like a flag (`-U --output=x`) is not a value: only a bare count (`-n -5`) is.
+ */
+function takesNextWordAsValue(args: readonly string[], index: number): boolean {
+  const value = args[index + 1];
+  return value === undefined || !value.startsWith('-') || /^-\d+$/.test(value);
+}
+
+function flagsAllowed(args: readonly string[], spec: FlagSpec): boolean {
+  let optionsEnded = false;
+  for (let index = 0; index < args.length; index += 1) {
+    const word = args[index]!;
+    if (optionsEnded || !word.startsWith('-') || word === '-') {
+      if (spec.positional && !spec.positional(word)) return false;
+      continue;
+    }
+    if (word === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (word.startsWith('--')) {
+      const equals = word.indexOf('=');
+      const name = equals === -1 ? word.slice(2) : word.slice(2, equals);
+      if (spec.long?.includes(name)) {
+        if (equals !== -1) return false;
+        continue;
+      }
+      if (spec.longEq?.includes(name)) continue;
+      if (spec.longValue?.includes(name)) {
+        if (equals === -1) {
+          if (!takesNextWordAsValue(args, index)) return false;
+          index += 1;
+        }
+        continue;
+      }
+      return false;
+    }
+    if (spec.numeric && /^-\d+$/.test(word)) continue;
+    for (let position = 1; position < word.length; position += 1) {
+      const flag = word[position]!;
+      if (spec.short?.includes(flag)) continue;
+      if (spec.shortValue?.includes(flag)) {
+        if (position === word.length - 1) {
+          if (!takesNextWordAsValue(args, index)) return false;
+          index += 1;
+        }
+        break;
+      }
+      return false;
+    }
+  }
+  return true;
+}
+
+interface ShellWord {
+  text: string;
+  /** An unquoted `*`, `?` or `[` expands to filenames, which can be read as flags. */
+  globs: boolean;
+}
+
+/**
+ * Splits a command the way a shell reads plain words: spaces and tabs separate,
+ * single and double quotes group and disappear. Returns null for an unclosed
+ * quote. Operators, substitutions and escapes are rejected before this runs.
+ */
+function splitShellWords(command: string): ShellWord[] | null {
+  const words: ShellWord[] = [];
+  let text = '';
+  let globs = false;
+  let started = false;
+  let quote: string | null = null;
+  for (const char of command) {
+    if (quote !== null) {
+      if (char === quote) quote = null;
+      else text += char;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      started = true;
+      continue;
+    }
+    if (char === ' ' || char === '\t') {
+      if (started) words.push({ text, globs });
+      text = '';
+      globs = false;
+      started = false;
+      continue;
+    }
+    if (char === '*' || char === '?' || char === '[') globs = true;
+    text += char;
+    started = true;
+  }
+  if (quote !== null) return null;
+  if (started) words.push({ text, globs });
+  return words;
+}
+
+function readOnlyArgumentsAllowed(name: string, args: readonly string[]): boolean {
+  if (name === 'find') return findPrimariesAllowed(args);
+  const spec = READ_ONLY_COMMAND_FLAGS[name];
+  return spec !== undefined && flagsAllowed(args, spec);
+}
 
 /**
  * A command runner takes the rest of the line as the program to run, so the
@@ -129,21 +710,6 @@ const VERSION_PROBE_BINARIES = new Set([
 ]);
 
 const VERSION_PROBE_FLAGS = new Set(['--version', '-v', '-V', '--help']);
-
-const READ_ONLY_GIT_SUBCOMMANDS = new Set([
-  'status',
-  'diff',
-  'log',
-  'show',
-  'blame',
-  'ls-files',
-  'rev-parse',
-  'describe',
-  'shortlog',
-  'grep',
-]);
-
-const GIT_WRITING_FLAG = /^(?:--output\b|--ext-diff$|-o$)/;
 
 const VERSION_PROBE_TOKEN_COUNT = 2;
 
@@ -209,7 +775,7 @@ const APPROVAL_PATTERNS: Array<{ pattern: RegExp; reason: string; destructive: b
     destructive: false,
   },
   {
-    pattern: /\/proc\/[^\s/]+\/environ\b/,
+    pattern: /\/proc\/\S*environ\b/,
     reason:
       'Reads the environment of a process, which holds the credentials the sandbox was given.',
     destructive: false,
@@ -219,6 +785,10 @@ const APPROVAL_PATTERNS: Array<{ pattern: RegExp; reason: string; destructive: b
 function isDestructiveCommand(command: string): boolean {
   return APPROVAL_PATTERNS.some(({ pattern, destructive }) => destructive && pattern.test(command));
 }
+
+const APPROVAL_FOR_OPAQUE_WORDS =
+  'Command uses backslash escapes, unbalanced quotes or an unquoted wildcard, so the words ' +
+  'the shell will run cannot be verified automatically.';
 
 export function classifyCommandRisk(rawCommand: string): CommandClassification {
   const command = rawCommand.trim();
@@ -230,12 +800,18 @@ export function classifyCommandRisk(rawCommand: string): CommandClassification {
     return { risk: 'denied', reason: 'Command contains a null byte.' };
   }
 
+  // Quotes and backslashes can split a word the patterns look for (`cu"rl"`,
+  // `r\m`), so each pattern sees the line as written and with them removed.
+  const spellings = [command, command.replace(/['"\\]/g, '')];
+
   for (const { pattern, reason } of DENIED_PATTERNS) {
-    if (pattern.test(command)) return { risk: 'denied', reason };
+    if (spellings.some((spelling) => pattern.test(spelling))) return { risk: 'denied', reason };
   }
 
   for (const { pattern, reason } of APPROVAL_PATTERNS) {
-    if (pattern.test(command)) return { risk: 'requires_approval', reason };
+    if (spellings.some((spelling) => pattern.test(spelling))) {
+      return { risk: 'requires_approval', reason };
+    }
   }
 
   if (SHELL_METACHARACTERS.test(command)) {
@@ -247,7 +823,11 @@ export function classifyCommandRisk(rawCommand: string): CommandClassification {
     };
   }
 
-  const tokens = command.split(/\s+/);
+  const words = command.includes('\\') ? null : splitShellWords(command);
+  if (words === null || words.some((word) => word.globs)) {
+    return { risk: 'requires_approval', reason: APPROVAL_FOR_OPAQUE_WORDS };
+  }
+  const tokens = words.map((word) => word.text);
   const firstToken = tokens[0] ?? '';
   if (COMMAND_RUNNERS.has(firstToken) || firstToken === 'printenv') {
     return {
@@ -255,15 +835,29 @@ export function classifyCommandRisk(rawCommand: string): CommandClassification {
       reason: `"${firstToken}" runs another program or exposes the sandbox environment, so it needs your approval.`,
     };
   }
-  if (READ_ONLY_COMMANDS.has(firstToken)) {
-    return { risk: 'safe', reason: 'Read-only, workspace-scoped command.' };
+  if (Object.hasOwn(READ_ONLY_COMMAND_FLAGS, firstToken) || firstToken === 'find') {
+    if (readOnlyArgumentsAllowed(firstToken, tokens.slice(1))) {
+      return { risk: 'safe', reason: 'Read-only, workspace-scoped command.' };
+    }
+    return {
+      risk: 'requires_approval',
+      reason: `"${firstToken}" carries an option that is not on the read-only list, so it needs your approval.`,
+    };
   }
-  if (
-    firstToken === 'git' &&
-    READ_ONLY_GIT_SUBCOMMANDS.has(tokens[1] ?? '') &&
-    !tokens.slice(2).some((token) => GIT_WRITING_FLAG.test(token))
-  ) {
-    return { risk: 'safe', reason: 'Reads the repository history or working tree.' };
+  if (firstToken === 'git') {
+    const subcommand = tokens[1] ?? '';
+    const spec = Object.hasOwn(GIT_SUBCOMMAND_FLAGS, subcommand)
+      ? GIT_SUBCOMMAND_FLAGS[subcommand]
+      : undefined;
+    if (spec && flagsAllowed(tokens.slice(2), spec)) {
+      return { risk: 'safe', reason: 'Reads the repository history or working tree.' };
+    }
+    if (spec) {
+      return {
+        risk: 'requires_approval',
+        reason: `"git ${subcommand}" carries an option that is not on the read-only list, so it needs your approval.`,
+      };
+    }
   }
   if (
     tokens.length === VERSION_PROBE_TOKEN_COUNT &&

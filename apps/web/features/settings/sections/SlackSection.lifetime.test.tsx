@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { HostBridge } from '@agiworkforce/local-runtime-contract';
 import type { SessionAuthority } from '@/lib/identity/request-authority';
-import { SLACK_INSTALL_PATH } from '@/lib/slack/slack-contract';
+import { SLACK_INSTALL_PATH, SLACK_SETTINGS_STATUS_PARAM } from '@/lib/slack/slack-contract';
 import {
   observeWorkspaceOwner,
   beginWorkspaceSwitch,
@@ -24,6 +24,7 @@ const fixture = vi.hoisted(() => ({
   confirmations: [] as Array<{ onConfirm: () => unknown; onCancel?: () => void }>,
   host: null as HostBridge | null,
   routerPush: vi.fn(),
+  searchParams: new URLSearchParams(),
 }));
 vi.mock('@/features/desktop-host/lib/host', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule5>()),
@@ -31,7 +32,7 @@ vi.mock('@/features/desktop-host/lib/host', async (importOriginal) => ({
 }));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => fixture.searchParams,
   useRouter: () => ({ push: fixture.routerPush, replace: vi.fn() }),
 }));
 vi.mock('@agiworkforce/ui', async (importOriginal) => ({
@@ -145,6 +146,7 @@ beforeEach(() => {
   fixture.confirmations.length = 0;
   fixture.host = null;
   fixture.routerPush.mockReset();
+  fixture.searchParams = new URLSearchParams();
   vi.mocked(getCsrfToken).mockReset().mockResolvedValue('csrf');
   fetchMock
     .mockReset()
@@ -161,6 +163,18 @@ afterEach(() => {
   fixture.listeners.clear();
   observeWorkspaceOwner(null);
   vi.unstubAllGlobals();
+});
+
+it('tells a second installer the app is already there and their account is linked, not that it failed', async () => {
+  fixture.searchParams = new URLSearchParams({
+    [SLACK_SETTINGS_STATUS_PARAM]: 'already_installed',
+  });
+  render(<SlackSection />);
+  await screen.findByRole('combobox');
+  const message = screen.getByText(/already in this Slack workspace/);
+  expect(message).toHaveAttribute('role', 'status');
+  expect(message.textContent).toContain('your Slack account is linked');
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 it('shares confirmation admission with approvals and channel editors, and cancellation releases it', async () => {

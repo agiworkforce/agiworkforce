@@ -11,7 +11,12 @@ import React, {
 } from 'react';
 import { useTheme } from 'next-themes';
 
-import { parseArtifactRuntimeError, type ArtifactRuntimeError } from '@agiworkforce/types';
+import {
+  ARTIFACT_CSP_CONTENT,
+  ARTIFACT_WEBRTC_GUARD_SCRIPT,
+  parseArtifactRuntimeError,
+  type ArtifactRuntimeError,
+} from '@agiworkforce/types';
 
 import {
   findOpeningTags,
@@ -114,16 +119,27 @@ export function fallbackWillRunScripts(srcDoc: string): boolean {
 }
 
 /**
- * Placed immediately after `<head>` when one exists, so it runs before any of
- * the artifact's scripts, after `<html>` otherwise, and prepended for bare
- * fragments.
+ * The canonical artifact policy, then the WebRTC guard, then the error reporter.
+ * The page's inherited nonce policy blocks every inline script here today; these
+ * hold the same line as the other artifact surfaces wherever that policy is
+ * absent. A second policy can only narrow the one the document already carries.
  */
-export function withFallbackErrorReporter(srcDoc: string): string {
+const FALLBACK_DOCUMENT_GUARDS =
+  `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_CSP_CONTENT}">` +
+  ARTIFACT_WEBRTC_GUARD_SCRIPT +
+  FALLBACK_ERROR_REPORTER;
+
+/**
+ * Placed immediately after `<head>` when one exists, so the guards run before
+ * any of the artifact's scripts, after `<html>` otherwise, and prepended for
+ * bare fragments.
+ */
+export function withFallbackDocumentGuards(srcDoc: string): string {
   if (!srcDoc) return srcDoc;
   return (
-    insertAfterOpeningTag(srcDoc, 'head', FALLBACK_ERROR_REPORTER) ??
-    insertAfterOpeningTag(srcDoc, 'html', `<head>${FALLBACK_ERROR_REPORTER}</head>`) ??
-    `${FALLBACK_ERROR_REPORTER}${srcDoc}`
+    insertAfterOpeningTag(srcDoc, 'head', FALLBACK_DOCUMENT_GUARDS) ??
+    insertAfterOpeningTag(srcDoc, 'html', `<head>${FALLBACK_DOCUMENT_GUARDS}</head>`) ??
+    `${FALLBACK_DOCUMENT_GUARDS}${srcDoc}`
   );
 }
 
@@ -185,7 +201,7 @@ export function SandboxedIframe({
     [payload, runtime],
   );
   const fallbackDocument = useMemo(
-    () => withFallbackErrorReporter(fallbackSrcDoc),
+    () => withFallbackDocumentGuards(fallbackSrcDoc),
     [fallbackSrcDoc],
   );
   const [useFallback, setUseFallback] = useState(false);

@@ -67,16 +67,61 @@ function disconnectRequest(installationId: unknown = INSTALLATION_ID) {
   });
 }
 
-function ownedRow() {
+function ownedRow(
+  overrides: { ownership_verified?: boolean; installation_authority?: string | null } = {},
+) {
   return [
     {
       id: 'row-1',
-      installation_id: String(INSTALLATION_ID),
       account_login: 'acme-org',
-      account_type: 'Organization',
+      ownership_verified: true,
+      installation_authority: 'org_admin',
+      ...overrides,
     },
   ];
 }
+
+describe('DELETE /api/github/installations without installation authority only unlinks', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.execute.mockResolvedValue(1);
+    mocks.deleteInstallation.mockResolvedValue({ status: 'deleted' });
+  });
+
+  it.each([
+    ['a link that only sees repositories', { installation_authority: 'none' }],
+    ['a link made before authority was recorded', { installation_authority: null }],
+    [
+      'a link GitHub never proved',
+      { ownership_verified: false, installation_authority: 'account_owner' },
+    ],
+  ])('never uninstalls the App for %s', async (_label, overrides) => {
+    mocks.query.mockResolvedValue(ownedRow(overrides));
+
+    const response = await DELETE(disconnectRequest());
+
+    expect(response.status).toBe(200);
+    expect(mocks.deleteInstallation).not.toHaveBeenCalled();
+    expect(mocks.execute).toHaveBeenCalledWith(
+      expect.stringContaining('delete from github_installations'),
+      [INSTALLATION_ID, 'user-1'],
+    );
+    const body = await response.json();
+    expect(body.revoked).toBe('unlinked');
+    expect(String(body.notice)).toMatch(/stays installed/);
+  });
+
+  it('reads the authority and the proof from the row it is about to remove', async () => {
+    mocks.query.mockResolvedValue(ownedRow({ installation_authority: 'none' }));
+
+    await DELETE(disconnectRequest());
+
+    const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(/ownership_verified_at is not null as ownership_verified/);
+    expect(sql).toMatch(/installation_authority/);
+    expect(params).toEqual([INSTALLATION_ID, 'user-1']);
+  });
+});
 
 describe('DELETE /api/github/installations revokes the installation at GitHub', () => {
   beforeEach(() => {

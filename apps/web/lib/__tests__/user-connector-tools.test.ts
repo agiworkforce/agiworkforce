@@ -567,7 +567,10 @@ describe('makeUserConnectorExecutor', () => {
       pull_number: 7,
     });
 
-    expect(mockGetInstallationAccessToken).toHaveBeenCalledWith(42);
+    expect(mockGetInstallationAccessToken).toHaveBeenCalledWith(42, {
+      repositories: ['app'],
+      permissions: { contents: 'read', issues: 'read', pull_requests: 'read' },
+    });
     expect(mockGetPrDiff).toHaveBeenCalledWith('tok', 'acme', 'app', 7);
     // The diff is contributor-authored, so it reaches the model fenced, the way
     // this file's connector-error path already did.

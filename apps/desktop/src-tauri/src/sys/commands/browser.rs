@@ -251,19 +251,18 @@ impl BrowserStateWrapper {
     /// `create_target`, so on a machine where no browser had been started by
     /// hand the user got a bare "Failed to connect to Chrome DevTools" and no
     /// way to fix it. This is the wiring: the first tab request starts the
-    /// runtime, reusing an already-running one when the port answers.
+    /// runtime, reusing the one this app already started while it still
+    /// answers as that browser. Whatever else answers on a loopback port is
+    /// never taken for it.
     pub async fn ensure_browser_runtime(&self) -> Result<(), String> {
         let state = self.get()?;
         let bridge = state.playwright.lock().await;
 
-        if bridge.endpoint().browser_ws_endpoint().await.is_ok() {
+        if bridge.running_endpoint().await.is_some() {
             return Ok(());
         }
 
-        tracing::info!(
-            "No Chrome DevTools endpoint on port {}; starting the browser-control runtime",
-            bridge.cdp_port()
-        );
+        tracing::info!("No browser-control runtime is running; starting one");
 
         bridge
             .launch_browser(BrowserType::Chromium, BrowserOptions::default())

@@ -101,11 +101,17 @@ export async function startGitHubInstallInApp(): Promise<GitHubInstallStart> {
   return { kind: 'opened' };
 }
 
+/**
+ * The account behind the install, named only once the server has redeemed
+ * GitHub's code for the signed-in account that started it, so the code must
+ * come with the state.
+ */
 export async function fetchPendingGitHubInstall(
   state: string,
+  code?: string,
 ): Promise<GitHubInstallPendingResponse> {
   return GitHubInstallPendingResponseSchema.parse(
-    await api.post<unknown>(GITHUB_INSTALL_PENDING_PATH, { state }),
+    await api.post<unknown>(GITHUB_INSTALL_PENDING_PATH, code ? { state, code } : { state }),
   );
 }
 
@@ -143,11 +149,27 @@ export async function fetchGitHubInstallations(
   ).installations;
 }
 
-export async function disconnectGitHubInstallation(installationId: number): Promise<void> {
+export const GITHUB_UNLINKED_APP_STILL_INSTALLED =
+  'GitHub is disconnected from AGI. The GitHub App stays installed on that account until an owner or admin removes it on GitHub.';
+
+const GitHubDisconnectResponseSchema = z.object({
+  revoked: z.string().optional(),
+  notice: z.string().optional(),
+});
+
+/**
+ * Disconnects one installation. Only a link that owns the GitHub account or
+ * administers the organization uninstalls the App; any other link is removed
+ * from AGI alone, and the returned notice says the App is still installed.
+ */
+export async function disconnectGitHubInstallation(installationId: number): Promise<string | null> {
   const response = await apiFetch(GITHUB_INSTALLATIONS_PATH, {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ installationId }),
   });
   if (!response.ok) throw httpErrorFrom(response.status, await response.text());
+  const parsed = GitHubDisconnectResponseSchema.safeParse(await response.json().catch(() => null));
+  if (!parsed.success || parsed.data.revoked !== 'unlinked') return null;
+  return parsed.data.notice ?? GITHUB_UNLINKED_APP_STILL_INSTALLED;
 }

@@ -133,6 +133,7 @@ import {
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
+import { modelSelectionOnPlan } from '@/lib/model-tiers';
 import { readWorkspaceWebDomainPolicy } from '@/lib/services/connector-policy-service';
 import {
   loadUserConnectorToolCatalog,
@@ -168,13 +169,22 @@ import {
   MANAGED_CLOUD_SCHEDULE_DEFAULT_SOURCES,
   type ManagedCloudScheduleRunApprovalToolCall,
 } from '@agiworkforce/cloud-contracts';
-import type {
-  ScheduleTask,
-  ScheduledExecutionResult,
-  ScheduledRunResume,
-  ScheduledRunRoute,
-  ScheduledTaskExecutor,
+import {
+  schedulePromptOrigin,
+  type ScheduleTask,
+  type ScheduledExecutionResult,
+  type ScheduledRunResume,
+  type ScheduledRunRoute,
+  type ScheduledTaskExecutor,
 } from './schedule-service';
+import {
+  parseTurnTrustSnapshot,
+  storeTurnTrust,
+} from '@/app/api/llm/v1/chat/completions/lib/turn-trust-context';
+import { managedCloudDataRegion } from '@/lib/server/data-region';
+import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
+import { readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
+import type { KillSwitchCapability } from '@/lib/feature-flags/kill-switches';
 
 const MAX_PROMPT_LENGTH = 50_000;
 const MAX_OUTPUT_CHARS = 100_000;
@@ -289,10 +299,27 @@ export async function buildScheduledToolPlan(input: {
    * see it, so the run gets the gated fetch instead.
    */
   untrustedContent?: boolean;
+  /**
+   * Who the operator switches are read for. A provider runs its own search and
+   * code inside its turn, where the loop's per-call recheck never sees them,
+   * so a switched-off capability is not offered at all.
+   */
+  killSwitchSubject: FlagSubject;
 }): Promise<ScheduledToolPlan> {
   const capabilities = getModelMetadataById(input.model)?.capabilities;
   const policy = getTierPolicy(input.planTier);
   if (capabilities?.tools !== true || policy.allowToolUse === false) return NO_SCHEDULED_TOOLS;
+  const switches = input.killSwitchSubject
+    ? await readKillSwitchGate(input.killSwitchSubject).catch((error: unknown) => {
+        logger.error(
+          { error, userId: input.userId },
+          'Kill-switch gate unreadable; switchable scheduled tools are withheld',
+        );
+        return null;
+      })
+    : null;
+  const switchOpen = (capability: KillSwitchCapability): boolean =>
+    switches !== null && !switches.tenantLockedDown && switches.capabilityAllowed(capability);
   const connectorsAllowed = await connectorsAllowedWithoutRequest({
     userId: input.userId,
     organizationId: input.organizationId,
@@ -313,7 +340,7 @@ export async function buildScheduledToolPlan(input: {
   let tools: unknown[] = [];
   let webSearch = false;
   let webDomainPolicy: ResearchDomainPolicy | null = null;
-  let webReachable = policy.allowSearch && input.webAllowed;
+  let webReachable = policy.allowSearch && input.webAllowed && switchOpen('canUseWebSearch');
   if (webReachable) {
     const turnPolicy = resolveTurnWebDomainPolicy({
       workspace: await readWorkspaceWebDomainPolicy(input.db, input.organizationId ?? null),
@@ -371,11 +398,14 @@ export async function buildScheduledToolPlan(input: {
     codeExecutionCapable: capabilities.codeExecution === true,
   });
   const codeAsks = asks(EXECUTE_CODE_TOOL);
+  const codeSwitchedOff = !switchOpen('canUseCloudExecution');
   const codeTools =
-    input.codeAllowed === false
+    input.codeAllowed === false || codeSwitchedOff
       ? []
       : codeExecution.tools.filter((tool) => functionToolName(tool) !== '' || !codeAsks);
-  if (codeTools.length < codeExecution.tools.length) withheldTools.push(EXECUTE_CODE_TOOL);
+  if (!codeSwitchedOff && codeTools.length < codeExecution.tools.length) {
+    withheldTools.push(EXECUTE_CODE_TOOL);
+  }
   tools = [...tools, ...codeTools];
 
   const base = {
@@ -463,6 +493,8 @@ async function resolveScheduledContext(input: {
   memoryPrompt: string | null;
   recentChatsPrompt: string | null;
   recentChatsIncluded: boolean;
+  siblingChatsIncluded: boolean;
+  memoryFromOutsideContent: boolean;
 }> {
   const { scope, task } = input;
   const [contextPolicy, memoryPolicy, projectScope, agentMemory] = await Promise.all([
@@ -556,18 +588,20 @@ async function resolveScheduledContext(input: {
     : (formatRecentChatsContext(recentChats) ??
       (recentChatsWithheld ? RECENT_CHATS_UNAVAILABLE_NOTICE : RECENT_CHATS_EMPTY_NOTICE));
 
+  const projectForPrompt =
+    input.projectContext && projectIncluded
+      ? memoryPolicy.searchPastChats
+        ? input.projectContext
+        : { ...input.projectContext, siblingChats: [] }
+      : null;
+
   return {
-    projectPrompt:
-      input.projectContext && projectIncluded
-        ? formatProjectSystemPrompt(
-            memoryPolicy.searchPastChats
-              ? input.projectContext
-              : { ...input.projectContext, siblingChats: [] },
-          )
-        : null,
+    projectPrompt: projectForPrompt ? formatProjectSystemPrompt(projectForPrompt) : null,
     memoryPrompt: memories.length > 0 ? formatManagedMemorySystemPrompt(memories) : null,
     recentChatsPrompt,
     recentChatsIncluded: recentChats.length > 0,
+    siblingChatsIncluded: (projectForPrompt?.siblingChats.length ?? 0) > 0,
+    memoryFromOutsideContent: memories.some((memory) => memory.fromOutsideContent === true),
   };
 }
 
@@ -582,6 +616,30 @@ export interface ScheduledCompletion {
 }
 
 export type ScheduledMessages = ProcessedRequest['llmRequest']['messages'];
+
+/**
+ * Who the operator switches are read for on a run no client sent: a schedule,
+ * a trigger or a Slack message. It has no country and no client build, so a
+ * switch closed for some countries or builds reads closed for it.
+ */
+export function unattendedKillSwitchSubject(input: {
+  userId: string;
+  organizationId: string | null;
+  plan: string;
+}): FlagSubject {
+  return {
+    userId: input.userId,
+    workspaceId: input.organizationId,
+    role: null,
+    plan: input.plan,
+    region: managedCloudDataRegion(),
+    country: null,
+    surface: 'web',
+    clientVersion: null,
+    internalStaff: false,
+    unknownFacts: ['country', 'clientVersion'],
+  };
+}
 
 function buildScheduledProcessedRequest(input: {
   task: ScheduleTask;
@@ -598,7 +656,10 @@ function buildScheduledProcessedRequest(input: {
   organizationId?: string | null;
   reservation: ManagedUsageRequestReservation;
   sensitiveContextPresent: boolean;
+  untrustedContextPresent: boolean;
   untrustedEventPresent: boolean;
+  /** The prompt was written from outside content, so no address in it counts as the person's. */
+  promptShowsNoUrls: boolean;
   googleUserData: boolean;
   reasoning: ScheduledReasoning;
 }): ProcessedRequest {
@@ -614,8 +675,15 @@ function buildScheduledProcessedRequest(input: {
   return {
     requestId: `schedule-run-${input.runId}`,
     chatSurface: 'web',
+    killSwitchSubject: unattendedKillSwitchSubject({
+      userId: input.task.userId,
+      organizationId: input.organizationId ?? null,
+      plan: input.subscriptionTier,
+    }),
     sensitiveContextPresent: input.sensitiveContextPresent,
+    ...(input.untrustedContextPresent ? { untrustedContextPresent: true } : {}),
     ...(input.untrustedEventPresent ? { untrustedEventPresent: true } : {}),
+    ...(input.promptShowsNoUrls ? { turnTrust: { untrusted: false, shownUrls: [] } } : {}),
     googleUserData: input.googleUserData,
     organizationId: input.organizationId,
     managedUsage: input.reservation,
@@ -680,6 +748,8 @@ export async function runScheduledToolLoop(input: {
   let reportedError: string | undefined;
   let approval: ToolLoopApprovalCheckpoint | undefined;
   const resume = input.resume;
+  const restoredTrust = resume ? parseTurnTrustSnapshot(resume.checkpoint.turnTrust) : null;
+  if (restoredTrust) storeTurnTrust(input.processed, restoredTrust);
 
   const loop = runToolLoop(input.processed, {
     mcpTools: input.plan.mcpTools,
@@ -946,7 +1016,13 @@ export async function selectUnattendedRoute(
     kind: 'unattended',
     account: { db: scope.db, userId: scope.userId, organizationId: scope.organizationId },
     planTier: subscriptionTier,
-    need: { selection, taskType, keepOutOfTraining: googleUserData },
+    // The plan is read at run time: a model saved before a downgrade, or one an
+    // agent or a Siri token names, runs on Auto when the plan lacks it.
+    need: {
+      selection: modelSelectionOnPlan(selection, subscriptionTier),
+      taskType,
+      keepOutOfTraining: googleUserData,
+    },
   });
   if (admission.status === 'refused') {
     if (admission.reason === 'policy_unreadable') throw new UnattendedPolicyUnreadableError();
@@ -969,11 +1045,22 @@ export async function selectUnattendedRoute(
   };
 }
 
-function resumedRoute(route: ScheduledRunRoute): ScheduledRunRoute {
+/**
+ * The route a paused run continues on. The plan is read again: a run that
+ * paused on a model the plan has since lost continues on the plan's Auto.
+ */
+export async function resumedRoute(
+  scope: UnattendedScope,
+  route: ScheduledRunRoute,
+  taskType: ReturnType<typeof classifyTaskLocally>['type'],
+  subscriptionTier: string,
+  googleUserData: boolean,
+): Promise<ScheduledRunRoute> {
   if (!getModelMetadataById(route.modelKey)) {
     throw new Error('The model this run started with is no longer available, so it cannot resume');
   }
-  return route;
+  if (modelSelectionOnPlan(route.modelKey, subscriptionTier) === route.modelKey) return route;
+  return selectUnattendedRoute(scope, 'auto', taskType, subscriptionTier, googleUserData);
 }
 
 export function approvalToolCalls(
@@ -1081,12 +1168,20 @@ async function runScheduledAgent(
     : null;
   if (agentLoad && !agentLoad.ok) throw new ScheduledAgentUnavailableError(agentLoad.message);
   const agentTurn = agentLoad?.ok ? agentLoad.turn : null;
-  if (agentTurn) task = { ...task, model: agentModelFor(task.model, agentTurn.config) ?? null };
+  if (agentTurn) {
+    task = {
+      ...task,
+      model: agentModelFor(task.model, agentTurn.config, subscriptionTier) ?? null,
+    };
+  }
 
   const taskType = classifyTaskLocally(prompt, []).type;
+  const promptFromOutsideContent =
+    !resume && schedulePromptOrigin(task.metadata)?.outsideContent === true;
+  // A prompt the assistant wrote from outside content runs as if an event wrote it.
   const untrustedContextPresent = resume
     ? resume.checkpoint.untrustedContextPresent === true
-    : options.untrustedEventContent === true;
+    : options.untrustedEventContent === true || promptFromOutsideContent;
   const sources = task.sources ?? MANAGED_CLOUD_SCHEDULE_DEFAULT_SOURCES;
   const googleUserData =
     options.googleUserDataEvent === true ||
@@ -1098,7 +1193,7 @@ async function runScheduledAgent(
       sources,
     ));
   const route = resume
-    ? resumedRoute(resume.checkpoint.route)
+    ? await resumedRoute(scope, resume.checkpoint.route, taskType, subscriptionTier, googleUserData)
     : await selectScheduledRoute(scope, task, taskType, subscriptionTier, googleUserData);
   if (resume && !modelKeepsInputsOutOfTraining(route.modelKey)) {
     if (googleUserData) throw new Error(GOOGLE_USER_DATA_ROUTE_MESSAGE);
@@ -1108,6 +1203,46 @@ async function runScheduledAgent(
   }
   const dispatchProvider = dispatchProviderForSelectedRoute(route);
   const isFlagshipRoute = isFlagshipModel(route.modelKey);
+
+  let fresh: {
+    projectContext: LoadedProjectContext | null;
+    resolved: Awaited<ReturnType<typeof resolveScheduledContext>>;
+  } | null = null;
+  if (!resume) {
+    const readsProject = Boolean(task.projectId) && sources.project;
+    const projectContext =
+      task.projectId && readsProject
+        ? await loadProjectContext(scope.db, {
+            projectId: task.projectId,
+            userId: scope.userId,
+            organizationId: scope.organizationId,
+          })
+        : null;
+    if (task.projectId && readsProject && !projectContext) {
+      throw new ScheduledProjectContextUnavailableError(task.projectId);
+    }
+    fresh = {
+      projectContext,
+      resolved: await resolveScheduledContext({
+        task,
+        runId,
+        scope,
+        projectContext,
+        includeMemory: sources.memory,
+        includeRecentChats: sources.recentChats === true,
+      }),
+    };
+  }
+  // Recalled chats, and facts the model saved while outside content was in its
+  // turn, can carry what a page, an email or a connector result said, so the
+  // run counts them as outside content, as chat does.
+  // A paused run whose checkpoint kept no readable trust state cannot say what
+  // it read, so it resumes as holding outside content.
+  const outsideContentPresent = resume
+    ? parseTurnTrustSnapshot(resume.checkpoint.turnTrust)?.untrusted !== false
+    : fresh!.resolved.recentChatsIncluded ||
+      fresh!.resolved.siblingChatsIncluded ||
+      fresh!.resolved.memoryFromOutsideContent;
 
   const plan = await buildScheduledToolPlan({
     db: scope.db,
@@ -1130,7 +1265,12 @@ async function runScheduledAgent(
       : null,
     // Nobody is watching, so an agent with no level of its own asks before changes.
     agent: agentToolApprovalContext(agentTurn, 'unattended'),
-    untrustedContent: untrustedContextPresent,
+    untrustedContent: untrustedContextPresent || outsideContentPresent,
+    killSwitchSubject: unattendedKillSwitchSubject({
+      userId: scope.userId,
+      organizationId: scope.organizationId ?? null,
+      plan: subscriptionTier,
+    }),
   });
   const reasoning = await resolveScheduledReasoning({
     scope,
@@ -1161,26 +1301,7 @@ async function runScheduledAgent(
     promptChars = JSON.stringify(messages).length;
     sensitiveContextPresent = resume.checkpoint.sensitiveContextPresent;
   } else {
-    const readsProject = Boolean(task.projectId) && sources.project;
-    const projectContext =
-      task.projectId && readsProject
-        ? await loadProjectContext(scope.db, {
-            projectId: task.projectId,
-            userId: scope.userId,
-            organizationId: scope.organizationId,
-          })
-        : null;
-    if (task.projectId && readsProject && !projectContext) {
-      throw new ScheduledProjectContextUnavailableError(task.projectId);
-    }
-    const resolved = await resolveScheduledContext({
-      task,
-      runId,
-      scope,
-      projectContext,
-      includeMemory: sources.memory,
-      includeRecentChats: sources.recentChats === true,
-    });
+    const { projectContext, resolved } = fresh!;
     const systemPrompt = [
       agentTurn ? agentSystemPrompt(agentTurn) : null,
       resolved.projectPrompt,
@@ -1267,7 +1388,9 @@ async function runScheduledAgent(
             organizationId: scope.organizationId,
             reservation,
             sensitiveContextPresent,
+            untrustedContextPresent: outsideContentPresent,
             untrustedEventPresent: untrustedContextPresent,
+            promptShowsNoUrls: promptFromOutsideContent,
             googleUserData: googleUserData || modelKeepsInputsOutOfTraining(route.modelKey),
             reasoning,
           }),
@@ -1330,6 +1453,9 @@ async function runScheduledAgent(
                 route,
                 sensitiveContextPresent,
                 ...(untrustedContextPresent ? { untrustedContextPresent: true } : {}),
+                ...(completion.approval.turnTrust
+                  ? { turnTrust: completion.approval.turnTrust }
+                  : {}),
               },
               toolCalls: approvalToolCalls(completion.approval),
             },

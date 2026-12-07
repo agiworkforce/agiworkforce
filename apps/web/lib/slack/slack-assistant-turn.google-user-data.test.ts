@@ -31,6 +31,8 @@ vi.mock('@/lib/services/scheduled-agent-executor', async (importOriginal) => ({
   MAX_OUTPUT_TOKENS: 4096,
   approvalToolCalls: vi.fn(),
   buildScheduledToolPlan: mocks.buildPlan,
+  // The plan still allows the paused run's model; the plan read has its own tests.
+  resumedRoute: vi.fn(async (_scope: unknown, route: unknown) => route),
   runScheduledCompletion: vi.fn(),
   runScheduledToolLoop: vi.fn(),
   withheldToolsDirective: vi.fn(() => null),

@@ -125,6 +125,13 @@ async function respondToInstall(
   }
 }
 
+// The directory resolves a request by id or by slug and installs under the id,
+// so the policy is asked about every name the resolved plugin goes by.
+async function directoryPluginAliases(pluginId: string): Promise<string[]> {
+  const record = await findPluginDirectoryRecord(pluginId);
+  return record ? [...new Set([pluginId, record.id, record.slug])] : [pluginId];
+}
+
 async function handlePost(request: NextRequest): Promise<NextResponse> {
   const scope = await getUserScopedDb(request);
   const { db, userId } = scope;
@@ -143,7 +150,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
 
   const pluginKey =
     'pluginId' in parsed.data
-      ? parsed.data.pluginId
+      ? await directoryPluginAliases(parsed.data.pluginId)
       : (await getMarketplaceEntryForUser(db, userId, parsed.data.entryId))?.pluginKey;
   const refused = await refusePluginInstall(request, scope, {
     pluginKeys: pluginKey ? [pluginKey] : [],

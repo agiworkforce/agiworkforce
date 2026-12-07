@@ -26,12 +26,13 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use subtle::ConstantTimeEq;
 use tauri::{AppHandle, Emitter};
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio::sync::RwLock;
 use uuid::Uuid;
 
 use crate::core::agent::{BackgroundAgent, BackgroundAgentStatus};
 use crate::core::scheduler::schedule::{cron_schedule, next_run, schedule_zone};
+use crate::sys::loopback_http::{self, LoopbackReadError};
 
 // ---------------------------------------------------------------------------
 // Types
@@ -373,6 +374,9 @@ struct TriggerRuntime {
     listener_notice_sent: AtomicBool,
     deliveries: std::sync::Mutex<HashMap<String, DeliveryLog>>,
     picked_folders: std::sync::Mutex<Vec<PathBuf>>,
+    /// Woken when a webhook trigger is saved, so the listener binds then
+    /// rather than at launch on a computer that has no webhook trigger.
+    webhook_wanted: tokio::sync::Notify,
 }
 
 fn held<T>(mutex: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -1389,6 +1393,9 @@ impl TriggerRegistry {
             self.persist(&trigger)?;
             map.insert(id.clone(), trigger.clone());
         }
+        if matches!(trigger.config, TriggerConfig::Webhook { .. }) {
+            self.runtime.webhook_wanted.notify_one();
+        }
 
         tracing::info!("[TriggerRegistry] Registered trigger: {}", id);
         self.emit_event("trigger:registered", &id, serde_json::Value::Null);
@@ -1578,6 +1585,9 @@ impl TriggerRegistry {
         self.persist(&next)?;
         map.insert(id.to_string(), next.clone());
         drop(map);
+        if matches!(next.config, TriggerConfig::Webhook { .. }) {
+            self.runtime.webhook_wanted.notify_one();
+        }
         self.runtime.clear_problem(id);
         tracing::info!("[TriggerRegistry] Updated trigger: {}", id);
         self.emit_event("trigger:updated", id, serde_json::Value::Null);
@@ -2570,6 +2580,17 @@ async fn cron_poll_loop(engine: TriggerEngine, cancel: Arc<tokio::sync::Notify>)
 /// `Authorization` header (Bearer scheme); see [`admit_webhook`]. It binds
 /// the loopback address only, so nothing off this computer can reach it.
 async fn webhook_server(engine: TriggerEngine, cancel: Arc<tokio::sync::Notify>) {
+    // Nothing is bound until a webhook trigger exists. A computer with none
+    // has nothing for this port to answer, so it stays closed; saving the
+    // first webhook trigger wakes this task (`notify_one` keeps the wake-up
+    // if it arrives before the task waits).
+    while !has_webhook_trigger(&engine.triggers).await {
+        tokio::select! {
+            _ = cancel.notified() => return,
+            _ = engine.runtime.webhook_wanted.notified() => {}
+        }
+    }
+
     let address = webhook_address();
 
     let listener = loop {
@@ -2623,6 +2644,15 @@ async fn webhook_server(engine: TriggerEngine, cancel: Arc<tokio::sync::Notify>)
     }
 }
 
+/// Whether any webhook trigger is registered, enabled or not.
+async fn has_webhook_trigger(triggers: &TriggerMap) -> bool {
+    triggers
+        .read()
+        .await
+        .values()
+        .any(|trigger| matches!(trigger.config, TriggerConfig::Webhook { .. }))
+}
+
 async fn serve_webhook_connection<S>(engine: &TriggerEngine, stream: &mut S, peer: &str)
 where
     S: AsyncRead + AsyncWrite + Unpin,
@@ -2672,45 +2702,15 @@ where
     Ok((trigger, request))
 }
 
-const HEAD_END: &[u8] = b"\r\n\r\n";
-
 /// Reads until the blank line that ends the headers, however many packets
 /// that takes. Returns the headers and whatever of the body came with them.
 async fn read_webhook_head<S>(stream: &mut S) -> Result<(String, Vec<u8>), WebhookRefusal>
 where
     S: AsyncRead + Unpin,
 {
-    let mut received: Vec<u8> = Vec::with_capacity(1024);
-    let mut chunk = [0_u8; 2048];
-    loop {
-        let read = stream
-            .read(&mut chunk)
-            .await
-            .map_err(|_| WebhookRefusal::Malformed)?;
-        if read == 0 {
-            return Err(WebhookRefusal::Malformed);
-        }
-        let search_from = received.len().saturating_sub(HEAD_END.len() - 1);
-        received.extend_from_slice(&chunk[..read]);
-        let end = received[search_from..]
-            .windows(HEAD_END.len())
-            .position(|window| window == HEAD_END)
-            .map(|found| search_from + found);
-        match end {
-            Some(end) if end > MAX_WEBHOOK_HEADER_BYTES => {
-                return Err(WebhookRefusal::HeadersTooLarge)
-            }
-            Some(end) => {
-                let body = received.split_off(end + HEAD_END.len());
-                received.truncate(end);
-                return Ok((String::from_utf8_lossy(&received).into_owned(), body));
-            }
-            None if received.len() > MAX_WEBHOOK_HEADER_BYTES => {
-                return Err(WebhookRefusal::HeadersTooLarge)
-            }
-            None => {}
-        }
-    }
+    loopback_http::read_head(stream, MAX_WEBHOOK_HEADER_BYTES)
+        .await
+        .map_err(WebhookRefusal::from)
 }
 
 /// Reads exactly the bytes `Content-Length` announced. A chunked body has no
@@ -2718,7 +2718,7 @@ where
 async fn read_webhook_body<S>(
     stream: &mut S,
     request: &WebhookRequest,
-    mut body: Vec<u8>,
+    body: Vec<u8>,
 ) -> Result<Vec<u8>, WebhookRefusal>
 where
     S: AsyncRead + Unpin,
@@ -2730,20 +2730,9 @@ where
         return Err(WebhookRefusal::Malformed);
     }
     let length = request.content_length.unwrap_or(0);
-    if length > MAX_WEBHOOK_BODY_BYTES {
-        return Err(WebhookRefusal::BodyTooLarge);
-    }
-    if body.len() >= length {
-        body.truncate(length);
-        return Ok(body);
-    }
-    let already = body.len();
-    body.resize(length, 0);
-    stream
-        .read_exact(&mut body[already..])
+    loopback_http::read_body(stream, body, length, MAX_WEBHOOK_BODY_BYTES)
         .await
-        .map_err(|_| WebhookRefusal::Malformed)?;
-    Ok(body)
+        .map_err(WebhookRefusal::from)
 }
 
 fn http_response(status: &str, body: &str) -> String {
@@ -2834,6 +2823,16 @@ enum WebhookRefusal {
     BodyTooLarge,
     LengthRequired,
     TimedOut,
+}
+
+impl From<LoopbackReadError> for WebhookRefusal {
+    fn from(error: LoopbackReadError) -> Self {
+        match error {
+            LoopbackReadError::Closed => Self::Malformed,
+            LoopbackReadError::HeadTooLarge => Self::HeadersTooLarge,
+            LoopbackReadError::BodyTooLarge => Self::BodyTooLarge,
+        }
+    }
 }
 
 impl WebhookRefusal {
@@ -3129,6 +3128,7 @@ pub async fn pick_trigger_watch_folder(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tokio::io::AsyncReadExt;
 
     fn make_test_trigger(trigger_type: TriggerType, config: TriggerConfig) -> RegisteredTrigger {
         RegisteredTrigger {
@@ -3545,6 +3545,58 @@ mod tests {
         registry.start().await.unwrap();
         // Stop should be clean.
         registry.stop().await;
+    }
+
+    /// Whether the webhook listener got as far as binding within `within`:
+    /// `Listening`, or `Failed` when something else holds the port.
+    async fn webhook_listener_tried_to_bind(registry: &TriggerRegistry, within: Duration) -> bool {
+        let deadline = tokio::time::Instant::now() + within;
+        loop {
+            if registry.runtime.listener() != WebhookListener::Starting {
+                return true;
+            }
+            if tokio::time::Instant::now() >= deadline {
+                return false;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    }
+
+    #[tokio::test]
+    async fn a_computer_without_a_webhook_trigger_keeps_the_webhook_port_closed() {
+        let mut registry = TriggerRegistry::new();
+        registry
+            .register(make_test_trigger(
+                TriggerType::Cron,
+                TriggerConfig::Cron {
+                    expression: "0 0 9 * * *".to_string(),
+                    timezone: None,
+                },
+            ))
+            .await
+            .unwrap();
+        registry.start().await.unwrap();
+
+        let bound = webhook_listener_tried_to_bind(&registry, Duration::from_millis(400)).await;
+
+        registry.stop().await;
+        assert!(!bound, "no webhook trigger exists, so nothing may bind");
+    }
+
+    #[tokio::test]
+    async fn saving_the_first_webhook_trigger_opens_the_webhook_listener() {
+        let mut registry = TriggerRegistry::new();
+        registry.start().await.unwrap();
+        assert!(
+            !webhook_listener_tried_to_bind(&registry, Duration::from_millis(200)).await,
+            "the listener waits for a webhook trigger"
+        );
+
+        registry.register(deploy_hook()).await.unwrap();
+        let bound = webhook_listener_tried_to_bind(&registry, Duration::from_secs(5)).await;
+
+        registry.stop().await;
+        assert!(bound, "saving a webhook trigger wakes the listener");
     }
 
     #[tokio::test]

@@ -248,6 +248,14 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'constrained by user_id and returns only a number',
   },
   {
+    match: /app\/api\/llm\/v1\/chat\/completions\/lib\/conversation-turn-admission\.ts$/,
+    reason:
+      "the plan's concurrent-turn ceiling limits the account, not one workspace, like the " +
+      'account-wide turn slot it backs: admission counts the chat runs the account still has ' +
+      'running in every workspace, under a per-account lock; the count is constrained by ' +
+      'user_id and returns only a number',
+  },
+  {
     match: /api\/artifacts\/publish\/\[token\]\/route\.ts$/,
     functions: ['readPublicationOrganizationIds'],
     reason:

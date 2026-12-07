@@ -141,7 +141,8 @@ async function readBoundedBody(response: Response, maxBytes: number): Promise<Bu
   return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)));
 }
 
-async function fetchIcon(url: string): Promise<CachedIcon | null> {
+/** Fetches an icon without writing it anywhere; the caller decides whether it is kept. */
+export async function fetchIcon(url: string): Promise<CachedIcon | null> {
   const controller = new AbortController();
   try {
     const fetched = await fetchWithVettedRedirects(url, controller);
@@ -189,19 +190,24 @@ interface IconCacheReading {
   expiresAt: number;
 }
 
+async function readStoredIcon(url: string): Promise<IconCacheReading | null> {
+  const cached = await cacheStore.get(iconCacheKey(url));
+  if (!cached) return null;
+  try {
+    const icon = JSON.parse(cached.value) as CachedIcon;
+    if (icon.base64 && cached.scope !== 'private') {
+      return { icon, expiresAt: cached.expiresAt ?? Date.now() + ICON_CACHE_TTL_MS };
+    }
+  } catch {
+    throw new IconUnavailableError();
+  }
+  return null;
+}
+
 async function readIcon(url: string): Promise<IconCacheReading> {
   const key = iconCacheKey(url);
-  const cached = await cacheStore.get(key);
-  if (cached) {
-    try {
-      const icon = JSON.parse(cached.value) as CachedIcon;
-      if (icon.base64 && cached.scope !== 'private') {
-        return { icon, expiresAt: cached.expiresAt ?? Date.now() + ICON_CACHE_TTL_MS };
-      }
-    } catch {
-      throw new IconUnavailableError();
-    }
-  }
+  const stored = await readStoredIcon(url);
+  if (stored) return stored;
 
   const fetched = await fetchIcon(url);
   if (!fetched) throw new IconUnavailableError();
@@ -225,6 +231,20 @@ export async function getIconForUrl(url: string): Promise<CachedIcon | null> {
   try {
     const cached = await readPublicIcon(url);
     return cached.expiresAt > Date.now() ? cached.icon : (await readIcon(url)).icon;
+  } catch (error) {
+    if (error instanceof IconUnavailableError) return null;
+    throw error;
+  }
+}
+
+/**
+ * An icon this product already stored, read without fetching or writing. A
+ * caller acting for an anonymous request reads through this, so it can never
+ * add a row.
+ */
+export async function readCachedIcon(url: string): Promise<CachedIcon | null> {
+  try {
+    return (await readStoredIcon(url))?.icon ?? null;
   } catch (error) {
     if (error instanceof IconUnavailableError) return null;
     throw error;

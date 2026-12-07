@@ -18,6 +18,7 @@ type DenialsModule = typeof import('@/lib/observability/denials');
 type DataRegionModule = typeof import('@/lib/server/data-region');
 type ActiveWorkspaceModule = typeof import('@/lib/services/active-workspace-service');
 type PolicyServiceModule = typeof import('@/lib/services/organization-policy-service');
+type IdentityModule = typeof import('@/lib/server/identity');
 
 const ORG_ID = '33333333-3333-4333-8333-333333333333';
 const USER = 'user_country_member';
@@ -43,6 +44,10 @@ function fakeDb() {
         identity_session_id: `sess_${id}`,
         live_credential: null,
       }));
+    }
+    if (sql.includes('select id::text as device_id, name')) {
+      // readRequestingDeviceId: the signed-in desktop that starts a pairing.
+      return [{ device_id: DESKTOP, name: 'Desktop' }];
     }
     if (sql.includes('FROM subscriptions')) {
       return mocks.ownPlan
@@ -118,6 +123,20 @@ vi.mock('@/lib/observability/denials', async (importOriginal) => ({
 vi.mock('@/lib/server/data-region', async (importOriginal) => ({
   ...(await importOriginal<DataRegionModule>()),
   managedCloudDataRegion: () => 'us-east-1',
+}));
+vi.mock('@/lib/server/identity', async (importOriginal) => ({
+  ...(await importOriginal<IdentityModule>()),
+  // initiate refuses a start from a device the registry cannot name; the session
+  // id is what device-credential-link resolves to the registered desktop.
+  getRequestIdentity: async () => ({ userId: USER, sessionId: `sess_${DESKTOP}` }),
+  getIdentityProvider: () => ({
+    name: 'clerk',
+    getSession: async (sessionId: string) => ({
+      id: sessionId,
+      userId: 'user_country_member',
+      status: 'active',
+    }),
+  }),
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => {
   const db = fakeDb();

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
+import createDOMPurify from 'dompurify';
 
 const SANDBOX_DOCUMENT = join(
   __dirname,
@@ -36,6 +37,10 @@ function loadSandbox() {
     runScripts: 'dangerously',
     beforeParse(window) {
       Object.defineProperty(window, 'parent', { value: parent, configurable: true });
+      Object.defineProperty(window, 'DOMPurify', {
+        value: createDOMPurify(window as unknown as Parameters<typeof createDOMPurify>[0]),
+        configurable: true,
+      });
     },
   });
   const { window } = dom;
