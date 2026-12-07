@@ -587,7 +587,7 @@ describe('the schedules switch at run time', () => {
       expect.anything(),
       OWNER,
       expect.anything(),
-      'api',
+      'automation',
       expect.anything(),
       'schedules',
     );
