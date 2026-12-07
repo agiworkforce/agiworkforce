@@ -584,5 +584,16 @@
     "withTitle": "接续自 {{title}}",
     "earlier": "接续自之前的对话",
     "summary": "摘要"
+  },
+  "connectorOffer": {
+    "needsApp": "需要 {{app}} 才能继续",
+    "needsOneOf": "需要以下应用之一才能继续",
+    "notNow": "以后再说",
+    "connect": "连接",
+    "connecting": "正在连接…",
+    "upgrade": "升级",
+    "comingSoon": "即将推出",
+    "continuesWhenConnected": "连接 {{app}} 后，此回复将继续，除非它已做过更改。",
+    "retryAfterConnect": "连接后，请重新运行此请求。"
   }
 }

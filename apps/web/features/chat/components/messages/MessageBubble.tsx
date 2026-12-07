@@ -162,7 +162,9 @@ import {
   WebImageStrip,
   webImageRowMatches,
   finishedAnswerFor,
+  ConnectorConnectProvider,
   type BranchItem,
+  type ConnectorConnectHandler,
 } from '@agiworkforce/unified-chat';
 import {
   hasUnavailableWebSearch,
@@ -288,7 +290,8 @@ import {
 } from '../../lib/turn-error-notice';
 import { hasNewsIntent, selectNewsStories } from '../../utils/news-stories';
 import { NewsStoriesCard } from './cards/NewsStoriesCard';
-import { ConnectorSuggestionCard } from './cards/ConnectorSuggestionCard';
+import { ConnectorOfferBlock } from './cards/ConnectorOfferBlock';
+import { replyConnectHandler } from '@/features/connectors/hooks/use-connectors';
 import {
   reconcileCitationMarkersFromSourceList,
   stripTrailingCitationOnlyBlock,
@@ -636,6 +639,8 @@ interface Message {
     /** True while the thinking content is still streaming */
     isThinkingStreaming?: boolean;
     researchOffer?: boolean;
+    /** The apps this reply offers to connect; read through `readConnectorOffer`. */
+    connectorOffer?: unknown;
     /** ISO timestamp when thinking started */
     thinkingStartedAt?: string;
     /** ISO timestamp when thinking completed */
@@ -820,8 +825,6 @@ interface MessageBubbleProps {
    * total of one, nothing is rendered.
    */
   variantInfo?: VariantInfo;
-  /** Connectors that would answer the question this reply answers, offered when not connected. */
-  connectorSuggestions?: readonly string[];
   /**
    * Page to another sibling. The page owns which leaf that implies, so this only
    * has to name the sibling the reader asked for.
@@ -874,7 +877,6 @@ const MessageBubbleComponent = function MessageBubble({
   regenerateModelOptions,
   hasBranches,
   variantInfo,
-  connectorSuggestions,
   onSelectVariant,
   isConversationStreaming = false,
   animationIndex = 0,
@@ -1431,6 +1433,18 @@ const MessageBubbleComponent = function MessageBubble({
   );
 
   const artifactConversationId = message.sessionId ?? activeConversationId ?? undefined;
+  // A Connect or Reconnect press on a tool step's card goes through the same
+  // consent dialog as Settings, and names this reply as the one to continue.
+  const connectConversationId = artifactConversationId;
+  const connectHandler = useMemo<ConnectorConnectHandler>(
+    () =>
+      replyConnectHandler({
+        conversationId: connectConversationId,
+        messageId: message.id,
+        isLatestTurn,
+      }),
+    [connectConversationId, isLatestTurn, message.id],
+  );
 
   // Artifact handling
   const existingArtifacts = getMessageArtifacts(message.id);
@@ -3352,11 +3366,13 @@ const MessageBubbleComponent = function MessageBubble({
             />
           ) : null}
 
-          {!isUser &&
-          !message.isStreaming &&
-          connectorSuggestions &&
-          connectorSuggestions.length > 0 ? (
-            <ConnectorSuggestionCard connectorIds={connectorSuggestions} />
+          {!isUser && !message.isStreaming && message.metadata?.connectorOffer ? (
+            <ConnectorOfferBlock
+              messageId={message.id}
+              conversationId={connectConversationId}
+              offer={message.metadata.connectorOffer}
+              privacyMode={trustBoundary.privacyMode}
+            />
           ) : null}
 
           {!isUser && !streamingBlock && createdArtifacts.length > 0 && (
@@ -4574,9 +4590,11 @@ const MessageBubbleComponent = function MessageBubble({
   return isUser ? (
     bubble
   ) : (
-    <MessageMailSendScope messageId={message.id} metadata={message.metadata}>
-      {bubble}
-    </MessageMailSendScope>
+    <ConnectorConnectProvider value={connectHandler}>
+      <MessageMailSendScope messageId={message.id} metadata={message.metadata}>
+        {bubble}
+      </MessageMailSendScope>
+    </ConnectorConnectProvider>
   );
 };
 
@@ -4682,6 +4700,7 @@ function metadataEqual(prev: Message['metadata'], next: Message['metadata']): bo
     prev?.citations === next?.citations &&
     prev?.paywall === next?.paywall &&
     prev?.interactiveCards === next?.interactiveCards &&
+    prev?.connectorOffer === next?.connectorOffer &&
     prev?.imageUrl === next?.imageUrl &&
     prev?.imageData === next?.imageData &&
     prev?.imageGenPrompt === next?.imageGenPrompt &&
@@ -4795,7 +4814,6 @@ export const MessageBubble = React.memo(MessageBubbleComponent, (prev, next) => 
   // update to it. Regenerating turns a 1/1 into a 2/2 without touching the
   // message, so the pager would keep reporting the count it first rendered.
   if (prev.variantInfo !== next.variantInfo) return false;
-  if (prev.connectorSuggestions !== next.connectorSuggestions) return false;
   if (prev.isConversationStreaming !== next.isConversationStreaming) return false;
   if (prev.isReadingAloud !== next.isReadingAloud) return false;
   if (prev.isReadAloudSupported !== next.isReadAloudSupported) return false;

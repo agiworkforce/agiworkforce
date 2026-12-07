@@ -584,5 +584,16 @@
     "withTitle": "{{title}} से जारी",
     "earlier": "पिछली चैट से जारी",
     "summary": "सारांश"
+  },
+  "connectorOffer": {
+    "needsApp": "जारी रखने के लिए {{app}} चाहिए",
+    "needsOneOf": "जारी रखने के लिए इनमें से एक ऐप चाहिए",
+    "notNow": "अभी नहीं",
+    "connect": "कनेक्ट करें",
+    "connecting": "कनेक्ट हो रहा है…",
+    "upgrade": "अपग्रेड करें",
+    "comingSoon": "जल्द आ रहा है",
+    "continuesWhenConnected": "{{app}} कनेक्ट होते ही यह जवाब जारी रहेगा, जब तक इसने पहले से कोई बदलाव न किया हो।",
+    "retryAfterConnect": "कनेक्ट करने के बाद, यह अनुरोध फिर से चलाएँ।"
   }
 }
