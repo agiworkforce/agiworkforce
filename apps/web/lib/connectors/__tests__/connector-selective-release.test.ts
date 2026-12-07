@@ -15,6 +15,7 @@ import {
   assertConnectorsReleased,
   connectorsAllowedForTurn,
   connectorsAllowedWithoutRequest,
+  planIncludesConnectors,
 } from '@/lib/connectors/connector-capability';
 
 const request = new NextRequest('https://app.example.com/api/llm/v1/chat/completions');
@@ -108,23 +109,68 @@ describe('selected connector eligibility', () => {
     expect(readKillSwitchGate).not.toHaveBeenCalled();
   });
 
-  it('does not bypass paid-plan eligibility for selective chat or individual admission', async () => {
+  it('admits a Free account to a released connector, as a paid one (D-2026-12-07-04)', async () => {
     await expect(
       connectorsAllowedForTurn(request, USER, {
         subscriptionTier: 'free',
         chatSurface: 'web',
         allowSelective: true,
       }),
-    ).resolves.toBe(false);
+    ).resolves.toBe(true);
     await expect(
       connectorsAllowedWithoutRequest({
         userId: USER,
         organizationId: null,
-        planTier: null,
+        planTier: 'free',
+        surface: 'web',
         connectorId: 'notion',
       }),
-    ).resolves.toBe(false);
-    expect(readKillSwitchGate).not.toHaveBeenCalled();
+    ).resolves.toBe(true);
+    expect(readKillSwitchGate).toHaveBeenCalledWith(expect.objectContaining({ plan: 'free' }));
+  });
+
+  it.each(['gmail', 'custom-notion', null])(
+    'still refuses a Free account %j while it is not released',
+    async (connectorId) => {
+      await expect(
+        connectorsAllowedWithoutRequest({
+          userId: USER,
+          organizationId: null,
+          planTier: 'free',
+          connectorId,
+        }),
+      ).resolves.toBe(false);
+      expect(readKillSwitchGate).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([null, undefined, '', 'not-a-plan', 'byok', 'local-only'])(
+    'refuses a plan that is absent, unrecognised or not a cloud plan (%j)',
+    async (planTier) => {
+      expect(planIncludesConnectors(planTier)).toBe(false);
+      await expect(
+        connectorsAllowedForTurn(request, USER, {
+          ...(planTier === null ? {} : { subscriptionTier: planTier }),
+          chatSurface: 'web',
+          allowSelective: true,
+        }),
+      ).resolves.toBe(false);
+      await expect(
+        connectorsAllowedWithoutRequest({
+          userId: USER,
+          organizationId: null,
+          planTier,
+          connectorId: 'notion',
+        }),
+      ).resolves.toBe(false);
+      expect(readKillSwitchGate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps every paid plan included', () => {
+    for (const plan of ['basic', 'pro', 'max', 'max_15x', 'team', 'team_premium', 'enterprise']) {
+      expect(planIncludesConnectors(plan), plan).toBe(true);
+    }
   });
 
   it('fails closed when the kill switch is disabled or unreadable', async () => {

@@ -1117,7 +1117,7 @@ describe('existing workbook preservation', () => {
       'Send only the fields of the chosen format and leave every other field out',
     );
     expect(properties.rows.description).toMatch(/^CSV only, and required for csv:/);
-    expect(properties.content.description).toMatch(/^DOCX and PDF only\./);
+    expect(properties.content.description).toMatch(/^DOCX, PDF, TXT and MD only\./);
     expect(definition.function.parameters.required).toEqual(['format', 'filename', 'title']);
   });
 
