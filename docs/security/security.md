@@ -533,11 +533,11 @@ is released; `connectorsReleased()` reports only the global release state.
 Discovery does not release other IDs or custom connectors. Plan, region and
 provider-setup checks still apply to released connectors.
 
-Connectors and Remote Control are paid-plan capabilities (`BILLING_PLAN_CAPABILITY_TIERS` in
-`packages/contracts/types/src/billing-catalog.ts`): the connector turn gate and
-the capability handshake read the `connectors` capability
-(`lib/connectors/connector-capability.ts`), and `/api/pair/initiate` and
-`/api/pair/claim` refuse a plan without `remote_control` with
+Connectors are a capability of every cloud plan, Free included, and Remote Control of paid
+plans (`BILLING_PLAN_CAPABILITY_TIERS` in `packages/contracts/types/src/billing-catalog.ts`,
+D-2026-12-07-04): the connector turn gate and the capability handshake read the `connectors`
+capability and refuse an absent or unrecognised plan (`lib/connectors/connector-capability.ts`),
+and `/api/pair/initiate` and `/api/pair/claim` refuse a plan without `remote_control` with
 `plan_upgrade_required`.
 While Remote Control is Coming soon (`packages/contracts/types/src/remote-control-release.ts`),
 those routes and the relay's `/api/pair/standing` recheck refuse every account first with

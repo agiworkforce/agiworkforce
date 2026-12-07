@@ -270,5 +270,14 @@
   "scheduledTasksAndSandboxes_many": "المهام المجدولة: {{count}}، ومدة البيئات المعزولة المُدارة بالدقائق: {{minutes}}",
   "scheduledTasksAndSandboxesHours_many": "المهام المجدولة: {{count}}، ومدة البيئات المعزولة المُدارة بالساعات: {{hours}}",
   "scheduledTasksAndSandboxes_other": "المهام المجدولة: {{count}}، ومدة البيئات المعزولة المُدارة بالدقائق: {{minutes}}",
-  "scheduledTasksAndSandboxesHours_other": "المهام المجدولة: {{count}}، ومدة البيئات المعزولة المُدارة بالساعات: {{hours}}"
+  "scheduledTasksAndSandboxesHours_other": "المهام المجدولة: {{count}}، ومدة البيئات المعزولة المُدارة بالساعات: {{hours}}",
+  "cardFreeMemory": "ذاكرة تبقى معك عبر محادثاتك",
+  "cardFreeVoice": "محادثات صوتية، {{minutes}} دقائق شهريًا",
+  "cardFreeSkillsAndFiles": "المهارات، وملفات Word وExcel وPowerPoint وPDF والملفات النصية",
+  "cardFreeConnectors": "موصلات للتطبيقات المتاحة الآن",
+  "cardFreeSandbox": "تعليمات برمجية تعمل في بيئة معزولة",
+  "compareRowOfficeFiles": "ملفات Word وExcel وPowerPoint وPDF والملفات النصية",
+  "compareRowVoice": "المحادثات الصوتية",
+  "compareVoiceMinutes": "{{minutes}} دقائق شهريًا",
+  "compareConnectorsSomeApps": "للتطبيقات المتاحة الآن"
 }

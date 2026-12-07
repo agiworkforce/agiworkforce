@@ -784,7 +784,7 @@ describe('format skills by plan', () => {
     ]);
   });
 
-  it('does not offer the Office skills on a Free turn', async () => {
+  it('offers the Office skills on a Free turn, as on a paid one (D-2026-12-07-04)', async () => {
     const result = await processRequest(
       chatRequestFor('skill-plan-free', 'Make a Word document with a 3-line poem.', {
         ...TOOL_TURN,
@@ -797,7 +797,54 @@ describe('format skills by plan', () => {
     if (!result.ok) return;
     const index = skillIndexOf(result.llmRequest.messages) ?? '';
     expect(index).toContain('- design-review: ');
-    for (const name of OFFICE_SKILL_NAMES) expect(index).not.toContain(`- ${name}: `);
+    for (const name of OFFICE_SKILL_NAMES) expect(index).toContain(`- ${name}: `);
+  });
+
+  it.each(['free', 'pro'])(
+    'gives a %s file turn the Office, PDF, text and Markdown formats',
+    async (plan) => {
+      const result = await processRequest(
+        chatRequestFor(`file-formats-${plan}`, 'Save these notes as a file.', {
+          ...(plan === 'free' ? { model: FREE_CHAT_MODEL } : {}),
+          office_creation: true,
+        }),
+        auth({ subscription: { ...proSubscription, plan_tier: plan } }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const officeTool = (result.llmRequest.tools ?? []).find(
+        (tool) => (tool as { function?: { name?: string } }).function?.name === OFFICE_TOOL_NAME,
+      ) as { function: { parameters: { properties: { format: { enum: string[] } } } } } | undefined;
+      expect(officeTool?.function.parameters.properties.format.enum).toEqual([
+        'docx',
+        'pptx',
+        'xlsx',
+        'pdf',
+        'csv',
+        'txt',
+        'md',
+      ]);
+    },
+  );
+
+  it('gives a Free Word turn the Office file tool and no plan refusal', async () => {
+    const result = await processRequest(
+      chatRequestFor('skill-plan-free-docx', 'Make a Word document with a 3-line poem.', {
+        model: FREE_CHAT_MODEL,
+        office_creation: true,
+        office_format: 'docx',
+      }),
+      auth({ subscription: { ...proSubscription, plan_tier: 'free' } }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const officeTool = (result.llmRequest.tools ?? []).find(
+      (tool) => (tool as { function?: { name?: string } }).function?.name === OFFICE_TOOL_NAME,
+    ) as { function: { parameters: { properties: { format: { enum: string[] } } } } } | undefined;
+    expect(officeTool?.function.parameters.properties.format.enum).toEqual(['docx']);
+    expect(JSON.stringify(result.llmRequest.messages)).not.toContain('not on this plan');
   });
 
   it('offers the Office skills on a paid turn', async () => {

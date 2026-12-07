@@ -278,6 +278,10 @@ identifiers.
 
 ## E48 Mobile Connectors on Free show one plain line
 
+Superseded by D-2026-12-07-04 (`2026-12-07-skills-and-connectors-on-every-plan.md`): Free includes
+connectors, so the plan line no longer applies to a Free account. The line remains for a plan the
+catalog leaves connectors out of.
+
 - **Decision.** The Free Connectors screen shows the directory's heading and one line that says
   connectors are not included in the plan, with a help link, and no full-height card. The line may name
   the plan that includes them once the plan lineup is final. The row is not hidden.

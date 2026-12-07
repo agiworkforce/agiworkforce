@@ -50,6 +50,7 @@ its date; a later record or the code can supersede it):
 - `2026-12-07-founder-decisions.md` (D-2026-12-07-01: a Free chat follows the model's long-context price step and offers a new chat from four fifths of its budget; amends E38)
 - `2026-12-07-email-card-connect.md` (D-2026-12-07-02: the email draft card says Connect with Open in mail app beside it, and says connecting is coming soon while no mail connector is released)
 - `2026-12-07-inline-connector-connect.md` (D-2026-12-07-03: a chat offers Connect inline for any connector a request needs and carries on once connected; supersedes D-2026-09-28-24)
+- `2026-12-07-skills-and-connectors-on-every-plan.md` (D-2026-12-07-04: skills, connectors and Word, Excel, PowerPoint and PDF files on every plan, Free included, with usage as the meter; D-2026-12-07-05: Free keeps no Deep Research, no image generation, no mid-tier model, and its monthly usage window)
 - `wire-or-cut.md`
 
 Archived source material:

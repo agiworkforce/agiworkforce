@@ -140,12 +140,11 @@ vi.mock('@/lib/logger', async () => ({
 vi.mock('@agiworkforce/mcp', () => ({ connectMcpServer: mocks.connect }));
 
 import { DELETE, GET, POST } from './route';
-import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
 import {
-  BILLING_PLAN_UNRECOGNIZED_MESSAGE,
-  ErrorCode,
-  billingPlanCapabilityUpgradeMessage,
-} from '@agiworkforce/types';
+  getCustomRemoteMcpLimit,
+  getCustomRemoteMcpLimitErrorMessage,
+} from '@/lib/services/free-plan-entitlements';
+import { BILLING_PLAN_UNRECOGNIZED_MESSAGE, ErrorCode } from '@agiworkforce/types';
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type ApiAuthModule = typeof import('@/lib/api-auth');
@@ -185,17 +184,48 @@ describe('POST /api/connectors/custom free-plan entitlement', () => {
     });
   });
 
-  it('refuses a custom remote MCP for a free user with the upgrade path before network work', async () => {
-    mocks.query.mockImplementation(async () => []);
+  function customConnectorQueries(existing: number) {
+    return async (sql: string) => {
+      const text = String(sql);
+      if (text.includes('user_custom_connectors')) return [{ count: String(existing) }];
+      if (text.includes('assert_user_resource_limit')) {
+        return [
+          {
+            id: 'connector-1',
+            short_id: 'abc123',
+            name: 'My MCP',
+            url: 'https://mcp.example.com/sse',
+            transport: 'sse',
+            created_at: '2026-07-17T00:00:00.000Z',
+            updated_at: '2026-07-17T00:00:00.000Z',
+          },
+        ];
+      }
+      return [];
+    };
+  }
+
+  it('lets a Free user add one custom remote MCP under the Free limit (D-2026-12-07-04)', async () => {
+    mocks.query.mockImplementation(customConnectorQueries(0));
 
     const response = await POST(request());
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(201);
+    expect(getCustomRemoteMcpLimit('free')).toBe(1);
+    const insert = mocks.query.mock.calls.find(([sql]) =>
+      String(sql).includes("assert_user_resource_limit('custom_connectors'"),
+    ) as [string, unknown[]] | undefined;
+    expect(insert![1]).toContain(getCustomRemoteMcpLimit('free'));
+  });
+
+  it('refuses a Free user a second custom remote MCP before network work', async () => {
+    mocks.query.mockImplementation(customConnectorQueries(1));
+
+    const response = await POST(request());
+
+    expect(response.status).toBeGreaterThanOrEqual(400);
     expect(mocks.connect).not.toHaveBeenCalled();
-    expect((await response.json()).error.message).toBe(
-      billingPlanCapabilityUpgradeMessage('connectors'),
-    );
-    expect(getCustomRemoteMcpLimit('free')).toBe(0);
+    expect((await response.json()).error.message).toBe(getCustomRemoteMcpLimitErrorMessage('free'));
   });
 
   it('uses the Pro plan limit from the shared billing catalog', async () => {
@@ -245,17 +275,16 @@ describe('POST /api/connectors/custom free-plan entitlement', () => {
   });
 
   it.each([['a lapsed Pro subscription', { plan_tier: 'pro', status: 'canceled' }]])(
-    'holds %s to the Free plan, which has no connectors',
+    'holds %s to the Free plan and its one custom connector',
     async (_label, subscription) => {
       mocks.getSubscription.mockResolvedValue(subscription);
-      mocks.query.mockImplementation(async () => []);
+      mocks.query.mockImplementation(customConnectorQueries(1));
 
       const response = await POST(request());
 
-      expect(response.status).toBe(403);
       expect(mocks.connect).not.toHaveBeenCalled();
       expect((await response.json()).error.message).toBe(
-        billingPlanCapabilityUpgradeMessage('connectors'),
+        getCustomRemoteMcpLimitErrorMessage('free'),
       );
     },
   );

@@ -7476,7 +7476,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/connectors/custom/route.test.ts",
-          "name": "refuses a custom remote MCP for a free user with the upgrade path before network work"
+          "name": "lets a Free user add one custom remote MCP under the Free limit (D-2026-12-07-04)"
         },
         {
           "kind": "test",
@@ -8877,25 +8877,25 @@
       ]
     },
     {
-      "id": "skills-free-has-no-office-file-skills",
+      "id": "skills-free-offers-office-file-skills",
       "doc": "skills",
       "section": "Pick a skill for a message",
       "kind": "prose",
-      "sentence": "On {{PLAN.free}}, the skills that make Word, PowerPoint, Excel or PDF files are not offered; skills that make text files still are.",
+      "sentence": "On {{PLAN.free}}, the skills that make Word, PowerPoint, Excel or PDF files are offered as on every other plan.",
       "implementation": [
-        "apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.ts#skillsForPlanFormats",
-        "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts#textFilesOnlyTurn"
+        "packages/contracts/types/src/billing-catalog.ts#BILLING_PLAN_CAPABILITY_TIERS",
+        "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts#loadSkillCatalog"
       ],
       "proof": [
         {
           "kind": "test",
-          "file": "apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.test.ts",
-          "name": "leaves the Word, Excel, PowerPoint and PDF skills out of a text-files-only catalog"
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts",
+          "name": "offers the Office skills on a Free turn, as on a paid one (D-2026-12-07-04)"
         },
         {
           "kind": "test",
-          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts",
-          "name": "does not offer the Office skills on a Free turn"
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.skill.test.ts",
+          "name": "loads a Word skill on the Free plan, as on a paid one (D-2026-12-07-04)"
         }
       ]
     },

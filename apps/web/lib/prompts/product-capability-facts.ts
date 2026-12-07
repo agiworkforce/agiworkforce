@@ -60,12 +60,8 @@ export function productCapabilityFacts(
 
 export const SCHEDULES_PLAN_FEATURE = 'schedules';
 
-export const OFFICE_FILES_PLAN_FEATURE = 'officeFiles';
-
 export interface PlanLockedFeaturesInput extends ProductCapabilityFactsInput {
   readonly schedulesOffered: boolean;
-  /** The turn's file tool makes text files only, where a paid plan makes Office files too. */
-  readonly textFilesOnly?: boolean;
 }
 
 /**
@@ -98,11 +94,7 @@ export function productPlanLockedFeatures(input: PlanLockedFeaturesInput): reado
     input.schedulesOffered &&
     getPlanMaxScheduledTasks(input.tier) === 0 &&
     SELF_SERVE_PAID_PLAN_TIERS.some((tier) => getPlanMaxScheduledTasks(tier) !== 0);
-  return [
-    ...capabilities,
-    ...(schedulesLocked ? [SCHEDULES_PLAN_FEATURE] : []),
-    ...(input.textFilesOnly === true ? [OFFICE_FILES_PLAN_FEATURE] : []),
-  ];
+  return [...capabilities, ...(schedulesLocked ? [SCHEDULES_PLAN_FEATURE] : [])];
 }
 
 export function productArtifactConnectors(

@@ -254,5 +254,14 @@
   "scheduledTasksAndSandboxes_one": "{{count}} शेड्यूल्ड टास्क और {{minutes}} मिनट के मैनेज्ड सैंडबॉक्स",
   "scheduledTasksAndSandboxesHours_one": "{{count}} शेड्यूल्ड टास्क और {{hours}} घंटे के मैनेज्ड सैंडबॉक्स",
   "scheduledTasksAndSandboxes_other": "{{count}} शेड्यूल्ड टास्क और {{minutes}} मिनट के मैनेज्ड सैंडबॉक्स",
-  "scheduledTasksAndSandboxesHours_other": "{{count}} शेड्यूल्ड टास्क और {{hours}} घंटे के मैनेज्ड सैंडबॉक्स"
+  "scheduledTasksAndSandboxesHours_other": "{{count}} शेड्यूल्ड टास्क और {{hours}} घंटे के मैनेज्ड सैंडबॉक्स",
+  "cardFreeMemory": "ऐसी मेमोरी जो आपकी सभी चैट में बनी रहती है",
+  "cardFreeVoice": "वॉइस बातचीत, हर महीने {{minutes}} मिनट",
+  "cardFreeSkillsAndFiles": "स्किल्स, और Word, Excel, PowerPoint, PDF और टेक्स्ट फ़ाइलें",
+  "cardFreeConnectors": "अभी उपलब्ध ऐप्स के लिए कनेक्टर",
+  "cardFreeSandbox": "सैंडबॉक्स में चलने वाला कोड",
+  "compareRowOfficeFiles": "Word, Excel, PowerPoint, PDF और टेक्स्ट फ़ाइलें",
+  "compareRowVoice": "वॉइस बातचीत",
+  "compareVoiceMinutes": "हर महीने {{minutes}} मिनट",
+  "compareConnectorsSomeApps": "अभी उपलब्ध ऐप्स के लिए"
 }
