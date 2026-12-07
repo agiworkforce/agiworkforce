@@ -92,9 +92,10 @@ describe('price metadata identity', () => {
 describe('upgrade highlights', () => {
   it('names what Basic adds over Free from the catalog, not from credits', () => {
     const highlights = billingPlanUpgradeHighlights('basic', 'free');
+    // Free has connectors since D-2026-12-07-04, so Upgrade does not sell them.
+    expect(highlights).not.toContain(BILLING_PLAN_CAPABILITY_LABELS.connectors);
     expect(highlights).toEqual(
       expect.arrayContaining([
-        BILLING_PLAN_CAPABILITY_LABELS.connectors,
         BILLING_PLAN_CAPABILITY_LABELS.remote_control,
         BILLING_PLAN_CAPABILITY_LABELS.deep_research,
         BILLING_PLAN_CAPABILITY_LABELS.image_generation,

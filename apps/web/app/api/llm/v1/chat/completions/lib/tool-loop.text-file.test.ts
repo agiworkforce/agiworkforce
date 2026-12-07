@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
-  createTextFileToolDefinition,
-} from '@/lib/services/managed-office-file-service';
+import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
 
 type ToolLoopAnthropicModule = typeof import('./tool-loop-anthropic');
 type E2BRuntimeModule = typeof import('@/lib/e2b/runtime');
@@ -78,11 +75,11 @@ function finalStream(): ReadableStream<Uint8Array> {
   ]);
 }
 
-function makeProcessed(): ProcessedRequest {
+function makeProcessed(subscriptionTier = 'free'): ProcessedRequest {
   return {
     chatSurface: 'web' as const,
     requestId: 'req-text-file',
-    subscriptionTier: 'free',
+    subscriptionTier,
     chatRequest: {
       model: 'test-model',
       messages: [{ role: 'user', content: 'Make me a summary file.' }],
@@ -111,7 +108,7 @@ function makeProcessed(): ProcessedRequest {
       messages: [{ role: 'user', content: 'Make me a summary file.' }],
       max_tokens: 512,
       stream: true,
-      tools: [createTextFileToolDefinition()],
+      tools: [createManagedOfficeFileToolDefinition()],
     },
   } as ProcessedRequest;
 }
@@ -123,7 +120,7 @@ async function collect(generator: AsyncGenerator<Uint8Array>): Promise<string> {
   return output;
 }
 
-describe('text file tool loop on the Free plan', () => {
+describe('file tool loop on the Free plan (D-2026-12-07-04)', () => {
   beforeEach(() => {
     provider.stream.mockReset();
     persistence.persist.mockReset();
@@ -168,24 +165,76 @@ describe('text file tool loop on the Free plan', () => {
     expect(output).toContain('/api/files/asset-md');
   });
 
-  it('refuses an Office format with the upgrade line and stores nothing', async () => {
+  it.each([
+    ['free', 'md', 'notes', '# Notes', 'text/markdown', 'notes.md'],
+    ['free', 'txt', 'notes', 'Plain notes', 'text/plain', 'notes.txt'],
+    ['pro', 'md', 'notes', '# Notes', 'text/markdown', 'notes.md'],
+    ['pro', 'txt', 'notes', 'Plain notes', 'text/plain', 'notes.txt'],
+  ])(
+    'a %s turn gets a .%s file from the file tool',
+    async (plan, format, filename, content, mimeType, stored) => {
+      provider.stream
+        .mockResolvedValueOnce(fileToolCallStream({ format, filename, content }))
+        .mockResolvedValueOnce(finalStream());
+      persistence.persist.mockResolvedValue({
+        ok: true,
+        file: {
+          id: 'asset-text',
+          file_name: stored,
+          mime_type: mimeType,
+          uri: '/api/files/asset-text',
+          byte_count: content.length,
+          kind: 'text',
+          checksum_sha256: 'd'.repeat(64),
+          surface: 'artifact',
+          previewable: true,
+        },
+      });
+
+      await collect(runToolLoop(makeProcessed(plan), { approvalMode: 'auto', userId: 'user-1' }));
+
+      expect(persistence.persist).toHaveBeenCalledWith(
+        expect.objectContaining({ filename: stored, mimeType }),
+      );
+      const persisted = persistence.persist.mock.calls[0]?.[0] as { data: Buffer };
+      expect(persisted.data.toString('utf8')).toBe(content);
+    },
+  );
+
+  it('creates and stores a Word file, as a paid plan does', async () => {
     provider.stream
       .mockResolvedValueOnce(
         fileToolCallStream({ format: 'docx', filename: 'plan', title: 'Plan', content: 'Plan' }),
       )
       .mockResolvedValueOnce(finalStream());
+    persistence.persist.mockResolvedValue({
+      ok: true,
+      file: {
+        id: 'asset-docx',
+        file_name: 'plan.docx',
+        mime_type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        uri: '/api/files/asset-docx',
+        byte_count: 4096,
+        kind: 'document',
+        checksum_sha256: 'c'.repeat(64),
+        surface: 'file',
+        previewable: false,
+      },
+    });
 
     const output = await collect(
       runToolLoop(makeProcessed(), { approvalMode: 'auto', userId: 'user-1' }),
     );
 
-    expect(persistence.persist).not.toHaveBeenCalled();
-    expect(output).toContain('"status":"completed"');
-    expect(output).not.toContain('"status":"failed"');
-    const secondRequest = provider.stream.mock.calls[1]?.[2] as ProcessedRequest['llmRequest'];
-    const result = secondRequest.messages.find(
-      (message) => message.role === 'tool' && message.tool_call_id === 'call_file_1',
+    expect(persistence.persist).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        filename: 'plan.docx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        provider: 'agi-managed-office',
+      }),
     );
-    expect(String(result?.content)).toContain(OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE);
+    expect(output).toContain('/api/files/asset-docx');
+    expect(output).not.toContain('"status":"failed"');
   });
 });

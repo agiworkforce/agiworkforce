@@ -192,7 +192,10 @@ describe('a provider stream that shows it is alive before it says anything', () 
       markFirstToken();
       return 'answered';
     }, bounds());
-    const settled = outcome.then((value) => value, (error: unknown) => error);
+    const settled = outcome.then(
+      (value) => value,
+      (error: unknown) => error,
+    );
 
     await vi.advanceTimersByTimeAsync(SILENT_THINK_MS + 1);
 

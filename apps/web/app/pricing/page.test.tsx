@@ -7,6 +7,8 @@ import {
   MIN_PURCHASABLE_SEATS,
   canAccessModelForSubscriptionTier,
   canUseBillingPlanCapability,
+  connectorsReleased,
+  hasReleasedConnectors,
   formatPrivacyModeLabel,
   getAllowedModelsForTier,
   getMinimumRequiredTier,
@@ -1187,6 +1189,9 @@ describe('PricingPage', () => {
         compareRowKnowledgeStorage: facts.storage,
         compareRowMonthlyDownloads: facts.downloads,
         compareRowAttachmentSize: facts.attachment,
+        compareRowOfficeFiles: INCLUDED,
+        [CAPABILITY.memory_personalization]: INCLUDED,
+        compareRowVoice: plan === 'free' ? 'compareVoiceMinutes' : INCLUDED,
         compareRowCustomMcp:
           connectorsPending && facts.customMcp !== NOT_INCLUDED
             ? `${facts.customMcp} · ${COMING_SOON_LABEL}`
@@ -1195,8 +1200,12 @@ describe('PricingPage', () => {
         compareRowScheduledTasks: facts.scheduledTasks,
         compareRowSandboxes: facts.sandboxes,
         [CAPABILITY.skills]: INCLUDED,
-        [CAPABILITY.connectors]:
-          plan === 'free' ? NOT_INCLUDED : connectorsPending ? COMING_SOON_LABEL : INCLUDED,
+        // D-2026-12-07-04: the same words on every plan, Free included.
+        [CAPABILITY.connectors]: connectorsReleased()
+          ? INCLUDED
+          : hasReleasedConnectors()
+            ? 'compareConnectorsSomeApps'
+            : COMING_SOON_LABEL,
         // Remote Control ships as Coming soon (decision E31) on every plan that would include it.
         [CAPABILITY.remote_control]: plan === 'free' ? NOT_INCLUDED : COMING_SOON_LABEL,
         [CAPABILITY.agi_work]: included(facts.proFeatures),
@@ -1220,7 +1229,7 @@ describe('PricingPage', () => {
       storage: '500 MB',
       downloads: '775 MB',
       attachment: '25 MB',
-      customMcp: NOT_INCLUDED,
+      customMcp: '1',
       chats: '1',
       scheduledTasks: NOT_INCLUDED,
       sandboxes: '2 at once, 60 min each',
@@ -1436,6 +1445,9 @@ describe('PricingPage', () => {
       'compareRowKnowledgeStorage',
       'compareRowMonthlyDownloads',
       'compareRowAttachmentSize',
+      'compareRowOfficeFiles',
+      CAPABILITY.memory_personalization,
+      'compareRowVoice',
     ]);
     expect(groups[4]?.rows).toEqual([
       CAPABILITY.skills,

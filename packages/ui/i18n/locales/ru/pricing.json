@@ -262,5 +262,14 @@
   "scheduledTasksAndSandboxes_many": "{{count}} запланированных задач и управляемые песочницы на {{minutes}} мин",
   "scheduledTasksAndSandboxesHours_many": "{{count}} запланированных задач и управляемые песочницы на {{hours}} ч",
   "scheduledTasksAndSandboxes_other": "{{count}} запланированной задачи и управляемые песочницы на {{minutes}} мин",
-  "scheduledTasksAndSandboxesHours_other": "{{count}} запланированной задачи и управляемые песочницы на {{hours}} ч"
+  "scheduledTasksAndSandboxesHours_other": "{{count}} запланированной задачи и управляемые песочницы на {{hours}} ч",
+  "cardFreeMemory": "Память, которая сохраняется между чатами",
+  "cardFreeVoice": "Голосовые разговоры, {{minutes}} минут в месяц",
+  "cardFreeSkillsAndFiles": "Навыки, а также файлы Word, Excel, PowerPoint, PDF и текстовые файлы",
+  "cardFreeConnectors": "Коннекторы для уже доступных приложений",
+  "cardFreeSandbox": "Код, который выполняется в песочнице",
+  "compareRowOfficeFiles": "Файлы Word, Excel, PowerPoint, PDF и текстовые файлы",
+  "compareRowVoice": "Голосовые разговоры",
+  "compareVoiceMinutes": "{{minutes}} мин в месяц",
+  "compareConnectorsSomeApps": "Для уже доступных приложений"
 }

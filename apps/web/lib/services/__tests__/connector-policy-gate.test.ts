@@ -179,8 +179,8 @@ describe('evaluateConnectorPolicyForUser', () => {
     });
   });
 
-  it('refuses a Free account with the upgrade path before any connector decision', async () => {
-    resolveEntitledPlanTier.mockResolvedValueOnce('free');
+  it('refuses an own-key account with the upgrade path before any connector decision', async () => {
+    resolveEntitledPlanTier.mockResolvedValueOnce('byok');
 
     const decision = await evaluateConnectorPolicyForUser({
       db,
@@ -194,11 +194,10 @@ describe('evaluateConnectorPolicyForUser', () => {
       code: 'plan_upgrade_required',
       reason: billingPlanCapabilityUpgradeMessage('connectors'),
     });
-    expect(decision.reason).toMatch(/^Your plan does not include Connectors\. Upgrade to Basic/);
     expect(connectorsAllowed).not.toHaveBeenCalled();
   });
 
-  it.each(['basic', 'team', 'enterprise'])(
+  it.each(['free', 'basic', 'team', 'enterprise'])(
     'lets a %s account reach the connector decision',
     async (plan) => {
       resolveEntitledPlanTier.mockResolvedValueOnce(plan);
