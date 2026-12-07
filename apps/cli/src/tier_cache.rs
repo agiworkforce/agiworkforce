@@ -908,6 +908,9 @@ const SEND_REREAD_INTERVAL: Duration = Duration::from_secs(30);
 struct ProcessTierRead {
     identity: String,
     tier: Option<UserTier>,
+    /// The server rejected the credential, so a send on this machine is not
+    /// waiting on a connection but on a new sign-in.
+    needs_reauth: bool,
     read_at: std::time::Instant,
 }
 
@@ -927,21 +930,23 @@ fn process_read_within(
     identity: &str,
     window: Duration,
     now: std::time::Instant,
-) -> Option<Option<UserTier>> {
+) -> Option<(Option<UserTier>, bool)> {
     let read = read.filter(|read| read.identity == identity)?;
-    (now.saturating_duration_since(read.read_at) <= window).then(|| read.tier.clone())
+    (now.saturating_duration_since(read.read_at) <= window)
+        .then(|| (read.tier.clone(), read.needs_reauth))
 }
 
-fn recent_process_read(identity: &str, window: Duration) -> Option<Option<UserTier>> {
+fn recent_process_read(identity: &str, window: Duration) -> Option<(Option<UserTier>, bool)> {
     let guard = PROCESS_TIER_READ.lock().ok()?;
     process_read_within(guard.as_ref(), identity, window, std::time::Instant::now())
 }
 
-fn remember_process_read(identity: String, tier: Option<UserTier>) {
+fn remember_process_read(identity: String, tier: Option<UserTier>, needs_reauth: bool) {
     if let Ok(mut guard) = PROCESS_TIER_READ.lock() {
         *guard = Some(ProcessTierRead {
             identity,
             tier,
+            needs_reauth,
             read_at: std::time::Instant::now(),
         });
     }
@@ -959,6 +964,8 @@ pub(crate) fn forget_process_tier_read() {
 pub(crate) struct SendTier {
     pub(crate) tier: Option<UserTier>,
     pub(crate) read_now: bool,
+    /// The server rejected the credential when the plan was read.
+    pub(crate) needs_reauth: bool,
 }
 
 /// The signed-in account's tier for a managed send: the disk cache, then what
@@ -975,22 +982,23 @@ pub(crate) async fn tier_for_send() -> SendTier {
         return SendTier {
             tier: Some(cached.tier),
             read_now: false,
+            needs_reauth: false,
         };
     }
-    if let Some(tier) = recent_process_read(&identity, TIER_CACHE_TTL) {
+    if let Some((tier, needs_reauth)) = recent_process_read(&identity, TIER_CACHE_TTL) {
         return SendTier {
             tier,
             read_now: false,
+            needs_reauth,
         };
     }
-    let tier = resolve_user_tier_for(&context)
-        .await
-        .cached
-        .map(|cached| cached.tier);
-    remember_process_read(identity, tier.clone());
+    let resolution = resolve_user_tier_for(&context).await;
+    let tier = resolution.cached.map(|cached| cached.tier);
+    remember_process_read(identity, tier.clone(), resolution.needs_reauth);
     SendTier {
         tier,
         read_now: true,
+        needs_reauth: resolution.needs_reauth,
     }
 }
 
@@ -1004,11 +1012,9 @@ pub(crate) async fn reread_tier_before_refusal() -> Option<Option<UserTier>> {
     if recent_process_read(&identity, SEND_REREAD_INTERVAL).is_some() {
         return None;
     }
-    let tier = fetch_user_tier_for(&context)
-        .await
-        .cached
-        .map(|cached| cached.tier);
-    remember_process_read(identity, tier.clone());
+    let resolution = fetch_user_tier_for(&context).await;
+    let tier = resolution.cached.map(|cached| cached.tier);
+    remember_process_read(identity, tier.clone(), resolution.needs_reauth);
     Some(tier)
 }
 
@@ -1634,12 +1640,13 @@ mod tests {
         let read = ProcessTierRead {
             identity: "credential-a".to_string(),
             tier: Some(UserTier::Free),
+            needs_reauth: false,
             read_at,
         };
         let window = Duration::from_secs(30);
         assert_eq!(
             process_read_within(Some(&read), "credential-a", window, read_at + window),
-            Some(Some(UserTier::Free))
+            Some((Some(UserTier::Free), false))
         );
         assert_eq!(
             process_read_within(
@@ -1662,8 +1669,18 @@ mod tests {
         };
         assert_eq!(
             process_read_within(Some(&failed), "credential-a", window, read_at),
-            Some(None),
+            Some((None, false)),
             "a failed read is remembered as one"
+        );
+        let rejected = ProcessTierRead {
+            tier: None,
+            needs_reauth: true,
+            ..read.clone()
+        };
+        assert_eq!(
+            process_read_within(Some(&rejected), "credential-a", window, read_at),
+            Some((None, true)),
+            "a rejected credential is remembered as rejected, not as unreachable"
         );
         assert_eq!(
             process_read_within(None, "credential-a", window, read_at),

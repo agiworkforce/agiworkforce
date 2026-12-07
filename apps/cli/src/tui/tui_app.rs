@@ -2541,10 +2541,8 @@ impl TuiApp {
                 return plan.clone();
             }
         }
-        let plan = crate::models::provider_dispatch::managed_route_plan_without_cloud(
-            &crate::models::AccountRoute::load(),
-            &self.session.provider,
-        );
+        let plan =
+            crate::models::provider_dispatch::plan_without_cloud_for_labels(&self.session.provider);
         *probe = Some((Instant::now(), plan.clone()));
         plan
     }
@@ -2617,13 +2615,24 @@ fn context_window_label(tokens: usize) -> String {
 /// account cannot run (decision E49).
 fn shown_model(ctx: &FrameCtx) -> String {
     match &ctx.plan_without_cloud {
-        Some(plan) => format!("{plan} plan"),
+        Some(plan) => crate::plans::plan_without_cloud_name(plan),
         None => ctx.model_name.to_string(),
     }
 }
 
-/// Where a plan without Cloud in the CLI is told how to upgrade.
-const UPGRADE_HINT: &str = "Upgrade with /upgrade";
+/// The model and route rows of `/status`. A plan without Cloud in the CLI
+/// names the plan with Upgrade where the header does, never a cloud model or
+/// route the account cannot run (decision E49).
+fn status_route_lines(model: &str, provider: &str, plan_without_cloud: Option<&str>) -> String {
+    match plan_without_cloud {
+        Some(plan) => format!(
+            "Model: {} · {}",
+            crate::plans::plan_without_cloud_name(plan),
+            crate::plans::UPGRADE_HINT
+        ),
+        None => format!("Model: {model}\nProvider: {provider}"),
+    }
+}
 
 fn header_line(ctx: &FrameCtx, with_context: bool, with_path: bool) -> Line<'static> {
     use crate::tui::terminal_palette::{ui_accent, ui_brand, ui_muted};
@@ -2655,7 +2664,7 @@ fn header_line(ctx: &FrameCtx, with_context: bool, with_path: bool) -> Line<'sta
     spans.push(Span::raw(" │ "));
     spans.push(Span::styled(
         match ctx.plan_without_cloud {
-            Some(_) => UPGRADE_HINT.to_string(),
+            Some(_) => crate::plans::UPGRADE_HINT.to_string(),
             None => ctx.provider_name.to_string(),
         },
         Style::default().fg(ui_accent()),
@@ -5299,6 +5308,28 @@ fn handle_model_picker_key(app: &mut TuiApp, key: KeyEvent) -> InputAction {
     }
 }
 
+/// What the transcript says after a model pick. A plan without Cloud in the CLI
+/// is told its plan, never the cloud model the pick named (decision E49).
+fn picked_model_notice(
+    plan_without_cloud: Option<&str>,
+    banner: String,
+    switch: crate::agent::ManagedModelSwitch,
+) -> String {
+    let banner = match plan_without_cloud {
+        Some(plan) => crate::plans::plan_without_cloud_notice(plan),
+        None => banner,
+    };
+    match switch {
+        crate::agent::ManagedModelSwitch::SameSession => banner,
+        crate::agent::ManagedModelSwitch::NewSession => {
+            format!(
+                "{banner}\n{}",
+                crate::agent::new_managed_session_notice(plan_without_cloud)
+            )
+        }
+    }
+}
+
 fn finish_model_pick(
     app: &mut TuiApp,
     model_id: &str,
@@ -5318,12 +5349,7 @@ fn finish_model_pick(
             if let Some(effort) = effort {
                 app.effort = effort;
             }
-            match switch {
-                crate::agent::ManagedModelSwitch::SameSession => banner,
-                crate::agent::ManagedModelSwitch::NewSession => {
-                    format!("{banner}\n{}", crate::agent::NEW_MANAGED_SESSION_NOTICE)
-                }
-            }
+            picked_model_notice(app.plan_without_cloud().as_deref(), banner, switch)
         }
         Err(err) => format!(
             "Model switch failed: {}",
@@ -5402,23 +5428,48 @@ fn cycle_model(app: &mut TuiApp) {
             .map(|()| crate::agent::ManagedModelSwitch::SameSession)
     };
     app.status_notice = Some((
-        match switched {
-            Ok(crate::agent::ManagedModelSwitch::SameSession) => {
-                format!("model: {}", crate::model_catalog::display_name(&model_id))
-            }
-            Ok(crate::agent::ManagedModelSwitch::NewSession) => format!(
-                "model: {} · {}",
-                crate::model_catalog::display_name(&model_id),
-                crate::agent::NEW_MANAGED_SESSION_NOTICE
-            ),
-            Err(error) => format!(
-                "model switch failed: {}",
-                crate::errors::terminal_text(&error)
-            ),
-        },
+        cycled_model_notice(app.plan_without_cloud().as_deref(), &model_id, &switched),
         Instant::now(),
     ));
     app.sync_stats();
+}
+
+/// The status-line notice after a model cycle. A plan without Cloud in the CLI
+/// names the plan, never the cloud model the cycle landed on (decision E49).
+fn cycled_model_notice(
+    plan_without_cloud: Option<&str>,
+    model_id: &str,
+    switched: &Result<crate::agent::ManagedModelSwitch>,
+) -> String {
+    let shown = match plan_without_cloud {
+        Some(plan) => crate::plans::plan_without_cloud_name(plan),
+        None => format!("model: {}", crate::model_catalog::display_name(model_id)),
+    };
+    match switched {
+        Ok(crate::agent::ManagedModelSwitch::SameSession) => shown,
+        Ok(crate::agent::ManagedModelSwitch::NewSession) => {
+            format!(
+                "{shown} · {}",
+                crate::agent::new_managed_session_notice(plan_without_cloud)
+            )
+        }
+        Err(error) => format!(
+            "model switch failed: {}",
+            crate::errors::terminal_text(error)
+        ),
+    }
+}
+
+/// What `/fast` reports. A plan without Cloud in the CLI is told the mode
+/// alone: the model it would use and that model's credit rate are a cloud route
+/// the account cannot run (decision E49).
+fn fast_mode_status(model: &str, on: bool, plan_without_cloud: Option<&str>) -> String {
+    match (on, plan_without_cloud) {
+        (true, Some(_)) => "ON".to_string(),
+        (false, Some(_)) => "OFF".to_string(),
+        (true, None) => fast_mode_on_status(model),
+        (false, None) => format!("OFF, back to {model}"),
+    }
 }
 
 fn fast_mode_on_status(model: &str) -> String {
@@ -5842,6 +5893,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                         SlashResult::SystemMessage(crate::output::model_switched_notice(
                             &app.session.model,
                             &app.session.provider,
+                            app.plan_without_cloud().as_deref(),
                         ))
                     }
                     Err(_) if app.session.privacy_mode == crate::agent::PrivacyMode::Local => {
@@ -6076,10 +6128,13 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                 },
             };
             let msg = format!(
-                "Account: {account}\nVersion: {}\nModel: {}\nProvider: {}\nMode: {}\nSandbox: {}\nTurns: {}\nTokens: {} in / {} out\nContext: {}%",
+                "Account: {account}\nVersion: {}\n{}\nMode: {}\nSandbox: {}\nTurns: {}\nTokens: {} in / {} out\nContext: {}%",
                 env!("CARGO_PKG_VERSION"),
-                crate::model_catalog::display_name(&app.session.model),
-                app.provider_name,
+                status_route_lines(
+                    &crate::model_catalog::display_name(&app.session.model),
+                    &app.provider_name,
+                    app.plan_without_cloud().as_deref(),
+                ),
                 app.mode.label(),
                 crate::sandbox::status_word(
                     app.sandbox_type
@@ -6105,11 +6160,11 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
             match app.session.toggle_fast_mode(None) {
                 Ok(()) => {
                     app.sync_stats();
-                    let status = if app.session.fast_mode {
-                        fast_mode_on_status(&app.session.model)
-                    } else {
-                        format!("OFF, back to {}", app.session.model)
-                    };
+                    let status = fast_mode_status(
+                        &app.session.model,
+                        app.session.fast_mode,
+                        app.plan_without_cloud().as_deref(),
+                    );
                     SlashResult::SystemMessage(format!("Fast mode {status}"))
                 }
                 Err(err) => SlashResult::SystemMessage(format!("Fast mode failed: {err}")),
@@ -7967,6 +8022,7 @@ async fn run_event_loop(
                                         crate::output::model_switched_notice(
                                             &app.session.model,
                                             &app.session.provider,
+                                            app.plan_without_cloud().as_deref(),
                                         )
                                     }
                                     Err(err) => format!(
@@ -12553,6 +12609,112 @@ mod tests {
             plan_without_cloud.map(str::to_string),
         )));
         app
+    }
+
+    // CLI-FREE-STATUS-NAMES-CLOUD-MODEL-01
+    #[test]
+    fn a_free_accounts_status_names_the_plan_not_a_cloud_model_or_route() {
+        let mut app = managed_app(Some("Free"));
+        match handle_slash("/status", &mut app) {
+            SlashResult::StatusReport(message) => {
+                assert!(
+                    message.contains("Model: Free plan · Upgrade with /upgrade"),
+                    "{message}"
+                );
+                for leak in [
+                    crate::model_catalog::display_name(&app.session.model).as_str(),
+                    "Provider:",
+                    "AGI Cloud",
+                    "Managed",
+                ] {
+                    assert!(!message.contains(leak), "{leak}: {message}");
+                }
+            }
+            _ => panic!("/status must report in place"),
+        }
+    }
+
+    #[test]
+    fn a_paid_accounts_status_keeps_its_model_and_provider() {
+        let mut app = managed_app(None);
+        match handle_slash("/status", &mut app) {
+            SlashResult::StatusReport(message) => {
+                assert!(message.contains("Provider: AGI Cloud"), "{message}");
+                assert!(
+                    message.contains(&format!(
+                        "Model: {}",
+                        crate::model_catalog::display_name(&app.session.model)
+                    )),
+                    "{message}"
+                );
+            }
+            _ => panic!("/status must report in place"),
+        }
+    }
+
+    #[test]
+    fn a_free_accounts_model_pick_and_cycle_name_the_plan_not_the_chosen_cloud_model() {
+        let catalog = crate::model_catalog::catalog();
+        let model = catalog.cloud_models()[0].id.clone();
+        let banner = format!("Switched to {model} (AGI Cloud)");
+        assert_eq!(
+            picked_model_notice(
+                Some("Free"),
+                banner.clone(),
+                crate::agent::ManagedModelSwitch::SameSession
+            ),
+            "Free plan has no Cloud in the CLI · Upgrade with /upgrade"
+        );
+        assert_eq!(
+            picked_model_notice(
+                None,
+                banner.clone(),
+                crate::agent::ManagedModelSwitch::SameSession
+            ),
+            banner
+        );
+
+        let switched = Ok(crate::agent::ManagedModelSwitch::SameSession);
+        assert_eq!(
+            cycled_model_notice(Some("Free"), &model, &switched),
+            "Free plan"
+        );
+        assert_eq!(
+            cycled_model_notice(None, &model, &switched),
+            format!("model: {}", crate::model_catalog::display_name(&model))
+        );
+    }
+
+    #[test]
+    fn a_free_accounts_new_session_notice_does_not_call_it_a_cloud_session() {
+        let new_session = crate::agent::ManagedModelSwitch::NewSession;
+        let free = picked_model_notice(Some("Free"), "banner".to_string(), new_session);
+        assert!(!free.contains("cloud session"), "{free}");
+        assert!(free.contains("was not sent"), "{free}");
+        let cycled = cycled_model_notice(Some("Free"), "fixture-model", &Ok(new_session));
+        assert!(!cycled.contains("cloud session"), "{cycled}");
+        let paid = picked_model_notice(None, "banner".to_string(), new_session);
+        assert!(paid.contains("cloud session"), "{paid}");
+        assert!(
+            cycled_model_notice(None, "fixture-model", &Ok(new_session)).contains("cloud session")
+        );
+    }
+
+    #[test]
+    fn fast_mode_names_no_cloud_model_or_rate_for_a_plan_without_cloud() {
+        assert_eq!(fast_mode_status("fixture-model", true, Some("Free")), "ON");
+        assert_eq!(
+            fast_mode_status("fixture-model", false, Some("Free")),
+            "OFF"
+        );
+        assert_eq!(
+            fast_mode_status("fixture-model", false, None),
+            "OFF, back to fixture-model"
+        );
+        assert_eq!(
+            fast_mode_status("no-such-model-in-the-catalog", true, None),
+            "ON, using no-such-model-in-the-catalog for speed"
+        );
     }
 
     #[test]

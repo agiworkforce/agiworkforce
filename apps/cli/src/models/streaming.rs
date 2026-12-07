@@ -1103,6 +1103,19 @@ fn renews_session_before_turn(provider: &Provider) -> bool {
     matches!(provider, Provider::ManagedCloud)
 }
 
+/// Renew an expiring managed session before anything reads the plan or sends
+/// with its credential.
+pub(crate) async fn renew_managed_session_before_turn(provider: &Provider) {
+    // Nothing to renew without a stored credential, and renewing takes the
+    // device-session lock.
+    if !renews_session_before_turn(provider) || crate::tier_cache::load_jwt().is_none() {
+        return;
+    }
+    if let Some(reason) = crate::app_server::account::renew_managed_session_if_expiring().await {
+        tracing::debug!("[streaming] session renewal before the turn: {reason}");
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Streaming completion (main entry point)
 // ---------------------------------------------------------------------------
@@ -1125,14 +1138,7 @@ pub async fn stream_completion(
     let client = client_for_provider(provider)?.clone();
     let temperature = config.default.temperature;
 
-    let renewal = if renews_session_before_turn(provider) {
-        crate::app_server::account::renew_managed_session_if_expiring().await
-    } else {
-        None
-    };
-    if let Some(reason) = renewal {
-        tracing::debug!("[streaming] session renewal before the turn: {reason}");
-    }
+    renew_managed_session_before_turn(provider).await;
 
     let api_key = resolve_key(config, provider).map_err(|error| {
         match super::provider_dispatch::resolve_turn_route(
@@ -1968,21 +1974,23 @@ mod tests {
     }
 
     /// A session built on a managed route that was blocked (a signed-in Free
-    /// account whose configured vendor has no key) must not reach AGI Cloud once
-    /// its plan cannot be read: the expired cache and a failed `/api/me` leave
-    /// the last-known plan to refuse it, and with nothing known it is refused
-    /// as unreadable. A route the person chose keeps the server as the judge.
+    /// account whose configured vendor has no key), or resumed from a saved
+    /// session, must not reach AGI Cloud once its plan cannot be read: the
+    /// expired cache and a failed `/api/me` leave the last-known plan to refuse
+    /// it, and with nothing known it is refused as unreadable. That holds for
+    /// the turn and for the memory the session writes when it ends. A route the
+    /// person chose keeps the server as the judge.
     #[tokio::test]
-    async fn a_blocked_managed_route_never_sends_when_its_plan_cannot_be_read() {
-        use crate::models::ManagedRouteOrigin::{Chosen, Unrunnable};
+    async fn a_held_managed_route_never_sends_when_its_plan_cannot_be_read() {
+        use crate::models::ManagedRouteOrigin::{Chosen, Resumed, Unrunnable};
 
-        const CHILD: &str = "AGI_BLOCKED_MANAGED_ROUTE_CHILD";
+        const CHILD: &str = "AGI_HELD_MANAGED_ROUTE_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let home = tempfile::tempdir().expect("isolated home");
             let output = tokio::process::Command::new(std::env::current_exe().expect("test binary"))
                 .args([
                     "--exact",
-                    "models::streaming::tests::a_blocked_managed_route_never_sends_when_its_plan_cannot_be_read",
+                    "models::streaming::tests::a_held_managed_route_never_sends_when_its_plan_cannot_be_read",
                     "--test-threads=1",
                 ])
                 .env("AGIWORKFORCE_HOME", home.path())
@@ -2075,6 +2083,19 @@ mod tests {
         std::fs::write(&tier_file, expired).expect("expire the cached plan");
         *stated_tier.lock().expect("tier lock") = None;
         crate::tier_cache::forget_process_tier_read();
+        // The plan cache has lapsed, so a route decision no longer sees Free,
+        // while the header, banner and `/status` keep naming the plan.
+        assert_eq!(
+            crate::models::AccountRoute::load().plan_without_cloud_in_cli(),
+            None
+        );
+        assert_eq!(
+            crate::models::provider_dispatch::plan_without_cloud_for_labels(
+                &Provider::ManagedCloud
+            )
+            .as_deref(),
+            Some("Free")
+        );
         let refused = managed_send_as(Unrunnable, &model)
             .await
             .expect("the last-known Free plan refuses");
@@ -2083,6 +2104,16 @@ mod tests {
             chat_hits.load(Ordering::SeqCst),
             0,
             "a blocked route sent its prompt to AGI Cloud"
+        );
+        crate::tier_cache::forget_process_tier_read();
+        let refused = managed_send_as(Resumed, &model)
+            .await
+            .expect("the last-known Free plan refuses a resumed route");
+        assert!(managed_paywall(&refused), "{refused:#}");
+        assert_eq!(
+            chat_hits.load(Ordering::SeqCst),
+            0,
+            "a resumed route sent its prompt to AGI Cloud"
         );
         crate::tier_cache::forget_process_tier_read();
         let sent = managed_send_as(Chosen, &model)
@@ -2108,11 +2139,270 @@ mod tests {
         );
         assert_eq!(chat_hits.load(Ordering::SeqCst), 1);
         crate::tier_cache::forget_process_tier_read();
+        let held = managed_send_as(Resumed, &model)
+            .await
+            .expect("an unreadable plan holds the resumed route");
+        assert!(
+            held.to_string().contains("not sent to AGI Cloud"),
+            "{held:#}"
+        );
+        // The same plan is read again inside the cache lifetime, so the turn
+        // loop must not retry it on its own.
+        assert!(
+            held.downcast_ref::<CliError>()
+                .is_some_and(|error| !error.is_retryable()),
+            "{held:#}"
+        );
+        assert_eq!(chat_hits.load(Ordering::SeqCst), 1);
+        crate::tier_cache::forget_process_tier_read();
         let sent = managed_send_as(Chosen, &model)
             .await
             .expect("the fixture refuses the chat");
         assert!(!managed_paywall(&sent), "{sent:#}");
         assert_eq!(chat_hits.load(Ordering::SeqCst), 2);
+
+        // The memory a session writes when it ends goes through its own route
+        // and the same gate. A resumed session whose plan cannot be read keeps
+        // its transcript on the device; a chosen one is the server's to answer,
+        // which also shows the fixture would see a request that left.
+        let home = tempfile::tempdir().expect("memory home");
+        let messages = vec![
+            Message::text("system", "fixture system prompt"),
+            Message::text("user", "remember that this project prefers tabs"),
+            Message::text("assistant", "Noted: this project prefers tabs."),
+        ];
+        let route = |managed_origin| crate::subagent::InheritedRoute {
+            model: model.clone(),
+            provider: Provider::ManagedCloud,
+            managed_origin,
+            privacy_mode: crate::agent::PrivacyMode::Managed,
+        };
+        let extract = |session_id: &'static str, managed_origin| {
+            let (home, messages, route) = (home.path(), &messages, route(managed_origin));
+            async move {
+                crate::memory_pipeline::MemoryPipeline::extract_session_summary(
+                    home,
+                    None,
+                    session_id,
+                    messages,
+                    &CliConfig::default(),
+                    Some(&route),
+                )
+                .await
+                .expect("extraction never fails the session");
+            }
+        };
+        crate::tier_cache::forget_process_tier_read();
+        extract("resumed-session", Resumed).await;
+        assert_eq!(
+            chat_hits.load(Ordering::SeqCst),
+            2,
+            "a resumed session's transcript left the machine at its end"
+        );
+        let kept = std::fs::read_to_string(
+            home.path()
+                .join("memories/session_summaries/resumed-session.md"),
+        )
+        .expect("the summary was kept on the device");
+        assert!(kept.contains("prefers tabs"), "{kept}");
+        crate::tier_cache::forget_process_tier_read();
+        extract("chosen-session", Chosen).await;
+        assert_eq!(chat_hits.load(Ordering::SeqCst), 3);
+
+        let consolidate = |managed_origin| {
+            let (home, route) = (home.path(), route(managed_origin));
+            async move {
+                crate::memory_pipeline::MemoryPipeline::consolidate(
+                    home,
+                    &CliConfig::default(),
+                    Some(&route),
+                )
+                .await
+                .expect("consolidation never fails the session");
+            }
+        };
+        crate::tier_cache::forget_process_tier_read();
+        consolidate(Resumed).await;
+        assert_eq!(
+            chat_hits.load(Ordering::SeqCst),
+            3,
+            "a resumed session's summaries left the machine at consolidation"
+        );
+        crate::tier_cache::forget_process_tier_read();
+        consolidate(Chosen).await;
+        assert!(
+            chat_hits.load(Ordering::SeqCst) > 3,
+            "the fixture never saw the chosen consolidation request"
+        );
+
+        server.abort();
+    }
+
+    /// A resumed route is held to its plan, and the plan is read with the
+    /// stored credential. The surface check that runs before the send renews
+    /// an expiring session first, so a paid account reopening a thread after
+    /// its token lapsed is not refused for a read the send itself would have
+    /// renewed; a credential the server still rejects is named as a session
+    /// that ended, which no retry on a connection can fix.
+    #[tokio::test]
+    async fn a_resumed_route_renews_an_expiring_session_and_names_a_rejected_one() {
+        use crate::auth::AuthEntry;
+        use crate::models::ManagedRouteOrigin::{Chosen, Resumed};
+
+        const CHILD: &str = "AGI_RESUMED_RENEWAL_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            let home = tempfile::tempdir().expect("isolated home");
+            let output = tokio::process::Command::new(std::env::current_exe().expect("test binary"))
+                .args([
+                    "--exact",
+                    "models::streaming::tests::a_resumed_route_renews_an_expiring_session_and_names_a_rejected_one",
+                    "--test-threads=1",
+                ])
+                .env("AGIWORKFORCE_HOME", home.path())
+                .env_remove("AGIWORKFORCE_JWT")
+                .env(CHILD, "1")
+                .output()
+                .await
+                .expect("run the isolated child");
+            assert!(
+                output.status.success(),
+                "{}\n{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            return;
+        }
+
+        let session_token = |generation: &str| {
+            use base64::Engine;
+            let claims = serde_json::json!({
+                "sub": "fixture-account",
+                "sid": "fixture-session",
+                "gen": generation,
+            });
+            format!(
+                "fixture.{}.signature",
+                base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(claims.to_string())
+            )
+        };
+        let (stale, renewed) = (session_token("stale"), session_token("renewed"));
+        let reject_every_credential = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (refresh_hits, chat_hits) =
+            (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+        let router = {
+            let (stale, renewed) = (stale.clone(), renewed.clone());
+            let (reject, refresh, chat) = (
+                Arc::clone(&reject_every_credential),
+                Arc::clone(&refresh_hits),
+                Arc::clone(&chat_hits),
+            );
+            Router::new().fallback(
+                move |uri: axum::http::Uri, headers: axum::http::HeaderMap| {
+                    let (stale, renewed) = (stale.clone(), renewed.clone());
+                    let (reject, refresh, chat) =
+                        (Arc::clone(&reject), Arc::clone(&refresh), Arc::clone(&chat));
+                    async move {
+                        let bearer = headers
+                            .get("authorization")
+                            .and_then(|value| value.to_str().ok())
+                            .and_then(|value| value.strip_prefix("Bearer "))
+                            .unwrap_or_default()
+                            .to_string();
+                        match uri.path() {
+                            "/api/auth/device/refresh" => {
+                                refresh.fetch_add(1, Ordering::SeqCst);
+                                Json(serde_json::json!({
+                                    "access_token": renewed,
+                                    "refresh_token": "refresh-renewed",
+                                    "expires_in": 3600,
+                                }))
+                                .into_response()
+                            }
+                            "/api/me" if reject.load(Ordering::SeqCst) || bearer == stale => {
+                                axum::http::StatusCode::UNAUTHORIZED.into_response()
+                            }
+                            "/api/me" => {
+                                Json(serde_json::json!({"plan": {"tier": "pro"}})).into_response()
+                            }
+                            path if path.ends_with("/chat/completions") => {
+                                chat.fetch_add(1, Ordering::SeqCst);
+                                axum::http::StatusCode::BAD_REQUEST.into_response()
+                            }
+                            _ => axum::http::StatusCode::NOT_FOUND.into_response(),
+                        }
+                    }
+                },
+            )
+        };
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the deployment fixture");
+        let address = listener.local_addr().expect("fixture address");
+        let server = tokio::spawn(async move {
+            axum::serve(listener, router)
+                .await
+                .expect("serve the deployment fixture");
+        });
+        std::env::set_var("AGIWORKFORCE_API_BASE", format!("http://{address}"));
+        std::env::set_var("AGI_AUTH_BASE", format!("http://{address}/api"));
+        crate::app_server::account::save_device_grant(AuthEntry::OAuth {
+            refresh: "refresh-stale".to_string(),
+            access: stale.clone(),
+            expires: chrono::Utc::now().timestamp_millis() - 3_600_000,
+        })
+        .expect("store the lapsed session");
+        let model = crate::model_catalog::tier_allowed_models("economy")
+            .into_iter()
+            .next()
+            .expect("the catalog names an economy model");
+        let can_start = |origin| {
+            let model = model.clone();
+            async move {
+                crate::models::turn_can_start(
+                    &CliConfig::default(),
+                    &Provider::ManagedCloud,
+                    origin,
+                    &model,
+                )
+                .await
+            }
+        };
+
+        // Lapsed token, valid refresh, paid plan: renewed, then read, then run.
+        can_start(Resumed)
+            .await
+            .expect("a paid account's resumed thread starts after its session is renewed");
+        assert_eq!(refresh_hits.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            crate::tier_cache::load_jwt().as_deref(),
+            Some(renewed.as_str()),
+            "the renewed credential was stored"
+        );
+
+        // The server now rejects every credential: a held route says the
+        // session ended and does not offer a retry; a chosen one is the
+        // server's to answer.
+        reject_every_credential.store(true, Ordering::SeqCst);
+        crate::tier_cache::invalidate_tier_cache();
+        for attempt in 0..2 {
+            let ended = can_start(Resumed)
+                .await
+                .expect_err("a rejected credential holds the resumed route");
+            let cli = ended
+                .chain()
+                .find_map(|cause| cause.downcast_ref::<CliError>())
+                .expect("a CLI error");
+            assert!(
+                matches!(cli, CliError::Auth { message, .. }
+                    if message.as_str() == crate::app_server::account::SESSION_ENDED_MESSAGE),
+                "attempt {attempt}: {ended:#}"
+            );
+            assert!(!cli.is_retryable());
+        }
+        can_start(Chosen)
+            .await
+            .expect("a chosen route with a rejected credential is the server's to answer");
+        assert_eq!(chat_hits.load(Ordering::SeqCst), 0);
 
         server.abort();
     }

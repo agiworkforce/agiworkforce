@@ -8,11 +8,24 @@ use crate::terminal_style as ts;
 use super::dialogs;
 use super::registry;
 
-fn fast_mode_on_message(model: &str) -> String {
+/// What `/fast` reports. A plan without Cloud in the CLI is told the mode
+/// alone: the model it would use and the credit rate of that model are a cloud
+/// route the account cannot run (decision E49).
+fn fast_mode_on_message(model: &str, plan_without_cloud: Option<&str>) -> String {
+    if plan_without_cloud.is_some() {
+        return "Fast mode ON".to_string();
+    }
     match crate::onboarding::fast_mode_cost_note(model) {
         Some(note) => format!("Fast mode ON, using {model} · {note}"),
         None => format!("Fast mode ON, using {model}"),
     }
+}
+
+fn fast_mode_off_message(model: &str, plan_without_cloud: Option<&str>) -> String {
+    if plan_without_cloud.is_some() {
+        return "Fast mode OFF".to_string();
+    }
+    format!("Fast mode OFF, using {model}")
 }
 
 #[derive(PartialEq, Eq)]
@@ -47,6 +60,30 @@ pub(super) enum SlashResult {
     /// Re-run onboarding wizard.
     Onboarding,
     AgentInvoke(String),
+}
+
+/// The model and provider rows of `/status`. A managed session on a plan
+/// without Cloud in the CLI names the plan with Upgrade, never a cloud model or
+/// route the account cannot run (decision E49).
+fn status_route_rows(
+    model: &str,
+    provider: &crate::models::Provider,
+    plan_without_cloud: Option<&str>,
+) -> Vec<String> {
+    match plan_without_cloud {
+        Some(plan) => vec![format!(
+            "  Model:      {} · {}",
+            crate::plans::plan_without_cloud_name(plan),
+            crate::plans::UPGRADE_HINT
+        )],
+        None => vec![
+            format!(
+                "  Model:      {}",
+                crate::terminal_text::sanitize_terminal_text(model)
+            ),
+            format!("  Provider:   {provider:?}"),
+        ],
+    }
 }
 
 pub(super) async fn handle_slash_command(
@@ -129,8 +166,13 @@ pub(super) async fn handle_slash_command(
             return SlashResult::Exit;
         }
         "/model" | "/m" => {
+            let plan_without_cloud =
+                crate::models::provider_dispatch::plan_without_cloud_for_labels(&session.provider);
             if arg.is_empty() {
-                output::print_info(&format!("Current model: {}", session.model));
+                output::print_info(&match plan_without_cloud.as_deref() {
+                    Some(plan) => crate::plans::plan_without_cloud_notice(plan),
+                    None => format!("Current model: {}", session.model),
+                });
                 output::print_info(
                     "Tip: run without --no-tui and type /model to open the \
                      interactive model picker (search + provider sections + effort selector).",
@@ -138,9 +180,14 @@ pub(super) async fn handle_slash_command(
             } else {
                 match session.switch_model_by_name_or_local(config, arg).await {
                     Ok(()) => {
+                        let plan_without_cloud =
+                            crate::models::provider_dispatch::plan_without_cloud_for_labels(
+                                &session.provider,
+                            );
                         output::print_info(&output::model_switched_notice(
                             &session.model,
                             &session.provider,
+                            plan_without_cloud.as_deref(),
                         ));
                     }
                     Err(err) => output::print_warn(&err.to_string()),
@@ -286,11 +333,14 @@ pub(super) async fn handle_slash_command(
                 "  {}",
                 crate::cloud::client::connectivity_line(session.privacy_mode).await
             );
-            eprintln!(
-                "  Model:      {}",
-                crate::terminal_text::sanitize_terminal_text(&session.model)
-            );
-            eprintln!("  Provider:   {:?}", session.provider);
+            for row in status_route_rows(
+                &session.model,
+                &session.provider,
+                crate::models::provider_dispatch::plan_without_cloud_for_labels(&session.provider)
+                    .as_deref(),
+            ) {
+                eprintln!("{row}");
+            }
             eprintln!(
                 "  Plan mode:  {}",
                 if session.plan_mode { "ON" } else { "OFF" }
@@ -463,7 +513,13 @@ pub(super) async fn handle_slash_command(
                             return SlashResult::Handled;
                         }
                     }
-                    output::print_info(&fast_mode_on_message(&session.model));
+                    output::print_info(&fast_mode_on_message(
+                        &session.model,
+                        crate::models::provider_dispatch::plan_without_cloud_for_labels(
+                            &session.provider,
+                        )
+                        .as_deref(),
+                    ));
                 }
                 "off" => {
                     if session.fast_mode {
@@ -472,17 +528,33 @@ pub(super) async fn handle_slash_command(
                             return SlashResult::Handled;
                         }
                     }
-                    output::print_info(&format!("Fast mode OFF, using {}", session.model));
+                    output::print_info(&fast_mode_off_message(
+                        &session.model,
+                        crate::models::provider_dispatch::plan_without_cloud_for_labels(
+                            &session.provider,
+                        )
+                        .as_deref(),
+                    ));
                 }
                 _ => {
                     if let Err(err) = session.toggle_fast_mode(fast_model) {
                         output::print_warn(&err.to_string());
                         return SlashResult::Handled;
                     }
+                    let plan_without_cloud =
+                        crate::models::provider_dispatch::plan_without_cloud_for_labels(
+                            &session.provider,
+                        );
                     if session.fast_mode {
-                        output::print_info(&fast_mode_on_message(&session.model));
+                        output::print_info(&fast_mode_on_message(
+                            &session.model,
+                            plan_without_cloud.as_deref(),
+                        ));
                     } else {
-                        output::print_info(&format!("Fast mode OFF, using {}", session.model));
+                        output::print_info(&fast_mode_off_message(
+                            &session.model,
+                            plan_without_cloud.as_deref(),
+                        ));
                     }
                 }
             }
@@ -833,7 +905,28 @@ pub(super) fn print_help() {
 
 #[cfg(test)]
 mod tests {
-    use super::{fast_mode_on_message, handle_slash_command, SlashResult};
+    use super::{
+        fast_mode_off_message, fast_mode_on_message, handle_slash_command, status_route_rows,
+        SlashResult,
+    };
+
+    /// CLI-FREE-STATUS-NAMES-CLOUD-MODEL-01: the line REPL `/status` prints for
+    /// a Free account names its plan, never the cloud model or provider.
+    #[test]
+    fn repl_status_names_the_plan_not_a_cloud_model_for_a_plan_without_cloud() {
+        let cloud = crate::models::Provider::ManagedCloud;
+        let rows = status_route_rows("fixture-cloud-model", &cloud, Some("Free"));
+        let shown = rows.join("\n");
+        assert_eq!(rows.len(), 1, "{shown}");
+        assert!(shown.contains("Free"), "{shown}");
+        assert!(shown.contains(crate::plans::UPGRADE_HINT), "{shown}");
+        assert!(!shown.contains("fixture-cloud-model"), "{shown}");
+        assert!(!shown.contains("ManagedCloud"), "{shown}");
+
+        let named = status_route_rows("fixture-cloud-model", &cloud, None).join("\n");
+        assert!(named.contains("fixture-cloud-model"), "{named}");
+        assert!(named.contains("ManagedCloud"), "{named}");
+    }
 
     #[test]
     fn registered_builtin_commands_have_repl_runtime_coverage() {
@@ -1015,12 +1108,33 @@ mod tests {
             .iter()
             .find(|model| model.input_price_per_1m > 0.0)
             .expect("the catalog prices at least one model");
-        let message = fast_mode_on_message(&priced.id);
+        let message = fast_mode_on_message(&priced.id, None);
         assert!(message.starts_with(&format!("Fast mode ON, using {} · ", priced.id)));
         assert!(message.contains("credits per 1M tokens"), "{message}");
         assert_eq!(
-            fast_mode_on_message("no-such-model-in-the-catalog"),
+            fast_mode_on_message("no-such-model-in-the-catalog", None),
             "Fast mode ON, using no-such-model-in-the-catalog"
+        );
+    }
+
+    #[test]
+    fn fast_mode_names_no_cloud_model_or_rate_for_a_plan_without_cloud() {
+        let priced = crate::model_catalog::catalog()
+            .all()
+            .iter()
+            .find(|model| model.input_price_per_1m > 0.0)
+            .expect("the catalog prices at least one model");
+        assert_eq!(
+            fast_mode_on_message(&priced.id, Some("Free")),
+            "Fast mode ON"
+        );
+        assert_eq!(
+            fast_mode_off_message(&priced.id, Some("Free")),
+            "Fast mode OFF"
+        );
+        assert_eq!(
+            fast_mode_off_message("fixture-model", None),
+            "Fast mode OFF, using fixture-model"
         );
     }
 }
