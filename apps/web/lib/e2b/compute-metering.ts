@@ -179,6 +179,11 @@ export interface SandboxComputeReservationInput {
   ttlMs: number;
   freeTurnHold?: FreeTurnSandboxHold | undefined;
   parentIdempotencyKey?: string | undefined;
+  /**
+   * The request's network (`clientNetworkIdentifier`), for the Free per-network
+   * cap. A sandbox inside a chat turn is already counted by the turn's hold.
+   */
+  networkId?: string | undefined;
 }
 
 function freeWindowsReservation(
@@ -202,6 +207,7 @@ async function holdFreeWindows(input: {
   model: string;
   conversationId?: string | undefined;
   freeTurnHold?: FreeTurnSandboxHold | undefined;
+  networkId?: string | undefined;
 }): Promise<FreeTrialReservation | null> {
   const turn = input.freeTurnHold;
   if (!turn) {
@@ -214,6 +220,7 @@ async function holdFreeWindows(input: {
       provider: E2B_COMPUTE_PROVIDER_ID,
       model: input.model,
       ...(input.conversationId ? { conversationId: input.conversationId } : {}),
+      ...(input.networkId ? { networkId: input.networkId } : {}),
       feature: 'sandbox',
     });
     return begun.ok ? begun.reservation : null;
@@ -296,6 +303,7 @@ export async function reserveSandboxComputeInterval(
         model,
         conversationId: input.conversationId,
         freeTurnHold: input.freeTurnHold,
+        networkId: input.networkId,
       });
       const fundedSeconds = held
         ? Math.min(

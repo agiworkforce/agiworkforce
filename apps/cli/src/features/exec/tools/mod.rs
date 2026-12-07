@@ -771,15 +771,15 @@ async fn execute_tool_with_scoped_permissions(
         .as_ref()
         .map(|input| vec![input.cumulative_input().to_string()])
         .unwrap_or_else(|| saved_permission_commands(canonical_name, &call.args));
-    if opts.require_confirmation
-        && permission_commands.iter().any(|command| {
-            if canonical_name == "powershell" {
-                permissions.denies_powershell_command(command)
-            } else {
-                permissions.check_command(command) == Some(false)
-            }
-        })
-    {
+    // A saved deny rule outranks every approval mode: bypass and full-auto
+    // skip prompts, never the user's own refusals.
+    if permission_commands.iter().any(|command| {
+        if canonical_name == "powershell" {
+            permissions.denies_powershell_command(command)
+        } else {
+            permissions.check_command(command) == Some(false)
+        }
+    }) {
         return Ok(ToolResult {
             tool_name: canonical_name.into(),
             success: false,
@@ -913,6 +913,24 @@ async fn execute_tool_with_scoped_permissions(
         }
     }
     let call = &scoped_call;
+    let file_operation = match canonical_name {
+        "write_file" => crate::permissions::FilePermissionOperation::Write,
+        "multiedit" => crate::permissions::FilePermissionOperation::MultiEdit,
+        "apply_patch" => crate::permissions::FilePermissionOperation::Patch,
+        _ => crate::permissions::FilePermissionOperation::Edit,
+    };
+    // The same precedence for a file the user denied by name: a mode that
+    // skips prompts does not skip the refusal.
+    if targets
+        .iter()
+        .any(|(_, path)| permissions.check_file(file_operation, path) == Some(false))
+    {
+        return Ok(ToolResult {
+            tool_name: canonical_name.into(),
+            success: false,
+            output: "File change is denied by saved permissions and did not run.".into(),
+        });
+    }
     if opts.require_confirmation {
         let protects = |path: &std::path::Path| {
             crate::path_security::is_protected_path(path)
@@ -923,16 +941,10 @@ async fn execute_tool_with_scoped_permissions(
             .filter(|(requested, resolved)| protects(requested) || protects(resolved))
             .collect();
         if !protected.is_empty() {
-            let operation = match canonical_name {
-                "write_file" => crate::permissions::FilePermissionOperation::Write,
-                "multiedit" => crate::permissions::FilePermissionOperation::MultiEdit,
-                "apply_patch" => crate::permissions::FilePermissionOperation::Patch,
-                _ => crate::permissions::FilePermissionOperation::Edit,
-            };
             let permissions = crate::permissions::PermissionStore::load()?;
             if targets
                 .iter()
-                .any(|(_, path)| permissions.check_file(operation, path) == Some(false))
+                .any(|(_, path)| permissions.check_file(file_operation, path) == Some(false))
             {
                 return Ok(ToolResult {
                     tool_name: canonical_name.into(),
@@ -2249,6 +2261,18 @@ fn browser_capture_is_empty(command: &str, value: &Value) -> bool {
         .is_none_or(Vec::is_empty)
 }
 
+/// The fields of a browser result that name the page the tab is on. The
+/// extension reports where the tab ended up as `tabUrl`, beside the `url` and
+/// `origin` some commands add themselves, so a rule that reads only the other
+/// two lets a page it denies be captured.
+const BROWSER_RESULT_PAGE_KEYS: [&str; 3] = ["url", "origin", "tabUrl"];
+
+fn browser_result_pages(value: &Value) -> impl Iterator<Item = &str> {
+    BROWSER_RESULT_PAGE_KEYS
+        .into_iter()
+        .filter_map(move |key| value.get(key).and_then(Value::as_str))
+}
+
 async fn execute_browser_command(
     command: &str,
     args: &HashMap<String, String>,
@@ -2263,9 +2287,7 @@ async fn execute_browser_command(
     let payload = Value::Object(browser_command_args(command, args));
     match crate::browser_bridge::run_command(command, payload, identity).await {
         Ok(value) => {
-            if let Some(reason) = ["url", "origin"]
-                .into_iter()
-                .filter_map(|key| value.get(key).and_then(Value::as_str))
+            if let Some(reason) = browser_result_pages(&value)
                 .find_map(crate::permissions::url_blocked_by_domain_rule)
             {
                 return Ok(ToolResult {
@@ -2276,10 +2298,7 @@ async fn execute_browser_command(
             }
             // The page a command ends on, after any redirect or navigation the
             // click or load caused, is held to the workspace's website rules too.
-            for landed in ["url", "origin"]
-                .into_iter()
-                .filter_map(|key| value.get(key).and_then(Value::as_str))
-            {
+            for landed in browser_result_pages(&value) {
                 if let Some(reason) = web::workspace_site_refusal(landed).await {
                     return Ok(ToolResult {
                         tool_name: command.to_string(),
@@ -3955,6 +3974,104 @@ decision = "ask"
             }
         }
         assert!(failures.is_empty(), "{failures:?}");
+    }
+
+    /// CLI-BROWSER-DENY-IGNORES-TABURL-01: the extension names the page a tab
+    /// ended on as `tabUrl`, and both site checks must read it.
+    #[test]
+    fn a_browser_result_names_its_page_by_tab_url_as_well_as_url_and_origin() {
+        let result = serde_json::json!({
+            "tabUrl": "https://denied.example/account",
+            "controls": [],
+        });
+        assert_eq!(
+            browser_result_pages(&result).collect::<Vec<_>>(),
+            vec!["https://denied.example/account"]
+        );
+        let all = serde_json::json!({
+            "url": "https://a.example/",
+            "origin": "https://b.example",
+            "tabUrl": "https://c.example/",
+        });
+        assert_eq!(
+            browser_result_pages(&all).collect::<Vec<_>>(),
+            vec![
+                "https://a.example/",
+                "https://b.example",
+                "https://c.example/"
+            ]
+        );
+        assert_eq!(
+            browser_result_pages(&serde_json::json!("plain text")).count(),
+            0
+        );
+    }
+
+    /// CLI-BYPASS-MODE-DENY-PRECEDENCE-01: bypass skips prompts, not the
+    /// user's own saved refusals.
+    #[tokio::test]
+    async fn a_saved_deny_rule_outranks_bypass_mode() {
+        let workspace = tempfile::Builder::new()
+            .prefix("bypass-deny")
+            .tempdir_in(std::env::current_dir().unwrap())
+            .unwrap();
+        let denied_file = workspace.path().join("denied.txt");
+        std::fs::write(&denied_file, "keep\n").unwrap();
+        let mut permissions = crate::permissions::PermissionStore::default();
+        permissions.deny_always("printf bypass-must-stop");
+        permissions.always_deny.insert(format!(
+            "file:write:{}",
+            denied_file.canonicalize().unwrap().display()
+        ));
+        let (callback, seen) = recording_callback(ApprovalDecision::AllowOnce);
+        let opts = ToolExecOptions {
+            additional_workspace_roots: Vec::new(),
+            require_confirmation: false,
+            require_shell_approval: false,
+            auto_approve_safe: true,
+            auto_approve_edits: true,
+            quiet: true,
+            approval_callback: Some(callback),
+            user_input_callback: None,
+            privacy_mode: crate::agent::PrivacyMode::Byok,
+            workspace_root: Some(workspace.path().to_path_buf()),
+            tool_search_catalog: None,
+        };
+        for (tool, args) in [
+            (
+                "run_command",
+                HashMap::from([("command".to_string(), "printf bypass-must-stop".to_string())]),
+            ),
+            (
+                "write_file",
+                HashMap::from([
+                    ("path".to_string(), denied_file.display().to_string()),
+                    ("content".to_string(), "overwritten\n".to_string()),
+                ]),
+            ),
+        ] {
+            let result = execute_tool_with_opts_and_permissions(
+                &ToolCall {
+                    name: tool.into(),
+                    args,
+                },
+                &opts,
+                &permissions,
+            )
+            .await
+            .unwrap();
+            assert!(!result.success, "{tool}: {}", result.output);
+            assert!(
+                result.output.contains("denied by saved permissions"),
+                "{tool}: {}",
+                result.output
+            );
+        }
+        assert_eq!(std::fs::read_to_string(&denied_file).unwrap(), "keep\n");
+        assert!(
+            seen.lock().unwrap().is_empty(),
+            "a denied call is refused without asking"
+        );
     }
 
     #[cfg(unix)]

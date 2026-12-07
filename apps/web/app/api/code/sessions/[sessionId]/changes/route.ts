@@ -55,6 +55,7 @@ async function handleChanges(request: NextRequest, context: RouteContext) {
       {
         request,
       },
+      'code',
     ),
   );
   if (accessGateResponse) return accessGateResponse;
@@ -113,6 +114,7 @@ async function handleDiscard(request: NextRequest, context: RouteContext) {
       entitlement.subscription,
       authenticatedRequestSurface(request),
       { request },
+      'code',
     ),
   );
   if (accessGateResponse) return accessGateResponse;

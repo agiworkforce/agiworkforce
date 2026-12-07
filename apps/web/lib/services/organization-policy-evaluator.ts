@@ -11,7 +11,13 @@ import {
   type CollectionState,
 } from '@/lib/services/enterprise-collection-state';
 
-export type PolicySurface = SourceSurface | 'api' | 'unknown';
+/**
+ * Who is asking. The six apps are `SourceSurface`s; `api` is a programmatic
+ * client (an API key, or a credential bound to no app); `unknown` is a request
+ * nothing bound to a surface; `automation` is work the platform starts on a
+ * member's behalf with no client in the loop, such as a scheduled run.
+ */
+export type PolicySurface = SourceSurface | 'api' | 'automation' | 'unknown';
 
 /**
  * Whether the rules about where a request came from apply. They are skipped
@@ -135,6 +141,7 @@ function surfaceIsSyncable(policy: AdminPolicy, surface: PolicySurface): boolean
     // for human clients. Returning true here keeps this evaluator from silently
     // becoming a second, weaker API authorization path.
     case 'api':
+    case 'automation':
       return true;
     // No surface hint on the request. The per-surface switches are driven by a
     // CLIENT-SUPPLIED header, so they are a configuration control over the
@@ -193,12 +200,27 @@ const SURFACE_LABEL: Readonly<Record<PolicySurface, string>> = Object.freeze({
   vscode: 'the VS Code extension',
   chrome: 'the Chrome extension',
   api: 'the API',
+  automation: 'scheduled and automated work',
   unknown: 'this client',
 });
 
-function surfaceIsPermittedByControls(policy: AdminPolicy, surface: PolicySurface): boolean {
+/**
+ * The workspace's client allow-list, which fails closed once it is set
+ * (WEB-SURFACE-ALLOWLIST-UNKNOWN-01). The list can only name the six apps, so
+ * an API client, or a request nothing bound to an app, is outside it: an
+ * administrator who lists the clients the workspace may be reached from has
+ * not listed those. Work the platform starts on a member's behalf has no client
+ * to judge and is governed by its own feature switch instead, and a check made
+ * with no end-user request (`originRules: 'skip'`) has no client either.
+ */
+function surfaceIsPermittedByControls(
+  policy: AdminPolicy,
+  surface: PolicySurface,
+  originRules: RequestOriginRules,
+): boolean {
   const allowed = policy.controls.allowedSurfaces;
-  if (!allowed || surface === 'api' || surface === 'unknown') return true;
+  if (!allowed || surface === 'automation') return true;
+  if (surface === 'api' || surface === 'unknown') return originRules === 'skip';
   return allowed.includes(surface);
 }
 
@@ -222,7 +244,7 @@ function accessRestriction(
       obligations,
     };
   }
-  if (surface && !surfaceIsPermittedByControls(policy, surface)) {
+  if (surface && !surfaceIsPermittedByControls(policy, surface, originRules)) {
     return {
       allowed: false,
       code: 'surface_not_allowed',
