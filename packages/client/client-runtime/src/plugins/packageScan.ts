@@ -26,6 +26,8 @@ export interface PluginScanResult {
   rulesVersion: number;
   scannedFiles: number;
   scannedBytes: number;
+  /** Findings stopped being recorded at the cap; the verdict still covers every file. */
+  truncated: boolean;
 }
 
 export interface PluginScanFile {
@@ -62,38 +64,45 @@ function excerptAt(content: string, index: number): string {
   return raw.length > MAX_EXCERPT_CHARS ? `${raw.slice(0, MAX_EXCERPT_CHARS)}…` : raw;
 }
 
+const SEVERITY_ORDER: readonly PluginScanSeverity[] = ['block', 'review'];
+
+// Block rules run over every file before any review rule, so a flood of
+// review-level matches can never fill the cap ahead of a block-level payload;
+// past the cap a rule is still tested, it only stops recording findings.
 export function scanPluginPackage(files: readonly PluginScanFile[]): PluginScanResult {
   const findings: PluginScanFinding[] = [];
-  let scannedBytes = 0;
+  const scannedBytes = files.reduce((total, file) => total + file.content.length, 0);
+  let blocked = false;
+  let truncated = false;
 
-  for (const file of files) {
-    scannedBytes += file.content.length;
-    for (const rule of PLUGIN_SCAN_RULES) {
-      const expression = compile(rule);
-      let match = expression.exec(file.content);
-      while (match !== null) {
-        findings.push({
-          ruleId: rule.id,
-          severity: rule.severity,
-          message: rule.message,
-          path: file.path,
-          line: lineOf(file.content, match.index),
-          excerpt: excerptAt(file.content, match.index),
-        });
-        if (findings.length >= MAX_FINDINGS) break;
-        if (match[0].length === 0) expression.lastIndex += 1;
-        match = expression.exec(file.content);
+  for (const severity of SEVERITY_ORDER) {
+    const severityRules = PLUGIN_SCAN_RULES.filter((rule) => rule.severity === severity);
+    for (const file of files) {
+      for (const rule of severityRules) {
+        const expression = compile(rule);
+        let match = expression.exec(file.content);
+        if (match !== null && severity === 'block') blocked = true;
+        while (match !== null) {
+          if (findings.length >= MAX_FINDINGS) {
+            truncated = true;
+            break;
+          }
+          findings.push({
+            ruleId: rule.id,
+            severity: rule.severity,
+            message: rule.message,
+            path: file.path,
+            line: lineOf(file.content, match.index),
+            excerpt: excerptAt(file.content, match.index),
+          });
+          if (match[0].length === 0) expression.lastIndex += 1;
+          match = expression.exec(file.content);
+        }
       }
-      if (findings.length >= MAX_FINDINGS) break;
     }
-    if (findings.length >= MAX_FINDINGS) break;
   }
 
-  const verdict: PluginScanVerdict = findings.some((finding) => finding.severity === 'block')
-    ? 'block'
-    : findings.length > 0
-      ? 'review'
-      : 'pass';
+  const verdict: PluginScanVerdict = blocked ? 'block' : findings.length > 0 ? 'review' : 'pass';
 
   return {
     verdict,
@@ -101,6 +110,7 @@ export function scanPluginPackage(files: readonly PluginScanFile[]): PluginScanR
     rulesVersion: PLUGIN_SCAN_RULES_VERSION,
     scannedFiles: files.length,
     scannedBytes,
+    truncated,
   };
 }
 

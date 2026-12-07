@@ -141,6 +141,65 @@ describe('POST /api/memory/commands', () => {
     );
   });
 
+  describe('which project a command applies to', () => {
+    const conversationId = '0190a000-0000-7000-8000-0000000000c1';
+    const chatProjectId = '0190a000-0000-7000-8000-0000000000a1';
+    const clientProjectId = '0190a000-0000-7000-8000-0000000000a2';
+
+    async function projectPassedToCommand(body: Record<string, unknown>) {
+      mocks.runMemoryCommand.mockResolvedValue(null);
+      await POST(postRequest({ message: 'Remember that I walk every morning', ...body }));
+      return (mocks.runMemoryCommand.mock.calls[0]![1] as { projectId: string | null }).projectId;
+    }
+
+    it("uses the conversation's project, whatever project the client names", async () => {
+      mocks.query.mockImplementation(async (...args: unknown[]) =>
+        String(args[0]).includes('from web_conversations')
+          ? [{ is_temporary: false, project_id: chatProjectId }]
+          : [],
+      );
+
+      expect(await projectPassedToCommand({ conversationId, projectId: clientProjectId })).toBe(
+        chatProjectId,
+      );
+    });
+
+    it('keeps account scope for a conversation without a project, whatever the client names', async () => {
+      mocks.query.mockImplementation(async (...args: unknown[]) =>
+        String(args[0]).includes('from web_conversations')
+          ? [{ is_temporary: false, project_id: null }]
+          : [{ uses_global_memory: true }],
+      );
+
+      expect(
+        await projectPassedToCommand({ conversationId, projectId: clientProjectId }),
+      ).toBeNull();
+    });
+
+    it('takes the clients project without a conversation row only when the person owns it', async () => {
+      const ownsProject =
+        (conversationRow: unknown[]) =>
+        async (...args: unknown[]) =>
+          String(args[0]).includes('from web_conversations')
+            ? conversationRow
+            : String(args[0]).includes('from user_projects')
+              ? [{ uses_global_memory: true }]
+              : [];
+      mocks.query.mockImplementation(ownsProject([]));
+      expect(await projectPassedToCommand({ projectId: clientProjectId })).toBe(clientProjectId);
+
+      vi.clearAllMocks();
+      mocks.query.mockImplementation(ownsProject([]));
+      expect(await projectPassedToCommand({ conversationId, projectId: clientProjectId })).toBe(
+        clientProjectId,
+      );
+
+      vi.clearAllMocks();
+      mocks.query.mockImplementation(async () => []);
+      expect(await projectPassedToCommand({ projectId: clientProjectId })).toBeNull();
+    });
+  });
+
   it('refuses a cross-site command before reading anything', async () => {
     mocks.csrf.mockResolvedValue(NextResponse.json({ error: 'csrf' }, { status: 403 }));
     const response = await POST(postRequest({ message: 'Forget about Berlin', confirmed: true }));
@@ -153,6 +212,22 @@ describe('POST /api/memory/commands', () => {
     mocks.rateLimit.mockResolvedValue(NextResponse.json({ error: 'slow' }, { status: 429 }));
     const response = await POST(postRequest({ message: 'Remember that I use pnpm' }));
     expect(response.status).toBe(429);
+    expect(mocks.runMemoryCommand).not.toHaveBeenCalled();
+  });
+
+  it('refuses a signed-out command as signed out without reading its body', async () => {
+    const { createError } = await import('@/lib/errors');
+    mocks.scopedDb.mockRejectedValue(createError.unauthorized('Please sign in'));
+    const request = new NextRequest('https://agiworkforce.com/api/memory/commands', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"not json',
+    });
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(401);
+    expect(request.bodyUsed).toBe(false);
     expect(mocks.runMemoryCommand).not.toHaveBeenCalled();
   });
 

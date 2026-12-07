@@ -1,6 +1,19 @@
 import { contextPolicySnapshotFixture } from '@/lib/services/__tests__/fixtures/context-policy-snapshot';
 import { CONTEXT_POLICY_SNAPSHOT_KEY } from '@/lib/services/context-policy-snapshot';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+type TurnAdmissionModule =
+  typeof import('@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission');
+const turnAdmission = vi.hoisted(() => ({
+  resumedTurnLimitResponse: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
+}));
+vi.mock(
+  '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission',
+  async (importOriginal) => ({
+    ...(await importOriginal<TurnAdmissionModule>()),
+    resumedTurnLimitResponse: turnAdmission.resumedTurnLimitResponse,
+  }),
+);
 import { NextRequest } from 'next/server';
 type ScanModule0 = typeof import('../../../lib/request-processor');
 type ScanModule1 = typeof import('../../../lib/tool-loop');
@@ -20,7 +33,8 @@ vi.mock('../../../lib/auth-gate', () => ({
   runAuthGate: (...args: unknown[]) => mockRunAuthGate(...args),
 }));
 
-vi.mock('../../../lib/turn-slot', () => ({
+vi.mock('../../../lib/turn-slot', async (importOriginal) => ({
+  ...(await importOriginal<TurnSlotModule>()),
   withManagedTurnSlot: (_slot: unknown, run: () => Promise<Response>) => run(),
 }));
 
@@ -108,6 +122,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 }));
 
 import { POST } from './route';
+type TurnSlotModule = typeof import('../../../lib/turn-slot');
 
 const NATIVE_SEARCH_TOOL = { type: 'web_search_20260209', name: 'web_search', max_uses: 5 };
 const UNRELATED_TOOL = {

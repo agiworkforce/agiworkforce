@@ -416,6 +416,18 @@ describe('POST /api/artifacts/runtime/[token]/complete billing identity', () => 
     );
   });
 
+  it('reads the operator switches for the viewer this request came from (S-F57)', async () => {
+    const response = await call({ prompt: 'Summarize' });
+
+    expect(response.status).toBe(200);
+    const billed = mocks.completeArtifactPrompt.mock.calls[0]![0] as Record<string, unknown>;
+    expect(billed['killSwitchSubject']).toMatchObject({
+      userId: 'user-1',
+      workspaceId: 'org-1',
+      plan: 'pro',
+    });
+  });
+
   it('reads nothing and bills no one for a signed-out visitor', async () => {
     mocks.getUserScopedDb.mockRejectedValue(createError.unauthorized());
 

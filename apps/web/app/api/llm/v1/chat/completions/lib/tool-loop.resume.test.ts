@@ -28,6 +28,7 @@ vi.mock('@/lib/mcp-tool-executor', async () => {
 import { isToolOffered, runToolLoop, type ConnectorToolExecutor } from './tool-loop';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 function sseStreamFrom(lines: string[]): ReadableStream {
   const encoder = new TextEncoder();
@@ -79,6 +80,7 @@ function makeFreshProcessed(
   overrides: Partial<ProcessedRequest['chatRequest']> = {},
 ): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-1',
     chatRequest: { model: 'gpt-test', messages: [], stream: true, ...overrides } as never,
@@ -209,6 +211,7 @@ describe('runToolLoop, manual approval suspend', () => {
     expect(mockExecuteWebMcpTool).not.toHaveBeenCalled();
     expect(onApprovalCheckpoint).toHaveBeenCalledWith({
       toolSchemaState: { loadedQualifiedNames: [GITHUB_TOOL] },
+      turnTrust: { untrusted: false, shownUrls: [] },
       sessionId: 'req-1',
       turnId: 'req-1',
       nextEventSequence: 7,

@@ -21,6 +21,7 @@ import {
 import { CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS } from '@/lib/deadline-policy';
 import { TURN_TIME_BUDGET_CODE, TURN_TIME_BUDGET_MESSAGE } from './upstream-error-copy';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 function chunk(delta: Record<string, unknown>, finishReason: string | null = null): string {
   return `data: ${JSON.stringify({
@@ -62,6 +63,7 @@ function reasoningThatNeverEnds(): ReadableStream {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-budget-continuation',
     chatRequest: { model: 'gpt-test', messages: [], stream: true } as never,

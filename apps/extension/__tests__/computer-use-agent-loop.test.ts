@@ -918,6 +918,179 @@ describe('computer-use agent loop, one round-trip', () => {
     expect(toolResults[1]).toContain(ALREADY_DECLINED_ACTION);
   });
 
+  it('asks before Enter sends from a message field, and a skipped send still lets the field be edited', async () => {
+    document.body.innerHTML =
+      '<div contenteditable="true" role="textbox" aria-label="Message Body"></div>';
+    const indexed = {
+      raw: true,
+      summary: JSON.stringify({
+        summary: CLEAN_DOM_SUMMARY,
+        indexMap: {
+          '1': {
+            selector: 'html > body > div',
+            signature: createDomElementReader().signatureFor(
+              document.querySelector('div')!,
+              ELEMENT_LABEL_MAX_CHARS,
+            ),
+          },
+        },
+      }),
+    };
+    stubDomResponses([indexed, indexed, indexed, indexed]);
+    fetchMock.mockReset();
+    const step = (body: ReadableStream<Uint8Array>) => ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body,
+    });
+    fetchMock
+      .mockResolvedValueOnce(
+        step(makeNamedToolCallSseStream('press_key', { key: 'Enter', index: 1 })),
+      )
+      .mockResolvedValueOnce(
+        step(makeNamedToolCallSseStream('press_key', { key: 'Backspace', index: 1 })),
+      )
+      .mockResolvedValueOnce(
+        step(
+          makeNamedToolCallSseStream('press_key', {
+            key: 'Enter',
+            modifiers: ['Control'],
+            index: 1,
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(step(makeFinalSseStream()));
+    const onBeforeAction = vi.fn().mockResolvedValue(false);
+
+    await runAgentLoop('Reply to the newest message', 42, { maxSteps: 10, onBeforeAction });
+
+    expect(onBeforeAction).toHaveBeenCalledTimes(2);
+    expect(onBeforeAction.mock.calls[0]?.[3]).toEqual({ alwaysAsk: true, reason: 'publish' });
+    expect(onBeforeAction.mock.calls[1]?.[1]).toEqual({ key: 'Backspace', index: 1 });
+    const lastRequest = JSON.parse(
+      (fetchMock.mock.calls[3] as [string, RequestInit])[1].body as string,
+    ) as { messages: Array<{ role: string; content: unknown }> };
+    const toolResults = lastRequest.messages
+      .filter((m) => m.role === 'tool')
+      .map((m) => m.content as string);
+    expect(toolResults.at(-1)).toContain(ALREADY_DECLINED_ACTION);
+  });
+
+  it.each([
+    [
+      '<form action="/search" method="get"><input type="search" name="q" aria-label="Find a book"></form>',
+      'html > body > form > input',
+      'press_key',
+      { alwaysAsk: false },
+    ],
+    [
+      '<form action="https://secure.chase.com/search" method="get"><input type="search" name="q"></form>',
+      'html > body > form > input',
+      'press_key',
+      { alwaysAsk: true, reason: 'sensitive_site', siteClass: 'banking' },
+    ],
+    [
+      '<form action="/find" method="get"><input type="text" name="query" aria-label="Find a book"></form>',
+      'html > body > form > input',
+      'press_key',
+      { alwaysAsk: true, reason: 'publish' },
+    ],
+    [
+      '<form><input type="text" name="body" aria-label="Write a reply"></form>',
+      'html > body > form > input',
+      'press_key',
+      { alwaysAsk: true, reason: 'publish' },
+    ],
+    [
+      '<a href="https://www.paypal.com/activity">Statements</a>',
+      'html > body > a',
+      'click',
+      { alwaysAsk: true, reason: 'sensitive_site', siteClass: 'banking' },
+    ],
+    [
+      '<form action="https://secure.chase.com/transfer" method="post"><button type="submit">Continue</button></form>',
+      'html > body > form > button',
+      'press_key_space',
+      { alwaysAsk: true, reason: 'sensitive_site', siteClass: 'banking' },
+    ],
+    [
+      '<a href="https://example.com/more">Read more</a>',
+      'html > body > a',
+      'click',
+      { alwaysAsk: false },
+    ],
+  ])(
+    'reads what the action would open before asking: %s',
+    async (markup, selector, toolName, requirement) => {
+      document.body.innerHTML = markup;
+      const indexed = {
+        raw: true,
+        summary: JSON.stringify({
+          summary: CLEAN_DOM_SUMMARY,
+          indexMap: {
+            '1': {
+              selector,
+              signature: createDomElementReader().signatureFor(
+                document.querySelector(selector)!,
+                ELEMENT_LABEL_MAX_CHARS,
+              ),
+            },
+          },
+        }),
+      };
+      stubDomResponses([indexed, indexed]);
+      const indexedImpl = chromeMock.debugger.sendCommand.getMockImplementation()!;
+      chromeMock.debugger.sendCommand.mockImplementation(
+        (target: unknown, method: string, params: unknown, callback: (result: unknown) => void) => {
+          const expr = (params as { expression?: string } | undefined)?.expression ?? '';
+          if (
+            method === 'Runtime.evaluate' &&
+            expr.includes('const result = { pageUrl: location.href')
+          ) {
+            callback({
+              result: {
+                type: 'object',
+                // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
+                value: new Function('document', `return ${expr}`)(document),
+              },
+            });
+            return;
+          }
+          indexedImpl(target, method, params, callback);
+        },
+      );
+      fetchMock.mockReset();
+      const step = (body: ReadableStream<Uint8Array>) => ({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        body,
+      });
+      fetchMock
+        .mockResolvedValueOnce(
+          step(
+            makeNamedToolCallSseStream(
+              toolName === 'press_key_space' ? 'press_key' : toolName,
+              toolName === 'click'
+                ? { index: 1 }
+                : { key: toolName === 'press_key_space' ? 'Space' : 'Enter', index: 1 },
+            ),
+          ),
+        )
+        .mockResolvedValueOnce(step(makeFinalSseStream()));
+      const onBeforeAction = vi.fn().mockResolvedValue(false);
+
+      await runAgentLoop('Find the book', 42, { maxSteps: 10, onBeforeAction });
+      expect(onBeforeAction.mock.calls[0]?.[0]).toBe(
+        toolName === 'press_key_space' ? 'press_key' : toolName,
+      );
+
+      expect(onBeforeAction).toHaveBeenCalledOnce();
+      expect(onBeforeAction.mock.calls[0]?.[3]).toEqual(requirement);
+    },
+  );
+
   it('does not ask again to type text the user declined, whichever element is targeted', async () => {
     document.body.innerHTML = '<input type="password" aria-label="Synthetic password">';
     const indexed = {
@@ -1369,7 +1542,7 @@ describe('the trail a run leaves behind', () => {
   });
 });
 
-describe('peekActivation reads what a click or Enter would start, without acting', () => {
+describe('inspectActivation reads what a click or Enter would start, without acting', () => {
   const evaluateInPage = (expr: string): unknown =>
     // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
     new Function('document', `return ${expr}`)(document);
@@ -1414,8 +1587,10 @@ describe('peekActivation reads what a click or Enter would start, without acting
     pageWith('<a href="/report.zip" download>Quarterly report</a>');
     const driver = await import('../src/features/computer-use/cdpDriver');
 
-    await expect(driver.peekActivation(42, { x: 20, y: 20 }, null)).resolves.toEqual({
+    await expect(driver.inspectActivation(42, { x: 20, y: 20 }, null)).resolves.toEqual({
+      url: new URL('/report.zip', document.baseURI).href,
       kind: 'download',
+      method: null,
       submitsForm: false,
     });
   });
@@ -1424,7 +1599,7 @@ describe('peekActivation reads what a click or Enter would start, without acting
     pageWith('<form action="/pay" method="post"><button>Weiter</button></form>');
     const driver = await import('../src/features/computer-use/cdpDriver');
 
-    await expect(driver.peekActivation(42, { x: 20, y: 20 }, null)).resolves.toMatchObject({
+    await expect(driver.inspectActivation(42, { x: 20, y: 20 }, null)).resolves.toMatchObject({
       submitsForm: true,
     });
   });
@@ -1436,13 +1611,15 @@ describe('peekActivation reads what a click or Enter would start, without acting
     document.querySelector('input')!.focus();
     const driver = await import('../src/features/computer-use/cdpDriver');
 
-    await expect(driver.peekActivation(42, null, 'Enter')).resolves.toMatchObject({
+    await expect(driver.inspectActivation(42, null, 'Enter')).resolves.toMatchObject({
       submitsForm: true,
     });
 
     pageWith('<button type="button">Show details</button>');
-    await expect(driver.peekActivation(42, { x: 20, y: 20 }, null)).resolves.toEqual({
+    await expect(driver.inspectActivation(42, { x: 20, y: 20 }, null)).resolves.toEqual({
+      url: null,
       kind: 'none',
+      method: null,
       submitsForm: false,
     });
   });

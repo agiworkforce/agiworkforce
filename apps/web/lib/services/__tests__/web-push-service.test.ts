@@ -41,6 +41,7 @@ const {
   isWebPushConfigured,
   resetWebPushCredentialCache,
   sendWebPushToUser,
+  MAX_WEB_PUSH_SUBSCRIPTIONS_PER_USER,
 } = await import('../web-push-service');
 
 function keyPair() {
@@ -206,7 +207,14 @@ describe('delivery', () => {
 
     const [sql, params] = mocks.query.mock.calls[0]!;
     expect(String(sql)).toContain('user_id = $1');
-    expect(params).toEqual(['user-1']);
+    expect(params).toEqual(['user-1', MAX_WEB_PUSH_SUBSCRIPTIONS_PER_USER]);
+  });
+
+  it('dials at most the capped number of most recently seen registrations', async () => {
+    await sendWebPushToUser('user-1', MESSAGE);
+
+    const [sql] = mocks.query.mock.calls[0]!;
+    expect(String(sql)).toMatch(/order by last_seen_at desc[\s\S]*limit \$2/);
   });
 
   it('posts one encrypted record per subscription to its own endpoint', async () => {

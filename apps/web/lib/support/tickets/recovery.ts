@@ -1,18 +1,15 @@
 import 'server-only';
 
 import { accountAccessDecision } from '@/lib/auth/account-status';
-import { logger } from '@/lib/logger';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { readEnrolledAt } from '@/lib/server/account-security/store';
 import { getIdentityProvider } from '@/lib/server/identity';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { finishIntentRevocation, revokeEveryOtherSession } from '@/lib/server/session-revocation';
-import { sendCustomerTicketEmail } from '@/lib/support/handoff/escalation-email';
 
 import { openTicket, readTicketForStaff } from './service';
 import {
   OPEN_TICKET_STATUSES,
-  RECOVERY_FOLLOW_PATH,
   RECOVERY_TICKET_SUBJECT,
   type RecoveryAction,
   type RecoveryLoss,
@@ -29,6 +26,12 @@ interface RecoveryProfileRow {
   account_status: string | null;
 }
 
+/**
+ * Nothing is ever sent to `contactEmail` from here. The caller chose that
+ * address and is not signed in, so any mail to it that depends on whether
+ * `accountEmail` names a live account tells a stranger which addresses have
+ * accounts. Staff reply to it by hand once they have checked the account.
+ */
 export async function submitAccountRecoveryRequest(input: {
   accountEmail: string;
   contactEmail: string;
@@ -81,21 +84,6 @@ export async function submitAccountRecoveryRequest(input: {
     subjectRef: ticket.id,
     request: input.request,
   });
-
-  const sent = await sendCustomerTicketEmail({
-    to: input.contactEmail,
-    ticketId: ticket.id,
-    subject: RECOVERY_TICKET_SUBJECT,
-    body: 'We received your account recovery request. A person checks that the account is yours before restoring access, and replies to this address.',
-    followPath: RECOVERY_FOLLOW_PATH,
-    idempotencyKey: `support-recovery-received-${ticket.id}`,
-  });
-  if (!sent.delivered) {
-    logger.error(
-      { ticketId: ticket.id, reason: sent.reason },
-      '[support-recovery] requester was not emailed a receipt',
-    );
-  }
 }
 
 export class RecoveryTicketError extends Error {

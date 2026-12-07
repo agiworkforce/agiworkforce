@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F100-06 Invoices, refunds and disputes
 
-Shows a person their recent Stripe invoices and receipts, lets them request a refund on a payment, and applies refunds and card disputes to the plan and credits. Simple cases refund automatically; the rest go to staff. A won dispute restores the plan and credits; a lost one ends the held plan.
+Shows a person their recent Stripe invoices and receipts, lets them request a refund on a payment, and applies refunds and card disputes to the plan and credits. Simple cases refund automatically; the rest go to staff, including every plan payment that seat members on a Team plan drew on this billing period. A won dispute restores the plan and credits; a lost one ends the held plan.
 
 Area: [100. Commercial and administrative components](README.md). Requirement items: [S100.18](../../10-requirements/capabilities/100-commercial-and-administrative-components.md#s10018), [S100.19](../../10-requirements/capabilities/100-commercial-and-administrative-components.md#s10019).
 
@@ -53,7 +53,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - A customer opens Invoices and receipts to download a PDF for expenses.
 - A customer in the EEA or UK requests a refund within 14 days and is refunded in proportion to unused credits.
-- A customer who never used the plan asks within 7 days and is refunded automatically.
+- A customer who never used the plan asks within 7 days and is refunded automatically, unless seat members on their Team plan have a seat this period, when a person decides.
+- A Team owner in the EEA or UK withdraws within 14 days: a person decides, and the operator page shows what is owed (the whole payment without recorded consent, otherwise the unused share of every licensed seat's plan usage, a seat nobody used counting as wholly unused) and the date 14 days after the request by which it must be refunded.
 - A bank dispute opens: the plan goes on hold and credits are revoked until it closes.
 
 ## 2. User experience
@@ -106,6 +107,7 @@ From reading the code. Not a test result.
 - Assessment: billing-error reasons go to review; statutory withdrawal in the EEA and UK within 14 days refunds the unused share; an unused plan or top-up within 7 days with no earlier discretionary refund refunds in full; otherwise review (billing-refund-service.ts:389-420; refund-requests.ts:1-2).
 - Automatic settlement retries safely and leaves the request pending if Stripe refuses or is unfinished (billing-refund-service.ts:713-775).
 - Operator tools: issue a refund, decline, record a store refund, look up an account (billing-refund-service.ts:890-1181; api/admin/billing-refunds/route.ts:228-229).
+- A 14-day withdrawal that waits for a person records what is owed when it is filed, and the operator queue shows it with a repayment date 14 days after the request and an overdue marker. Refunding less, or declining, needs an override reason written to the security audit log; when the records could not price it, the whole payment is the floor (billing-refund-service.ts `statutoryTermsOf`, `issueOperatorRefund`, `declineRefundRequest`). No alert fires when one goes overdue; the queue is the only signal.
 - On a refunded plan charge the current period's plan allowance is revoked in proportion and a full refund ends the entitlement; on a refunded top-up purchased credits are revoked (refund-events.ts:147-250, 251-342).
 - Dispute opened: plan moves to past_due with cancel at period end, collection is paused, credits are revoked and recorded; won disputes restore credits and lift the hold; lost disputes end the plan (dispute-events.ts:166-265, 379-451, 483-528).
 - Refund and dispute events arrive on the same webhook as checkout (handlers.ts:305-324).

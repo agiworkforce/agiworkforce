@@ -921,10 +921,20 @@ describe('eraseUserAccountData', () => {
     expect(report.tables['signaling_sessions']).toEqual({ deleted: true });
   });
 
+  it("erasure deletes only the account's own avatar object", async () => {
+    primeDb({ avatarUrl: 'https://cdn/avatars/user-2/colleague.png' });
+
+    const report = await eraseUserAccountData('user-1');
+
+    expect(report.complete).toBe(true);
+    expect(mocks.deleteObject).not.toHaveBeenCalledWith('avatars/user-2/colleague.png');
+    expect(report.avatarObjectsDeleted).toBe(0);
+  });
+
   it('erases every listed table, anonymizes shared rows, and removes the profile last', async () => {
     primeDb({
       knowledgeRows: [{ storage_uri: 'knowledge/doc.pdf' }],
-      avatarUrl: 'https://cdn/av.png',
+      avatarUrl: 'https://cdn/avatars/user-1/av.png',
     });
 
     const report = await eraseUserAccountData('user-1');
@@ -932,7 +942,7 @@ describe('eraseUserAccountData', () => {
     expect(report.complete).toBe(true);
     expect(report.profileRetained).toBe(false);
     expect(mocks.deleteObject).toHaveBeenCalledWith('knowledge/doc.pdf');
-    expect(mocks.deleteObject).toHaveBeenCalledWith('av.png');
+    expect(mocks.deleteObject).toHaveBeenCalledWith('avatars/user-1/av.png');
 
     const statements = executedStatements();
     for (const { table, column, alsoColumn, jsonKey } of USER_SCOPED_TABLES) {

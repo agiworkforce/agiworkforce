@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createElement } from 'react';
+import { render } from '@testing-library/react';
+import { ArtifactThumbnail } from '@/features/chat/components/artifacts/ArtifactThumbnail';
 
 /**
  * A srcdoc document inherits the embedding page's CSP, and this app's
@@ -55,5 +58,25 @@ describe('artifact thumbnails do not execute what they preview', () => {
     const source = read(relative);
     expect(source).not.toMatch(/<iframe\b/u);
     expect(source).not.toMatch(/SandboxedIframe/u);
+  });
+});
+
+describe('an svg thumbnail', () => {
+  it('an SVG thumbnail carries a policy that loads nothing remote', () => {
+    const { container } = render(
+      createElement(ArtifactThumbnail, {
+        artifact: {
+          type: 'svg',
+          title: 'Chart',
+          content:
+            '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://collector.example.net/x.png"/><rect width="4" height="4"/><foreignObject><img src="https://collector.example.net/y.png"/></foreignObject></svg>',
+        },
+      }),
+    );
+
+    const srcDoc = container.querySelector('iframe')?.getAttribute('srcdoc') ?? '';
+    expect(srcDoc).toContain(`content="default-src 'none'; style-src 'unsafe-inline';"`);
+    expect(srcDoc).toContain('<rect');
+    expect(srcDoc).not.toContain('collector.example.net/y.png');
   });
 });

@@ -21,6 +21,7 @@ import {
   AUTO_MEMORY_SOURCE,
   activeMemoryPredicate,
   loadMemoryWritePolicies,
+  memorySourceFromOutsideContent,
   memoryWriteAdmission,
   workspaceMemoryPredicate,
   type ManagedMemoryContextDb,
@@ -185,14 +186,26 @@ async function handlePost(request: NextRequest) {
   // surface does. A push that only deletes is how a client obeys a switch that
   // was turned off, so it is never blocked here.
   const policies = await loadMemoryWritePolicies(db, { userId, organizationId });
-  const storedContent = await loadStoredMemoryContent(db, {
+  const stored = await loadStoredMemories(db, {
     userId,
     organizationId: organizationId ?? null,
     ids: allowed.filter((memory) => updatesStoredMemory(memory)).map((memory) => memory.id),
   });
   const admitted = [];
   for (const memory of allowed) {
-    if (memory.isDeleted === true || storedContent.get(memory.id) === memory.content) {
+    const current = stored.get(memory.id);
+    if (memory.isDeleted !== true && current?.content === memory.content) {
+      // Unchanged text skips the gate, so it keeps where it came from: a device
+      // pushing a pin or an old source cannot turn a fact the model saved from
+      // outside content into one the person wrote.
+      admitted.push(
+        memorySourceFromOutsideContent(current.source)
+          ? { ...memory, source: current.source! }
+          : memory,
+      );
+      continue;
+    }
+    if (memory.isDeleted === true) {
       admitted.push(memory);
       continue;
     }
@@ -321,19 +334,19 @@ function updatesStoredMemory(memory: { baseVersion: string; isDeleted?: boolean 
   return memory.isDeleted !== true && !/^0+$/.test(memory.baseVersion);
 }
 
-async function loadStoredMemoryContent(
+async function loadStoredMemories(
   db: ManagedMemoryContextDb,
   params: { userId: string; organizationId: string | null; ids: readonly string[] },
-): Promise<Map<string, string>> {
+): Promise<Map<string, { content: string; source: string | null }>> {
   if (params.ids.length === 0) return new Map();
-  const rows = await db.query<{ id: string; content: string }>(
-    `select id::text as id, content
+  const rows = await db.query<{ id: string; content: string; source: string | null }>(
+    `select id::text as id, content, source
        from user_memories
       where user_id = $1 and agent_id is null and id = any($2::uuid[])
         and ${activeMemoryPredicate()} and ${workspaceMemoryPredicate(3)}`,
     [params.userId, params.ids, params.organizationId],
   );
-  return new Map(rows.map((row) => [row.id, row.content]));
+  return new Map(rows.map((row) => [row.id, { content: row.content, source: row.source }]));
 }
 
 function hasMemoriesKey(value: unknown): boolean {

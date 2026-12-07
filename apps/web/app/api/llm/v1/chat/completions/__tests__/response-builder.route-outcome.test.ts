@@ -234,6 +234,39 @@ describe('buildUpstreamErrorResponse, route outcome recording', () => {
     );
   });
 
+  it('records nothing when the workspace’s own zero-retention flag was refused (S-F78)', () => {
+    buildUpstreamErrorResponse(
+      upstreamError('No endpoints found matching your data policy (ZDR violation)', 404),
+      OPEN_ROUTER_PROVIDER,
+      MODEL,
+      MODEL,
+      'user-non-stream',
+      'req-1',
+      'non-streaming',
+      { zeroDataRetentionOnly: true },
+    );
+
+    expect(mockRecordRouteOutcome).not.toHaveBeenCalled();
+  });
+
+  it('withdraws the route for a data-policy refusal no workspace flag caused', () => {
+    buildUpstreamErrorResponse(
+      upstreamError('No endpoints found matching your data policy (ZDR violation)', 404),
+      OPEN_ROUTER_PROVIDER,
+      MODEL,
+      MODEL,
+      'user-non-stream',
+      'req-1',
+      'non-streaming',
+    );
+
+    expect(mockRecordRouteOutcome).toHaveBeenCalledWith(
+      OPEN_ROUTER_ROUTE_ID,
+      { class: 'policy_excluded' },
+      expect.any(Number),
+    );
+  });
+
   it('records nothing for a request-shaped failure that says nothing about the route', () => {
     buildUpstreamErrorResponse(
       Object.assign(new Error('content_filter triggered'), { status: 400 }),

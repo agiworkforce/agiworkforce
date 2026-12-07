@@ -70,6 +70,26 @@ const DEFAULT_ALLOWED_ATTRS = [
   'points',
 ];
 
+const FORBIDDEN_MARKUP_TAGS = [
+  'script',
+  'iframe',
+  'frame',
+  'frameset',
+  'object',
+  'embed',
+  'applet',
+  'base',
+  'meta',
+  'link',
+  'style', // Can contain CSS expressions for XSS
+  'math', // MathML can execute scripts
+  'xmp',
+  'plaintext',
+  'listing',
+  'noscript',
+  'template', // Can be used for DOM manipulation attacks
+];
+
 export function sanitizeHTML(html: string, level: SanitizeLevel = 'standard'): string {
   if (!html || typeof html !== 'string') {
     return '';
@@ -178,29 +198,53 @@ export function sanitizeHTML(html: string, level: SanitizeLevel = 'standard'): s
     RETURN_DOM: false,
     RETURN_DOM_FRAGMENT: false,
     WHOLE_DOCUMENT: false,
-    FORBID_TAGS: [
-      'script',
-      'iframe',
-      'frame',
-      'frameset',
-      'object',
-      'embed',
-      'applet',
-      'base',
-      'meta',
-      'link',
-      'style', // Can contain CSS expressions for XSS
-      'math', // MathML can execute scripts
-      'xmp',
-      'plaintext',
-      'listing',
-      'noscript',
-      'template', // Can be used for DOM manipulation attacks
-      ...(config.FORBID_TAGS || []),
-    ],
+    FORBID_TAGS: [...FORBIDDEN_MARKUP_TAGS, ...(config.FORBID_TAGS || [])],
   });
 
   return sanitized as string;
+}
+
+const NOTEBOOK_OUTPUT_ATTRS = DEFAULT_ALLOWED_ATTRS.filter((attr) => attr !== 'style');
+const INLINE_IMAGE_SOURCE = /^data:image\//i;
+const PAINT_URL_REFERENCE = /url\(/i;
+const LOCAL_PAINT_REFERENCE = /^\s*url\(\s*['"]?#/i;
+const PAINT_ATTRS = ['fill', 'stroke'] as const;
+
+/**
+ * Notebook output is written by code in the sandbox, whose network the session
+ * may have closed. Rendered here it loads in the viewer's browser, so it keeps
+ * nothing that fetches: no style attribute, no image that is not inline data,
+ * and no paint server outside the output itself.
+ */
+export function sanitizeNotebookOutputHTML(html: string): string {
+  if (!html || typeof html !== 'string' || typeof document === 'undefined') return '';
+  const fragment = DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: DEFAULT_ALLOWED_TAGS,
+    ALLOWED_ATTR: NOTEBOOK_OUTPUT_ATTRS,
+    ALLOW_DATA_ATTR: false,
+    SANITIZE_NAMED_PROPS: true,
+    SANITIZE_DOM: true,
+    KEEP_CONTENT: true,
+    WHOLE_DOCUMENT: false,
+    FORBID_TAGS: [...FORBIDDEN_MARKUP_TAGS],
+    RETURN_DOM_FRAGMENT: true,
+  });
+  for (const image of Array.from(fragment.querySelectorAll('img'))) {
+    if (!INLINE_IMAGE_SOURCE.test(image.getAttribute('src')?.trim() ?? '')) {
+      image.removeAttribute('src');
+    }
+  }
+  for (const element of Array.from(fragment.querySelectorAll('[fill], [stroke]'))) {
+    for (const attr of PAINT_ATTRS) {
+      const value = element.getAttribute(attr);
+      if (value && PAINT_URL_REFERENCE.test(value) && !LOCAL_PAINT_REFERENCE.test(value)) {
+        element.removeAttribute(attr);
+      }
+    }
+  }
+  const container = document.createElement('div');
+  container.appendChild(fragment);
+  return container.innerHTML;
 }
 
 const FORBIDDEN_SANDBOX_VALUES = new Set([

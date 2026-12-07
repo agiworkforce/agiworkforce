@@ -7,6 +7,8 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { handleCorsPreflightRequest } from '@/lib/cors';
+import { readSessionStarts } from '@/lib/auth/session-age';
+import { getIdentityProvider } from '@/lib/server/identity';
 import { getSessionAccountDb } from '@/lib/server/session-account';
 import { TWO_FACTOR_SCOPE } from '@/app/api/settings/2fa/lib/scope';
 import { readJsonBody } from '@/lib/read-json-body';
@@ -24,6 +26,7 @@ import { freshVerificationMinutes, readSessionFactorAge } from '@/lib/server/ste
 
 const ENDPOINT = '/api/auth/step-up';
 const SECONDS_PER_MINUTE = 60;
+const MS_PER_MINUTE = 60_000;
 
 const GrantRequestSchema = z
   .object({
@@ -36,6 +39,30 @@ const VERIFICATION_PROMPT: Readonly<Record<StepUpLevel, string>> = {
   second_factor: 'Confirm it is you with your authenticator app or a backup code.',
   first_factor: 'Confirm it is you with your password, a passkey or a code sent to your email.',
 };
+
+/**
+ * A session minted from a desktop sign-in grant began with a ticket sign-in,
+ * which proves only that someone held the session that made the grant. On such
+ * a session a verification counts only when it provably came after the session
+ * began, which is a reverification and not the ticket. Factor ages are whole
+ * minutes, so a verification may be up to a minute older than it reads.
+ */
+async function freshnessThisSessionEarned(
+  verifiedMinutesAgo: number,
+  sessionIdentity: { readonly subject: string; readonly sessionId: string },
+): Promise<number | null> {
+  const starts = await readSessionStarts(
+    getIdentityProvider(),
+    sessionIdentity.sessionId,
+    sessionIdentity.subject,
+  );
+  if (!starts) {
+    throw createError.serviceUnavailable('Your sign-in could not be checked just now. Try again.');
+  }
+  if (starts.effectiveStartedAt >= starts.startedAt) return verifiedMinutesAgo;
+  const earliestVerifiedAt = Date.now() - (verifiedMinutesAgo + 1) * MS_PER_MINUTE;
+  return earliestVerifiedAt > starts.startedAt ? verifiedMinutesAgo : null;
+}
 
 async function handleGrant(request: NextRequest) {
   const csrfError = await requireCsrfToken(request);
@@ -56,11 +83,15 @@ async function handleGrant(request: NextRequest) {
   const { action, resourceId = null } = parsed.data;
 
   const level = await stepUpLevelFor(db, userId, sessionIdentity.subject);
-  const verifiedMinutesAgo = freshVerificationMinutes(
+  const reportedMinutesAgo = freshVerificationMinutes(
     await readSessionFactorAge(request),
     level,
     action,
   );
+  const verifiedMinutesAgo =
+    reportedMinutesAgo === null
+      ? null
+      : await freshnessThisSessionEarned(reportedMinutesAgo, sessionIdentity);
   if (verifiedMinutesAgo === null) {
     return NextResponse.json(
       {

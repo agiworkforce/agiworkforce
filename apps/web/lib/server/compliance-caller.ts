@@ -4,6 +4,7 @@ import type { NextRequest } from 'next/server';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { OrganizationPermission } from '@agiworkforce/types';
 import { createError } from '@/lib/errors';
+import { assertTenantNotLockedDown } from '@/lib/feature-flags/tenant-lockdown';
 import { assertOrganizationIpAllowList } from '@/lib/ip-allow-list-gate';
 import { isAdminApiKeyToken, verifyAdminApiKey } from '@/lib/server/admin-api-keys';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -58,6 +59,7 @@ export async function resolveComplianceCaller(
     if (!verified) {
       throw createError.unauthorized('This workspace API key is invalid, expired or revoked.');
     }
+    await assertTenantNotLockedDown(verified.organizationId);
     const access = await getTeamAdminAccess(db, '', verified.organizationId);
     if (!access.canManageTeam) {
       throw createError.forbidden(

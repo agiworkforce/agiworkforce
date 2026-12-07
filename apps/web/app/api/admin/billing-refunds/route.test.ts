@@ -187,6 +187,7 @@ describe('POST /api/admin/billing-refunds', () => {
       requestId: null,
       endPlan: false,
       idempotencyKey: 'operator-refund-1',
+      statutoryOverrideReason: null,
     });
     expect(mocks.logSecurityEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -215,12 +216,65 @@ describe('POST /api/admin/billing-refunds', () => {
       operatorUserId: OPERATOR_ID,
       requestId: REQUEST_ID,
       note: 'Outside the refund window',
+      statutoryOverrideReason: null,
     });
     expect(mocks.logSecurityEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         details: expect.objectContaining({ action: 'refund_request_declined' }),
       }),
     );
+  });
+
+  it('audits a statutory override reason before the refund moves money', async () => {
+    const override = 'The buyer is a business, not a consumer.';
+    const response = await POST(
+      post({ ...refund, requestId: REQUEST_ID, amountCents: 500, statutoryOverride: override }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.logSecurityEvent).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        details: expect.objectContaining({
+          action: 'charge_refund_requested',
+          statutoryOverride: override,
+        }),
+      }),
+      { required: true },
+    );
+    expect(mocks.issueOperatorRefund).toHaveBeenCalledWith(
+      DB,
+      expect.objectContaining({ statutoryOverrideReason: override }),
+    );
+  });
+
+  it('audits a statutory override reason before declining, and refuses to decline when it cannot', async () => {
+    const override = 'The buyer is a business, not a consumer.';
+    mocks.logSecurityEvent.mockRejectedValueOnce(new Error('audit store unavailable'));
+
+    const response = await POST(
+      post(
+        {
+          action: 'decline',
+          requestId: REQUEST_ID,
+          note: 'Outside the refund window',
+          statutoryOverride: override,
+        },
+        null,
+      ),
+    );
+
+    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(mocks.logSecurityEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        details: expect.objectContaining({
+          action: 'refund_request_decline_requested',
+          statutoryOverride: override,
+        }),
+      }),
+      { required: true },
+    );
+    expect(mocks.declineRefundRequest).not.toHaveBeenCalled();
   });
 
   it('records a store refund without Stripe or an idempotency key, and audits it', async () => {

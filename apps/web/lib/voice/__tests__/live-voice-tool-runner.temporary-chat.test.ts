@@ -20,6 +20,17 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', async (importOriginal
 
 import { handleLiveVoiceToolCall } from '../live-voice-tool-runner';
 
+const VOICE_SUBJECT = {
+  userId: 'user-1',
+  workspaceId: null,
+  role: null,
+  plan: 'pro',
+  region: null,
+  country: null,
+  surface: 'web',
+  clientVersion: null,
+};
+
 const CONVERSATION_ID = '0190a000-0000-7000-8000-000000000004';
 const ORGANIZATION_ID = '0190a000-0000-4000-8000-000000000006';
 const READ_FILE = 'mcp__onedrive__read_file';
@@ -54,6 +65,8 @@ function readFile(
     conversationId: CONVERSATION_ID,
     modelId: 'voice-backend',
     offeredTools: [READ_FILE],
+    textFilesOnly: false,
+    killSwitchSubject: VOICE_SUBJECT,
     call: {
       callId: 'call-1',
       name: READ_FILE,

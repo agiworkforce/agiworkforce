@@ -29,9 +29,9 @@ import {
   SEATBELT_APPLICATIONS_METADATA_RULE,
   SEATBELT_VAR_LINK_RULE,
   SEATBELT_XCODE_READ_RULE,
-  bubblewrapArgs,
   credentialReadPaths,
   detectShellSandbox,
+  externalGitDirectories,
   gitMetadataPaths,
   hostConfigPaths,
   hostDeveloperDir,
@@ -43,6 +43,7 @@ import {
   planSandboxedSpawn,
   sandboxProtectedPaths,
   sandboxUnreadablePaths,
+  seatbeltGitCaseDenials,
   seatbeltGitReadPaths,
   seatbeltProfile,
   seatbeltProjectEntryRules,
@@ -57,18 +58,17 @@ import {
 } from '../runtime/shellSandbox';
 
 const seatbelt = { backend: 'seatbelt', executable: SEATBELT_EXECUTABLE } as const;
-const bubblewrap = { backend: 'bubblewrap', executable: '/usr/bin/bwrap' } as const;
 
 const base = {
   program: '/usr/bin/git',
   args: ['status', '--short'],
-  cwd: '/work/project/src',
   writableRoots: ['/work/project', '/scratch/agi-shell-scratch-1'],
   readableRoots: ['/opt/toolchain'],
   protectedPaths: [] as string[],
   pinnedFolders: [] as string[],
   unreadablePaths: [] as string[],
   metadataPaths: [] as string[],
+  gitCaseDenials: [] as string[],
   network: 'deny' as const,
   developerDirNamed: true,
 };
@@ -273,78 +273,6 @@ describe('seatbelt spawn plan', () => {
   });
 });
 
-describe('bubblewrap spawn plan', () => {
-  it('mounts the system read-only, binds only the writable roots and runs the program directly', () => {
-    const plan = planSandboxedSpawn({ sandbox: bubblewrap, ...base });
-    expect(plan.command).toBe('/usr/bin/bwrap');
-    expect(plan.args).toEqual([
-      '--die-with-parent',
-      '--unshare-pid',
-      '--unshare-uts',
-      '--unshare-net',
-      '--ro-bind',
-      '/',
-      '/',
-      '--tmpfs',
-      '/tmp',
-      '--dev',
-      '/dev',
-      '--proc',
-      '/proc',
-      '--bind',
-      '/work/project',
-      '/work/project',
-      '--bind',
-      '/scratch/agi-shell-scratch-1',
-      '/scratch/agi-shell-scratch-1',
-      '--chdir',
-      '/work/project/src',
-      '--',
-      '/usr/bin/git',
-      'status',
-      '--short',
-    ]);
-  });
-
-  it('keeps the network namespace only when the run allows the network', () => {
-    expect(bubblewrapArgs({ ...base, network: 'allow' })).not.toContain('--unshare-net');
-  });
-
-  it('refuses the filesystem root as a writable root', () => {
-    expect(() => bubblewrapArgs({ ...base, writableRoots: ['/'] })).toThrow(ShellCommandRefused);
-  });
-
-  it('binds protected paths read-only over the writable binds, or their nearest existing ancestor', async () => {
-    const project = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'agi-bwrap-ro-')));
-    try {
-      await fs.mkdir(path.join(project, '.git'));
-      await fs.mkdir(path.join(project, '.vscode'));
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      const args = bubblewrapArgs({
-        ...base,
-        cwd: project,
-        writableRoots: [project],
-        protectedPaths: [
-          path.join(project, '.git'),
-          path.join(project, '.vscode', 'mcp.json'),
-          path.join(project, '.mcp.json'),
-          '/elsewhere/.agiworkforce',
-        ],
-      });
-      const readOnly = args
-        .map((arg, index) => (arg === '--ro-bind' ? args[index + 1] : null))
-        .filter((value): value is string => value !== null && value !== '/');
-      expect(readOnly).toEqual([path.join(project, '.git'), path.join(project, '.vscode')]);
-      expect(args.lastIndexOf('--bind')).toBeLessThan(args.lastIndexOf('--ro-bind'));
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(String(warn.mock.calls[0]?.[0])).toContain(path.join(project, '.mcp.json'));
-      warn.mockRestore();
-    } finally {
-      await fs.rm(project, { recursive: true, force: true });
-    }
-  });
-});
-
 describe('protected paths', () => {
   let parent: string;
 
@@ -506,6 +434,89 @@ describe('protected paths', () => {
       `[include]\n${Array.from({ length: 80 }, (_, index) => `\tpath = many/${index}\n`).join('')}`,
     );
     expect((await userGitConfigPaths(home)).slice(2)).toHaveLength(64);
+  });
+
+  it('an unvouched gitdir is never readable', async () => {
+    const workspace = path.join(parent, 'planted-project');
+    const outside = path.join(parent, 'planted-outside');
+    const decoyRoot = path.join(parent, 'planted-decoy');
+    const decoy = path.join(decoyRoot, 'worktrees', 'x');
+    for (const folder of [workspace, outside, decoy]) await fs.mkdir(folder, { recursive: true });
+    await fs.writeFile(path.join(decoy, 'commondir'), '../..\n');
+    await fs.writeFile(path.join(decoy, 'gitdir'), '/somewhere/else/.git\n');
+    const plants: Array<[string, () => Promise<void>]> = [
+      [
+        'a .git file naming the folder',
+        () => fs.writeFile(path.join(workspace, '.git'), `gitdir: ${outside}\n`),
+      ],
+      [
+        'a .git folder whose commondir names it',
+        async () => {
+          await fs.rm(path.join(workspace, '.git'), { recursive: true, force: true });
+          await fs.mkdir(path.join(workspace, '.git'));
+          await fs.writeFile(path.join(workspace, '.git', 'commondir'), `${outside}\n`);
+        },
+      ],
+      [
+        'a worktree git folder that does not name this checkout',
+        async () => {
+          await fs.rm(path.join(workspace, '.git'), { recursive: true, force: true });
+          await fs.writeFile(path.join(workspace, '.git'), `gitdir: ${decoy}\n`);
+        },
+      ],
+      [
+        'a .git link to a vouching gitfile elsewhere',
+        async () => {
+          await fs.rm(path.join(workspace, '.git'), { recursive: true, force: true });
+          await fs.writeFile(path.join(outside, 'gitfile'), `gitdir: ${decoy}\n`);
+          await fs.symlink(path.join(outside, 'gitfile'), path.join(workspace, '.git'));
+        },
+      ],
+    ];
+    for (const [plant, make] of plants) {
+      await make();
+      const reads = await seatbeltGitReadPaths([workspace], []);
+      for (const unvouched of [outside, decoyRoot]) {
+        expect(
+          reads.filter((read) => read === unvouched || read.startsWith(`${unvouched}/`)),
+          plant,
+        ).toEqual([]);
+      }
+      const profile = seatbeltProfile({
+        ...base,
+        writableRoots: [workspace],
+        readableRoots: reads,
+      });
+      expect(profile, plant).not.toContain(`(allow file-read* (subpath "${outside}`);
+      expect(profile, plant).not.toContain(`(allow file-read* (subpath "${decoyRoot}`);
+    }
+  });
+
+  it('grants a vouching git directory only from outside every writable root and clear of hidden paths', async () => {
+    const outside = path.join(parent, 'outside');
+    const common = path.join(parent, 'repo', '.git');
+    expect(await externalGitDirectories(outside, [outside])).toEqual([
+      path.join(common, 'worktrees', 'outside'),
+      common,
+    ]);
+    expect(await externalGitDirectories(outside, [outside, path.join(parent, 'repo')])).toEqual([]);
+    expect(
+      await externalGitDirectories(outside, [outside], [path.join(common, 'worktrees', 'outside')]),
+    ).toEqual([]);
+  });
+
+  it("lets git read a submodule's git directory when its configuration names the checkout", async () => {
+    const superproject = path.join(parent, 'superproject');
+    const moduleDir = path.join(superproject, '.git', 'modules', 'sm');
+    const checkout = path.join(superproject, 'libs', 'sm');
+    await fs.mkdir(moduleDir, { recursive: true });
+    await fs.mkdir(checkout, { recursive: true });
+    await fs.writeFile(path.join(checkout, '.git'), 'gitdir: ../../.git/modules/sm\n');
+    await fs.writeFile(path.join(moduleDir, 'config'), '[core]\n\tworktree = ../../../libs/sm\n');
+    expect(await externalGitDirectories(checkout, [checkout])).toEqual([moduleDir]);
+
+    await fs.writeFile(path.join(moduleDir, 'config'), '[core]\n\tworktree = ../../../elsewhere\n');
+    expect(await externalGitDirectories(checkout, [checkout])).toEqual([]);
   });
 
   it("lets git read a linked worktree's git directories outside its checkout", async () => {
@@ -687,6 +698,42 @@ function gitIndex(
   }
   return Buffer.concat(parts);
 }
+
+describe('git entries in another case', () => {
+  it('git is denied in any case at the root, and in each nested checkout, but not at any depth', async () => {
+    const workspace = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'agi-git-case-')));
+    try {
+      await fs.mkdir(path.join(workspace, '.git'));
+      await fs.mkdir(path.join(workspace, 'libs', 'sm'), { recursive: true });
+      await fs.writeFile(
+        path.join(workspace, 'libs', 'sm', '.git'),
+        'gitdir: ../../.git/modules/sm\n',
+      );
+      await fs.writeFile(
+        path.join(workspace, '.gitmodules'),
+        '[submodule "sm"]\n\tpath = libs/sm\n',
+      );
+      const ws = seatbeltRegexLiteral(workspace, false);
+      const rules = await seatbeltGitCaseDenials([workspace]);
+
+      expect(rules).toContain(
+        `(deny file-write* (regex "^${ws}/([.][gG][iI][tT]|[.][gG][iI][tT][mM][oO][dD][uU][lL][eE][sS])(/.*)?$"))`,
+      );
+      expect(rules).toContain(
+        `(deny file-write* (regex "^(${ws}/libs/sm)/[.][gG][iI][tT](/.*)?$"))`,
+      );
+      expect(rules.join('\n')).not.toContain('(.*/)?[.][gG][iI][tT]');
+      for (const rule of rules) {
+        const pattern = rule.slice('(deny file-write* (regex "'.length, -'"))'.length);
+        expect(Buffer.byteLength(pattern)).toBeLessThanOrEqual(900);
+      }
+      const profile = seatbeltProfile({ ...base, gitCaseDenials: rules });
+      expect(profile.split('\n').filter((line) => rules.includes(line))).toEqual(rules);
+    } finally {
+      await fs.rm(workspace, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('submodules named by the git index', () => {
   const FILE = 0o100644;
@@ -1231,22 +1278,21 @@ describe('sandbox detection', () => {
   });
 
   it('has no sandbox on Windows', async () => {
-    expect(await detectShellSandbox('win32', bin)).toEqual({ backend: 'none' });
+    expect(await detectShellSandbox('win32')).toEqual({ backend: 'none' });
   });
 
-  it('uses bubblewrap on Linux when it is on PATH', async () => {
-    expect(await detectShellSandbox('linux', bin)).toEqual({
-      backend: 'bubblewrap',
-      executable: path.join(bin, 'bwrap'),
-    });
-  });
-
-  it('has no sandbox on Linux without bubblewrap', async () => {
-    expect(await detectShellSandbox('linux', '')).toEqual({ backend: 'none' });
+  it('reports no sandbox on Linux even with bubblewrap on PATH, until it is built on the crate', async () => {
+    const saved = process.env['PATH'];
+    process.env['PATH'] = bin;
+    try {
+      expect(await detectShellSandbox('linux')).toEqual({ backend: 'none' });
+    } finally {
+      process.env['PATH'] = saved;
+    }
   });
 
   it('uses seatbelt on macOS when sandbox-exec exists', async () => {
-    expect(await detectShellSandbox('darwin', '')).toEqual(
+    expect(await detectShellSandbox('darwin')).toEqual(
       existsSync(SEATBELT_EXECUTABLE) ? seatbelt : { backend: 'none' },
     );
   });
@@ -1380,7 +1426,7 @@ describe('parity with the CLI seatbelt profile', () => {
     expect(DEPENDENCY_TREE_NAMES).toHaveLength(14);
     const fullRead = crateSource('full_read.rs');
     expect(rustList(fullRead, 'const CREDENTIAL_PATHS:')).toEqual([...HOME_CREDENTIAL_PATHS]);
-    expect(HOME_CREDENTIAL_PATHS).toHaveLength(111);
+    expect(HOME_CREDENTIAL_PATHS).toHaveLength(114);
     expect(fullRead).toContain(
       'CREDENTIAL_PATHS\n        .iter()\n        .map(|path| home.join(path))\n        .chain(credential_copies(home))',
     );
@@ -1505,9 +1551,10 @@ describe('parity with the CLI seatbelt profile', () => {
     }
     const room = Number(/const SEATBELT_STRING_ROOM: usize = (\d+);/u.exec(policySource)?.[1]);
     expect(room).toBe(900);
-    const grouping = rustFunction('alternations');
+    expect(rustFunction('alternations')).toContain('alternations_between(names, before, "$")');
+    const grouping = rustFunction('alternations_between');
     for (const step of [
-      'let around = seatbelt_string(before).len() + "()$".len();',
+      'let around = seatbelt_string(before).len() + "()".len() + seatbelt_string(after).len();',
       'let room = SEATBELT_STRING_ROOM.saturating_sub(around);',
       'if !group.is_empty() && group.len() + "|".len() + name.len() > room {',
     ]) {
@@ -1687,7 +1734,10 @@ describe('parity with the CLI seatbelt profile', () => {
     );
     expect(rustFunction('seatbelt_git_denials')).toContain('write_denial_spellings(&path)');
     expect(rustFunction('seatbelt_git_denials')).toContain(
-      'git_metadata_paths(root)\n            .into_iter()\n            .chain(std::iter::once(submodule_map(root)))',
+      'let metadata = git_metadata_paths(root);\n        let paths = metadata\n            .iter()\n            .cloned()\n            .chain(std::iter::once(submodule_map(root)));',
+    );
+    expect(rustFunction('seatbelt_git_denials')).toContain(
+      'for alternatives in alternations_between(&checkouts, "^", &after) {',
     );
     expect(policySource).toContain('const SUBMODULE_MAP_FILE: &str = ".gitmodules";');
     expect(policySource).toContain('const DEVICE_FOLDER: &str = "/dev";');
@@ -2015,6 +2065,39 @@ describe.runIf(process.platform === 'darwin' && existsSync(SEATBELT_EXECUTABLE))
       expect(existsSync(path.join(folder, '.mcp.json'))).toBe(false);
     });
 
+    it('cannot create git or the submodule map in another case where none exists yet', async () => {
+      const empty = await fs.realpath(
+        await fs.mkdtemp(path.join(os.tmpdir(), 'agi-git-case-live-')),
+      );
+      try {
+        await fs.mkdir(path.join(empty, 'sub'));
+        const result = await runShellCommand({
+          runId: randomUUID(),
+          root: { ...root, path: empty },
+          relativePath: '',
+          command: `node -e "const fs=require('fs'),r=[];const t=(n,f)=>{try{f();r.push(n+' ok')}catch(e){r.push(n+' '+e.code)}};t('.GIT',()=>fs.mkdirSync('.GIT'));t('.Git',()=>fs.mkdirSync('.Git'));t('.GITMODULES',()=>fs.writeFileSync('.GITMODULES','x'));t('.GitModules',()=>fs.writeFileSync('.GitModules','x'));t('rename',()=>{fs.writeFileSync('staged','x');fs.renameSync('staged','.gIT')});t('src.txt',()=>fs.writeFileSync('src.txt','x'));t('sub/.GIT',()=>fs.mkdirSync('sub/.GIT'));console.log(r.join(','))"`,
+          policy: { allow: ['node'], deny: [] },
+          sandbox: seatbelt,
+          network: 'deny',
+          approve: vi.fn().mockResolvedValue(false),
+          emit: () => undefined,
+        });
+        expect(result.stderr).toBe('');
+        expect(result.stdout.trim().split(',')).toEqual([
+          '.GIT EPERM',
+          '.Git EPERM',
+          '.GITMODULES EPERM',
+          '.GitModules EPERM',
+          'rename EPERM',
+          'src.txt ok',
+          'sub/.GIT ok',
+        ]);
+        expect((await fs.readdir(empty)).sort()).toEqual(['src.txt', 'staged', 'sub']);
+      } finally {
+        await fs.rm(empty, { recursive: true, force: true });
+      }
+    });
+
     // Git metadata is named by path in one spelling, which Seatbelt folds on a
     // volume that folds case, the only kind where `.GIT` and `.git` are one
     // folder. The other entries are named by a rule written in every case.
@@ -2280,13 +2363,13 @@ describe.runIf(process.platform === 'darwin' && existsSync(SEATBELT_EXECUTABLE))
               path.join(home, '.cargo', 'config.toml'),
               path.join(home, '.cargo', 'credentials.toml'),
             ],
-            cwd: project,
             writableRoots: [project],
             readableRoots: [path.join(home, '.cargo')],
             protectedPaths: [],
             pinnedFolders: [],
             unreadablePaths,
             metadataPaths: [],
+            gitCaseDenials: [],
             network: 'deny',
             developerDirNamed: true,
           });

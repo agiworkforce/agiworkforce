@@ -10,6 +10,7 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { refuseProjectCreation } from '@/app/api/projects/project-creation-gate';
 import {
   releaseDeletedProjectContents,
   ProjectContentHeldError,
@@ -76,7 +77,7 @@ async function handleGet(request: NextRequest) {
 }
 
 async function handlePost(request: NextRequest) {
-  const { db, userId, organizationId } = await getUserScopedDb(request);
+  const { db, userId, organizationId, surface } = await getUserScopedDb(request);
 
   const csrfResponse = await requireCsrfToken(request);
   if (csrfResponse) return csrfResponse as NextResponse;
@@ -98,6 +99,11 @@ async function handlePost(request: NextRequest) {
 
   if (projects.length === 0) {
     return NextResponse.json({ applied: [], conflicts: [], cursor: '0' });
+  }
+
+  if (projects.some((project) => /^0+$/.test(project.baseVersion))) {
+    const featureGate = await refuseProjectCreation(userId, request, surface);
+    if (featureGate) return featureGate;
   }
 
   const planTier = await resolveEntitledPlanTier(db, userId);

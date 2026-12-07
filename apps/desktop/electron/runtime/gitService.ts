@@ -18,6 +18,7 @@ import {
   isDetachedHead,
   parseAheadBehind,
 } from '@agiworkforce/ide-runtime/git';
+import { readRegularFile } from './regularFile';
 import { resolveExistingPrefix } from './shellSandbox';
 
 const run = promisify(execFile);
@@ -105,6 +106,17 @@ const MOVE_TO_GLOBAL =
 const IGNORE_SUBMODULES = '--ignore-submodules=dirty';
 
 const STATUS_ARGS = ['status', '--porcelain=v1', '--untracked-files=all', IGNORE_SUBMODULES];
+
+/**
+ * Shows a changed submodule as its two commits. `diff.submodule=diff`, which
+ * no listed key refuses, would have the host's diff start another git inside
+ * the submodule, without `--no-ext-diff` or `--no-textconv`, under the
+ * submodule's own configuration. The flag outranks the setting.
+ */
+const SHORT_SUBMODULES = '--submodule=short';
+
+const GIT_FILE_READ_LIMIT = 4 * 1024;
+const GITDIR_PREFIX = 'gitdir:';
 
 /**
  * Directories every sandboxed command can write, whatever its workspace.
@@ -230,6 +242,9 @@ export interface HostGitOptions {
  * own may run, no command recurses into a submodule whose git directory and
  * configuration a command can write, and `--no-optional-locks` keeps a status
  * from rewriting the index, which is what fires `post-index-change`.
+ * `safe.bareRepository=explicit` keeps git from taking a folder a command
+ * filled with `HEAD`, `objects` and `refs` for a repository; the crate does
+ * not set it yet.
  */
 export async function hostGitInvocation(
   cwd: string,
@@ -256,6 +271,8 @@ export async function hostGitInvocation(
       'core.editor=true',
       '-c',
       'core.pager=cat',
+      '-c',
+      'safe.bareRepository=explicit',
       '--no-optional-locks',
       ...args,
     ],
@@ -301,8 +318,39 @@ async function gitOrNull(cwd: string, args: string[]): Promise<string | null> {
   }
 }
 
+async function realpathOrNull(value: string): Promise<string | null> {
+  return fs.realpath(value).catch(() => null);
+}
+
+/**
+ * The git directory `<root>/.git` names: itself when it is a directory, or
+ * the one its `gitdir:` line names when it is a file, resolved.
+ */
+async function namedGitDirectory(root: string): Promise<string | null> {
+  const dotGit = path.join(root, '.git');
+  const stat = await fs.stat(dotGit).catch(() => null);
+  if (stat?.isDirectory()) return realpathOrNull(dotGit);
+  const text = (await readRegularFile(dotGit, GIT_FILE_READ_LIMIT))?.toString('utf8');
+  const line = text?.split('\n')[0] ?? '';
+  if (!line.startsWith(GITDIR_PREFIX)) return null;
+  const target = line.slice(GITDIR_PREFIX.length).trim();
+  return target === '' ? null : realpathOrNull(path.resolve(root, target));
+}
+
+/**
+ * The work tree `directory` belongs to, or null. Git also takes a folder
+ * holding `HEAD`, `objects` and `refs` for a repository, and a `core.worktree`
+ * there can name any folder as its work tree; a sandboxed command can write
+ * both into an approved folder that has no `.git` of its own. So the
+ * repository counts only when its git directory is the one the work tree's
+ * own `.git` names, which no sandboxed command can write.
+ */
 export async function findRepositoryRoot(directory: string): Promise<string | null> {
-  return gitOrNull(directory, ['rev-parse', '--show-toplevel']);
+  const found = await gitOrNull(directory, ['rev-parse', '--show-toplevel', '--absolute-git-dir']);
+  const [root, gitDir] = found?.split('\n') ?? [];
+  if (!root || !gitDir) return null;
+  const named = await namedGitDirectory(root);
+  return named !== null && named === (await realpathOrNull(gitDir)) ? root : null;
 }
 
 function originLabel(root: string, origin: string): string {
@@ -566,6 +614,7 @@ export async function readWorkingTreeDiff(
     '--no-ext-diff',
     '--no-textconv',
     IGNORE_SUBMODULES,
+    SHORT_SUBMODULES,
     'HEAD',
     '--',
     ...paths,
@@ -597,6 +646,7 @@ export async function readWorkingTreeChanges(
         '--no-ext-diff',
         '--no-textconv',
         IGNORE_SUBMODULES,
+        SHORT_SUBMODULES,
         revision,
         ...scopeArgs,
       ]);

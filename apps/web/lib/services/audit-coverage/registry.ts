@@ -89,6 +89,9 @@ export const UNAUDITED_MUTATING_ROUTES: readonly UnauditedRoute[] = [
   { route: 'projects/[id]/knowledge-files/route.ts', reason: 'own_content' },
   { route: 'referrals/code/route.ts', reason: 'own_content' },
   { route: 'settings/organization/active/route.ts', reason: 'no_governed_state' },
+  // Only starts Sign in with Slack: it sets the short-lived state cookie and returns the authorize URL.
+  // The link itself is written, and audited as slack_account_linked, by slack/oauth/callback/link.
+  { route: 'slack/link/route.ts', reason: 'no_governed_state' },
   { route: 'settings/preferences/route.ts', reason: 'own_content' },
   { route: 'settings/sync/route.ts', reason: 'no_governed_state' },
   { route: 'settings/workspaces/route.ts', reason: 'no_governed_state' },

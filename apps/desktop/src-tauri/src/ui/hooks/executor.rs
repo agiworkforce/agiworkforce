@@ -457,7 +457,7 @@ impl HookExecutor {
                 .cloned()
                 .or_else(|| std::env::var(name).ok())
         };
-        let (program, program_args, scratch, on_host) = if self.sandboxed {
+        let (program, program_args, scratch, held, on_host) = if self.sandboxed {
             let working_dir = hook
                 .working_dir
                 .as_ref()
@@ -489,11 +489,29 @@ impl HookExecutor {
                     SANDBOX_OPT_OUT
                 )
             })? {
-                Some(wrapped) => (wrapped.program, wrapped.args, wrapped.scratch, false),
-                None => (shell.to_string(), shell_args.clone(), None, true),
+                Some(wrapped) => (
+                    wrapped.program,
+                    wrapped.args,
+                    wrapped.scratch,
+                    wrapped.held,
+                    false,
+                ),
+                None => (
+                    shell.to_string(),
+                    shell_args.clone(),
+                    None,
+                    Default::default(),
+                    true,
+                ),
             }
         } else {
-            (shell.to_string(), shell_args, None, true)
+            (
+                shell.to_string(),
+                shell_args,
+                None,
+                Default::default(),
+                true,
+            )
         };
 
         let mut cmd = Command::new(&program);
@@ -540,6 +558,7 @@ impl HookExecutor {
         debug!("Executing hook '{}': {}", hook.name, hook.command);
 
         let timeout_duration = Duration::from_secs(hook.timeout_secs);
+        held.pass_to(cmd.as_std_mut());
         let spawned = cmd.spawn().context("Failed to spawn hook process");
         let process_group = spawned.as_ref().ok().and_then(tokio::process::Child::id);
         let timeout_result = match spawned {

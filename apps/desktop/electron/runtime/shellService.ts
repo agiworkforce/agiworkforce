@@ -34,6 +34,7 @@ import {
   sandboxProtectedPaths,
   ancestorDirectories,
   sandboxUnreadablePaths,
+  seatbeltGitCaseDenials,
   seatbeltGitReadPaths,
   seatbeltToolchainRoots,
   hostUserGitConfigPaths,
@@ -628,9 +629,13 @@ async function prepareShellCommand(
     try {
       const writableRoots = [project, scratchDirectory];
       const gitConfig = await hostUserGitConfigPaths(env);
-      const gitReads =
-        sandbox.backend === 'seatbelt' ? await seatbeltGitReadPaths(writableRoots, gitConfig) : [];
       const hostPaths = [...hostConfigPaths(), ...(input.protectedPaths ?? [])];
+      const unreadablePaths =
+        sandbox.backend === 'seatbelt' ? await sandboxUnreadablePaths({ hostPaths }) : [];
+      const gitReads =
+        sandbox.backend === 'seatbelt'
+          ? await seatbeltGitReadPaths(writableRoots, gitConfig, unreadablePaths)
+          : [];
       if (sandbox.backend === 'seatbelt') {
         Object.assign(env, await seatbeltEnvironment(scratchDirectory, env));
       }
@@ -638,7 +643,6 @@ async function prepareShellCommand(
         sandbox,
         program: executable,
         args,
-        cwd: cwd.absolute,
         writableRoots,
         protectedPaths: await sandboxProtectedPaths({
           project,
@@ -648,13 +652,14 @@ async function prepareShellCommand(
         }),
         pinnedFolders:
           sandbox.backend === 'seatbelt' ? await nestedCheckoutPins(writableRoots) : [],
-        unreadablePaths:
-          sandbox.backend === 'seatbelt' ? await sandboxUnreadablePaths({ hostPaths }) : [],
+        unreadablePaths,
         readableRoots:
           sandbox.backend === 'seatbelt'
             ? [...(await seatbeltToolchainRoots(env['PATH'], executable)), ...gitReads]
             : [],
         metadataPaths: ancestorDirectories([...writableRoots, ...gitReads]),
+        gitCaseDenials:
+          sandbox.backend === 'seatbelt' ? await seatbeltGitCaseDenials(writableRoots) : [],
         network,
         developerDirNamed: env['DEVELOPER_DIR'] !== undefined,
         terminal,
