@@ -41,6 +41,27 @@ async function connectorSwitchOpen(subject: FlagSubject): Promise<boolean> {
   );
 }
 
+/** The connector kill switch alone, for a turn that offers to connect an app. */
+export async function connectorKillSwitchOpenForTurn(
+  request: Request,
+  userId: string,
+  turn: {
+    organizationId?: string | null;
+    subscriptionTier?: string | undefined;
+    chatSurface: string;
+  },
+): Promise<boolean> {
+  return connectorSwitchOpen(
+    buildFlagSubject(request, {
+      userId,
+      workspaceId: turn.organizationId ?? null,
+      role: null,
+      plan: turn.subscriptionTier ?? null,
+      surface: turn.chatSurface,
+    }),
+  );
+}
+
 export async function connectorsAllowedForTurn(
   request: Request,
   userId: string,

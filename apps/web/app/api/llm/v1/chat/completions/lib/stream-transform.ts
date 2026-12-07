@@ -13,6 +13,7 @@ import { addSecretRedactionNoticeHeader } from '@agiworkforce/cloud-contracts';
 import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
+import { addConnectorOfferHeader } from '@/lib/connectors/connector-offer-header';
 import { addWorkModeHeaders } from './turn-work-mode';
 import {
   observeFreeLaneSettlement,
@@ -1104,5 +1105,6 @@ export async function buildAdapterStreamResponse(
   addProjectSourcesHeader(streamHeaders, processed);
   addRouteLaneHeader(streamHeaders, processed);
   addWorkModeHeaders(streamHeaders, processed);
+  addConnectorOfferHeader(streamHeaders, processed);
   return new NextResponse(withSseHeartbeat(body), { headers: streamHeaders });
 }

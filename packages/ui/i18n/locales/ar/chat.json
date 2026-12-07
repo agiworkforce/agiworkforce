@@ -872,5 +872,16 @@
     "withTitle": "متابعة من {{title}}",
     "earlier": "متابعة من محادثة سابقة",
     "summary": "الملخص"
+  },
+  "connectorOffer": {
+    "needsApp": "يلزم {{app}} للمتابعة",
+    "needsOneOf": "يلزم أحد هذه التطبيقات للمتابعة",
+    "notNow": "ليس الآن",
+    "connect": "ربط",
+    "connecting": "جارٍ الربط…",
+    "upgrade": "ترقية",
+    "comingSoon": "قريبًا",
+    "continuesWhenConnected": "سيكمل هذا الرد بعد ربط {{app}}، ما لم يكن قد أجرى تغييرًا بالفعل.",
+    "retryAfterConnect": "بعد الربط، شغّل هذا الطلب مرة أخرى."
   }
 }

@@ -544,8 +544,17 @@ export type {
 export { agiWorkPlanSentence } from './lib/agi-work-progress';
 export { ToolCallCard, detectCodeBlock } from './components/ToolCallCard';
 export type { ToolCallCardProps, ToolCallStatus } from './components/ToolCallCard';
-export { ConnectorConnectCard } from './components/ConnectorConnectCard';
-export type { ConnectorConnectCardProps } from './components/ConnectorConnectCard';
+export { ConnectorConnectCard, ConnectorConnectProvider } from './components/ConnectorConnectCard';
+export type {
+  ConnectorConnectCardProps,
+  ConnectorConnectHandler,
+} from './components/ConnectorConnectCard';
+export { ConnectorOfferCard } from './components/ConnectorOfferCard';
+export type {
+  ConnectorOfferCardProps,
+  ConnectorOfferRow,
+  ConnectorOfferRowState,
+} from './components/ConnectorOfferCard';
 export {
   CONNECTOR_AUTHORIZATION_REQUIRED_KEY,
   CONNECTOR_OAUTH_START_PATH,

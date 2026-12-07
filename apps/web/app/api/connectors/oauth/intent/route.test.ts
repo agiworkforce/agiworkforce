@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+
+const mocks = vi.hoisted(() => ({
+  scopedDb: vi.fn(),
+  dbQuery: vi.fn(),
+  completed: vi.fn(),
+  rateLimited: vi.fn(async (): Promise<Response | null> => null),
+}));
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.scopedDb }));
+vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.rateLimited }));
+vi.mock('@/lib/logger', () => ({
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+}));
+vi.mock('@/lib/connectors/oauth-store', () => ({ connectIntentCompleted: mocks.completed }));
+
+import { GET } from './route';
+
+const NONCE = '3c'.repeat(16);
+const CONVERSATION = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed';
+const MESSAGE = '6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b';
+const QUERY = `connectorId=notion&connect_intent=${NONCE}&conversationId=${CONVERSATION}&messageId=${MESSAGE}`;
+
+function get(query: string): Promise<Response> {
+  return GET(new NextRequest(`https://app.test/api/connectors/oauth/intent?${query}`));
+}
+
+beforeEach(() => {
+  mocks.dbQuery.mockReset().mockResolvedValue([{ metadata: { artifactDerivation: 'x' } }]);
+  mocks.scopedDb.mockReset().mockResolvedValue({
+    db: { query: mocks.dbQuery },
+    userId: 'user-1',
+    organizationId: null,
+  });
+  mocks.completed.mockReset().mockResolvedValue(true);
+  mocks.rateLimited.mockReset().mockResolvedValue(null);
+});
+
+describe('GET /api/connectors/oauth/intent', () => {
+  it('answers for the signed-in user only, never a user named in the request', async () => {
+    const response = await get(`${QUERY}&userId=user-2`);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      completed: true,
+      continueAutomatically: true,
+    });
+    expect(mocks.completed).toHaveBeenCalledWith('user-1', 'notion', NONCE);
+    const [sql, params] = mocks.dbQuery.mock.calls[0]!;
+    expect(sql).toContain('c.user_id = $3');
+    expect(params).toEqual([MESSAGE, CONVERSATION, 'user-1', null]);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+  });
+
+  it('holds the re-run when the reply already sent something outward', async () => {
+    mocks.dbQuery.mockResolvedValue([
+      { metadata: { tools: [{ name: 'mcp__gmail__send_draft', status: 'completed' }] } },
+    ]);
+    const response = await get(QUERY);
+    await expect(response.json()).resolves.toEqual({
+      completed: true,
+      continueAutomatically: false,
+    });
+  });
+
+  it('holds the re-run when the reply is not this user’s or cannot be found', async () => {
+    mocks.dbQuery.mockResolvedValue([]);
+    const response = await get(QUERY);
+    await expect(response.json()).resolves.toEqual({
+      completed: true,
+      continueAutomatically: false,
+    });
+  });
+
+  it('reads no message when the authorization did not complete', async () => {
+    mocks.completed.mockResolvedValue(false);
+    const response = await get(QUERY);
+    await expect(response.json()).resolves.toEqual({
+      completed: false,
+      continueAutomatically: false,
+    });
+    expect(mocks.dbQuery).not.toHaveBeenCalled();
+  });
+
+  it('refuses a request without a session', async () => {
+    mocks.scopedDb.mockRejectedValue(new Error('no session'));
+    const response = await get(QUERY);
+    expect(response.status).toBe(401);
+    expect(mocks.completed).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    `connectorId=notion&conversationId=${CONVERSATION}&messageId=${MESSAGE}`,
+    `connect_intent=${NONCE}&conversationId=${CONVERSATION}&messageId=${MESSAGE}`,
+    QUERY.replace('connectorId=notion', 'connectorId=../notion'),
+    QUERY.replace(NONCE, NONCE.toUpperCase()),
+    QUERY.replace(NONCE, 'short'),
+    QUERY.replace(CONVERSATION, 'not-a-uuid'),
+    QUERY.replace(`&messageId=${MESSAGE}`, ''),
+  ])('refuses a malformed request (%s)', async (query) => {
+    const response = await get(query);
+    expect(response.status).toBe(400);
+    expect(mocks.completed).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 rather than guessing when the store is unreadable', async () => {
+    mocks.completed.mockRejectedValue(new Error('db down'));
+    const response = await get(QUERY);
+    expect(response.status).toBe(503);
+  });
+
+  it('is rate limited', async () => {
+    mocks.rateLimited.mockResolvedValue(new Response(null, { status: 429 }));
+    const response = await get(QUERY);
+    expect(response.status).toBe(429);
+    expect(mocks.completed).not.toHaveBeenCalled();
+  });
+});

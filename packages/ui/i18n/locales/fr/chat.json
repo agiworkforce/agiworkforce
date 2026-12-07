@@ -584,5 +584,16 @@
     "withTitle": "Suite de {{title}}",
     "earlier": "Suite d'une discussion précédente",
     "summary": "Résumé"
+  },
+  "connectorOffer": {
+    "needsApp": "{{app}} est nécessaire pour continuer",
+    "needsOneOf": "Une de ces apps est nécessaire pour continuer",
+    "notNow": "Pas maintenant",
+    "connect": "Connecter",
+    "connecting": "Connexion…",
+    "upgrade": "Passer à un forfait supérieur",
+    "comingSoon": "Bientôt disponible",
+    "continuesWhenConnected": "Cette réponse reprendra une fois {{app}} connecté, sauf si elle a déjà modifié quelque chose.",
+    "retryAfterConnect": "Après la connexion, relancez cette demande."
   }
 }

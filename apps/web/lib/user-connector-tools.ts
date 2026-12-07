@@ -625,7 +625,7 @@ function connectorOwnerDb(userId: string) {
   return createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null });
 }
 
-async function getUserActiveConnectorIds(userId: string): Promise<Set<string>> {
+export async function getUserActiveConnectorIds(userId: string): Promise<Set<string>> {
   const rows = await connectorOwnerDb(userId).query<{ connector_id: string }>(
     `select connector_id from user_connectors where user_id = $1 and is_active = true`,
     [userId],

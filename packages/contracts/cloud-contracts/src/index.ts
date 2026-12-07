@@ -126,6 +126,7 @@ export * from './artifact-library';
 export * from './connector-trust-copy';
 export * from './connector-outcome';
 export * from './connector-mail';
+export * from './connector-offer';
 export * from './connector-scopes';
 export * from './artifact-comments';
 export * from './studio-library';

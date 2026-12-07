@@ -584,5 +584,16 @@
     "withTitle": "{{title}} からの続き",
     "earlier": "以前のチャットからの続き",
     "summary": "要約"
+  },
+  "connectorOffer": {
+    "needsApp": "続けるには{{app}}が必要です",
+    "needsOneOf": "続けるにはこれらのアプリのいずれかが必要です",
+    "notNow": "今はしない",
+    "connect": "接続",
+    "connecting": "接続中…",
+    "upgrade": "アップグレード",
+    "comingSoon": "近日公開",
+    "continuesWhenConnected": "{{app}}が接続されると、この返信の続きを作成します。ただし、すでに変更を行った場合は除きます。",
+    "retryAfterConnect": "接続後、このリクエストをもう一度実行してください。"
   }
 }

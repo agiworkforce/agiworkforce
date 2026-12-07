@@ -128,7 +128,13 @@ function refused(status: number, code: MailSendErrorCode, message: string): Mail
   return { kind: 'refused', status, code, message };
 }
 
-export async function conversationIsManagedCloud(scope: MailScope): Promise<boolean> {
+/**
+ * A saved, non-temporary conversation whose origin is managed cloud. The mail
+ * card and the inline Connect card both ask this before offering anything.
+ */
+export async function conversationIsManagedCloud(
+  scope: Pick<MailScope, 'db' | 'userId' | 'organizationId' | 'conversationId'>,
+): Promise<boolean> {
   const [conversation] = await scope.db.query<{ is_temporary: boolean | null }>(
     `select is_temporary
        from public.web_conversations

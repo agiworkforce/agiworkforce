@@ -1,6 +1,7 @@
 'use client';
 
 import { RESEARCH_OFFER_HEADER, readResearchOfferHeader } from '@/lib/research-offer';
+import { CONNECTOR_OFFER_HEADER, readConnectorOfferHeader } from '@agiworkforce/cloud-contracts';
 import { assistantErrorContent } from '@/features/chat/lib/turn-error-notice';
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import { readFreeLimit } from '@/features/chat/lib/freeLimitRecovery';
@@ -2111,6 +2112,11 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     response.headers.get(WORK_MODE_HEADER),
     response.headers.get(WORK_WITHHELD_HEADER),
   );
+  const connectorOffer = readConnectorOfferHeader(response.headers.get(CONNECTOR_OFFER_HEADER));
+  if (connectorOffer) {
+    const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
+    updateMessage(assistantMessageId, { metadata: { ...current, connectorOffer } }, conversationId);
+  }
   if (readResearchOfferHeader(response.headers.get(RESEARCH_OFFER_HEADER))) {
     const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
     updateMessage(
@@ -2827,6 +2833,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
     if (streamWorkWithheld) {
       metadata.workWithheld = streamWorkWithheld;
+    }
+    // A continuation of the same reply (an approval, a resumed run) carries
+    // no offer header; the reply keeps the offer its first response made.
+    const offer = connectorOffer ?? seedMetadata?.connectorOffer;
+    if (offer) {
+      metadata.connectorOffer = offer;
     }
     if (movedFromModel) {
       metadata.movedFromModel = movedFromModel;

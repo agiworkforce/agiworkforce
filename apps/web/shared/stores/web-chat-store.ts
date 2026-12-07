@@ -45,6 +45,7 @@ import type { FreeModelHandoffReasonCode } from '@/lib/chat-fallback-reason';
 import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import type { AgentEventSource, CloudWorkMode, ManagedMemoryCitations } from '@agiworkforce/types';
 import type { ManagedMediaImageAspectRatio } from '@agiworkforce/cloud-contracts';
+import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
 import type {
   PaywallSlot,
   SendReplayMetadata,
@@ -279,6 +280,8 @@ export interface MessageMetadata {
   workWithheld?: WorkWithheldReason;
   /** The router read this turn as research; the answer offers a Deep Research run. */
   researchOffer?: boolean;
+  /** The apps this reply offers to connect, from `X-AGI-Connector-Offer`. */
+  connectorOffer?: ConnectorOffer;
   /** The substitution code of a reply another model wrote, saved once that reply has text. */
   fallbackReason?: string;
   /**
