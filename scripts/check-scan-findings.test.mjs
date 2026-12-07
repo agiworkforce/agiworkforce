@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   gateFindings,
@@ -7,6 +11,7 @@ import {
   normalizeZapReport,
   parseAllowlist,
 } from './check-scan-findings.mjs';
+import { makeTempDir } from './lib/test-temp-dir.mjs';
 
 const ALLOWLIST_PATH = 'scripts/scan-allowlist.json';
 
@@ -502,4 +507,87 @@ test('a locations-scoped acceptance does not cover the same id somewhere else', 
 
   assert.equal(errors.length, 1);
   assert.match(errors[0], /services\/signaling-server\/Dockerfile/u);
+});
+
+// AUDIT-SCANNER-REPORT-SHAPE-CLEAN-CREDIT-01: clean credit needs a report the
+// scanner actually wrote, not any JSON object that happens to lack its findings.
+const GATE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'check-scan-findings.mjs');
+
+function runGate(format, report) {
+  const root = makeTempDir('scan-findings-');
+  const reportPath = path.join(root, 'report.json');
+  const allowlistPath = path.join(root, 'allowlist.json');
+  fs.writeFileSync(reportPath, typeof report === 'string' ? report : JSON.stringify(report));
+  fs.writeFileSync(allowlistPath, JSON.stringify({ entries: [] }));
+  return spawnSync(
+    process.execPath,
+    [GATE, '--format', format, '--allowlist', allowlistPath, reportPath],
+    { cwd: root, encoding: 'utf8' },
+  );
+}
+
+const CLEAN_TRIVY = {
+  SchemaVersion: 2,
+  ArtifactName: 'agiworkforce-web-scan',
+  ArtifactType: 'container_image',
+};
+
+const CLEAN_ZAP = {
+  '@version': '2.17.0',
+  '@generated': 'Thu, 1 Oct 2026 00:00:00',
+  site: [{ '@name': 'http://127.0.0.1:3000', alerts: [] }],
+};
+
+test('an unrelated JSON object is not a clean trivy scan', () => {
+  const result = runGate('trivy', { status: 'ok', note: 'nothing to see' });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /not a Trivy JSON report/u);
+});
+
+test('a report file holding JSON null is not a clean scan for either scanner', () => {
+  for (const format of ['trivy', 'zap']) {
+    const result = runGate(format, 'null');
+    assert.equal(result.status, 1, `${format}: ${result.stdout}`);
+  }
+});
+
+test('a trivy report with no Results is clean, because Trivy omits an empty Results', () => {
+  const result = runGate('trivy', CLEAN_TRIVY);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /trivy gate passed: 0 finding/u);
+});
+
+test('a trivy report whose result collections are not arrays is refused', () => {
+  for (const report of [
+    { ...CLEAN_TRIVY, Results: {} },
+    { ...CLEAN_TRIVY, Results: [{ Target: 'app', Vulnerabilities: { id: 'CVE' } }] },
+    { ...CLEAN_TRIVY, Results: [{ Vulnerabilities: [] }] },
+    { ...CLEAN_TRIVY, SchemaVersion: 1 },
+  ]) {
+    const result = runGate('trivy', report);
+    assert.equal(result.status, 1, JSON.stringify(report));
+  }
+});
+
+test('an unrelated JSON object is not a clean zap scan', () => {
+  const result = runGate('zap', { status: 'ok' });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /not a ZAP JSON report/u);
+});
+
+test('a zap report with a scanned site and no alerts is clean', () => {
+  const result = runGate('zap', CLEAN_ZAP);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('a zap report that scanned no site, or whose alerts are not a list, is refused', () => {
+  for (const report of [
+    { ...CLEAN_ZAP, site: [] },
+    { ...CLEAN_ZAP, site: {} },
+    { ...CLEAN_ZAP, site: [{ '@name': 'http://127.0.0.1:3000' }] },
+    { ...CLEAN_ZAP, site: [{ '@name': 'http://127.0.0.1:3000', alerts: [{ riskcode: '2' }] }] },
+  ]) {
+    const result = runGate('zap', report);
+    assert.equal(result.status, 1, JSON.stringify(report));
+  }
 });

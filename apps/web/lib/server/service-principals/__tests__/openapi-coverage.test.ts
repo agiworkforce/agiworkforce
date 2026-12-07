@@ -548,6 +548,24 @@ describe('published OpenAPI bundle, workspace API key routes', () => {
     expect(problems).toEqual([]);
   });
 
+  it('names an API key scope only on operations that accept an API key', () => {
+    const problems = [...documented]
+      .filter(
+        ([, entry]) =>
+          'x-agi-api-key-scope' in entry &&
+          !(entry.security ?? []).some((requirement) => 'ApiKeyAuth' in requirement),
+      )
+      .map(
+        ([operation]) =>
+          `${operation} names an API key scope but does not declare ApiKeyAuth, so the docs promise access a key does not get`,
+      );
+    expect(problems).toEqual([]);
+    expect(documented.get('POST /voice/live/sessions')?.['x-agi-api-key-scope']).toBeUndefined();
+    expect(
+      documented.get('POST /voice/live/sessions/{sessionId}/close')?.['x-agi-api-key-scope'],
+    ).toBeUndefined();
+  });
+
   it('does not offer a session bearer token where the handler refuses one', () => {
     const problems = [...refusesSessionBearer]
       .filter((operation) =>

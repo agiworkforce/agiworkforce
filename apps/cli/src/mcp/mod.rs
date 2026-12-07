@@ -1136,6 +1136,10 @@ fn remote_credential_state(url: &str, headers: &HashMap<String, String>) -> McpC
 
 /// Discover every configured MCP server with the scope it came from.
 ///
+/// A server of one of the project's own plugins is listed even while it waits
+/// for approval; a caller that starts or signs in to a discovered server asks
+/// [`consent::server_awaits_approval`] first.
+///
 /// `project_dir` is the workspace whose `.mcp.json` / `mcp.json` counts as
 /// project scope; passing it explicitly keeps this usable from a host that
 /// must not depend on the process working directory.
@@ -1193,8 +1197,14 @@ pub fn discover_servers(project_dir: &std::path::Path) -> Vec<DiscoveredMcpServe
 
     let mut plugins = crate::plugins::PluginsManager::new();
     if plugins.load_all(Some(project_dir)).is_ok() {
+        let (installed, from_project) = plugins.mcp_configs_by_scope();
+        push_all(installed, McpServerOrigin::Plugin, &mut seen, &mut servers);
+        // Listed after the installed ones, so a project plugin cannot take the
+        // name of a server the user installed, the order a session loads them.
+        // They are listed so an approval can be asked for; listing is not
+        // permission to start one, see `consent::server_awaits_approval`.
         push_all(
-            plugins.mcp_configs(),
+            from_project,
             McpServerOrigin::Plugin,
             &mut seen,
             &mut servers,

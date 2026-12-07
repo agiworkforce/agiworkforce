@@ -369,15 +369,17 @@ pub fn expand_mentions(text: &str, root: &Path, include_contents: bool) -> Menti
             ));
             continue;
         }
-        if crate::is_image_extension(&mention) {
-            expansion.images.push(mention);
-            continue;
-        }
+        // An image is repository-controlled bytes like any other file, so the
+        // trust decision comes before it is queued for the model.
         if !include_contents {
             expansion.skipped.push((
                 mention,
                 "workspace is not trusted, only the path was sent".to_string(),
             ));
+            continue;
+        }
+        if crate::is_image_extension(&mention) {
+            expansion.images.push(mention);
             continue;
         }
         if crate::documents::DocumentKind::for_path(&resolved).is_some() {
@@ -716,6 +718,33 @@ mod tests {
         let expanded = expand_mentions("what is in @shot.png", dir.path(), true);
         assert_eq!(expanded.images, vec!["shot.png".to_string()]);
         assert!(expanded.inlined.is_empty());
+    }
+
+    // CLI-UNTRUSTED-IMAGE-MENTION-01
+    #[test]
+    fn an_untrusted_workspace_does_not_attach_a_mentioned_image() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::write(dir.path().join("shot.png"), [0u8; 8]).expect("write");
+        let expanded = expand_mentions("what is in @shot.png", dir.path(), false);
+        assert!(expanded.images.is_empty());
+        assert_eq!(
+            expanded.skipped,
+            vec![(
+                "shot.png".to_string(),
+                "workspace is not trusted, only the path was sent".to_string()
+            )]
+        );
+        assert_eq!(expanded.prompt, "what is in @shot.png");
+    }
+
+    // CLI-UNTRUSTED-IMAGE-MENTION-01
+    #[test]
+    fn an_untrusted_workspace_does_not_attach_a_mentioned_document() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::write(dir.path().join("report.pdf"), b"%PDF-1.4").expect("write");
+        let expanded = expand_mentions("summarise @report.pdf", dir.path(), false);
+        assert!(expanded.images.is_empty());
+        assert_eq!(expanded.skipped.len(), 1);
     }
 
     #[test]

@@ -533,7 +533,7 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
       String(call?.[0] ?? '').includes('insert into project_knowledge_files'),
     );
     expect(insertCall?.[1]).toContain(SEALED_KEY);
-    expect(insertCall?.[1]?.[10]).toBe(JSON.stringify({ private: 'fixture-private' }));
+    expect(insertCall?.[1]?.[11]).toBe(JSON.stringify({ private: 'fixture-private' }));
     expect(insertCall?.[1]).not.toContain(UPLOADED_KEY);
   });
 
@@ -640,8 +640,8 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
     const supersedeCall = mockNeonQuery.mock.calls.find((call) =>
       String(call?.[0] ?? '').includes('set superseded_at = now()'),
     );
-    expect(supersedeCall?.[1]).toEqual(['proj-1', 'spec.pdf', 'file-1']);
-    expect(String(supersedeCall?.[0] ?? '')).toContain('id <> $3');
+    expect(supersedeCall?.[1]).toEqual(['proj-1', 'user-abc', null, 'spec.pdf', 'file-1']);
+    expect(String(supersedeCall?.[0] ?? '')).toContain('f.id <> $5');
   });
 
   it('inserts and retires inside one transaction that holds the per-name lock first', async () => {
@@ -661,14 +661,17 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
     });
     mockNeonQuery.mockImplementation(async (sql: string) => {
       const text = String(sql);
-      if (text.includes('from user_projects')) return [{ id: 'proj-1' }];
-      if (text.includes('count(*)')) return [{ count: 1 }];
-      if (text.includes('coalesce(sum(k.byte_count)')) return [{ total: 0 }];
       if (text.includes('insert into project_knowledge_files')) {
         order.push('insert');
         return [KB_FILE_ROW];
       }
-      if (text.includes('set superseded_at')) order.push('supersede');
+      if (text.includes('set superseded_at')) {
+        order.push('supersede');
+        return [];
+      }
+      if (text.includes('from user_projects')) return [{ id: 'proj-1' }];
+      if (text.includes('count(*)')) return [{ count: 1 }];
+      if (text.includes('coalesce(sum(k.byte_count)')) return [{ total: 0 }];
       return [];
     });
     mockExtractProjectKnowledgeFile.mockResolvedValue({
@@ -697,11 +700,11 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
   it('answers a failed retirement as a failure and not as a created replacement', async () => {
     mockNeonQuery.mockImplementation(async (sql: string) => {
       const text = String(sql);
+      if (text.includes('insert into project_knowledge_files')) return [KB_FILE_ROW];
+      if (text.includes('set superseded_at')) throw new Error('supersede failed');
       if (text.includes('from user_projects')) return [{ id: 'proj-1' }];
       if (text.includes('count(*)')) return [{ count: 1 }];
       if (text.includes('coalesce(sum(k.byte_count)')) return [{ total: 0 }];
-      if (text.includes('insert into project_knowledge_files')) return [KB_FILE_ROW];
-      if (text.includes('set superseded_at')) throw new Error('supersede failed');
       return [];
     });
     mockTransaction.mockImplementation(async (run: (tx: unknown) => Promise<unknown>) =>

@@ -377,13 +377,6 @@ export function McpAppCard({ body }: { body: McpAppCardBody }) {
           window.addEventListener('message', listener);
           if (resource.csp)
             sandboxUrl.searchParams.set('csp', base64Url(JSON.stringify(resource.csp)));
-          const dedicatedOrigin = sandboxUrl.origin !== window.location.origin;
-          iframe.setAttribute(
-            'sandbox',
-            dedicatedOrigin
-              ? 'allow-scripts allow-same-origin allow-forms'
-              : 'allow-scripts allow-forms',
-          );
           const allow = buildAllowAttribute(grantedPermissions);
           if (allow) iframe.setAttribute('allow', allow);
           else iframe.removeAttribute('allow');
@@ -455,6 +448,7 @@ export function McpAppCard({ body }: { body: McpAppCardBody }) {
       ) : null}
       <iframe
         ref={iframeRef}
+        sandbox="allow-scripts allow-forms"
         title={`${body.toolName} interactive result`}
         className={
           status === 'error' || status === 'fallback' || deviceAsk

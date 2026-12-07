@@ -371,7 +371,8 @@ const NO_SEAT_MEMBER_USAGE: SeatMemberUsage = {
  * credit row is keyed to the funding subscription
  * (`ensureSeatMemberCreditAccount`), and a scoped connection cannot see another
  * account's rows or the organization, so this reads on the privileged
- * connection.
+ * connection. Both reads are bound to a subscription the caller owns, so a
+ * wrong id reads nothing rather than another account's members.
  */
 async function readSeatMemberUsage(
   subscriptionId: string,
@@ -397,6 +398,9 @@ async function readSeatMemberUsage(
                                        - member_credits.top_up_allocated_microusd)), 0)
                 as largest_allowance_microusd
          from public.token_credits member_credits
+         join public.subscriptions owned
+           on owned.id = member_credits.subscription_id
+          and owned.user_id = $2
         where member_credits.subscription_id = $1
           and member_credits.user_id <> $2
           and member_credits.period_end > now()
@@ -407,6 +411,7 @@ async function readSeatMemberUsage(
          join public.organizations organization
            on ${organizationFundingSubscriptionSql('organization', 'funding')}
         where funding.id = $1
+          and funding.user_id = $2
      )
      select members.member_rows, members.allowance_microusd, members.used_microusd,
             members.largest_allowance_microusd, seats.licensed_seats

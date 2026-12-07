@@ -83,6 +83,27 @@ function baseIndex() {
   };
 }
 
+const SOURCES = {
+  'apps/web/lib/gate.ts': "export function resolveGate() {\n  return 'deny';\n}\n",
+  'apps/web/lib/gate.test.ts': `import { resolveGate } from './gate';
+describe('the gate table', () => {
+  it('denies by default', () => {
+    expect(resolveGate()).toBe('deny');
+  });
+});
+`,
+  'scripts/check-gate.mjs': `const failures = [];
+if (failures.length > 0) process.exit(1);
+`,
+  'scripts/check-gate.test.mjs': `import assert from 'node:assert/strict';
+import test from 'node:test';
+import { execFileSync } from 'node:child_process';
+test('the gate guard passes a clean tree', () => {
+  assert.equal(execFileSync('node', ['scripts/check-gate.mjs']).length, 0);
+});
+`,
+};
+
 function makeRoot(mutate = () => {}) {
   const root = makeTempDir('security-claims-');
   const write = (relative, contents) => {
@@ -95,10 +116,10 @@ function makeRoot(mutate = () => {}) {
   write('docs/security/security-claims.json', JSON.stringify(state.index, null, 2));
   write('packages/contracts/cloud-contracts/src/connector-scopes.ts', state.manifest);
   if (state.keepSources !== false) {
-    write('apps/web/lib/gate.ts', 'export function resolveGate() {}\n');
-    write('apps/web/lib/gate.test.ts', "describe('the gate table', () => {});\n");
-    write('scripts/check-gate.mjs', 'export default 1;\n');
-    write('scripts/check-gate.test.mjs', 'export default 1;\n');
+    const sources = { ...SOURCES, ...state.sources };
+    for (const [relative, contents] of Object.entries(sources)) {
+      if (contents !== null) write(relative, contents);
+    }
   }
   return root;
 }
@@ -278,4 +299,95 @@ test('a table that grows a row without the index fails', () => {
     failures.some((failure) => failure.includes('now holds 3 table rows')),
     failures.join('\n'),
   );
+});
+
+// AUDIT-SECURITY-CLAIM-INERT-PROOF-CREDIT-01: a proof is a test that asserts or a
+// guard with a self-test that runs it, and an implementing symbol is one the
+// file declares, never text that only a comment or a string carries.
+function proofFailures(sources) {
+  return failuresFor((state) => {
+    state.sources = sources;
+  });
+}
+
+test('an implementing symbol named only in a comment or a string fails', () => {
+  for (const body of [
+    '// export function resolveGate() {}\nexport const other = 1;\n',
+    "export const label = 'resolveGate';\n",
+    "import { resolveGate } from './policy';\nexport const other = 1;\n",
+  ]) {
+    const failures = proofFailures({ 'apps/web/lib/gate.ts': body });
+    assert.ok(
+      failures.some((failure) => failure.includes('gate.ts" no longer contains "resolveGate"')),
+      `${body}: ${failures.join('\n')}`,
+    );
+  }
+});
+
+test('an implementing file that calls an imported symbol implements it', () => {
+  assert.deepEqual(
+    proofFailures({
+      'apps/web/lib/gate.ts':
+        "import { resolveGate } from './policy';\nexport const decision = resolveGate();\n",
+    }),
+    [],
+  );
+});
+
+test('a test proof that exists only in a comment, or asserts nothing, fails', () => {
+  for (const body of [
+    "// describe('the gate table', () => { it('x', () => expect(resolveGate()).toBe('deny')); });\nexport {};\n",
+    "const title = 'the gate table';\nit('something else', () => expect(resolveGate()).toBe('deny'));\n",
+    "describe('the gate table', () => {\n  it('denies by default', () => {});\n});\n",
+    "describe('the gate table', () => {});\n",
+  ]) {
+    const failures = proofFailures({ 'apps/web/lib/gate.test.ts': body });
+    assert.ok(
+      failures.some((failure) => failure.includes('test "the gate table"')),
+      `${body}: ${failures.join('\n')}`,
+    );
+  }
+});
+
+test('an empty guard, an empty self-test or a self-test that never runs the guard fails', () => {
+  for (const [file, body, message] of [
+    ['scripts/check-gate.mjs', '', /guard "scripts\/check-gate\.mjs" has no code/],
+    [
+      'scripts/check-gate.mjs',
+      '// if (bad) process.exit(1);\n',
+      /guard "scripts\/check-gate\.mjs" has no code/,
+    ],
+    ['scripts/check-gate.test.mjs', '', /self-test "scripts\/check-gate\.test\.mjs"/],
+    [
+      'scripts/check-gate.test.mjs',
+      "import test from 'node:test';\ntest('passes', () => {});\n",
+      /self-test "scripts\/check-gate\.test\.mjs"/,
+    ],
+    [
+      'scripts/check-gate.test.mjs',
+      // test-integrity-allow: fixture source text for the guard under test, which must reject it
+      "import assert from 'node:assert/strict';\nimport test from 'node:test';\n// runs check-gate.mjs\ntest('passes', () => assert.ok(true));\n",
+      /self-test "scripts\/check-gate\.test\.mjs"/,
+    ],
+  ]) {
+    const failures = proofFailures({ [file]: body });
+    assert.ok(
+      failures.some((failure) => message.test(failure)),
+      `${file} <- ${JSON.stringify(body)}: ${failures.join('\n')}`,
+    );
+  }
+});
+
+test('a symbol reference into a workflow or a shell script must be in its code, not a comment', () => {
+  const failures = failuresFor((state, write) => {
+    state.index.claims[0].implementation.push(
+      '.github/workflows/release.yml#RELEASE_SIGNING_KEY',
+      'apps/web/public/install.sh#verify_manifest',
+    );
+    write('.github/workflows/release.yml', 'jobs:\n  build:\n    # RELEASE_SIGNING_KEY is owed\n');
+    write('apps/web/public/install.sh', 'verify_manifest() {\n  return 0\n}\n');
+  });
+  assert.deepEqual(failures, [
+    'claim deny-is-enforced: implementing file ".github/workflows/release.yml" no longer contains "RELEASE_SIGNING_KEY"',
+  ]);
 });

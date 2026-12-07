@@ -214,6 +214,8 @@ export const EMAIL_SCOPED_USER_TABLES: ReadonlyArray<{
 ];
 
 const PROFILE_TABLE = 'profiles';
+const VOICE_SESSIONS_TABLE = 'voice_sessions';
+const VOICE_SESSION_ERASED_CLOSE_REASON = 'conversation_deleted';
 const KNOWLEDGE_LEDGER_TABLE = 'project_knowledge_objects';
 const TOMBSTONE_TABLE = 'erasure_tombstones';
 const ORGANIZATION_USAGE_LEDGER_TABLE = 'organization_usage_ledger';
@@ -992,6 +994,52 @@ async function destroyCloudComputersOf(
   }
 }
 
+/**
+ * The person's open live voice calls are ended at the provider and settled before their
+ * `voice_sessions` rows go: a row deleted with its call open leaves nothing on our side that could
+ * end the call or settle its reservation, so the tab would keep talking on the company's account.
+ * Sessions are closed with the reason a conversation's deletion gives them (0435), since the
+ * erasure deletes every conversation the sessions belong to, and a server close reason is what
+ * keeps a failed provider end retried instead of assumed done. Returns whether any session is
+ * still unfinished, which holds the rows, and so the account, open for the next run.
+ */
+async function finishVoiceSessionsOf(
+  db: ReturnType<typeof getNeonDb>,
+  userId: string,
+): Promise<boolean> {
+  try {
+    await db.execute(
+      `update public.voice_sessions
+          set status = 'closed', close_reason = $2, closed_at = now(), last_seen_at = now()
+        where user_id = $1 and status = 'active'`,
+      [userId, VOICE_SESSION_ERASED_CLOSE_REASON],
+    );
+    const { reconcileVoiceSessions } =
+      await import('@/app/api/voice/live/sessions/lib/voice-session-reconcile');
+    const { voiceSessionSettlementBackend } =
+      await import('@/app/api/voice/live/sessions/lib/voice-session-backend');
+    await reconcileVoiceSessions({
+      db,
+      userId,
+      claimOwner: true,
+      backendModelFor: (record) => voiceSessionSettlementBackend(db, record),
+    });
+    const unfinished = await db.query<{ id: string }>(
+      `select id from public.voice_sessions
+        where user_id = $1 and (status = 'active' or provider_ended_at is null or settled_at is null)
+        limit 1`,
+      [userId],
+    );
+    return unfinished.length > 0;
+  } catch (error) {
+    logger.error(
+      { error, userId },
+      '[erasure] live voice sessions not finished; their rows stay for the next run',
+    );
+    return true;
+  }
+}
+
 export async function eraseUserAccountData(
   userId: string,
   options: EraseUserAccountOptions = {},
@@ -1047,6 +1095,7 @@ export async function eraseUserAccountData(
     const avatar = await eraseUserAvatarObject(userId);
     const feedbackScreenshots = await eraseUserFeedbackScreenshots(userId);
     await destroyCloudComputersOf(db, userId);
+    const voiceSessionsUnfinished = await finishVoiceSessionsOf(db, userId);
     const cache = await deleteE2BSessionsForUser(userId);
     const tables: AccountErasureReport['tables'] = {};
     const anonymized: AccountErasureReport['anonymized'] = {};
@@ -1103,6 +1152,10 @@ export async function eraseUserAccountData(
         table === 'user_projects' &&
         (knowledge.failed > 0 || knowledge.backupObjectsFailed > 0)
       ) {
+        tables[table] = { deleted: false, retainedForRetry: true };
+        continue;
+      }
+      if (table === VOICE_SESSIONS_TABLE && voiceSessionsUnfinished) {
         tables[table] = { deleted: false, retainedForRetry: true };
         continue;
       }

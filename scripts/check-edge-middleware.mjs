@@ -10,6 +10,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export const CONTRACT_PATH = 'scripts/config/edge-middleware.json';
@@ -45,6 +47,103 @@ export function responseBuilders(source) {
     builders.push({ name: match[1], body });
   }
   return builders;
+}
+
+const RESPONSE_FACTORY = new Set(['next', 'rewrite', 'redirect', 'json']);
+
+function isFunctionLike(node) {
+  return (
+    ts.isFunctionDeclaration(node) ||
+    ts.isFunctionExpression(node) ||
+    ts.isArrowFunction(node) ||
+    ts.isMethodDeclaration(node)
+  );
+}
+
+/** Visits a function's own body, not the bodies of functions declared inside it. */
+function walkOwnBody(fn, visit) {
+  const step = (node) => {
+    if (node !== fn.body && isFunctionLike(node)) return;
+    visit(node);
+    ts.forEachChild(node, step);
+  };
+  if (fn.body) step(fn.body);
+}
+
+function buildsResponse(node) {
+  let found = false;
+  const visit = (child) => {
+    if (found || (child !== node && isFunctionLike(child))) return;
+    if (
+      ts.isCallExpression(child) &&
+      ts.isPropertyAccessExpression(child.expression) &&
+      ts.isIdentifier(child.expression.expression) &&
+      child.expression.expression.text === 'NextResponse' &&
+      RESPONSE_FACTORY.has(child.expression.name.text)
+    ) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(child, visit);
+  };
+  visit(node);
+  return found;
+}
+
+/**
+ * Whether every response a builder returns carries `header`, written on that
+ * response. The write has to be a call on the very value the builder returns:
+ * a header set on the forwarded request headers, a write left in a comment, or
+ * a response returned straight out of `NextResponse` never reaches the browser
+ * with it.
+ */
+export function setsHeaderOnReturnedResponse(source, builderName, header) {
+  const sourceFile = ts.createSourceFile('middleware.ts', source, ts.ScriptTarget.Latest, true);
+  const fn = sourceFile.statements.find(
+    (statement) => ts.isFunctionDeclaration(statement) && statement.name?.text === builderName,
+  );
+  if (!fn) return false;
+
+  const responses = new Set();
+  walkOwnBody(fn, (node) => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer &&
+      buildsResponse(node.initializer)
+    ) {
+      responses.add(node.name.text);
+    }
+  });
+
+  const written = new Set();
+  walkOwnBody(fn, (node) => {
+    if (!ts.isCallExpression(node) || node.arguments.length < 2) return;
+    const callee = node.expression;
+    if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== 'set') return;
+    const headers = callee.expression;
+    if (!ts.isPropertyAccessExpression(headers) || headers.name.text !== 'headers') return;
+    if (!ts.isIdentifier(headers.expression) || !responses.has(headers.expression.text)) return;
+    const name = node.arguments[0];
+    if (ts.isStringLiteralLike(name) && name.text.toLowerCase() === header.toLowerCase()) {
+      written.add(headers.expression.text);
+    }
+  });
+
+  let returnsAResponse = false;
+  let bare = false;
+  walkOwnBody(fn, (node) => {
+    if (!ts.isReturnStatement(node) || !node.expression) return;
+    const value = node.expression;
+    if (ts.isIdentifier(value) && responses.has(value.text)) {
+      returnsAResponse = true;
+      if (!written.has(value.text)) bare = true;
+    } else if (buildsResponse(value)) {
+      returnsAResponse = true;
+      bare = true;
+    }
+  });
+  return returnsAResponse && !bare;
 }
 
 /** The literal route prefixes a `const NAME = [...] as const` declares. */
@@ -86,9 +185,7 @@ function checkResponseHeaders({ source, contract, errors }) {
     const entry = exempt.get(builder.name);
     // On the response, not on the request headers it forwards: only the first
     // reaches the browser.
-    const sets = new RegExp(`\\.headers\\.set\\(\\s*'${contract.requiredHeader}'`).test(
-      builder.body,
-    );
+    const sets = setsHeaderOnReturnedResponse(source, builder.name, contract.requiredHeader);
     if (sets) {
       if (entry) {
         errors.push(

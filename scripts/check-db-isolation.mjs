@@ -3,6 +3,13 @@ import fs from 'node:fs';
 import { stripComments } from './lib/module-graph.mjs';
 import { USER_OWNED_TABLES } from './lib/db-isolation-tables.mjs';
 import { expandProjectReadScope } from './lib/project-scope-sql.mjs';
+import {
+  maskSqlText,
+  sqlConstrainsColumn,
+  sqlPredicateCalls,
+  sqlPredicateRegions,
+  sqlUnscopedRelations,
+} from './lib/project-context-boundary.mjs';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -25,10 +32,17 @@ const SCOPE_TOKENS = [
   'session_id',
 ];
 
-const SCOPE_TOKEN_RE = new RegExp(`\\b(?:${SCOPE_TOKENS.join('|')})\\b`);
-
-function mentionsScopeToken(lowercasedSql) {
-  return SCOPE_TOKEN_RE.test(lowercasedSql);
+// A scope column counts only where the statement evaluates it: a WHERE, JOIN
+// ON or HAVING comparison, or the column list an INSERT writes. In a select
+// list, a RETURNING list, a quoted value or a SQL comment it constrains nothing.
+function constrainsByScope(sql, table) {
+  if (sqlConstrainsColumn(sql, SCOPE_TOKENS)) return true;
+  const conditions = sqlPredicateRegions(sql).join('\n');
+  if (SELF_ID_TABLES.has(table) && SELF_ID_PREDICATE_RE.test(conditions)) return true;
+  const ownerColumn = TABLE_OWNER_COLUMNS.get(table);
+  return Boolean(
+    ownerColumn && (ownerColumn.test(conditions) || ownerColumn.test(maskSqlText(sql))),
+  );
 }
 
 // profiles has no user_id column, its primary key IS the tenant id
@@ -49,11 +63,16 @@ function mentionsSelfIdPredicate(sql, tables) {
 // A referral row names two accounts, so either column is its owner, a Slack installation
 // belongs to the person who installed it, and a site viewer grant belongs to the site owner
 // who invited the address, which an insert writes (0372 lets only that owner insert it).
+// A device installation belongs to the account that registered it, `account_id` (0234).
 // Restricted to these tables:
 // a column spelled like an owner elsewhere proves nothing about who owns the row.
 const TABLE_OWNER_COLUMNS = new Map([
   ['referrals', /\b(?:referrer_id|referred_user_id)\s*=/i],
   ['slack_installations', /\binstalled_by_user_id\s*=/i],
+  [
+    'device_installations',
+    /\baccount_id\s*=|\binsert\s+into\s+(?:public\.)?device_installations\s*\([^)]*\baccount_id\b/i,
+  ],
   [
     'published_artifact_viewers',
     /\binvited_by_user_id\s*=|\binsert\s+into\s+(?:public\.)?published_artifact_viewers\s*\([^)]*\binvited_by_user_id\b/i,
@@ -85,7 +104,12 @@ const WORKSPACE_SCOPED_TABLES = new Set([
   'external_resource_references',
 ]);
 
-const ORGANIZATION_SCOPE_TOKEN_RE = /\b(?:organization_id|org_id|current_app_org_id)\b/;
+function constrainsByWorkspace(sql) {
+  return (
+    sqlConstrainsColumn(sql, ['organization_id', 'org_id']) ||
+    sqlPredicateCalls(sql, ['current_app_org_id'])
+  );
+}
 
 // workspaceMemoryPredicate() in apps/web/lib/services/managed-memory-context-service.ts
 // renders `organization_id is not distinct from $n::uuid`, and READABLE_PROJECT_SCOPE_SQL
@@ -231,10 +255,60 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'running in every workspace, under a per-account lock; the count is constrained by ' +
       'user_id and returns only a number',
   },
+  {
+    match: /api\/artifacts\/publish\/\[token\]\/route\.ts$/,
+    functions: ['readPublicationOrganizationIds'],
+    reason:
+      'reads the workspace the caller-owned conversation of a publication lives in (`id` and ' +
+      '`user_id` bind it), so the sharing policy of that workspace can be applied to the ' +
+      'publication; a predicate on the active workspace would be circular, because the workspace ' +
+      'is the answer',
+  },
+  {
+    match: /lib\/services\/published-artifact-publication-policy\.ts$/,
+    functions: ['readPublicationOrganizationIds'],
+    reason:
+      'reads the workspace a conversation the caller owns lives in (`user_id` binds it) to apply ' +
+      "that workspace's external-sharing policy to the publication; a predicate on the active " +
+      'workspace would be circular, because the workspace is the answer',
+  },
+  {
+    match: /api\/share\/route\.ts$/,
+    functions: ['requireShareableConversation'],
+    reason:
+      'reads the workspace of the conversation the caller owns (`id` and `user_id` bind it), then ' +
+      'requireSelectedWorkspace refuses the share unless the request selected that same ' +
+      'workspace, so the workspace check follows the read in the same function',
+  },
+  {
+    match: /lib\/services\/org-shared-session-service\.ts$/,
+    functions: ['readSharedSessionScope'],
+    reason:
+      "reads the workspace of the conversation behind one of the caller's own shared sessions " +
+      '(`token` and `owner_id` bind it, and the join requires the same owner) to decide which ' +
+      'workspace the share may be audienced into; the workspace is the answer, so it cannot be a ' +
+      'predicate',
+  },
+  {
+    match: /lib\/server\/retention\/deleted-project-files\.ts$/,
+    functions: ['workspacesOf'],
+    reason:
+      'the retention sweep reads the workspace of projects whose deleted files it has already ' +
+      'selected as due, by project id, to purge and record per workspace; the ids come from its own ' +
+      'candidate select and run only from api/cron/purge-deleted-media, and only a workspace id is ' +
+      'returned',
+  },
 ];
 
-function workspaceScopeExempt(relativePath) {
-  return WORKSPACE_SCOPE_ALLOWLIST.some((entry) => entry.match.test(relativePath));
+// An entry with `functions` covers only statements inside those functions; the same file's
+// other statements stay policed. An entry without it covers the whole file, which is how the
+// older entries above are written.
+function workspaceScopeExempt(relativePath, where = null) {
+  return WORKSPACE_SCOPE_ALLOWLIST.some(
+    (entry) =>
+      entry.match.test(relativePath) &&
+      (!entry.functions || (where !== null && entry.functions.includes(where))),
+  );
 }
 
 /**
@@ -245,11 +319,9 @@ function workspaceScopeExempt(relativePath) {
  */
 const WORKSPACE_SCOPE_BASELINE = new Map([
   ['apps/web/lib/services/cloud-agent-run-service.ts', 25],
-  ['apps/web/lib/services/conversation-branch-service.ts', 3],
   ['apps/web/lib/connectors/mcp-custom-connections.ts', 5],
   ['apps/web/lib/user-connector-tools.ts', 4],
   ['apps/web/lib/server/video-generation-transcript.ts', 3],
-  ['apps/web/lib/server/video-generation-jobs.ts', 2],
   ['apps/web/app/api/llm/v1/chat/completions/lib/context-compaction.ts', 2],
   ['apps/web/lib/triggers/trigger-service.ts', 1],
   ['apps/web/lib/triggers/trigger-ingest.ts', 1],
@@ -388,22 +460,28 @@ const ALLOWLIST = [
       'listStalledIntakes',
       'listUnpurgedTerminalIntakes',
       'listPrunableUnsealedSealingIntakes',
+      'listRedispatchableIntakes',
       'pruneTerminalIntakes',
     ],
     reason:
       "the intake sweeper's fleet sweeps: the idle, stalled and unpurged listings and the prune " +
       'of ended rows past retention run for every owner at once from the cron, with no caller to ' +
       'constrain by. Every statement that later acts on a listed row goes through a store bound ' +
-      'to the user id that row names, and the prune deletes only ended rows whose objects are gone.',
+      'to the user id that row names, and the prune deletes only ended rows whose objects are gone. ' +
+      'listRedispatchableIntakes is the same fleet sweep for intakes whose lease lapsed, reached only ' +
+      'from api/cron/sweep-chat-file-intakes, which redispatches each row to a store bound to that ' +
+      "row's user_id.",
   },
   {
     match: /lib\/server\/chat-file-preparation\/progress-store\.ts$/,
     tables: ['chat_file_preparations'],
-    functions: ['failStalledPreparations'],
+    functions: ['failStalledPreparations', 'listOrphanedPreparations'],
     reason:
       'the intake sweeper ends preparations whose cursor has not moved within the stall window ' +
-      'as a fleet sweep, whoever owns them, with no caller to constrain by. Every statement ' +
-      'that acts on a row after the orphan listing carries the owner the listing returned.',
+      'as a fleet sweep, whoever owns them, with no caller to constrain by. ' +
+      'listOrphanedPreparations is that orphan listing, reached only from ' +
+      'api/cron/sweep-chat-file-intakes. Every statement that acts on a row after the orphan ' +
+      'listing carries the owner the listing returned.',
   },
   { match: /api\/admin\//, reason: 'platform-admin routes are deliberately cross-user' },
   { match: /api\/health/, reason: 'health probe touches no user data' },
@@ -435,7 +513,12 @@ const ALLOWLIST = [
       'sso_connections',
       'profiles',
     ],
-    functions: ['readOpenHandoff', 'readEnrollmentUndo', 'readOrganizationControl'],
+    functions: [
+      'readOpenHandoff',
+      'readEnrollmentUndo',
+      'readOrganizationControl',
+      'claimUndoCleanup',
+    ],
     reason:
       'readOpenHandoff finds a browser verification handoff by the hash of its unguessable ' +
       'token, because the browser that opens it holds no session: the token is the capability, ' +
@@ -443,6 +526,9 @@ const ALLOWLIST = [
       'readEnrollmentUndo finds the enrollment an emailed turn-off link names the same way, ' +
       'for an owner who may have no session left, and undoEnrollment then writes only by that ' +
       'user_id. ' +
+      'claimUndoCleanup leases the cleanup that same emailed link names, by the hash of its ' +
+      'unguessable token, and returns the user_id the row names; recordUndoCleanupStep and ' +
+      'endUndoCleanup then write only by that user_id and token hash. ' +
       'readOrganizationControl reads the account by its own id and asks whether an ' +
       "organization's directory has linked it or has verified its email domain, which the " +
       'directory and domain tables can answer only across organizations',
@@ -1270,6 +1356,385 @@ const ALLOWLIST = [
       'is no owner to constrain by. 0399 enables RLS with no policy and revokes app_rls, so only ' +
       'the owner connection the reconcile-credits cron uses can reach it',
   },
+  {
+    match: /api\/auth\/device\/approve\/route\.ts$/,
+    tables: ['device_authorization_codes'],
+    functions: ['handleDeviceCodeApprove'],
+    reason:
+      'RFC 8628 approval: the signed-in person types the short `user_code` the CLI displayed, and the row ' +
+      'it names has no owner yet (user_id is null until this approval writes it), so the lookup has no ' +
+      'owner to constrain by and the code is the capability. It returns only the device id, status and ' +
+      'expiry; the deny and approve writes that follow set `user_id` to the caller and filter on that ' +
+      "device id with `status = 'pending'` (the expiry update filters on the device id alone), and the " +
+      'handler first requires an interactive sign-in ' +
+      '(a developer token is refused), CSRF and the device-link rate limit',
+  },
+  {
+    match: /api\/auth\/logout\/route\.ts$/,
+    tables: ['device_refresh_tokens'],
+    functions: ['revokeByRefreshToken'],
+    reason:
+      "sign-out with a refresh token and no access token: the presented token's hash IS the credential, " +
+      'so the session family and the owner it names are found by that hash alone, the same reasoning as ' +
+      'api/auth/device/refresh above. revokeDeveloperSessionFamily then revokes that family for exactly ' +
+      'the user_id the row returned. The bearer path of the same route carries the verified userId',
+  },
+  {
+    match: /api\/mobile\/push-token\/route\.ts$/,
+    tables: ['mobile_devices'],
+    functions: ['handlePushToken'],
+    reason:
+      'the takeover probe: a device id comes from the client and may already belong to another account, ' +
+      "which the caller's own scope cannot see and is exactly what this read exists to find. It returns " +
+      'only user_id, handlePushToken compares it with the signed-in caller and answers 403 on a ' +
+      "mismatch, and the upsert that follows runs on the caller's user-scoped handle with " +
+      '`where mobile_devices.user_id = excluded.user_id`. The DELETE statements in the route carry ' +
+      '`user_id = $2`',
+  },
+  {
+    match: /api\/web-push\/route\.ts$/,
+    tables: ['web_push_subscriptions'],
+    functions: ['handleSubscribe'],
+    reason:
+      'the takeover probe for a browser push endpoint, the same shape as api/mobile/push-token: the ' +
+      'endpoint is a globally unique key the browser mints and may already belong to another account. ' +
+      'The read returns only user_id, handleSubscribe answers 403 when it is not the caller, and the ' +
+      "upsert that follows runs on the caller's scoped handle with " +
+      '`where web_push_subscriptions.user_id = excluded.user_id`',
+  },
+  {
+    match: /lib\/agents\/agent-stop\.ts$/,
+    tables: ['cloud_agent_runs'],
+    functions: ['stopActiveAgentRuns'],
+    reason:
+      "deleting an agent stops every person's live runs of it, including members' runs that the owner's " +
+      'row-level security cannot see (the same reason as the workspace entry for this file). Its only ' +
+      'caller, deleteAgent in custom-agent-service, runs requireOwnedAgent(db, userId, agentId) on the ' +
+      "caller's scoped handle immediately before, so agent_id is an agent the caller owns; each run found " +
+      "is then cancelled through requestCloudAgentRunCancellation with that run's own user_id",
+  },
+  {
+    match: /lib\/connectors\/oauth-store\.ts$/,
+    tables: ['connector_oauth_authorizations'],
+    functions: ['appReturnOwner', 'pendingAuthorizationOwner'],
+    reason:
+      'each answers which account started an OAuth authorization from the unguessable `state` whose hash ' +
+      "is the key: the provider's redirect arrives at the callback with no session, so the state is the " +
+      "capability. They return only the owner's id, which the callers compare with the signed-in account " +
+      '(api/connectors/oauth/complete, lib/connectors/bank-accounts) or use only to decide whether to ' +
+      'hand an app-return back to the app (api/connectors/oauth/callback). Consuming the row is a ' +
+      'separate statement that carries `user_id = $2`',
+  },
+  {
+    match: /lib\/e2b\/agent-home-lease-sweep\.ts$/,
+    tables: ['user_agents'],
+    functions: ['scopeFor'],
+    reason:
+      'the cron sweep names a person and an agent from its own owed-continuation list and reads only the ' +
+      "agent's workspace so the continuation runs inside it. The agent need not be the person's own, " +
+      'because a member runs a shared agent, so `user_id` would exclude exactly the people the sweep ' +
+      'serves; the scope it builds (createClaimedUserScopedDb) claims that person and workspace, so every ' +
+      'later read of the turn is under row-level security as them',
+  },
+  {
+    match: /lib\/feature-flags\/flag-store\.ts$/,
+    tables: ['feature_flags'],
+    functions: ['listFlagOverrides'],
+    reason:
+      'the override list of one platform flag across every workspace and person it targets; `user_id` and ' +
+      "`organization_id` here are the override's subject, not an owner of content. Both callers are " +
+      'operator surfaces: api/admin/feature-flags/[key] after requirePlatformAdmin, and ' +
+      'listLockedDownTenants, used by api/admin/security and api/admin/feature-flags/kill-switches, ' +
+      'which both call requirePlatformAdmin',
+  },
+  {
+    match: /lib\/github-install-app-return\.ts$/,
+    tables: ['github_install_authorizations'],
+    functions: ['appInstallOwner'],
+    reason:
+      'the GitHub OAuth callback returns from github.com with no session, so the hash of the unguessable ' +
+      'oauth state is the capability. The lookup of an unconsumed, unexpired authorization returns only ' +
+      'the id of the account that started it, which api/github/oauth/callback uses to decide whether to ' +
+      'hand the return back to the app; completing the install is a separate statement keyed by user_id',
+  },
+  {
+    match: /lib\/server\/admin-api-keys\.ts$/,
+    tables: ['organization_admin_api_keys', 'organization_service_principals'],
+    functions: ['verifyAdminApiKey'],
+    reason:
+      "authenticating an admin API key: the key's hash is the credential and the caller has no session, so " +
+      'the update stamps last_used_at on the live row that hash names, joined to its own service ' +
+      "principal by id, and returns that key's organization and scopes. Its only caller is " +
+      'lib/server/compliance-caller, which resolves the whole caller from this key',
+  },
+  {
+    match: /lib\/server\/audit-last-change\.ts$/,
+    tables: ['security_audit_logs'],
+    functions: ['readLastAuditedChanges', 'readRecentAuditedChanges'],
+    reason:
+      "the operator console's `last changed by` lines for platform resources (feature flags, mandatory " +
+      'restrictions, the free program). The rows are operator audit records about platform resources, ' +
+      'selected by an event-type constant the caller supplies from code and never from a request, and ' +
+      '`user_id` is the operator who made the change. Every caller sits behind requirePlatformAdmin: ' +
+      'api/admin/feature-flags/kill-switches, api/admin/feature-flags/mandatory-restrictions, ' +
+      'api/admin/platform-levers and api/admin/free-program',
+  },
+  {
+    match: /features\/admin\/services\/operator-upgrade-access\.ts$/,
+    tables: ['security_audit_logs'],
+    functions: ['readUpgradeAccessState'],
+    reason:
+      "the last change of the billing-upgrades switch for the operator console: one platform flag's audit " +
+      'record, selected by the `feature_flag_changed` event type and the flag key, where `user_id` is the ' +
+      'operator who changed it. Reached only from api/admin/upgrade-access, which calls ' +
+      'requirePlatformAdmin before it',
+  },
+  {
+    match: /lib\/server\/desktop-sign-in\.ts$/,
+    tables: ['desktop_sign_in_grants'],
+    functions: ['redeemDesktopSignInGrant'],
+    reason:
+      'the desktop app redeems a one-time grant before it has any session: the hash of the unguessable ' +
+      'code together with the PKCE `code_challenge` IS the credential, so the update consumes the live ' +
+      'grant that pair names exactly once and returns the user it was issued to. The grant was bound to ' +
+      'that user when their signed-in web session created it',
+  },
+  {
+    match: /lib\/server\/media-assets\.ts$/,
+    tables: ['media_assets'],
+    functions: ['getMediaAssetById'],
+    reason:
+      'reads one file row by id for two callers. lookupAttachment in chat-attachment-hydration takes an id ' +
+      "from the request and compares the row's owner and workspace with the admitted caller in the same " +
+      'function before any stored bytes are read, answering `foreign` for a mismatch and discarding the ' +
+      'row, so no foreign content reaches the response. prepareChatFileStep is a workflow step addressed ' +
+      'by the asset id of an already sealed intake, and derives the owner from the row it reads. An ' +
+      "owner predicate in the statement would turn a live foreign attachment's 404 into the `removed` " +
+      'note, which is a product decision',
+  },
+  {
+    match: /lib\/server\/mobile-intent-tokens\.ts$/,
+    tables: ['mobile_intent_tokens'],
+    functions: ['resolveMobileIntentToken'],
+    reason:
+      'the shortcut request carries no session: the hash of its bearer token IS the credential, so the ' +
+      'update stamps last_used_at on the live, unrevoked `chat_completion` token that hash names and ' +
+      'returns the owner, workspace and install it resolves to',
+  },
+  {
+    match: /lib\/server\/retention\/deleted-project-files\.ts$/,
+    tables: ['user_projects'],
+    functions: ['workspacesOf'],
+    reason:
+      'the retention sweep groups the project files it has already selected as due for purge by the ' +
+      'workspace of their project, so each purge is recorded and bounded per workspace. The project ids ' +
+      "come from that sweep's own candidate select, it runs only from api/cron/purge-deleted-media, and " +
+      "it returns only each project's workspace id, never a row to a request",
+  },
+  {
+    match: /lib\/server\/scim\/scim-sign-in-linking\.ts$/,
+    tables: ['scim_provisioned_users'],
+    functions: ['linkPendingScimUsersAtSignIn'],
+    reason:
+      'linking finds the directory records provisioned for the email the person just signed in with, in ' +
+      'every organization whose directory named it, which is what linking means. The only caller is ' +
+      'api/me with the session-verified email; the first read returns ids only, and each candidate is ' +
+      're-read by id, connection and organization inside a transaction that then requires ' +
+      "ownsEmailDomain(email, the organization's verified domains) before the update links it to the " +
+      'signed-in user',
+  },
+  {
+    match: /lib\/server\/sso\/jit-provisioning\.ts$/,
+    tables: ['sso_connections'],
+    functions: ['provisionEnterpriseSignIn'],
+    reason:
+      'enterprise sign-in resolves the organization from the identity-provider connection ids on the ' +
+      "signed-in person's own verified enterprise accounts, before they hold any membership. Only active, " +
+      'domain-verified, JIT-enabled connections qualify, each is matched to an account by connection id ' +
+      'and emailBelongsToDomain, and the read returns only the organization and default role that ' +
+      'connection grants, which then go through membership provisioning for that user',
+  },
+  {
+    match: /lib\/services\/audit-streaming-service\.ts$/,
+    tables: ['organization_audit_destinations'],
+    functions: ['listStreamingOrganizations'],
+    reason:
+      'the audit-stream drain lists the organizations that have an enabled destination, across every ' +
+      'organization, so each can be drained in turn. Reached only from api/cron/drain-audit-streams, it ' +
+      "returns organization ids, and each organization's own drain reads its destination by " +
+      'organization_id',
+  },
+  {
+    match: /lib\/services\/cloud-code-turn-reaper\.ts$/,
+    tables: ['cloud_code_agent_turns'],
+    functions: ['reapStuckCloudCodeTurns'],
+    reason:
+      'a fleet-wide cron sweep with no caller to constrain by (api/cron/reap-code-turns): it ends turns ' +
+      'that have been `running` past the stall window, selected by state and age alone, the same shape as ' +
+      'reapOrphanedCloudAgentRuns above',
+  },
+  {
+    match: /lib\/services\/code-trial-expiry\.ts$/,
+    tables: ['subscriptions'],
+    reason:
+      'the cron that ends Code trials which have run out (api/cron/expire-code-trials), a fleet sweep with ' +
+      'no caller to constrain by: it selects trialing subscriptions with no store or Stripe billing past ' +
+      'their period end, locks them skip-locked and ends exactly the ids it selected. The file has this ' +
+      'one statement over subscriptions, and it sits outside any named function, which is why the entry ' +
+      'names the table rather than a function',
+  },
+  {
+    match: /lib\/services\/cogs-ledger-service\.ts$/,
+    tables: ['managed_usage_requests'],
+    reason:
+      'the cost reconciliation (api/cron/reconcile-provider-costs) reads the requests finalized in one ' +
+      'closed accounting window across every account, to compare delivered usage with the settled cost ' +
+      'events. It returns cost positions to the finance report, never a row to a customer. The file has ' +
+      'this one statement over managed_usage_requests, kept in a module constant, which is why the entry ' +
+      'names the table rather than a function',
+  },
+  {
+    match: /lib\/services\/custom-agent-service\.ts$/,
+    tables: ['user_agent_access'],
+    functions: ['readAgentAccess'],
+    reason:
+      "the list of people an agent is shared with, read for the agent's owner: its only caller, the " +
+      'agents/[id]/share route, loads the agent with requireOwnedAgent on the same user-scoped handle ' +
+      'first, and the 0370 `user_agent_access_read` policy applies on that handle. The grants are other ' +
+      "people's ids by design, so a `user_id` filter would return only the owner's own row",
+  },
+  {
+    match: /lib\/services\/enterprise-billing-service\.ts$/,
+    tables: ['subscriptions'],
+    functions: ['resolveOrganizationIdForSubscriptionOwner'],
+    reason:
+      'the Stripe webhook path of this service: the subscription is found by the Stripe subscription id ' +
+      'that the signed event named, and only its owner is read, to map it to the organization that owner ' +
+      'administers',
+  },
+  {
+    match: /lib\/services\/enterprise-usage-metering\.ts$/,
+    tables: ['organization_billing_contracts'],
+    functions: ['readActiveMeteredContracts', 'readEndedContractsAwaitingCloseout'],
+    reason:
+      'the enterprise usage report (api/cron/report-enterprise-usage) lists every active metered contract, ' +
+      'and every ended contract still awaiting its closeout report, so overage can be reported to Stripe. ' +
+      'A contract belongs to an organization, there is no request subject, and each contract is then ' +
+      'handled by its own organization_id',
+  },
+  {
+    match: /lib\/services\/free-trial-service\.ts$/,
+    tables: ['free_daily_usage_reservations'],
+    functions: ['releaseExpiredFreeTrialReservations'],
+    reason:
+      'api/cron/recover-reservations releases the Free reservations whose lease has lapsed, for every ' +
+      'account, selected by settlement and lease expiry alone and row-locked skip-locked; there is no ' +
+      'request subject to constrain by',
+  },
+  {
+    match: /lib\/services\/mobile-iap-ledger-service\.ts$/,
+    tables: ['billing_refund_requests'],
+    functions: ['fileUngrantedStoreCharge'],
+    reason:
+      'the dedupe is cross-account on purpose: a store transaction id is one charge however many accounts ' +
+      'present its receipt, and it is filed once whatever was decided about it since (the unique index on ' +
+      'charge_id covers only pending and refunded rows), so scoping the `not exists` by user would file ' +
+      'the same charge again when a second account presents it. The statement writes one row for the ' +
+      "verified purchase's own user and returns nothing",
+  },
+  {
+    match: /lib\/services\/mobile-iap-notification-service\.ts$/,
+    tables: ['mobile_iap_accounts'],
+    functions: ['grantMobileIapPurchaseFromStore'],
+    reason:
+      'the Apple and Google server-notification routes authenticate the signed store notification, which ' +
+      'carries only the app account token the app minted, so the account is found by that token; what is ' +
+      'then granted is checked against the verified purchase',
+  },
+  {
+    match: /lib\/services\/org-entitlements\.ts$/,
+    tables: ['organizations', 'subscriptions'],
+    functions: ['resolveOrganizationEntitlementPlan'],
+    reason:
+      '`organizations.id = $1` IS the tenant, the same reasoning as lib/server/data-region.ts above, and ' +
+      "the statement returns only the id of the subscription that anchors the workspace's plan so a plan " +
+      'tier can be derived; no organization or subscription row reaches a caller',
+  },
+  {
+    match: /lib\/services\/org-shared-artifact-service\.ts$/,
+    tables: ['published_artifacts', 'organization_shared_artifacts'],
+    functions: ['getOrgReadableArtifactByToken', 'readGrants'],
+    reason:
+      "getOrgReadableArtifactByToken reads by the unguessable publish token on the viewer's user-scoped " +
+      'handle (the shared-artifact page passes the handle from getCurrentCookieUserRlsDb), where the ' +
+      'published_artifacts_org_shared_read policy decides owner, workspace and named-viewer access, and ' +
+      'assertOrganizationSharedViewerAdmission checks the grant afterwards; an owner filter would hide the ' +
+      "rows shared with the viewer. readGrants runs inside updatePublishedArtifactAudience's transaction, " +
+      "after the same function loaded the publication as its owner, and reads that publication's own " +
+      'grants',
+  },
+  {
+    match: /lib\/services\/organization-shared-viewer-admission\.ts$/,
+    tables: ['organization_shared_sessions', 'organization_shared_artifacts'],
+    functions: ['assertOrganizationSharedViewerAdmission'],
+    reason:
+      'finds the organization a resource the caller can already read was shared into, so the tenant ' +
+      'lockdown check can name it. The id is the shared session or published artifact the caller loaded ' +
+      'under row-level security moments earlier (org-shared-artifact-service and ' +
+      'org-shared-session-service pass their scoped handle), only organization_id is read, and an owner ' +
+      'or a non-organization visibility returns before the query',
+  },
+  {
+    match: /lib\/services\/published-artifact-service\.ts$/,
+    tables: ['published_artifacts'],
+    functions: ['getPublishedArtifactByToken'],
+    reason:
+      'the public page: a public link by its unguessable token is the feature, the same as ' +
+      "api/share/[token] above. The statement requires `visibility = 'public'` and " +
+      'ownerMayRunUnattendedSql, and returns only the publication its owner chose to make public',
+  },
+  {
+    match: /lib\/services\/published-site-viewer-service\.ts$/,
+    tables: ['published_artifacts'],
+    functions: ['getInvitedReadableArtifactByToken'],
+    reason:
+      "an invited publication is read by its unguessable token on the viewer's user-scoped handle only " +
+      '(the shared-artifact page passes the handle from getCurrentCookieUserRlsDb), where the invited-read ' +
+      'policy of 0372 limits it to its owner and the viewer named on it; a `user_id` filter would hide the ' +
+      'publications invited to the viewer',
+  },
+  {
+    match: /lib\/services\/retrieval-index-service\.ts$/,
+    tables: ['retrieval_documents'],
+    functions: ['claimRetrievalDocument', 'reserveDueRetrievalDocuments'],
+    reason:
+      'claimRetrievalDocument runs on createClaimedUserScopedDb(getNeonDb(), { userId, organizationId }), ' +
+      "which indexRetrievalDocumentWorkflowStep builds from the dispatch's own document row, so the " +
+      'retrieval_documents owner policy applies; the id is a document the reserve sweep or the reindex ' +
+      'route (after its ownership check) dispatched, and every later indexing statement carries user_id. ' +
+      'reserveDueRetrievalDocuments is the platform sweep reached only from ' +
+      'api/cron/index-retrieval-documents: it holds the due documents of every owner for the dispatch ' +
+      'window, selected by due time alone, and returns ids and owners to dispatch',
+  },
+  {
+    match: /lib\/services\/team-seat-type-service\.ts$/,
+    tables: ['organizations', 'organization_members'],
+    functions: ['readOrganizationBilling', 'readSeatTypeSummary'],
+    reason:
+      '`organizations.id` IS the tenant. readOrganizationBilling runs inside the seat-change transaction ' +
+      'after resolveAuthority proved the actor administers organizationId; readSeatTypeSummary is called ' +
+      'by api/settings/team/seat-types only after resolveOrganizationMembershipId proved the caller is a ' +
+      'member of that organization, and returns seat counts, not member rows',
+  },
+  {
+    match: /lib\/services\/trial-reminder-service\.ts$/,
+    tables: ['subscriptions'],
+    functions: ['remindConvertingTrials'],
+    reason:
+      'api/cron/remind-trials lists the converting trials across accounts by status and date to send ' +
+      'each its reminder; there is no request subject, and the settlement stamp is written by subscription ' +
+      'id',
+  },
 ];
 
 const CROSS_TENANT_TABLES = new Map([
@@ -1392,6 +1857,50 @@ const NOT_A_DECLARATION = new Set([
   'export',
 ]);
 
+// A `/` opens a regular expression where an operand is expected: after an operator, an
+// opening bracket, a separator, a statement keyword, or at the start of the file. A quote
+// inside such a literal (`/["']/`) must not open a string, or every declaration after it is
+// masked and a statement is attributed to a function above it.
+const REGEX_PRECEDING_KEYWORDS = new Set([
+  'return',
+  'typeof',
+  'case',
+  'in',
+  'of',
+  'void',
+  'delete',
+]);
+
+function startsRegexLiteral(source, slash) {
+  let back = slash - 1;
+  while (back >= 0 && /[ \t]/.test(source[back])) back -= 1;
+  if (back < 0 || source[back] === '\n') return true;
+  if (/[(,=:[!&|?{};+\-*%>~^]/.test(source[back])) return true;
+  const word = /[A-Za-z_$][\w$]*$/.exec(source.slice(Math.max(0, back - 12), back + 1));
+  return word !== null && REGEX_PRECEDING_KEYWORDS.has(word[0]);
+}
+
+function skipRegexLiteral(source, out, slash) {
+  const n = source.length;
+  let i = slash + 1;
+  let inClass = false;
+  while (i < n && source[i] !== '\n') {
+    const c = source[i];
+    if (c === '\\') i += 2;
+    else {
+      if (c === '[') inClass = true;
+      else if (c === ']') inClass = false;
+      else if (c === '/' && !inClass) break;
+      i += 1;
+    }
+  }
+  if (i >= n || source[i] !== '/') return slash + 1;
+  for (let k = slash; k <= i; k += 1) out[k] = ' ';
+  i += 1;
+  while (i < n && /[a-z]/.test(source[i])) i += 1;
+  return i;
+}
+
 function maskLiterals(source) {
   const out = source.split('');
   const n = source.length;
@@ -1411,6 +1920,8 @@ function maskLiterals(source) {
         out[i++] = ' ';
         out[i++] = ' ';
       }
+    } else if (c === '/' && startsRegexLiteral(source, i)) {
+      i = skipRegexLiteral(source, out, i);
     } else if (c === '`' || c === "'" || c === '"') {
       i += 1;
       while (i < n) {
@@ -1477,6 +1988,36 @@ function opensABody(source, open) {
     }
   }
   return false;
+}
+
+/**
+ * The statements to judge: a SQL fragment held in a module constant and
+ * spliced into other templates (`${PROMPT_SELECT} where p.user_id = $1`) is
+ * judged at each place it is spliced, with the rest of that statement, rather
+ * than alone. A constant nothing splices is judged as written.
+ */
+function withFragmentsAtUseSites(source) {
+  const entries = [];
+  for (const statement of extractStatements(source)) {
+    const declared = /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=]*)?=\s*$/.exec(
+      source.slice(Math.max(0, statement.index - 200), statement.index),
+    );
+    const name = declared?.[1];
+    const uses = name
+      ? [...source.matchAll(new RegExp(`\`([^\`]*\\$\\{\\s*${name}\\s*\\}[^\`]*)\``, 'g'))]
+      : [];
+    if (uses.length === 0) {
+      entries.push(statement);
+      continue;
+    }
+    for (const use of uses) {
+      entries.push({
+        sql: use[1].replace(new RegExp(`\\$\\{\\s*${name}\\s*\\}`), statement.sql),
+        index: use.index,
+      });
+    }
+  }
+  return entries;
 }
 
 function enclosingDeclaration(decls, index) {
@@ -1567,7 +2108,7 @@ for (const file of files) {
   if (exemptions.some((a) => !a.tables)) continue;
   const decls = declarationIndex(maskLiterals(source));
 
-  for (const { sql: sourceSql, index } of extractStatements(source)) {
+  for (const { sql: sourceSql, index } of withFragmentsAtUseSites(source)) {
     const sql = expandProjectReadScope(sourceSql, source, rel, root);
     const where = enclosingDeclaration(decls, index);
     const exemptTables = new Set(
@@ -1583,10 +2124,9 @@ for (const file of files) {
 
     const workspaceTables = tables.filter((t) => WORKSPACE_SCOPED_TABLES.has(t));
     if (
-      workspaceTables.length > 0 &&
-      !ORGANIZATION_SCOPE_TOKEN_RE.test(lower) &&
+      sqlUnscopedRelations(sql, workspaceTables, constrainsByWorkspace).length > 0 &&
       !carriesWorkspacePredicateHelper(sql, source, rel) &&
-      !workspaceScopeExempt(rel)
+      !workspaceScopeExempt(rel, where)
     ) {
       workspaceScoped += 1;
       workspaceCounts.set(rel, (workspaceCounts.get(rel) ?? 0) + 1);
@@ -1597,7 +2137,7 @@ for (const file of files) {
       );
     }
 
-    if (mentionsScopeToken(lower)) continue;
+    if (sqlUnscopedRelations(sql, tables, constrainsByScope).length === 0) continue;
     if (mentionsSelfIdPredicate(sql, tables)) continue;
     if (mentionsTableOwnerColumn(sql, tables)) continue;
     const interpolated = scopingInterpolations(sql, lower);
@@ -1652,6 +2192,50 @@ if (workspaceVerdict.regressions.length > 0 || workspaceVerdict.improvements.len
 const TENANT_COLUMN =
   /^(?:[a-z0-9_]*_)?(?:user_id|owner_id|organization_id|org_id|account_id|member_id)$/;
 
+/**
+ * The SQL with `--` and nested block comments blanked, line breaks kept, and
+ * quoted text left alone so a `--` inside a string is not a comment.
+ */
+function stripSqlComments(sql) {
+  const out = sql.split('');
+  let i = 0;
+  while (i < sql.length) {
+    const c = sql[i];
+    if (c === "'" || c === '"') {
+      i += 1;
+      while (i < sql.length) {
+        if (sql[i] === c && sql[i + 1] === c) i += 2;
+        else if (sql[i] === c) {
+          i += 1;
+          break;
+        } else i += 1;
+      }
+    } else if (c === '-' && sql[i + 1] === '-') {
+      while (i < sql.length && sql[i] !== '\n') out[i++] = ' ';
+    } else if (c === '/' && sql[i + 1] === '*') {
+      let depth = 0;
+      while (i < sql.length) {
+        if (sql[i] === '/' && sql[i + 1] === '*') {
+          depth += 1;
+          out[i] = ' ';
+          out[i + 1] = ' ';
+          i += 2;
+        } else if (sql[i] === '*' && sql[i + 1] === '/') {
+          depth -= 1;
+          out[i] = ' ';
+          out[i + 1] = ' ';
+          i += 2;
+          if (depth === 0) break;
+        } else {
+          if (sql[i] !== '\n') out[i] = ' ';
+          i += 1;
+        }
+      }
+    } else i += 1;
+  }
+  return out.join('');
+}
+
 function readSchema(dir) {
   const tables = new Map();
   const dropped = new Set();
@@ -1661,13 +2245,30 @@ function readSchema(dir) {
     .readdirSync(dir)
     .filter((f) => f.endsWith('.sql'))
     .sort();
+  const rlsEvents =
+    /\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s+(enable|disable)\s+row\s+level\s+security\b|\bdrop\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)/gi;
 
   for (const name of files) {
-    const sql = fs.readFileSync(path.join(dir, name), 'utf8');
+    const sql = stripSqlComments(fs.readFileSync(path.join(dir, name), 'utf8'));
 
-    for (const m of sql.matchAll(
-      /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s*\(([\s\S]*?)\n\s*\)\s*;/gi,
-    )) {
+    // Creates and drops apply in statement order, so a table dropped and created
+    // again in one migration is live, and one created then dropped is not.
+    const lifecycle = [
+      ...[
+        ...sql.matchAll(
+          /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s*\(([\s\S]*?)\n\s*\)\s*;/gi,
+        ),
+      ].map((m) => ({ index: m.index, create: m })),
+      ...[
+        ...sql.matchAll(/drop\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)/gi),
+      ].map((m) => ({ index: m.index, drop: m[1].toLowerCase() })),
+    ].sort((a, b) => a.index - b.index);
+    for (const event of lifecycle) {
+      if (event.drop) {
+        dropped.add(event.drop);
+        continue;
+      }
+      const m = event.create;
       const table = m[1].toLowerCase();
       dropped.delete(table);
       const columns = [...m[2].matchAll(/^\s{2,}([a-z_][a-z0-9_]*)\s+[a-z]/gim)].map((c) =>
@@ -1679,21 +2280,18 @@ function readSchema(dir) {
     }
 
     for (const m of sql.matchAll(
-      /drop\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)/gi,
-    )) {
-      dropped.add(m[1].toLowerCase());
-    }
-
-    for (const m of sql.matchAll(
       /alter\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s+add\s+column\s+(?:if\s+not\s+exists\s+)?([a-z_][a-z0-9_]*)/gi,
     )) {
       tables.get(m[1].toLowerCase())?.columns.add(m[2].toLowerCase());
     }
 
-    for (const m of sql.matchAll(
-      /alter\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s+(?:enable|force)\s+row\s+level\s+security/gi,
-    )) {
-      rlsEnabled.add(m[1].toLowerCase());
+    // In statement order: ENABLE turns row security on, DISABLE turns it off, and
+    // dropping the table takes it away with the table. FORCE only extends an
+    // enabled policy to the owner, so on its own it decides nothing.
+    for (const m of sql.matchAll(rlsEvents)) {
+      if (m[3]) rlsEnabled.delete(m[3].toLowerCase());
+      else if (m[2].toLowerCase() === 'enable') rlsEnabled.add(m[1].toLowerCase());
+      else rlsEnabled.delete(m[1].toLowerCase());
     }
   }
 

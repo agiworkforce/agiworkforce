@@ -6,10 +6,15 @@ import {
   ownerMayRunUnattendedSql,
 } from '@/lib/auth/account-lifecycle';
 import { logger } from '@/lib/logger';
+import {
+  MEMBERSHIP_STATUSES_THAT_MAY_ACT,
+  ownerIsActiveWorkspaceMemberSql,
+} from '@/lib/server/workspace-scope';
 import { liveArtifactMissingConnectors } from '@/lib/services/artifact-runtime-service';
 
 export const LIVE_ARTIFACT_REFRESH_BATCH = 50;
 export const LIVE_ARTIFACT_REFRESH_BUDGET_MS = 240_000;
+export const LIVE_ARTIFACT_SET_ASIDE_BATCH = 500;
 
 const CLAIM_LEASE = '15 minutes';
 const READY_RECHECK = '24 hours';
@@ -24,7 +29,6 @@ interface ClaimedLiveArtifact {
   artifact_id: string;
   connectors: string[];
   organization_id: string | null;
-  may_check: boolean;
 }
 
 export interface LiveArtifactRefreshSummary {
@@ -46,55 +50,70 @@ const DEFAULT_DEPS: LiveArtifactRefreshDeps = {
   now: () => Date.now(),
 };
 
+/**
+ * Whether the owner may still have this binding checked with nobody present:
+ * the chat still exists, the owner's account may run unattended work, and the
+ * owner is still an active member of the workspace the chat belongs to.
+ * Rendered over `candidate` and its joined `conversations` row, with the denied
+ * account statuses bound as $2 and the membership statuses as $3.
+ */
+const OWNER_MAY_CHECK = `conversations.deleted_at is null
+         and ${ownerMayRunUnattendedSql('candidate.user_id', 2)}
+         and ${ownerIsActiveWorkspaceMemberSql('candidate.user_id', 'conversations.organization_id', 3)}`;
+
+/**
+ * Pushes due bindings whose owner may no longer have them checked out of the
+ * due window without claiming them, so the claim never takes one and its index
+ * walk does not re-read them every run. Nothing is read or dialed for them.
+ */
+async function setAsideUncheckable(db: DatabaseAdapter): Promise<number> {
+  return db.execute(
+    `update public.live_artifacts live
+        set next_check_at = now() + $4::interval
+      where live.next_check_at <= now()
+        and (live.user_id, live.artifact_id) in (
+          select candidate.user_id, candidate.artifact_id
+            from public.live_artifacts candidate
+            join public.web_conversations conversations
+              on conversations.id = candidate.conversation_id
+           where candidate.next_check_at <= now()
+             and not (${OWNER_MAY_CHECK})
+           order by candidate.next_check_at
+           limit $1::integer
+        )`,
+    [
+      LIVE_ARTIFACT_SET_ASIDE_BATCH,
+      UNATTENDED_RUN_DENIED_STATUSES,
+      MEMBERSHIP_STATUSES_THAT_MAY_ACT,
+      UNCHECKABLE_RECHECK,
+    ],
+  );
+}
+
+/** Claims only bindings whose owner may still have them checked; the gates are the claim's own predicate. */
 async function claimDue(db: DatabaseAdapter, limit: number): Promise<ClaimedLiveArtifact[]> {
   return db.query<ClaimedLiveArtifact>(
     `with due as (
-       select user_id, artifact_id
-         from public.live_artifacts
-        where next_check_at <= now()
-        order by next_check_at
+       select candidate.user_id, candidate.artifact_id, conversations.organization_id
+         from public.live_artifacts candidate
+         join public.web_conversations conversations
+           on conversations.id = candidate.conversation_id
+        where candidate.next_check_at <= now()
+          and ${OWNER_MAY_CHECK}
+        order by candidate.next_check_at
         limit $1::integer
-        for update skip locked
+        for update of candidate skip locked
      )
      update public.live_artifacts live
-        set next_check_at = now() + $2::interval
+        set next_check_at = now() + $4::interval
        from due
       where live.user_id = due.user_id
         and live.artifact_id = due.artifact_id
       returning live.user_id,
                 live.artifact_id,
                 live.connectors,
-                (select conversations.organization_id
-                   from public.web_conversations conversations
-                  where conversations.id = live.conversation_id) as organization_id,
-                (exists (
-                   select 1
-                     from public.web_conversations conversations
-                    where conversations.id = live.conversation_id
-                      and conversations.deleted_at is null
-                      and (
-                        conversations.organization_id is null
-                        or exists (
-                          select 1
-                            from public.organization_members members
-                           where members.organization_id = conversations.organization_id
-                             and members.user_id = live.user_id
-                             and members.status = 'active'
-                        )
-                      )
-                 )
-                 and ${ownerMayRunUnattendedSql('live.user_id', 3)}) as may_check`,
-    [limit, CLAIM_LEASE, UNATTENDED_RUN_DENIED_STATUSES],
-  );
-}
-
-async function setAsideUncheckable(db: DatabaseAdapter, row: ClaimedLiveArtifact): Promise<void> {
-  await db.execute(
-    `update public.live_artifacts
-        set next_check_at = now() + $3::interval
-      where user_id = $1::text
-        and artifact_id = $2::uuid`,
-    [row.user_id, row.artifact_id, UNCHECKABLE_RECHECK],
+                due.organization_id`,
+    [limit, UNATTENDED_RUN_DENIED_STATUSES, MEMBERSHIP_STATUSES_THAT_MAY_ACT, CLAIM_LEASE],
   );
 }
 
@@ -151,6 +170,7 @@ export async function refreshLiveArtifacts(
   deps: LiveArtifactRefreshDeps = DEFAULT_DEPS,
 ): Promise<LiveArtifactRefreshSummary> {
   const started = deps.now();
+  const skipped = await setAsideUncheckable(db);
   const claimed = await claimDue(db, LIVE_ARTIFACT_REFRESH_BATCH);
   const summary: LiveArtifactRefreshSummary = {
     claimed: claimed.length,
@@ -158,7 +178,7 @@ export async function refreshLiveArtifacts(
     needsConnection: 0,
     failed: 0,
     deferred: 0,
-    skipped: 0,
+    skipped,
   };
   for (const row of claimed) {
     if (deps.now() - started > LIVE_ARTIFACT_REFRESH_BUDGET_MS) {
@@ -166,11 +186,6 @@ export async function refreshLiveArtifacts(
       continue;
     }
     try {
-      if (!row.may_check) {
-        await setAsideUncheckable(db, row);
-        summary.skipped += 1;
-        continue;
-      }
       const missing = await deps.missingConnectors({
         db,
         userId: row.user_id,
