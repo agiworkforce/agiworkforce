@@ -63,7 +63,8 @@ function contractSection(): string {
   const end = source.indexOf('caption="Contract terms"');
   expect(start, 'contract coverage section missing').toBeGreaterThan(-1);
   expect(end, 'contract terms ledger missing').toBeGreaterThan(start);
-  return source.slice(start, end);
+  // Whitespace is collapsed so a claim is matched by its words, not by where the formatter wraps.
+  return source.slice(start, end).replace(/\s+/gu, ' ');
 }
 
 /**
@@ -84,16 +85,16 @@ const ROADMAP_FRAMING =
   /roadmap|ask us for current implementation status|scoped and dated in your contract/u;
 
 describe('/enterprise, control claims stay accurate: shipped controls say so, unbuilt ones do not', () => {
-  // These blocks must match shipped code. SSO and SCIM are built into the
-  // product and gated on the `enterprise_controls` entitlement, so the section
-  // that introduces them must say "built into the product" and name the gate, and forbid
-  // roadmap/ask-us framing, underclaiming a shipped, gated control is the same
-  // honesty bug as overclaiming one. Audit is checked separately below, and
-  // retention keeps its opt-in assertion.
-  it('states SSO and directory provisioning as implemented and entitlement-gated', () => {
+  // These blocks must match shipped code. SCIM is built into the product and gated on the
+  // `enterprise_controls` entitlement, so the section that introduces it must say "built into the
+  // product" and name the gate, and forbid roadmap/ask-us framing: underclaiming a shipped, gated
+  // control is the same honesty bug as overclaiming one. Single sign-on is the opposite case:
+  // decision D-2026-12-01-12 makes it Coming soon and the server refuses it, so the page must say
+  // so wherever it names it. Audit is checked separately below, and retention keeps its opt-in
+  // assertion.
+  it('states directory provisioning as implemented and entitlement-gated', () => {
     const section = contractSection().toLowerCase();
     const identity = controlBlock('Identity');
-    expect(/sso|single sign-on/u.test(identity), 'Identity block does not name SSO').toBe(true);
     expect(
       /directory provisioning|scim/u.test(identity),
       'Identity block does not name directory provisioning',
@@ -109,6 +110,28 @@ describe('/enterprise, control claims stay accurate: shipped controls say so, un
     expect(
       ROADMAP_FRAMING.test(section),
       'the contract section regressed to roadmap/not-yet-built framing',
+    ).toBe(false);
+  });
+
+  it('labels single sign-on Coming soon wherever the section names it, never as built', () => {
+    const section = contractSection();
+    const identity = controlBlock('Identity');
+    expect(/single sign-on/u.test(identity), 'Identity block does not name SSO').toBe(true);
+    expect(
+      identity.includes('enterprise_sso_coming_soon_label'),
+      'Identity block does not carry the Coming soon label for single sign-on',
+    ).toBe(true);
+    expect(
+      /every control below is built into the product/iu.test(section),
+      'the contract section calls every control built, single sign-on included',
+    ).toBe(false);
+    expect(
+      /except single sign-on/iu.test(section),
+      'the contract section does not except single sign-on from the built controls',
+    ).toBe(true);
+    expect(
+      /configures single sign-on/iu.test(section),
+      'the contract section says the owner configures single sign-on today',
     ).toBe(false);
   });
 

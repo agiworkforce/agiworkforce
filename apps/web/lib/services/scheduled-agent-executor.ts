@@ -1055,7 +1055,7 @@ async function runScheduledAgent(
     scope.db,
     scope.userId,
     entitlement.subscription,
-    'api',
+    'automation',
     { organizationId: scope.organizationId },
     'schedules',
   );

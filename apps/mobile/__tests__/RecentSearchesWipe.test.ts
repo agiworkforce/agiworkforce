@@ -70,7 +70,10 @@ jest.mock('expo-file-system/legacy', () => ({
   writeAsStringAsync: jest.fn(),
   EncodingType: { UTF8: 'utf8' },
 }));
-jest.mock('../services/dsarTemporaryFile', () => ({ withDsarTemporaryFile: jest.fn() }));
+jest.mock('../services/dsarTemporaryFile', () => ({
+  withDsarTemporaryFile: jest.fn(),
+  purgeDsarTemporaryFiles: jest.fn().mockResolvedValue(undefined),
+}));
 const mockWithdrawSharing = jest.fn();
 jest.mock('../src/features/settings/cloud-privacy/CloudProviderSharingGroup', () => ({
   withdrawSharingWithProviders: () => mockWithdrawSharing(),

@@ -342,6 +342,88 @@ describe('a waiting handoff can never outlive its deadline', () => {
     expect(pollCalls.every((url) => url.includes('sess-1'))).toBe(true);
   });
 
+  function stubWaitingSession(statusAnswers: Array<Record<string, unknown> | 'fail'>) {
+    const statusCalls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('/api/support/handoff')) {
+          return Promise.resolve(
+            jsonResponse({
+              mode: 'live',
+              sessionId: 'sess-1',
+              referenceId: 'AGI-20260805-22222222',
+              status: 'waiting',
+              waitExpiresAt: new Date(Date.now() + 120).toISOString(),
+              pollIntervalMs: 1000,
+              onTimeout: 'email_fallback',
+              headline: 'Waiting for someone to pick up.',
+              detail: 'Hold on.',
+            }),
+          );
+        }
+        if (url.includes('/api/support/handoff/sess-1')) {
+          statusCalls.push(url);
+          const answer = statusAnswers[Math.min(statusCalls.length - 1, statusAnswers.length - 1)];
+          return Promise.resolve(
+            answer === 'fail' || answer === undefined
+              ? jsonResponse({}, 500)
+              : jsonResponse({ referenceId: 'AGI-20260805-22222222', ...answer }),
+          );
+        }
+        return Promise.resolve(jsonResponse({}, 404));
+      }),
+    );
+    return statusCalls;
+  }
+
+  it('asks the server once the wait runs out, because that request is what sends the email', async () => {
+    const statusCalls = stubWaitingSession([
+      {
+        status: 'timed_out_emailed',
+        headline: 'Nobody picked up, so I emailed it instead',
+        detail: 'Someone will reply.',
+        emailedTo: 'support@agiworkforce.com',
+        expectedReply: 'within one business day',
+      },
+    ]);
+
+    const user = userEvent.setup();
+    render(<Probe />);
+    await user.click(screen.getByRole('button', { name: 'escalate' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('kind')).toHaveTextContent('waiting');
+    });
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('kind')).toHaveTextContent('emailed');
+      },
+      { timeout: 3000 },
+    );
+    expect(statusCalls.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('asks again when the server has not yet counted the wait as over', async () => {
+    const statusCalls = stubWaitingSession([
+      { status: 'waiting', waitExpiresAt: new Date(Date.now() + 60_000).toISOString() },
+      { status: 'timed_out_emailed', emailedTo: 'support@agiworkforce.com' },
+    ]);
+
+    const user = userEvent.setup();
+    render(<Probe />);
+    await user.click(screen.getByRole('button', { name: 'escalate' }));
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('kind')).toHaveTextContent('emailed');
+      },
+      { timeout: 4000 },
+    );
+    expect(statusCalls.length).toBe(2);
+  });
+
   it('refuses to render a waiting state when the server omits the deadline', async () => {
     vi.stubGlobal(
       'fetch',

@@ -79,6 +79,12 @@ vi.mock('@/lib/services/entitlement-resolution', async () => {
   };
 });
 
+type AdultEligibilityOriginalModule = typeof import('@/lib/server/adult-eligibility');
+vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
+  ...(await importOriginal<AdultEligibilityOriginalModule>()),
+  readAdultEligibilityState: vi.fn(async () => 'confirmed'),
+}));
+
 process.env['CSRF_SECRET'] = 'audit-trail-step-up-secret-long-enough';
 
 import { NextRequest } from 'next/server';
