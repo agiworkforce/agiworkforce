@@ -4,6 +4,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export const SCANNED_DIRS = ['apps/web/app', 'apps/web/lib'];
@@ -129,36 +131,67 @@ function matchingBracket(source, open) {
   return -1;
 }
 
-/** The value written for `key` at the top level of an object literal body. */
+/**
+ * The value written for `key` on an object literal among the call arguments,
+ * read from the syntax tree: a comment that spells the key is not a property,
+ * a nested object's key is not the reservation's, and a later property
+ * overrides an earlier one as it does at run time.
+ */
 export function objectPropertyValue(body, key) {
-  const pattern = new RegExp(`(^|[,{\\s])${key}\\s*(:|,|$)`, 'm');
-  const match = pattern.exec(body);
-  if (!match) return null;
-
-  const colon = body.indexOf(':', match.index + match[0].length - 1);
-  const isShorthand = match[2] !== ':';
-  if (isShorthand) return { shorthand: true, expression: key };
-
-  let depth = 0;
-  for (let index = colon + 1; index < body.length; index += 1) {
-    const character = body[index];
-    if (QUOTES.has(character)) {
-      const quote = character;
-      index += 1;
-      while (index < body.length) {
-        if (body[index] === '\\') index += 1;
-        else if (body[index] === quote) break;
-        index += 1;
+  const sourceFile = ts.createSourceFile('args.ts', `f(${body});`, ts.ScriptTarget.Latest, true);
+  const call = sourceFile.statements[0]?.expression;
+  if (!call || !ts.isCallExpression(call)) return null;
+  let found = null;
+  for (const argument of call.arguments) {
+    if (!ts.isObjectLiteralExpression(argument)) continue;
+    for (const property of argument.properties) {
+      if (ts.isShorthandPropertyAssignment(property) && property.name.text === key) {
+        found = { shorthand: true, expression: key };
+      } else if (
+        ts.isPropertyAssignment(property) &&
+        (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
+        property.name.text === key
+      ) {
+        found = { shorthand: false, expression: property.initializer.getText(sourceFile) };
       }
-      continue;
-    }
-    if ('({['.includes(character)) depth += 1;
-    else if (')}]'.includes(character)) depth -= 1;
-    else if (character === ',' && depth === 0) {
-      return { shorthand: false, expression: body.slice(colon + 1, index).trim() };
     }
   }
-  return { shorthand: false, expression: body.slice(colon + 1).trim() };
+  return found;
+}
+
+/** Source with every comment blanked, strings and line numbers kept. */
+export function blankComments(source) {
+  const scanner = ts.createScanner(
+    ts.ScriptTarget.Latest,
+    false,
+    ts.LanguageVariant.Standard,
+    source,
+  );
+  // Brace depth inside each open template interpolation, so the `}` that
+  // closes one resumes the template text rather than ending a block.
+  const templates = [];
+  let out = '';
+  let last = 0;
+  for (let kind = scanner.scan(); kind !== ts.SyntaxKind.EndOfFileToken; kind = scanner.scan()) {
+    if (
+      kind === ts.SyntaxKind.SingleLineCommentTrivia ||
+      kind === ts.SyntaxKind.MultiLineCommentTrivia
+    ) {
+      const start = scanner.getTokenStart();
+      const end = scanner.getTokenEnd();
+      out += source.slice(last, start) + source.slice(start, end).replace(/[^\n]/g, ' ');
+      last = end;
+      continue;
+    }
+    if (kind === ts.SyntaxKind.TemplateHead) templates.push(0);
+    else if (kind === ts.SyntaxKind.OpenBraceToken && templates.length > 0) {
+      templates[templates.length - 1] += 1;
+    } else if (kind === ts.SyntaxKind.CloseBraceToken && templates.length > 0) {
+      if (templates[templates.length - 1] > 0) templates[templates.length - 1] -= 1;
+      else if (scanner.reScanTemplateToken(false) === ts.SyntaxKind.TemplateTail) templates.pop();
+    }
+  }
+  return out + source.slice(last);
 }
 
 /**
@@ -217,7 +250,7 @@ export function importedModulePath(source, name, file) {
 function readModule(repoRoot, relative) {
   for (const candidate of [`${relative}.ts`, `${relative}.tsx`, path.join(relative, 'index.ts')]) {
     try {
-      return readFileSync(path.join(repoRoot, candidate), 'utf8');
+      return blankComments(readFileSync(path.join(repoRoot, candidate), 'utf8'));
     } catch {
       continue;
     }
@@ -273,6 +306,10 @@ export function reservationKeys(source) {
     const pattern = new RegExp(`\\b${call}\\s*\\(`, 'g');
     let match;
     while ((match = pattern.exec(source)) !== null) {
+      // The declaration's parameter list is not a call.
+      if (/\bfunction\s*\*?\s*$/.test(source.slice(Math.max(0, match.index - 40), match.index))) {
+        continue;
+      }
       const open = match.index + match[0].length - 1;
       const close = matchingBracket(source, open);
       if (close === -1) continue;
@@ -295,7 +332,7 @@ export function checkUsageReservationReplay(repoRoot = REPO_ROOT, dirs = SCANNED
   let files = 0;
 
   for (const file of scannedFiles(repoRoot, dirs)) {
-    const source = readFileSync(path.join(repoRoot, file), 'utf8');
+    const source = blankComments(readFileSync(path.join(repoRoot, file), 'utf8'));
     if (!Object.keys(RESERVATION_CALLS).some((call) => source.includes(call))) continue;
 
     const keys = reservationKeys(source);

@@ -757,6 +757,7 @@ describe.skipIf(!connectionString)('chat file intake statements against PostgreS
           from: ['scanning'],
           ending: { state: 'rejected', refusalCode: 'malware' },
           nowMs: NOW,
+          userId: OWNER,
         }),
       ).toBeNull();
       const ended = await endIntake(tx, {
@@ -885,6 +886,7 @@ describe.skipIf(!connectionString)('chat file intake statements against PostgreS
           from: ['uploaded'],
           ending: { state: 'cancelled', cancelReason: 'client' },
           nowMs: NOW - 8 * 24 * 60 * 60_000,
+          userId: OWNER,
         });
       }
       await markIntakeObjectsPurged(tx, { userId: OWNER, intakeId: purged.id, nowMs: NOW });
@@ -938,6 +940,7 @@ describe.skipIf(!connectionString)('chat file intake statements against PostgreS
           from: ['uploaded'],
           ending: { state: 'failed', failureCode: 'stalled' },
           nowMs: ended,
+          userId: OWNER,
         });
         await markIntakeObjectsPurged(tx, { userId: OWNER, intakeId: row.id, nowMs: ended });
       }

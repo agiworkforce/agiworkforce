@@ -1170,6 +1170,69 @@ describe('Managed Web AGI Work dispatch', () => {
       memoryToolDefinitions().map((tool) => tool.function.name),
     );
   });
+
+  // WEB-DURABLE-RESEARCH-AUTO-APPROVAL-01: the durable research run carries the
+  // approval mode the account's policy decided at admission, never a pinned 'auto'.
+  it('starts an approved durable research run with the approval mode the policy decided', async () => {
+    arrangePaidAgenticTurn();
+    // The account's Tool Approvals setting: ask before every action.
+    rlsMocks.getUserScopedDb.mockResolvedValue({
+      organizationId: null,
+      db: {
+        query: vi.fn(async (sql: string) =>
+          sql.includes('from public.user_settings')
+            ? [{ settings: { 'tool-approvals': { defaultPolicy: 'ask_every_time' } } }]
+            : [],
+        ),
+      },
+      userId: 'user-1',
+    });
+    vi.stubEnv('AGI_DURABLE_INITIAL_TURNS', '1');
+    workflowRouteMocks.start.mockResolvedValue(durableWorkflowStream());
+
+    const response = await POST(
+      new NextRequest('http://localhost/api/llm/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer test-token',
+          'Content-Type': 'application/json',
+          'Idempotency-Key': 'test-durable-research-request',
+          'x-agi-surface': 'web',
+        },
+        body: JSON.stringify({
+          model: ZHIPU_MODEL_ID,
+          messages: [{ role: 'user', content: 'research the topic' }],
+          stream: true,
+          research: true,
+          research_resume: {
+            sources: [],
+            steps: [],
+            approved_steps: [
+              { id: 'plan-1', type: 'search', description: 'alpha query', status: 'pending' },
+            ],
+          },
+        }),
+      }),
+    );
+    await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('X-AGI-Research-Loop')).toBe('active');
+    expect(response.headers.get('X-AGI-Tool-Loop')).toBe('durable');
+    expect(workflowRouteMocks.start).toHaveBeenCalledTimes(1);
+    const started = workflowRouteMocks.start.mock.calls[0]![0] as {
+      approvalMode: string;
+      toolApprovalPolicy: string;
+      processed: { llmRequest: unknown };
+      research?: unknown;
+    };
+    expect(started.research).toBeDefined();
+    // Under that policy the page fetch the research loop runs needs approval,
+    // so the run must carry 'manual'.
+    expect(started.toolApprovalPolicy).toBe('ask_every_time');
+    expect(offeredToolNames(started.processed.llmRequest)).toContain('url_fetch');
+    expect(started.approvalMode).toBe('manual');
+  });
 });
 
 describe('Managed Web conversation run concurrency guard', () => {

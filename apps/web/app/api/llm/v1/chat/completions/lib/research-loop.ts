@@ -1882,6 +1882,24 @@ function boundedConcurrency(limit: number): <T>(task: () => Promise<T>) => Promi
   };
 }
 
+/**
+ * The tools a research run offers the model: client-custom function tools are
+ * stripped EXCEPT the two platform tools this loop executes itself, url_fetch
+ * and the runtime web_search fallback (request-processor only offers either
+ * when the resolved model supports function calling and, for web_search, when a
+ * search backend is configured, so their presence here already implies both).
+ * The route classifies this same set when it admits a durable run, so the
+ * approval mode carried on the run matches the one the loop gates with.
+ */
+export function researchToolsOffered<T>(tools: readonly T[] | undefined): T[] {
+  return (tools ?? []).filter((t) => {
+    if (!(t && typeof t === 'object')) return false;
+    const fn = (t as { function?: { name?: string } }).function;
+    if (fn) return isUrlFetchTool(fn.name ?? '') || isWebSearchTool(fn.name ?? '');
+    return true;
+  });
+}
+
 export async function* runResearchLoop(
   processed: ProcessedRequest,
   _billing: { userId: string; token: string },
@@ -2295,18 +2313,7 @@ export async function* runResearchLoop(
     return true;
   }
 
-  // Strip client-custom function tools EXCEPT the two platform tools this loop
-  // executes itself, url_fetch and the runtime web_search fallback
-  // (request-processor only offers either when the resolved model supports
-  // function calling and, for web_search, when a search backend is configured,
-  // so their presence here already implies both). No other function tool is
-  // executed by this loop, so none other is offered.
-  const researchTools = (processed.llmRequest.tools ?? []).filter((t) => {
-    if (!(t && typeof t === 'object')) return false;
-    const fn = (t as { function?: { name?: string } }).function;
-    if (fn) return isUrlFetchTool(fn.name ?? '') || isWebSearchTool(fn.name ?? '');
-    return true;
-  });
+  const researchTools = researchToolsOffered(processed.llmRequest.tools);
   const fetchAvailable = researchTools.some((t) =>
     isUrlFetchTool((t as { function?: { name?: string } }).function?.name ?? ''),
   );

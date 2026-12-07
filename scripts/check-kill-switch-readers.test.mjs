@@ -10,6 +10,7 @@ import {
   UNREAD,
   checkKillSwitchReaders,
   rustBody,
+  withoutRustComments,
   withoutRustTests,
 } from './check-kill-switch-readers.mjs';
 import { makeTempDir } from './lib/test-temp-dir.mjs';
@@ -27,7 +28,8 @@ export const WORK_CAPABILITY: KillSwitchCapability = 'work';
 `;
 }
 
-const WIRED_ME = 'closedCapabilities: platformCapabilitiesOf(gate.closedCapabilities),\n';
+const WIRED_ME =
+  'export const handshake = { closedCapabilities: platformCapabilitiesOf(gate.closedCapabilities) };\n';
 const WIRED_HANDSHAKE =
   'for (const capability of closedCapabilities) granted.delete(capability);\n';
 const WORK_READER = "await assertCapabilityAvailable(subject, WORK_CAPABILITY, 'Work');\n";
@@ -73,8 +75,8 @@ test('a switch read only by a test is not read', () => {
 test('a server gate call, a constant, or a client reading the published key each count', () => {
   for (const reader of [
     "if (!gate.capabilityAllowed('voice_clone')) return refuse();\n",
-    'const hidden = flags["capability.voice_clone"] === false;\n',
-    "const closed = disabled.some((entry) => entry.capability === 'voice_clone');\n",
+    'if (flags["capability.voice_clone"] === false) hideVoiceClone();\n',
+    "if (disabled.some((entry) => entry.capability === 'voice_clone')) hideVoiceClone();\n",
   ]) {
     const root = fixture({
       [KILL_SWITCHES]: switches("  'voice_clone',"),
@@ -144,7 +146,8 @@ test('an owed switch passes while unread and fails as stale once something reads
 
   const read = fixture({
     [KILL_SWITCHES]: switches("  'voice_clone',"),
-    'apps/web/app/api/voice/clone/route.ts': "gate.capabilityAllowed('voice_clone');\n",
+    'apps/web/app/api/voice/clone/route.ts':
+      "if (!gate.capabilityAllowed('voice_clone')) return refuse();\n",
   });
   assert.match(
     checkKillSwitchReaders(read, owed).failures.join('\n'),
@@ -169,6 +172,45 @@ test('a braced settings loop that deletes each closed capability passes', () => 
       'for (const capability of closedCapabilities) {\n  granted.delete(capability);\n  denialReasons[capability] = x;\n}\n',
   });
   assert.doesNotMatch(checkKillSwitchReaders(braced).failures.join('\n'), /settings layer/);
+});
+
+// AUDIT-KILL-INERT-READER-CREDIT-01: a reader is code that acts on the switch,
+// and the handshake is wired by code, not by comments that spell it out.
+test('a reader, a key and the handshake spelled only in comments read nothing', () => {
+  const root = fixture({
+    'apps/web/lib/workflows/start.ts':
+      "// await assertCapabilityAvailable(subject, WORK_CAPABILITY, 'Work');\n/* flags['capability.work'] */\n",
+    [ME_ROUTE]: '// closedCapabilities: platformCapabilitiesOf(gate.closedCapabilities),\n',
+    [HANDSHAKE]: '// for (const capability of closedCapabilities) granted.delete(capability);\n',
+  });
+  const failures = checkKillSwitchReaders(root).failures.join('\n');
+  assert.match(failures, /work kill switch .* nothing reads it/);
+  assert.match(failures, /no platform kill switch/);
+  assert.match(failures, /settings layer/);
+});
+
+test('an unused key string or a dropped gate answer is not a reader', () => {
+  for (const reader of [
+    "const key = 'capability.work';\n",
+    "'capability.work';\n",
+    "gate.capabilityAllowed('work');\n",
+    "const open = gate.capabilityAllowed('work');\n",
+    "const closed = disabled.some((entry) => entry.capability === 'work');\n",
+  ]) {
+    const root = fixture({ 'apps/web/lib/workflows/start.ts': reader });
+    assert.match(
+      checkKillSwitchReaders(root).failures.join('\n'),
+      /work kill switch .* nothing reads it/,
+      reader,
+    );
+  }
+});
+
+test('a Rust key in a comment is not a reader', () => {
+  assert.equal(
+    withoutRustComments('// "capability.work"\nlet url = "https://x"; /* "capability.work" */'),
+    '\nlet url = "https://x";  ',
+  );
 });
 
 test('the Rust helpers read bodies and drop test modules', () => {

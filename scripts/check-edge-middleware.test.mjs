@@ -202,3 +202,33 @@ test('the helpers read what the rules depend on', () => {
   assert.equal(matchesAnyPattern('/api/stripe-webhook', patterns), false);
   assert.equal(matchesAnyPattern('/anything', ['(']), false);
 });
+
+test('a header write left in a comment or aimed at the request does not count (AUDIT-EDGE-HEADER-TEXT-CREDIT-01)', () => {
+  const write = "  response.headers.set('Content-Security-Policy', csp);\n  return response;\n}";
+  assert.ok(middleware.includes(write), 'the fixture edits the CSP builder the middleware has');
+  for (const replacement of [
+    "  // response.headers.set('Content-Security-Policy', csp);\n  return response;\n}",
+    "  /* response.headers.set('Content-Security-Policy', csp); */\n  return response;\n}",
+    "  request.headers.set('Content-Security-Policy', csp);\n  return response;\n}",
+    "  response.headers.set('Content-Security-Policy-Report-Only', csp);\n  return response;\n}",
+  ]) {
+    const errors = errorsFor({ source: middleware.replace(write, replacement) });
+    assert.ok(
+      errors.some((error) => /buildCspResponse returns a response without setting/.test(error)),
+      replacement,
+    );
+  }
+});
+
+test('a builder that writes the header on one response and returns another fails', () => {
+  const write = "  response.headers.set('Content-Security-Policy', csp);\n  return response;\n}";
+  const errors = errorsFor({
+    source: middleware.replace(
+      write,
+      "  response.headers.set('Content-Security-Policy', csp);\n  return NextResponse.next();\n}",
+    ),
+  });
+  assert.ok(
+    errors.some((error) => /buildCspResponse returns a response without setting/.test(error)),
+  );
+});
