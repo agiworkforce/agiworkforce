@@ -592,11 +592,13 @@ entry in the same change.
 Each is a business preference, a new recurring cost or an external commitment (AGENTS.md section
 10). Engineering closes everything else in the "Not ready" list.
 
-- **D1. Free users and mail connectors.** Keep Gmail and Outlook paid-only (D-2026-11-28-28), or
-  open them on Free as Claude does. Opening them on Free means Google's shared Standard Tier limit
-  of 5,000 MCP requests a day per project, or the Scaled Tier with a Cloud Billing account and
-  per-request charges from 2027-04-01, which is a new recurring cost; the cheaper option is
-  Standard Tier with a per-account daily cap.
+- **D1. Free users and mail connectors. Decided 2026-12-07: Free accounts get connectors.** The
+  founder said skills and connectors should work as they do on ChatGPT and Claude, with usage as
+  the meter (D-2026-12-07-04, recorded with the change that implements it). What remains his to
+  watch is vendor cost: Google's Standard Tier is 5,000 MCP requests a day per project and product,
+  shared by every user, and the Scaled Tier needs a Cloud Billing account with per-request charges
+  from 2027-04-01. Free-plan volume counts toward that limit, so a per-account daily cap or the
+  paid tier will be needed as Free use grows.
 - **D2. Mail content after disconnect.** (a) On disconnect, remove or redact Gmail-derived content
   from chats, the search index and run history (closest to addendum 2(d); users lose that part of
   their chat history); (b) keep it with the chat, as Claude's page describes, and accept the risk on
