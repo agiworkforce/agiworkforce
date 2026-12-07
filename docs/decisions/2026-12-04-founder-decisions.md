@@ -13,7 +13,11 @@ Last updated: 2026-12-04
   and About move to a menu on the header's info button. No page is removed and no destination is
   reached twice from the home list. Settings search still finds every page.
 - Placement:
-  - Account (Cloud) holds Email, Subscription or Plan, Usage, Age and Workspace.
+  - Account (Cloud) holds Account details (the row shows the email address), Subscription or
+    Plan, Usage, Age and Workspace. Amended 2026-12-06: the row was Email; the mobile visual QA
+    of 2026-12-05 (mobile/VQ-9) found that a page titled Email, holding sessions, sync, export,
+    log out and deletion, reads as an address field, and Account is its parent, so it is named
+    Account details. A search for email still finds it.
   - Customize holds Personalization, Memory, Capabilities, Integrations and Media, and in Cloud
     also skills, Connectors and Reflect.
   - General takes Appearance, Accent color, App language, Quick Access, Time and focus and

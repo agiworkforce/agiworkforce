@@ -278,7 +278,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Before a sensitive account action, a dialog asks the user to prove it is them (code or passkey) and only then proceeds.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-account/index.tsx:532
-- **Where to find it:** Settings > Account > Email > Delete Account (labels found in the code)
+- **Where to find it:** Settings > Account > Account details > Delete Account (labels found in the code)
 - **Needs:** a Cloud account and the way to confirm it is you
 - **Steps:**
   1. Open Settings, then Account, then Email.
@@ -393,7 +393,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A data-export dialog requests a copy of the account's data and delivers it as a download.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-account/index.tsx:916; apps/mobile/src/features/settings/cloud-account/index.tsx:510; apps/mobile/services/cloudDataExport.ts:28 (quoted code not found in the file now)
-- **Where to find it:** Settings > Account > Email > Export Cloud Data (labels found in the code)
+- **Where to find it:** Settings > Account > Account details > Export Cloud Data (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account
 - **Steps:**
   1. Sign in to an AGI Cloud account, open Settings, and tap Account.
@@ -405,7 +405,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An account-deletion dialog explains what is deleted and requires explicit confirmation before deleting the account.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-account/index.tsx:182 (quoted code not found in the file now); apps/mobile/src/features/settings/cloud-account/index.tsx:1003
-- **Where to find it:** Settings > Account > Email > Delete Account > Delete Account (labels found in the code)
+- **Where to find it:** Settings > Account > Account details > Delete Account > Delete Account (labels found in the code)
 - **Needs:** a throwaway signed-in AGI Cloud account (not a real one)
 - **Steps:**
   1. Sign in to an AGI Cloud account, open Settings, tap Account, then tap the Email row.

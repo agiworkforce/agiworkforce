@@ -17,11 +17,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can view and edit their account profile (name, photo, email) on the surface, and the change is saved to the account.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/personalization/index.tsx:426; apps/mobile/src/features/settings/index.tsx:375
-- **Where to find it:** Settings > Account > Email (Cloud mode, signed in). Photo: the badge "Change profile photo" on the Account page. Local name: Settings > Customize > Personalization > Full Name (labels found in the code)
+- **Where to find it:** Settings > Account > Account details (Cloud mode, signed in). Photo: the badge "Change profile photo" on the Account page. Local name: Settings > Customize > Personalization > Full Name (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account and Cloud mode; a photo to choose
 - **Steps:**
   1. Sign in and switch the mode toggle at the top of Settings to Cloud.
-  2. Open Settings > Account > Email. Tap the name under the avatar (accessible name "Edit display name"), type a new name and tap Save.
+  2. Open Settings > Account > Account details. Tap the name under the avatar (accessible name "Edit display name"), type a new name and tap Save.
   3. Back on the Account page, tap the photo badge ("Change profile photo") and choose a picture.
   4. Check the name and photo on the Account page and on the Email screen match your change. Tap the Email row and check it starts an email-change flow, not a direct save.
 

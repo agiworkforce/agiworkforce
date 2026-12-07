@@ -15,11 +15,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in and switch the mode toggle at the top of Settings to Cloud.",
-   "Open Settings > Account > Email. Tap the name under the avatar (accessible name \"Edit display name\"), type a new name and tap Save.",
+   "Open Settings > Account > Account details. Tap the name under the avatar (accessible name \"Edit display name\"), type a new name and tap Save.",
    "Back on the Account page, tap the photo badge (\"Change profile photo\") and choose a picture.",
    "Check the name and photo on the Account page and on the Email screen match your change. Tap the Email row and check it starts an email-change flow, not a direct save."
   ],
-  "where": "Settings > Account > Email (Cloud mode, signed in). Photo: the badge \"Change profile photo\" on the Account page. Local name: Settings > Customize > Personalization > Full Name"
+  "where": "Settings > Account > Account details (Cloud mode, signed in). Photo: the badge \"Change profile photo\" on the Account page. Local name: Settings > Customize > Personalization > Full Name"
  },
  "S85.02": {
   "labels": [

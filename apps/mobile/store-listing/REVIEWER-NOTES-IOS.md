@@ -54,7 +54,7 @@ Purchases: none. Version 1 sells nothing: no in-app purchases, no prices, no pur
 
 Safety: AGI Cloud screens each message before any model runs and refuses requests that break the usage policy. Settings > Safety > Reduce sensitive content adds a stricter filter in both modes. Report: tap the three-dot button under an answer (or long-press it), then Report. Generated images, research reports, artifacts and items shared by other people have their own Report; shared items also have "Hide <name>".
 
-Account deletion (please use the deletion test account): Settings > Account > Email > Danger Zone > Delete Account, or Settings > Data controls > Delete account. It asks for the password, then schedules deletion with a 24-hour window; signing back in before it ends offers Cancel Account Deletion. In Local Mode, tap Check deletion status first.
+Account deletion (please use the deletion test account): Settings > Account > Account details > Danger Zone > Delete Account, or Settings > Data controls > Delete account. It asks for the password, then schedules deletion with a 24-hour window; signing back in before it ends offers Cancel Account Deletion. In Local Mode, tap Check deletion status first.
 
 Not in this version: Remote Control and Send to Desktop; the app shows no control for them. Calendar answers need calendar access and events on the device. Permissions are asked only on first use: camera, microphone, speech recognition, photos, calendar, reminders and Face ID. Declining one leaves the rest working.
 

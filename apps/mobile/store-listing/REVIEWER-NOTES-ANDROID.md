@@ -27,7 +27,7 @@ AGI is for people 18 and over. Local Mode works without an account. AGI Cloud ne
 3. Sign in with the email and password above, and accept the Terms if asked. The review account already holds an 18 and over decision; if the app asks "Your age" again, enter 18 or more.
 4. Before AGI Cloud opens, the app asks "Share with AI providers?": tap Allow. Not now keeps Local Mode, and tapping Cloud asks again. To withdraw: Settings > Data controls > Privacy > Share with AI providers, off.
 Nothing is sold on any platform before 1 January 2027: the app has no purchase, upgrade or price, and no plan or credit can be bought on the web either. The review account is on the Free plan, which every account gets: Settings > Account > Plan shows Free.
-Report: three-dot menu under any answer. Delete Account: Settings > Account > Email > Danger Zone; in Local Mode, Settings > Data controls > Delete account, then Check deletion status.
+Report: three-dot menu under any answer. Delete Account: Settings > Account > Account details > Danger Zone; in Local Mode, Settings > Data controls > Delete account, then Check deletion status.
 ```
 
 Every statement below is checked against shipped code in `apps/mobile` (and, for

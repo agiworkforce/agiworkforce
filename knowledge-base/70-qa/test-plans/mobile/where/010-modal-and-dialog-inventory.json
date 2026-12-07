@@ -544,7 +544,7 @@
    "Read the \"Confirm it is you\" dialog and enter a password, an email code, or an authenticator or backup code.",
    "Look for the action continuing only after verification, and compare with Expected."
   ],
-  "where": "Settings > Account > Email > Delete Account"
+  "where": "Settings > Account > Account details > Delete Account"
  },
  "S10.34": {
   "labels": [
@@ -784,7 +784,7 @@
    "Tap Export Cloud Data and wait for the share sheet.",
    "Compare with Expected: the export should be delivered as a file to share or save. The code does not show a confirmation step first."
   ],
-  "where": "Settings > Account > Email > Export Cloud Data"
+  "where": "Settings > Account > Account details > Export Cloud Data"
  },
  "S10.48": {
   "labels": [
@@ -811,6 +811,6 @@
    "Tap Delete Account to confirm, or Cancel to stop. Compare with Expected: the dialog should explain what is deleted and require this confirmation.",
    "Use a throwaway test account only, because the deletion is scheduled for real."
   ],
-  "where": "Settings > Account > Email > Delete Account > Delete Account"
+  "where": "Settings > Account > Account details > Delete Account > Delete Account"
  }
 }
