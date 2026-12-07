@@ -126,6 +126,8 @@ describe('useMailSendCapability', () => {
     await waitFor(() => expect(result.current?.state).toBe('connect'));
     if (result.current?.state !== 'connect') throw new Error('expected connect');
     expect(result.current.connectorName).toBe('Gmail');
+    if (!result.current.connect)
+      throw new Error('a released connector must carry a connect handler');
     result.current.connect();
     expect(assign).toHaveBeenCalledWith(
       `/api/connectors/oauth/start?connectorId=gmail&returnPath=${encodeURIComponent(`/chat/${CONVERSATION_ID}`)}`,
