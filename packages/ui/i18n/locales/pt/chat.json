@@ -528,6 +528,8 @@
     "writingCopied": "Texto copiado",
     "copyFailed": "Falha ao copiar, área de transferência indisponível",
     "openInMail": "Abrir no app de e-mail",
+    "connect": "Conectar",
+    "connectMailComingSoon": "Em breve você poderá conectar o {{connector}}.",
     "bodyCopiedForMail": "Esta mensagem é longa demais para um link de e-mail, por isso foi copiada. Cole-a no novo e-mail.",
     "mailCopyFailed": "Esta mensagem é longa demais para um link de e-mail e não pôde ser copiada, então o app de e-mail não foi aberto. Tente novamente.",
     "expandWriting": "Abrir maior para ler e editar",
