@@ -13,6 +13,7 @@ import {
   executeChromeManagedApproval,
   executeChromeManagedChat,
   normalizeChromeManagedRoutingMetadata,
+  unattendedRunFailure,
   type ChromeManagedApprovalDependencies,
   type ChromeManagedChatDependencies,
 } from '../src/features/cloud-bridge/managedChatHandler';
@@ -847,6 +848,126 @@ describe('executeChromeManagedChat', () => {
       );
     },
   );
+
+  it.each([
+    ['failed', 'server_error', 'The scheduled AGI Cloud run failed.'],
+    ['partial', 'server_error', 'The scheduled AGI Cloud run finished only part of its work.'],
+    ['timed_out', 'server_error', 'The scheduled AGI Cloud run stopped when it ran out of time.'],
+    ['cancelled', 'cancelled', 'The scheduled AGI Cloud run was cancelled.'],
+    [
+      'awaiting_approval',
+      'invalid_request',
+      'The scheduled AGI Cloud run requires input and cannot finish unattended.',
+    ],
+  ] as const)(
+    'does not report unattended work as complete when its live stream ends %s',
+    async (state, code, message) => {
+      const deps = dependencies({
+        streamChat: vi.fn(() =>
+          stream(
+            {
+              type: 'agent-event',
+              envelope: {
+                schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+                sessionId: 'session-1',
+                turnId: 'turn-1',
+                sequence: 1,
+                emittedAtMs: 1_000,
+                event: { type: 'task-state-changed', taskId: 'task-1', state },
+              },
+            },
+            { type: 'done' },
+          ),
+        ),
+      });
+
+      const result = await executeChromeManagedChat(
+        {
+          id: `stream-unattended-${state}`,
+          text: 'Run the scheduled brief.',
+          modelSelection: 'auto',
+          completionMode: 'unattended',
+        },
+        deps,
+      );
+
+      expect(result).toMatchObject({ status: 'error', code, message });
+    },
+  );
+
+  it.each(['failed', 'partial', 'timed_out', 'cancelled'] as const)(
+    'keeps an interactive turn successful when its run ends %s',
+    async (state) => {
+      const deps = dependencies({
+        streamChat: vi.fn(() =>
+          stream(
+            {
+              type: 'agent-event',
+              envelope: {
+                schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+                sessionId: 'session-1',
+                turnId: 'turn-1',
+                sequence: 1,
+                emittedAtMs: 1_000,
+                event: { type: 'task-state-changed', taskId: 'task-1', state },
+              },
+            },
+            { type: 'done' },
+          ),
+        ),
+      });
+
+      const result = await executeChromeManagedChat(
+        { id: `stream-interactive-${state}`, text: 'Hello', modelSelection: 'auto' },
+        deps,
+      );
+
+      expect(result.status).toBe('success');
+    },
+  );
+
+  it('names every state a scheduled run can end in without finishing, and no other', () => {
+    expect(unattendedRunFailure('failed')).toMatchObject({ code: 'server_error' });
+    expect(unattendedRunFailure('partial')).toMatchObject({ code: 'server_error' });
+    expect(unattendedRunFailure('timed_out')).toMatchObject({ code: 'server_error' });
+    expect(unattendedRunFailure('cancelled')).toMatchObject({ code: 'cancelled' });
+    for (const state of ['awaiting_input', 'awaiting_approval', 'paused'] as const)
+      expect(unattendedRunFailure(state)).toMatchObject({ code: 'invalid_request' });
+    for (const state of ['completed', 'ready_for_review', 'running', 'archived'] as const)
+      expect(unattendedRunFailure(state)).toBeUndefined();
+    expect(unattendedRunFailure(undefined)).toBeUndefined();
+  });
+
+  it('lets an unattended run that completed finish', async () => {
+    const deps = dependencies({
+      streamChat: vi.fn(() =>
+        stream(
+          {
+            type: 'agent-event',
+            envelope: {
+              schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+              sessionId: 'session-1',
+              turnId: 'turn-1',
+              sequence: 1,
+              emittedAtMs: 1_000,
+              event: { type: 'task-state-changed', taskId: 'task-1', state: 'completed' },
+            },
+          },
+          { type: 'done' },
+        ),
+      ),
+    });
+    const result = await executeChromeManagedChat(
+      {
+        id: 'stream-unattended-completed',
+        text: 'Run the scheduled brief.',
+        modelSelection: 'auto',
+        completionMode: 'unattended',
+      },
+      deps,
+    );
+    expect(result.status).toBe('success');
+  });
 
   it('preserves default interactive awaiting-input semantics from the durable run state', async () => {
     const runId = '11111111-1111-4111-8111-111111111111';

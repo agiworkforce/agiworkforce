@@ -431,6 +431,64 @@ describe('PATCH /api/settings/organization/policy', () => {
     expect(JSON.parse(params[14] as string)).toMatchObject({ zeroDataRetentionOnly: true });
   });
 
+  it('stores the workspace ban on running tools without approval beside the saved metadata', async () => {
+    const saved = { ...SAVED_POLICY, metadata: { requireMfa: false, custom: 'kept' } };
+    bindCaller({
+      policyRow: saved,
+      upsertResult: {
+        ...saved,
+        metadata: { ...saved.metadata, allowAutonomousToolApprovals: false },
+      },
+    });
+
+    const response = await PATCH(
+      request({ metadata: { allowAutonomousToolApprovals: false } }) as never,
+    );
+
+    expect(response.status).toBe(200);
+    expect(JSON.parse(upsertParams()[14] as string)).toMatchObject({
+      allowAutonomousToolApprovals: false,
+      custom: 'kept',
+    });
+    const event = mockRecordAuditEvent.mock.calls[0]?.[0] as {
+      detail: { changedKeys: string[] };
+    };
+    expect(event.detail.changedKeys).toEqual(['allowAutonomousToolApprovals']);
+    const body = (await response.json()) as { policy: { metadata: Record<string, unknown> } };
+    expect(body.policy.metadata['allowAutonomousToolApprovals']).toBe(false);
+  });
+
+  it('does not name the setting as changed when the saved answer is unchanged', async () => {
+    bindCaller({ policyRow: SAVED_POLICY });
+
+    await PATCH(request({ metadata: { allowAutonomousToolApprovals: true } }) as never);
+
+    const event = mockRecordAuditEvent.mock.calls[0]?.[0] as {
+      detail: { changedKeys: string[] };
+    };
+    expect(event.detail.changedKeys).not.toContain('allowAutonomousToolApprovals');
+  });
+
+  it('refuses any other metadata key, which has its own typed field or none', async () => {
+    bindCaller({ policyRow: SAVED_POLICY });
+
+    const response = await PATCH(request({ metadata: { requireMfa: true } }) as never);
+
+    expect(response.status).toBe(400);
+    expect(upsertParams()).toEqual([]);
+  });
+
+  it('refuses a non-boolean answer rather than reading it as consent', async () => {
+    bindCaller({ policyRow: SAVED_POLICY });
+
+    const response = await PATCH(
+      request({ metadata: { allowAutonomousToolApprovals: 'false' } }) as never,
+    );
+
+    expect(response.status).toBe(400);
+    expect(upsertParams()).toEqual([]);
+  });
+
   it('stores an ipAllowList patch inside the metadata column', async () => {
     bindCaller({ policyRow: SAVED_POLICY });
 

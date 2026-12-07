@@ -112,6 +112,11 @@ jest.mock('../services/backgroundFetch', () => ({
   resetBackgroundFetchAccountState: jest.fn(),
 }));
 
+const mockPurgeDsarTemporaryFiles = jest.fn();
+jest.mock('../services/dsarTemporaryFile', () => ({
+  purgeDsarTemporaryFiles: () => mockPurgeDsarTemporaryFiles(),
+}));
+
 jest.mock('../stores/chat/chatViewStore', () => ({
   useChatViewStore: { getState: jest.fn() },
 }));
@@ -294,6 +299,7 @@ describe('clearLocalCloudAccountState', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPurgeDsarTemporaryFiles.mockResolvedValue(undefined);
     useCloudSettingsStore.setState(useCloudSettingsStore.getInitialState());
     mmkvReadyCallbacks = [];
     whenMmkvReady.mockImplementation((callback: () => void) => {
@@ -490,6 +496,28 @@ describe('clearLocalCloudAccountState', () => {
       warning.mockRestore();
       (storage.delete as jest.Mock).mockReset();
       (storage.getString as jest.Mock).mockReset().mockReturnValue(undefined);
+    }
+  });
+
+  it("removes the data exports kept for the share sheet so account B cannot find account A's", () => {
+    clearLocalCloudAccountState();
+
+    expect(mockPurgeDsarTemporaryFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps tearing down and warns once when removing the retained exports fails', async () => {
+    const warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mockPurgeDsarTemporaryFiles.mockRejectedValue(new Error('disk unavailable'));
+    try {
+      clearLocalCloudAccountState();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(clearManagedCloudAccess).toHaveBeenCalledTimes(1);
+      expect(warning).toHaveBeenCalledTimes(1);
+      expect(warning.mock.calls[0]?.[0]).toContain('retained data exports');
+    } finally {
+      warning.mockRestore();
     }
   });
 

@@ -48,6 +48,18 @@ vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
   return { ...actual, getCloudCodeSession: mockGetSession };
 });
+type ManagedComputeAccessOriginalModule = typeof import('@/lib/services/managed-compute-access');
+type EvaluateManagedComputeAccess =
+  ManagedComputeAccessOriginalModule['evaluateManagedComputeAccess'];
+const accessMocks = vi.hoisted(() => ({
+  evaluate: vi.fn(),
+  actual: null as null | EvaluateManagedComputeAccess,
+}));
+vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => {
+  const actual = await importOriginal<ManagedComputeAccessOriginalModule>();
+  accessMocks.actual = actual.evaluateManagedComputeAccess;
+  return { ...actual, evaluateManagedComputeAccess: accessMocks.evaluate };
+});
 
 import { GET, POST } from './route';
 
@@ -158,6 +170,10 @@ function postRequest(body: unknown): NextRequest {
 }
 
 beforeEach(() => {
+  accessMocks.evaluate.mockReset();
+  accessMocks.evaluate.mockImplementation((...args: Parameters<EvaluateManagedComputeAccess>) =>
+    accessMocks.actual!(...args),
+  );
   mockRecordAuditEvent.mockClear();
   mockCsrf.mockResolvedValue(null);
   mockRateLimit.mockResolvedValue(null);
@@ -264,5 +280,32 @@ describe('POST refuses an undecidable approval and does not leave it pending', (
         detail: expect.objectContaining({ resourceId: SESSION_ID, status: 'approve' }),
       }),
     );
+  });
+});
+
+describe('POST answers to the workspace Code switch, as the other Code actions do', () => {
+  it('refuses an approval when the workspace has turned Code off, and does not resume the turn', async () => {
+    const harness = fakeDb({});
+    useDb(harness);
+    accessMocks.evaluate.mockImplementationOnce(
+      async (_db, _userId, _subscription, _surface, _scope, feature?: string) =>
+        feature === 'code'
+          ? {
+              allowed: false,
+              code: 'feature_disabled',
+              reason: 'Your workspace administrator has turned off Code.',
+            }
+          : { allowed: true, code: 'allowed', reason: 'Allowed', organizationId: null },
+    );
+    const response = await POST(
+      postRequest({ turnId: TURN_ID, stepIndex: STEP_INDEX, decision: 'approve' }),
+      context,
+    );
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'feature_disabled' } });
+    expect(mockExecute).not.toHaveBeenCalled();
+    expect(mockExecutePersisted).not.toHaveBeenCalled();
+    expect(harness.approval.state).toBe('pending');
+    expect(harness.turn.state).toBe('awaiting_approval');
   });
 });

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { createHash, randomUUID } from 'node:crypto';
+import { cardForStorage, parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { lifecycleStatusFromParts, type LifecycleStatus } from '@agiworkforce/types';
 import { z } from 'zod';
@@ -392,6 +393,41 @@ export async function renewCloudAgentExecutionOperationLease(
   return rows.length > 0;
 }
 
+const PLACES_CARD_KINDS = new Set(['places.v1', 'itinerary.v1']);
+
+/**
+ * What of an operation's result this store may keep. A tool result that carries
+ * a Places or itinerary card holds Google Places content twice, in the card
+ * and in the text the model read, and Maps Platform terms let an app keep the
+ * place ID and nothing else Places returns (WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01;
+ * the rule and its sources are in `places-storage.ts`). The stored result keeps
+ * the reduced card and the card's reduced text in place of the model text, so a
+ * replay hands the model what a chat read back from storage would show. A card
+ * that holds no Google place, and every other result, is stored as it came.
+ */
+export function cloudAgentOperationResultForStorage(
+  result: Record<string, unknown>,
+): Record<string, unknown> {
+  const raw = result['interactiveCard'];
+  if (!raw || typeof raw !== 'object') return result;
+  const kind = (raw as { kind?: unknown }).kind;
+  if (typeof kind !== 'string' || !PLACES_CARD_KINDS.has(kind)) return result;
+  const card = parseInteractiveCardDelta({ card: raw });
+  if (!card) {
+    const { interactiveCard: _unreadable, ...rest } = result;
+    return typeof rest['content'] === 'string'
+      ? { ...rest, content: 'Place details are not saved; search again to see them.' }
+      : rest;
+  }
+  const stored = cardForStorage(card);
+  if (stored === card) return result;
+  return {
+    ...result,
+    interactiveCard: stored,
+    ...(typeof result['content'] === 'string' ? { content: stored.fallback.text } : {}),
+  };
+}
+
 export async function completeCloudAgentExecutionOperation(
   db: DatabaseAdapter,
   input: {
@@ -402,7 +438,7 @@ export async function completeCloudAgentExecutionOperation(
     usage?: Record<string, unknown> | null;
   },
 ): Promise<CloudAgentExecutionOperation> {
-  const result = JsonObjectSchema.parse(input.result);
+  const result = cloudAgentOperationResultForStorage(JsonObjectSchema.parse(input.result));
   const usage = input.usage == null ? null : JsonObjectSchema.parse(input.usage);
   return requireOperation(
     await db.query<CloudAgentExecutionOperationRow>(
@@ -470,7 +506,10 @@ export async function reconcileCloudAgentExecutionOperation(
   const operationKey = z.string().min(1).max(255).parse(input.operationKey);
   const observed = input.observed;
   const completed = observed.outcome === 'completed';
-  const result = observed.outcome === 'completed' ? JsonObjectSchema.parse(observed.result) : null;
+  const result =
+    observed.outcome === 'completed'
+      ? cloudAgentOperationResultForStorage(JsonObjectSchema.parse(observed.result))
+      : null;
   const usage = observed.outcome === 'completed' ? (observed.usage ?? null) : null;
   const error = observed.outcome === 'completed' ? null : JsonObjectSchema.parse(observed.error);
   const rows = await db.query<CloudAgentExecutionOperationRow>(

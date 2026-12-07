@@ -152,6 +152,15 @@ describe('resealConnectorSecrets', () => {
     expect(outcome).toMatchObject({ scanned: 4, rebound: 4, complete: false });
   });
 
+  it('walks the GitHub app install verifier, which is sealed under the connector key', () => {
+    expect(CONNECTOR_SECRET_COLUMNS).toContainEqual({
+      table: 'public.github_install_authorizations',
+      column: 'code_verifier_enc',
+      keyColumn: 'id',
+      purpose: 'oauth-code-verifier',
+    });
+  });
+
   it('covers every declared secret purpose with a column', () => {
     const covered = new Set(CONNECTOR_SECRET_COLUMNS.map((entry) => entry.purpose));
     for (const purpose of CONNECTOR_SECRET_PURPOSES) expect(covered).toContain(purpose);

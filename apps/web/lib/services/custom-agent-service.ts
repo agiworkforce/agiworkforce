@@ -667,6 +667,12 @@ export async function readAgentAccess(db: DatabaseAdapter, agentId: string): Pro
   return new Set(rows.map((row) => row.user_id));
 }
 
+/**
+ * Saves who an agent is shared with. Sharing with people leaves exactly the people in `userIds`
+ * granted: every other grant on the agent is revoked, whether or not that person is still in the
+ * workspace or was on the page the share panel showed. Moving to private or the whole workspace
+ * clears the list, because nothing reads it then.
+ */
 export async function shareAgent(
   db: DatabaseAdapter,
   userId: string,
@@ -696,8 +702,10 @@ export async function shareAgent(
     );
     await tx.execute(
       `delete from public.user_agent_access
-        where agent_id = $1 and not (user_id = any($2::text[]))`,
-      [agentId, people],
+        where agent_id = $1
+          and agent_id in (select id from public.user_agents where id = $1 and user_id = $2)
+          and not (user_id = any($3::text[]))`,
+      [agentId, userId, people],
     );
     for (const person of people.filter((id) => id !== userId)) {
       await tx.execute(
