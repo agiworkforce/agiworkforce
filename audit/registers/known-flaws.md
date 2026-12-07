@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform + security
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 Every defect this repository knows about and has not fixed, one section per surface,
 open rows only. Check it before reporting a bug as new.
@@ -365,6 +365,8 @@ restating it.
 | CHAT-CONTINUATION-UNKNOWN-ORIGIN-01 | Low | A chat whose messages carry no recognised Local, BYOK or managed signal is summarized as managed; the artifact publish rule treats unknown as not managed. | `apps/web/app/api/chat/conversations/[id]/continuations/route.ts:182` | 2026-12-05 | Web chat harness | Failing closed needs proof that every Auto and managed route id resolves to managed, or older chats would lose New chat. |
 | CHAT-CONTINUATION-FOREIGN-ID-SPEND-01 | Low | A continuation id already held by another account makes the server write a summary and absorb its cost before the insert conflicts. | `apps/web/app/api/chat/conversations/[id]/continuations/route.ts:396` | 2026-12-05 | Web chat harness | Exploiting it needs another account's unguessable id, and the route is rate limited. |
 | CHAT-MODEL-PICKER-SELECTED-HIDDEN-01 | Medium | The Premium model picker opens scrolled with its top row clipped by the menu edge and the Free models group still first on a paid plan, with a blue outlined NEW pill and signal bars on rows; Auto and All models are now visible (desktop/VQ-3 residual, with VQ-34). | `apps/web/features/chat/components/Composer/ComposerFooter.tsx`; `apps/web/features/chat/components/Composer/FreeQuotaModelSection.tsx`; `apps/web/features/models/lib/free-quota-types.ts:19` | 2026-12-05 | Web chat | Seen 2026-12-06, frame `final/premium/model-picker/open-1440x848-light.png`. The hidden-Auto defect (was High) is fixed and seen. The grouping waits on the Auto and Fast picker instruction, which has no decision record. |
+| WEB-CSV-FORMULA-INJECTION-OTHER-WRITERS-01 | Medium | CSV files the model writes in the code sandbox, and the export routes built on `lib/csv.ts`, write a cell starting with `=`, `+`, `-` or `@` unchanged, so a spreadsheet can run it when the file opens. The file tool's CSV writer prefixes such text with an apostrophe since fix/office-files-quality. | `apps/web/lib/csv.ts:1` (`csvCell`); sandbox CSV output harvested by `apps/web/lib/e2b/generated-files.ts` | 2026-12-07 | Web | The guard was added only to `csvField` in `apps/web/lib/services/managed-office-file-service.ts`; `csvCell` callers and sandbox-written files were not changed in that review. |
+| WEB-OFFICE-TEXT-QUOTE-PREFIX-UNOPENED-01 | Low | Workbook text that starts like a formula (and formulas kept as text) carry the quote-prefix Text style, and CSV text gets a leading apostrophe, but neither has been opened in Excel or LibreOffice: whether editing and confirming such a cell keeps it text there is unverified. | `apps/web/lib/services/managed-workbook-builder.ts` (`quotedText`); `apps/web/lib/services/managed-office-file-service.ts` (`csvField`) | 2026-12-07 | Web | Checked only in the generated XML and CSV text by unit tests; no Office application on the test machine. |
 
 ## Desktop
 

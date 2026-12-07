@@ -110,6 +110,7 @@ async function recordFileRevision(
           and parent.id = $2::uuid
           and revised.user_id = $3
           and parent.user_id = $3
+          and parent.organization_id is not distinct from revised.organization_id
         returning revised.version`,
       [input.assetId, input.supersedesFileId, input.userId],
     );

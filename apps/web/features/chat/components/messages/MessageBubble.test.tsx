@@ -2194,6 +2194,46 @@ describe('MessageBubble', () => {
       );
     };
 
+    it('fills a freshly generated deck artifact with its slides once the file is read', async () => {
+      const deck = await deckBytes();
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => gate.then(() => new Response(deck))),
+      );
+      try {
+        render(
+          <MessageBubble
+            message={makeMessage({
+              id: 'message-deck-fill',
+              role: 'assistant',
+              content: 'Your deck is ready.',
+              metadata: { generatedFiles: [deckFile] },
+            })}
+          />,
+        );
+        // The bytes arrive only after the first render has run its effects.
+        await act(async () => {
+          await Promise.resolve();
+        });
+        release();
+        await waitFor(() =>
+          expect(
+            useArtifactsStore
+              .getState()
+              .getConversationArtifacts('conv-generated-files')
+              .find((artifact) => artifact.id === 'genfile-gf-pptx')?.content,
+          ).toContain('Repair together'),
+        );
+        expect(useArtifactsStore.getState().getArtifactVersions('genfile-gf-pptx')).toHaveLength(1);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it('names a generated workbook and deck by their file format, not their preview format', async () => {
       const workbook = await workbookBytes();
       const deck = await deckBytes();

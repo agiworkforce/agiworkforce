@@ -36,7 +36,8 @@ export interface ManagedOfficeVerification {
   outputSha256: string;
   structural: 'package_parts_checked' | 'pdf_parsed';
   preservation?: { changedParts: string[]; unchangedParts: number };
-  recalculation: 'not_required' | 'passed';
+  /** `passed`: recalculated by Office; `calculated`: values worked out by the server's calculator. */
+  recalculation: 'not_required' | 'passed' | 'calculated';
   render:
     'not_run' | { status: 'passed'; pages: number; pdfSha256: string; previewSha256: string[] };
 }
