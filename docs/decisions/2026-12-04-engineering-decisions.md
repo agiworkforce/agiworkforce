@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 Decisions the lead settled during the founder's Free launch operation
 (`docs/work/engineering-org/README.md`) from research, the leaders' documented practice and
@@ -74,6 +74,10 @@ identifiers.
 
 ## E38 Each plan has a context cap; a full Free chat continues in a new chat with a summary
 
+- **Amended 2026-12-07** by D-2026-12-07-01 (`2026-12-07-founder-decisions.md`): on a model with a
+  long-context price step a Free chat follows the step, held to Basic's cap, in place of the flat
+  32,000; the card appears from four fifths of the budget and offers a new chat with a summary, a
+  blank new chat and Upgrade. The text below is the decision as first made.
 - **Decision.**
   - **The cap.** Every plan carries a per-chat context cap in the billing catalog
     (`chatContext` in `BillingPlanProductLimits`, `packages/contracts/types/src/billing-catalog.ts`):

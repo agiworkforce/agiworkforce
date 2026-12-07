@@ -348,6 +348,16 @@ export interface AutoRoutingRequest {
   fallbackToAutoForCapabilityMismatch?: boolean;
   budgetRemainingCents?: number;
   estimatedInputTokens?: number;
+  /**
+   * The most estimated input each model may take for this caller, by model
+   * key: a plan's per-chat budget for that model. A model the prompt has
+   * outgrown is passed over the way an unaffordable one is, so Auto neither
+   * moves a long chat to a model that would refuse it as full nor keeps it on
+   * one. When no model that still fits can serve the request, the bounds are
+   * dropped and the caller's own refusal answers. Absent, only the model's own
+   * window bounds the prompt.
+   */
+  inputBudgetTokensByModel?: Readonly<Record<string, number>> | null;
   estimatedOutputTokens?: number;
   taskFamily?: TaskFamily | null;
   enableTaskFamilyStage?: boolean;
@@ -2071,6 +2081,15 @@ function fitsPrompt(modelKey: string, request: AutoRoutingRequest): boolean {
   return (registry.limits[modelKey]?.contextTokens ?? 0) >= promptTokens;
 }
 
+/** The prompt is longer than the caller lets this model take (`inputBudgetTokensByModel`). */
+function outgrowsInputBudget(modelKey: string, request: AutoRoutingRequest): boolean {
+  const budget = request.inputBudgetTokensByModel?.[modelKey];
+  if (budget === undefined) return false;
+  return (request.estimatedInputTokens ?? 0) > budget;
+}
+
+const INPUT_BUDGET_REASON = 'cannot take a prompt this long for this caller';
+
 function isAffordable(modelKey: string, request: AutoRoutingRequest): boolean {
   if (request.budgetRemainingCents === undefined) return true;
   return estimatedRequestCents(modelKey, request) <= request.budgetRemainingCents;
@@ -2115,6 +2134,13 @@ export function modelsPastDeprecationDate(now: Date = new Date()): ReadonlySet<s
 }
 
 export function resolveAutoRoute(request: AutoRoutingRequest): AutoRouteDecision {
+  if (!request.inputBudgetTokensByModel) return resolveAutoRouteWithin(request);
+  const bounded = resolveAutoRouteWithin(request);
+  if (bounded.status === 'selected') return bounded;
+  return resolveAutoRouteWithin({ ...request, inputBudgetTokensByModel: null });
+}
+
+function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision {
   const policy = registry.policies.auto;
   const requestedSelection = (request.selection ?? policy.defaultAlias).toLowerCase();
   const trustModeAdmission = trustModeRejection(request, requestedSelection);
@@ -2283,6 +2309,7 @@ export function resolveAutoRoute(request: AutoRoutingRequest): AutoRouteDecision
   if (
     request.currentModelKey &&
     policy.continuity.preferCurrentModelWhenEligible &&
+    !outgrowsInputBudget(request.currentModelKey, request) &&
     !admittedOnlyByPickOnlySlots(request.currentModelKey, allowedSlots) &&
     familyKeepsCurrentModel(request.currentModelKey) &&
     (!policy.continuity.reevaluateOnTaskChange ||
@@ -2385,6 +2412,7 @@ export function resolveAutoRoute(request: AutoRoutingRequest): AutoRouteDecision
     const eligibility = evaluateEligibility(slot.canary.modelKey, task, request);
     if (!eligibility.route || !isDispatchableNow(eligibility.rankedRoutes[0])) return undefined;
     if (!isAffordable(slot.canary.modelKey, request)) return undefined;
+    if (outgrowsInputBudget(slot.canary.modelKey, request)) return undefined;
     return selectSlot(slot.canary.modelKey, eligibility, 'canary', slotId);
   };
 
@@ -2408,6 +2436,7 @@ export function resolveAutoRoute(request: AutoRoutingRequest): AutoRouteDecision
       if (!backupModelKey || backupModelKey === modelKey) continue;
       if (pricingStepsUpForPrompt(backupModelKey, request)) continue;
       if (!fitsPrompt(backupModelKey, request)) continue;
+      if (outgrowsInputBudget(backupModelKey, request)) continue;
       const eligibility = evaluateEligibility(backupModelKey, task, request);
       if (!eligibility.route || !isDispatchableNow(eligibility.rankedRoutes[0])) continue;
       if (!isAffordable(backupModelKey, request)) continue;
@@ -2432,6 +2461,10 @@ export function resolveAutoRoute(request: AutoRoutingRequest): AutoRouteDecision
     if (canary) return canary;
     const eligibility = evaluateEligibility(modelKey, task, request);
     if (eligibility.route) {
+      if (outgrowsInputBudget(modelKey, request)) {
+        reasons.push(`model ${modelKey} ${INPUT_BUDGET_REASON}`);
+        continue;
+      }
       if (slotId !== fallbackSlot && !isAffordable(modelKey, request)) {
         reasons.push(`model ${modelKey} exceeds the remaining usage budget`);
         continue;
@@ -2455,7 +2488,9 @@ export function resolveAutoRoute(request: AutoRoutingRequest): AutoRouteDecision
       const canary = canarySelection(fallbackSlot);
       if (canary) return canary;
       const eligibility = evaluateEligibility(fallbackModelKey, task, request);
-      if (eligibility.route) {
+      if (outgrowsInputBudget(fallbackModelKey, request)) {
+        reasons.push(`model ${fallbackModelKey} ${INPUT_BUDGET_REASON}`);
+      } else if (eligibility.route) {
         if (!isDispatchableNow(eligibility.rankedRoutes[0])) {
           parked.push({ modelKey: fallbackModelKey, eligibility, reason: 'fallback_slot' });
         } else {
@@ -2485,6 +2520,7 @@ export function resolveAutoRoute(request: AutoRoutingRequest): AutoRouteDecision
       const modelKey = policy.slots[slotId]?.modelKey;
       if (!modelKey || considered.has(modelKey)) continue;
       if (backupSlots.has(slotId) && pricingStepsUpForPrompt(modelKey, request)) continue;
+      if (outgrowsInputBudget(modelKey, request)) continue;
       considered.add(modelKey);
       const eligibility = evaluateEligibility(modelKey, task, request);
       if (!eligibility.route || !isDispatchableNow(eligibility.rankedRoutes[0])) continue;
