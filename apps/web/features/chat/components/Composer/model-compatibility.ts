@@ -189,16 +189,17 @@ export function evaluateModelCompatibility(
         maxOutputTokens: metadata.maxOutputTokens ?? 0,
       })
     : null;
-  // The plan's budget for this model, when it is tighter than the window. On a
-  // plan that refuses a full chat the server also counts the system prompt and
-  // tool schemas, which this estimate of the messages alone does not, so the
-  // check stops short of the budget by the share routing uses.
+  // Only a plan that refuses a full chat bounds the switch: there the chat
+  // would stop on the target model. A plan that summarises in place keeps the
+  // window check it always had (D-2026-12-07-01 leaves paid plans unchanged).
+  // The server also counts the system prompt and tool schemas, which this
+  // estimate of the messages alone does not, so the check stops short of the
+  // budget by the share routing uses.
   const refusesWhenFull = planBudget?.whenFull === 'new-chat';
-  const planBudgetTokens = planBudget
-    ? refusesWhenFull
+  const planBudgetTokens =
+    planBudget && refusesWhenFull
       ? Math.floor(planBudget.budgetTokens * ROUTING_INPUT_BUDGET_SHARE)
-      : planBudget.budgetTokens
-    : null;
+      : null;
   const budgetTokens =
     planBudgetTokens !== null &&
     (modelBudgetTokens === null || planBudgetTokens < modelBudgetTokens)

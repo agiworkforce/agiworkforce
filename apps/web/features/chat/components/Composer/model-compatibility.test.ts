@@ -246,15 +246,17 @@ describe('evaluateModelCompatibility on a plan whose chats differ by model', () 
     ).toEqual([]);
   });
 
-  it('keeps the left-out wording on a plan that summarises in place', () => {
+  it('does not bound a switch by the plan budget on a plan that summarises in place', () => {
+    // Basic summarises in place past its budget, so a chat that fits the model's own window
+    // switches without a warning, as it did before D-2026-12-07-01. Paid plans are unchanged.
     const result = evaluateModelCompatibility(
       smaller,
       request({ messages: history, planTier: 'basic' }),
     );
-    // Basic's budget for this model is the same price-step bound; it compacts instead of refusing.
-    expect(result.findings.map((entry) => entry.code)).toEqual(['context_overflow']);
-    expect(result.findings[0]?.message).toContain('Older messages will be left out');
-    expect(result.findings[0]?.message).not.toContain('would be full');
+    expect(result.findings).toEqual([]);
     expect(result.fullOnPlan).toBeUndefined();
+    expect(result.budgetTokens).toBe(
+      evaluateModelCompatibility(smaller, request({ messages: history })).budgetTokens,
+    );
   });
 });
