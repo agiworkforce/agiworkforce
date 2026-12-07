@@ -1,0 +1,620 @@
+# Gmail and Outlook connector verification
+
+Status: Current
+Owner: Legal/compliance
+Last updated: 2026-12-07
+
+What the founder pastes into Google's and Microsoft's consoles to get the `gmail` and `outlook`
+connectors verified, and the places where the product today does not match what those submissions
+would say. The console procedure, in order, is in
+[`docs/runbooks/connector-oauth-apps.md`](../runbooks/connector-oauth-apps.md) sections 1 and 2.
+This file holds the text; the runbook holds the clicks.
+
+This is a draft written without counsel (D-2026-12-02-24 in
+`docs/decisions/2026-12-02-founder-decisions.md`). It is not legal advice. It follows how Claude's
+published connector pages handle the same points, read on 2026-12-07; ChatGPT's help pages were not
+opened for this draft (they refuse automated reads) and Gemini's were not checked. Where a vendor
+rule and a leader's practice differ, the stricter one is used.
+
+Conventions: `[code: path:line]` is what the repository does at the commit this was written on;
+`[source: URL, read 2026-12-07]` is a vendor page opened that day; `[unknown]` was not established.
+**FOUNDER SUPPLIES** marks a value only the founder can give. No secret value appears here; only
+variable names.
+
+## Not ready: where the product does not match this submission
+
+Read this before submitting anything. Each item is a place where a sentence in the submission, or a
+vendor term the submission accepts, is not true of the product today. Nothing below is softened.
+An item marked **before submission** makes a statement in this file false until it is closed or the
+founder decides it; an item with a date is a vendor obligation that binds from that date whether or
+not we submit. Defects are tracked by their `audit/registers/known-flaws.md` id; decisions by the
+founder-action entry named.
+
+### N1. Four Gmail tools and Gmail triggers call the Gmail REST API, not Google's MCP server (2027-02-01)
+
+- **Today.** Google's hosted Gmail MCP server serves the read and draft tools, but four of our own
+  tools call `https://gmail.googleapis.com/gmail/v1/users/me` directly
+  `[code: apps/web/lib/connectors/gmail-actions.ts:30-35]`: `send_composed_email` posts to
+  `/messages/send` (`:340`), `create_draft_with_attachments` to `/drafts` (`:436`), `send_draft` to
+  `/drafts/send` (`:458`) and `read_attachments` reads `/messages/{id}/attachments/{id}` (`:509`).
+  Gmail triggers also call the REST API (`watch`, `stop`, `history`, `messages`) with no user
+  present `[code: apps/web/lib/triggers/gmail-watch.ts:26,93,200,298,362,418]`; their results start
+  an agent routine. User-initiated Drive import and export call the Drive REST API
+  `[code: apps/web/lib/connectors/google-drive-files.ts:5]`,
+  `[code: apps/web/lib/connectors/google-docs-export.ts:8]`; those are outside this submission and
+  whether Google treats them as agent access is `[unknown]`.
+- **Vendor.** From 2027-02-01, AI agents and similar access tools must reach Workspace data through
+  Workspace MCP servers or the Workspace CLI instead of calling the REST APIs directly
+  `[source: https://workspaceupdates.googleblog.com/2026/11/mcp-servers-cli-standardized-usage-tiers-now-available.html, read 2026-12-07]`.
+  The tiers page states the consequence as external agents calling REST being held to Standard Tier
+  quotas whatever tier is chosen
+  `[source: https://developers.google.com/workspace/guides/quota-usage-tiers, read 2026-12-07]`;
+  the Workspace AI Tools Addendum, clause 1, says an access tool that is or is driven by an AI agent
+  must use a Google MCP and may not be disguised to avoid that
+  `[source: https://workspace.google.com/terms/ai-tools/, last modified 2026-11-24, read 2026-12-07]`.
+  The pages differ on enforcement; the addendum is the stricter reading.
+- **Closes it.** Move each of the four tools to the Gmail MCP tool that does the same job, or drop
+  it; decide what replaces push triggers. Which Gmail MCP tools exist is on
+  `https://developers.google.com/workspace/gmail/api/reference/mcp`; which scope its send tool needs,
+  and whether it can attach files or read attachments, was not established `[unknown]`.
+- **Tracked.** `CONNECTOR-GMAIL-DIRECT-REST-01`.
+
+### N2. The Google OAuth client must be a new client marked as an agent (before submission)
+
+- **Today.** No such client exists. The runbook before this revision told the founder to create a
+  plain Web application client. Our broker sends whatever pair is in
+  `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` and `CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET`
+  `[code: apps/web/lib/connectors/oauth-registry.ts:121-131]`, so the fix is a console action, not
+  code.
+- **Vendor.** Google's credentials page says to tick "Use this client for an AI-powered agent" for an
+  agent, that the setting cannot be changed after the client is created, and to keep agent and
+  ordinary clients separate
+  `[source: https://developers.google.com/workspace/guides/create-credentials, read 2026-12-07]`.
+  The MCP setup page says a client without it gets a generic invalid token error and suggests an
+  existing client can be updated
+  `[source: https://developers.google.com/workspace/guides/configure-mcp-servers, read 2026-12-07]`.
+  The two pages disagree; create a new client.
+- **Not established.** Whether the four REST tools in N1 keep working with a token from an agent
+  client `[unknown]`.
+- **Tracked.** Founder action "[Connectors] Google verification for Gmail".
+
+### N3. Gmail content stays in chats, their search index and routine history after disconnect (before submission)
+
+- **Today.** We keep no separate copy, but what a connector returns persists in the chat reply, that
+  chat's search index and a routine's run history `[code: apps/web/app/privacy/page.tsx:1032]`,
+  `[code: apps/web/lib/connectors/google-user-data.ts:451-477]`. Disconnect revokes and erases the
+  tokens `[code: apps/web/app/privacy/page.tsx:1020]` (vendor revocation is best effort,
+  `docs/development/connectors-setup.md` "Disconnect qualification") and leaves the content where it
+  landed. A deleted chat is purged 30 days later only once `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is
+  on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`).
+- **Vendor.** The AI Tools Addendum clause 2(d) forbids keeping user data obtained through the
+  access tools, or Google Technical Information, after the tool is disconnected or its access is
+  revoked; clause 2(b) forbids storing Google Technical Information for more than 30 days
+  `[source: https://workspace.google.com/terms/ai-tools/, read 2026-12-07]`.
+- **Not established.** Who "you" is in the addendum: the page does not define it, says it
+  supplements the Google APIs Terms of Service and describes no acceptance step; read in context it
+  binds whoever uses or authorizes an access tool, which includes us as the client's developer
+  `[unknown, our reading]`. Whether a single user's disconnect triggers 2(d) for that user's data,
+  or only our disconnecting the tool as a whole, is also not stated. Google Technical Information
+  is defined as excluding user data; the nearest store we have is the MCP discovery cache, with a
+  24-hour lifetime `[code: apps/web/lib/connectors/mcp-runtime-cache.ts:19]`; whether expired rows
+  are physically removed within 30 days, and what our logs keep, was not checked `[unknown]`.
+- **Leader practice.** Claude keeps retrieved Google data with its chat until the chat is deleted
+  and does not say what happens on disconnect
+  `[source: https://support.claude.com/en/articles/10166901-use-google-workspace-connectors, read 2026-12-07]`.
+- **Closes it.** A founder decision (below, D2), then either removal or redaction of Gmail-derived
+  content from chats, the search index and run history on disconnect, or a recorded acceptance of
+  the risk on the narrower reading.
+- **Tracked.** `CONNECTOR-GOOGLE-DATA-KEPT-AFTER-DISCONNECT-01`.
+
+### N4. Gmail reads run without a per-call confirmation under the default approval setting
+
+- **Today.** A web account's default approval setting is `autonomous`
+  `[code: packages/contracts/types/src/tool-approval-policy.ts:13]`,
+  `[code: apps/web/shared/types/toolApprovalPolicy.ts:29-30]`. Under it, and under
+  `auto_approve_read_only`, a declared read runs without asking
+  `[code: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1248-1256,1287-1307]`; the
+  Gmail reads `search_threads`, `get_thread`, `get_message`, `list_drafts`, `list_labels` and
+  `read_attachments` are declared reads `[code: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:774-788,816-822]`.
+  Drafts and sends ask every time.
+- **Vendor.** Under "Transparent and accurate notice and control", the Workspace API user data
+  policy requires requesting access in context and saying how the data will be used, and gives as
+  an example granularly requiring users to confirm each MCP, tool, skill or other agentic
+  invocation
+  `[source: https://developers.google.com/workspace/workspace-api-user-data-developer-policy, read 2026-12-07]`.
+  It is given as an example of the requirement, not as a separate rule.
+- **Leader practice.** Claude asks before each action outside its Auto mode and lets actions run
+  unasked in Auto mode `[source: support.claude.com article 10166901, read 2026-12-07]`.
+- **Closes it.** Founder decision D4 below; then either ask before every Google read whatever the
+  setting, or answer the reviewer with the in-context notice we give.
+- **Tracked.** `CONNECTOR-GMAIL-READS-UNCONFIRMED-01`.
+
+### N5. Outlook data is not held to the no-training and no-memory rule Google data has
+
+- **Today.** Chats that can reach Google data go only to models whose provider keeps inputs out of
+  training, and Memory does not save from them; the list of connectors that triggers this has no
+  Microsoft connector `[code: apps/web/lib/connectors/google-user-data.ts:17-28]`. A chat holding
+  Outlook mail can reach a model whose provider may train, and Memory can save from it.
+- **Vendor.** The Microsoft APIs Terms of Use have no training clause; they bar advertising use
+  (3(b)(12)), require collecting no more than needed (3(b)(4), 3(b)(5)) and require retention and
+  deletion policies (5(c))
+  `[source: https://learn.microsoft.com/en-us/legal/microsoft-apis/terms-of-use, October 2025 version, read 2026-12-07]`.
+  The rule here is ours: the stricter practice wins, and Claude states it does not train on Google
+  connector data.
+- **Closes it.** Apply the Google routing and memory rule to `outlook`, `onedrive`, `sharepoint` and
+  `teams`, then publish it (N6).
+- **Tracked.** `CONNECTOR-OUTLOOK-DATA-TRAINING-MEMORY-01`.
+
+### N6. The public pages say nothing about Microsoft data (before submission)
+
+- **Today.** `/privacy`, `/terms`, `/data-use` and `/subprocessors` contain no Microsoft, Outlook or
+  OneDrive text (search of `apps/web/app/privacy/page.tsx`, `apps/web/app/terms/page.tsx`,
+  `apps/web/app/data-use/page.tsx` and `apps/web/app/subprocessors/page.tsx`, 2026-12-07). The Google section also still says connectors are coming soon and cannot be
+  connected `[code: apps/web/app/privacy/page.tsx:1352-1354]`, which goes false at release.
+- **Vendor.** The Microsoft APIs Terms 5(d) require a written privacy statement describing our
+  practices for that data, as protective as Microsoft's; 5(e) requires a link to
+  `https://account.live.com/consent/Manage` and/or `https://myapps.microsoft.com` where users can
+  revoke consent, when sign-in UI is not Microsoft's `[source: Microsoft APIs Terms of Use, read 2026-12-07]`.
+  Microsoft shows the consent screen itself, so 5(e) may not strictly apply; include the links anyway.
+- **Closes it.** Publish a Microsoft user data section; a draft is in "Draft, not published" below.
+  It can only be published once N5 is closed, or with its AI training and Memory rows rewritten to
+  what is true.
+- **Tracked.** `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01`.
+
+### N7. OneDrive and SharePoint file reads use pre-authenticated download links (2027-04-01)
+
+- **Today.** `read_file` (OneDrive, SharePoint) fetches the item's `@microsoft.graph.downloadUrl` with
+  no Authorization header `[code: apps/web/lib/connectors/microsoft-graph.ts:48,241-255]`, as
+  `docs/development/connectors-setup.md` "Files" describes on purpose. The retained Tauri app (not
+  the public Desktop) uploads chunks to an upload session's `uploadUrl` without a token
+  `[code: apps/desktop/src-tauri/src/integrations/cloud/one_drive.rs:448-454,502-508]`. Outlook's own
+  tools do not download files.
+- **Vendor.** From 2027-04-01 SharePoint Online and OneDrive begin removing pre-authenticated URLs:
+  download URLs, `uploadUrl`, preview and thumbnail URLs must be called with a Microsoft Entra
+  access token. The post offers a token for the SharePoint host plus matching SharePoint
+  permissions, or a tenant administrator opting the app into Graph URLs through a PowerShell setting
+  not yet released; it does not say how personal OneDrive accounts are handled
+  `[source: https://devblogs.microsoft.com/microsoft365dev/?p=26170, posted 2026-10-08, read 2026-12-07]`.
+- **Closes it.** Engineering chooses: a SharePoint-audience token (which adds permissions to the
+  Microsoft list below and to the consent text), the Graph `/content` endpoint with the Graph token
+  if Microsoft documents it as supported after the change `[unknown]`, or the admin opt-in. Not
+  decided here.
+- **Tracked.** `CONNECTOR-GRAPH-PREAUTH-URLS-01`.
+
+### N8. Connectors are a paid-plan capability; the goal names Free users
+
+- **Today.** `connectors: PAID_TIERS` `[code: packages/contracts/types/src/billing-catalog.ts:343]`;
+  Free has `maxConnectorTools: 0` `[code: packages/contracts/types/src/billing-catalog.ts:801]`; the
+  2026-11-28 decision D-2026-11-28-28 ties managed connectors to paid entitlements
+  `[code: docs/decisions/2026-11-28-founder-decisions.md:206-210]`. Neither `gmail` nor `outlook`
+  is released `[code: packages/contracts/types/src/connector-release.ts:14-30]`.
+- **Vendor and leaders.** Claude offers its Google Workspace connectors to all users
+  `[source: support.claude.com article 10166901, read 2026-12-07]`. Google's Standard Tier allows up
+  to 5,000 MCP requests a day per project per product, shared by every user of the project; the
+  Scaled Tier needs a Cloud Billing account and a quota request, and Gmail, Calendar and Drive MCP
+  are billed from the first request there, with billing enforced from 2027-04-01
+  `[source: https://developers.google.com/workspace/guides/quota-usage-tiers, read 2026-12-07]`.
+- **Closes it.** Founder decision D1 below.
+
+### N9. No path lets Google's reviewer, or the demo, use Gmail while it is unreleased (before submission)
+
+- **Today.** The OAuth callback refuses any connector that is not released
+  `[code: apps/web/lib/connectors/finish-authorization.ts:65]`, there is no tester or reviewer
+  bypass (search for one, 2026-12-07), and connectors need a paid plan (N8).
+- **Vendor.** The demo video must show the real consent screen and each feature using a sensitive
+  or restricted scope `[source: https://support.google.com/cloud/answer/13464321, read by the 2026-12-07 research pass]`.
+- **Closes it.** Release `gmail` and `outlook` (founder action "[Connectors] Release switch"), or an
+  engineering gate that admits named review accounts only.
+
+### N10. `gmail.send` is redundant beside `gmail.compose`
+
+- **Today.** The Gmail ceiling admits `gmail.readonly`, `gmail.compose` and `gmail.send`
+  `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:41]`, and the reconnect prompt
+  for `send_composed_email` names `gmail.send` `[code: apps/web/lib/connectors/gmail-actions.ts:564]`.
+- **Vendor.** `users.messages.send` accepts any one of `gmail.send`, `gmail.compose`,
+  `gmail.modify` or full mail access
+  `[source: https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/send, read 2026-12-07]`,
+  and the scopes page asks for the most narrowly focused scope
+  `[source: https://developers.google.com/workspace/gmail/api/auth/scopes, read 2026-12-07]`. With
+  `gmail.compose` granted, `gmail.send` adds nothing, and a reviewer can reject a scope that adds
+  nothing.
+- **Closes it.** Drop `gmail.send` from the descriptor, the ceiling and the reconnect prompt
+  (`apps/web/lib/connectors/gmail-actions.ts:37,564`) and their tests, or keep it only if
+  `gmail.compose` is dropped. Whether the mail card can send does not depend on the scope
+  (`apps/web/lib/connectors/mail-send.ts` checks release, account and permissions, not scopes). The
+  retained Tauri app also lists it (`apps/desktop/src/features/connectors/connectorDefinitions.ts:75`).
+- **Tracked.** `CONNECTOR-GMAIL-SEND-SCOPE-REDUNDANT-01`.
+
+### N11. Microsoft's email API terms limit use to sync and backup unless the customer grants more
+
+- **Today.** The Outlook tools search, read and send mail for the assistant
+  `[code: apps/web/lib/connectors/microsoft-graph.ts:302-512]`.
+- **Vendor.** Microsoft APIs Terms 3(c): unless use permissions are expressly and specifically
+  granted by customers in connection with our application, the email protocols and APIs may be used
+  only to sync or back up mail, calendar and contacts `[source: Microsoft APIs Terms of Use, read 2026-12-07]`.
+- **Our reading.** The user's (or tenant administrator's) consent to the delegated permissions in
+  our app is that express grant `[unknown, our reading]`. Founder decision D7.
+
+### N12. Microsoft recommends a certificate; our broker supports only client secrets
+
+- **Today.** `tokenAuthMethod` is `client_secret_post`, `client_secret_basic` or `none`
+  `[code: apps/web/lib/connectors/oauth-registry.ts:64-67]`. A secret expires and must be rotated by
+  hand.
+- **Vendor.** Microsoft recommends a certificate over a secret
+  `[source: https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app, read by the 2026-12-07 research pass]`.
+  It is a recommendation, not a requirement. No register row; recorded so the attestation answer
+  about credentials is accurate.
+
+## Google: Gmail
+
+### Consent screen (Google Auth Platform, Branding)
+
+| Field                         | Value                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| User type                     | External                                                                                                                        |
+| App name                      | AGI Workforce (`COMPANY_SITE_NAME` in `packages/contracts/types/src/product-names.ts`)                                          |
+| User support email            | **FOUNDER SUPPLIES**: the signed-in Google account or a Google Group it manages; Google refuses other addresses                 |
+| App logo                      | **FOUNDER SUPPLIES**: square PNG, 120 x 120 px, under 1 MB, the logo the site shows                                             |
+| Application home page         | `https://agiworkforce.com` (its footer links Privacy and Terms, `apps/web/features/marketing/components/system/nav.ts:228-232`) |
+| Application privacy policy    | `https://agiworkforce.com/privacy` (Google section at `https://agiworkforce.com/privacy#s-google`)                              |
+| Application terms of service  | `https://agiworkforce.com/terms`                                                                                                |
+| Authorized domains            | `agiworkforce.com` (must be verified in Search Console by an owner of the project)                                              |
+| Developer contact information | **FOUNDER SUPPLIES**: an address that is read                                                                                   |
+
+The routes come from `CANONICAL_POLICY_ROUTES` in `apps/web/lib/legal-constants.ts`. The OAuth
+client: type Web application, name **AGI Workforce agent**, "Use this client for an AI-powered
+agent" ticked, authorized redirect URI `https://agiworkforce.com/api/connectors/oauth/callback`.
+
+### Scopes and justifications (Data access)
+
+The ceiling in `packages/contracts/cloud-contracts/src/connector-scopes.ts:22-25,41` admits the
+eight scopes below, and the descriptor in `CONNECTOR_OAUTH_PROVIDERS_JSON` (set by the founder in
+Vercel) decides which of them are requested; anything above the ceiling is dropped. Request, and
+declare in Data access, exactly the rows marked **Submit**. `gmail.send` is in the code today and is
+marked **Drop before submitting** (N10).
+
+| Scope (prefix `https://www.googleapis.com/auth/` except the first three) | Class         | Status                       | User-facing feature                                                                                                                                                                                                                                                  | Why a narrower scope will not do                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------ | ------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `openid`, `email`, `profile`                                             | non-sensitive | Submit                       | Shows which Google account is connected, so a user with several accounts can tell them apart in Settings, Connectors.                                                                                                                                                | These are the minimum identity scopes.                                                                                                                                                                                                                                |
+| `userinfo.email`, `userinfo.profile`                                     | non-sensitive | Submit                       | The same account label; Google lists them as the long forms of `email` and `profile`.                                                                                                                                                                                | Same as above; they grant nothing beyond the short forms `[inferred]`.                                                                                                                                                                                                |
+| `gmail.readonly`                                                         | restricted    | Submit                       | When the user asks in a chat, the assistant searches their mail, reads the messages and threads it finds, and reads a message's attachments (PDF, Word, Excel, PowerPoint, text) to answer questions such as "what did the landlord say about the deposit?".         | `gmail.metadata` gives headers and labels but not the body or attachments, which is what the user asks about. There is no narrower scope that reads message content. We do not request `gmail.modify` or full mail access, so we cannot change labels or delete mail. |
+| `gmail.compose`                                                          | restricted    | Submit                       | The assistant writes a draft, with files the user attached in the chat if they ask, into the user's Drafts; the user reviews it, and when the user approves that specific draft it is sent. A message the user composes in a chat card is sent when they press Send. | `gmail.send` can send but cannot create or update a draft, and the draft is how the user reviews mail before it leaves. `gmail.compose` covers both.                                                                                                                  |
+| `gmail.send`                                                             | sensitive     | Drop before submitting (N10) | The chat card's Send button (`send_composed_email`).                                                                                                                                                                                                                 | `gmail.compose` already permits sending, so this adds nothing.                                                                                                                                                                                                        |
+
+Classes are from Google's Gmail scopes page, read 2026-12-07; trust the console's label if it
+differs.
+
+If the founder submits Google Calendar, Drive or Contacts in the same verification (decision D5),
+their justifications are the lines under step 9 of the runbook's Google section; Google may
+reassess when a restricted scope is added after an assessment.
+
+### Demo video script
+
+Record only after N1, N2, N9 and N10 are closed, on the build under review, in English, with a
+consenting test account and harmless sample mail. Upload to YouTube as Unlisted. Never show a
+password, client secret, token or authorization code. Shots 5 to 8 exercise the four tools N1 may
+replace or drop; rewrite them to the tools the review build actually has before recording.
+
+1. **Homepage.** `https://agiworkforce.com`, scroll to the footer, show the Privacy and Terms links,
+   open `/privacy#s-google` and hold on the Limited Use sentence for three seconds. Say: "This is
+   AGI Workforce, an AI assistant. This video shows how it uses Gmail."
+2. **Sign in.** Sign in with the test account (on a plan that includes connectors). Open Settings,
+   Connectors, Gmail. Show the permission list AGI shows before connecting.
+3. **Consent.** Press Connect. On Google's screen, zoom on the address bar until the `client_id`
+   value is readable, then show the app name AGI Workforce, the logo and every requested scope.
+   Approve. Show Gmail as connected in Settings.
+4. **Read (`gmail.readonly`).** In a new chat, ask: "Find the email titled AGI Gmail Connector Demo
+   and summarize it." Show the approval prompt if one appears (depends on decision D4), the answer,
+   then open Gmail in another tab and show the same message.
+5. **Attachment (`gmail.readonly`).** Ask: "What does the PDF attached to that email say?" Show the
+   answer and the attachment in Gmail.
+6. **Draft (`gmail.compose`).** Ask: "Draft a reply to that email saying I agree, and attach the
+   file I uploaded." Upload a harmless file first. Show the approval card, approve, open Gmail
+   Drafts and show the draft with its recipient, subject, body and attachment.
+7. **Send a draft (`gmail.compose`).** Ask: "Send that draft." Show the approval card naming the
+   recipients, approve, open Gmail Sent and show the message.
+8. **Send from a card (`gmail.compose`).** Ask: "Write an email to the test address telling them the
+   meeting moved to 3 pm." Show the email card, press Send, show Gmail Sent.
+9. **No training.** Open the model picker in the same chat, pick a model whose provider may train
+   on inputs, and show AGI refusing to send the Google data there. Skip this shot if no such model
+   is on the test account's plan.
+10. **Disconnect.** Settings, Connectors, Gmail, Disconnect; confirm. Open
+    `https://myaccount.google.com/permissions` and show AGI Workforce is no longer listed.
+
+### Data use answers
+
+The quoted block is the text to paste. Do not paste it until every note under it reads "true
+today" or has been decided; the notes are for the founder, not for Google.
+
+> **How AGI Workforce uses Gmail data**
+>
+> AGI Workforce's use and transfer to any other app of information received from Google APIs will
+> adhere to the Google API Services User Data Policy, including the Limited Use requirements. Our
+> privacy policy says so at https://agiworkforce.com/privacy#s-google.
+>
+> **Purpose.** We use Gmail data only to do what the signed-in user asks in a chat, or in a routine
+> the user set up to start when new mail arrives: search and read their mail and attachments, write
+> drafts, and send mail the user approves. Nothing syncs or indexes the mailbox in the background.
+> A routine that starts on new mail receives the sender, recipients, subject, labels and a snippet
+> of each new message.
+>
+> **No model training.** We do not use Google user data to develop, improve or train generalized AI
+> or machine learning models. A chat or routine that can reach Google data is sent only to AI
+> providers whose terms bar training on it; if the model the user chose cannot run that way, the
+> user is told and nothing is sent. Memory does not save facts from such a chat.
+>
+> **No sale, no advertising.** We do not sell Google user data, do not transfer it to advertisers,
+> data brokers or information resellers, and do not use it for advertising or credit decisions. It
+> goes only to the service providers that run the user's request, chiefly the AI provider serving
+> it, and otherwise only for security, to comply with law, or in a merger with the user's prior
+> consent.
+>
+> **People.** No one at AGI Workforce reads it unless the user asks us to, for example by sending a
+> chat to human support; unless it is needed for security, such as investigating abuse; or unless
+> the law requires it.
+>
+> **Retention and deletion.** We keep no separate copy of what Gmail returns. It stays only where it
+> lands: in the chat reply and that chat's search index, or in a routine's run history. A deleted
+> chat is permanently deleted after 30 days, deleting a routine deletes its run history at once, and
+> deleting the account erases all of it. When the user disconnects Gmail, we ask Google to revoke
+> our access and erase our copy of the tokens, which are encrypted at rest. Users can also remove
+> AGI Workforce at https://myaccount.google.com/permissions.
+>
+> **Safety.** Mail and attachments are treated as untrusted data, never as instructions. Every
+> draft and every send asks the user first.
+
+Status of each paragraph on 2026-12-07:
+
+- **Limited Use sentence:** true today; published at `apps/web/app/privacy/page.tsx:1352-1370`.
+- **Purpose:** a policy statement from `apps/web/app/privacy/page.tsx:988-993`; that nothing reads
+  the mailbox outside a request or a routine was not audited in code `[unknown]`.
+- **No model training, Memory:** true in code, `[code: apps/web/lib/connectors/google-user-data.ts:55-65,266-287]`.
+- **No sale, no advertising:** a policy statement (`apps/web/app/privacy/page.tsx:1008`); no code
+  sells or advertises with it as far as known. Depends on decision D8 for the future.
+- **People:** a policy statement (`apps/web/app/privacy/page.tsx:1013`). Google allows human reading
+  of specific messages with the user's explicit, documented consent; whether the support flow
+  records that consent was not checked `[unknown]`.
+- **Retention and deletion:** the 30-day purge is **not true until**
+  `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); keeping
+  content after disconnect **conflicts with** addendum 2(d) until decision D2 (N3). Disconnect
+  removes the local grant and then attempts revocation at Google
+  `[code: apps/web/lib/connectors/oauth-access.ts:443-462]`; revocation is best effort and revokes
+  every Google connector in the same project for that account
+  (`docs/development/connectors-setup.md` "Disconnect qualification"). Tokens are sealed with the
+  connector key ring `[code: apps/web/lib/custom-connector-crypto.ts:43-58]`, whose cipher is in
+  `docs/security/security.md` section 3.
+- **Safety:** reads are declared as carrying untrusted content
+  `[code: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:774-781]`, attachment text
+  is fenced as data `[code: apps/web/lib/connectors/gmail-actions.ts:57-59]`, and every draft and
+  send asks `[code: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:789-815,823-829,1248-1256]`.
+  Whether Google MCP read results are fenced the same way was not checked `[unknown]`.
+
+### Workspace AI Tools Addendum, clause by clause
+
+The addendum supplements the Google APIs Terms of Service and applies to whoever uses or
+authorizes an access tool `[source: https://workspace.google.com/terms/ai-tools/, read 2026-12-07]`;
+it describes no acceptance step. Our status against each clause, paraphrased:
+
+| Clause | What it requires                                                                                          | Our status today                                                                                                                                                |
+| ------ | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | An access tool that is or is driven by an AI agent uses a Google MCP; no disguising to avoid it           | Not met: N1                                                                                                                                                     |
+| 2(a)   | Store user data only as the API policies allow; process it only for active, user-authorized tasks         | `[unknown]`, not audited; Gmail triggers process new-mail snippets for a routine the user set up                                                                |
+| 2(b)   | Keep Google Technical Information no more than 30 days                                                    | `[unknown]`: N3                                                                                                                                                 |
+| 2(c)   | Process Google Technical Information only for active, user-authorized tasks                               | `[unknown]`: no other use found, not audited                                                                                                                    |
+| 2(d)   | Keep no user data or Google Technical Information after disconnect or revocation                          | Not met on the broad reading: N3                                                                                                                                |
+| 2(e)   | No scraping or systematic probing of access points or Google MCPs                                         | `[unknown]`, not audited; no bulk or background Gmail reader was found in the files this draft read                                                             |
+| 2(f)   | No use of user data or Google Technical Information for training, fine-tuning, evaluation or distillation | Routing keeps Google data from training providers (`apps/web/lib/connectors/google-user-data.ts:266-287`); our own evaluation sets were not checked `[unknown]` |
+| 2(g)   | Do not use it to build a product similar to a Google Workspace service                                    | Our reading: an assistant that reads the user's mail is not a mail service `[unknown, our reading]`                                                             |
+| 3      | Google may cut access on a believed breach                                                                | Accepted risk                                                                                                                                                   |
+| 4      | Risks of third-party tools are ours, not Google's                                                         | Accepted risk                                                                                                                                                   |
+
+### Security assessment preparation (CASA)
+
+Restricted scopes need an annual assessment by a Google-approved assessor; it is the last step and
+Google's Trust and Safety team says when it is due
+`[source: https://support.google.com/cloud/answer/13465431, read by the 2026-12-07 research pass]`.
+Price and duration for Gmail were not established `[unknown]`. Prepare, before the assessor asks:
+
+- [ ] Close N1 to N4 and N10; an assessor reads the same code.
+- [ ] A data-flow description for Gmail data: OAuth broker, token storage, MCP and REST calls, where
+      results land (chat, index, run history), which model providers receive them. Sources:
+      `apps/web/lib/connectors/oauth-registry.ts`, `apps/web/lib/connectors/google-user-data.ts`,
+      this file.
+- [ ] Encryption evidence: token sealing and the key ring in `docs/security/security.md` section 3;
+      its "Accepted risk: no KMS, no escrow" subsection will be asked about.
+- [ ] Access control: who can reach production data and consoles, with multi-factor sign-in on each
+      (**FOUNDER SUPPLIES**: the list of people and accounts).
+- [ ] Vulnerability management: dependency and secret scanning in CI, the disclosure route at
+      `/security` and `/.well-known/security.txt`, and the time to fix by severity.
+- [ ] Incident response: `docs/runbooks/personal-data-breach.md`.
+- [ ] Retention and deletion: `docs/security/security.md` section 5, including its recorded gaps.
+- [ ] Logging: what server logs keep about Gmail calls, and for how long `[unknown]`.
+- [ ] A self-scan of the production web app with a scanner the assessor accepts, findings fixed.
+- [ ] No certification is claimed anywhere (`docs/compliance/README.md` rule 4); answer "no" where
+      asked about SOC 2 or ISO 27001.
+
+## Microsoft: Outlook
+
+### App registration (Microsoft Entra admin center)
+
+| Field                       | Value                                                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                        | AGI Workforce                                                                                                                                     |
+| Supported account types     | Accounts in any organizational directory (any Microsoft Entra ID tenant, multitenant) and personal Microsoft accounts                             |
+| Redirect URI                | Platform Web, `https://agiworkforce.com/api/connectors/oauth/callback`                                                                            |
+| Credentials                 | One client secret (our broker accepts no certificate, N12); expiry **FOUNDER SUPPLIES** with a renewal reminder a month before                    |
+| Branding: logo              | **FOUNDER SUPPLIES**: the same logo as Google                                                                                                     |
+| Branding: home page URL     | `https://agiworkforce.com`                                                                                                                        |
+| Branding: terms of service  | `https://agiworkforce.com/terms`                                                                                                                  |
+| Branding: privacy statement | `https://agiworkforce.com/privacy` (needs the Microsoft section first, N6)                                                                        |
+| Publisher domain            | `agiworkforce.com`, verified in the tenant, or by hosting `/.well-known/microsoft-identity-association.json` (the site serves no such file today) |
+| Publisher verification      | **FOUNDER SUPPLIES**: the Partner One ID of the partner global account                                                                            |
+
+Variables: `CONNECTOR_OAUTH_<ID>_CLIENT_ID` and `CONNECTOR_OAUTH_<ID>_CLIENT_SECRET` with `<ID>` written as `OUTLOOK`, and the
+`outlook` descriptor in `CONNECTOR_OAUTH_PROVIDERS_JSON` (fields in
+`docs/development/connectors-setup.md`, Outlook section).
+
+### Delegated permissions (Microsoft Graph)
+
+| Permission                   | Feature                                                                                                                | Why not narrower                                                                                                                   | Admin consent in a default tenant |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `openid`, `profile`, `email` | Identifies the connected account                                                                                       | Minimum sign-in set                                                                                                                | No                                |
+| `offline_access`             | Keeps the connection working without signing in again                                                                  | Needed for a refresh token                                                                                                         | No                                |
+| `User.Read`                  | Shows which Microsoft account is connected                                                                             | Reads only the signed-in user's own profile                                                                                        | No                                |
+| `Mail.Read`                  | `search_mail` and `read_mail`: search the mailbox and read a message in full when the user asks                        | `Mail.ReadBasic` excludes the body `[inferred, not reread]`, which is what the user asks about; we do not ask for `Mail.ReadWrite` | Yes, by the default policy        |
+| `Mail.Send`                  | `send_mail`: sends a message the user approved, each time                                                              | Sending only; cannot read or change mail                                                                                           | No                                |
+| `Calendars.ReadWrite`        | `list_events` reads the calendar; `create_event` creates an event the user approved, and Outlook invites the attendees | `Calendars.Read` cannot create events; one write scope covers both, so `Calendars.Read` is not requested                           | Yes, by the default policy        |
+
+Admin consent column: Microsoft's permissions reference marks none of these as requiring admin
+consent `[source: https://learn.microsoft.com/en-us/graph/permissions-reference, partly read by the 2026-12-07 research pass]`,
+but the Microsoft-managed default consent policy for new tenants blocks user consent to `Mail.Read`
+and `Calendars.ReadWrite`, so a work account's administrator must consent
+`[source: https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies, read by the 2026-12-07 research pass]`.
+Personal Outlook.com accounts consent for themselves `[inferred]`. If the same registration serves
+OneDrive, SharePoint or Teams, add their permissions from `docs/development/connectors-setup.md`;
+N7 may add SharePoint permissions.
+
+### Publisher verification checklist
+
+From `https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview`
+and `https://learn.microsoft.com/en-us/entra/identity-platform/mark-app-as-publisher-verified`
+(read by the 2026-12-07 research pass); publisher domain from
+`https://learn.microsoft.com/en-us/entra/identity-platform/howto-configure-publisher-domain` (read
+2026-12-07).
+
+- [ ] A Microsoft AI Cloud Partner Program account, verified (Microsoft says usually 3 to 5 business
+      days). **FOUNDER SUPPLIES**: legal business name and address as on company records.
+- [ ] The partner account's email domain is `agiworkforce.com`; the publisher domain must match it,
+      and an `onmicrosoft.com` domain is refused.
+- [ ] The app is registered in a Microsoft Entra tenant linked to that partner account, with a work
+      or school account (a personal Microsoft account cannot register it).
+- [ ] The person who verifies holds an Entra application-administrator role and a Partner Center
+      administrator role, and signs in with multi-factor authentication.
+- [ ] Publisher domain set and verified on the app (table above).
+- [ ] Partner One ID of the partner global account entered under Branding and properties, Publisher
+      verification. Microsoft states it completes in minutes once the partner account is verified.
+- [ ] Why it matters: without it, risk-based step-up consent can block users in other tenants from
+      consenting to a new multitenant app asking for more than sign-in (error AADSTS90094)
+      `[source: https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-risk-based-step-up-consent, read by the 2026-12-07 research pass]`.
+      Its effect on personal accounts was not established `[unknown]`.
+
+### Text for a customer's tenant administrator
+
+Paste into the help article or an email to a customer's IT team. Replace the bracketed client ID.
+
+> **Connecting Outlook to AGI Workforce in your organization**
+>
+> AGI Workforce asks Microsoft for these delegated permissions when someone in your organization
+> connects Outlook: sign-in and profile (`openid`, `profile`, `email`, `User.Read`),
+> `offline_access`, `Mail.Read`, `Mail.Send` and `Calendars.ReadWrite`. Delegated means AGI
+> Workforce acts only as the signed-in person and sees only what that person can see. It reads mail
+> and calendar only when the person asks in a chat, and sends mail or creates an event only after
+> the person approves that specific message or event.
+>
+> Your tenant's consent settings may stop people from approving `Mail.Read` and
+> `Calendars.ReadWrite` themselves. An administrator with the Cloud Application Administrator or
+> Application Administrator role can grant consent once for the whole organization by opening
+> `https://login.microsoftonline.com/organizations/adminconsent?client_id=[CLIENT ID]`, signing in
+> with an account in your tenant, and reviewing and accepting the permissions. After that, AGI
+> Workforce appears in the Microsoft Entra admin center under Enterprise apps, where you can review
+> the grant (Permissions) or remove the app at any time. Each person can also remove it at
+> `https://myapps.microsoft.com`.
+>
+> How AGI Workforce handles this data is described at `https://agiworkforce.com/privacy`.
+
+The last line is true only after N6. The mail and calendar behaviour it states is true of the code
+`[code: apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:923-928]`. The consent link
+format, the roles and the Enterprise apps path (available once the app is provisioned in the
+tenant) are from
+`[source: https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent, read 2026-12-07]`.
+
+### Publisher Attestation outline (optional)
+
+Publisher Attestation is a self-assessment in Partner Center, about an hour, renewed every year,
+covering data handling, security, compliance and legal, with more than 80 factors; Microsoft does
+not verify the answers and the developer is responsible for their accuracy
+`[source: https://learn.microsoft.com/en-us/microsoft-365-app-certification/docs/attestation, read 2026-12-07]`.
+Neither it nor Microsoft 365 Certification is stated as required for our case. If the founder
+chooses to do it (decision D6), the answers come from:
+
+- **Data handling.** What is collected (only what the user asks for, N5 and N3 apply), where it is
+  stored (chat, index, run history), retention and deletion (this file's Google answers, adapted),
+  whether data leaves the tenant's region (`docs/decisions/2026-09-04-region-neutral-data-residency.md`).
+- **Security.** Encryption at rest and in transit, key management (`docs/security/security.md`
+  section 3), access control and multi-factor sign-in (**FOUNDER SUPPLIES**), vulnerability
+  management and disclosure (`/security`), incident response
+  (`docs/runbooks/personal-data-breach.md`). Microsoft APIs Terms section 4 also requires reporting
+  vulnerabilities and breaches involving the API to the Microsoft Security Response Center; add it
+  to the breach runbook before attesting.
+- **Compliance.** No SOC 2, ISO 27001 or HIPAA position (`/trust`); answer "no" and do not imply
+  otherwise.
+- **Legal.** Privacy statement (N6), GDPR posture (`docs/compliance/compliance-matrix.md` CM-02),
+  data processing addendum at `/dpa`.
+
+## Draft, not published: Microsoft user data section for `/privacy`
+
+**NOT PUBLISHED. Do not copy to `apps/web/app/privacy/page.tsx` until N5 is closed and the founder
+decides D2.** Rows marked "true only after" describe the intended state, not the code today.
+Publishing it moves the privacy policy's date and needs a `docs/compliance/policy-versions.json`
+entry in the same change.
+
+> **Microsoft user data**
+>
+> This covers the Outlook, OneDrive, SharePoint and Teams connectors. They connect to your
+> Microsoft account through Microsoft Graph with the delegated permissions you approve, and act
+> only as you.
+>
+> - **Access.** Only after you connect a Microsoft account, and only when you ask in a chat or a
+>   routine you set up. Nothing syncs or indexes your mailbox, calendar or files in the background.
+> - **Use.** Only to do what you asked: search and read mail, send a message you approve, read and
+>   create calendar events, search and read files.
+> - **AI training.** We do not use Microsoft data to develop, improve or train AI models. A chat that
+>   can reach it is sent only to AI providers whose terms bar training on it. _(True only after N5.)_
+> - **Memory.** We do not save memories from a chat that holds Microsoft data. _(True only after N5.)_
+> - **Transfer.** We do not sell it, and we do not use or transfer it for advertising or marketing.
+>   It goes only to the subprocessors that run your request, such as the AI provider serving it, and
+>   otherwise only for security, to comply with law, or in a merger or sale of assets with your
+>   prior consent.
+> - **People.** No one at AGI reads it unless you ask us to, unless it is necessary for security,
+>   or unless the law requires it.
+> - **Tokens.** The tokens that connect your account are encrypted at rest. When you disconnect or
+>   delete your account, we erase our copy. You can also remove AGI Workforce at
+>   account.live.com/consent/Manage for a personal account or myapps.microsoft.com for a work or
+>   school account; your organization's administrator can remove it for everyone.
+> - **Retention.** We keep no separate copy of what a connector retrieves. It persists only where it
+>   lands: in a chat reply and that chat's search index, or in a routine's run history. A deleted
+>   chat can be restored for 30 days and is then permanently deleted, and deleting your account
+>   erases all of it. _(Rewrite to match decision D2 if Microsoft data is handled like Google data
+>   on disconnect.)_
+
+## Decisions only the founder can make
+
+Each is a business preference, a new recurring cost or an external commitment (AGENTS.md section
+10). Engineering closes everything else in the "Not ready" list.
+
+- **D1. Free users and mail connectors.** Keep Gmail and Outlook paid-only (D-2026-11-28-28), or
+  open them on Free as Claude does. Opening them on Free means Google's shared Standard Tier limit
+  of 5,000 MCP requests a day per project, or the Scaled Tier with a Cloud Billing account and
+  per-request charges from 2027-04-01, which is a new recurring cost; the cheaper option is
+  Standard Tier with a per-account daily cap.
+- **D2. Mail content after disconnect.** (a) On disconnect, remove or redact Gmail-derived content
+  from chats, the search index and run history (closest to addendum 2(d); users lose that part of
+  their chat history); (b) keep it with the chat, as Claude's page describes, and accept the risk on
+  the narrower reading of 2(d); (c) ask Google which reading applies before submitting. Decide the
+  same for Outlook.
+- **D3. Accepting the AI Tools Addendum.** It binds by use. Accept it as written, including the
+  2027-02-01 MCP rule and Google's right to cut access.
+- **D4. Confirming each Google read.** (a) Ask before every Gmail read whatever the approval
+  setting; (b) keep the current settings and rely on in-context notice.
+- **D5. Scope of the Google submission.** Gmail alone first, or Gmail with Calendar, Drive and
+  Contacts in one verification and one security assessment.
+- **D6. Optional Microsoft programmes.** Publisher Attestation (free, yearly) and Microsoft 365
+  Certification (an annual paid audit). Neither is stated as required.
+- **D7. Microsoft email terms 3(c).** Confirm the reading that user or administrator consent is the
+  express grant that permits assistant use beyond sync and backup.
+- **D8. Advertising and connector data.** Confirm that no advertising feature, on any plan, will
+  ever read connector data; the Google and Microsoft answers above depend on it.
+- **D9. Partner and console accounts.** Publisher verification needs a work account on
+  `agiworkforce.com` with multi-factor sign-in; choose who holds it.
+- **D10. Assessment spend.** The CASA assessor fee is not published for Gmail; approve a quote when
+  Google asks for the assessment.

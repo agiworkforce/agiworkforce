@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-05
+Last updated: 2026-12-07
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -82,8 +82,12 @@ Its undecided calls were answered on 2026-11-28 in
 ## [Connectors] Release switch (decision 16)
 
 - You decided on 2026-10-22 to keep every connector Coming soon for now. To release one: register its
-  OAuth app (the three connector entries below), write the Gmail data rule (`founder-decisions.md`
+  OAuth app (the connector entries below), write the Gmail data rule (`founder-decisions.md`
   item 42), then approve flipping `CONNECTOR_RELEASE_STATE`.
+- Gmail and Outlook (2026-12-07): Google's verification video and reviewer need Gmail reachable,
+  and the OAuth callback refuses an unreleased connector (`finish-authorization.ts:65`). Choose
+  between releasing `gmail` and `outlook` to paid plans, or engineering a gate that admits named
+  review accounts only (N9 in `docs/compliance/connector-oauth-verification.md`).
 - Rows waiting on it: DEF-0723, DEF-0743, DEF-0767, DEF-1240, DEF-1920, DEF-2027, DEF-2054, DEF-2074,
   DEF-2083, DEF-2137, DEF-2141, DEF-2166, DEF-3236, DEF-3240, DEF-3262, DEF-3342.
 
@@ -662,20 +666,63 @@ Settings offers twelve languages. The `v3` dictionary that names the sidebar, em
 **Impact** NON-BLOCKING for English; BLOCKING for offering the other languages honestly
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
 
-## [Connectors] Register OAuth apps at six providers
+## [Connectors] Register OAuth apps at Slack, Box, HubSpot and Atlassian
 
 **Why founder assistance is required**
-Google Workspace, Microsoft 365, Slack, Box, HubSpot and Atlassian require a
-developer-console registration under the company identity.
-**Exact action** Register a production OAuth app at each (Gmail, Calendar and Drive as separate apps) with redirect URI `https://agiworkforce.com/api/connectors/oauth/callback` and read scopes only; hand the client id and secret to the agent for `CONNECTOR_OAUTH_<ID>_CLIENT_ID` / `_SECRET`.
+Slack, Box, HubSpot and Atlassian require a developer-console registration
+under the company identity. Google and Microsoft moved to their own entries
+below on 2026-12-07, because they need verification, not only registration.
+**Exact action** Register a production OAuth app at each with redirect URI `https://agiworkforce.com/api/connectors/oauth/callback` and the scopes `docs/runbooks/connector-oauth-apps.md` lists for it; hand the client id and secret to the agent for `CONNECTOR_OAUTH_<ID>_CLIENT_ID` / `_SECRET`.
 **Where** Each provider's developer or admin console.
 **Needed input** Domain verification per provider, about fifteen minutes each.
 **How to verify completion** `GET /api/connectors` lists each provider as available.
 **What remains after founder action** Credential install and a live connect test (agent).
-**Impact** FEATURE-BLOCKING (those six connectors)
+**Impact** FEATURE-BLOCKING (those four connectors)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
 
 Decided 2026-09-15 (D-2026-09-15-20): launch does not wait for every registration; Google Workspace, Microsoft 365, Slack, GitHub and Linear come first, and every unregistered connector shows Needs setup or Coming soon.
+
+## [Connectors] Google verification for Gmail (agent client, consent screen, security assessment)
+
+**Why founder assistance is required**
+Google verifies the company, its domain and the app's use of restricted Gmail
+scopes, and only the owner of the Google Cloud project can submit. The
+assessment is a paid contract with a Google-approved assessor.
+**Exact action** In order, from `docs/runbooks/connector-oauth-apps.md` section 1:
+
+1. Start now: verify `agiworkforce.com` in Search Console; create the project; enable `gmail.googleapis.com` and `gmailmcp.googleapis.com`; submit branding (2 to 3 business days); create a new OAuth client with "Use this client for an AI-powered agent" ticked (the setting cannot be changed later), put it in `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` / `_SECRET`, add the scopes marked Submit in that file's table, and add engineering's test accounts as test users while the app stays in Testing.
+2. Decide D1 to D5, D8 and D10 in `docs/compliance/connector-oauth-verification.md` ("Decisions only the founder can make").
+3. After engineering closes the items that file marks "before submission": record the demo with its script, move the app to In production and submit with its justifications and data-use answers.
+4. When Google asks, contract an approved assessor and pass the yearly security assessment.
+5. Before 2027-04-01, choose the Standard or Scaled usage tier (the Scaled Tier needs a Cloud Billing account).
+
+**Where** Google Search Console, Google Cloud console (Google Auth Platform), YouTube (unlisted video), Vercel Production.
+**Needed input** DNS access; a company Google account to own the project; the logo; a support address the console accepts; about an hour for the video; the assessor fee (not published for Gmail).
+**How to verify completion** Google Auth Platform shows the app verified with no unverified-app warning; the assessment letter is on file; `GET /api/connectors` lists `gmail` as available.
+**What remains after founder action** The engineering items in the compliance file's "Not ready" list, of which `CONNECTOR-GMAIL-DIRECT-REST-01` binds from 2027-02-01 whether or not Gmail is submitted; then the release switch above.
+**Impact** FEATURE-BLOCKING (Gmail, and Calendar, Drive and Contacts if submitted together); EXTERNAL-APPROVAL (Google review: about 6 weeks for restricted scopes)
+**Status** BLOCKED, FOUNDER ACTION REQUIRED; steps 1 and 2 can start now, the submission text is ready but must not be sent before its "before submission" items close
+
+## [Connectors] Microsoft publisher verification for Outlook
+
+**Why founder assistance is required**
+Publisher verification needs a verified Microsoft AI Cloud Partner Program
+account under the company identity, and only an account holder can enroll,
+register the app in the company's Entra tenant and link the two.
+**Exact action** In order, from `docs/runbooks/connector-oauth-apps.md` section 2:
+
+1. Start now: choose who holds a work account on `agiworkforce.com` with multi-factor sign-in (decision D9); enroll in the Microsoft AI Cloud Partner Program and complete business verification (usually 3 to 5 business days).
+2. Give that person an Entra application-administrator role and a Partner Center administrator role in the tenant linked to the partner account.
+3. Register the Outlook app with the values in `docs/compliance/connector-oauth-verification.md` ("App registration"), add its secret to `CONNECTOR_OAUTH_OUTLOOK_CLIENT_ID` / `_SECRET`, and add exactly the delegated permissions listed there.
+4. After the privacy statement has its Microsoft section (N6 in that file): set branding and the publisher domain, then enter the Partner One ID under Publisher verification. Repeat for the `microsoft-365` registration.
+5. Decide D6 (Publisher Attestation, optional) and D7 (Microsoft email terms reading).
+
+**Where** Partner Center, Microsoft Entra admin center, Vercel Production.
+**Needed input** Company legal name and address; a work account on the company domain; the logo.
+**How to verify completion** The Entra consent screen shows the blue verified badge; a personal Outlook.com account and a work tenant whose administrator consented both connect; `GET /api/connectors` lists `outlook` as available.
+**What remains after founder action** `CONNECTOR-OUTLOOK-DATA-TRAINING-MEMORY-01`, `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01` and, by 2027-04-01, `CONNECTOR-GRAPH-PREAUTH-URLS-01`; each customer tenant's administrator grants consent with the text in the compliance file.
+**Impact** FEATURE-BLOCKING (Outlook, OneDrive, SharePoint, Teams, Microsoft 365); EXTERNAL-APPROVAL (partner program verification)
+**Status** BLOCKED, FOUNDER ACTION REQUIRED; step 1 can start now
 
 ## [Connectors] Partner-program allowlisting at six MCP vendors
 
@@ -695,9 +742,9 @@ registration and require a business application.
 
 **Why founder assistance is required**
 Each of these is a developer-console registration under the company identity,
-and the client secret is a credential only the account owner can issue. The two
-entries above own a different set of vendors; none of these twenty-seven is
-listed there.
+and the client secret is a credential only the account owner can issue. The
+connector entries above own a different set of vendors; none of these
+twenty-seven is listed there.
 **Exact action** Register one production OAuth app per vendor with redirect URI `https://agiworkforce.com/api/connectors/oauth/callback` and read scopes only, then hand over the client id and secret for each. The env names follow one rule: the connector id upper-cased with hyphens as underscores, prefixed `CONNECTOR_OAUTH_` and suffixed `_CLIENT_ID` or `_CLIENT_SECRET`, for example `CONNECTOR_OAUTH_GOOGLE_SHEETS_CLIENT_ID` and `CONNECTOR_OAUTH_GOOGLE_SHEETS_CLIENT_SECRET`. The twenty-seven connector ids are google-sheets, zoom, salesforce, calendly, google-analytics, mailchimp, shopify, linkedin, twitter, discord, basecamp, evernote, pagerduty, gitlab, bitbucket, gcp, azure, bigquery, pipedrive, adobe, quickbooks, xero, instagram, facebook, youtube, epic-fhir and cerner. Several share one console (Google covers google-sheets, google-analytics, bigquery, gcp and youtube; Meta covers instagram and facebook), so the app count is lower than the connector count.
 **Where** Each vendor's developer or admin console, then the Vercel Production environment.
 **Needed input** One registration per vendor console, plus the decision of which vendors are worth registering at all.
