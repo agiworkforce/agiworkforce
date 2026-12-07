@@ -75,6 +75,44 @@ describe('ContextWindowFullCard', () => {
 });
 
 describe('ContinuedFromHeader', () => {
+  it('renders nothing for a chat that continues nothing', () => {
+    // The conversation read sends continued_from: null for every ordinary chat.
+    const { container, rerender } = render(
+      <ContinuedFromHeader
+        continuedFrom={null}
+        summary="A summary only a continuation has"
+        hrefFor={(id) => `/chat/${id}`}
+      />,
+    );
+    expect(container.firstChild).toBeNull();
+    expect(screen.queryByTestId('continued-from-header')).toBeNull();
+    expect(screen.queryByText('Continued from an earlier chat')).toBeNull();
+
+    rerender(<ContinuedFromHeader continuedFrom={undefined} hrefFor={(id) => `/chat/${id}`} />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('still shows the header for a real continuation and for one whose original was deleted', () => {
+    const { rerender } = render(
+      <ContinuedFromHeader
+        continuedFrom={{ conversationId: 'abc', title: 'Trip plan' }}
+        hrefFor={(id) => `/chat/${id}`}
+      />,
+    );
+    expect(screen.getByTestId('continued-from-header').textContent).toBe(
+      'Continued from Trip plan',
+    );
+    rerender(
+      <ContinuedFromHeader
+        continuedFrom={{ conversationId: null, title: null }}
+        hrefFor={(id) => `/chat/${id}`}
+      />,
+    );
+    expect(screen.getByTestId('continued-from-header').textContent).toBe(
+      'Continued from an earlier chat',
+    );
+  });
+
   it('links back to the original by its title', () => {
     render(
       <ContinuedFromHeader
