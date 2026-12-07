@@ -37,6 +37,7 @@ import { uploadObjectKey } from '@/lib/server/upload-keys';
 import { directUploadHeaders } from '@/lib/server/direct-upload-headers';
 import { PROJECT_KNOWLEDGE_UPLOAD_PROTOCOL_VERSION } from '@agiworkforce/cloud-contracts';
 import { createChatAttachmentRelayAuthorization } from '@/lib/server/chat-attachment-completion';
+import { admitAvatarUpload } from './avatar-allowance';
 
 const PresignRequestSchema = z.object({
   kind: z.enum(['avatar', 'knowledge-file', 'chat-attachment']),
@@ -136,6 +137,8 @@ async function handlePresign(request: NextRequest): Promise<NextResponse> {
   }
   if (kind === 'chat-attachment' || kind === 'knowledge-file') {
     await admitAttachmentUpload({ db, userId, organizationId, kind, byteCount, mimeType });
+  } else {
+    await admitAvatarUpload({ db, userId, organizationId });
   }
   const key = uploadObjectKey(kind, { userId, projectId: projectId ?? null, fileName });
 

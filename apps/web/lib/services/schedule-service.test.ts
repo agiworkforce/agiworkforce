@@ -1223,6 +1223,67 @@ describe('schedule run lifecycle', () => {
     });
   });
 
+  // WEB-SCHEDULE-RESUME-PLAN-QUOTA-01: a schedule past a downgraded plan's
+  // allowance stops coming due instead of running again at the next occurrence.
+  it('pauses a schedule the executor refused as past the plan allowance', async () => {
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([taskRow])
+      .mockResolvedValueOnce([runRow('cancelled', 'Past the plan allowance.')])
+      .mockResolvedValueOnce([{ id: 'task-1' }]);
+    const execute = vi.fn().mockResolvedValue({
+      text: 'Scheduled execution skipped: Past the plan allowance.',
+      model: 'auto',
+      billingStatus: 'schedule_limit_reached',
+      cancellation: {
+        reason: 'plan_schedule_limit',
+        code: 'schedule_limit_reached',
+        message: 'Past the plan allowance.',
+      },
+    });
+    const writes = vi.fn();
+
+    const result = await processClaimedScheduleRun(database(query, writes), claim, execute, {
+      timeoutMs: 1000,
+      now: () => new Date('2026-07-15T12:00:02.000Z'),
+    });
+
+    expect(result.status).toBe('cancelled');
+    const pause = writes.mock.calls.find(([sql]) => String(sql).includes("status = 'paused'"));
+    expect(pause?.[0]).toContain('paused_reason = null');
+    expect(pause?.[1]).toEqual(['task-1', 'user-1']);
+    expect(
+      writes.mock.calls.some(([sql]) => String(sql).includes('execution_count = greatest')),
+    ).toBe(true);
+  });
+
+  it('leaves a schedule active after any other refusal', async () => {
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([taskRow])
+      .mockResolvedValueOnce([runRow('cancelled', 'Not allowed.')])
+      .mockResolvedValueOnce([{ id: 'task-1' }]);
+    const execute = vi.fn().mockResolvedValue({
+      text: 'Scheduled execution skipped: Not allowed.',
+      model: 'auto',
+      cancellation: {
+        reason: 'managed_compute_access_denied',
+        code: 'subscription_inactive',
+        message: 'Not allowed.',
+      },
+    });
+    const writes = vi.fn();
+
+    await processClaimedScheduleRun(database(query, writes), claim, execute, {
+      timeoutMs: 1000,
+      now: () => new Date('2026-07-15T12:00:02.000Z'),
+    });
+
+    expect(writes.mock.calls.some(([sql]) => String(sql).includes("status = 'paused'"))).toBe(
+      false,
+    );
+  });
+
   it('records executor failures and still advances a recurring task', async () => {
     const query = vi
       .fn()

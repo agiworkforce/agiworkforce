@@ -343,3 +343,76 @@ test('a service function that mentions the audit call only in a comment is not a
     problems.some((problem) => /POST changes a contract through nothing that writes/.test(problem)),
   );
 });
+
+// AUDIT-ENTERPRISE-ROUTE-TEXT-CREDIT-01: a handler is measured however it is exported, and a
+// check handed to String, a logger or any other call is not run.
+for (const [label, route] of [
+  ['a destructured export', 'export const { POST } = handlers;\n'],
+  ['a re-export from another module', "export { POST } from './impl';\n"],
+  ['a star re-export', "export * from './impl';\n"],
+]) {
+  test(`a mutating handler exported as ${label} with no checks is measured`, () => {
+    const problems = routeProblems(route);
+    assert.ok(
+      problems.some((problem) => /POST .*without checking a workspace permission/.test(problem)),
+      problems.join('\n'),
+    );
+    assert.ok(
+      problems.some((problem) => /POST changes a contract with no CSRF check/.test(problem)),
+    );
+    assert.ok(
+      problems.some((problem) =>
+        /POST changes a contract through nothing that writes/.test(problem),
+      ),
+    );
+  });
+}
+
+test('a permission check handed to String or a logger runs nothing', () => {
+  for (const inert of [
+    'String(requireMemberPermission)',
+    'console.log(requireMemberPermission)',
+    'logger.info(requireMemberPermission)',
+  ]) {
+    const problems = routeProblems(`
+export async function POST(request) {
+  const csrfError = await requireCsrfToken(request);
+  const label = ${inert};
+  return terminateCommercialAgreement(db, label);
+}
+`);
+    assert.ok(
+      problems.some((problem) => /POST .*without checking a workspace permission/.test(problem)),
+      `${inert}\n${problems.join('\n')}`,
+    );
+  }
+});
+
+test('a local check function that is only handed to String is not called either', () => {
+  const problems = routeProblems(`
+async function requireMemberPermission() {}
+export async function POST(request) {
+  const csrfError = await requireCsrfToken(request);
+  const label = String(requireMemberPermission);
+  return terminateCommercialAgreement(db, label);
+}
+`);
+  assert.ok(
+    problems.some((problem) => /POST .*without checking a workspace permission/.test(problem)),
+  );
+});
+
+test('a local function that calls the check, handed only to String, is not a check that ran', () => {
+  const problems = routeProblems(`
+async function check() { await requireMemberPermission(organizationId, userId, 'billing.contracts.manage', 'no'); }
+export async function POST(request) {
+  const csrfError = await requireCsrfToken(request);
+  const label = String(check);
+  return terminateCommercialAgreement(db, label);
+}
+`);
+  assert.ok(
+    problems.some((problem) => /POST .*without checking a workspace permission/.test(problem)),
+    problems.join('\n'),
+  );
+});

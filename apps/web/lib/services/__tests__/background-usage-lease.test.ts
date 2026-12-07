@@ -56,6 +56,7 @@ const MODEL = (() => {
 })();
 const DB = { query: vi.fn() };
 const TITLE_USAGE = { promptTokens: 300, completionTokens: 20, totalTokens: 320 };
+const ZERO_USAGE = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
 
 const reservation = {
   db: DB,
@@ -431,6 +432,43 @@ describe('reserveBackgroundUsage when the provider started and no usage came bac
     expect(mocks.finalize).toHaveBeenCalledWith(
       expect.not.objectContaining({ absorbedProviderCostMicrousd: expect.anything() }),
     );
+  });
+
+  // The provider returned an unusable answer that reported no usage: before, the
+  // zero-usage absorbed branch settled at zero and booked nothing.
+  it('books the admission estimate for a paid answer absorbed with no usage', async () => {
+    const background = await lease('max');
+    await background.providerStarted();
+    await background.failed(
+      { type: 'summary' },
+      { provider: 'openai', model: MODEL, usage: ZERO_USAGE, reason: 'empty_summary' },
+    );
+
+    expect(mocks.finalize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        actualCostCents: 0,
+        absorbedProviderCostMicrousd: admissionMicrousd(),
+        absorbedReason: BACKGROUND_FAILURE_USAGE_UNKNOWN,
+      }),
+    );
+  });
+
+  it('books the admission estimate for a Free answer absorbed with no usage', async () => {
+    const background = await lease('free');
+    await background.failed(
+      { type: 'summary' },
+      { provider: 'openai', model: MODEL, usage: ZERO_USAGE, reason: 'empty_summary' },
+    );
+
+    expect(mocks.settle).toHaveBeenCalledWith({
+      reservation: { id: 'free-reservation-1' },
+      outcome: 'failed',
+      provider: 'openai',
+      model: MODEL,
+      usage: ZERO_USAGE,
+      cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: admissionMicrousd() },
+    });
   });
 
   it('keeps the measured spend when the caller reports what the provider produced', async () => {

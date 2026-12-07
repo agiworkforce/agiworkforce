@@ -7,16 +7,13 @@ import {
   buildWorkspaceFeatureGateResponse,
 } from '@/lib/managed-compute-gate';
 import { refuseBlockedSchedulePrompt } from './prompt-secret-policy';
+import { rethrowScheduleError } from './schedule-errors';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
-import { AppError, ErrorCode, createError } from '@/lib/errors';
+import { createError } from '@/lib/errors';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
-  ScheduleConflictError,
-  ScheduleLimitError,
-  ScheduleNotFoundError,
-  ScheduleValidationError,
   assertScheduleQuota,
   createSchedule,
   listSchedules,
@@ -29,35 +26,13 @@ import {
   clampSchedulePageOffset,
   clampSchedulePageSize,
 } from '@agiworkforce/cloud-contracts';
-import { getNextUpgradeTier, getPlanMaxScheduledTasks } from '@agiworkforce/types';
-import { UPGRADE_HREF } from '@/lib/services/managed-usage-request-service';
+import { getPlanMaxScheduledTasks } from '@agiworkforce/types';
 
 export const runtime = 'nodejs';
 
 function integerQueryValue(value: string | null, fallback: number): number {
   if (value === null || !/^-?\d+$/.test(value)) return fallback;
   return Number(value);
-}
-
-const SCHEDULES_NOT_IN_PLAN_CODE = 'schedules_not_in_plan';
-const SCHEDULE_LIMIT_REACHED_CODE = 'schedule_limit_reached';
-
-function scheduleLimitRefusal(error: ScheduleLimitError): AppError {
-  return new AppError(ErrorCode.SUBSCRIPTION_REQUIRED, error.message, 403, {
-    code: error.limit === 0 ? SCHEDULES_NOT_IN_PLAN_CODE : SCHEDULE_LIMIT_REACHED_CODE,
-    limit: error.limit,
-    ...(getNextUpgradeTier(error.planTier) === null
-      ? {}
-      : { recovery: { action: 'upgrade', href: UPGRADE_HREF } }),
-  }).asUserSafe();
-}
-
-function rethrowScheduleError(error: unknown): never {
-  if (error instanceof ScheduleLimitError) throw scheduleLimitRefusal(error);
-  if (error instanceof ScheduleValidationError) throw createError.validation(error.message);
-  if (error instanceof ScheduleNotFoundError) throw createError.notFound('Schedule not found');
-  if (error instanceof ScheduleConflictError) throw createError.conflict(error.message);
-  throw error;
 }
 
 async function requestObject(request: NextRequest): Promise<Record<string, unknown>> {

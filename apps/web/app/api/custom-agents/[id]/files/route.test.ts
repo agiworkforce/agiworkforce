@@ -13,7 +13,7 @@ import {
 
 type AgentRouteModule = typeof import('@/lib/agents/agent-route');
 type AgentServiceModule = typeof import('@/lib/services/custom-agent-service');
-type UploadScanModule = typeof import('@/lib/security/upload-scan');
+type WholeUploadScanModule = typeof import('@/lib/security/upload-scan-whole');
 
 const mocks = vi.hoisted(() => ({
   openRead: vi.fn(),
@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
   requireOwnedAgent: vi.fn(),
   listAgentFiles: vi.fn(),
   addAgentFile: vi.fn(),
-  refuseUnsafeUpload: vi.fn(),
+  refuseUnsafeWholeUpload: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -38,9 +38,9 @@ vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
   listAgentFiles: mocks.listAgentFiles,
   addAgentFile: mocks.addAgentFile,
 }));
-vi.mock('@/lib/security/upload-scan', async (importOriginal) => ({
-  ...(await importOriginal<UploadScanModule>()),
-  refuseUnsafeUpload: mocks.refuseUnsafeUpload,
+vi.mock('@/lib/security/upload-scan-whole', async (importOriginal) => ({
+  ...(await importOriginal<WholeUploadScanModule>()),
+  refuseUnsafeWholeUpload: mocks.refuseUnsafeWholeUpload,
 }));
 
 const { GET, POST } = await import('./route');
@@ -69,7 +69,7 @@ describe('/api/custom-agents/[id]/files', () => {
     mocks.requireOwnedAgent.mockResolvedValue(agentRow());
     mocks.listAgentFiles.mockResolvedValue([FILE]);
     mocks.addAgentFile.mockResolvedValue(FILE);
-    mocks.refuseUnsafeUpload.mockResolvedValue(undefined);
+    mocks.refuseUnsafeWholeUpload.mockResolvedValue(undefined);
   });
 
   it('GET lists the files of an agent the caller can read, uncached', async () => {
@@ -92,10 +92,10 @@ describe('/api/custom-agents/[id]/files', () => {
 
     expect(response.status).toBe(201);
     expect(mocks.requireOwnedAgent).toHaveBeenCalledWith(expect.anything(), OWNER, AGENT_ID);
-    expect(mocks.refuseUnsafeUpload).toHaveBeenCalledWith(
+    expect(mocks.refuseUnsafeWholeUpload).toHaveBeenCalledWith(
+      expect.objectContaining({ ok: true }),
       expect.any(Uint8Array),
-      'text/markdown',
-      expect.objectContaining({ filename: 'style-guide.md' }),
+      { fileName: 'style-guide.md', mimeType: 'text/markdown' },
     );
     expect(mocks.addAgentFile).toHaveBeenCalledWith(expect.anything(), OWNER, AGENT_ID, {
       name: 'style-guide.md',
@@ -106,7 +106,9 @@ describe('/api/custom-agents/[id]/files', () => {
   });
 
   it('POST saves nothing when the upload scan refuses the file', async () => {
-    mocks.refuseUnsafeUpload.mockRejectedValue(createError.validation('This file was refused.'));
+    mocks.refuseUnsafeWholeUpload.mockRejectedValue(
+      createError.validation('This file was refused.'),
+    );
     const form = new FormData();
     form.set('file', new File(['payload'], 'notes.txt', { type: 'text/plain' }));
 

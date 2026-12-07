@@ -3,14 +3,22 @@ import {
   CHINESE_HQ_PROVIDER_IDS,
   NAMED_PROVIDER_NOTICE_PROVIDER_LIST_PATH,
   chineseHqProviderDisplayName,
+  composeFreeModelProviderNotice,
+  isChineseHqProvider,
+  hasFreeModelProviderNotice,
+  namedProviderConsentRecord,
   type ChineseHqProviderId,
 } from '@agiworkforce/compliance';
 import { getProviderOfferings, providerLabels } from '@agiworkforce/types';
 import { storage } from '@/lib/mmkv';
 import { PROVIDERS } from '@/lib/models';
-import { recordedCloudAccountOwnerId } from '@/src/features/auth/services/cloudAccountSession';
+import {
+  captureCloudAccountEpoch,
+  recordedCloudAccountOwnerId,
+} from '@/src/features/auth/services/cloudAccountSession';
 import { openWebContentPage } from '@/src/platform/webContentPage';
 import {
+  mmkvConsentLedger,
   mmkvRoutingConsentLedger,
   mmkvDisclosureLedger,
   recordNamedProviderConsent,
@@ -37,6 +45,7 @@ export function setChineseHqProviderConsent(
   if (accepted && !disclosureVersion) {
     throw new Error('Accept the privacy disclosure before enabling this provider.');
   }
+  const wasAccepted = mmkvConsentLedger.getNamedProviderConsent(providerId)?.accepted === true;
   recordNamedProviderConsent({
     providerId,
     accepted,
@@ -44,6 +53,119 @@ export function setChineseHqProviderConsent(
     disclosureVersion: disclosureVersion ?? DISCLOSURE_VERSION_FALLBACK,
     surface: CONSENT_SURFACE,
   });
+  if (!accepted && wasAccepted) {
+    queueAccountConsentWithdrawal(providerId);
+    void flushNamedProviderConsentWithdrawals().catch(() => undefined);
+  }
+  // Turning the provider back on before a queued withdrawal reached the account cancels it: the
+  // account never lost its agreement, and sending the withdrawal later would revoke what the
+  // person just chose.
+  if (accepted) {
+    const ownerId = recordedCloudAccountOwnerId();
+    if (ownerId !== null) removePendingWithdrawal(ownerId, providerId);
+  }
+}
+
+// The account-owned record the Free quota executor reads is the `provider_consent` settings
+// namespace the web app writes; turning a provider off here must reach it, or an account that
+// agreed on another device keeps sending to the provider this phone says is off.
+const ACCOUNT_CONSENT_NAMESPACE = 'provider_consent';
+const PENDING_WITHDRAWALS_KEY = 'agi:named-provider-consent:pending-withdrawals:v1';
+
+type PendingWithdrawals = Readonly<Record<string, readonly string[]>>;
+
+function readPendingWithdrawals(): PendingWithdrawals {
+  const raw = storage.getString(PENDING_WITHDRAWALS_KEY);
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const owners: Record<string, readonly string[]> = {};
+    for (const [ownerId, ids] of Object.entries(parsed)) {
+      if (Array.isArray(ids)) owners[ownerId] = ids.filter((id) => typeof id === 'string');
+    }
+    return owners;
+  } catch {
+    return {};
+  }
+}
+
+function writePendingWithdrawals(pending: PendingWithdrawals): void {
+  const kept = Object.entries(pending).filter(([, ids]) => ids.length > 0);
+  if (kept.length === 0) storage.delete(PENDING_WITHDRAWALS_KEY);
+  else storage.set(PENDING_WITHDRAWALS_KEY, JSON.stringify(Object.fromEntries(kept)));
+}
+
+function queueAccountConsentWithdrawal(providerId: ChineseHqProviderId): void {
+  const ownerId = recordedCloudAccountOwnerId();
+  if (ownerId === null || !hasFreeModelProviderNotice(providerId)) return;
+  const pending = readPendingWithdrawals();
+  const ids = new Set(pending[ownerId] ?? []);
+  ids.add(providerId);
+  writePendingWithdrawals({ ...pending, [ownerId]: [...ids] });
+}
+
+export function namedProviderWithdrawalPending(providerId: string): boolean {
+  const ownerId = recordedCloudAccountOwnerId();
+  return ownerId !== null && (readPendingWithdrawals()[ownerId] ?? []).includes(providerId);
+}
+
+/** True once no turned-off provider is still waiting to be recorded on the signed-in account. */
+export async function flushNamedProviderConsentWithdrawals(
+  now: () => Date = () => new Date(),
+): Promise<boolean> {
+  const account = captureCloudAccountEpoch();
+  if (account === null) return true;
+  const { ownerId } = account;
+  const waiting = readPendingWithdrawals()[ownerId] ?? [];
+  if (waiting.length === 0) return true;
+  const { patchPreferenceNamespace } = await import('@/services/preferences');
+  for (const providerId of waiting) {
+    if (
+      !isChineseHqProvider(providerId) ||
+      !hasFreeModelProviderNotice(providerId) ||
+      mmkvConsentLedger.getNamedProviderConsent(providerId)?.accepted === true
+    ) {
+      removePendingWithdrawal(ownerId, providerId);
+      continue;
+    }
+    try {
+      await patchPreferenceNamespace(
+        ACCOUNT_CONSENT_NAMESPACE,
+        {
+          [providerId]: namedProviderConsentRecord({
+            notice: composeFreeModelProviderNotice(providerId),
+            accepted: false,
+            surface: CONSENT_SURFACE,
+            now: now(),
+          }),
+        },
+        { accountEpoch: account },
+      );
+    } catch {
+      return false;
+    }
+    removePendingWithdrawal(ownerId, providerId);
+  }
+  return (readPendingWithdrawals()[ownerId] ?? []).length === 0;
+}
+
+function removePendingWithdrawal(ownerId: string, providerId: string): void {
+  const pending = readPendingWithdrawals();
+  writePendingWithdrawals({
+    ...pending,
+    [ownerId]: (pending[ownerId] ?? []).filter((id) => id !== providerId),
+  });
+}
+
+export class NamedProviderWithdrawalPendingError extends Error {
+  override readonly name: string = 'NamedProviderWithdrawalPendingError';
+
+  constructor(providerName: string) {
+    super(
+      `Your choice to stop using ${providerName} has not reached your account yet. Check your connection and send again.`,
+    );
+  }
 }
 
 export function applyChineseHqProviderConsent(

@@ -222,6 +222,7 @@ const ACCOUNT_REFRESH_TOKEN_KEY = 'agiWorkforce.accountRefreshToken';
 const SHARED_ACCOUNT_SESSION_KEY = 'agiWorkforce.sharedAccountSession';
 const SHARED_ACCOUNT_DISABLED = 'disabled';
 const ACCOUNT_RENEWAL_LEASE_KEY = 'agiWorkforce.accountRenewalLease';
+const ACCOUNT_SESSION_EPOCH_KEY = 'agiWorkforce.accountSessionEpoch';
 const DEFAULT_ENDPOINT = __CONFIG_DEFAULTS.apiEndpoint;
 
 export async function getApiKey(secrets: vscode.SecretStorage): Promise<string | undefined> {
@@ -369,9 +370,25 @@ function borrowSharedAccountCredential(
   return promise;
 }
 
-export async function getAccountToken(
+export function getAccountToken(
   secrets: vscode.SecretStorage,
   options: { renew?: boolean; includeShared?: boolean } = {},
+): Promise<string | undefined> {
+  return readAccountToken(secrets, options, TORN_READ_RETRIES);
+}
+
+/**
+ * The session is several secrets, written one at a time, so a window reading
+ * while another invalidates or renews can see the access token in one read and
+ * gone in the next. Reading again settles it on whichever state the other
+ * window reached.
+ */
+const TORN_READ_RETRIES = 2;
+
+async function readAccountToken(
+  secrets: vscode.SecretStorage,
+  options: { renew?: boolean; includeShared?: boolean },
+  tornReadRetries: number,
 ): Promise<string | undefined> {
   const generation = custodyOf(secrets).generation;
   let state = await getEditorAccountAuthState(secrets);
@@ -379,15 +396,26 @@ export async function getAccountToken(
     const renewal = await renewAccountSession(secrets);
     if (renewal === 'renewed' || renewal === 'superseded') {
       state = await getEditorAccountAuthState(secrets);
+      // Superseded while still expired means the renewing window had not yet
+      // written the new session when this read ran, not that nobody renewed it.
+      if (renewal === 'superseded' && state.status === 'expired' && tornReadRetries > 0) {
+        return readAccountToken(secrets, options, tornReadRetries - 1);
+      }
     }
   }
-  if (state.status === 'signed-in') return secrets.get(ACCOUNT_TOKEN_KEY);
-  if (
-    options.includeShared === false ||
-    state.status === 'expired' ||
-    (await getAccountRefreshToken(secrets))
-  )
+  if (state.status === 'signed-in') {
+    const token = await secrets.get(ACCOUNT_TOKEN_KEY);
+    if (token !== undefined && token !== '') return token;
+    if (tornReadRetries > 0) return readAccountToken(secrets, options, tornReadRetries - 1);
     return undefined;
+  }
+  if (options.includeShared === false || state.status === 'expired') return undefined;
+  if (await getAccountRefreshToken(secrets)) {
+    // A renewal credential without an access token or an expired mark is a session
+    // another window is rewriting, not one that is signed out.
+    if (tornReadRetries > 0) return readAccountToken(secrets, options, tornReadRetries - 1);
+    return undefined;
+  }
   const observed = await secrets.get(SHARED_ACCOUNT_SESSION_KEY);
   if (generation !== custodyOf(secrets).generation) return undefined;
   const shared = parseSharedAccountSession(observed);
@@ -482,7 +510,54 @@ export async function setAccountToken(
 ): Promise<void> {
   heldAccountUnavailable = undefined;
   custodyOf(secrets).generation += 1;
-  await runExclusive(secrets, () => storeAccountSession(secrets, token, expiresAt, refreshToken));
+  await runExclusive(secrets, async () => {
+    // Every sign-in is a new session: the next one to ask names it afresh, so what
+    // was applied under the last one is not this one's.
+    await secrets.delete(ACCOUNT_SESSION_EPOCH_KEY);
+    await storeAccountSession(secrets, token, expiresAt, refreshToken);
+  });
+}
+
+const ACCOUNT_SESSION_KEYS: ReadonlySet<string> = new Set([
+  ACCOUNT_SESSION_EPOCH_KEY,
+  ACCOUNT_REFRESH_TOKEN_KEY,
+  ACCOUNT_TOKEN_EXPIRED_KEY,
+  SHARED_ACCOUNT_SESSION_KEY,
+]);
+
+/** Whether a secret that changed can change which account session is signed in. */
+export function isAccountSessionKey(key: string): boolean {
+  return ACCOUNT_SESSION_KEYS.has(key);
+}
+
+/**
+ * Names the account session that is signed in, for state that belongs to one
+ * session, such as a project applied in a workspace. Renewing keeps the name; a
+ * new sign-in, a sign-out, a revocation and an expiry that cannot be renewed
+ * each end it. The editor's own session has no account id, so its name is the
+ * sign-in itself; a borrowed CLI session is named by its verified account.
+ */
+export async function resolveAccountSessionOwner(
+  secrets: vscode.SecretStorage,
+): Promise<string | undefined> {
+  const holdsEditorSession = async (): Promise<boolean> =>
+    ((await secrets.get(ACCOUNT_TOKEN_KEY)) ?? '') !== '' ||
+    (await getAccountRefreshToken(secrets)) !== undefined;
+  if (await holdsEditorSession()) {
+    const epoch = await secrets.get(ACCOUNT_SESSION_EPOCH_KEY);
+    if (epoch) return `editor:${epoch}`;
+    // A session stored before sessions were named is named now, once.
+    return runExclusive(secrets, async () => {
+      const current = await secrets.get(ACCOUNT_SESSION_EPOCH_KEY);
+      if (current) return `editor:${current}`;
+      if (!(await holdsEditorSession())) return undefined;
+      const minted = randomBytes(16).toString('hex');
+      await secrets.store(ACCOUNT_SESSION_EPOCH_KEY, minted);
+      return `editor:${minted}`;
+    });
+  }
+  const shared = parseSharedAccountSession(await secrets.get(SHARED_ACCOUNT_SESSION_KEY));
+  return shared ? `cli:${shared.ownerId}` : undefined;
 }
 
 export async function getAccountRefreshToken(
@@ -568,7 +643,15 @@ export function renewAccountSession(
  * together would sign each other out. The window that holds this lease is the
  * only one that renews; the rest wait, then find the session already renewed.
  * SecretStorage has no atomic write, so a window confirms its claim after a
- * short settle, and a lease left by a window that died expires on its own.
+ * short settle, and a lease left by a window that died expires on its own. The
+ * settle is load-bearing: the check after the lease (rotate only if the access
+ * token and the renewal credential are still the ones it saw) does not make a
+ * late claimant safe on its own, and with no settle the jittered sweep in
+ * accountRenewalAcrossWindows.test.ts revokes the session family. It narrows the
+ * window and does not close it: at a storage latency of 100 ms a call or more,
+ * both windows may still win the lease. The complete fix is a replay grace
+ * window on the server's refresh route. The settle is not scaled to a measured
+ * keychain latency, which only the packaged two-window run can give.
  */
 const RENEWAL_LEASE_TTL_MS = 30_000;
 const RENEWAL_LEASE_SETTLE_MS = 100;
@@ -651,6 +734,12 @@ async function rotateAccountSession(
   const stillRejected =
     rejectedToken !== undefined && state.status === 'signed-in' && observedToken === rejectedToken;
   if (state.status !== 'expired' && !stillRejected) return 'superseded';
+  // An expired session has no access token. One that has appeared since the state
+  // was read is another window's renewal, and rotating it again would spend a
+  // renewal credential for nothing.
+  if (state.status === 'expired' && observedToken !== undefined && observedToken !== '') {
+    return 'superseded';
+  }
   const refreshToken = await getAccountRefreshToken(secrets);
   if (refreshToken === undefined) return 'unavailable';
 

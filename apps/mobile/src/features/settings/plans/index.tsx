@@ -5,7 +5,6 @@ import {
   billingPlanCapabilities,
   billingPlanCapabilitiesAddedOver,
   getBillingPlanPricing,
-  getPlanContextWindowTokens,
   isContractPricedPlan,
   isFreeBillingPlanTier,
   managedUsageComparisonLines,
@@ -27,11 +26,6 @@ const COMPARED_PLANS: readonly BillingPlanTier[] = [
   ...SELF_SERVE_PAID_PLAN_TIERS,
   'enterprise',
 ];
-
-const CONTEXT_WINDOW_FORMAT = new Intl.NumberFormat(undefined, {
-  notation: 'compact',
-  maximumFractionDigits: 2,
-});
 
 const IN_APP_CAPABILITIES: Readonly<Record<BillingPlanCapability, boolean>> = {
   managed_chat: FEATURES.cloudChat,
@@ -66,13 +60,6 @@ function usageLine(plan: BillingPlanTier): string | null {
   if (!NATIVE_PURCHASES_AVAILABLE) return null;
   const lines = managedUsageComparisonLines(plan);
   return lines.length > 0 ? lines.join(', ') : 'Included';
-}
-
-function contextLine(plan: BillingPlanTier): string {
-  const tokens = getPlanContextWindowTokens(plan);
-  return tokens === null
-    ? 'Context window depends on the model'
-    : `Context window up to ${CONTEXT_WINDOW_FORMAT.format(tokens)} tokens`;
 }
 
 function featureLines(
@@ -125,7 +112,6 @@ export default function PlansScreen() {
             accessibilityLabel={[
               isCurrent ? `${label}, your plan` : label,
               ...(usage ? [usage] : []),
-              contextLine(plan),
               features.items.length > 0
                 ? `${features.heading}: ${features.items.join(', ')}`
                 : features.heading,
@@ -170,11 +156,6 @@ export default function PlansScreen() {
               </Text>
             ) : null}
             <Text
-              style={{ color: colors.textSecondary, fontSize: typeScale.subhead, lineHeight: 20 }}
-            >
-              {contextLine(plan)}
-            </Text>
-            <Text
               style={{
                 color: colors.textPrimary,
                 fontSize: typeScale.subhead,
@@ -184,14 +165,13 @@ export default function PlansScreen() {
             >
               {features.heading}
             </Text>
-            {features.items.map((item) => (
+            {features.items.length > 0 ? (
               <Text
-                key={item}
                 style={{ color: colors.textSecondary, fontSize: typeScale.subhead, lineHeight: 20 }}
               >
-                {`• ${item}`}
+                {features.items.join(', ')}
               </Text>
-            ))}
+            ) : null}
           </View>
         );
       })}

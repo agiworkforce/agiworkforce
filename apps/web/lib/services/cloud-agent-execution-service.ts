@@ -1,7 +1,12 @@
 import 'server-only';
 
 import { createHash, randomUUID } from 'node:crypto';
-import { cardForStorage, parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
+import {
+  PLACES_RESULT_NOT_SAVED_TEXT,
+  cardForStorage,
+  isPlacesContentTool,
+  parseInteractiveCardDelta,
+} from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { lifecycleStatusFromParts, type LifecycleStatus } from '@agiworkforce/types';
 import { z } from 'zod';
@@ -404,19 +409,35 @@ const PLACES_CARD_KINDS = new Set(['places.v1', 'itinerary.v1']);
  * the reduced card and the card's reduced text in place of the model text, so a
  * replay hands the model what a chat read back from storage would show. A card
  * that holds no Google place, and every other result, is stored as it came.
+ *
+ * A Places tool can also return its text with no card (`buildPlacesCard` returns null for a payload
+ * it cannot shape), so the reduction cannot hang on the card alone. When the caller names the tool
+ * and it is a Places tool, a successful result with no card keeps the note in place of the text; an
+ * error result holds no Places content and is kept.
  */
 export function cloudAgentOperationResultForStorage(
   result: Record<string, unknown>,
+  toolName?: string,
 ): Record<string, unknown> {
   const raw = result['interactiveCard'];
-  if (!raw || typeof raw !== 'object') return result;
+  if (!raw || typeof raw !== 'object') {
+    return toolName !== undefined &&
+      isPlacesContentTool(toolName) &&
+      result['isError'] !== true &&
+      typeof result['content'] === 'string'
+      ? { ...result, content: PLACES_RESULT_NOT_SAVED_TEXT }
+      : result;
+  }
   const kind = (raw as { kind?: unknown }).kind;
   if (typeof kind !== 'string' || !PLACES_CARD_KINDS.has(kind)) return result;
   const card = parseInteractiveCardDelta({ card: raw });
-  if (!card) {
+  // A card this version cannot read, or reads as an unrecognised kind, is not the one
+  // `cardForStorage` can reduce: it comes back as the same card, so keeping `result` would keep the
+  // raw body whole.
+  if (!card || !card.recognized) {
     const { interactiveCard: _unreadable, ...rest } = result;
     return typeof rest['content'] === 'string'
-      ? { ...rest, content: 'Place details are not saved; search again to see them.' }
+      ? { ...rest, content: PLACES_RESULT_NOT_SAVED_TEXT }
       : rest;
   }
   const stored = cardForStorage(card);
@@ -436,9 +457,14 @@ export async function completeCloudAgentExecutionOperation(
     leaseToken: string;
     result: Record<string, unknown>;
     usage?: Record<string, unknown> | null;
+    /** The tool this operation ran, so a Places tool's text is reduced even when it has no card. */
+    toolName?: string;
   },
 ): Promise<CloudAgentExecutionOperation> {
-  const result = cloudAgentOperationResultForStorage(JsonObjectSchema.parse(input.result));
+  const result = cloudAgentOperationResultForStorage(
+    JsonObjectSchema.parse(input.result),
+    input.toolName,
+  );
   const usage = input.usage == null ? null : JsonObjectSchema.parse(input.usage);
   return requireOperation(
     await db.query<CloudAgentExecutionOperationRow>(
@@ -501,6 +527,8 @@ export async function reconcileCloudAgentExecutionOperation(
     observed:
       | { outcome: 'completed'; result: Record<string, unknown>; usage?: Record<string, unknown> }
       | { outcome: 'failed'; error: Record<string, unknown> };
+    /** The tool this operation ran, so a Places tool's text is reduced even when it has no card. */
+    toolName?: string;
   },
 ): Promise<CloudAgentExecutionOperation | null> {
   const operationKey = z.string().min(1).max(255).parse(input.operationKey);
@@ -508,7 +536,7 @@ export async function reconcileCloudAgentExecutionOperation(
   const completed = observed.outcome === 'completed';
   const result =
     observed.outcome === 'completed'
-      ? cloudAgentOperationResultForStorage(JsonObjectSchema.parse(observed.result))
+      ? cloudAgentOperationResultForStorage(JsonObjectSchema.parse(observed.result), input.toolName)
       : null;
   const usage = observed.outcome === 'completed' ? (observed.usage ?? null) : null;
   const error = observed.outcome === 'completed' ? null : JsonObjectSchema.parse(observed.error);

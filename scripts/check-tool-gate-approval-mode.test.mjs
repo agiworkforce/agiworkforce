@@ -242,3 +242,46 @@ test('a mode read off the durable workflow payload is forwarded; any other call 
     assert.ok(reason.length > 40, `${name} has no reason`);
   }
 });
+
+// AUDIT-TOOL-APPROVAL-POLICY-BINDING-01: a default is a value the policy never decided.
+test('a parameter default of auto is a pinned auto, however the parameter is declared', () => {
+  for (const declaration of [
+    `export function go(approvalMode = 'auto') { return runToolLoop(p, { approvalMode }); }`,
+    `export function go(approvalMode: ApprovalMode = 'auto') { return runToolLoop(p, { approvalMode }); }`,
+    `export const go = (approvalMode = 'auto') => runToolLoop(p, { approvalMode });`,
+    `export function go({ approvalMode = 'auto' }: Opts) { return runToolLoop(p, { approvalMode }); }`,
+    `export function go(input: Opts = { approvalMode: 'auto' }) { return runToolLoop(p, { approvalMode: input.approvalMode }); }`,
+    `export function go(input: Opts) { const { approvalMode = 'auto' } = input; return runToolLoop(p, { approvalMode }); }`,
+  ]) {
+    const problems = unsafeCalls('d.ts', declaration);
+    assert.equal(problems.length, 1, declaration);
+    assert.match(problems[0].message, /never consults the account policy/u);
+  }
+});
+
+test('a default does not hide behind a caller that supplies the mode', () => {
+  const source = `
+function go(approvalMode = 'auto') { return runToolLoop(p, { approvalMode }); }
+export function run() {
+  const inputs = classifyToolLoopInputs(a, b, c);
+  return go(inputs.approvalMode);
+}`;
+  assert.equal(unsafeCalls('d.ts', source).length, 1);
+});
+
+test('a manual default is still safe, and so is a parameter with no default', () => {
+  assert.deepEqual(
+    unsafeCalls(
+      'd.ts',
+      `export function go(approvalMode = 'manual') { return runToolLoop(p, { approvalMode }); }`,
+    ),
+    [],
+  );
+  assert.deepEqual(
+    unsafeCalls(
+      'd.ts',
+      `export function go(approvalMode: ApprovalMode) { return runToolLoop(p, { approvalMode }); }`,
+    ),
+    [],
+  );
+});

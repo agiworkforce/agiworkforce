@@ -281,13 +281,30 @@ function unwrap(node) {
  * an object literal argument. `void name`, a string and a name only read as
  * data are not edges, because nothing about them executes the function.
  */
+// Callees that print, convert or measure a function without ever calling it.
+const NON_INVOKING_CALLEES = new Set(['String', 'Number', 'Boolean', 'BigInt', 'Symbol']);
+const NON_INVOKING_OWNERS = new Set(['console', 'JSON', 'Number', 'Math', 'logger', 'log']);
+
+function isNonInvoking(callee) {
+  if (!callee) return false;
+  if (ts.isIdentifier(callee)) return NON_INVOKING_CALLEES.has(callee.text);
+  return (
+    ts.isPropertyAccessExpression(callee) &&
+    ts.isIdentifier(callee.expression) &&
+    NON_INVOKING_OWNERS.has(callee.expression.text)
+  );
+}
+
 function referencedIdentifiers(node) {
   const names = new Set();
-  const addValue = (value) => {
+  const called = new Set();
+  const addValue = (value, asCallee = false) => {
     const inner = unwrap(value);
     if (!inner) return;
-    if (ts.isIdentifier(inner)) names.add(inner.text);
-    else if (ts.isObjectLiteralExpression(inner)) {
+    if (ts.isIdentifier(inner)) {
+      names.add(inner.text);
+      if (asCallee) called.add(inner.text);
+    } else if (ts.isObjectLiteralExpression(inner)) {
       for (const property of inner.properties) {
         if (ts.isShorthandPropertyAssignment(property)) names.add(property.name.text);
         else if (ts.isPropertyAssignment(property)) addValue(property.initializer);
@@ -296,13 +313,72 @@ function referencedIdentifiers(node) {
   };
   const visit = (child) => {
     if (ts.isCallExpression(child) || ts.isNewExpression(child)) {
-      addValue(child.expression);
-      for (const argument of child.arguments ?? []) addValue(argument);
+      addValue(child.expression, true);
+      if (!isNonInvoking(unwrap(child.expression))) {
+        for (const argument of child.arguments ?? []) addValue(argument);
+      }
     }
     ts.forEachChild(child, visit);
   };
   visit(node);
+  // A name only ever handed to a call is a value that call may never run:
+  // `String(requireMemberPermission)` prints the function and asks nothing.
+  names.argumentOnly = new Set([...names].filter((name) => !called.has(name)));
   return names;
+}
+
+/** The names a module exports, with the local binding or module each one is. */
+function exportedBindings(tree) {
+  const exported = [];
+  const hasExport = (statement) =>
+    ts.canHaveModifiers(statement) &&
+    (ts.getModifiers(statement) ?? []).some(
+      (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword,
+    );
+  const bound = (name, out = []) => {
+    if (ts.isIdentifier(name)) out.push(name.text);
+    else
+      for (const element of name.elements)
+        if (ts.isBindingElement(element)) bound(element.name, out);
+    return out;
+  };
+  for (const statement of tree.statements) {
+    if (ts.isFunctionDeclaration(statement) && statement.name && hasExport(statement)) {
+      exported.push({ name: statement.name.text, local: statement.name.text });
+    } else if (ts.isVariableStatement(statement) && hasExport(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        for (const name of bound(declaration.name)) {
+          exported.push({ name, local: name, initializer: declaration.initializer });
+        }
+      }
+    } else if (
+      ts.isExportDeclaration(statement) &&
+      !statement.isTypeOnly &&
+      statement.moduleSpecifier &&
+      !statement.exportClause
+    ) {
+      // `export * from './impl'` hands on whatever handlers that module exports,
+      // so each mutating method is judged by what the target reaches.
+      for (const name of MUTATING_METHODS) {
+        exported.push({ name, local: name, reexport: true });
+      }
+    } else if (
+      ts.isExportDeclaration(statement) &&
+      !statement.isTypeOnly &&
+      statement.exportClause &&
+      ts.isNamedExports(statement.exportClause)
+    ) {
+      for (const element of statement.exportClause.elements) {
+        if (element.isTypeOnly) continue;
+        exported.push({
+          name: element.name.text,
+          local: (element.propertyName ?? element.name).text,
+          reexport: Boolean(statement.moduleSpecifier),
+        });
+      }
+    }
+  }
+  return exported;
 }
 
 function analyzeModule(file) {
@@ -320,10 +396,12 @@ function analyzeModule(file) {
     imports: new Map(),
     symbols: new Map(),
     nodes: new Map(),
+    argumentOnly: new Map(),
     starExports: [],
   };
   modules.set(file, module);
 
+  const aliases = [];
   for (const statement of tree.statements) {
     if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
       const clause = statement.importClause;
@@ -349,7 +427,13 @@ function analyzeModule(file) {
       const target = specifier ? resolveSpecifier(specifier, file) : null;
       if (statement.exportClause && ts.isNamedExports(statement.exportClause)) {
         for (const element of statement.exportClause.elements) {
-          if (element.isTypeOnly || !target) continue;
+          if (element.isTypeOnly) continue;
+          if (!target) {
+            // `export { handle as POST }`: the exported name is that function.
+            const local = (element.propertyName ?? element.name).text;
+            if (local !== element.name.text) aliases.push([element.name.text, local]);
+            continue;
+          }
           module.imports.set(element.name.text, {
             target,
             imported: (element.propertyName ?? element.name).text,
@@ -361,11 +445,31 @@ function analyzeModule(file) {
       continue;
     }
     if (ts.isFunctionDeclaration(statement) && statement.name) {
-      module.symbols.set(statement.name.text, referencedIdentifiers(statement));
+      const names = referencedIdentifiers(statement);
+      module.symbols.set(statement.name.text, names);
+      module.argumentOnly.set(statement.name.text, names.argumentOnly);
       module.nodes.set(statement.name.text, statement);
     } else if (ts.isVariableStatement(statement)) {
       for (const declaration of statement.declarationList.declarations) {
-        if (!ts.isIdentifier(declaration.name)) continue;
+        if (!ts.isIdentifier(declaration.name)) {
+          // `export const { POST } = handlers`: each bound name is what the
+          // initializer hands back, so it reaches what the initializer reaches.
+          const source = declaration.initializer;
+          const shared = source ? referencedIdentifiers(source) : new Set();
+          if (source && ts.isIdentifier(unwrap(source))) shared.add(unwrap(source).text);
+          const collect = (pattern) => {
+            for (const element of pattern.elements) {
+              if (!ts.isBindingElement(element)) continue;
+              if (ts.isIdentifier(element.name)) {
+                module.symbols.set(element.name.text, shared);
+                module.argumentOnly.set(element.name.text, shared.argumentOnly ?? new Set());
+                if (source) module.nodes.set(element.name.text, source);
+              } else collect(element.name);
+            }
+          };
+          collect(declaration.name);
+          continue;
+        }
         const names = declaration.initializer
           ? referencedIdentifiers(declaration.initializer)
           : new Set();
@@ -375,10 +479,16 @@ function analyzeModule(file) {
           names.add(declaration.initializer.text);
         }
         module.symbols.set(declaration.name.text, names);
+        module.argumentOnly.set(declaration.name.text, names.argumentOnly ?? new Set());
         if (declaration.initializer)
           module.nodes.set(declaration.name.text, declaration.initializer);
       }
     }
+  }
+  for (const [name, local] of aliases) {
+    module.symbols.set(name, new Set([local]));
+    module.argumentOnly.set(name, new Set());
+    if (module.nodes.has(local)) module.nodes.set(name, module.nodes.get(local));
   }
   return module;
 }
@@ -392,6 +502,13 @@ function terminalOf(file, symbol) {
     if (owner === module && name === symbol) return 'resolving';
   }
   return null;
+}
+
+/** Whether a name in this module is one of the permission checks themselves. */
+function namesTerminal(module, name) {
+  const imported = module.imports.get(name);
+  if (imported?.target) return terminalOf(imported.target, imported.imported) !== null;
+  return terminalOf(module.file, name) !== null;
 }
 
 const reachCache = new Map();
@@ -410,9 +527,11 @@ function reachFrom(file, symbol, stack) {
   if (imported?.target && imported.target.startsWith(WEB)) {
     for (const kind of reachFrom(imported.target, imported.imported, stack)) found.add(kind);
   } else if (module.symbols.has(symbol)) {
+    const argumentOnly = module.argumentOnly.get(symbol) ?? new Set();
     for (const reference of module.symbols.get(symbol)) {
       if (reference === symbol) continue;
       if (!module.imports.has(reference) && !module.symbols.has(reference)) continue;
+      if (argumentOnly.has(reference) && namesTerminal(module, reference)) continue;
       for (const kind of reachFrom(file, reference, stack)) found.add(kind);
     }
   } else {
@@ -513,10 +632,20 @@ function listRouteFiles(directory, files = []) {
 }
 
 function mutatingHandlers(source) {
-  const pattern = /^export\s+(?:const|async function|function)\s+([A-Z]+)\b/gm;
-  return [...source.matchAll(pattern)]
-    .map((match) => match[1])
-    .filter((name) => MUTATING_METHODS.has(name));
+  const tree = ts.createSourceFile(
+    'route.tsx',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  return [
+    ...new Set(
+      exportedBindings(tree)
+        .map((entry) => entry.name)
+        .filter((name) => MUTATING_METHODS.has(name)),
+    ),
+  ];
 }
 
 function permissionsAsked(source) {

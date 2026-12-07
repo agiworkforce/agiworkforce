@@ -217,6 +217,7 @@ export function deliverySubjects(repoRoot) {
       if (writes.length === 0) continue;
       const { sites } = gateCoverage(sourceFile, {
         gates: [OUTPUT_GATE],
+        asyncGates: [OUTPUT_GATE],
         refusal: 'verdict',
         isWrite: callTo(ASSET_WRITES),
       });

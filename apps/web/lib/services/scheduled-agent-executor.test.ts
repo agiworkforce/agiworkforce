@@ -105,7 +105,13 @@ vi.mock('@agiworkforce/provider-protocol', async (importOriginal) => {
 });
 
 import { resolveAutoRoute } from '@agiworkforce/routing';
-import { getDefaultModelFor, getSlotForModel, isFlagshipModel } from '@agiworkforce/types';
+import {
+  getDefaultModelFor,
+  getPlanMaxScheduledTasks,
+  getSlotForModel,
+  isFlagshipModel,
+} from '@agiworkforce/types';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   buildCapabilityPreamble,
   servingModelFor,
@@ -300,6 +306,56 @@ describe('scheduled managed agent executor', () => {
     });
     expect(reserveManagedUsageRequest).not.toHaveBeenCalled();
     expect(buildServerProviderAdapter).not.toHaveBeenCalled();
+  });
+
+  // WEB-SCHEDULE-RESUME-PLAN-QUOTA-01: a downgrade leaves the newer schedules
+  // past the smaller allowance; they are refused before any usage is reserved.
+  describe('a plan allowance smaller than the schedules already made', () => {
+    const allowance = getPlanMaxScheduledTasks('pro') ?? 0;
+    const madeBefore = vi.fn();
+    const allowanceDb = createWorkspaceMemberDatabaseFake(ORGANIZATION_ID, {
+      query: (async (sql: string, params?: unknown[]) => {
+        if (/from scheduled_tasks earlier\b/.test(sql)) return madeBefore(sql, params);
+        return /from public\.organization_members\b/.test(sql)
+          ? [{ organization_id: ORGANIZATION_ID }]
+          : [];
+      }) as DatabaseAdapter['query'],
+    });
+
+    it('has an allowance to be smaller than', () => {
+      expect(allowance).toBeGreaterThan(0);
+    });
+
+    it('refuses a schedule made after the allowance was used, without calling a provider', async () => {
+      madeBefore.mockResolvedValueOnce([{ count: String(allowance) }]);
+
+      const result = await executeScheduledAgent(task, new AbortController().signal, 'run-over', {
+        ...executionScope,
+        db: allowanceDb,
+      });
+
+      expect(madeBefore).toHaveBeenCalledWith(expect.any(String), ['user-1', task.id]);
+      expect(result.cancellation).toEqual({
+        reason: 'plan_schedule_limit',
+        code: 'schedule_limit_reached',
+        message: expect.stringContaining(`up to ${allowance} scheduled`),
+      });
+      expect(result.billingStatus).toBe('schedule_limit_reached');
+      expect(reserveManagedUsageRequest).not.toHaveBeenCalled();
+      expect(buildServerProviderAdapter).not.toHaveBeenCalled();
+    });
+
+    it('runs a schedule made inside the allowance', async () => {
+      madeBefore.mockResolvedValueOnce([{ count: String(allowance - 1) }]);
+
+      const result = await executeScheduledAgent(task, new AbortController().signal, 'run-within', {
+        ...executionScope,
+        db: allowanceDb,
+      });
+
+      expect(result.cancellation).toBeUndefined();
+      expect(result.text).toBe('Completed result');
+    });
   });
 
   it('skips a run, without calling a provider, when the funding organization spend state cannot be read', async () => {

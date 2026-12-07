@@ -356,3 +356,121 @@ test('the reach of a delete is computed from the schema, not from a list', () =>
   assert.deepEqual([...(reach.get('workspaces') ?? [])], ['web_conversations']);
   assert.equal(reach.get('tenants'), undefined, 'a restricting key does not propagate a delete');
 });
+
+// AUDIT-LEGAL-HOLD-INERT-GATE-CREDIT-01: a delete is a delete however its text is joined,
+// and a refusal nobody awaits refuses nothing.
+test('a delete whose table is joined by string concatenation is seen', () => {
+  const constant = run({
+    subject: "await db.query('delete from ' + 'web_conversations' + ' where id = $1', [id]);",
+    baseline: EMPTY_BASELINE,
+  });
+  assert.equal(constant.unguarded.length, 1);
+  assert.equal(constant.unguarded[0].table, 'web_conversations');
+
+  const named = run({
+    subject:
+      "const TABLE = 'web_conversations';\nawait db.query('delete from public.' + TABLE + ' where id = $1', [id]);",
+    baseline: EMPTY_BASELINE,
+  });
+  assert.equal(named.unguarded.length, 1);
+  assert.equal(named.unguarded[0].table, 'web_conversations');
+
+  const computed = run({
+    subject: `const tables = ['web_artifacts', 'user_projects'];
+      await db.query('delete from public.' + table + ' where id = $1', [id]);`,
+    baseline: EMPTY_BASELINE,
+  });
+  assert.equal(computed.unguarded.length, 1);
+  assert.equal(computed.unguarded[0].table, '<computed>');
+});
+
+test('a concatenated delete passes once the hold predicate is joined into it', () => {
+  const { unguarded } = run({
+    subject:
+      "const exclusion = legalHoldExclusion('conversation', { alias: 't', nextParamIndex: 2 });\n" +
+      "await db.query('delete from public.web_conversations t where t.id = $1 and ' + exclusion.sql, [id]);",
+    baseline: EMPTY_BASELINE,
+  });
+  assert.deepEqual(unguarded, []);
+});
+
+test('a refusal that is called and never awaited gates nothing', () => {
+  const unawaited = eraser([
+    '  const hold = isSubjectUnderLegalHold(userId);',
+    '  if (hold.held) return { held: true };',
+  ]);
+  assert.equal(run({ subject: unawaited, baseline: EMPTY_BASELINE }).unguarded.length, 1);
+  const chained = eraser([
+    '  const hold = isSubjectUnderLegalHold(userId).then((value) => value);',
+    '  if (hold.held) return { held: true };',
+  ]);
+  assert.equal(run({ subject: chained, baseline: EMPTY_BASELINE }).unguarded.length, 1);
+});
+
+test('a wrapper that returns the refusal, called without await, gates nothing', () => {
+  const wrapped = [
+    'function check(userId) {',
+    '  return isSubjectUnderLegalHold(userId);',
+    '}',
+    'export async function erase(db, userId, id) {',
+    '  const hold = check(userId);',
+    '  if (hold.held) return { held: true };',
+    BARE_DELETE,
+    '}',
+  ].join('\n');
+  assert.equal(run({ subject: wrapped, baseline: EMPTY_BASELINE }).unguarded.length, 1);
+  const awaitedWrapper = wrapped.replace(
+    'const hold = check(userId);',
+    'const hold = await check(userId);',
+  );
+  assert.deepEqual(run({ subject: awaitedWrapper, baseline: EMPTY_BASELINE }).unguarded, []);
+});
+
+// AUDIT-LEGAL-HOLD-INERT-GATE-CREDIT-01: text that only mentions the exclusion is not the predicate.
+test('an exclusion that is dropped, commented out or cut short is not joined into the delete', () => {
+  const EXCLUSION =
+    "const exclusion = legalHoldExclusion('conversation', { alias: 't', nextParamIndex: 2 });\n";
+  const DELETE = "await db.query('delete from public.web_conversations t where t.id = $1 and '";
+  for (const operand of [
+    "(false ? exclusion.sql : '')",
+    'exclusion.sql.slice(0, 0)',
+    'exclusion.sql.length',
+    "(flag ? exclusion.sql : 'true')",
+  ]) {
+    const { unguarded } = run({
+      subject: `${EXCLUSION}${DELETE} + ${operand}, [id]);`,
+      baseline: EMPTY_BASELINE,
+    });
+    assert.equal(unguarded.length, 1, operand);
+  }
+  const commented = run({
+    subject: `${EXCLUSION}await db.query('delete from public.web_conversations t where t.id = $1 -- ' + exclusion.sql, [id]);`,
+    baseline: EMPTY_BASELINE,
+  });
+  assert.equal(commented.unguarded.length, 1);
+  const templated = run({
+    subject: `${EXCLUSION}await db.query(\`delete from public.web_conversations t where t.id = $1 -- \${exclusion.sql}\`, [id]);`,
+    baseline: EMPTY_BASELINE,
+  });
+  assert.equal(templated.unguarded.length, 1);
+});
+
+test('an async wrapper that returns the awaited verdict, called without await, gates nothing', () => {
+  const wrapped = [
+    'async function check(userId) {',
+    '  const held = await isSubjectUnderLegalHold(userId);',
+    '  return held;',
+    '}',
+    'export async function erase(db, userId, id) {',
+    '  const hold = check(userId);',
+    '  if (hold.held) return { held: true };',
+    BARE_DELETE,
+    '}',
+  ].join('\n');
+  assert.equal(run({ subject: wrapped, baseline: EMPTY_BASELINE }).unguarded.length, 1);
+  const awaitedWrapper = wrapped.replace(
+    'const hold = check(userId);',
+    'const hold = await check(userId);',
+  );
+  assert.deepEqual(run({ subject: awaitedWrapper, baseline: EMPTY_BASELINE }).unguarded, []);
+});

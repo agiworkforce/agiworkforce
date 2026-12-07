@@ -33,9 +33,9 @@ export interface BackgroundUsageLease {
    * Settles at zero for the account. `absorbed` is passed when the provider
    * already returned and billed the call but its answer cannot be used: the
    * account still pays nothing, and the provider spend is recorded as absorbed
-   * cost rather than lost. A call that fails after `providerStarted()` with no
-   * usage to report is still recorded, estimated at the call's admission figure,
-   * the estimate lease recovery books for a call in flight (0449).
+   * cost rather than lost. A call that fails after `providerStarted()`, or whose
+   * absorbed answer reports no usage, is still recorded, estimated at the call's
+   * admission figure, the estimate lease recovery books for a call in flight (0449).
    */
   failed(record: Record<string, unknown>, absorbed?: BackgroundUsageAbsorbed): Promise<void>;
 }
@@ -50,6 +50,14 @@ export interface BackgroundUsageAbsorbed {
 
 /** The reason a failed call's cost row carries when no usage came back to price it. */
 export const BACKGROUND_FAILURE_USAGE_UNKNOWN = 'provider_failed_usage_unknown';
+
+interface FailureCost {
+  provider: string;
+  model: string;
+  usage: TokenUsage;
+  microusd: number;
+  reason: string;
+}
 
 function absorbedMicrousd(absorbed: BackgroundUsageAbsorbed): number {
   return LLMCostCalculator.calculateCostMicrousd(
@@ -96,6 +104,29 @@ export async function reserveBackgroundUsage(input: {
     input.routeId,
   );
   let providerStarted = false;
+  // What a failed call books as absorbed cost: the measured spend when usage
+  // came back, else the admission estimate once the provider was reached. An
+  // absorbed answer means the provider returned, so it counts as started even
+  // when it reported no usage.
+  const failureCost = (absorbed: BackgroundUsageAbsorbed | undefined): FailureCost | null => {
+    if (absorbed && absorbed.usage.totalTokens > 0) {
+      return {
+        provider: absorbed.provider,
+        model: absorbed.model,
+        usage: absorbed.usage,
+        microusd: absorbedMicrousd(absorbed),
+        reason: absorbed.reason,
+      };
+    }
+    if (!providerStarted && !absorbed) return null;
+    return {
+      provider: input.provider,
+      model: input.model,
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+      microusd: admissionMicrousd,
+      reason: BACKGROUND_FAILURE_USAGE_UNKNOWN,
+    };
+  };
 
   if (isFreePlanTier(input.planTier)) {
     const begun = await beginFreeTrialRequest({
@@ -162,28 +193,18 @@ export async function reserveBackgroundUsage(input: {
         });
       },
       failed: async (_record, absorbed) => {
-        if (!absorbed && providerStarted) {
-          await settleFreeTrialRequest({
-            reservation,
-            outcome: 'failed',
-            provider: input.provider,
-            model: input.model,
-            usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-            cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: admissionMicrousd },
-          });
-          return;
-        }
-        if (!absorbed || absorbed.usage.totalTokens <= 0) {
+        const cost = failureCost(absorbed);
+        if (!cost) {
           await settleFreeTrialRequest({ reservation, outcome: 'failed' });
           return;
         }
         await settleFreeTrialRequest({
           reservation,
           outcome: 'failed',
-          provider: absorbed.provider,
-          model: absorbed.model,
-          usage: absorbed.usage,
-          cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: absorbedMicrousd(absorbed) },
+          provider: cost.provider,
+          model: cost.model,
+          usage: cost.usage,
+          cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: cost.microusd },
         });
       },
     };
@@ -230,23 +251,16 @@ export async function reserveBackgroundUsage(input: {
       });
     },
     failed: async (record, absorbed) => {
+      const cost = failureCost(absorbed);
       await finalizeManagedUsageRequest({
         ...reservation,
         ...attribution,
         outcome: 'failed',
         actualCostCents: 0,
         usage: record,
-        ...(absorbed && absorbed.usage.totalTokens > 0
-          ? {
-              absorbedProviderCostMicrousd: absorbedMicrousd(absorbed),
-              absorbedReason: absorbed.reason,
-            }
-          : !absorbed && providerStarted
-            ? {
-                absorbedProviderCostMicrousd: admissionMicrousd,
-                absorbedReason: BACKGROUND_FAILURE_USAGE_UNKNOWN,
-              }
-            : {}),
+        ...(cost
+          ? { absorbedProviderCostMicrousd: cost.microusd, absorbedReason: cost.reason }
+          : {}),
       });
     },
   };

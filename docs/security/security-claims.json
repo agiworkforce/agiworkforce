@@ -3793,6 +3793,22 @@
       "sentence": "A model review of screen steps is not built.",
       "implementation": ["docs/specs/cloud-computer-agent/README.md"],
       "why": "blocked-by-human"
+    },
+    {
+      "id": "workflow-callbacks-trust-the-platform-network",
+      "section": "1.8 Known gaps this file deliberately records rather than papers over",
+      "kind": "prose",
+      "sentence": "The routes run a posted payload with no check of their own, so they are safe only while the host keeps queue consumers off the public network, as Vercel does.",
+      "implementation": ["apps/web/proxy.ts"],
+      "why": "external-fact"
+    },
+    {
+      "id": "workflow-callbacks-refusal-is-not-built",
+      "section": "1.8 Known gaps this file deliberately records rather than papers over",
+      "kind": "prose",
+      "sentence": "A deployment that serves them to the public internet (a container deployment, for example) would let anyone post a step, so it must refuse these paths at its edge before it serves a request; the application does not do that today (WEB-WORKFLOW-CALLBACK-PLATFORM-TRUST-01).",
+      "implementation": ["apps/web/proxy.ts"],
+      "why": "blocked-by-human"
     }
   ]
 }

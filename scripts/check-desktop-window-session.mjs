@@ -77,6 +77,35 @@ function objectBinding(identifier) {
   return null;
 }
 
+function enclosingFunction(node) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isFunctionLike(current)) return current;
+  }
+  return null;
+}
+
+/** The initializer of the `const` an identifier names, read outward from where it is used. */
+function constInitializer(identifier) {
+  for (let scope = identifier.parent; scope; scope = scope.parent) {
+    const statements =
+      ts.isSourceFile(scope) || ts.isBlock(scope) || ts.isModuleBlock(scope)
+        ? scope.statements
+        : null;
+    if (!statements) continue;
+    for (const statement of statements) {
+      if (!ts.isVariableStatement(statement)) continue;
+      for (const declaration of statement.declarationList.declarations) {
+        if (!ts.isIdentifier(declaration.name) || declaration.name.text !== identifier.text) {
+          continue;
+        }
+        const isConst = Boolean(statement.declarationList.flags & ts.NodeFlags.Const);
+        return isConst ? unwrap(declaration.initializer) : null;
+      }
+    }
+  }
+  return null;
+}
+
 /** The names `BrowserWindow` is constructed under: its own, an import alias, or a namespace member. */
 function constructorMatcher(sourceFile) {
   const names = new Set(['BrowserWindow']);
@@ -123,6 +152,7 @@ export function browserWindowConstructions(source, fileName = 'window.ts') {
         line: sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
         options: options && ts.isObjectLiteralExpression(options) ? options : null,
         body: options ? options.getText(sourceFile) : '',
+        scope: enclosingFunction(node) ?? sourceFile,
       });
     }
     ts.forEachChild(node, visit);
@@ -155,6 +185,120 @@ function webPreferencesOf(options) {
   return { unreadable: true };
 }
 
+/**
+ * The handlers a session answers permission questions with. Every call to the
+ * callback hands it `false`, and at least one does; a check handler returns
+ * `false` on every path. Anything that can say yes, or never says, is not a
+ * denial.
+ */
+function deniesRequests(handler) {
+  const fn = unwrap(handler);
+  if (!fn || !ts.isFunctionLike(fn) || fn.parameters.length < 3) return false;
+  const callback = fn.parameters[2].name;
+  if (!ts.isIdentifier(callback)) return false;
+  let denied = 0;
+  let other = 0;
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      if (node.expression.text === callback.text) {
+        const argument = unwrap(node.arguments[0]);
+        if (argument && argument.kind === ts.SyntaxKind.FalseKeyword) denied += 1;
+        else other += 1;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(fn.body ?? fn);
+  return denied > 0 && other === 0;
+}
+
+function deniesChecks(handler) {
+  const fn = unwrap(handler);
+  if (!fn || !ts.isFunctionLike(fn)) return false;
+  const body = fn.body && unwrap(fn.body);
+  if (body && body.kind === ts.SyntaxKind.FalseKeyword) return true;
+  if (!body || !ts.isBlock(body)) return false;
+  let returns = 0;
+  let allows = 0;
+  const visit = (node) => {
+    if (ts.isFunctionLike(node) && node !== fn) return;
+    if (ts.isReturnStatement(node)) {
+      returns += 1;
+      const value = unwrap(node.expression);
+      if (!value || value.kind !== ts.SyntaxKind.FalseKeyword) allows += 1;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(body);
+  return returns > 0 && allows === 0;
+}
+
+/** Calls `<receiver>.<method>(handler)` anywhere under `scope`, and the handler each hands over. */
+function handlersOn(scope, receiver, method) {
+  const found = [];
+  const visit = (node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === method &&
+      ts.isIdentifier(node.expression.expression) &&
+      node.expression.expression.text === receiver &&
+      node.arguments.length > 0
+    ) {
+      found.push(node.arguments[0]);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(scope);
+  return found;
+}
+
+/**
+ * Why a window's own `session` is not an isolated one, or null when it is: a
+ * throwaway in-memory partition that every permission question is refused on,
+ * reached through no preload bridge. Such a window shows what this machine is
+ * serving and is signed in to nothing, which is the opposite of a second browser
+ * holding the account; any other session of its own is that second browser.
+ */
+function notIsolated(session, preferences, scope) {
+  if (!ts.isIdentifier(session)) return 'the session is not a named const';
+  const created = constInitializer(session);
+  if (
+    !created ||
+    !ts.isCallExpression(created) ||
+    !ts.isPropertyAccessExpression(created.expression) ||
+    created.expression.name.text !== 'fromPartition' ||
+    !ts.isIdentifier(created.expression.expression) ||
+    created.expression.expression.text !== 'session'
+  ) {
+    return 'the session is not session.fromPartition(...)';
+  }
+  const named = unwrap(created.arguments[0]);
+  const partition = named && ts.isIdentifier(named) ? constInitializer(named) : named;
+  if (!partition || !ts.isStringLiteralLike(partition)) {
+    return 'its partition is not a string literal';
+  }
+  // Electron answers an empty partition with the default session, the one the app's own
+  // windows and the user's sign-in share, so a name that is blank is no isolation at all.
+  if (partition.text.trim() === '') {
+    return 'its partition is empty, which Electron answers with the default session';
+  }
+  if (partition.text.startsWith('persist:')) return 'its partition persists to disk';
+  const requests = handlersOn(scope, session.text, 'setPermissionRequestHandler');
+  if (requests.length === 0 || !requests.every(deniesRequests)) {
+    return 'it does not refuse every permission request';
+  }
+  const checks = handlersOn(scope, session.text, 'setPermissionCheckHandler');
+  if (checks.length === 0 || !checks.every(deniesChecks)) {
+    return 'it does not refuse every permission check';
+  }
+  for (const property of preferences.properties) {
+    if (ts.isSpreadAssignment(property)) return 'its webPreferences spread in a bridge';
+    if (propertyName(property.name) === 'preload') return 'it loads a preload bridge';
+  }
+  return null;
+}
+
 export function checkWindowConstruction(where, construction) {
   const failures = [];
   const at = `${where}:${construction.line}`;
@@ -176,9 +320,26 @@ export function checkWindowConstruction(where, construction) {
 
   // Electron reads the partition from webPreferences. A spread beside these
   // keys (the preload bridge) is read as the bridge it names; the keys below
-  // are judged by what the literal itself assigns them.
+  // are judged by what the literal itself assigns them. A window that states
+  // neither a partition nor a session is on Electron's default session, which
+  // is a jar of its own as well.
   const partition = effectiveProperty(preferences.object, 'partition');
-  if (partition !== undefined) {
+  const ownSession = effectiveProperty(preferences.object, 'session');
+  if (ownSession !== undefined) {
+    const reason = notIsolated(ownSession, preferences.object, construction.scope);
+    if (partition !== undefined || reason !== null) {
+      failures.push(
+        `${at}: opens a window on a session of its own (${ownSession.getText()}), which is not ` +
+          `${SHARED_PARTITION_SYMBOL} and is not isolated by design: ` +
+          `${partition !== undefined ? 'it also names a partition' : reason}`,
+      );
+    }
+  } else if (partition === undefined) {
+    failures.push(
+      `${at}: opens a window with no partition, which leaves it on Electron's default session ` +
+        `instead of ${SHARED_PARTITION_SYMBOL}`,
+    );
+  } else {
     const shared = ts.isIdentifier(partition) && partition.text === SHARED_PARTITION_SYMBOL;
     if (!shared) {
       failures.push(

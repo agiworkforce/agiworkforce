@@ -1378,6 +1378,16 @@ describe('one sign-in shared with the AGI CLI', () => {
     },
   );
 
+  it('never borrows a CLI credential while a renewal credential is stored without a token or an expired mark', async () => {
+    const secrets = new ExtensionContext().secrets as unknown as vscode.SecretStorage;
+    const source = vi.fn(async () => ({ token: 'other-cli-account' }));
+    shareAccountCredentialFrom(source);
+    await secrets.store('agiWorkforce.accountRefreshToken', 'editor-refresh');
+
+    await expect(getAccountToken(secrets)).resolves.toBeUndefined();
+    expect(source).not.toHaveBeenCalled();
+  });
+
   it('can renew a borrowed CLI credential for the same verified account', async () => {
     const secrets = new ExtensionContext().secrets as unknown as vscode.SecretStorage;
     let now = 1_750_000_000_000;

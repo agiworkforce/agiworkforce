@@ -240,11 +240,21 @@ function judgeIdentifier(identifier, pathRest, seen) {
     // `const { approvalMode } = classifyToolLoopInputs(...)` reads that property.
     const destructured = binding !== declaration.name;
     const through = destructured ? [bindingPropertyName(binding), ...pathRest] : pathRest;
+    const fallback = bindingDefault(binding, pathRest, seen);
+    if (!fallback.ok) return fallback;
     return judge(declaration.initializer, through, seen);
   }
   // A parameter: the mode comes from whoever calls this function.
   const destructured = found.binding !== found.parameter.name;
   const through = destructured ? [bindingPropertyName(found.binding), ...pathRest] : pathRest;
+  // A default runs whenever the caller leaves the argument out, so it is a value
+  // the policy never decided and is judged like any other.
+  const fallback = bindingDefault(found.binding, pathRest, seen);
+  if (!fallback.ok) return fallback;
+  if (found.parameter.initializer !== undefined) {
+    const parameterDefault = judge(found.parameter.initializer, through, seen);
+    if (!parameterDefault.ok) return parameterDefault;
+  }
   const callers = callersOf(found.fn);
   if (callers.length === 0) return { ok: true, forwarded: true };
   for (const call of callers) {
@@ -252,6 +262,15 @@ function judgeIdentifier(identifier, pathRest, seen) {
     if (argument === undefined) return { ok: false, why: `a call to ${call.expression.getText()}` };
     const verdict = judge(argument, through, seen);
     if (!verdict.ok) return verdict;
+  }
+  return { ok: true };
+}
+
+/** The default of a destructured binding, as in `{ approvalMode = 'auto' }`. */
+function bindingDefault(binding, pathRest, seen) {
+  const element = binding.parent;
+  if (ts.isBindingElement(element) && element.initializer !== undefined) {
+    return judge(element.initializer, pathRest, seen);
   }
   return { ok: true };
 }

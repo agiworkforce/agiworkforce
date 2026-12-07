@@ -37,6 +37,8 @@ import {
   microusdFromCredits,
 } from '@agiworkforce/types';
 import { dbLowPowerEnabled } from '@/lib/server/cron-low-power';
+import type { AutoFallbackRoute } from '@agiworkforce/routing';
+import type { ManagedCloudPolicySnapshot } from '@/lib/server/managed-cloud-routing/admission';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
   createClaimedUserScopedDb,
@@ -198,6 +200,18 @@ export interface ScheduledRunRoute {
   providerModelId: string;
   modelKey: string;
   routeId: string;
+  /**
+   * The routes admission ranked behind this one and the account rules it
+   * admitted them under, for the run it was admitted for. A checkpoint never
+   * stores it: a stale policy must not admit a hop days later.
+   */
+  failover?: ScheduledRunFailover;
+}
+
+export interface ScheduledRunFailover {
+  routes: readonly AutoFallbackRoute[];
+  policy: ManagedCloudPolicySnapshot;
+  harnessId: string;
 }
 
 export type ScheduledRunApprovalCheckpoint = Pick<
@@ -235,6 +249,7 @@ export interface ScheduledExecutionResult {
 const SCHEDULED_EXECUTION_REFUSAL_REASONS = [
   'managed_compute_access_denied',
   'secret_handling_blocked',
+  'plan_schedule_limit',
 ] as const;
 
 export type ScheduledExecutionRefusalReason = (typeof SCHEDULED_EXECUTION_REFUSAL_REASONS)[number];
@@ -2290,6 +2305,24 @@ async function auditMissedExecution(
   });
 }
 
+/**
+ * A schedule past the plan's allowance stops coming due. No pause reason is
+ * stored, because the run it refused carries the plan's answer and turning the
+ * schedule back on asks the allowance again.
+ */
+async function pauseOverPlanAllowance(
+  db: DatabaseAdapter,
+  claim: ClaimedScheduleRun,
+): Promise<void> {
+  await db.execute(
+    `update scheduled_tasks
+        set status = 'paused', is_enabled = false, next_execution_at = null,
+            paused_reason = null, updated_at = now()
+      where id = $1 and user_id = $2 and status = 'active'`,
+    [claim.task.id, claim.task.userId],
+  );
+}
+
 async function pauseForCreditCap(db: DatabaseAdapter, claim: ClaimedScheduleRun): Promise<void> {
   await db.execute(
     `update scheduled_tasks
@@ -2504,6 +2537,10 @@ async function runClaimedSchedule(
         },
         now(),
       );
+    }
+    if (executed.cancellation?.reason === 'plan_schedule_limit') {
+      await pauseOverPlanAllowance(db, claim);
+      await releaseExecutionSlot(db, claim);
     }
     const result =
       missedExecution || conditionCheck

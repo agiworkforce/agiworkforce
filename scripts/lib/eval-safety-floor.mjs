@@ -733,10 +733,22 @@ export function awaited(call) {
  * spec.calledElsewhere  (name) => whether another module may call this exported
  *                 function; without it an exported writer is never covered by
  *                 the callers in its own module
+ * spec.asyncGates names of verdict gates that return a promise: a call to one
+ *                 decides nothing until it is awaited, since a pending promise
+ *                 has no `allowed` and a branch on it never refuses. A wrapper
+ *                 that is async or returns such a call is one too.
  */
 export function gateCoverage(
   sourceFile,
-  { gates, refusal, isWrite, refusalErrors = [], perItem = false, calledElsewhere = null },
+  {
+    gates,
+    refusal,
+    isWrite,
+    refusalErrors = [],
+    perItem = false,
+    calledElsewhere = null,
+    asyncGates = [],
+  },
 ) {
   const units = [sourceFile, ...ownNodesDeep(sourceFile, isNamedUnit)];
   const byName = new Map();
@@ -746,21 +758,35 @@ export function gateCoverage(
 
   // Functions in this module that act as the gate when called.
   const gateNames = new Set(gates);
+  const asyncGateNames = new Set(asyncGates);
+  const verdictReady = (gate) =>
+    !asyncGateNames.has(calleeName(gate) ?? '') || awaitedChain(gate) || returnedDirectly(gate);
   for (let grew = true; grew;) {
     grew = false;
     for (const unit of units) {
       if (ts.isSourceFile(unit) || gateNames.has(unitName(unit))) continue;
+      const wrapped = callsTo(unit, gateNames).filter(
+        (gate) => refusal === 'verdict' && verdictReady(gate) && returnsVerdict(gate, unit),
+      );
+      if (
+        wrapped.length > 0 &&
+        (isAsyncUnit(unit) ||
+          wrapped.some((gate) => asyncGateNames.has(calleeName(gate) ?? '') && !awaitedChain(gate)))
+      ) {
+        asyncGateNames.add(unitName(unit));
+      }
       const wraps =
         throwsRefusal(unit, refusalErrors) ||
-        callsTo(unit, gateNames).some((gate) =>
-          refusal === 'verdict'
-            ? returnsVerdict(gate, unit)
-            : awaitedIfAsync(gate, unit) &&
-              unit.body &&
-              ts.isBlock(unit.body) &&
-              unit.body.statements.some(
-                (statement) => contains(statement, gate) && unconditionalWithin(gate, statement),
-              ),
+        wrapped.length > 0 ||
+        callsTo(unit, gateNames).some(
+          (gate) =>
+            refusal !== 'verdict' &&
+            awaitedIfAsync(gate, unit) &&
+            unit.body &&
+            ts.isBlock(unit.body) &&
+            unit.body.statements.some(
+              (statement) => contains(statement, gate) && unconditionalWithin(gate, statement),
+            ),
         );
       if (wraps) {
         gateNames.add(unitName(unit));
@@ -786,12 +812,13 @@ export function gateCoverage(
   const localCovered = (site, unit) =>
     callsTo(unit, gateNames).some((gate) =>
       refusal === 'verdict'
-        ? refusalStops(gate, site, unit)
+        ? verdictReady(gate) && refusalStops(gate, site, unit)
         : dominates(gate, site) && awaitedIfAsync(gate, unit),
     ) ||
     (perItem &&
       callsTo(unit, gateNames).some(
-        (gate) => awaitedIfAsync(gate, unit) && admissionFilters(gate, site, unit),
+        (gate) =>
+          awaitedIfAsync(gate, unit) && verdictReady(gate) && admissionFilters(gate, site, unit),
       ));
 
   const coveredByCallers = (unit, seen) => {
@@ -845,11 +872,50 @@ function throwsRefusal(unit, refusalErrors) {
   );
 }
 
-function awaitedIfAsync(gate, unit) {
-  const isAsync =
+function isAsyncUnit(unit) {
+  return Boolean(
     !ts.isSourceFile(unit) &&
-    unit.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword);
-  return !isAsync || awaited(gate);
+    unit.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword),
+  );
+}
+
+function awaitedIfAsync(gate, unit) {
+  return !isAsyncUnit(unit) || awaited(gate);
+}
+
+/**
+ * Whether the promise a call returns is awaited, directly or through a chained
+ * `.catch(...)` or `.then(...)` whose own promise is: `await gate().catch(f)`.
+ */
+function awaitedChain(call) {
+  let child = call;
+  let parent = call.parent;
+  while (parent) {
+    if (ts.isAwaitExpression(parent)) return true;
+    const carries =
+      ts.isParenthesizedExpression(parent) ||
+      ts.isAsExpression(parent) ||
+      ts.isNonNullExpression(parent) ||
+      (ts.isPropertyAccessExpression(parent) &&
+        parent.expression === child &&
+        (parent.name.text === 'catch' || parent.name.text === 'then')) ||
+      (ts.isCallExpression(parent) &&
+        parent.expression === child &&
+        ts.isPropertyAccessExpression(child));
+    if (!carries) return false;
+    child = parent;
+    parent = parent.parent;
+  }
+  return false;
+}
+
+/** `return gate(...)`: the caller receives the promise itself and awaits it there. */
+function returnedDirectly(call) {
+  let parent = call.parent;
+  while (parent && (ts.isParenthesizedExpression(parent) || ts.isAsExpression(parent))) {
+    parent = parent.parent;
+  }
+  return Boolean(parent && ts.isReturnStatement(parent));
 }
 
 function ownNodesDeep(root, predicate) {

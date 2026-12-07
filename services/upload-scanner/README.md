@@ -88,15 +88,19 @@ The scanner fetches the object itself with `redirect: 'error'` and
 `If-Match: <etag>`, then makes one pass: SHA-256 and byte count, the PDF
 active-content tokens (`/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile`) for
 `application/pdf`, and clamd INSTREAM through the same `scanStream` as
-`POST /scan`. The token scan reads the PDF's objects and skips the bytes from
-`>> stream` to `endstream`: compressed stream data is close to random, and a
-three-byte `/JS` turns up by chance about once in every 22 MiB of it. A
-`>> stream` inside a comment, a string or a hex string does not open a skipped
-region, and a file that ends inside a stream is refused as `active_pdf`. The
-scan is a heuristic, not a parser: any object placed inside a stream body,
-compressed or not, is invisible to it (the bytes between `>> stream` and
-`endstream` are skipped whatever they hold, and a stream with no `endstream`
-swallows the objects after it), and so is a token written with `#` name
+`POST /scan`. The token scan reads the PDF's objects and skips the body of a
+stream whose own dictionary names a filter: compressed stream data is close to
+random, and a three-byte `/JS` turns up by chance about once in every 22 MiB of
+it. A filter counts only as a key of that dictionary whose value is a name or an
+array holding one, so `/Filter []`, `/Filter null`, a nested `/Filter` or
+`/Type /Filter` leave the body read. In an unfiltered body a token counts
+where a PDF token can start (after white space or a bracket) with no `/` after
+it, and anywhere once a `<<` opens a dictionary, so prose holding a URL such as
+`example.com/JS/app.js` or a `/JS/` folder is not refused. A `>> stream` inside a comment, a string or a hex string does not open a
+stream, a filtered stream whose object ends before its `endstream` is refused,
+and so is a file that ends inside a stream, as `active_pdf`. The scan is a
+heuristic, not a parser: an object inside a compressed stream is invisible to
+it, and so is a token written with `#` name
 escapes. clamd still scans every byte. The verdict is
 `{ jobId, outcome, reason?, sha256, bytes, etag, ms }`:
 

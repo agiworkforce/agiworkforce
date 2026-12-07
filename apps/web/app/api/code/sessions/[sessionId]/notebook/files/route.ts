@@ -4,7 +4,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
-import { refuseUnsafeUpload } from '@/lib/security/upload-scan';
+import { scanUploadBytes } from '@/lib/security/upload-scan';
+import { refuseUnsafeWholeUpload } from '@/lib/security/upload-scan-whole';
 import { e2bProvisioningReady } from '@/lib/e2b/gate';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
@@ -116,10 +117,12 @@ async function handleUpload(request: NextRequest, context: RouteContext) {
   const planTier = entitlement.plan;
   const bytes = new Uint8Array(await file.arrayBuffer());
   const fileName = 'name' in file && typeof file.name === 'string' ? file.name : path;
-  await refuseUnsafeUpload(bytes, file.type || NOTEBOOK_UPLOAD_MIME, {
-    leadsObject: true,
-    filename: fileName,
-  });
+  const mimeType = file.type || NOTEBOOK_UPLOAD_MIME;
+  await refuseUnsafeWholeUpload(
+    await scanUploadBytes(bytes, mimeType, { leadsObject: true, filename: fileName }),
+    bytes,
+    { fileName, mimeType },
+  );
   const base64Content = Buffer.from(bytes).toString('base64');
   try {
     return NextResponse.json(

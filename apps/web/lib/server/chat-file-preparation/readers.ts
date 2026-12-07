@@ -384,12 +384,18 @@ export type IndexedCharsRecordOutcome = 'recorded' | 'over_cap' | 'no_preparatio
  * same remaining allowance. It must run inside the transaction that writes the file's chunks: the
  * lock then lasts until they commit, and an `over_cap` answer lets the caller roll them back for a
  * retry that reads the allowance again. A smaller value than the one recorded always fits.
+ *
+ * `totalsDb` reads the person's total: a workspace-scoped `db` sees only that workspace's files
+ * under row-level security, so the total comes from a connection that sees every one of them and
+ * filters by the person itself (see `sumIndexedCharsForUser`). The lock key is the person alone,
+ * so writers in every workspace wait on the same lock.
  */
 export async function recordIndexedCharsWithinCap(
   db: PreparationDb,
   input: {
     assetId: string;
     userId: string;
+    totalsDb: PreparationDb;
     indexedChars: number;
     recordedChars: number;
     maxIndexedCharsPerUser: number;
@@ -399,7 +405,7 @@ export async function recordIndexedCharsWithinCap(
     `${INDEXED_CHARS_LOCK_PREFIX}${input.userId}`,
   ]);
   if (input.indexedChars > input.recordedChars) {
-    const total = await sumIndexedCharsForUser(input.userId, { db });
+    const total = await sumIndexedCharsForUser(input.userId, { db: input.totalsDb });
     if (total - input.recordedChars + input.indexedChars > input.maxIndexedCharsPerUser) {
       return 'over_cap';
     }
@@ -413,7 +419,11 @@ export async function recordIndexedCharsWithinCap(
   return recorded ? 'recorded' : 'no_preparation';
 }
 
-/** Characters already indexed across the person's prepared chat files, for the per-person cap. */
+/**
+ * Characters already indexed across the person's prepared chat files, for the per-person cap.
+ * Pass a connection that is not scoped to one workspace: the cap is the person's, and a scoped
+ * connection would read only the files of the workspace it is bound to.
+ */
 export async function sumIndexedCharsForUser(
   userId: string,
   deps: Pick<PreparedReaderDeps, 'db'>,
