@@ -360,6 +360,14 @@ describe('startAgentContinuation', () => {
     expect(mocks.runTurn).not.toHaveBeenCalled();
   });
 
+  it('asks the workspace policy as automation, since a server-started turn has no client', async () => {
+    await startAgentContinuation({ request: request(), agentId: AGENT_ID, scope });
+
+    expect(mocks.orgGate).toHaveBeenCalledTimes(1);
+    expect(mocks.orgGate.mock.calls[0]![2]).toMatchObject({ surface: 'automation' });
+    await finishTurn();
+  });
+
   it('starts nothing when the person fails the gates a turn passes', async () => {
     mocks.spendGate.mockResolvedValue(new Response(null, { status: 402 }));
     expect(await startAgentContinuation({ request: request(), agentId: AGENT_ID, scope })).toEqual({

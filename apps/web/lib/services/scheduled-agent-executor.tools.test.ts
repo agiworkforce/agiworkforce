@@ -14,6 +14,14 @@ type OriginalModule2 = typeof import('@/lib/services/spend-limit-service');
 type OriginalModule1 = typeof import('@/lib/services/provider-adapter-service');
 
 vi.mock('server-only', () => ({}));
+type RoutingRequestModule = typeof import('@/lib/server/managed-cloud-routing/routing-request');
+// Each failover hop is judged against the run's policy snapshot by the routing
+// owner's own rules, which have their own suite; here every hop is admitted so
+// the question is only whether a failed step moves at all.
+vi.mock('@/lib/server/managed-cloud-routing/routing-request', async (importOriginal) => ({
+  ...(await importOriginal<RoutingRequestModule>()),
+  explainManagedHopAdmission: () => [],
+}));
 type OrganizationPolicyGateModule = typeof import('@/lib/services/organization-policy-gate');
 // Admission reads a workspace member's inference restrictions on the owner
 // connection, which this file does not wire; route access has its own suite
@@ -153,6 +161,7 @@ import { connectorToolPermissionsFromEntries } from '@/app/api/llm/v1/chat/compl
 import { executeScheduledAgent } from './scheduled-agent-executor';
 import type { ScheduleTask } from './schedule-service';
 import { createWorkspaceMemberDatabaseFake } from '@/test/database-adapter-fake';
+import { canAccessModel } from '@/lib/model-tiers';
 
 type ConnectorCapabilityModule = typeof import('@/lib/connectors/connector-capability');
 
@@ -166,6 +175,13 @@ const TOOL_CAPABLE_MODEL = requireCatalogModel(
   (model) => model.provider === 'qwen' && model.capabilities.tools === true,
 );
 const TOOL_INCAPABLE_MODEL = requireCatalogModel((model) => model.capabilities.tools === false);
+const FALLBACK_TOOL_MODEL = requireCatalogModel(
+  (model) =>
+    model.id !== TOOL_CAPABLE_MODEL.id &&
+    model.provider === TOOL_CAPABLE_MODEL.provider &&
+    model.capabilities.tools === true &&
+    canAccessModel(model.id, 'pro'),
+);
 
 function sseStreamFrom(lines: string[]): ReadableStream {
   const encoder = new TextEncoder();
@@ -349,6 +365,96 @@ describe('scheduled agent tool access', () => {
     expect(result.text).toBe('Here is the news.');
     expect(result.toolsUsed).toContain('url_fetch');
     expect(drainToLlmResponse).not.toHaveBeenCalled();
+  });
+
+  // WEB-SCHEDULE-RUN-DEADLINE-01: a step whose route fails before it answers
+  // moves to the next route admission ranked, instead of ending the run.
+  it('answers from the next admitted route when the first one is unavailable', async () => {
+    vi.mocked(resolveAutoRoute).mockReturnValue({
+      status: 'selected',
+      requestedSelection: 'auto-balanced',
+      requestedProfile: 'balanced',
+      effectiveProfile: 'balanced',
+      taskType: 'general',
+      modelKey: TOOL_CAPABLE_MODEL.id,
+      provider: TOOL_CAPABLE_MODEL.provider,
+      providerModelId: TOOL_CAPABLE_MODEL.id,
+      routeId: 'route-1',
+      harnessId: 'managed/chat',
+      fallbacks: [
+        {
+          modelKey: FALLBACK_TOOL_MODEL.id,
+          provider: FALLBACK_TOOL_MODEL.provider,
+          providerModelId: FALLBACK_TOOL_MODEL.id,
+          routeId: 'route-2',
+          harnessId: 'managed/chat',
+        },
+      ],
+      reason: 'preferred_slot',
+    } as never);
+    mockBuildToolLoopStream.mockImplementation(
+      async (_provider: string, _processed: unknown, request: { model: string }) => {
+        if (request.model === TOOL_CAPABLE_MODEL.id) {
+          throw Object.assign(new Error('Service unavailable'), { status: 503 });
+        }
+        return sseStreamFrom([chunk({ content: 'Answered elsewhere.' }), chunk({}, 'stop')]);
+      },
+    );
+
+    const result = await executeScheduledAgent(
+      task,
+      new AbortController().signal,
+      'run-failover',
+      executionScope,
+    );
+
+    const models = mockBuildToolLoopStream.mock.calls.map(
+      (call) => (call[2] as { model: string }).model,
+    );
+    expect(models[0]).toBe(TOOL_CAPABLE_MODEL.id);
+    expect(models.at(-1)).toBe(FALLBACK_TOOL_MODEL.id);
+    expect(result.text).toBe('Answered elsewhere.');
+    expect(result.model).toBe(FALLBACK_TOOL_MODEL.id);
+    expect(vi.mocked(finalizeManagedUsageRequest).mock.calls.at(-1)?.[0]).toMatchObject({
+      outcome: 'completed',
+      usage: { model: FALLBACK_TOOL_MODEL.id },
+    });
+  });
+
+  it('stores a paused run on its route alone, so a resume reads the account rules again', async () => {
+    mockLoadUserConnectorToolCatalog.mockResolvedValue({
+      tools: [CONNECTOR_TOOL],
+      dropped: [],
+      limit: null,
+    });
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      sseStreamFrom([
+        chunk({
+          tool_calls: [
+            {
+              index: 0,
+              id: 'call_ask',
+              function: { name: CONNECTOR_TOOL.qualifiedName, arguments: '{}' },
+            },
+          ],
+        }),
+        chunk({}, 'tool_calls'),
+      ]),
+    );
+
+    const result = await executeScheduledAgent(
+      task,
+      new AbortController().signal,
+      'run-paused',
+      executionScope,
+    );
+
+    expect(result.approval?.checkpoint.route).toEqual({
+      provider: TOOL_CAPABLE_MODEL.provider,
+      providerModelId: TOOL_CAPABLE_MODEL.id,
+      modelKey: TOOL_CAPABLE_MODEL.id,
+      routeId: 'route-1',
+    });
   });
 
   it('stores only the answer when the model reasons before it', async () => {

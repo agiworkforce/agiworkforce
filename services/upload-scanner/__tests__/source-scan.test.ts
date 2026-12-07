@@ -219,6 +219,24 @@ describe('PDF stream bodies', () => {
     expect(everyChunkSize(file)).toEqual(Array.from({ length: 16 }, () => true));
     expect(detects(unfiltered('/Launch'))).toBe(true);
     expect(detects(unfiltered('/EmbeddedFile'))).toBe(true);
+    expect(detects(unfiltered('<</S/Launch/F(a.exe)>>'))).toBe(true);
+    expect(detects(unfiltered('<</Type/EmbeddedFile>>'))).toBe(true);
+    expect(detects('%PDF-1.7\n<< /Length 7 >>\nstream\n', '/Launch\nendstream\n')).toBe(true);
+    const split = unfiltered('x << /JS (a) >>');
+    const edge = split.indexOf('<<') + 1;
+    expect(detects(split.slice(0, edge), split.slice(edge))).toBe(true);
+  });
+
+  it('reads prose in an unfiltered body as prose until a dictionary opens', () => {
+    const prose = [
+      'See https://example.com/JS/app.js and https://example.com/Launch< for details.',
+      'Each object closes with endobj; scripts live under /JS/ and /Launch/ folders.',
+    ].join('\n');
+
+    expect(everyChunkSize(unfiltered(prose))).toEqual(Array.from({ length: 16 }, () => false));
+    expect(everyChunkSize(unfiltered(`${prose}\n<< /S /JavaScript >>`))).toEqual(
+      Array.from({ length: 16 }, () => true),
+    );
   });
 
   it('leaves an unfiltered body that holds no token alone, whatever its chunking', () => {
@@ -251,6 +269,106 @@ describe('PDF stream bodies', () => {
         `%PDF-1.7\n1 0 obj << /Filter /F /Length 1 >>\nstream\nx\nendstream\nendobj\n2 0 obj << /Length 7 >>\nstream\n${body}\nendstream\nendobj\n`,
       ),
     ).toBe(true);
+  });
+
+  it('credits a filter only as a key of the stream dictionary whose value names one', () => {
+    const body = '<</S/JavaScript/JS(app.alert(1))>>';
+    const stream = (dictionary: string) =>
+      `%PDF-1.7\n1 0 obj\n<< ${dictionary} >>\nstream\n${body}\nendstream\nendobj\n%%EOF\n`;
+    const read = [
+      '/Filter [] /Length 34',
+      '/Filter null /Length 34',
+      '/Filter 5 0 R /Length 34',
+      '/DecodeParms << /Filter /FlateDecode >> /Length 34',
+      '/Type /Filter /Length 34',
+      '/Length 34 /Type /Filter',
+      '/Metadata [ /Filter /FlateDecode ] /Length 34',
+      '/Filter << /FlateDecode 1 >> /Length 34',
+    ];
+    const skipped = [
+      '/Filter /FlateDecode /Length 34',
+      '/Length 34 /Filter/FlateDecode',
+      '/Length 5 0 R /Filter /FlateDecode',
+      '/Filter [ /ASCII85Decode /FlateDecode ] /Length 34',
+      '/DecodeParms << /Predictor 12 >> /Filter /FlateDecode',
+      '/Title (x /Filter y) /Filter /FlateDecode',
+    ];
+
+    for (const dictionary of read) {
+      for (const size of [1, 3, 7, 4096]) {
+        expect({
+          dictionary,
+          size,
+          found: detectsInChunks(Buffer.from(stream(dictionary), 'latin1'), size),
+        }).toEqual({ dictionary, size, found: true });
+      }
+    }
+    for (const dictionary of skipped) {
+      for (const size of [1, 3, 7, 4096]) {
+        expect({
+          dictionary,
+          size,
+          found: detectsInChunks(Buffer.from(stream(dictionary), 'latin1'), size),
+        }).toEqual({ dictionary, size, found: false });
+      }
+    }
+  });
+
+  it('finds a bare token at the start of an unfiltered body at every chunk size', () => {
+    for (const body of ['/Launch', '/JS (x)', '/EmbeddedFile']) {
+      expect({ body, found: everyChunkSize(unfiltered(body)) }).toEqual({
+        body,
+        found: Array.from({ length: 16 }, () => true),
+      });
+    }
+  });
+
+  it('withdraws a filter a later /Filter key of the same dictionary replaces', () => {
+    const body = '<</S/JavaScript/JS(app.alert(1))>>';
+    const file = `%PDF-1.7\n1 0 obj\n<< /Filter /FlateDecode /Filter null >>\nstream\n${body}\nendstream\nendobj\n`;
+
+    expect(everyChunkSize(file)).toEqual(Array.from({ length: 16 }, () => true));
+  });
+
+  it('does not take a name or token that ends in obj for an object keyword', () => {
+    const body = '<</JS(x)>>';
+    const file = `%PDF-1.7\n<< /Filter /FlateDecode /Xobj 1 >>\nstream\n${body}\nendstream\n`;
+
+    expect(detects(file)).toBe(false);
+  });
+
+  it('keeps constant memory and linear time over deeply nested dictionaries', () => {
+    const nested = Buffer.from(`%PDF-1.7\n${'<<'.repeat(2 * MIB)}`, 'latin1');
+    const started = performance.now();
+
+    expect(detectsInChunks(nested, 64 * 1024)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
+
+  it('reads a long run with no delimiter in linear time, outside and inside a stream', () => {
+    const run = Buffer.alloc(4 * MIB, 'a');
+    const outside = Buffer.concat([Buffer.from('%PDF-1.7\n', 'latin1'), run]);
+    const inside = Buffer.concat([
+      Buffer.from('%PDF-1.7\n<< /Length 1 >>\nstream\n', 'latin1'),
+      run,
+      Buffer.from('\nendstream\n', 'latin1'),
+    ]);
+
+    for (const file of [outside, inside]) {
+      for (const chunk of [64 * 1024, MIB]) {
+        const started = performance.now();
+        expect(detectsInChunks(file, chunk)).toBe(false);
+        expect(performance.now() - started).toBeLessThan(2_000);
+      }
+    }
+  });
+
+  it('reads the body when a token too long for the kept tail splits the stream dictionary', () => {
+    const file = `%PDF-1.7\n1 0 obj\n<< /Length ${'1'.repeat(600)} /Filter /FlateDecode >>\nstream\n<</JS(x)>>\nendstream\nendobj\n`;
+    const edge = file.indexOf('1'.repeat(600)) + 300;
+
+    expect(detects(file.slice(0, edge), file.slice(edge))).toBe(true);
+    expect(detects(file)).toBe(false);
   });
 
   it('refuses a stream that is not closed before its object ends', () => {

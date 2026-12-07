@@ -137,6 +137,54 @@ export async function second(url: string) {
   }
 });
 
+test('a dial reached through .call, .apply, .bind or a string key is still a dial (AUDIT-DESKTOP-EGRESS-CALLEE-OMISSION-01)', () => {
+  const noPolicy = "{ serverName: 'two', config: { url, transport: 'streamable-http' } }";
+  for (const [call, expected] of [
+    [`connectMcpServer.call(undefined, ${noPolicy})`, /does not go out through/u],
+    [`connectMcpServer.apply(undefined, [${noPolicy}])`, /does not go out through/u],
+    ['connectMcpServer.apply(undefined, args)', /arguments its egress policy cannot be read/u],
+    [`connectMcpServer.bind(undefined)(${noPolicy})`, /handed on as a value/u],
+    [`mcp['connectMcpServer'](${noPolicy})`, /does not go out through/u],
+    [`mcp.connectMcpServer.call(undefined, ${noPolicy})`, /does not go out through/u],
+  ]) {
+    const source = `${GOOD}import * as mcp from '@agiworkforce/mcp';
+export async function second(url: string, args: unknown[]) {
+  return ${call};
+}
+`;
+    const result = runOn(source);
+    assert.equal(result.ok, false, call);
+    assert.match(result.output, expected, call);
+  }
+});
+
+test('a dial reached as a member of any object is a dial, judged by its policy', () => {
+  const noPolicy = "{ serverName: 'two', config: { url, transport: 'streamable-http' } }";
+  const withPolicy = `{ egressPolicy: MCP_EGRESS_POLICY, serverName: 'two', config: { url, transport: 'streamable-http' } }`;
+  for (const [call, ok] of [
+    [`deps.connectMcpServer(${noPolicy})`, false],
+    [`deps['connectMcpServer'](${noPolicy})`, false],
+    [`deps.connectMcpServer(${withPolicy})`, true],
+  ]) {
+    const result = runOn(`${GOOD}export async function second(url: string, deps: any) {
+  return ${call};
+}
+`);
+    assert.equal(result.ok, ok, call);
+    if (!ok) assert.match(result.output, /does not go out through/u, call);
+  }
+});
+
+test('a dial called through .call or .apply with the managed policy passes', () => {
+  const source = `${GOOD}export async function second(url: string) {
+  const params = { egressPolicy: MCP_EGRESS_POLICY, serverName: 'two', config: { url, transport: 'streamable-http' } };
+  await connectMcpServer.call(undefined, { egressPolicy: MCP_EGRESS_POLICY, serverName: 'two', config: { url, transport: 'streamable-http' } });
+  return connectMcpServer.apply(undefined, [{ egressPolicy: MCP_EGRESS_POLICY, serverName: 'three', config: { url, transport: 'streamable-http' } }]);
+}
+`;
+  assert.equal(runOn(source).ok, true);
+});
+
 test('a dial handed on as a value cannot be read and fails', () => {
   assert.match(
     dialViolations(

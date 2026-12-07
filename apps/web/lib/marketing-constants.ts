@@ -6,6 +6,8 @@ import {
 } from '@agiworkforce/types';
 import {
   CLI_AVAILABILITY_NOTE,
+  RELEASED_SURFACES,
+  SURFACE_IDS,
   SURFACE_STATUS,
   isReleased,
   joinSurfaceNames,
@@ -33,7 +35,7 @@ export const LAUNCH = {
 } as const;
 
 export const POSITIONING = {
-  wedge: 'Try chat on the web. Run Local and BYOK from the CLI. Cloud, open by default.',
+  wedge: 'Try chat on the web. Cloud, open by default.',
   routeBoundary: [
     'Website users can use Cloud. On the Free plan, AGI chooses the default model and you may pick another model the plan includes, within a usage allowance. Paid plans start from the pricing page, which offers the upgrade waitlist or takes an access code if upgrades are not open to your account yet.',
     `The CLI supports Local and BYOK. ${CLI_AVAILABILITY_NOTE}`.trimEnd(),
@@ -203,9 +205,14 @@ export const MARKETING = {
     label: 'AI Providers',
   },
   models: { count: CATALOG_MODEL_COUNT, display: `${CATALOG_MODEL_COUNT}`, label: 'Models' },
-  surfaces: { count: 6, display: '6', label: 'Platforms' },
-  tagline:
-    'Local-first privacy. Explicit BYOK. Multi-provider routing. Privacy-controlled cloud compute.',
+  // The platforms a person can use today. `count` is every surface the product is built for, two
+  // of which read Coming soon, so it is never the number shown (WEB-POSITIONING-OVERCLAIMS-01).
+  surfaces: {
+    count: SURFACE_IDS.length,
+    display: `${RELEASED_SURFACES.length}`,
+    label: 'Platforms available now',
+  },
+  tagline: 'Pick the model your plan includes.',
 } as const;
 
 export function approximateCount(count: number): string {

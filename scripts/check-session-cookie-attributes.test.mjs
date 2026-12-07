@@ -83,6 +83,31 @@ test('an attribute turned off is not an attribute set', () => {
   assert.match(errors.join('\n'), /sameSite: 'none'/);
 });
 
+test('a shorthand or named flag is the value its const holds (AUDIT-AUTH-SURFACE-LEXICAL-CONTROLS-01)', () => {
+  for (const source of [
+    "const httpOnly = false;\ncookieStore.set({ name: 'session', value: v, httpOnly, secure: true, sameSite: 'lax', path: '/' });\n",
+    "const OFF = false;\ncookieStore.set('session', v, { httpOnly: OFF, secure: true, sameSite: 'lax', path: '/' });\n",
+    "const secure = undefined;\ncookieStore.set({ name: 'session', value: v, httpOnly: true, secure, sameSite: 'lax', path: '/' });\n",
+  ]) {
+    const { errors } = check({ 'app/api/a/route.ts': source });
+    assert.equal(errors.length > 0, true, source);
+  }
+  for (const source of [
+    "export function write(httpOnly) {\n  cookieStore.set({ name: 'session', value: v, httpOnly, secure: true, sameSite: 'lax', path: '/' });\n}\n",
+    "let secure = true;\nsecure = false;\ncookieStore.set({ name: 'session', value: v, httpOnly: true, secure, sameSite: 'lax', path: '/' });\n",
+    "export function write(secure) {\n  cookieStore.set('session', v, { httpOnly: true, secure: secure, sameSite: 'lax', path: '/' });\n}\n",
+  ]) {
+    const { errors } = check({ 'app/api/a/route.ts': source });
+    assert.equal(errors.length, 1, source);
+    assert.match(errors[0], /cannot read/, source);
+  }
+  const { errors } = check({
+    'app/api/a/route.ts':
+      "const httpOnly = true;\nconst secure = true;\ncookieStore.set({ name: 'session', value: v, httpOnly, secure, sameSite: 'lax', path: '/' });\n",
+  });
+  assert.deepEqual(errors, []);
+});
+
 test('attributes held in a shared options object still count as set', () => {
   const { errors, report } = check({
     'app/api/a/route.ts':
@@ -164,4 +189,78 @@ test('every cookie write it finds is a real one, quoted back for the reader', ()
   );
   assert.equal(writes.length, 1);
   assert.match(writes[0].text, /path/);
+});
+
+const FLAGS = "secure: true, sameSite: 'lax', path: '/'";
+
+test('a flag written only in a comment is not set (AUDIT-AUTH-SURFACE-LEXICAL-CONTROLS-01)', () => {
+  for (const write of [
+    `cookieStore.set('session', v, { /* httpOnly: true, */ ${FLAGS} });`,
+    `cookieStore.set('session', v, {\n  // httpOnly: true,\n  ${FLAGS},\n});`,
+    `cookieStore.set('session', v, { httpOnly: undefined, ${FLAGS} });`,
+    `cookieStore.set('session', v, { httpOnly: null, ${FLAGS} });`,
+  ]) {
+    const { errors } = check({ 'app/api/a/route.ts': `${write}\n` });
+    assert.equal(errors.length, 1, write);
+    assert.match(errors[0], /without HttpOnly/, write);
+  }
+});
+
+test('a flag another write sets, or a string says, is not this write own', () => {
+  const { errors } = check({
+    'app/api/a/route.ts':
+      `cookieStore.set('session', v, { ${FLAGS} });\n` +
+      "const unrelated = { httpOnly: true };\nconst text = 'httpOnly: true';\n",
+  });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /without HttpOnly/);
+});
+
+test('a write that exists only in a comment is no write, and a Domain in a comment widens nothing', () => {
+  const commented = check({
+    'app/api/a/route.ts':
+      "// cookieStore.set('session', v, { path: '/' });\n/* const c = 'sid=1; Path=/'; */\n",
+  });
+  assert.equal(commented.report.writes, 0);
+  assert.deepEqual(commented.errors, []);
+
+  const { errors } = check({
+    'app/api/a/route.ts':
+      "cookieStore.set('session', v, { httpOnly: true, " +
+      `${FLAGS}, /* domain: '.example.com' */ });\n`,
+  });
+  assert.deepEqual(errors, []);
+});
+
+test('a shared options object that only a comment declares is not followed', () => {
+  const { errors } = check({
+    'app/api/a/route.ts': `// const OPTS = { httpOnly: true, ${FLAGS} };\ncookieStore.set('session', v, OPTS);\n`,
+  });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /cannot read/);
+});
+
+test('options a spread hides are refused rather than trusted', () => {
+  const { errors } = check({
+    'app/api/a/route.ts': "cookieStore.set('session', v, { ...optionsFor(request) });\n",
+  });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /cannot read/);
+});
+
+test('a Set-Cookie string in a comment is no cookie, and one in code is still swept', () => {
+  const { report } = check({
+    'app/api/a/route.ts':
+      "// 'sid=1; Path=/; HttpOnly'\nconst header = 'sid=1; Path=/; HttpOnly; Secure; SameSite=Lax';\n",
+  });
+  assert.equal(report.writes, 1);
+});
+
+test('a write through an awaited cookie store is swept like any other', () => {
+  const { errors, report } = check({
+    'app/api/a/route.ts': "(await cookies()).set('session', v, { path: '/' });\n",
+  });
+  assert.equal(report.writes, 1);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /without HttpOnly, Secure, SameSite/);
 });

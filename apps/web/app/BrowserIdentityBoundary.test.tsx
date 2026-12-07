@@ -5,9 +5,12 @@ import { PassThrough } from 'node:stream';
 import { renderToPipeableStream } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowserIdentityBoundary } from './BrowserIdentityBoundary';
+import { BrowserIdentityBoundaryClient } from './BrowserIdentityBoundaryClient';
 import { useSession } from '@/lib/identity/client';
 
 const navigation = vi.hoisted(() => ({ pathname: '/', segments: [] as string[] }));
+const requestHeaders = vi.hoisted(() => ({ nonce: null as string | null }));
+type HeadersModule = typeof import('next/headers');
 const MISSING_PROVIDER_ERROR = /useAuth[\s\S]*ClerkProvider/;
 
 vi.mock('next/navigation', async (importOriginal) => {
@@ -20,6 +23,13 @@ vi.mock('next/navigation', async (importOriginal) => {
     useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   };
 });
+
+vi.mock('next/headers', async (importOriginal) => ({
+  ...(await importOriginal<HeadersModule>()),
+  headers: async () => ({
+    get: (name: string) => (name === 'x-nonce' ? requestHeaders.nonce : null),
+  }),
+}));
 
 function SessionReader() {
   const session = useSession();
@@ -77,12 +87,37 @@ describe('BrowserIdentityBoundary', () => {
       navigation.segments = mode === 'direct' ? [] : ['shared-artifact', token];
       await expect(
         renderServer(
-          <BrowserIdentityBoundary>
+          <BrowserIdentityBoundaryClient nonce="">
             <SessionReader />
-          </BrowserIdentityBoundary>,
+          </BrowserIdentityBoundaryClient>,
         ),
       ).resolves.toContain('Anonymous artifact viewer');
       await expect(renderServer(<SessionReader />)).rejects.toThrow(MISSING_PROVIDER_ERROR);
     },
   );
+
+  // WEB-CSP-SCRIPT-GADGET-HOSTS-01: under 'strict-dynamic' the script tag the provider writes into
+  // the server HTML runs only if it carries the page's nonce.
+  it('puts the page nonce on the identity script tag the provider renders', async () => {
+    navigation.pathname = '/pricing';
+    const html = await renderServer(
+      <BrowserIdentityBoundaryClient nonce="page-nonce-1">
+        <SessionReader />
+      </BrowserIdentityBoundaryClient>,
+    );
+
+    const tag = html.match(/<script[^>]*data-clerk-js-script[^>]*>/u)?.[0];
+    expect(tag, 'the identity script tag is not in the server HTML').toBeDefined();
+    expect(tag).toContain('nonce="page-nonce-1"');
+  });
+
+  it('reads the nonce the proxy set on the request and hands it to the provider', async () => {
+    navigation.pathname = '/pricing';
+    requestHeaders.nonce = 'request-nonce-2';
+    const element = await BrowserIdentityBoundary({ children: <SessionReader /> });
+    const html = await renderServer(element);
+
+    const tag = html.match(/<script[^>]*data-clerk-js-script[^>]*>/u)?.[0];
+    expect(tag).toContain('nonce="request-nonce-2"');
+  });
 });

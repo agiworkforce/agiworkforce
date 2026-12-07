@@ -42,6 +42,12 @@ import {
   rateLimitErrorFrom,
 } from './apiErrors';
 import { ensureCloudSendConsent, ensureLlmGateOpen } from './llmGate';
+import {
+  NamedProviderWithdrawalPendingError,
+  flushNamedProviderConsentWithdrawals,
+  namedProviderWithdrawalPending,
+} from './providerConsent';
+import { chineseHqProviderDisplayName, isChineseHqProvider } from '@agiworkforce/compliance';
 import { StreamConnectionLostError, isIdempotencyReplayRefusal } from './streamConnectionLost';
 import { surfaceTermsNotice } from './termsNotice';
 import { assertRemoteChatAllowed } from './remoteChatGate';
@@ -553,6 +559,13 @@ interface InitialStreamRequest {
   stream: true;
   operationId: string;
   conversation_id?: string;
+  assistant_message_id?: string;
+  assistant_parent_id?: string;
+  user_message?: {
+    id: string;
+    metadata?: Record<string, unknown>;
+    parent_id?: string | null;
+  };
   thinking?: boolean;
   effort?: Effort | 'none' | 'minimal';
   web_search?: boolean;
@@ -840,6 +853,19 @@ export async function streamFreeQuotaChat(
     });
     await ensureCloudSendConsent();
     assertCloudAccountEpochCurrent(account);
+    const freeProvider = getProviderOffering(body.model)?.provider;
+    if (
+      freeProvider !== undefined &&
+      isChineseHqProvider(freeProvider) &&
+      namedProviderWithdrawalPending(freeProvider) &&
+      !(await flushNamedProviderConsentWithdrawals())
+    ) {
+      callbacks.onError(
+        new NamedProviderWithdrawalPendingError(chineseHqProviderDisplayName(freeProvider)),
+      );
+      return;
+    }
+    assertCloudAccountEpochCurrent(account);
     const timeoutController = new AbortController();
     let timeoutId = setTimeout(() => timeoutController.abort(), TIMEOUTS.STREAMING);
     const combinedSignal = signal
@@ -1076,7 +1102,7 @@ export async function streamChat(
   signal?: AbortSignal,
   options: StreamChatOptions = {},
 ): Promise<void> {
-  if ('assistant_message_id' in body) return streamFreeQuotaChat(body, callbacks, signal);
+  if (!('stream' in body)) return streamFreeQuotaChat(body, callbacks, signal);
   const account = captureCloudAccountEpoch();
   if (!account) {
     callbacks.onError(new CloudCredentialUnavailableError());

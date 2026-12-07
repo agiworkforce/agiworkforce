@@ -91,24 +91,40 @@ const PDF_OUTSIDE_TAIL = Math.max(
 const PDF_TOKEN_AT_END = new RegExp(`(?:${PDF_TOKEN_ALTERNATION})$`);
 // A stream whose dictionary names a filter is compressed, and random bytes hold
 // `/JS` and a delimiter about once in 20 MB, so only an unfiltered body is read
-// for the tokens. The marks below are read only where the lexer is outside a
-// string, comment or hex string, so a forged `(/Filter)` in a string is not one.
+// for the tokens. A filter counts only as a key of the stream's own dictionary,
+// in key position at depth 1, whose value is a name or an array holding one:
+// `/Filter []`, `/Filter null`, a nested `/Filter` and the value in
+// `/Type /Filter` leave the body read. The lexer reads these marks only outside
+// a string, comment or hex string, so a forged `(/Filter)` is not one.
 const PDF_FILTER_NAME = '/Filter';
-const PDF_FILTER_KEY = `${PDF_FILTER_NAME}(?=[^A-Za-z0-9_])`;
+const PDF_REGULAR = '[^\\0\\t\\n\\f\\r ()<>\\[\\]{}/%]';
+const PDF_REGULAR_CHAR = new RegExp(`^${PDF_REGULAR}$`);
 const PDF_OBJECT_KEYWORD = '(?<![A-Za-z0-9_])(?:end)?obj(?=[^A-Za-z0-9_])';
 const PDF_OBJECT_END = 'endobj';
+// `>>` closes a dictionary only once the text after it cannot still become a
+// stream opener in the next chunk.
+const PDF_DICT_CLOSE = `>>(?![\\0\\t\\n\\f\\r ]{0,${PDF_STREAM_GAP_MAX}}(?:s(?:t(?:r(?:e(?:a(?:m)?)?)?)?)?)?$)`;
 const PDF_STREAM_TOKENS = new RegExp(PDF_TOKEN);
-const PDF_INSIDE_TAIL = Math.max(
-  PDF_STREAM_END.length - 1,
-  PDF_OBJECT_END.length - 1,
-  ...PDF_ACTIVE_TOKENS.map((token) => token.length),
+// Before a `<<` opens a dictionary in a body, a token counts only where a PDF
+// token can start (after white space or a bracket) and when no `/` follows, so
+// a URL such as `example.com/JS/app.js` or `.../Launch<` is prose.
+const PDF_BODY_BARE_TOKEN = new RegExp(
+  `(?<=[\\0\\t\\n\\f\\r <>\\[\\](){}])(?:${PDF_TOKEN_ALTERNATION})(?=[^A-Za-z0-9_/])`,
 );
+// One byte more than the longest mark, so a token kept across a chunk edge
+// keeps the byte before it.
+const PDF_INSIDE_TAIL =
+  Math.max(
+    PDF_STREAM_END.length - 1,
+    PDF_OBJECT_END.length - 1,
+    ...PDF_ACTIVE_TOKENS.map((token) => token.length),
+  ) + 1;
 
 type PdfLexState = 'normal' | 'comment' | 'string' | 'hex';
 type PdfScanState = PdfLexState | 'stream';
 
 const PDF_LEXER_EVENTS: Readonly<Record<PdfLexState, string>> = {
-  normal: `${PDF_TOKEN}|${PDF_FILTER_KEY}|${PDF_OBJECT_KEYWORD}|${PDF_STREAM_OPENER}|%|\\(|<<|<(?=[^<])`,
+  normal: `${PDF_TOKEN}|${PDF_OBJECT_KEYWORD}|${PDF_STREAM_OPENER}|${PDF_DICT_CLOSE}|%|\\(|<<|<(?=[^<])|\\[|\\]|/${PDF_REGULAR}*|${PDF_REGULAR}+`,
   comment: `${PDF_TOKEN}|[\\r\\n]`,
   string: `${PDF_TOKEN}|\\\\[()\\\\]|[()]`,
   hex: `${PDF_TOKEN}|>`,
@@ -143,7 +159,48 @@ export function createPdfActiveContentDetector(): {
   let depth = 0;
   let tail = '';
   let found = false;
+  // The open dictionaries and arrays of the current object, outermost first.
+  // How deep the lexer is in dictionaries and arrays, and the kinds of the
+  // outer two: nothing deeper decides a filter, so memory stays constant.
+  let nesting = 0;
+  let outer: Array<'dict' | 'array'> = [];
+  let expectKey = false;
+  let filterValue: 'none' | 'pending' | 'array' = 'none';
   let filtered = false;
+  // A token longer than the kept tail crossed a chunk edge, so key and value
+  // positions in this dictionary can no longer be told apart.
+  let desynced = false;
+  let streamFiltered = false;
+  let bodyDictionary = false;
+  let bodyStart = false;
+
+  const atTop = () => nesting === 1 && outer[0] === 'dict';
+  const open = (kind: 'dict' | 'array') => {
+    nesting += 1;
+    if (outer.length < 2) outer.push(kind);
+  };
+  const close = () => {
+    if (nesting === 0) return;
+    nesting -= 1;
+    if (outer.length > nesting) outer.pop();
+  };
+  const resetObject = () => {
+    nesting = 0;
+    outer = [];
+    expectKey = false;
+    filterValue = 'none';
+    filtered = false;
+    desynced = false;
+  };
+  // A value at depth 1 completes the pending key. A token where a key is due
+  // is the rest of an indirect reference (`5 0 R`) and changes nothing.
+  const topValue = (isName: boolean) => {
+    if (expectKey) return;
+    if (filterValue === 'pending' && isName && !desynced) filtered = true;
+    filterValue = 'none';
+    expectKey = true;
+  };
+
   return {
     push: (chunk) => {
       if (found) return;
@@ -153,26 +210,47 @@ export function createPdfActiveContentDetector(): {
       for (;;) {
         if (state === 'stream') {
           const end = text.indexOf(PDF_STREAM_END, at);
-          const objectEnd = text.indexOf(PDF_OBJECT_END, at);
-          // An object that ends before its stream does is no stream the
-          // lexer can follow, so whatever it hides is not skipped.
-          if (objectEnd !== -1 && (end === -1 || objectEnd < end)) {
-            found = true;
-            return;
-          }
-          if (!filtered) {
-            const body = end === -1 ? text.slice(at) : `${text.slice(at, end)}\n`;
-            if (PDF_STREAM_TOKENS.test(body)) {
+          if (streamFiltered) {
+            // A filtered object that ends before its stream does is no stream
+            // the lexer can follow, so whatever it hides is not skipped. An
+            // unfiltered body is read whole below, so prose naming `endobj`
+            // in it is not refused.
+            const objectEnd = text.indexOf(PDF_OBJECT_END, at);
+            if (objectEnd !== -1 && (end === -1 || objectEnd < end)) {
               found = true;
               return;
             }
+          } else {
+            // An active object in a body is a dictionary, so a token counts
+            // only after a `<<` in the same body: prose holding a URL path such
+            // as `/JS/` or `/Launch<` is not one.
+            const read = end === -1 ? text.slice(at) : `${text.slice(at, end)}\n`;
+            // The body's first byte follows the stream keyword's line end, a
+            // boundary the text no longer holds once the tail starts there.
+            const body = bodyStart ? `\n${read}` : read;
+            const dictionaryAt = bodyDictionary ? 0 : body.indexOf('<<');
+            if (
+              PDF_BODY_BARE_TOKEN.test(dictionaryAt === -1 ? body : body.slice(0, dictionaryAt + 1))
+            ) {
+              found = true;
+              return;
+            }
+            if (dictionaryAt !== -1) {
+              bodyDictionary = true;
+              if (PDF_STREAM_TOKENS.test(body.slice(dictionaryAt))) {
+                found = true;
+                return;
+              }
+            }
           }
           if (end === -1) {
-            tail = text.slice(Math.max(at, text.length - PDF_INSIDE_TAIL));
+            const keep = Math.max(at, text.length - PDF_INSIDE_TAIL);
+            if (keep > at) bodyStart = false;
+            tail = text.slice(keep);
             return;
           }
           state = 'normal';
-          filtered = false;
+          resetObject();
           at = end + PDF_STREAM_END.length;
           continue;
         }
@@ -180,27 +258,94 @@ export function createPdfActiveContentDetector(): {
         pattern.lastIndex = at;
         const match = pattern.exec(text);
         if (!match) {
-          tail = text.slice(Math.max(at, text.length - PDF_OUTSIDE_TAIL));
+          const keep = Math.max(at, text.length - PDF_OUTSIDE_TAIL);
+          if (
+            state === 'normal' &&
+            keep > at &&
+            PDF_REGULAR_CHAR.test(text.charAt(keep - 1)) &&
+            PDF_REGULAR_CHAR.test(text.charAt(keep))
+          ) {
+            desynced = true;
+          }
+          tail = text.slice(keep);
+          return;
+        }
+        const event = match[0];
+        // A name or other regular token that runs to the end of the text may
+        // go on in the next chunk, so it is read whole then. Matching it
+        // without a trailing look-ahead keeps a long run linear.
+        if (
+          state === 'normal' &&
+          pattern.lastIndex === text.length &&
+          (event.startsWith('/') || PDF_REGULAR_CHAR.test(event.charAt(event.length - 1)))
+        ) {
+          // From `at`, not the token: a `>>` skipped before it may still open a
+          // stream once the keyword after it arrives.
+          const keep = Math.max(at, text.length - PDF_OUTSIDE_TAIL);
+          if (keep > match.index && atTop()) desynced = true;
+          tail = text.slice(keep);
           return;
         }
         at = pattern.lastIndex;
-        const event = match[0];
-        if (event === PDF_FILTER_NAME) {
-          filtered = true;
-          continue;
-        }
-        if (event.startsWith('/')) {
+        // Every lexer state tries the tokens first, so a name equal to one is one.
+        if (PDF_ACTIVE_TOKENS.includes(event)) {
           found = true;
           return;
         }
         if (state === 'normal') {
-          if (event.endsWith('obj')) filtered = false;
+          if (event === 'obj' || event === PDF_OBJECT_END) resetObject();
           else if (event === '%') state = 'comment';
-          else if (event === '(') {
-            state = 'string';
-            depth = 1;
-          } else if (event === '<') state = 'hex';
-          else if (event.startsWith('>>')) state = 'stream';
+          else if (event === '(' || event === '<') {
+            if (atTop()) topValue(false);
+            if (event === '(') {
+              state = 'string';
+              depth = 1;
+            } else state = 'hex';
+          } else if (event === '<<') {
+            if (nesting === 0) {
+              resetObject();
+              expectKey = true;
+            }
+            open('dict');
+          } else if (event === '[') {
+            if (atTop() && !expectKey && filterValue === 'pending') filterValue = 'array';
+            open('array');
+          } else if (event === ']' || event === '>>') {
+            close();
+            if (atTop()) {
+              if (filterValue === 'array') filterValue = 'none';
+              topValue(false);
+            }
+          } else if (event.startsWith('>>')) {
+            const closesTop = atTop();
+            close();
+            streamFiltered = closesTop && filtered && !desynced;
+            bodyDictionary = false;
+            bodyStart = true;
+            state = 'stream';
+          } else if (event.startsWith('/')) {
+            if (atTop()) {
+              if (expectKey) {
+                expectKey = false;
+                filterValue = 'none';
+                // A repeated key replaces the earlier one, as a reader takes it.
+                if (event === PDF_FILTER_NAME) {
+                  filterValue = 'pending';
+                  filtered = false;
+                }
+              } else topValue(true);
+            } else if (
+              nesting === 2 &&
+              outer[0] === 'dict' &&
+              outer[1] === 'array' &&
+              filterValue === 'array' &&
+              !desynced
+            ) {
+              filtered = true;
+            }
+          } else if (atTop()) {
+            topValue(false);
+          }
         } else if (state === 'string') {
           if (event === '(') depth += 1;
           else if (event === ')') {

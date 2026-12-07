@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 import { targetIsRepoChosen } from './check-security-egress-inventory.mjs';
 import { outboundFetchCalls } from './lib/url-fetch-egress.mjs';
+// The census this guard runs on is tested in its own file; no package script runs that file, so
+// importing it here has `check:security-egress-inventory` run it with the guard's own tests.
+import './lib/url-fetch-egress.test.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const guard = path.join(repoRoot, 'scripts/check-security-egress-inventory.mjs');
@@ -457,4 +460,202 @@ test('a parameter that shadows a module constant is judged as the parameter', ()
     'send.ts',
   );
   assert.equal(targetIsRepoChosen(call.targetNode, call.targetNode.getSourceFile()), false);
+});
+
+test('the origin, host or hostname of a constructed URL is the caller own host (AUDIT-EGRESS-TEMPLATE-TARGET-CENSUS-01)', () => {
+  for (const target of [
+    "new URL(row.endpoint).origin + '/x'",
+    '`${new URL(row.endpoint).origin}/send`',
+    '`https://${new URL(row.endpoint).host}/send`',
+    '`https://${new URL(row.endpoint).hostname}/send`',
+    'new URL(row.endpoint).searchParams.get("u")',
+  ]) {
+    expectRefused({
+      'apps/web/lib/notifier.ts': `
+export async function deliver(row: { endpoint: string }) {
+  return fetch(${target}, { method: 'POST' });
+}
+`,
+    });
+  }
+});
+
+test('a hole after a leading slash can write the host, so it is not a path (AUDIT-EGRESS-TEMPLATE-TARGET-CENSUS-01)', () => {
+  expectRefused({
+    'apps/web/lib/notifier.ts': `
+export async function deliver(row: { path: string }) {
+  return fetch(\`/\${row.path}\`, { method: 'POST' });
+}
+`,
+  });
+});
+
+test('a fixed path under a fixed host, and a URL built from constants, stay the repository own choice', () => {
+  withTree(
+    {
+      'apps/web/lib/vendor.ts': `
+const VENDOR = 'https://vendor.example.com';
+
+export async function ping(id: string) {
+  await fetch(\`/api/\${id}\`);
+  await fetch(new URL('/items', VENDOR).origin + '/ping');
+  return fetch(new URL(VENDOR).href);
+}
+`,
+    },
+    (root) => assert.equal(runGuard(root).code, 0),
+  );
+});
+
+test('an injected fetchImpl and a fetch bound to another name dial the same way (AUDIT-DESKTOP-EGRESS-CALLEE-OMISSION-01)', () => {
+  for (const body of [
+    'const fetchImpl = fetch;\n  return fetchImpl(row.endpoint);',
+    'const a = fetch;\n  const b = a;\n  return b(row.endpoint);',
+    "return globalThis['fetch'](row.endpoint);",
+    'return fetch.apply(globalThis, [row.endpoint]);',
+  ]) {
+    expectRefused({
+      'apps/web/lib/notifier.ts': `
+export async function deliver(row: { endpoint: string }) {
+  ${body}
+}
+`,
+    });
+  }
+});
+
+test('an allowlist asked about one value admits nothing about another dialled in the same module (AUDIT-DESKTOP-EGRESS-TEXT-POLICY-01)', () => {
+  expectRefused({
+    'apps/web/lib/assets.ts': `
+import { isTrustedReleaseAssetUrl } from '@/lib/releases/trusted-release-asset-url';
+
+export async function head(row: { asset: string; callback: string }) {
+  if (!isTrustedReleaseAssetUrl(row.asset)) return false;
+  const response = await fetch(row.callback, { method: 'HEAD' });
+  return response.ok;
+}
+`,
+  });
+  expectRefused({
+    'apps/web/lib/assets.ts': `
+import { isTrustedReleaseAssetUrl } from '@/lib/releases/trusted-release-asset-url';
+
+export async function head(url: string) {
+  const response = await fetch(url, { method: 'HEAD' });
+  return isTrustedReleaseAssetUrl(url) && response.ok;
+}
+`,
+  });
+});
+
+test('a call or a constructor on a global builds its result out of its argument, so it is not the repository own (AUDIT-EGRESS-TEMPLATE-TARGET-CENSUS-01)', () => {
+  for (const target of [
+    'URL.parse(row.endpoint)?.origin',
+    'new globalThis.URL(row.endpoint).origin',
+    '`${new globalThis.URL(row.endpoint).origin}/send`',
+  ]) {
+    expectRefused({
+      'apps/web/lib/notifier.ts': `
+export async function deliver(row: { endpoint: string }) {
+  return fetch(${target}, { method: 'POST' });
+}
+`,
+    });
+  }
+});
+
+test('an allowlist asked about one element or key admits nothing about another (AUDIT-DESKTOP-EGRESS-TEXT-POLICY-01)', () => {
+  expectRefused({
+    'apps/web/lib/assets.ts': `
+import { isTrustedReleaseAssetUrl } from '@/lib/releases/trusted-release-asset-url';
+
+export async function head(urls: string[]) {
+  if (!isTrustedReleaseAssetUrl(urls[0])) return false;
+  const response = await fetch(urls[1], { method: 'HEAD' });
+  return response.ok;
+}
+`,
+  });
+  expectRefused({
+    'apps/web/lib/assets.ts': `
+import { isTrustedReleaseAssetUrl } from '@/lib/releases/trusted-release-asset-url';
+
+export async function head(row: { asset: string; callback: string }) {
+  if (!isTrustedReleaseAssetUrl(row['asset'])) return false;
+  const response = await fetch(row['callback'], { method: 'HEAD' });
+  return response.ok;
+}
+`,
+  });
+});
+
+test('an allowlist asked about an element admits that same element, however it is spelled', () => {
+  withTree(
+    {
+      'apps/web/lib/assets.ts': `
+import { isTrustedReleaseAssetUrl } from '@/lib/releases/trusted-release-asset-url';
+
+export async function head(row: { asset: string }, urls: string[]) {
+  if (!isTrustedReleaseAssetUrl(row['asset']) || !isTrustedReleaseAssetUrl(urls[0])) return false;
+  await fetch(row.asset, { method: 'HEAD', redirect: 'manual' });
+  const response = await fetch(urls[0], { method: 'HEAD', redirect: 'manual' });
+  return response.ok;
+}
+`,
+    },
+    (root) => assert.equal(runGuard(root).code, 0),
+  );
+});
+
+test('an allowlist applied where the URL is selected covers the helper that dials it, in every caller', () => {
+  const helper = `
+async function download(url: string) {
+  return fetch(url, { method: 'GET' });
+}
+`;
+  withTree(
+    {
+      'apps/web/lib/assets.ts': `
+import { isTrustedReleaseAssetUrl } from '@/lib/releases/trusted-release-asset-url';
+${helper}
+export async function load(asset: { url: string }) {
+  const target = asset.url;
+  if (!isTrustedReleaseAssetUrl(target)) return null;
+  return download(target);
+}
+`,
+    },
+    (root) => assert.equal(runGuard(root).code, 0),
+  );
+  expectRefused({
+    'apps/web/lib/assets.ts': `
+import { isTrustedReleaseAssetUrl } from '@/lib/releases/trusted-release-asset-url';
+${helper}
+export async function load(asset: { url: string }) {
+  if (!isTrustedReleaseAssetUrl(asset.url)) return null;
+  return download(asset.url);
+}
+export async function loadAny(row: { callback: string }) {
+  return download(row.callback);
+}
+`,
+  });
+});
+
+test('a function that is also handed around as a value has callers the allowlist credit cannot see', () => {
+  expectRefused({
+    'apps/web/lib/assets.ts': `
+import { isTrustedReleaseAssetUrl } from '@/lib/releases/trusted-release-asset-url';
+
+async function head(url: string) {
+  return fetch(url, { method: 'HEAD' });
+}
+
+export async function load(asset: { url: string }, others: string[]) {
+  if (!isTrustedReleaseAssetUrl(asset.url)) return null;
+  await Promise.all(others.map(head));
+  return head(asset.url);
+}
+`,
+  });
 });

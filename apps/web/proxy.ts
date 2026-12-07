@@ -67,6 +67,13 @@ function hostsCloudComputerView(request: NextRequest | undefined): boolean {
   return path === CHAT_ROOT_PATH || (path?.startsWith(`${CHAT_ROOT_PATH}/`) ?? false);
 }
 
+// `'strict-dynamic'` trusts a script that a nonced script adds and, in a browser
+// that reads it, ignores the host list beside it, so `www.googletagmanager.com`
+// and `apis.google.com`, hosts that serve script an injected tag can reuse, are
+// not listed. The hosts that remain are the fallback for a browser that does not
+// read it. Every script the page itself renders must carry the nonce, the
+// identity provider's loader tag included (`BrowserIdentityBoundary.tsx`)
+// (WEB-CSP-SCRIPT-GADGET-HOSTS-01).
 function buildCspWithNonce(
   nonce: string,
   frameAncestors: "'none'" | "'self'" = "'none'",
@@ -102,7 +109,7 @@ function buildCspWithNonce(
     : '';
   return `
     default-src 'self';
-    script-src 'self' 'nonce-${nonce}'${devUnsafeEval}${identityScript}${plaidScript} https://js.stripe.com https://challenges.cloudflare.com https://www.googletagmanager.com https://apis.google.com;
+    script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${devUnsafeEval}${identityScript}${plaidScript} https://js.stripe.com https://challenges.cloudflare.com;
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://js.stripe.com;
     img-src 'self' data: blob: https:;
     font-src 'self' https://fonts.gstatic.com https://js.stripe.com data:;

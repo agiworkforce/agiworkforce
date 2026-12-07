@@ -198,6 +198,8 @@ import {
   fetchAccountIdentity,
   fetchUsageHistory,
   getCloudWebOrigin,
+  isAccountSessionKey,
+  resolveAccountSessionOwner,
 } from '../utils/api';
 import { signOutOfAgiCloud } from '../features/account-auth/deviceAuth';
 import {
@@ -643,6 +645,67 @@ async function runUnreachableOffer(unreachable: HostModelUnreachable): Promise<v
   );
 }
 
+const ACTIVE_PROJECT_OWNER_KEY = 'agiWorkforce.activeCloudProjectOwner';
+
+interface ActiveProjectOwner {
+  ownerId: string;
+  projectId: string;
+}
+
+function readActiveProjectOwner(memento: vscode.Memento): ActiveProjectOwner | undefined {
+  const stored = memento.get<unknown>(ACTIVE_PROJECT_OWNER_KEY);
+  if (stored === null || typeof stored !== 'object') return undefined;
+  const { ownerId, projectId } = stored as Record<string, unknown>;
+  return typeof ownerId === 'string' && ownerId !== '' && typeof projectId === 'string'
+    ? { ownerId, projectId }
+    : undefined;
+}
+
+async function clearActiveProject(memento: vscode.Memento): Promise<void> {
+  await clearActiveCloudProject(memento);
+  await memento.update(ACTIVE_PROJECT_OWNER_KEY, undefined);
+}
+
+/**
+ * A project applied in this workspace carries its account's instructions into
+ * every turn, Local and own-key ones included, so it belongs to the account
+ * session that applied it. `bind` records that account for a project that was
+ * just applied. `verify` keeps a project only while the session that is signed
+ * in is the one it is bound to, so a project from an earlier or other account
+ * goes, and so does one whose session ended or was revoked. A project not yet
+ * bound at that point was applied a moment ago and is bound next. `start` runs
+ * once when the window opens and also drops a project stored before owners were
+ * recorded. Returns whether the project was cleared.
+ */
+async function settleActiveProjectOwner(
+  context: vscode.ExtensionContext,
+  mode: 'bind' | 'verify' | 'start',
+): Promise<boolean> {
+  const memento = context.workspaceState;
+  const project = getActiveCloudProject(memento);
+  if (project === undefined) {
+    if (memento.get(ACTIVE_PROJECT_OWNER_KEY) !== undefined) {
+      await memento.update(ACTIVE_PROJECT_OWNER_KEY, undefined);
+    }
+    return false;
+  }
+  const ownerId = await resolveAccountSessionOwner(context.secrets);
+  const bound = readActiveProjectOwner(memento);
+  const boundToThisProject = bound?.projectId === project.id;
+  if (ownerId !== undefined) {
+    if (boundToThisProject && bound.ownerId === ownerId) return false;
+    if (!boundToThisProject) {
+      if (mode === 'bind') {
+        await memento.update(ACTIVE_PROJECT_OWNER_KEY, { ownerId, projectId: project.id });
+        return false;
+      }
+      if (mode === 'verify') return false;
+    }
+  }
+  await clearActiveProject(memento);
+  return true;
+}
+
 export interface CommandDeps {
   sidebarProvider: SidebarProvider;
   conversationTreeProvider: ConversationTreeProvider;
@@ -746,12 +809,56 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     onChanged: () => schedulesTreeProvider.refresh(),
     outputs: scheduleRunOutputs,
   };
+  let projectOwnerWork: Promise<void> = Promise.resolve();
+  let watchingAccountSession = false;
+  const settleProjectOwner = (mode: 'bind' | 'verify' | 'start'): Promise<void> => {
+    const work = projectOwnerWork.then(async () => {
+      try {
+        if (getActiveCloudProject(context.workspaceState) !== undefined) {
+          watchAccountSession();
+        }
+        if (await settleActiveProjectOwner(context, mode)) {
+          projectsTreeProvider.refresh();
+          sidebarProvider.pushActiveProject();
+        }
+      } catch {
+        // A later check keeps a project that was never bound, so a bind that could not
+        // read the session must not leave its project behind: drop it and let the
+        // person apply it again. A failed verify or start checks again on the next
+        // account change.
+        if (mode !== 'bind') return;
+        try {
+          await clearActiveProject(context.workspaceState);
+          projectsTreeProvider.refresh();
+          sidebarProvider.pushActiveProject();
+        } catch {
+          // The workspace state could not be written either; nothing more can be done here.
+        }
+      }
+    });
+    projectOwnerWork = work;
+    return work;
+  };
+  // Every window shares the account session but keeps its own workspace project:
+  // when the session changes under it, a project that belongs to the old one goes.
+  // Only a window that has a project applied needs to watch.
+  const watchAccountSession = (): void => {
+    if (watchingAccountSession) return;
+    watchingAccountSession = true;
+    context.subscriptions.push(
+      context.secrets.onDidChange((change) => {
+        if (isAccountSessionKey(change.key)) void settleProjectOwner('verify');
+      }),
+    );
+  };
+  void settleProjectOwner('start');
   const projectDetailHost = {
     webOrigin: getCloudWebOrigin(),
     workspaceState: context.workspaceState,
     onChanged: () => {
       projectsTreeProvider.refresh();
       sidebarProvider.pushActiveProject();
+      void settleProjectOwner('bind');
     },
   };
   const withProjectsWorkspace = async (
@@ -1226,7 +1333,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       if (ok) {
         // A project applied under whichever account was here before is not this
         // account's choice, and its instructions must not ride into this one's turns.
-        await clearActiveCloudProject(context.workspaceState);
+        await clearActiveProject(context.workspaceState);
         projectsTreeProvider.refresh();
         sidebarProvider.pushActiveProject();
         artifactContentProvider.clear();
@@ -1260,7 +1367,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       await getAccountMemoryStore()?.forgetLocalCache();
       // The applied project is the signed-out account's: its instructions would
       // ride into the next account's Local or own-key turns.
-      await clearActiveCloudProject(context.workspaceState);
+      await clearActiveProject(context.workspaceState);
       projectsTreeProvider.refresh();
       sidebarProvider.pushActiveProject();
       artifactContentProvider.clear();
@@ -2659,7 +2766,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         );
         return;
       }
-      await clearActiveCloudProject(context.workspaceState);
+      await clearActiveProject(context.workspaceState);
       vscode.window.showInformationMessage(
         `${PRODUCT_NAMES.code}: turns in this workspace no longer use "${active.name}".`,
       );

@@ -5,7 +5,6 @@ import {
   BILLING_PLAN_CATALOG_VERSION,
   BASIS_POINTS_PER_WHOLE,
   CENTS_PER_USD,
-  SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   isEntitledSubscriptionStatus,
   isFreeBillingPlanTier,
   mobileIapCountrySellsTopUps,
@@ -17,6 +16,7 @@ import {
   type MobileIapVerifyResponse,
 } from '@agiworkforce/types';
 import { STORE_CHARGE_ID_PREFIX } from '@/lib/billing/refund-requests';
+import { carriesUsageIntoPlanChange } from '@/lib/billing/plan-upgrade';
 import { createError, isAppError } from '@/lib/errors';
 import { readStoreTestPurchasesAllowed } from '@/lib/feature-flags/store-test-purchase-gate';
 import { logger } from '@/lib/logger';
@@ -65,10 +65,6 @@ const STORE_REQUEST_CLOSED_AS_GRANTED =
   'This purchase was added to the account after the request was filed, so no refund is due.';
 
 const HTTP_CONFLICT = 409;
-
-function planRank(tier: string | null | undefined): number {
-  return (SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER as readonly string[]).indexOf(tier ?? '');
-}
 
 // A top-up is credited to the subscription the buyer pays for themselves, so the
 // catalog offers one and the ledger grants one on exactly this answer.
@@ -635,13 +631,13 @@ async function grantWithinTransaction(
   );
   if (!upserted?.id) throw createError.internal('Failed to record the store subscription.');
 
-  const previousRank = planRank(subscription?.plan_tier);
-  const nextRank = planRank(input.verified.product.planTier);
   if (
     subscription?.id === upserted.id &&
-    previousRank >= 0 &&
-    nextRank > previousRank &&
-    subscription.current_period_end
+    subscription.current_period_end &&
+    carriesUsageIntoPlanChange(
+      { tier: subscription.plan_tier, catalogVersion: subscription.plan_catalog_version },
+      { tier: input.verified.product.planTier, catalogVersion: upserted.plan_catalog_version },
+    )
   ) {
     await SubscriptionService.carryCreditsForUpgradePeriod(
       input.userId,

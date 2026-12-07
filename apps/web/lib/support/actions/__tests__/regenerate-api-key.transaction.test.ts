@@ -14,6 +14,18 @@ vi.mock('@/lib/server/neon-db', () => ({
     throw new Error('Rotation must use the supplied transaction adapter');
   }),
 }));
+const ageDecision = vi.hoisted(() => ({
+  state: 'confirmed' as 'confirmed' | 'unconfirmed' | 'ineligible',
+  unreadable: false,
+}));
+type AdultEligibilityOriginalModule = typeof import('@/lib/server/adult-eligibility');
+vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
+  ...(await importOriginal<AdultEligibilityOriginalModule>()),
+  readAdultEligibilityState: vi.fn(async () => {
+    if (ageDecision.unreadable) throw new Error('adult eligibility unreadable');
+    return ageDecision.state;
+  }),
+}));
 vi.mock('argon2', () => ({
   default: { argon2id: 2, hash: mocks.hash, verify: vi.fn(async () => false) },
 }));

@@ -104,16 +104,40 @@ const DURATION = String.raw`(?:\d+|a|an|one|two|three|four|five|six|seven|eight|
 const HELD_FOR_SOMEONE_ELSE = String.raw`(?:\s+[a-z-]+){0,2}\s+for\s+(?:his|her|their|my|our|a|an|the)\s+(?!(?:new\s+)?(?:job|role|position|employer|company|work|studies|study|degree|phd|master'?s|program(?:me)?|university|school|college|internship|residency|stay|move|relocation)\b)`;
 
 // A secret's name used as a modifier of a common noun, or in a compound, is a topic: "a password
-// manager", "API key rotation", "password-less login". The value shape still has to follow the
-// name, and a later "password is ..." in the same sentence is read on its own.
-const SECRET_NAME_AS_MODIFIER = String.raw`(?!-[a-z]|\s+(?:managers?|vaults?|apps?|generators?|policy|policies|rules?|requirements?|strength|hygiene|rotation|rotations|expiry|expiration|reset|resets|recovery flow|management|protected|protection|authentication|auth|fields?|inputs?|prompts?|forms?|flows?|login|logins|screens?|pages?|length|complexity|checkers?|audits?|storage|sharing|hash|hashes|hashing|encryption|database|databases|safe|wallet|keeper)\b)`;
+// manager", "API key rotation", "password-less login". The topic stays storable only while no
+// declaration and value follow it in the same clause: "password vault pin is 4821", "password
+// field: hunter2" and "password reset code is 482913" state a secret. A later "password is ..."
+// in the same sentence is read on its own.
+//
+// Nouns whose value describes the secret, never states it: "password expiry is 2027-01-01",
+// "password manager is 1Password".
+const SECRET_PROPERTY_NOUNS = String.raw`managers?|vaults?|apps?|generators?|policy|policies|rules?|requirements?|strength|hygiene|rotation|rotations|expiry|expiration|reset|resets|recovery flow|management|protected|protection|authentication|auth|forms?|flows?|login|logins|screens?|pages?|length|complexity|checkers?|audits?|storage|sharing|hash|hashes|hashing|encryption|database|databases|safe|wallet|keeper`;
+// Nouns that hold the secret itself: "password field: hunter2".
+const SECRET_HOLDER_NOUNS = String.raw`fields?|inputs?|prompts?`;
+const SECRET_NAME_AS_MODIFIER = String.raw`(?!-[a-z]|\s+(?:${SECRET_PROPERTY_NOUNS}|${SECRET_HOLDER_NOUNS})\b)`;
+
+const SECRET_DECLARATION = String.raw`(?:(?:is|are|was)\b|=|:)`;
+
+// The name followed in the same clause by a value, declared or not: "password: hunter2", "my
+// passphrase correct horse battery staple". Clause punctuation is never the value, so "User often
+// forgets their password." stays storable.
+const SECRET_VALUE_AFTER_NAME = String.raw`[^a-z0-9.,;!?]{0,8}${SECRET_DECLARATION}?[^a-z0-9.,;!?]{0,4}[^\s.,;!?]`;
+
+const DECLARATION_WORD = String.raw`(?:is|are|was|were)\b`;
+
+// Words that describe a field rather than fill it: "the password field is required".
+const DESCRIPTIVE_VALUE = String.raw`(?:required|optional|empty|blank|hidden|masked|visible|disabled|enabled|mandatory|missing|invalid|valid|not|too|case-sensitive)\b`;
+
+// The secret's name, up to two more words, then a head noun that is not a property of the secret,
+// then a declaration and a value: "password vault pin is 4821", "password reset code is 482913".
+const SECRET_IN_COMPOUND = String.raw`(?:[\s-]+(?!${DECLARATION_WORD})[a-z]+){0,2}?[\s-]+(?!(?:${SECRET_PROPERTY_NOUNS})\b|${DECLARATION_WORD})[a-z]+\b\s*${SECRET_DECLARATION}\s*["'\`]?(?!${DESCRIPTIVE_VALUE})[^\s.,;!?]`;
 
 const RULES: readonly ProhibitedMemoryRule[] = [
   regexRule(
     'credential.declared_secret',
     'credential',
     new RegExp(
-      String.raw`\b(?:password|passcode|passphrase|pin code|api key|secret key|access token|refresh token|private key|ssh key|seed phrase|recovery phrase|recovery code|client secret)\b${SECRET_NAME_AS_MODIFIER}[^a-z0-9]{0,8}(?:is|are|=|:)?[^a-z0-9]{0,4}\S`,
+      String.raw`\b(?:password|passcode|passphrase|pin code|api key|secret key|access token|refresh token|private key|ssh key|seed phrase|recovery phrase|recovery code|client secret)\b(?:${SECRET_NAME_AS_MODIFIER}${SECRET_VALUE_AFTER_NAME}|${SECRET_IN_COMPOUND})`,
     ),
   ),
   regexRule(

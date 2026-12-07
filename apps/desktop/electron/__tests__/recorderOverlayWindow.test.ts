@@ -42,6 +42,7 @@ vi.mock('electron', async () => {
   };
 });
 
+const { REMOTE_SESSION_PARTITION } = await import('../config');
 const {
   RECORDER_OVERLAY_SHOW_TIMEOUT_MS,
   RECORDER_OVERLAY_LABEL,
@@ -122,6 +123,14 @@ describe('the recording indicator', () => {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+    });
+  });
+
+  it('runs in the shell session every other window shares, not the default one', () => {
+    open();
+
+    expect(lastWindow().options['webPreferences']).toMatchObject({
+      partition: REMOTE_SESSION_PARTITION,
     });
   });
 

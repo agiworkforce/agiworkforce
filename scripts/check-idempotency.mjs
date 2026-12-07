@@ -156,7 +156,8 @@ function checkOperations({ repoRoot, contract, tables, errors }) {
     }
     const source = readSource(repoRoot, operation.enforcedBy) ?? '';
     const code = executableText(operation.enforcedBy, source);
-    if (!new RegExp(contract.enforcementMatch, 'i').test(code)) {
+    const fenceText = executableText(operation.enforcedBy, source, { identifiers: false });
+    if (!new RegExp(contract.enforcementMatch, 'i').test(fenceText)) {
       errors.push(
         `${operation.enforcedBy}: is named as the at-most-once fence for "${name}" and claims no ` +
           'key. Nothing there refuses a second run of the same request.',
@@ -228,18 +229,55 @@ function literalUsed(node) {
 }
 
 /**
+ * A property name in an object literal a call receives, whose value is not a
+ * constant and whose call is not a logger: `reserve({ idempotencyKey: key })`
+ * hands the key to the code that refuses the repeat. A variable or function
+ * that merely carries the word, `{ idempotent: true }` and a logged key do not.
+ */
+function isKeyHandedOn(identifier) {
+  const owner = identifier.parent;
+  if (!owner) return false;
+  const shorthand = ts.isShorthandPropertyAssignment(owner);
+  const named = (ts.isPropertyAssignment(owner) && owner.name === identifier) || shorthand;
+  if (!named || !ts.isObjectLiteralExpression(owner.parent)) return false;
+  const value = shorthand ? identifier : owner.initializer;
+  if (ts.isLiteralExpression(value) || value.kind === ts.SyntaxKind.TrueKeyword) return false;
+  if (value.kind === ts.SyntaxKind.FalseKeyword || value.kind === ts.SyntaxKind.NullKeyword) {
+    return false;
+  }
+  let argument = owner.parent;
+  while (
+    argument.parent &&
+    (ts.isParenthesizedExpression(argument.parent) || ts.isAwaitExpression(argument.parent))
+  ) {
+    argument = argument.parent;
+  }
+  const call = argument.parent;
+  if (!call || !ts.isCallExpression(call) || !call.arguments.includes(argument)) return false;
+  const callee = call.expression;
+  const owner_ = ts.isPropertyAccessExpression(callee) ? callee.expression.getText() : '';
+  const method = ts.isPropertyAccessExpression(callee) ? callee.name.text : callee.getText();
+  return (
+    !/^(?:console|logger|log)$/i.test(owner_) && !/^(?:log|debug|info|warn|error)/.test(method)
+  );
+}
+
+/**
  * The parts of an enforcing module that run: SQL without its comments, and
  * for code, its identifiers plus every string a query, a refusal or a caller
  * receives. A marker in a comment or in a string nothing reads fences nothing.
+ * Identifiers name things; they are text a store check may read, never text
+ * that proves a run was refused (`identifiers: false`).
  */
-export function executableText(relativePath, source) {
+export function executableText(relativePath, source, { identifiers = true } = {}) {
   if (relativePath.endsWith('.sql')) return stripSqlComments(source);
   const kind = relativePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const sourceFile = ts.createSourceFile(relativePath, source, ts.ScriptTarget.Latest, true, kind);
   const parts = [];
   const visit = (node) => {
-    if (ts.isIdentifier(node)) parts.push(node.text);
-    else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    if (ts.isIdentifier(node)) {
+      if (identifiers || isKeyHandedOn(node)) parts.push(node.text);
+    } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
       if (literalUsed(node)) parts.push(node.text);
     } else if (ts.isTemplateExpression(node)) {
       if (literalUsed(node)) {

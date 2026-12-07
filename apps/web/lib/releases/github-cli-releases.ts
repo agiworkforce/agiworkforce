@@ -112,6 +112,7 @@ const REACHABILITY_TIMEOUT_MS = 6000;
 const reachability = new Map<string, { publiclyRetrievable: boolean; checkedAt: number }>();
 
 async function isPubliclyRetrievable(url: string): Promise<boolean> {
+  if (!isTrustedGitHubReleaseAssetUrl(url)) return false;
   const cached = reachability.get(url);
   if (cached && Date.now() - cached.checkedAt < REACHABILITY_TTL_MS) {
     return cached.publiclyRetrievable;

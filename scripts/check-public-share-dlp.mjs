@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 import { withoutComments } from './check-security-claims.mjs';
+import { verdictDecides } from './lib/outbound-inspection.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rootIndex = process.argv.indexOf('--root');
@@ -26,6 +27,22 @@ const INSPECTORS = [
   'redactSecrets',
   'redactSecretsFromValue',
 ];
+
+// These answer whether content may leave, so the caller has to refuse on the
+// answer. The others hand back a cleaned copy, which is the enforcement once
+// that copy is what gets written.
+const REFUSING_INSPECTORS = ['inspectOutboundContent', 'scanForSecrets'];
+
+// Properties of an inspection request that describe the request rather than
+// carry the content.
+const REQUEST_METADATA = new Set([
+  'channel',
+  'userId',
+  'organizationId',
+  'resourceId',
+  'auditUnblocked',
+  'resolveMode',
+]);
 
 function walk(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
@@ -132,29 +149,6 @@ function unwrapExpression(node) {
   return current;
 }
 
-/**
- * Whether the caller keeps the inspection's answer: a dropped result, or one
- * bound to a name nothing reads afterwards, is a decision ignored before the
- * content is published.
- */
-function verdictIsKept(call) {
-  const outer = unwrapExpression(call);
-  const parent = outer.parent;
-  if (!parent || ts.isExpressionStatement(parent)) return false;
-  if (!ts.isVariableDeclaration(parent) || parent.initializer !== outer) return true;
-  if (!ts.isIdentifier(parent.name)) return true;
-  const name = parent.name.text;
-  const scope = ts.findAncestor(parent, (node) => ts.isBlock(node) || ts.isSourceFile(node));
-  let read = false;
-  walkTree(scope, (node) => {
-    if (read || !ts.isIdentifier(node) || node.text !== name || node === parent.name) return;
-    if (node.getStart() < parent.name.end) return;
-    if (ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) return;
-    read = true;
-  });
-  return read;
-}
-
 /** Same-file functions by name, the shape a route uses for its own helpers. */
 function localFunctions(sourceFile) {
   const functions = new Map();
@@ -178,26 +172,126 @@ function localFunctions(sourceFile) {
 }
 
 function isDirectInspection(call) {
-  return INSPECTORS.includes(calleeName(call)) && verdictIsKept(call);
+  return INSPECTORS.includes(calleeName(call)) && verdictDecides(call);
+}
+
+const STATEMENT_PARENTS = (node) =>
+  ts.isBlock(node) ||
+  ts.isSourceFile(node) ||
+  ts.isModuleBlock(node) ||
+  ts.isCaseClause(node) ||
+  ts.isDefaultClause(node);
+
+/** The statement a node belongs to: the nearest one a block lists. */
+function statementOf(node) {
+  let current = node;
+  while (current.parent && !STATEMENT_PARENTS(current.parent)) current = current.parent;
+  return current.parent ? current : null;
 }
 
 /**
- * Same-file helpers that inspect, directly or through another such helper, and
- * keep the answer. A helper enforces its own verdict, so calling it is enough.
+ * Whether the call runs on every path to `position`: its statement ends before
+ * the write, the block that lists it also holds the write, and nothing between
+ * the call and its statement can skip it (a branch of `?:`, the right side of
+ * `&&`, `||` or `??`, a callback).
  */
-const inspectingHelpers = new Map();
-function throwsItself(fn) {
-  let throws = false;
-  const visit = (node) => {
-    if (throws || (node !== fn && ts.isFunctionLike(node))) return;
-    if (ts.isThrowStatement(node)) throws = true;
-    else ts.forEachChild(node, visit);
-  };
-  visit(fn);
-  return throws;
+function runsBefore(call, position) {
+  const statement = statementOf(call);
+  if (statement === null || statement.end > position) return false;
+  const container = statement.parent;
+  if (!(container.getStart() <= position && position < container.end)) return false;
+  for (let node = call; node !== statement; node = node.parent) {
+    const parent = node.parent;
+    if (ts.isConditionalExpression(parent) && parent.condition !== node) return false;
+    if (
+      ts.isBinaryExpression(parent) &&
+      parent.right === node &&
+      [
+        ts.SyntaxKind.AmpersandAmpersandToken,
+        ts.SyntaxKind.BarBarToken,
+        ts.SyntaxKind.QuestionQuestionToken,
+      ].includes(parent.operatorToken.kind)
+    ) {
+      return false;
+    }
+    if (ts.isFunctionLike(parent)) return false;
+  }
+  return true;
 }
 
-/** Inspecting helper name to whether it throws, so a bare call to it still enforces. */
+function exits(statement, throwsOnly) {
+  const leaves = (node) =>
+    ts.isThrowStatement(node) ||
+    (!throwsOnly &&
+      (ts.isReturnStatement(node) || ts.isContinueStatement(node) || ts.isBreakStatement(node)));
+  if (leaves(statement)) return true;
+  return ts.isBlock(statement) && statement.statements.some(leaves);
+}
+
+function boundNamesOf(call) {
+  const outer = unwrapExpression(call);
+  const parent = outer.parent;
+  const names = [];
+  const collect = (name) => {
+    if (ts.isIdentifier(name)) names.push(name.text);
+    else
+      for (const element of name.elements) if (ts.isBindingElement(element)) collect(element.name);
+  };
+  if (ts.isVariableDeclaration(parent) && parent.initializer === outer) collect(parent.name);
+  else if (
+    ts.isBinaryExpression(parent) &&
+    parent.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+    parent.right === outer &&
+    ts.isIdentifier(parent.left)
+  ) {
+    names.push(parent.left.text);
+  }
+  return names;
+}
+
+function mentionsName(node, names) {
+  let found = false;
+  walkTree(node, (child) => {
+    if (found || !ts.isIdentifier(child) || !names.includes(child.text)) return;
+    if (ts.isPropertyAccessExpression(child.parent) && child.parent.name === child) return;
+    found = true;
+  });
+  return found;
+}
+
+/**
+ * Whether an `if` on the verdict leaves before `position` on every path to it.
+ * A verdict read after the write, or in a branch the write can skip, refuses
+ * nothing. `throwsOnly` is for a helper, whose `return` does not stop its
+ * caller.
+ */
+function refusalBefore(call, position, throwsOnly = false) {
+  const unit = enclosingFunction(call);
+  const names = boundNamesOf(call);
+  const tests = [];
+  walkTree(unit, (node) => {
+    if (!ts.isIfStatement(node) || node.getStart() < call.end) return;
+    if (!exits(node.thenStatement, throwsOnly)) return;
+    const reads =
+      names.length > 0
+        ? mentionsName(node.expression, names)
+        : node.expression.getStart() <= call.getStart() && call.end <= node.expression.end;
+    if (reads) tests.push(node);
+  });
+  return tests.some((test) => runsBefore(test, position));
+}
+
+function enforcesBefore(call, position, throwsOnly = false) {
+  if (!runsBefore(call, position)) return false;
+  const name = calleeName(call);
+  if (REFUSING_INSPECTORS.includes(name)) return refusalBefore(call, position, throwsOnly);
+  return true;
+}
+
+/** Same-file helpers that inspect, directly or through another such helper, and keep the answer. */
+const inspectingHelpers = new Map();
+
+/** Inspecting helper name to whether it refuses by throwing, so a bare call to it still enforces. */
 function inspectingLocals(file) {
   if (inspectingHelpers.has(file)) return inspectingHelpers.get(file);
   const functions = localFunctions(syntaxOf(file));
@@ -207,54 +301,289 @@ function inspectingLocals(file) {
     grew = false;
     for (const [name, fn] of functions) {
       if (inspecting.has(name)) continue;
-      const admits = callsIn(fn).some(
+      const own = callsIn(fn).filter((call) => enclosingFunction(call) === fn);
+      const end = (fn.body?.end ?? fn.end) - 1;
+      const admits = own.some(
         (call) =>
           isDirectInspection(call) ||
           (ts.isIdentifier(call.expression) &&
             inspecting.has(call.expression.text) &&
-            (inspecting.get(call.expression.text) || verdictIsKept(call))),
+            (inspecting.get(call.expression.text) || verdictDecides(call))),
       );
-      if (admits) {
-        inspecting.set(name, throwsItself(fn));
-        grew = true;
-      }
+      if (!admits) continue;
+      const throws = own.some(
+        (call) =>
+          (isDirectInspection(call) &&
+            REFUSING_INSPECTORS.includes(calleeName(call)) &&
+            enforcesBefore(call, end, true)) ||
+          (ts.isIdentifier(call.expression) &&
+            inspecting.get(call.expression.text) === true &&
+            runsBefore(call, end)),
+      );
+      inspecting.set(name, throws);
+      grew = true;
     }
   }
   inspectingHelpers.set(file, inspecting);
   return inspecting;
 }
 
+/** The property chains an expression reads, as text: `input.content`, `body`. */
+function pathsRead(node) {
+  const paths = new Set();
+  const visit = (current) => {
+    if (ts.isPropertyAccessExpression(current)) {
+      let root = current;
+      let chain = true;
+      while (ts.isPropertyAccessExpression(root)) root = root.expression;
+      if (!ts.isIdentifier(root)) chain = false;
+      if (chain) {
+        paths.add(current.getText());
+        return;
+      }
+    }
+    if (ts.isIdentifier(current)) {
+      const parent = current.parent;
+      if (ts.isPropertyAccessExpression(parent) && parent.name === current) return;
+      if (ts.isCallExpression(parent) && parent.expression === current) return;
+      if (ts.isPropertyAssignment(parent) && parent.name === current) return;
+      paths.add(current.text);
+      return;
+    }
+    ts.forEachChild(current, visit);
+  };
+  visit(node);
+  return paths;
+}
+
 /**
- * Whether the content written at \`position\` was inspected first on the write's
- * own path: a call that finishes before the write, in the function that writes
- * or one enclosing it, that is an inspector whose verdict is kept, a same-file
- * helper that inspects, or the resolved publication preparation.
+ * Whether inspecting `seed` covers a read of `read`: the same value or a part of
+ * it. Inspecting `body.title` says nothing about `body`, which holds more.
  */
-function inspectedBefore(file, position, preparationAdmits) {
+function samePath(seed, read) {
+  return read === seed || read.startsWith(`${seed}.`);
+}
+
+/** The expressions an inspector call inspects: the content, never the request's metadata. */
+function inspectedExpressions(call) {
+  const [first] = call.arguments;
+  if (!first) return [];
+  if (!ts.isObjectLiteralExpression(first)) return [first];
+  const values = [];
+  for (const property of first.properties) {
+    if (ts.isSpreadAssignment(property)) values.push(property.expression);
+    else if (ts.isShorthandPropertyAssignment(property)) {
+      if (!REQUEST_METADATA.has(property.name.text)) values.push(property.name);
+    } else if (ts.isPropertyAssignment(property)) {
+      const key =
+        ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)
+          ? property.name.text
+          : '';
+      if (!REQUEST_METADATA.has(key) && !ts.isFunctionLike(property.initializer)) {
+        values.push(property.initializer);
+      }
+    }
+  }
+  return values;
+}
+
+/**
+ * Paths whose value passed the inspection: what was inspected, what came back,
+ * and everything computed from either inside `scope`.
+ */
+function inspectedPaths(call, scope, isHelper, refusesOnThrow = false) {
+  const tainted = new Set(boundNamesOf(call));
+  if (!isHelper) {
+    for (const expression of inspectedExpressions(call)) {
+      for (const read of pathsRead(expression)) tainted.add(read);
+    }
+  } else if (refusesOnThrow) {
+    // A helper that throws on a refusal has judged every argument it was given,
+    // whether or not it hands anything back.
+    for (const argument of call.arguments) {
+      for (const read of pathsRead(argument)) tainted.add(read);
+    }
+  }
+  const reaches = (node) =>
+    [...pathsRead(node)].some((read) => [...tainted].some((seed) => samePath(seed, read)));
+  for (let grew = true; grew;) {
+    grew = false;
+    walkTree(scope, (node) => {
+      let target = null;
+      let source = null;
+      if (ts.isVariableDeclaration(node) && node.initializer) {
+        target = node.name;
+        source = node.initializer;
+      } else if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind === ts.SyntaxKind.EqualsToken
+      ) {
+        target = node.left;
+        source = node.right;
+      }
+      if (target === null || !reaches(source)) return;
+      const names =
+        ts.isIdentifier(target) || ts.isPropertyAccessExpression(target)
+          ? [target.getText()]
+          : [...pathsRead(target)];
+      const bound = [];
+      const collect = (name) => {
+        if (ts.isIdentifier(name)) bound.push(name.text);
+        else if (ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name)) {
+          for (const element of name.elements)
+            if (ts.isBindingElement(element)) collect(element.name);
+        }
+      };
+      if (ts.isVariableDeclaration(node)) collect(node.name);
+      for (const name of ts.isVariableDeclaration(node) ? bound : names) {
+        if (!tainted.has(name)) {
+          tainted.add(name);
+          grew = true;
+        }
+      }
+    });
+  }
+  return tainted;
+}
+
+/**
+ * Whether the written statement reads something computed from the scan's
+ * answer, such as the copy `detections.length > 0 ? redact(body) : body` picks,
+ * rather than the answer itself, which a write can carry along unacted on.
+ */
+function readsDerivedFromVerdict(call, scope, reads) {
+  const answer = new Set(boundNamesOf(call));
+  const candidates = new Set(
+    [...inspectedPaths(call, scope, true)].filter((path) => !answer.has(path)),
+  );
+  // Only a copy that went through a redactor keeps a credential out of the row:
+  // a flag or a count computed from the verdict carries nothing of the content.
+  const redacted = [];
+  walkTree(scope, (node) => {
+    let target = null;
+    let source = null;
+    if (ts.isVariableDeclaration(node) && node.initializer && ts.isIdentifier(node.name)) {
+      target = node.name.text;
+      source = node.initializer;
+    } else if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      ts.isIdentifier(node.left)
+    ) {
+      target = node.left.text;
+      source = node.right;
+    }
+    if (target === null || !candidates.has(target)) return;
+    let redacts = false;
+    walkTree(source, (inner) => {
+      if (
+        ts.isCallExpression(inner) &&
+        INSPECTORS.includes(calleeName(inner)) &&
+        !REFUSING_INSPECTORS.includes(calleeName(inner))
+      ) {
+        redacts = true;
+      }
+    });
+    if (redacts) redacted.push(target);
+  });
+  return redacted.length > 0 && reads(redacted);
+}
+
+/**
+ * The statements that write: the one holding the position and, for a statement
+ * that only builds the query text, the statements that run that text.
+ */
+function writeRegion(sourceFile, position, call) {
+  const statement = statementOf(call ?? nodeAt(sourceFile, position));
+  if (statement === null) return [];
+  const region = [statement];
+  if (
+    call === null &&
+    ts.isVariableStatement(statement) &&
+    statement.declarationList.declarations.length === 1
+  ) {
+    const [declaration] = statement.declarationList.declarations;
+    if (ts.isIdentifier(declaration.name)) {
+      for (const sibling of statement.parent.statements ?? []) {
+        if (
+          sibling !== statement &&
+          sibling.getStart() > statement.end &&
+          mentionsName(sibling, [declaration.name.text])
+        ) {
+          region.push(sibling);
+        }
+      }
+    }
+  }
+  return region;
+}
+
+/**
+ * Whether the content written at \`position\` was inspected first, on the write's
+ * own path, and is the content that was inspected: an inspector call (or a
+ * same-file helper that inspects, or the resolved publication preparation) that
+ * runs before the write on every path to it, whose refusal leaves before the
+ * write, and whose input or output the written statement reads. \`call\` is the
+ * call to a publishing function when that is what writes.
+ */
+function inspectedBefore(file, position, preparationAdmits, writeCall = null) {
   const sourceFile = syntaxOf(file);
   const chain = new Set();
   for (
-    let node = enclosingFunction(nodeAt(sourceFile, position));
+    let node = enclosingFunction(writeCall ?? nodeAt(sourceFile, position));
     node;
     node = ts.isSourceFile(node) ? null : enclosingFunction(node)
   ) {
     chain.add(node);
   }
   const helpers = inspectingLocals(file);
+  const outermost = [...chain].reverse().find((node) => !ts.isSourceFile(node)) ?? sourceFile;
+  const region = writeRegion(sourceFile, position, writeCall);
   return callsIn(sourceFile).some((call) => {
     if (call.end > position || !chain.has(enclosingFunction(call))) return false;
     if (ts.isSourceFile(enclosingFunction(call)) && chain.size > 1) return false;
-    if (isDirectInspection(call)) return true;
-    // A helper that refuses by throwing enforces its own verdict, so a bare call
-    // is enough; one that only returns its answer must have that answer kept.
-    if (ts.isIdentifier(call.expression) && helpers.has(call.expression.text)) {
-      return helpers.get(call.expression.text) || verdictIsKept(call);
-    }
-    return (
+    let isHelper = false;
+    let refusesOnThrow = false;
+    const reads = (tainted) =>
+      region.some((statement) =>
+        [...pathsRead(statement)].some((read) => [...tainted].some((seed) => samePath(seed, read))),
+      );
+    if (isDirectInspection(call)) {
+      if (!runsBefore(call, position)) return false;
+      const name = calleeName(call);
+      // A scan that only reports detections may instead decide what is written:
+      // `detections.length > 0 ? redact(body) : body` refuses nothing and still
+      // keeps a credential out of the row.
+      const refused =
+        !REFUSING_INSPECTORS.includes(name) ||
+        refusalBefore(call, position) ||
+        (name === 'scanForSecrets' && readsDerivedFromVerdict(call, outermost, reads));
+      if (!refused) return false;
+      // A redactor judges nothing about its input: only the copy it hands back is clean.
+      isHelper = !REFUSING_INSPECTORS.includes(name);
+    } else if (ts.isIdentifier(call.expression) && helpers.has(call.expression.text)) {
+      // A helper that refuses by throwing enforces its own verdict; one that only
+      // returns its answer must have that answer kept and acted on.
+      if (!runsBefore(call, position)) return false;
+      if (
+        !helpers.get(call.expression.text) &&
+        !(verdictDecides(call) && refusalBefore(call, position))
+      ) {
+        return false;
+      }
+      isHelper = true;
+      refusesOnThrow = helpers.get(call.expression.text) === true;
+    } else if (
       preparationAdmits &&
       calleeName(call) === 'preparePublishedArtifactPublication' &&
-      verdictIsKept(call)
-    );
+      verdictDecides(call) &&
+      runsBefore(call, position)
+    ) {
+      isHelper = true;
+    } else {
+      return false;
+    }
+    return reads(inspectedPaths(call, outermost, isHelper, refusesOnThrow));
   });
 }
 
@@ -342,12 +671,40 @@ function publishingExports(source) {
   return names;
 }
 
+/** Local name to the name a module exported it under: `import { a as b }` maps b to a. */
+function importAliases(sourceFile) {
+  const aliases = new Map();
+  for (const statement of sourceFile.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    for (const element of bindings.elements) {
+      if (element.propertyName) aliases.set(element.name.text, element.propertyName.text);
+    }
+  }
+  return aliases;
+}
+
+/** The exported name a call runs: through an import alias, `.call`, `.apply` or `.bind`. */
+function publisherNameOf(call, aliases) {
+  const callee = call.expression;
+  let name = calleeName(call);
+  if (
+    ts.isPropertyAccessExpression(callee) &&
+    ['call', 'apply', 'bind'].includes(callee.name.text) &&
+    ts.isIdentifier(callee.expression)
+  ) {
+    name = callee.expression.text;
+  }
+  return aliases.get(name) ?? name;
+}
+
 const findings = [];
 const publishingFunctions = new Map();
 let publishers = 0;
 
-function admitted(file, source, position) {
-  return inspectedBefore(file, position, publicationPreparationIndex(source, position) >= 0);
+function admitted(file, source, position, call = null) {
+  return inspectedBefore(file, position, publicationPreparationIndex(source, position) >= 0, call);
 }
 
 for (const [file, source] of sources) {
@@ -364,13 +721,13 @@ for (const [file, source] of sources) {
 
 for (const [file, source] of sources) {
   if (!file.endsWith('/route.ts')) continue;
-  const calls = callsIn(syntaxOf(file));
+  const sourceFile = syntaxOf(file);
+  const calls = callsIn(sourceFile);
+  const aliases = importAliases(sourceFile);
   for (const [name, owner] of publishingFunctions) {
     const unadmitted = calls.some(
       (call) =>
-        ts.isIdentifier(call.expression) &&
-        call.expression.text === name &&
-        !admitted(file, source, call.getStart()),
+        publisherNameOf(call, aliases) === name && !admitted(file, source, call.getStart(), call),
     );
     if (unadmitted) {
       findings.push(`${file}: calls ${name} (${owner}) without inspecting the content first`);

@@ -1515,6 +1515,57 @@ function settleToolCalls(
   return changed ? settled : toolCalls;
 }
 
+interface PaidTurnPersistence {
+  conversation_id?: string;
+  assistant_message_id?: string;
+  assistant_parent_id?: string;
+  user_message?: { id: string; metadata?: Record<string, unknown>; parent_id?: string };
+}
+
+/**
+ * What the server needs to save a paid turn itself, so a phone that is interrupted mid-answer
+ * does not lose the reply before its sync push. A threaded chat whose parent row has not reached
+ * the server yet sends none of it: the server refuses a message whose parent it does not hold
+ * with a 503 before it dispatches, and the turn then rides the phone's sync push as before.
+ */
+function paidTurnPersistenceFields(turn: {
+  conversationId: string;
+  assistantMessageId: string;
+  assistantParentId: string | null | undefined;
+  userMessage: ChatMessage | undefined;
+  branchPoint: ChatMessage | undefined;
+  rows: readonly ChatMessage[];
+}): PaidTurnPersistence {
+  const { conversationId, assistantMessageId, assistantParentId, userMessage, branchPoint } = turn;
+  if (!CLOUD_CONVERSATION_ID.test(conversationId)) return {};
+  if (!CLOUD_CONVERSATION_ID.test(assistantMessageId)) return { conversation_id: conversationId };
+  const threadParentId = userMessage?.parentId;
+  if (
+    threadParentId &&
+    !turn.rows.some((row) => row.id === threadParentId && row.serverVersion !== undefined)
+  ) {
+    return { conversation_id: conversationId };
+  }
+  return {
+    conversation_id: conversationId,
+    assistant_message_id: assistantMessageId,
+    ...(typeof assistantParentId === 'string' && CLOUD_CONVERSATION_ID.test(assistantParentId)
+      ? { assistant_parent_id: assistantParentId }
+      : {}),
+    ...(userMessage && !branchPoint && CLOUD_CONVERSATION_ID.test(userMessage.id)
+      ? {
+          user_message: {
+            id: userMessage.id,
+            metadata: userMessage.metadata ?? {},
+            ...(threadParentId && CLOUD_CONVERSATION_ID.test(threadParentId)
+              ? { parent_id: threadParentId }
+              : {}),
+          },
+        }
+      : {}),
+  };
+}
+
 function sendReplayOf(metadata: ChatMessage['metadata']): SendReplayMetadataLike | undefined {
   const replay = metadata?.['sendReplay'];
   return replay && typeof replay === 'object' && !Array.isArray(replay)
@@ -3338,9 +3389,14 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               messages: historyMessages,
               stream: true,
               operationId: assistantMessageId,
-              ...(CLOUD_CONVERSATION_ID.test(conversationId)
-                ? { conversation_id: conversationId }
-                : {}),
+              ...paidTurnPersistenceFields({
+                conversationId,
+                assistantMessageId,
+                assistantParentId,
+                userMessage,
+                branchPoint,
+                rows: msgStore.getState().messages[conversationId] ?? [],
+              }),
               thinking: thinkingEnabled,
               ...(turnEffort ? { effort: turnEffort } : {}),
               ...(webSearchEnabled

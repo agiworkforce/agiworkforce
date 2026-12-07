@@ -1052,3 +1052,100 @@ test('a division is not read as a regex literal, so the next function is still f
   });
   assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}`);
 });
+
+// AUDIT-DB-SCOPE-TOKEN-AS-PREDICATE-01: a self-id or table-owner column counts only where the
+// statement evaluates it. A comment, a quoted value, a SET list or a projection that names the
+// column constrains no row.
+const OWNER_TABLES_MIGRATION = `create table if not exists public.referrals (
+  id uuid primary key default gen_random_uuid(),
+  referrer_id text not null,
+  referred_user_id text,
+  code text not null
+);
+alter table public.referrals enable row level security;
+create table if not exists public.slack_installations (
+  id uuid primary key default gen_random_uuid(),
+  installed_by_user_id text not null,
+  team_id text not null
+);
+alter table public.slack_installations enable row level security;
+`;
+
+function ownerStatement(statement) {
+  return runOnSandbox({
+    [`${NEON}/0001_profiles.sql`]: PROFILES_RLS_MIGRATION,
+    [`${NEON}/0002_owners.sql`]: OWNER_TABLES_MIGRATION,
+    'apps/web/lib/owner-statement.ts': [
+      "import { getNeonDb } from './db';",
+      'export async function run(value) {',
+      '  const db = getNeonDb();',
+      `  return db.query(\`${statement}\`, [value]);`,
+      '}',
+    ].join('\n'),
+  });
+}
+
+test('a self-id or owner column that is only a comment, a SET list or a quoted value scopes nothing', () => {
+  for (const [shape, statement] of Object.entries({
+    'a profiles SET list': 'update profiles set id = id where lower(email) = lower($1)',
+    'a profiles block comment':
+      'select email from profiles /* where id = $1 */ where lower(email) = lower($1)',
+    'a profiles line comment':
+      'select email from profiles -- id = $1\n where lower(email) = lower($1)',
+    'a referrals SET list': 'update referrals set referrer_id = $1 where code = $2',
+    'a referrals quoted value': "select code from referrals where code = 'referrer_id = 1'",
+    'a slack installation comment':
+      'select team_id from slack_installations /* installed_by_user_id = $1 */ where team_id = $1',
+  })) {
+    const result = ownerStatement(statement);
+    assert.equal(result.status, 1, `${shape} was credited:\n${result.stdout}${result.stderr}`);
+    assert.match(result.stderr, /no owner constraint/);
+  }
+});
+
+test('a self-id or owner column the statement evaluates still scopes it', () => {
+  for (const statement of [
+    'select email from profiles where id = $1',
+    'update referrals set code = $2 where referrer_id = $1',
+    'select team_id from slack_installations where installed_by_user_id = $1',
+    'insert into public.profiles (id, email) values ($1, $2) on conflict (id) do update set email = excluded.email',
+  ]) {
+    const result = ownerStatement(statement);
+    assert.equal(result.status, 0, `${statement} was refused:\n${result.stderr}`);
+  }
+});
+
+test('an insert into profiles that neither writes the id nor upserts on it is not scoped', () => {
+  const result = ownerStatement(
+    'insert into public.profiles (email) values ($1) on conflict (email) do update set email = excluded.email',
+  );
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /no owner constraint/);
+});
+
+test('an upsert on profiles with an interpolated column list is scoped by its conflict target', () => {
+  const result = ownerStatement(
+    'insert into public.profiles (${cols.join(", ")}) values (${vals.join(", ")}) on conflict (id) do update set email = excluded.email',
+  );
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+});
+
+test('a conflict target on another insert in the statement does not scope an insert into profiles', () => {
+  const result = ownerStatement(
+    'with a as (insert into public.profiles (email) values ($1) returning id), b as (insert into public.referrals (referrer_id, code) values ($1, $1) on conflict (id) do update set code = excluded.code) select 1',
+  );
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /profiles/);
+});
+
+// AUDIT-DB-SCOPE-TOKEN-AS-PREDICATE-01: an insert that copies rows names no account.
+test('an insert into profiles that selects its rows is not scoped by listing the id', () => {
+  for (const statement of [
+    'insert into public.profiles (email, id) select email, id from public.profiles',
+    'insert into public.profiles (id, email) select id, email from public.profiles on conflict (id) do update set email = excluded.email',
+  ]) {
+    const result = ownerStatement(statement);
+    assert.equal(result.status, 1, `${statement} was credited:\n${result.stdout}`);
+    assert.match(result.stderr, /no owner constraint/);
+  }
+});

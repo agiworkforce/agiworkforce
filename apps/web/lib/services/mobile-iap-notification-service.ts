@@ -3,11 +3,11 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   BILLING_PLAN_CATALOG_VERSION,
-  SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   isEntitledSubscriptionStatus,
   type MobileIapCatalogProduct,
   type MobileIapPlatform,
 } from '@agiworkforce/types';
+import { carriesUsageIntoPlanChange } from '@/lib/billing/plan-upgrade';
 import { createError, isAppError } from '@/lib/errors';
 import { readStoreTestPurchasesAllowed } from '@/lib/feature-flags/store-test-purchase-gate';
 import { logger } from '@/lib/logger';
@@ -175,10 +175,6 @@ function isOlderRefundNotice(anchor: ReceiptAnchor, event: MobileIapLifecycleEve
 type LifecycleOutcome = 'processed' | 'duplicate' | 'unknown_purchase' | 'stale';
 
 const SUSPENDED_SUBSCRIPTION_STATUS = { on_hold: 'past_due', paused: 'paused' } as const;
-
-function planRank(tier: string | null | undefined): number {
-  return (SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER as readonly string[]).indexOf(tier ?? '');
-}
 
 export async function hasMobileIapReceipt(
   db: DatabaseAdapter,
@@ -561,9 +557,16 @@ async function applyMobileIapLifecycleEvent(input: {
         if (await ownsStoreSubscription(tx, anchor.user_id)) return markStale(tx, input.event);
         throw createError.conflict('Store notification no longer owns this subscription.');
       }
-      const previousRank = planRank(subscription.previous_plan_tier);
-      const nextRank = planRank(input.event.product.planTier);
-      if (previousRank >= 0 && nextRank > previousRank && subscription.previous_period_end) {
+      if (
+        subscription.previous_period_end &&
+        carriesUsageIntoPlanChange(
+          {
+            tier: subscription.previous_plan_tier,
+            catalogVersion: subscription.previous_plan_catalog_version,
+          },
+          { tier: input.event.product.planTier, catalogVersion: subscription.plan_catalog_version },
+        )
+      ) {
         await SubscriptionService.carryCreditsForUpgradePeriod(
           anchor.user_id,
           subscription.id,

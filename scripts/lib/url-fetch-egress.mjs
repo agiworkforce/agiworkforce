@@ -109,60 +109,208 @@ export function constInitializer(identifier) {
   return null;
 }
 
+/** `globalThis.fetch` or `globalThis['fetch']`, on any of the platform's global objects. */
 function isGlobalFetchMember(node) {
   const expression = unwrapExpression(node);
-  return (
-    expression !== undefined &&
-    ts.isPropertyAccessExpression(expression) &&
-    expression.name.text === 'fetch' &&
-    ts.isIdentifier(expression.expression) &&
-    GLOBAL_OBJECTS.has(expression.expression.text)
+  if (!expression) return false;
+  const receiver = unwrapExpression(
+    ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression)
+      ? expression.expression
+      : undefined,
   );
+  if (!receiver || !ts.isIdentifier(receiver) || !GLOBAL_OBJECTS.has(receiver.text)) return false;
+  if (ts.isPropertyAccessExpression(expression)) return expression.name.text === 'fetch';
+  const key = unwrapExpression(expression.argumentExpression);
+  return Boolean(key) && ts.isStringLiteralLike(key) && key.text === 'fetch';
 }
 
-/** `fetch`, `globalThis.fetch`, or either one bound to a receiver. */
-function isGlobalFetchValue(node) {
+const MAX_ALIAS_DEPTH = 6;
+
+/** The statements a scope holds directly: a block, a module, a module body or a `case` clause. */
+function scopeStatements(scope) {
+  if (
+    ts.isSourceFile(scope) ||
+    ts.isBlock(scope) ||
+    ts.isModuleBlock(scope) ||
+    ts.isCaseClause(scope) ||
+    ts.isDefaultClause(scope)
+  ) {
+    return scope.statements;
+  }
+  return null;
+}
+
+/** `for (const send = fetch;;)`, `for (const send of [fetch])`: a loop header scopes its own declarations. */
+function loopHeaderDeclarations(scope) {
+  if (
+    (ts.isForStatement(scope) || ts.isForInStatement(scope) || ts.isForOfStatement(scope)) &&
+    scope.initializer &&
+    ts.isVariableDeclarationList(scope.initializer)
+  ) {
+    return scope.initializer.declarations;
+  }
+  return [];
+}
+
+/**
+ * Every `var` declared anywhere inside a function or module body, outside any
+ * nested function: a `var` is visible in its whole function, not only in the
+ * block that writes it.
+ */
+function hoistedVarDeclarations(scope) {
+  const found = [];
+  const visit = (node) => {
+    if (node !== scope && (ts.isFunctionLike(node) || ts.isClassLike(node))) return;
+    if (
+      ts.isVariableDeclarationList(node) &&
+      !(node.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const))
+    ) {
+      found.push(...node.declarations);
+    }
+    ts.forEachChild(node, visit);
+  };
+  ts.forEachChild(scope, visit);
+  return found;
+}
+
+/**
+ * Whether the name an identifier refers to holds the global fetch. The nearest
+ * declaration of the name answers, so a parameter that an alias elsewhere in the
+ * module shares its spelling with is judged as the parameter: `fetchImpl = fetch`
+ * binds the global, a bare `fetchImpl` is whatever the caller injects. A name is
+ * looked up in each block, `case` clause and loop header around the use, then
+ * among the `var`s its function hoists.
+ */
+function bindsGlobalFetch(identifier, depth) {
+  if (depth > MAX_ALIAS_DEPTH) return false;
+  const name = identifier.text;
+  for (let scope = identifier.parent; scope; scope = scope.parent) {
+    for (const declaration of loopHeaderDeclarations(scope)) {
+      const found = bindingFor(declaration.name, name);
+      if (found) return bindingHoldsGlobalFetch(found, declaration.initializer, depth);
+    }
+    if (ts.isFunctionLike(scope)) {
+      // A `var` that restates a parameter assigns to it when it runs.
+      for (const declaration of hoistedVarDeclarations(scope)) {
+        const found = declaration.initializer && bindingFor(declaration.name, name);
+        if (found && bindingHoldsGlobalFetch(found, declaration.initializer, depth)) return true;
+      }
+    }
+    if (ts.isFunctionLike(scope) || ts.isCatchClause(scope)) {
+      const parameters = scope.parameters ?? [scope.variableDeclaration].filter(Boolean);
+      for (const parameter of parameters) {
+        const found = bindingFor(parameter.name, name);
+        if (found) return bindingHoldsGlobalFetch(found, parameter.initializer, depth);
+      }
+    }
+    const statements = scopeStatements(scope);
+    if (statements) {
+      for (const statement of statements) {
+        if (ts.isVariableStatement(statement)) {
+          for (const declaration of statement.declarationList.declarations) {
+            const found = bindingFor(declaration.name, name);
+            if (found) return bindingHoldsGlobalFetch(found, declaration.initializer, depth);
+          }
+        } else if (
+          (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) &&
+          statement.name?.text === name
+        ) {
+          return false;
+        }
+      }
+    }
+    if (ts.isFunctionLike(scope) || ts.isSourceFile(scope)) {
+      for (const declaration of hoistedVarDeclarations(scope)) {
+        const found = bindingFor(declaration.name, name);
+        if (found) return bindingHoldsGlobalFetch(found, declaration.initializer, depth);
+      }
+    }
+  }
+  return false;
+}
+
+/** The identifier or binding element a declaration's name introduces under `name`, if it does. */
+function bindingFor(name, wanted) {
+  if (ts.isIdentifier(name)) return name.text === wanted ? name : null;
+  for (const element of name.elements) {
+    if (ts.isOmittedExpression(element)) continue;
+    const inner = bindingFor(element.name, wanted);
+    if (inner) return ts.isIdentifier(element.name) ? element : inner;
+  }
+  return null;
+}
+
+/**
+ * `const send = <fetch>` and `(send = <fetch>)` hold it by their initializer;
+ * `const { fetch: send } = window` and `({ send = fetch })` hold it through the
+ * member they read.
+ */
+function bindingHoldsGlobalFetch(binding, initializer, depth) {
+  if (ts.isIdentifier(binding)) {
+    return Boolean(initializer) && isGlobalFetchValue(initializer, depth + 1);
+  }
+  if (binding.initializer && isGlobalFetchValue(binding.initializer, depth + 1)) return true;
+  const pattern = binding.parent;
+  const member = binding.propertyName ?? binding.name;
+  if (
+    !ts.isObjectBindingPattern(pattern) ||
+    !(ts.isVariableDeclaration(pattern.parent) || ts.isParameter(pattern.parent)) ||
+    staticPropertyName(member) !== 'fetch'
+  ) {
+    return false;
+  }
+  const source = unwrapExpression(initializer);
+  return Boolean(source) && ts.isIdentifier(source) && GLOBAL_OBJECTS.has(source.text);
+}
+
+/**
+ * `fetch`, `globalThis.fetch`, a name bound to either, or a receiver-bound copy
+ * (`.bind`). A choice between one and an injected value (`injected ?? fetch`)
+ * is not followed: two server modules write it today, `kms-providers.ts` and
+ * `chat-request-settlement.ts`, and reading it would fail the egress inventory
+ * on callers this guard does not own.
+ */
+function isGlobalFetchValue(node, depth = 0) {
   const expression = unwrapExpression(node);
-  if (!expression) return false;
-  if (ts.isIdentifier(expression) && expression.text === 'fetch') return true;
+  if (!expression || depth > MAX_ALIAS_DEPTH) return false;
+  if (ts.isIdentifier(expression)) {
+    return expression.text === 'fetch' || bindsGlobalFetch(expression, depth);
+  }
   if (isGlobalFetchMember(expression)) return true;
   return (
     ts.isCallExpression(expression) &&
     ts.isPropertyAccessExpression(expression.expression) &&
     expression.expression.name.text === 'bind' &&
-    isGlobalFetchValue(expression.expression.expression)
+    isGlobalFetchValue(expression.expression.expression, depth + 1)
   );
 }
 
 /**
- * Every local name the global fetch is bound to: `const send = fetch`,
- * `const send = globalThis.fetch.bind(globalThis)`, a parameter defaulting to
- * it, and `const { fetch: send } = window` all dial the network under another
- * name.
+ * The outbound callee a value stands for, or null. The global fetch under any
+ * name it is bound to is `fetch`; a name this module only receives, such as an
+ * injected `fetchImpl`, keeps its own.
  */
-export function globalFetchAliases(sourceFile) {
-  const aliases = new Set();
-  const visit = (node) => {
-    if ((ts.isVariableDeclaration(node) || ts.isParameter(node)) && node.initializer) {
-      if (ts.isIdentifier(node.name) && isGlobalFetchValue(node.initializer)) {
-        aliases.add(node.name.text);
-      } else if (ts.isObjectBindingPattern(node.name)) {
-        const from = unwrapExpression(node.initializer);
-        if (ts.isIdentifier(from) && GLOBAL_OBJECTS.has(from.text)) {
-          for (const element of node.name.elements) {
-            const property = element.propertyName ?? element.name;
-            if (staticPropertyName(property) === 'fetch' && ts.isIdentifier(element.name)) {
-              aliases.add(element.name.text);
-            }
-          }
-        }
-      }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sourceFile);
-  aliases.delete('fetch');
-  return aliases;
+function outboundValue(node) {
+  const expression = unwrapExpression(node);
+  if (!expression) return null;
+  if (isGlobalFetchValue(expression)) {
+    return {
+      name: 'fetch',
+      aliased: !(ts.isIdentifier(expression) && expression.text === 'fetch'),
+    };
+  }
+  if (ts.isIdentifier(expression) && OUTBOUND_CALLEES.includes(expression.text)) {
+    return { name: expression.text, aliased: false };
+  }
+  if (
+    ts.isCallExpression(expression) &&
+    ts.isPropertyAccessExpression(expression.expression) &&
+    expression.expression.name.text === 'bind'
+  ) {
+    const inner = outboundValue(expression.expression.expression);
+    return inner && { name: inner.name, aliased: true };
+  }
+  return null;
 }
 
 /** The redirect mode a request asks for, when the options say it in a literal. */
@@ -186,37 +334,23 @@ function redirectMode(options) {
 
 /**
  * Classifies one call: which outbound callee it reaches, and where its target
- * and options sit. `fetch.call(thisArg, url, init)` moves both by one.
+ * and options sit. `fetch.call(thisArg, url, init)` moves both by one, and
+ * `fetch.apply(thisArg, [url, init])` takes them out of its array.
  */
-function classifyCall(node, aliases) {
+function classifyCall(node) {
   const callee = unwrapExpression(node.expression);
-  let args = node.arguments;
-  let name = null;
-  let aliased = false;
-
-  if (ts.isIdentifier(callee)) {
-    if (OUTBOUND_CALLEES.includes(callee.text)) name = callee.text;
-    else if (aliases.has(callee.text)) {
-      name = 'fetch';
-      aliased = true;
-    }
-  } else if (isGlobalFetchMember(callee)) {
-    name = 'fetch';
-    aliased = true;
-  } else if (
-    ts.isPropertyAccessExpression(callee) &&
-    callee.name.text === 'call' &&
-    (isGlobalFetchValue(callee.expression) ||
-      (ts.isIdentifier(callee.expression) &&
-        (OUTBOUND_CALLEES.includes(callee.expression.text) || aliases.has(callee.expression.text))))
-  ) {
-    const inner = unwrapExpression(callee.expression);
-    name = ts.isIdentifier(inner) && OUTBOUND_CALLEES.includes(inner.text) ? inner.text : 'fetch';
-    aliased = name === 'fetch' && !(ts.isIdentifier(inner) && inner.text === 'fetch');
-    args = node.arguments.slice(1);
-  }
-  if (name === null) return null;
-  return { name, aliased, args };
+  if (!callee) return null;
+  const direct = outboundValue(callee);
+  if (direct) return { ...direct, args: node.arguments };
+  if (!ts.isPropertyAccessExpression(callee)) return null;
+  const method = callee.name.text;
+  if (method !== 'call' && method !== 'apply') return null;
+  const receiver = outboundValue(callee.expression);
+  if (!receiver) return null;
+  if (method === 'call') return { ...receiver, args: node.arguments.slice(1) };
+  const list = unwrapExpression(node.arguments[1]);
+  if (list && ts.isArrayLiteralExpression(list)) return { ...receiver, args: list.elements };
+  return { ...receiver, args: node.arguments.slice(1, 2) };
 }
 
 /**
@@ -230,11 +364,10 @@ export function outboundFetchCalls(
   fileName = 'module.tsx',
   sourceFile = parseModule(source, fileName),
 ) {
-  const aliases = globalFetchAliases(sourceFile);
   const calls = [];
   const visit = (node) => {
     if (ts.isCallExpression(node)) {
-      const call = classifyCall(node, aliases);
+      const call = classifyCall(node);
       if (call && call.args.length > 0) {
         const [target, options] = call.args;
         const index = node.getStart(sourceFile);
@@ -263,13 +396,20 @@ export function outboundFetchCalls(
  * earlier text did not already point. `new URL(path, base)` is addressed by its
  * base when the path is relative.
  */
-export function hostBearingExpressions(node, depth = 0) {
+export function hostBearingExpressions(node, options = {}) {
+  return collectHostBearing(node, 0, options.retainAccessors === true);
+}
+
+/** The properties of a URL that read back the machine it names, as `.href` reads back the whole. */
+const URL_AUTHORITY_ACCESSORS = new Set(['href', 'origin', 'host', 'hostname']);
+
+function collectHostBearing(node, depth, retain) {
   const expression = unwrapExpression(node);
   if (!expression || depth > 6) return [];
 
   if (ts.isStringLiteralLike(expression)) return [expression];
   if (ts.isTemplateExpression(expression) || isConcatenation(expression)) {
-    return authorityParts(flattenReference(expression), depth);
+    return authorityParts(flattenReference(expression), depth, retain);
   }
   if (
     (ts.isNewExpression(expression) || ts.isCallExpression(expression)) &&
@@ -280,16 +420,16 @@ export function hostBearingExpressions(node, depth = 0) {
     if (!first) return [];
     const literal = unwrapExpression(first);
     if (base && ts.isStringLiteralLike(literal) && !/^[a-z][a-z0-9+.-]*:/i.test(literal.text)) {
-      return hostBearingExpressions(base, depth + 1);
+      return collectHostBearing(base, depth + 1, retain);
     }
     return [
-      ...hostBearingExpressions(first, depth + 1),
-      ...(base ? hostBearingExpressions(base, depth + 1) : []),
+      ...collectHostBearing(first, depth + 1, retain),
+      ...(base ? collectHostBearing(base, depth + 1, retain) : []),
     ];
   }
   if (ts.isCallExpression(expression) && ts.isIdentifier(expression.expression)) {
     if (expression.expression.text === 'String' && expression.arguments.length === 1) {
-      return hostBearingExpressions(expression.arguments[0], depth + 1);
+      return collectHostBearing(expression.arguments[0], depth + 1, retain);
     }
   }
   if (
@@ -297,10 +437,14 @@ export function hostBearingExpressions(node, depth = 0) {
     ts.isPropertyAccessExpression(expression.expression) &&
     expression.expression.name.text === 'toString'
   ) {
-    return hostBearingExpressions(expression.expression.expression, depth + 1);
+    return collectHostBearing(expression.expression.expression, depth + 1, retain);
   }
-  if (ts.isPropertyAccessExpression(expression) && expression.name.text === 'href') {
-    return hostBearingExpressions(expression.expression, depth + 1);
+  if (
+    ts.isPropertyAccessExpression(expression) &&
+    URL_AUTHORITY_ACCESSORS.has(expression.name.text) &&
+    (expression.name.text === 'href' || !retain)
+  ) {
+    return collectHostBearing(expression.expression, depth + 1, retain);
   }
   if (
     ts.isBinaryExpression(expression) &&
@@ -308,19 +452,19 @@ export function hostBearingExpressions(node, depth = 0) {
       expression.operatorToken.kind === ts.SyntaxKind.BarBarToken)
   ) {
     return [
-      ...hostBearingExpressions(expression.left, depth + 1),
-      ...hostBearingExpressions(expression.right, depth + 1),
+      ...collectHostBearing(expression.left, depth + 1, retain),
+      ...collectHostBearing(expression.right, depth + 1, retain),
     ];
   }
   if (ts.isConditionalExpression(expression)) {
     return [
-      ...hostBearingExpressions(expression.whenTrue, depth + 1),
-      ...hostBearingExpressions(expression.whenFalse, depth + 1),
+      ...collectHostBearing(expression.whenTrue, depth + 1, retain),
+      ...collectHostBearing(expression.whenFalse, depth + 1, retain),
     ];
   }
   if (ts.isIdentifier(expression)) {
     const initializer = constInitializer(expression);
-    if (initializer) return hostBearingExpressions(initializer, depth + 1);
+    if (initializer) return collectHostBearing(initializer, depth + 1, retain);
   }
   return [expression];
 }
@@ -348,7 +492,7 @@ function flattenReference(node) {
 
 const PATH_START = /[/?#]/;
 
-function authorityParts(parts, depth) {
+function authorityParts(parts, depth, retain) {
   let reference = '';
   const holes = [];
   for (const part of parts) {
@@ -363,15 +507,20 @@ function authorityParts(parts, depth) {
   let start;
   if (scheme !== -1 && !PATH_START.test(reference.slice(0, scheme))) start = scheme + 3;
   else if (reference.startsWith('//')) start = 2;
-  else if (reference.startsWith('/')) return [];
-  else start = 0;
+  else if (reference.startsWith('/')) {
+    // A hole straight after the lone slash can write the second one, and
+    // `//host` is a protocol-relative reference; any other text there makes
+    // the reference a path.
+    if (reference[1] !== '\u0000') return [];
+    start = 1;
+  } else start = 0;
   const pathAt = reference.slice(start).search(PATH_START);
   const limit = pathAt === -1 ? reference.length : start + pathAt;
   const literalAuthority = reference.slice(0, limit).replace(/\u0000/g, '');
   const found = holes
     .filter((hole) => hole.at < limit)
-    .flatMap((hole) => hostBearingExpressions(hole.expression, depth + 1));
-  return literalAuthority.length > 0
+    .flatMap((hole) => collectHostBearing(hole.expression, depth + 1, retain));
+  return literalAuthority.length > 0 && literalAuthority !== '/'
     ? [ts.factory.createStringLiteral(literalAuthority), ...found]
     : found;
 }

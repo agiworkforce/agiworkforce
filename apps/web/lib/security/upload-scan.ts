@@ -2,7 +2,6 @@ import 'server-only';
 
 import { isCredentialPath } from '@agiworkforce/local-runtime-contract';
 
-import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { filenameIsUnsafe, sanitizeFilename } from '@/lib/redaction';
 
@@ -25,8 +24,8 @@ import { scanForSecrets } from './secrets-audit';
  * `POST /api/projects/[id]/knowledge-files` via
  * `lib/server/project-knowledge-extraction.ts` (project sources). Both delete
  * the stored object on rejection. The single-request routes call
- * `refuseUnsafeUpload` before the bytes are stored, so there is nothing to
- * purge.
+ * `refuseUnsafeWholeUpload` (`upload-scan-whole.ts`) before the bytes are stored, so
+ * there is nothing to purge.
  *
  * This scans the real bytes. It is deliberately signature- and
  * structure-based rather than a virus-definition database: the checks below
@@ -510,32 +509,6 @@ export function uploadRefusalMessage(
     if (typeof copy === 'string') return copy;
   }
   return fallback;
-}
-
-/**
- * For the routes that hold the bytes in one request. Nothing is stored yet, so
- * a rejection needs no purge, and the findings stay in the log rather than
- * telling the uploader which check to evade.
- */
-export async function refuseUnsafeUpload(
-  bytes: Uint8Array,
-  declaredMime: string,
-  position: UploadScanPosition,
-): Promise<UploadScanResult> {
-  const scan = await scanUploadBytes(bytes, declaredMime, position);
-  if (!scan.ok) {
-    logger.warn(
-      {
-        declaredMime,
-        leadsObject: position.leadsObject,
-        filename: position.filename ? sanitizeFilename(position.filename) : undefined,
-        findings: scan.findings,
-      },
-      '[upload-scan] refused an upload that failed content inspection',
-    );
-    throw createError.validation(uploadRefusalMessage(scan.findings, UPLOAD_REJECTED_MESSAGE));
-  }
-  return scan;
 }
 
 /**

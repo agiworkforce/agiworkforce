@@ -194,3 +194,26 @@ test('a parameter that defaults to the global fetch dials it', () => {
     1,
   );
 });
+
+test('a name bound to the global fetch dials it, whatever the binding looks like (AUDIT-DESKTOP-EGRESS-CALLEE-OMISSION-01)', () => {
+  for (const source of [
+    'const fetchImpl = fetch;\nexport const probe = (u: string) => fetchImpl(u);\n',
+    'export const probe = (u: string, fetchImpl = fetch) => fetchImpl(u);\n',
+    'const a = fetch;\nconst b = a;\nexport const probe = (u: string) => b(u);\n',
+    'export const probe = (u: string) => fetch.apply(globalThis, [u]);\n',
+    "export const probe = (u: string) => globalThis['fetch'](u);\n",
+    'export const probe = (u: string) => fetch.bind(globalThis)(u);\n',
+  ]) {
+    assert.equal(unguardedCalls(source, 'apps/desktop/src/features/probe.ts').length, 1, source);
+  }
+});
+
+test('an injected fetchImpl that is not bound to the global fetch is not a direct dial', () => {
+  assert.equal(
+    unguardedCalls(
+      'export const probe = (u: string, fetchImpl: (u: string) => Promise<Response>) => fetchImpl(u);\n',
+      'apps/desktop/src/features/probe.ts',
+    ).length,
+    0,
+  );
+});

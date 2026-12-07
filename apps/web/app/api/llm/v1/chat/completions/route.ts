@@ -77,7 +77,10 @@ import {
   startCloudAgentWorkflowExecution,
 } from '@/lib/workflows/start-cloud-agent-workflow';
 import { CloudAgentCapabilityRefusedError } from '@/lib/workflows/cloud-agent-capability-refusal';
-import { boundDurableTurnStream } from '@/lib/workflows/durable-stream-bounds';
+import {
+  boundDurableTurnStream,
+  buildRunDetachedStream,
+} from '@/lib/workflows/durable-stream-bounds';
 import {
   claimDurableStreamWithinBudget,
   claimLiveDurableStream,
@@ -263,7 +266,10 @@ const DURABLE_TURN_UNREACHABLE_STATUS = 503;
  * The answer when a durable turn stayed silent and could not be told the turn
  * is no longer its own (WEB-DURABLE-FALLBACK-ROUTE-UNTESTED-01). The turn may
  * still be running there and settles its own reservation, so nothing is
- * refunded and nothing runs here; the run headers let the reader follow it.
+ * refunded and nothing runs here. A surface that reattaches to runs gets the
+ * detach frame the workflow starter sends for an admitted turn it cannot stop
+ * (start-cloud-agent-workflow.ts) and follows the run in its journal; any
+ * other caller cannot read that frame and is told the turn is still running.
  */
 function durableTurnUnreachableResponse(
   request: NextRequest,
@@ -280,6 +286,16 @@ function durableTurnUnreachableResponse(
     ...getSecurityHeaders(),
   };
   addAgentRunHeaders(headers, run);
+  if (REATTACHING_CHAT_SURFACES.has(processed.chatSurface)) {
+    return new NextResponse(buildRunDetachedStream(run.id), {
+      headers: {
+        ...SSE_RESPONSE_HEADERS,
+        ...headers,
+        'X-AGI-Tool-Loop': 'durable',
+        'X-AGI-Workflow-Run-Id': workflow.workflowRunId,
+      },
+    });
+  }
   return NextResponse.json(
     {
       error: {

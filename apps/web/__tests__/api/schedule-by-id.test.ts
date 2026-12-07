@@ -7,11 +7,9 @@ vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: vi.fn() }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: vi.fn() },
 }));
-vi.mock('@/lib/services/schedule-service', () => ({
-  ScheduleConflictError: class ScheduleConflictError extends Error {},
-  ScheduleLimitError: class ScheduleLimitError extends Error {},
-  ScheduleNotFoundError: class ScheduleNotFoundError extends Error {},
-  ScheduleValidationError: class ScheduleValidationError extends Error {},
+type ScheduleServiceModule = typeof import('@/lib/services/schedule-service');
+vi.mock('@/lib/services/schedule-service', async (importOriginal) => ({
+  ...(await importOriginal<ScheduleServiceModule>()),
   deleteSchedule: vi.fn(),
   getSchedule: vi.fn(),
   setScheduleEnabled: vi.fn(),
@@ -20,6 +18,7 @@ vi.mock('@/lib/services/schedule-service', () => ({
 
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
+  ScheduleLimitError,
   ScheduleNotFoundError,
   deleteSchedule,
   getSchedule,
@@ -79,6 +78,34 @@ describe('/api/schedules/[id]', () => {
       },
     );
   });
+
+  // WEB-SCHEDULE-RESUME-PLAN-QUOTA-01: an edit that turns a schedule back on is
+  // refused with the same answer the create route gives for the same limit.
+  it.each([
+    ['pro', 10, 'schedule_limit_reached'],
+    ['free', 0, 'schedules_not_in_plan'],
+  ] as const)(
+    'refuses a %s re-enable over the plan allowance as the create route does',
+    async (planTier, limit, code) => {
+      vi.mocked(updateSchedule).mockRejectedValueOnce(
+        new ScheduleLimitError('Over the plan allowance.', planTier, limit),
+      );
+      const response = await PUT(
+        new NextRequest('http://localhost/api/schedules/task-1', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ isEnabled: true }),
+        }),
+        context,
+      );
+      expect(response.status).toBe(403);
+      const body = await response.json();
+      expect(body.error).toMatchObject({
+        message: 'Over the plan allowance.',
+        details: { code, limit, recovery: { action: 'upgrade', href: '/pricing' } },
+      });
+    },
+  );
 
   it('requires a boolean isActive toggle', async () => {
     const response = await PATCH(

@@ -8,6 +8,7 @@ type ScanModule1 = typeof import('@/lib/csrf');
 type ScanModule2 = typeof import('@/lib/server/rls-db');
 type ScanModule3 = typeof import('@/lib/server/object-storage');
 type ScanModule4 = typeof import('@/lib/server/object-storage-runtime');
+type AvatarAllowanceModule = typeof import('@/app/api/uploads/presign/avatar-allowance');
 type ScanModule5 = typeof import('@/lib/server/attachment-allowance');
 
 vi.mock('server-only', () => ({}));
@@ -53,6 +54,10 @@ vi.mock('@/lib/server/object-storage', async (importOriginal) => ({
 vi.mock('@/lib/server/attachment-allowance', async (importOriginal) => ({
   ...(await importOriginal<ScanModule5>()),
   admitAttachmentUpload: vi.fn(async () => undefined),
+}));
+vi.mock('@/app/api/uploads/presign/avatar-allowance', async (importOriginal) => ({
+  ...(await importOriginal<AvatarAllowanceModule>()),
+  admitAvatarUpload: vi.fn(async () => undefined),
 }));
 vi.mock('@/lib/server/object-storage-runtime', async (importOriginal) => {
   const original = await importOriginal<ScanModule4>();

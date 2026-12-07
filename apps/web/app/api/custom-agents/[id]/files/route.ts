@@ -12,7 +12,8 @@ import {
   type AgentRouteContext,
 } from '@/lib/agents/agent-route';
 import { PayloadCeilingExceededError } from '@/lib/payload-ceiling';
-import { refuseUnsafeUpload } from '@/lib/security/upload-scan';
+import { scanUploadBytes } from '@/lib/security/upload-scan';
+import { refuseUnsafeWholeUpload } from '@/lib/security/upload-scan-whole';
 import {
   addAgentFile,
   listAgentFiles,
@@ -55,7 +56,11 @@ async function handleUpload(request: NextRequest, context: AgentRouteContext) {
   const name = agentFileName('name' in file && typeof file.name === 'string' ? file.name : '');
   const declaredMime = file.type || OCTET_STREAM;
   const bytes = new Uint8Array(await file.arrayBuffer());
-  await refuseUnsafeUpload(bytes, declaredMime, { leadsObject: true, filename: name });
+  await refuseUnsafeWholeUpload(
+    await scanUploadBytes(bytes, declaredMime, { leadsObject: true, filename: name }),
+    bytes,
+    { fileName: name, mimeType: declaredMime },
+  );
   const text = await agentFileText(bytes, name, declaredMime);
   const saved = await addAgentFile(db, userId, agentId, {
     name,

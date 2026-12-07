@@ -124,3 +124,48 @@ describe('cloud agent event journal', () => {
     expect(appendCloudAgentEvents).not.toHaveBeenCalled();
   });
 });
+
+describe('Places content in the event journal', () => {
+  // WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01: Maps Platform terms let a store keep a place ID and
+  // nothing else Places returns, and the output of a Places tool is the text the model read.
+  const PLACES_OUTPUT = '1. Blue Bottle Coffee (4.5 stars)\n   66 Mint St\n   +1 415 555 0100';
+
+  function toolEnd(sequence: number, name: string, output: unknown): AgentEventEnvelope {
+    return envelope(sequence, {
+      type: 'tool-execution-end',
+      toolCallId: `call-${sequence}`,
+      name,
+      output: output as never,
+      isError: false,
+    });
+  }
+
+  it.each(['search_places', 'plan_itinerary'])(
+    'writes a note in place of the %s output',
+    async (name) => {
+      const journal = createCloudAgentEventJournal(TARGET);
+
+      await journal.append(toolEnd(0, name, PLACES_OUTPUT));
+      await journal.flush();
+
+      const stored = JSON.stringify(batchedEnvelopes(0));
+      expect(stored).not.toMatch(/Blue Bottle|66 Mint|555 0100/u);
+      expect(batchedEnvelopes(0)[0]!.event).toMatchObject({
+        type: 'tool-execution-end',
+        name,
+        isError: false,
+        output: 'Place details are not saved; search again to see them.',
+      });
+    },
+  );
+
+  it('stores the output of any other tool as it came', async () => {
+    const journal = createCloudAgentEventJournal(TARGET);
+    const output = { rows: [{ name: 'Blue Bottle Coffee' }] };
+
+    await journal.append(toolEnd(0, 'search_files', output));
+    await journal.flush();
+
+    expect(batchedEnvelopes(0)[0]!.event).toMatchObject({ output });
+  });
+});
