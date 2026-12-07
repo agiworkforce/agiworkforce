@@ -170,6 +170,7 @@ export function getRegistryRoute(routeId: string): RegistryRoute | null {
 }
 import {
   getPlanChatContext,
+  largestPlanChatContextCap,
   requireBillingPlanTier,
   type BillingPlanTier,
 } from './billing-catalog';
@@ -3339,7 +3340,7 @@ export function getPlanContextWindowTokens(plan: string | null | undefined): num
   }
   if (largest <= 0) return null;
   // A chat on this plan never grows past its cap, whatever the model's window.
-  const cap = getPlanChatContext(plan).maxInputTokens;
+  const cap = largestPlanChatContextCap(getPlanChatContext(plan));
   return typeof cap === 'number' ? Math.min(largest, cap) : largest;
 }
 

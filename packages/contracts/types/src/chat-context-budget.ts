@@ -1,5 +1,10 @@
 import { getPlanChatContext, type BillingPlanChatContext } from './billing-catalog';
-import { getModelMetadataById, type ModelMetadata } from './model-catalog';
+import {
+  canAccessModelForSubscriptionTier,
+  getModelMetadataById,
+  getSelectableModels,
+  type ModelMetadata,
+} from './model-catalog';
 
 /** Kept back from every window for the estimator's error and the wire's framing. */
 export const CONTEXT_RESERVE_TOKENS = 2_048;
@@ -62,6 +67,25 @@ export interface ChatContextBudget {
   /** Which bound set `budgetTokens`; the plan wins a tie with the model. */
   limitedBy: ChatContextBound;
   whenFull: BillingPlanChatContext['whenFull'];
+  /**
+   * The share of `budgetTokens` at which a `'new-chat'` plan starts offering a
+   * new chat while the chat still takes messages. A share, not a token count,
+   * so a caller that lowers `budgetTokens` keeps the same proportion.
+   */
+  offerNewChatAtShare?: number;
+}
+
+/**
+ * The estimated input at which a chat starts offering a new chat, or null when
+ * the plan offers one only once the chat is full.
+ */
+export function offerNewChatAtTokens(
+  budget: Pick<ChatContextBudget, 'budgetTokens' | 'whenFull' | 'offerNewChatAtShare'>,
+): number | null {
+  const share = budget.offerNewChatAtShare;
+  if (budget.whenFull !== 'new-chat' || share === undefined) return null;
+  if (!Number.isFinite(share) || share <= 0 || share >= 1) return null;
+  return Math.floor(budget.budgetTokens * share);
 }
 
 export interface ResolveChatContextBudgetInput {
@@ -76,9 +100,11 @@ export interface ResolveChatContextBudgetInput {
 /**
  * The effective input budget for one plan and one concrete model: the smallest
  * of the model budget, the plan cap and, on a `'stay-below'` plan, the model's
- * lowest long-context price threshold less headroom and tool schemas. Null only
- * when nothing bounds the turn (no recorded window, no plan cap, no threshold),
- * which leaves the turn unsized as before.
+ * lowest long-context price threshold less headroom and tool schemas. A plan
+ * with `priceStepMaxInputTokens` uses that as its cap on a model that has a
+ * price threshold, so the chat follows the step instead of the flat cap. Null
+ * only when nothing bounds the turn (no recorded window, no plan cap, no
+ * threshold), which leaves the turn unsized as before.
  */
 export function resolveChatContextBudget(
   input: ResolveChatContextBudgetInput,
@@ -94,21 +120,26 @@ export function resolveChatContextBudget(
       bound: 'model',
     });
   }
-  if (typeof chatContext.maxInputTokens === 'number') {
-    candidates.push({ tokens: chatContext.maxInputTokens, bound: 'plan' });
+  const threshold =
+    chatContext.longContextPricing === 'stay-below' && metadata
+      ? lowestLongContextPriceThreshold(metadata)
+      : null;
+  const planCap =
+    threshold !== null && chatContext.priceStepMaxInputTokens !== undefined
+      ? chatContext.priceStepMaxInputTokens
+      : chatContext.maxInputTokens;
+  if (typeof planCap === 'number') {
+    candidates.push({ tokens: planCap, bound: 'plan' });
   }
-  if (chatContext.longContextPricing === 'stay-below' && metadata) {
-    const threshold = lowestLongContextPriceThreshold(metadata);
-    if (threshold !== null) {
-      const toolSchemaTokens = Math.max(0, input.toolSchemaTokens ?? 0);
-      candidates.push({
-        tokens: Math.max(
-          MIN_CONTEXT_BUDGET_TOKENS,
-          Math.floor(threshold * LONG_CONTEXT_THRESHOLD_HEADROOM) - toolSchemaTokens,
-        ),
-        bound: 'price-threshold',
-      });
-    }
+  if (threshold !== null) {
+    const toolSchemaTokens = Math.max(0, input.toolSchemaTokens ?? 0);
+    candidates.push({
+      tokens: Math.max(
+        MIN_CONTEXT_BUDGET_TOKENS,
+        Math.floor(threshold * LONG_CONTEXT_THRESHOLD_HEADROOM) - toolSchemaTokens,
+      ),
+      bound: 'price-threshold',
+    });
   }
 
   let chosen: { tokens: number; bound: ChatContextBound } | null = null;
@@ -122,5 +153,43 @@ export function resolveChatContextBudget(
     }
   }
   if (!chosen) return null;
-  return { budgetTokens: chosen.tokens, limitedBy: chosen.bound, whenFull: chatContext.whenFull };
+  return {
+    budgetTokens: chosen.tokens,
+    limitedBy: chosen.bound,
+    whenFull: chatContext.whenFull,
+    ...(chatContext.offerNewChatAtShare !== undefined
+      ? { offerNewChatAtShare: chatContext.offerNewChatAtShare }
+      : {}),
+  };
+}
+
+/**
+ * Share of a model's chat budget a router may plan to fill. The router sizes a
+ * prompt from the messages alone, before the system prompt, memory and tool
+ * schemas the budget also counts, so it stops this far short.
+ */
+export const ROUTING_INPUT_BUDGET_SHARE = 0.9;
+
+/**
+ * For a plan that refuses a full chat, the most estimated input each model the
+ * plan can reach may be routed, by model id, or null for a plan that
+ * summarises in place (there any model fits after the summary). Auto reads it
+ * so a long chat is never moved to a model that would refuse it as full.
+ */
+export function planRoutingInputBudgets(
+  planTier: string | null | undefined,
+): Readonly<Record<string, number>> | null {
+  if (getPlanChatContext(planTier).whenFull !== 'new-chat') return null;
+  const tier = typeof planTier === 'string' ? planTier : '';
+  const budgets: Record<string, number> = {};
+  for (const model of getSelectableModels()) {
+    if (!canAccessModelForSubscriptionTier(model.id, tier)) continue;
+    const budget = resolveChatContextBudget({
+      planTier,
+      modelId: model.id,
+      maxOutputTokens: model.maxOutputTokens ?? 0,
+    });
+    if (budget) budgets[model.id] = Math.floor(budget.budgetTokens * ROUTING_INPUT_BUDGET_SHARE);
+  }
+  return Object.keys(budgets).length > 0 ? budgets : null;
 }

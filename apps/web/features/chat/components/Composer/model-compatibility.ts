@@ -5,6 +5,8 @@ import {
   isAutoModeModelId,
   getProviderOffering,
   providerOfferingDisplayName,
+  resolveChatContextBudget,
+  ROUTING_INPUT_BUDGET_SHARE,
 } from '@agiworkforce/types';
 import { freeQuotaChatOffering } from '../../lib/free-model-handoff';
 
@@ -63,6 +65,13 @@ export interface ModelCompatibilityRequest {
   needsTools: boolean;
   /** What the tool controls are called in this state, for the copy. */
   toolLabel?: string;
+  /**
+   * The account's plan, once known. A plan may let each model hold a different
+   * amount of chat, and on a plan that refuses a full chat a model the history
+   * has outgrown would refuse the next turn. Absent, only the model's window
+   * is checked.
+   */
+  planTier?: string | null;
 }
 
 export interface ModelCompatibilityResult {
@@ -71,6 +80,12 @@ export interface ModelCompatibilityResult {
   findings: ModelCompatibilityFinding[];
   estimatedTokens: number;
   budgetTokens: number | null;
+  /**
+   * The history has outgrown this model on a plan that refuses a full chat, so
+   * a turn sent to it would be refused. Auto does not keep a chat on such a
+   * model while another still fits.
+   */
+  fullOnPlan?: true;
 }
 
 function formatTokens(tokens: number): string {
@@ -165,14 +180,40 @@ export function evaluateModelCompatibility(
 
   const estimatedTokens = estimateConversationTokens(request.messages, metadata.id);
   const contextWindow = metadata.contextWindow ?? 0;
-  const budgetTokens =
+  const modelBudgetTokens =
     contextWindow > 0 ? contextBudgetTokens(contextWindow, metadata.maxOutputTokens ?? 0) : null;
+  const planBudget = request.planTier
+    ? resolveChatContextBudget({
+        planTier: request.planTier,
+        modelId: metadata.id,
+        maxOutputTokens: metadata.maxOutputTokens ?? 0,
+      })
+    : null;
+  // The plan's budget for this model, when it is tighter than the window. On a
+  // plan that refuses a full chat the server also counts the system prompt and
+  // tool schemas, which this estimate of the messages alone does not, so the
+  // check stops short of the budget by the share routing uses.
+  const refusesWhenFull = planBudget?.whenFull === 'new-chat';
+  const planBudgetTokens = planBudget
+    ? refusesWhenFull
+      ? Math.floor(planBudget.budgetTokens * ROUTING_INPUT_BUDGET_SHARE)
+      : planBudget.budgetTokens
+    : null;
+  const budgetTokens =
+    planBudgetTokens !== null &&
+    (modelBudgetTokens === null || planBudgetTokens < modelBudgetTokens)
+      ? planBudgetTokens
+      : modelBudgetTokens;
 
   const findings: ModelCompatibilityFinding[] = [];
-  if (budgetTokens !== null && estimatedTokens > budgetTokens) {
+  const overflows = budgetTokens !== null && estimatedTokens > budgetTokens;
+  const fullOnPlan = overflows && refusesWhenFull && budgetTokens === planBudgetTokens;
+  if (overflows) {
     findings.push({
       code: 'context_overflow',
-      message: `This conversation is about ${formatTokens(estimatedTokens)} tokens and ${metadata.name} holds ${formatTokens(budgetTokens)}. Older messages will be left out of the next reply.`,
+      message: fullOnPlan
+        ? `This chat is too long for ${metadata.name} on your plan. It would be full there.`
+        : `This conversation is about ${formatTokens(estimatedTokens)} tokens and ${metadata.name} holds ${formatTokens(budgetTokens)}. Older messages will be left out of the next reply.`,
     });
   }
   if (request.hasImages && !metadata.capabilities.vision) {
@@ -194,5 +235,6 @@ export function evaluateModelCompatibility(
     findings,
     estimatedTokens,
     budgetTokens,
+    ...(fullOnPlan ? { fullOnPlan: true as const } : {}),
   };
 }

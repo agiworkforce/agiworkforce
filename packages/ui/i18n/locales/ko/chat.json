@@ -575,8 +575,11 @@
   },
   "contextWindowFull": {
     "full": "이 채팅이 가득 찼습니다.",
+    "almostFull": "이 채팅이 거의 가득 찼습니다.",
     "summaryFailed": "이 채팅을 요약하지 못했습니다.",
-    "localOrOwnKey": "가득 찼습니다. 요약할 수 없습니다."
+    "localOrOwnKey": "가득 찼습니다. 요약할 수 없습니다.",
+    "newChatWithSummary": "요약이 포함된 새 채팅",
+    "upgradeToContinue": "업그레이드하고 여기서 계속하기"
   },
   "continuedFrom": {
     "withTitle": "{{title}}에서 이어짐",
