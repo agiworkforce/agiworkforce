@@ -528,6 +528,8 @@
     "writingCopied": "Texto copiado",
     "copyFailed": "No se pudo copiar, portapapeles no disponible",
     "openInMail": "Abrir en la app de correo",
+    "connect": "Conectar",
+    "connectMailComingSoon": "Pronto podrás conectar {{connector}}.",
     "bodyCopiedForMail": "Este mensaje es demasiado largo para un enlace de correo, así que se copió. Pégalo en el nuevo correo.",
     "mailCopyFailed": "Este mensaje es demasiado largo para un enlace de correo y no se pudo copiar, así que no se abrió la aplicación de correo. Inténtalo de nuevo.",
     "expandWriting": "Abrir en grande para leer y editar",

@@ -130,6 +130,10 @@ export const MailCapabilitySchema = z.discriminatedUnion('state', [
     connectorName: z.string().min(1),
     connectUrl: z.string().startsWith('/'),
   }),
+  z.strictObject({
+    state: z.literal('coming_soon'),
+    connectorName: z.string().min(1),
+  }),
 ]);
 export type MailCapability = z.infer<typeof MailCapabilitySchema>;
 
