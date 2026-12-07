@@ -402,22 +402,30 @@ export async function registerProjectKnowledgeFile(
       await tx.execute(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
         `agi:knowledge-file:${projectId}:${fileName}`,
       ]);
+      // The project id comes from the client, so every write below re-binds it
+      // to the caller and the admitted workspace in its own statement. A
+      // project the caller cannot reach inserts nothing and updates nothing.
       const [row] = await tx.query<Record<string, unknown>>(
         `insert into project_knowledge_files
            (project_id, file_name, mime_type, byte_count, checksum_sha256, summary, source_surface, added_by_user_id, storage_uri, extracted_text, extracted_at, version, supersedes_id, storage_targets)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, case when $10::text is null then null else now() end,
+         select p.id, $4::text, $5::text, $6::integer, $7::text, $8::text, $9::text, $2::text, $10::text, $11::text,
+           case when $11::text is null then null else now() end,
            (select coalesce(max(version), 0) + 1
               from project_knowledge_files
-             where project_id = $1 and file_name = $2 and deleted_at is null and superseded_at is null),
+             where project_id = $1 and file_name = $4 and deleted_at is null and superseded_at is null),
            (select id
               from project_knowledge_files
-             where project_id = $1 and file_name = $2 and deleted_at is null and superseded_at is null
+             where project_id = $1 and file_name = $4 and deleted_at is null and superseded_at is null
              order by version desc
              limit 1),
-           $11::jsonb)
+           $12::jsonb
+           from user_projects p
+          where ${READABLE_PROJECT_SCOPE_SQL}
          returning *`,
         [
           projectId,
+          userId,
+          organizationId,
           fileName,
           body.mimeType.trim(),
           body.byteCount,
@@ -426,7 +434,6 @@ export async function registerProjectKnowledgeFile(
             ? scanWithheldNotice(extraction.scannedTextWithheld)
             : unreadableUploadSummary(body.mimeType, extraction.extractedText),
           body.sourceSurface,
-          userId,
           sealed.key,
           extraction.extractedText,
           JSON.stringify(sealed.targets),
@@ -434,14 +441,16 @@ export async function registerProjectKnowledgeFile(
       );
       if (!row) throw new Error('No row returned');
       await tx.query(
-        `update project_knowledge_files
+        `update project_knowledge_files f
             set superseded_at = now()
-          where project_id = $1
-            and file_name = $2
-            and id <> $3
-            and deleted_at is null
-            and superseded_at is null`,
-        [projectId, fileName, row['id']],
+           from user_projects p
+          where ${READABLE_PROJECT_SCOPE_SQL}
+            and f.project_id = p.id
+            and f.file_name = $4
+            and f.id <> $5
+            and f.deleted_at is null
+            and f.superseded_at is null`,
+        [projectId, userId, organizationId, fileName, row['id']],
       );
       return row;
     });
@@ -452,10 +461,14 @@ export async function registerProjectKnowledgeFile(
     if (extraction.anchors.length > 0 && typeof inserted['id'] === 'string') {
       try {
         await db.execute(
-          `update project_knowledge_files
-              set extracted_anchors = $1::jsonb
-            where id = $2 and project_id = $3`,
-          [JSON.stringify(extraction.anchors), inserted['id'], projectId],
+          `update project_knowledge_files f
+              set extracted_anchors = $4::jsonb
+             from user_projects p
+            where ${READABLE_PROJECT_SCOPE_SQL}
+              and f.project_id = p.id
+              and f.id = $5
+              and f.added_by_user_id = $2`,
+          [projectId, userId, organizationId, JSON.stringify(extraction.anchors), inserted['id']],
         );
       } catch (anchorError) {
         logger.warn(
@@ -472,10 +485,14 @@ export async function registerProjectKnowledgeFile(
         ]);
         if (reference) {
           await db.execute(
-            `update project_knowledge_files
-                set external_reference_id = $1
-              where id = $2 and project_id = $3`,
-            [reference.id, inserted['id'], projectId],
+            `update project_knowledge_files f
+                set external_reference_id = $4
+               from user_projects p
+              where ${READABLE_PROJECT_SCOPE_SQL}
+                and f.project_id = p.id
+                and f.id = $5
+                and f.added_by_user_id = $2`,
+            [projectId, userId, organizationId, reference.id, inserted['id']],
           );
         }
       } catch (referenceError) {

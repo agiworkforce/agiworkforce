@@ -1900,8 +1900,46 @@ impl AgentSession {
         }
     }
 
-    /// Clear the conversation history (keeps system prompt).
+    /// Start over for `/clear` and `/new`: empty the conversation and open a
+    /// new saved session. The one left keeps the conversation as it last
+    /// stood, so `agi resume` still reopens it instead of finding it wiped.
     pub fn clear(&mut self) {
+        if !self.session_persistence {
+            self.leave_managed_session();
+            return;
+        }
+        match crate::runtime::session_control::ManagedSessionStore::user_config() {
+            Ok(store) => self.clear_in(&store),
+            Err(error) => {
+                self.leave_managed_session();
+                tracing::warn!(%error, "could not open the session store; the conversation was cleared in place");
+            }
+        }
+    }
+
+    fn clear_in(&mut self, store: &crate::runtime::session_control::ManagedSessionStore) {
+        let started = self
+            .open_new_session_in(store)
+            .and_then(|()| self.sync_managed_session_metadata());
+        if let Err(error) = started {
+            // The earlier session was let go first, so a failure here leaves
+            // the conversation cleared in memory and nothing written over the
+            // saved file.
+            tracing::warn!(%error, "could not open a new session; the conversation was cleared in place");
+        }
+    }
+
+    fn open_new_session_in(
+        &mut self,
+        store: &crate::runtime::session_control::ManagedSessionStore,
+    ) -> Result<()> {
+        self.leave_managed_session();
+        self.create_managed_session_in(store, None)
+    }
+
+    /// Empty the conversation history (keeps the system prompt) and the state
+    /// that belongs to it. It does not touch the saved session.
+    fn reset_conversation_state(&mut self) {
         self.messages.truncate(1);
         if let Some(managed_session) = self.managed_session.as_mut() {
             managed_session.reconcile_transcript(&self.messages);
@@ -2462,12 +2500,50 @@ impl AgentSession {
         }
     }
 
-    pub(crate) fn governed_permission_mode(&self) -> crate::cli_options::PermissionMode {
+    fn own_governed_permission_mode(&self) -> crate::cli_options::PermissionMode {
         self.permission_mode.within(self.pinned_permission_mode)
     }
 
-    pub(crate) fn skips_approval(&self) -> bool {
+    fn own_skips_approval(&self) -> bool {
         self.skip_permissions && self.pinned_permission_mode.is_none()
+    }
+
+    /// Tell the team what the lead's approval posture is now, so a teammate
+    /// that outlives the turn that spawned it is held to it. Every read of
+    /// the posture on the lead does this, and so does a surface that changes
+    /// the lead's mode.
+    pub(crate) fn publish_team_governance(&self) {
+        if let (Some(team), None) = (&self.team_manager, &self.team_identity) {
+            team.publish_lead_governance(teams::LeadGovernance {
+                mode: self.own_governed_permission_mode(),
+                skips_approval: self.own_skips_approval(),
+            });
+        }
+    }
+
+    /// The mode that governs tool approval. A teammate is held to the lead's
+    /// current mode as well as its own: it can only get stricter than it was
+    /// spawned, never looser than the lead is now.
+    pub(crate) fn governed_permission_mode(&self) -> crate::cli_options::PermissionMode {
+        self.publish_team_governance();
+        let own = self.own_governed_permission_mode();
+        match (&self.team_manager, &self.team_identity) {
+            (Some(team), Some(_)) => own.within(team.lead_governance().map(|lead| lead.mode)),
+            _ => own,
+        }
+    }
+
+    pub(crate) fn skips_approval(&self) -> bool {
+        self.publish_team_governance();
+        let own = self.own_skips_approval();
+        match (&self.team_manager, &self.team_identity) {
+            (Some(team), Some(_)) => {
+                own && team
+                    .lead_governance()
+                    .is_none_or(|lead| lead.skips_approval)
+            }
+            _ => own,
+        }
     }
 
     pub(crate) fn settle_loaded_permission_mode(
@@ -2560,7 +2636,7 @@ impl AgentSession {
     /// Empty the conversation and let go of its saved session without writing
     /// to it, so the file keeps the conversation as it last stood.
     fn leave_managed_session(&mut self) {
-        self.clear();
+        self.reset_conversation_state();
         self.managed_session = None;
         self.managed_session_path = None;
         self.checkpoint_log = checkpoints::CheckpointLog::in_memory();
@@ -3555,7 +3631,7 @@ mod tests {
         local
             .messages
             .push(Message::text("user", "the private project"));
-        local.clear();
+        local.reset_conversation_state();
         assert!(local.switch_to_managed_leaves_history_behind());
 
         local.managed_session = Some(ManagedSession::with_messages(
@@ -3715,6 +3791,113 @@ mod tests {
         let second = std::fs::read_to_string(session.managed_session_path.as_ref().unwrap())
             .expect("second file");
         assert!(!second.contains("QA-MARKER-7731"), "{second}");
+    }
+
+    #[test]
+    fn clearing_a_saved_session_opens_a_new_one_and_leaves_the_first_as_it_stood() {
+        let temp = tempfile::tempdir().expect("session fixture");
+        let store =
+            crate::runtime::session_control::ManagedSessionStore::new(temp.path().to_path_buf());
+        let mut session = AgentSession::new("fixture-local-model:latest", &test_context(), None);
+        session.set_session_persistence(true);
+        session
+            .create_managed_session_in(&store, None)
+            .expect("first session");
+        session
+            .messages
+            .push(Message::text("user", "The QA marker is QA-MARKER-5512."));
+        session.messages.push(Message::text("assistant", "OK"));
+        session.persist_managed_session_file().expect("save first");
+        let first_path = session.managed_session_path.clone().expect("first path");
+        let first_before = std::fs::read(&first_path).expect("first file");
+
+        session.clear_in(&store);
+        session
+            .persist_managed_session_file()
+            .expect("save the cleared conversation");
+
+        assert_eq!(session.messages.len(), 1, "only the system prompt is left");
+        assert_ne!(session.managed_session_path.as_ref(), Some(&first_path));
+        assert_eq!(
+            std::fs::read(&first_path).expect("first file again"),
+            first_before,
+            "clearing must not write over the conversation it left"
+        );
+        let second = std::fs::read_to_string(session.managed_session_path.as_ref().unwrap())
+            .expect("second file");
+        assert!(!second.contains("QA-MARKER-5512"), "{second}");
+    }
+
+    #[test]
+    fn clear_lets_go_of_the_open_saved_session_instead_of_wiping_it_in_place() {
+        let mut session = AgentSession::new("fixture-local-model:latest", &test_context(), None);
+        session.set_session_persistence(false);
+        session.messages.push(Message::text("user", "keep this"));
+        session.managed_session = Some(ManagedSession::with_messages(
+            "open-session",
+            chrono::Utc::now(),
+            session.messages.clone(),
+        ));
+        session.managed_session_path = Some(PathBuf::from("/nonexistent/open-session.json"));
+
+        session.clear();
+
+        assert_eq!(session.messages.len(), 1);
+        assert!(session.managed_session.is_none());
+        assert!(session.managed_session_path.is_none());
+    }
+
+    #[test]
+    fn a_teammate_never_runs_looser_than_the_lead_is_now() {
+        use crate::cli_options::PermissionMode;
+        let session = || {
+            let mut session =
+                AgentSession::new("fixture-local-model:latest", &test_context(), None);
+            session.pinned_permission_mode = None;
+            session
+        };
+        let mut lead = session();
+        lead.enable_team_mode();
+        lead.permission_mode = PermissionMode::BypassPermissions;
+        lead.skip_permissions = true;
+        assert!(lead.skips_approval(), "the lead publishes what it is");
+        let team = lead.team_manager.clone().expect("team mode");
+
+        let teammate_as_spawned = |mode: PermissionMode, skips: bool| {
+            let mut teammate = session();
+            teammate.team_manager = Some(team.clone());
+            teammate.team_identity = Some("reviewer".to_string());
+            teammate.permission_mode = mode;
+            teammate.skip_permissions = skips;
+            teammate
+        };
+        let bypassing = teammate_as_spawned(PermissionMode::BypassPermissions, true);
+        let cautious = teammate_as_spawned(PermissionMode::Default, false);
+        assert!(bypassing.skips_approval());
+        assert_eq!(
+            bypassing.governed_permission_mode(),
+            PermissionMode::BypassPermissions
+        );
+
+        // The person lowers the lead; the gate the lead's tools and status
+        // line read publishes it.
+        lead.permission_mode = PermissionMode::Default;
+        lead.skip_permissions = false;
+        assert!(!lead.skips_approval());
+
+        assert!(!bypassing.skips_approval(), "approvals are back on");
+        assert_eq!(
+            bypassing.governed_permission_mode(),
+            PermissionMode::Default
+        );
+        assert!(!bypassing.governed_permission_mode().auto_approves_edits());
+
+        // Raising the lead again does not widen a teammate past its own mode.
+        lead.permission_mode = PermissionMode::BypassPermissions;
+        lead.skip_permissions = true;
+        assert!(lead.skips_approval());
+        assert!(!cautious.skips_approval());
+        assert_eq!(cautious.governed_permission_mode(), PermissionMode::Default);
     }
 
     #[test]
@@ -4486,7 +4669,7 @@ mod tests {
         assert_eq!(session.managed_session_id(), Some("local-source"));
 
         session.arm_byok_handoff(draft).expect("re-arm preview");
-        session.clear();
+        session.reset_conversation_state();
         assert!(session
             .complete_pending_privacy_handoff_with_store(draft, &store)
             .expect("cancelled preview remains Local")

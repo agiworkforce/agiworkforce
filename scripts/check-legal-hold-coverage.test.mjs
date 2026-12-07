@@ -122,6 +122,109 @@ test('a predicate elsewhere in the file cannot vouch for an ungated statement', 
   assert.equal(unguarded[0].table, 'web_conversations');
 });
 
+// AUDIT-LEGAL-HOLD-INERT-GATE-CREDIT-01: a refusal is an awaited check whose
+// refusal leaves before the delete; an in-statement predicate is one the hold
+// gate rendered.
+const BARE_DELETE = "  await db.query('delete from public.web_conversations where id = $1', [id]);";
+
+function eraser(lines) {
+  return ['export async function erase(db, userId, id) {', ...lines, BARE_DELETE, '}'].join('\n');
+}
+
+test('an unused refusal string, an unreachable refusal or an ignored one credits nothing', () => {
+  const variants = {
+    unusedString: eraser(["  const note = 'isSubjectUnderLegalHold';"]),
+    unreachable: eraser([
+      '  if (false) {',
+      '    const hold = await isSubjectUnderLegalHold(userId);',
+      '    if (hold.held) return;',
+      '  }',
+    ]),
+    ignored: eraser(['  const hold = await isSubjectUnderLegalHold(userId);']),
+    comment: eraser([
+      '  // const hold = await isSubjectUnderLegalHold(userId); if (hold.held) return;',
+    ]),
+  };
+  for (const [name, subject] of Object.entries(variants)) {
+    const { unguarded } = run({ subject, baseline: EMPTY_BASELINE });
+    assert.equal(unguarded.length, 1, name);
+  }
+});
+
+test('a refusal that leaves before the delete gates it, here or in the caller of a helper', () => {
+  const direct = eraser([
+    '  const hold = await isSubjectUnderLegalHold(userId);',
+    '  if (hold.held) return { held: true };',
+  ]);
+  assert.deepEqual(run({ subject: direct, baseline: EMPTY_BASELINE }).unguarded, []);
+  const helper = [
+    'async function dropRow(db, id) {',
+    "  await db.query('delete from public.web_conversations where id = $1', [id]);",
+    '}',
+    'export async function erase(db, userId, id) {',
+    '  const hold = await isSubjectUnderLegalHold(userId);',
+    '  if (hold.held) return { held: true };',
+    '  await dropRow(db, id);',
+    '}',
+  ].join('\n');
+  assert.deepEqual(run({ subject: helper, baseline: EMPTY_BASELINE }).unguarded, []);
+});
+
+test('an interpolation named like an exclusion is not the hold predicate', () => {
+  const { unguarded } = run({
+    subject:
+      "const fakeExclusion = { sql: 'true', params: [] };\n" +
+      'await db.query(`delete from public.web_conversations t where t.id = $1 and ${fakeExclusion.sql}`, [id]);',
+    baseline: EMPTY_BASELINE,
+  });
+  assert.equal(unguarded.length, 1);
+});
+
+test('the positive hold predicate inside a delete keeps held rows and is not the exclusion', () => {
+  for (const span of [
+    "${isHeld('web_artifacts')}",
+    "${legalHoldPredicate('file', { alias: 't', nextParamIndex: 2 }).sql}",
+  ]) {
+    const subject = [
+      'function isHeld(alias) {',
+      '  return legalHoldPredicate(null, { alias, nextParamIndex: 3 }).sql;',
+      '}',
+      `await db.query(\`delete from public.web_artifacts t where t.id = $1 and ${span}\`, [id]);`,
+    ].join('\n');
+    const { unguarded } = run({ subject, baseline: EMPTY_BASELINE });
+    assert.equal(unguarded.length, 1, span);
+  }
+});
+
+test('a predicate built through a local renderer is still the hold predicate', () => {
+  const { unguarded } = run({
+    subject: [
+      'function heldPredicate(alias, negated) {',
+      '  const render = negated ? legalHoldExclusion : legalHoldPredicate;',
+      '  return render(null, { alias, nextParamIndex: 3 }).sql;',
+      '}',
+      'function notHeld(alias) {',
+      '  return heldPredicate(alias, true);',
+      '}',
+      "await db.query(`delete from public.web_artifacts where id = $1 and ${notHeld('web_artifacts')}`, [id]);",
+    ].join('\n'),
+    baseline: EMPTY_BASELINE,
+  });
+  assert.deepEqual(unguarded, []);
+});
+
+test('one gated statement does not vouch for another delete on the same table', () => {
+  const { unguarded } = run({
+    subject: [
+      "const exclusion = legalHoldExclusion('conversation', { alias: 't', nextParamIndex: 2 });",
+      "await db.query('delete from public.web_conversations where id = $1', [id]);",
+      'await db.query(`delete from public.web_conversations t where t.id = $1 and ${exclusion.sql}`, [id]);',
+    ].join('\n'),
+    baseline: EMPTY_BASELINE,
+  });
+  assert.equal(unguarded.length, 1);
+});
+
 test('a delete on a table that cascades into a holdable store fails', () => {
   const { unguarded } = run({
     subject: "await db.query('delete from public.organizations where id = $1', [id]);",

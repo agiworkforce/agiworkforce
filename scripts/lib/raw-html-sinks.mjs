@@ -8,6 +8,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import ts from 'typescript';
+
 import { escapesItsSandbox, findCreatedFrames, findEmbeddedFrames } from './embedded-frames.mjs';
 
 export const SINK_KINDS = [
@@ -239,17 +241,154 @@ function purifyNames(source) {
   return names;
 }
 
-function callsPurify(source) {
-  for (const name of purifyNames(source)) {
-    if (new RegExp(`\\b${name}\\.sanitize\\s*\\(`).test(source)) return true;
-  }
-  return false;
-}
-
 function declares(source, name) {
   return new RegExp(
     `(?:function\\s+${name}\\s*[(<]|(?:const|let)\\s+${name}\\s*(?::[^=]+)?=\\s*(?:async\\s*)?(?:\\(|function))`,
   ).test(source);
+}
+
+function scriptKind(file) {
+  if (/\.tsx$/.test(file)) return ts.ScriptKind.TSX;
+  if (/\.jsx$/.test(file)) return ts.ScriptKind.JSX;
+  if (/\.[cm]?js$/.test(file)) return ts.ScriptKind.JS;
+  return ts.ScriptKind.TS;
+}
+
+function hasExportModifier(node) {
+  return (ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Export) !== 0;
+}
+
+function unwrapValue(node) {
+  let current = node;
+  while (
+    ts.isParenthesizedExpression(current) ||
+    ts.isAsExpression(current) ||
+    ts.isNonNullExpression(current) ||
+    ts.isAwaitExpression(current) ||
+    (ts.isTypeAssertionExpression?.(current) ?? false) ||
+    (ts.isSatisfiesExpression?.(current) ?? false)
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+/** The top-level function a module binds to `name`, and whether it is exported. */
+function topLevelFunction(sourceFile, name) {
+  let localName = name;
+  let exportedByList = false;
+  for (const statement of sourceFile.statements) {
+    if (
+      ts.isExportDeclaration(statement) &&
+      !statement.moduleSpecifier &&
+      statement.exportClause &&
+      ts.isNamedExports(statement.exportClause)
+    ) {
+      for (const element of statement.exportClause.elements) {
+        if (element.name.text === name) {
+          localName = (element.propertyName ?? element.name).text;
+          exportedByList = true;
+        }
+      }
+    }
+  }
+  for (const statement of sourceFile.statements) {
+    if (
+      ts.isFunctionDeclaration(statement) &&
+      statement.name?.text === localName &&
+      statement.body
+    ) {
+      return { fn: statement, exported: exportedByList || hasExportModifier(statement) };
+    }
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      const initializer = declaration.initializer;
+      if (
+        ts.isIdentifier(declaration.name) &&
+        declaration.name.text === localName &&
+        initializer &&
+        (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer))
+      ) {
+        return { fn: initializer, exported: exportedByList || hasExportModifier(statement) };
+      }
+    }
+  }
+  return null;
+}
+
+function purifyImports(sourceFile) {
+  const names = new Set();
+  for (const statement of sourceFile.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier))
+      continue;
+    if (!PURIFY_MODULES.has(statement.moduleSpecifier.text)) continue;
+    const clause = statement.importClause;
+    if (clause?.name && !clause.isTypeOnly) names.add(clause.name.text);
+  }
+  return names;
+}
+
+/**
+ * Whether the function a module binds to `name` returns what DOMPurify returned.
+ * Each return in its own body (not in a nested function) must hand back either
+ * a purify.sanitize call, a const bound to one, or a literal for an empty input,
+ * and at least one must be the purified value. Another function in the module,
+ * a comment, or a sanitize call whose result is dropped earns nothing. An
+ * imported name must also be exported by the module that declares it.
+ */
+export function functionReturnsPurified(file, source, name, { requireExport }) {
+  const sourceFile = ts.createSourceFile(
+    file,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKind(file),
+  );
+  const found = topLevelFunction(sourceFile, name);
+  if (found === null || (requireExport && !found.exported)) return false;
+  const purify = purifyImports(sourceFile);
+  if (purify.size === 0) return false;
+  const isSanitizeCall = (node) => {
+    const value = unwrapValue(node);
+    return (
+      ts.isCallExpression(value) &&
+      ts.isPropertyAccessExpression(value.expression) &&
+      value.expression.name.text === 'sanitize' &&
+      ts.isIdentifier(value.expression.expression) &&
+      purify.has(value.expression.expression.text)
+    );
+  };
+  const { fn } = found;
+  const purified = new Set();
+  const returned = [];
+  const visit = (node) => {
+    if (node !== fn && ts.isFunctionLike(node)) return;
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer &&
+      ts.isVariableDeclarationList(node.parent) &&
+      (node.parent.flags & ts.NodeFlags.Const) !== 0 &&
+      isSanitizeCall(node.initializer)
+    ) {
+      purified.add(node.name.text);
+    }
+    if (ts.isReturnStatement(node)) returned.push(node.expression ?? null);
+    ts.forEachChild(node, visit);
+  };
+  if (ts.isArrowFunction(fn) && !ts.isBlock(fn.body)) returned.push(fn.body);
+  else ts.forEachChild(fn, visit);
+  let carriesPurified = false;
+  for (const expression of returned) {
+    if (expression === null) return false;
+    const value = unwrapValue(expression);
+    if (isSanitizeCall(value) || (ts.isIdentifier(value) && purified.has(value.text))) {
+      carriesPurified = true;
+    } else if (!ts.isStringLiteralLike(value)) {
+      return false;
+    }
+  }
+  return carriesPurified;
 }
 
 /** tsconfig is JSONC: comments and trailing commas, and "./*" is not a comment. */
@@ -350,8 +489,14 @@ export function isSanitizer({ repoRoot, file, source, callee, structuralSanitize
   }
   if (!definingFile) return false;
   const definingSource = definingFile === file ? source : fs.readFileSync(definingFile, 'utf8');
+  if (
+    functionReturnsPurified(definingFile, definingSource, exportedName, {
+      requireExport: definingFile !== file,
+    })
+  ) {
+    return true;
+  }
   if (!declares(definingSource, exportedName)) return false;
-  if (callsPurify(definingSource)) return true;
   const relative = path.relative(repoRoot, definingFile).split(path.sep).join('/');
   return structuralSanitizers.some(
     (entry) =>

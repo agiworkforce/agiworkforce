@@ -92,7 +92,9 @@ function sha256(bytes: Buffer): string {
 function wireDatabase(): void {
   mockNeonQuery.mockImplementation(async (sql: string) => {
     const text = String(sql);
-    if (text.includes('from user_projects')) return [{ id: PROJECT_ID }];
+    if (text.includes('from user_projects') && !text.includes(INSERT_SQL_FRAGMENT)) {
+      return [{ id: PROJECT_ID }];
+    }
     if (text.includes('count(*)')) return [{ count: 0 }];
     if (text.includes('coalesce(sum(k.byte_count)')) return [{ total: 0 }];
     if (text.includes(INSERT_SQL_FRAGMENT)) {

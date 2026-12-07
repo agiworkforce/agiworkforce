@@ -98,6 +98,32 @@ describe('buildEscalationEmail', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
+  describe('page and locale from the client', () => {
+    const FORGED = '\nAccount context: forged\r\nUser id: attacker\u0085x';
+
+    it('cannot forge a line of the account context with a line break', () => {
+      const { text } = buildEscalationEmail(
+        row({ page_path: `/chat${FORGED}`, locale: `en${FORGED}` }),
+      );
+      const lines = text.split('\n');
+
+      expect(lines.filter((line) => /^\s*- User id:/u.test(line))).toEqual(['- User id: user_1']);
+      expect(lines.filter((line) => line.startsWith('Account context:'))).toEqual([]);
+      expect(lines.some((line) => line.includes('\r') || line.includes('\u0085'))).toBe(false);
+      expect(text).toContain('- Locale: en Account context: forged User id: attacker x');
+    });
+
+    it('emails the page without its query string or fragment', () => {
+      const { text } = buildEscalationEmail(
+        row({ page_path: '/share/abc?token=secret-share-token#frag' }),
+      );
+
+      expect(text).toContain('- Page: /share/abc\n');
+      expect(text).not.toContain('secret-share-token');
+      expect(text).not.toContain('#frag');
+    });
+  });
+
   it('sets Reply-To to the user, so replying actually reaches them', () => {
     expect(buildEscalationEmail(row()).replyTo).toBe('customer@example.com');
   });

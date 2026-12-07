@@ -116,9 +116,9 @@ export function buildEscalationEmail(
 
   lines.push('SUPPLIED BY THE REQUESTER (not verified)');
   lines.push(`- Contact email: ${singleLine(session.contact_email)}`);
-  const pagePath = session.page_path ? singleLine(session.page_path) : '';
-  if (pagePath) lines.push(`- Page: ${pagePath}`);
-  const locale = session.locale ? singleLine(session.locale) : '';
+  const page = emailPagePath(session.page_path);
+  if (page) lines.push(`- Page: ${page}`);
+  const locale = optionalLine(session.locale);
   if (locale) lines.push(`- Locale: ${locale}`);
   lines.push('');
 

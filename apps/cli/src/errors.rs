@@ -682,6 +682,12 @@ impl CliError {
                 paywall_first_step(usage_screen_names_reset()),
                 plans_and_availability()
             ),
+            quota if quota.is_spent_provider_quota() => {
+                "The provider says this account's quota or billing is used up, so sending \
+                 it again fails the same way. Add credit or raise the limit with the \
+                 provider, or switch with `--provider <name>` or `--fallback-model <model>`."
+                    .to_string()
+            }
             CliError::UsageLimit {
                 recovery_href,
                 resets_in,
@@ -1168,6 +1174,11 @@ fn turn_failure_code_for_gateway_code(code: &str) -> Option<TurnFailureCode> {
 /// Default retry delay when no explicit `retry_after` is available.
 const DEFAULT_RETRY_DELAY_SECS: u64 = 2;
 
+/// The longest a turn sleeps on a provider's stated wait before sending again.
+/// A longer wait is a window the person decides about, so the error is shown
+/// with its wait instead of freezing the terminal for it.
+const MAX_AUTOMATIC_RETRY_WAIT_SECS: u64 = 60;
+
 impl CliError {
     /// Returns `true` if the error is transient and the request can be retried.
     ///
@@ -1178,6 +1189,12 @@ impl CliError {
     ///   gateway errors, Anthropic 529)
     /// - `StreamError` when `is_retryable` is set
     pub fn is_retryable(&self) -> bool {
+        if self
+            .stated_wait_secs()
+            .is_some_and(|secs| secs > MAX_AUTOMATIC_RETRY_WAIT_SECS)
+        {
+            return false;
+        }
         match self {
             CliError::RateLimited { .. }
             | CliError::Network { .. }
@@ -1193,26 +1210,39 @@ impl CliError {
         }
     }
 
+    /// Whether the provider answered that this account's own quota or billing
+    /// is spent. Sending the same request again fails the same way, so it is
+    /// not retried, but another model in a fallback chain may be on an account
+    /// that still has quota.
+    pub fn is_spent_provider_quota(&self) -> bool {
+        matches!(
+            self,
+            CliError::UsageLimit { code, .. }
+                if code == agiworkforce_llm::error::PROVIDER_QUOTA_EXHAUSTED_CODE
+        )
+    }
+
+    /// The wait the provider itself stated, in seconds.
+    fn stated_wait_secs(&self) -> Option<u64> {
+        match self {
+            CliError::RateLimited { retry_after, .. } => *retry_after,
+            CliError::StreamError { detail, .. } => detail.retry_after,
+            _ => None,
+        }
+    }
+
     /// Suggested delay before retrying.
     ///
-    /// For `RateLimited` errors, respects the provider's `retry_after` hint.
-    /// Falls back to a 2-second default for all other retryable errors.
+    /// Respects the provider's stated wait, up to
+    /// [`MAX_AUTOMATIC_RETRY_WAIT_SECS`]; an error that states more is not
+    /// retried at all. Falls back to a 2-second default otherwise.
     pub fn retry_delay(&self) -> Duration {
-        match self {
-            CliError::RateLimited {
-                retry_after: Some(secs),
-                ..
-            } => Duration::from_secs(*secs),
-            CliError::StreamError {
-                detail:
-                    StreamFailureDetail {
-                        retry_after: Some(secs),
-                        ..
-                    },
-                ..
-            } => Duration::from_secs(*secs),
-            _ => Duration::from_secs(DEFAULT_RETRY_DELAY_SECS),
-        }
+        Duration::from_secs(
+            self.stated_wait_secs()
+                .map_or(DEFAULT_RETRY_DELAY_SECS, |secs| {
+                    secs.min(MAX_AUTOMATIC_RETRY_WAIT_SECS)
+                }),
+        )
     }
 
     /// Returns `true` if this error represents a context/token overflow,
@@ -1981,6 +2011,55 @@ mod tests {
         let text = CliError::context_overflow("fixture-overflow-model", 0, 32_000).to_string();
         assert!(text.contains("32000 token window"), "{text}");
         assert!(!text.contains("0 tokens"), "{text}");
+    }
+
+    #[test]
+    fn a_stated_wait_past_the_cap_is_shown_not_slept() {
+        let long = CliError::rate_limited("anthropic", Some(MAX_AUTOMATIC_RETRY_WAIT_SECS + 1));
+        assert!(!long.is_retryable());
+        assert_eq!(
+            long.retry_delay(),
+            Duration::from_secs(MAX_AUTOMATIC_RETRY_WAIT_SECS)
+        );
+        assert!(long.hint().contains("Wait 61s"), "{}", long.hint());
+
+        let at_cap = CliError::rate_limited("anthropic", Some(MAX_AUTOMATIC_RETRY_WAIT_SECS));
+        assert!(at_cap.is_retryable());
+        assert_eq!(
+            at_cap.retry_delay(),
+            Duration::from_secs(MAX_AUTOMATIC_RETRY_WAIT_SECS)
+        );
+
+        let streamed = CliError::stream_failure(
+            "managed_cloud",
+            "busy",
+            true,
+            StreamFailureDetail {
+                retry_after: Some(3_600),
+                ..StreamFailureDetail::default()
+            },
+        );
+        assert!(!streamed.is_retryable());
+        assert_eq!(
+            streamed.retry_delay(),
+            Duration::from_secs(MAX_AUTOMATIC_RETRY_WAIT_SECS)
+        );
+    }
+
+    #[test]
+    fn a_spent_provider_quota_is_never_retried_and_points_at_the_provider() {
+        let err = CliError::usage_limit(
+            agiworkforce_llm::error::PROVIDER_QUOTA_EXHAUSTED_CODE,
+            "You exceeded your current quota.",
+            None,
+            Some(1),
+        );
+        assert!(!err.is_retryable());
+        assert!(err.is_spent_provider_quota());
+        assert_eq!(err.exit_code(), 78);
+        let hint = err.hint();
+        assert!(hint.contains("quota or billing is used up"), "{hint}");
+        assert!(!hint.contains("agi usage"), "{hint}");
     }
 
     #[test]

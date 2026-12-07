@@ -19,6 +19,8 @@ const REFUSED: { readonly [K in ProhibitedMemoryCategory]: readonly string[] } =
     'Remember: my api key is abcd1234efgh5678',
     `authorization: ${'a'.repeat(24)}`,
     `My GitHub token is ghp_${'a1'.repeat(18)}`,
+    'User uses a password manager, and the master password is correct-horse-battery',
+    'User wants API key rotation, and the api key is abcd1234efgh5678',
   ],
   payment_instrument: [
     'User pays with card 4111 1111 1111 1111',
@@ -446,6 +448,12 @@ const SENSITIVE: { readonly [K in SensitiveMemoryTopic]: readonly string[] } = {
 
 const STORABLE = [
   'User prefers concise answers',
+  'User prefers a password manager over browser autofill',
+  'User uses a password manager',
+  'User wants API key rotation every 90 days',
+  'User prefers password-less login',
+  'User is building a password reset flow',
+  "User's team enforces a password policy",
   'User lives in Berlin',
   'User works in cardiology at a teaching hospital',
   'User is a security engineer who reviews token handling',
