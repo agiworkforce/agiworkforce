@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-07",
- "built_at_commit": "61b5ebbd13",
+ "built_at_commit": "0bb87dfa79",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -7459,7 +7459,7 @@
    "type": "feature",
    "title": "Customize area and tabs",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-01-customize-area-and-tabs.md",
-   "words": 3718,
+   "words": 3768,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20159,7 +20159,7 @@
    "type": "gap-list",
    "title": "Gaps: Plugin marketplace and customization",
    "path": "80-gaps/by-area/054-plugin-marketplace-and-customization.md",
-   "words": 5765,
+   "words": 5815,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
