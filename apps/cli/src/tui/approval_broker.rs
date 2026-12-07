@@ -159,8 +159,22 @@ impl ApprovalRequestKind {
             | Self::Hook { .. }
             | Self::Subagent { .. }
             | Self::WorkspacePolicy { .. }
-            | Self::Network { .. }
-            | Self::Git { .. } => (Level::Medium, false),
+            | Self::Network { .. } => (Level::Medium, false),
+            // A typed git tool that throws work away (`git_reset`, `git_clean`,
+            // `git_branch_delete`, `git_stash_drop`) is rated by the permission
+            // class its own spec declares, so a grant for the rest of the turn
+            // cannot cover it; the hook prompt of a push is rated the same way.
+            // A tool outside the typed set stays Medium.
+            Self::Git { tool_name, .. } => (
+                if crate::platform::runtime::git_tools::git_tool_spec(tool_name)
+                    .is_some_and(|spec| spec.class.always_asks())
+                {
+                    Level::High
+                } else {
+                    Level::Medium
+                },
+                false,
+            ),
             Self::ComputerUse { .. } => (Level::High, false),
             Self::GitPush { force, .. } => {
                 (if *force { Level::High } else { Level::Medium }, false)
@@ -774,5 +788,87 @@ mod tests {
         .risk();
         assert_eq!(question.level, AgentEventApprovalRiskLevel::Low);
         assert!(question.reversible);
+    }
+
+    fn git_request(tool_name: &str, target: &str) -> ApprovalRequest {
+        ApprovalRequest::new(
+            ApprovalRequestKind::Git {
+                tool_name: tool_name.to_string(),
+                target: target.to_string(),
+            },
+            format!("Run {tool_name}?"),
+            vec![target.to_string()],
+        )
+    }
+
+    /// CLI-ALLOW-ALL-RATES-GIT-MEDIUM-01: the rating follows what the typed
+    /// git tool does, from the class its own spec declares.
+    #[test]
+    fn a_git_tool_that_discards_work_is_rated_high_and_the_rest_medium() {
+        use crate::platform::runtime::git_tools::{git_tool_specs, GitToolClass};
+
+        for spec in git_tool_specs() {
+            let risk = ApprovalRequestKind::Git {
+                tool_name: spec.name.to_string(),
+                target: format!("git {}", spec.name),
+            }
+            .risk();
+            let expected = if matches!(spec.class, GitToolClass::Destructive | GitToolClass::Push) {
+                AgentEventApprovalRiskLevel::High
+            } else {
+                AgentEventApprovalRiskLevel::Medium
+            };
+            assert_eq!(risk.level, expected, "{}", spec.name);
+            assert!(!risk.reversible, "{}", spec.name);
+        }
+        for tool in [
+            "git_reset",
+            "git_clean",
+            "git_branch_delete",
+            "git_stash_drop",
+        ] {
+            assert_eq!(
+                git_request(tool, "git x").kind.risk().level,
+                AgentEventApprovalRiskLevel::High,
+                "{tool}"
+            );
+        }
+        for tool in ["git_commit", "git_stage", "git_merge", "resolve_conflict"] {
+            assert_eq!(
+                git_request(tool, "git x").kind.risk().level,
+                AgentEventApprovalRiskLevel::Medium,
+                "{tool}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn allow_all_never_covers_a_git_reset_or_clean() {
+        for (tool, target) in [
+            ("git_reset", "git reset --hard HEAD"),
+            ("git_clean", "git clean --force -d -x"),
+        ] {
+            let broker = ApprovalBroker::new();
+            broker.allow_all_remaining().await;
+            let worker = broker.clone();
+            let request = git_request(tool, target);
+            let mut task = tokio::spawn(async move { worker.request(request).await });
+            tokio::select! {
+                _ = broker.notified() => {},
+                decision = &mut task => panic!("{tool} was approved by Allow All: {decision:?}"),
+            }
+            let pending = broker
+                .drain_pending()
+                .await
+                .expect("a prompt for the git tool");
+            assert!(broker.complete(pending.id, ApprovalDecision::Deny).await);
+            assert_eq!(task.await.unwrap(), ApprovalDecision::Deny);
+        }
+    }
+
+    #[test]
+    fn a_plain_git_commit_is_still_covered_by_a_turn_grant() {
+        assert!(git_request("git_commit", "git commit").covered_by_turn_grant());
+        assert!(!git_request("git_reset", "git reset --hard HEAD").covered_by_turn_grant());
     }
 }

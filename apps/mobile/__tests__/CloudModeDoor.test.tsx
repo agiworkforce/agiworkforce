@@ -390,6 +390,32 @@ describe('the Cloud Mode door', () => {
     expect(mockForgetSiri).toHaveBeenCalledTimes(1);
   });
 
+  // MOBILE-SIRI-TOKEN-KILL-WINDOW-01: a kill between storing the token and recording the switch
+  // leaves a keychain token the switch reads as off.
+  it('removes an unrecorded Ask from Siri token at start when sharing is allowed and the switch is off', () => {
+    uninstallDoor?.();
+    recordCloudProviderConsent();
+    mockSiriEnabled.mockReturnValue(false);
+
+    uninstallDoor = installCloudModeDoor();
+
+    expect(mockForgetSiri).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for storage before removing an unrecorded token while sharing is allowed', () => {
+    uninstallDoor?.();
+    recordCloudProviderConsent();
+    mockSiriEnabled.mockReturnValue(false);
+    mockMmkv.ready = false;
+
+    uninstallDoor = installCloudModeDoor();
+    expect(mockForgetSiri).not.toHaveBeenCalled();
+    mockMmkv.ready = true;
+    for (const ready of mockHeldUntilMmkvReady.splice(0)) ready();
+
+    expect(mockForgetSiri).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves Ask from Siri on at start when this account allowed sharing', () => {
     uninstallDoor?.();
     recordCloudProviderConsent();

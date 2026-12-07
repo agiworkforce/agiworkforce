@@ -175,6 +175,62 @@ describe('evaluateOrganizationPolicy, which clients may reach the workspace', ()
     ).toBe(true);
   });
 
+  // WEB-SURFACE-ALLOWLIST-UNKNOWN-01: image, video, live voice, embeddings and
+  // API-key chat reach the evaluator as `api` or `unknown`, and an allow-list
+  // that waved those through applied to none of them.
+  it.each(['api', 'unknown'] as const)(
+    'refuses a %s caller once the administrator has set an allow-list',
+    (surface) => {
+      for (const resource of ['managed_compute', 'workspace_access', 'chat_sync'] as const) {
+        const decision = evaluateOrganizationPolicy(
+          { ...webAndDesktopOnly, allowManagedCompute: true, allowedPrivacyModes: ['managed'] },
+          { resource, surface },
+        );
+        expect(decision.allowed).toBe(false);
+        expect(decision.code).toBe('surface_not_allowed');
+      }
+      const feature = evaluateOrganizationPolicy(webAndDesktopOnly, {
+        resource: 'feature',
+        feature: 'code',
+        surface,
+      });
+      expect(feature.code).toBe('surface_not_allowed');
+    },
+  );
+
+  it('does not judge a check made with no end-user request by the client allow-list', () => {
+    // The relay's recheck of a live pairing asks as `unknown` with the origin
+    // rules skipped; the pairing's client was judged when it was claimed.
+    const decision = evaluateOrganizationPolicy(
+      {
+        ...webAndDesktopOnly,
+        controls: {
+          ...webAndDesktopOnly.controls,
+          featureAccess: { ...webAndDesktopOnly.controls.featureAccess, remote_control: true },
+        },
+      },
+      { resource: 'feature', feature: 'remote_control', surface: 'unknown', originRules: 'skip' },
+    );
+    expect(decision.code).not.toBe('surface_not_allowed');
+  });
+
+  it('does not judge platform-started work by the client allow-list', () => {
+    const decision = evaluateOrganizationPolicy(
+      { ...webAndDesktopOnly, allowManagedCompute: true, allowedPrivacyModes: ['managed'] },
+      { resource: 'managed_compute', surface: 'automation' },
+    );
+    expect(decision.allowed).toBe(true);
+  });
+
+  it.each(['api', 'unknown'] as const)(
+    'leaves a %s caller alone when no allow-list is set',
+    (surface) => {
+      expect(
+        evaluateOrganizationPolicy(policy({}), { resource: 'workspace_access', surface }).allowed,
+      ).toBe(true);
+    },
+  );
+
   it('refuses chat sync from a client left out of the allowed surfaces, whatever its sync switch says', () => {
     const decision = evaluateOrganizationPolicy(webAndDesktopOnly, {
       resource: 'chat_sync',
