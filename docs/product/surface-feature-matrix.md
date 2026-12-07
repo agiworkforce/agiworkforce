@@ -77,7 +77,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Connectors | general_availability | Present | Present | Present | Absent | Present | Absent | Present |
 | Skills | general_availability | Present | Present | Present | Present | Absent | Absent | Present |
-| Plugins | beta | Present | Present | Absent | Present | Absent | Absent | Present |
+| Plugins | beta | Present | Present | Present | Present | Absent | Absent | Present |
 | MCP | beta | Present | Absent | Absent | Unverified | Unverified | Partial | Present |
 | Tool approvals | general_availability | Present | Present | Present | Unverified | Present | Present | Present |
 | Connected apps in artifacts | general_availability | Present | Absent | Absent | Absent | Absent | Absent | Present |
@@ -399,7 +399,7 @@ this document.
 
 - **web**: present. `apps/web/lib/services/plugin-lifecycle.ts`, reached by `apps/web/app/plugins/[id]/page.tsx` (import). Ledger: 40 mapped (33 done, 6 missing, 1 n/a). Verified: no record.
 - **desktop**: present. `apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx`, reached by `apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx` (import). Ledger: 40 mapped (33 done, 6 missing, 1 n/a). Verified: no record.
-- **mobile**: absent. The capability table records canUsePlugins false for mobile and nothing under apps/mobile installs a plugin. Ledger: 40 mapped (2 done, 37 missing, 1 n/a). Verified: no record.
+- **mobile**: present. `apps/mobile/app/(app)/plugins/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 40 mapped (2 done, 37 missing, 1 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/features/plugins/plugins.rs`, reached by `apps/cli/src/features/plugins/mod.rs` (module). Ledger: 40 mapped (17 done, 20 missing, 1 n/a, 2 unverified). Verified: no record.
 - **vscode**: absent. Nothing under apps/extension-vscode/src installs a plugin. Ledger: 40 mapped (5 done, 34 missing, 1 n/a). Verified: no record.
 - **chrome**: absent. Nothing under apps/extension/src installs a plugin. Ledger: 40 mapped (38 missing, 2 n/a). Verified: no record.
