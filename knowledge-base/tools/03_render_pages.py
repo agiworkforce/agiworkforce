@@ -10,6 +10,19 @@ from kb_lib import *
 BASIS = {"executed": "seen in a real run", "code": "read in the code", "requirement": "stated requirement", "competitor": "competitor evidence", "inferred": "inferred", "proposed": "proposed", "unknown": "unknown"}
 
 
+def evidence_note(e, saved):
+    """How far one evidence line can be trusted: the pages saved on 2026-11-22, or a live page read later."""
+    if e.get("read"):
+        return f" (read on the live page {one_line(e['read'])}" + ("" if saved else "; not in the saved catalogue") + ")"
+    return "" if saved else " (this address is not in the saved catalogue; treat as unverified)"
+
+
+def live_update_note(t):
+    """A topic whose Claude lines were added to after the saved review says so and names the day."""
+    day = t.get("claude_evidence_updated")
+    return f" Claude lines marked as read on the live page were added on {one_line(day)} from the official pages as they stood that day; every other line is as saved." if day else ""
+
+
 def render_foundations():
     """System, app and engineering pages, from data/raw/foundations.json."""
     edges, outdated, facts_all = [], [], []
@@ -62,16 +75,16 @@ def render_competitors():
         return ok
     for t in comp["topics"]:
         tr = t["trace"]; slug = t["slug"]
-        o = [front_matter(id=f"COMP-{slug}", type="competitor-trace", title=t["title"], competitor_evidence_reviewed="2026-11-22", basis="official competitor pages saved 2026-11-22; AGI status from code inspection", last_reviewed=TODAY, revision=HEAD) + f"# {t['title']}: competitors to requirements", "",
+        o = [front_matter(id=f"COMP-{slug}", type="competitor-trace", title=t["title"], competitor_evidence_reviewed="2026-11-22", claude_evidence_updated=t.get("claude_evidence_updated"), basis="official competitor pages saved 2026-11-22; AGI status from code inspection", last_reviewed=TODAY, revision=HEAD) + f"# {t['title']}: competitors to requirements", "",
              one_line(tr["summary"]), "", "**How the products divide this topic.** " + one_line(tr["scope_notes"]), "",
-             "Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.", "",
+             "Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22." + live_update_note(t), "",
              "| ID | Capability | Claude | ChatGPT | AGI today | Verified |", "|---|---|---|---|---|---|"]
         body = []
         for i, c in enumerate(tr["capabilities"], 1):
             cid = f"CAP-{slug}-{i:02d}"; n_total += 1
             o.append(f"| [{cid}](#{cid.lower()}) | {one_line(c['name']).replace('|', '/')} | {c['claude']['has']} | {c['chatgpt']['has']} | {c['current']['status']} | {c['verification']['status']} |")
             def ev(side):
-                rows = [f"  - [{one_line(e['url'])}]({one_line(e['url'])})" + ("" if url_ok(e["url"]) else " (this address is not in the saved catalogue; treat as unverified)") + f": {one_line(e['says'])}" + (f" Plans: {one_line(e['plans'])}." if e.get("plans") else "") + (f" Apps: {one_line(e['surfaces'])}." if e.get("surfaces") else "") for e in side["evidence"]]
+                rows = [f"  - [{one_line(e['url'])}]({one_line(e['url'])})" + evidence_note(e, url_ok(e["url"])) + f": {one_line(e['says'])}" + (f" Plans: {one_line(e['plans'])}." if e.get("plans") else "") + (f" Apps: {one_line(e['surfaces'])}." if e.get("surfaces") else "") for e in side["evidence"]]
                 return [f"- **{side['product'] or 'none'}: {side['has']}**"] + (rows or ["  - no page found in the saved documentation"])
             r = c["requirement"]; cur = c["current"]
             cchk["ledger_ids_cited"] += len(cur["ledger_ids"]); cchk["comparison_ids_cited"] += len(cur["comparison_ids"])

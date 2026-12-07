@@ -21587,6 +21587,13 @@
                     "says": "Browse connectors from the plus menu or Customize > Connectors; mobile install in beta",
                     "plans": "All plans",
                     "surfaces": "web, desktop, ios, android"
+                  },
+                  {
+                    "url": "https://claude.com/docs/connectors/getting-started",
+                    "says": "Directory listings carry a Verified or Community label; on Team and Enterprise a connector not yet added shows Request, and Owners add it for the team.",
+                    "plans": "Team, Enterprise",
+                    "surfaces": "claude.ai, Desktop",
+                    "read": "2026-12-07"
                   }
                 ]
               },
@@ -21654,6 +21661,13 @@
                     "says": "All plans, but Team/Enterprise owner must enable first",
                     "plans": "All plans; owner enables on Team/Enterprise",
                     "surfaces": "web, desktop"
+                  },
+                  {
+                    "url": "https://support.claude.com/en/articles/15537633-auto-connect-your-organization-s-apps-to-claude",
+                    "says": "Auto-connect lists 32 connectors (counted from the page's list; the page states no total), including Slack, Notion, Atlassian and Figma; an admin authorizes once and members connect on first login.",
+                    "plans": "Team, Enterprise",
+                    "surfaces": "",
+                    "read": "2026-12-07"
                   }
                 ]
               },
@@ -21714,6 +21728,13 @@
                     "says": "Connectors inherit the signed-in person's permissions",
                     "plans": "All plans",
                     "surfaces": "web, desktop, ios, android"
+                  },
+                  {
+                    "url": "https://claude.com/changelog",
+                    "says": "On 2026-12-01 auto-connect became generally available: members with matching accounts connect to supported apps on first use, with no sign-in screen.",
+                    "plans": "",
+                    "surfaces": "",
+                    "read": "2026-12-07"
                   }
                 ]
               },
@@ -21984,6 +22005,13 @@
                     "says": "Customize > Connectors > Add > Custom; Free limited to one; reached from Anthropic cloud on port 443",
                     "plans": "All plans (Free: one)",
                     "surfaces": "web, desktop, ios, android"
+                  },
+                  {
+                    "url": "https://claude.com/changelog",
+                    "says": "On 2026-11-24 MCP elicitation became generally available, letting a server ask for input by form or link, and an MCP tool call can start a background task in new chats and Claude Code on the web.",
+                    "plans": "Pro, Max, Ultra",
+                    "surfaces": "claude.ai, Claude Code on the web",
+                    "read": "2026-12-07"
                   }
                 ]
               },
@@ -22302,6 +22330,13 @@
                     "says": "About 21 connectors provision through enterprise-managed auth",
                     "plans": "Team, Enterprise",
                     "surfaces": "web"
+                  },
+                  {
+                    "url": "https://claude.com/changelog",
+                    "says": "On 2026-12-02 Owners on Team and Enterprise can restrict or block organization access from the Claude mobile apps.",
+                    "plans": "Team, Enterprise",
+                    "surfaces": "ios, android",
+                    "read": "2026-12-07"
                   }
                 ]
               },
@@ -22683,6 +22718,41 @@
                     "says": "Customize > Skills: upload ZIP, toggles, download, delete with confirmation; needs code execution",
                     "plans": "Free, Pro, Max, Ultra, Team, Enterprise",
                     "surfaces": "web, desktop"
+                  },
+                  {
+                    "url": "https://claude.com/changelog",
+                    "says": "On 2026-11-24 MCP servers can bring their own skills (beta); for Team and Enterprise members signing in with /login it stays off until an admin turns it on.",
+                    "plans": "Team, Enterprise",
+                    "surfaces": "Claude Code",
+                    "read": "2026-12-07"
+                  },
+                  {
+                    "url": "https://support.claude.com/en/articles/12512176-what-are-skills",
+                    "says": "Skills are available on Free, Pro, Max, Ultra, Team and Enterprise plans and need code execution on; also in Claude Code and, in beta, the API.",
+                    "plans": "Free, Pro, Max, Ultra, Team, Enterprise",
+                    "surfaces": "claude.ai, Claude Code, API",
+                    "read": "2026-12-07"
+                  },
+                  {
+                    "url": "https://support.claude.com/en/articles/12512180-use-skills-in-claude",
+                    "says": "Skills are available on Free, Pro, Max, Ultra, Team and Enterprise; Code execution and file creation must be on, or skills appear greyed out.",
+                    "plans": "Free, Pro, Max, Ultra, Team, Enterprise",
+                    "surfaces": "claude.ai, Desktop, Cowork, Microsoft 365 add-ins, Claude Code",
+                    "read": "2026-12-07"
+                  },
+                  {
+                    "url": "https://claude.com/docs/skills/overview",
+                    "says": "This page lists skills for Pro, Max, Ultra, Team and Enterprise plans, run in the code sandbox with code execution and file creation on; Free is not listed, unlike the help articles.",
+                    "plans": "Pro, Max, Ultra, Team, Enterprise",
+                    "surfaces": "claude.ai, Desktop",
+                    "read": "2026-12-07"
+                  },
+                  {
+                    "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
+                    "says": "Custom skills on claude.ai are for Pro, Max, Ultra, Team and Enterprise with code execution on; API skills need the code execution tool, and this page calls the Skills API stable where the help article says beta.",
+                    "plans": "Pro, Max, Ultra, Team, Enterprise",
+                    "surfaces": "claude.ai, API, Claude Code",
+                    "read": "2026-12-07"
                   }
                 ]
               },
@@ -22952,6 +23022,20 @@
                     "says": "Pass, warn or fail scan on upload in about 1-2 minutes; fail blocks",
                     "plans": "Enterprise",
                     "surfaces": "web"
+                  },
+                  {
+                    "url": "https://claude.com/docs/plugins/overview",
+                    "says": "Directory plugins get automated validation, a security scan on every version and human review of new listings; plugins from a marketplace address or an upload get no such review.",
+                    "plans": "Pro, Max, Ultra, Team, Enterprise",
+                    "surfaces": "claude.ai, Desktop, Cowork",
+                    "read": "2026-12-07"
+                  },
+                  {
+                    "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
+                    "says": "Enterprise skill content scanning covers custom skills uploaded in claude.ai and Cowork, not skills uploaded through the Skills API or Console.",
+                    "plans": "Enterprise",
+                    "surfaces": "claude.ai, Cowork, API",
+                    "read": "2026-12-07"
                   }
                 ]
               },
@@ -23010,6 +23094,13 @@
                     "says": "Plugins bundle skills, connectors and sub-agents; hooks and sub-agents run only in Cowork and Code",
                     "plans": "Pro, Max, Ultra, Team, Enterprise",
                     "surfaces": "web, desktop, cli"
+                  },
+                  {
+                    "url": "https://claude.com/docs/plugins/platform-support",
+                    "says": "Skills load in chat, Cowork and Claude Code; agents and hooks load in Cowork and Claude Code and are ignored in chat except in the unified Claude experience; local MCP does not run in chat.",
+                    "plans": "",
+                    "surfaces": "claude.ai chat, Desktop, mobile, Cowork, Claude Code",
+                    "read": "2026-12-07"
                   }
                 ]
               },
@@ -23074,7 +23165,7 @@
                   "apps/mobile/src/features/plugins/PluginsScreen.tsx:76"
                 ]
               },
-              "gap": "Conflict: surface-feature-matrix says mobile plugins absent (canUsePlugins false) while comparison cites mobile plugin screens. Chrome and VS Code install missing; many CLI author tools missing.",
+              "gap": "Mobile has plugin screens reached from Customize, and the capability table sets canUsePlugins true for mobile; the surface-feature-matrix said absent until it was corrected on 2026-12-07. Not seen working on a device. Chrome and VS Code install missing; many CLI author tools missing.",
               "acceptance_criteria": [
                 "Install a plugin: its skills and connectors appear",
                 "Disable and uninstall remove them",
@@ -23098,6 +23189,41 @@
                     "says": "Owners create marketplaces, sync from GitHub or GitLab, upload ZIPs under 200 MB",
                     "plans": "Team, Enterprise",
                     "surfaces": "web, desktop"
+                  },
+                  {
+                    "url": "https://claude.com/changelog",
+                    "says": "On 2026-11-30 the Plugins page began rolling out to Team plans, with Enterprise to follow.",
+                    "plans": "Team, Enterprise",
+                    "surfaces": "",
+                    "read": "2026-12-07"
+                  },
+                  {
+                    "url": "https://claude.com/docs/plugins/platform-support",
+                    "says": "A marketplace a user adds in claude.ai can be a GitHub or GitHub Enterprise repository or a public GitLab or Bitbucket repository; Claude Code accepts any Git repository, URL or local path.",
+                    "plans": "",
+                    "surfaces": "claude.ai, Claude Code",
+                    "read": "2026-12-07"
+                  },
+                  {
+                    "url": "https://claude.com/docs/plugins/platform-support",
+                    "says": "Chat and Cowork allow up to 25 self-added marketplaces per account in each organization; a plugin may hold up to 5,000 files and 200 MB, which is also the upload limit.",
+                    "plans": "",
+                    "surfaces": "claude.ai, Cowork",
+                    "read": "2026-12-07"
+                  },
+                  {
+                    "url": "https://claude.com/docs/plugins/admin",
+                    "says": "Owners set each plugin to Not available, Available to install, Installed by default or Required; on Enterprise a group's own setting replaces the organization-wide one for that group.",
+                    "plans": "Team, Enterprise",
+                    "surfaces": "claude.ai, Cowork, Claude Code sync",
+                    "read": "2026-12-07"
+                  },
+                  {
+                    "url": "https://claude.com/docs/plugins/admin",
+                    "says": "One policy switch turns plugins and skills off for the whole organization; plugin hooks stop even for Required plugins, and Claude Desktop may remove synced copies and local edits.",
+                    "plans": "Team, Enterprise",
+                    "surfaces": "claude.ai, Cowork, Claude Desktop Code tab, Claude Code",
+                    "read": "2026-12-07"
                   }
                 ]
               },
@@ -23240,6 +23366,20 @@
                     "says": "/plugin shows contents, scope and token cost before install",
                     "plans": "",
                     "surfaces": "cli"
+                  },
+                  {
+                    "url": "https://code.claude.com/docs/en/mcp",
+                    "says": "Skills over MCP: a server can supply skills alongside tools, through claude.ai connectors, added servers or plugin servers; Skill(mcp__server__*) allow, ask or deny rules need v2.1.331 or later.",
+                    "plans": "",
+                    "surfaces": "Claude Code",
+                    "read": "2026-12-07"
+                  },
+                  {
+                    "url": "https://code.claude.com/docs/en/mcp",
+                    "says": "claude.ai connectors work in Claude Code but rank lowest in precedence; they can be disabled per project in /mcp or blocked by name or address pattern with deniedMcpServers.",
+                    "plans": "",
+                    "surfaces": "Claude Code",
+                    "read": "2026-12-07"
                   }
                 ]
               },
@@ -23314,6 +23454,27 @@
                     "says": "Claude Code signed in with same account lists synced skills; one-way, about every 10 minutes",
                     "plans": "Free, Pro, Max, Ultra, Team, Enterprise",
                     "surfaces": "cli"
+                  },
+                  {
+                    "url": "https://support.claude.com/en/articles/13837440-use-plugins-in-claude",
+                    "says": "Plugins added in chat or Desktop sync one way into Claude Code (v2.1.273 or later, same account); setting syncClaudeAiPlugins to false turns it off.",
+                    "plans": "Pro, Max, Ultra, Team, Enterprise",
+                    "surfaces": "claude.ai, Desktop, Cowork, Claude Code",
+                    "read": "2026-12-07"
+                  },
+                  {
+                    "url": "https://code.claude.com/docs/en/plugins/install",
+                    "says": "Account plugins sync into terminal sessions as name@synced (v2.1.273 or later); command-line installs never go back to the account; claude.ai-listed marketplaces add with --claudeai.",
+                    "plans": "",
+                    "surfaces": "Claude Code",
+                    "read": "2026-12-07"
+                  },
+                  {
+                    "url": "https://support.claude.com/en/articles/12512180-use-skills-in-claude",
+                    "says": "claude.ai skills sync one way, read-only, into Claude Code v2.1.273 or later, checked about every 10 minutes; not for API-key or cloud-provider sign-in; syncClaudeAiSkills turns it off.",
+                    "plans": "Free, Pro, Max, Ultra, Team, Enterprise",
+                    "surfaces": "Claude Code",
+                    "read": "2026-12-07"
                   }
                 ]
               },
@@ -23742,9 +23903,13 @@
             "Claude custom assistant, multi-account and ChatGPT Free-plan skills scope: the catalogue gives no clear evidence; marked unknown or conflicting.",
             "Whether the CLI and VS Code reach the MCP module in the built product (matrix says unverified).",
             "What each AGI plan's customMcpServers cap is, per tier name (values read but not mapped).",
-            "Local-mode behaviour of connectors on mobile and desktop was not checked in code."
+            "Local-mode behaviour of connectors on mobile and desktop was not checked in code.",
+            "Which plans get skills on Claude: on 2026-12-07 two help articles list Free, while the Claude docs skills overview and the platform docs list Pro and above. Both are cited under the skills capability; neither is taken as settled.",
+            "Whether Skills on the Claude API is beta or stable: the help article says beta and the platform docs say stable (both read 2026-12-07).",
+            "Claude pages not re-read on 2026-12-07 keep their 2026-11-22 reading: custom connector limits by plan, the skill scanning article, and the changelog entries of 2026-11-01 to 2026-11-23."
           ]
-        }
+        },
+        "claude_evidence_updated": "2026-12-07"
       },
       {
         "slug": "agent-actions",

@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-05",
- "built_at_commit": "2e7dac00d2",
+ "built_on": "2026-12-07",
+ "built_at_commit": "61b5ebbd13",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "pages": 2081,
@@ -25,8 +25,8 @@
  "codebase_folders": 78,
  "codebase_folders_not_covered": [],
  "competitor_evidence": {
-  "addresses_cited": 1969,
-  "addresses_not_in_saved_catalogue": 25,
+  "addresses_cited": 1992,
+  "addresses_not_in_saved_catalogue": 43,
   "ledger_ids_cited": 1839,
   "ledger_ids_unknown": 0,
   "comparison_ids_cited": 1485,
@@ -36,6 +36,24 @@
    "https://support.claude.com/en/articles/14553240-give-claude-context-with-claude-md",
    "https://support.claude.com/en/articles/10165899-",
    "https://support.claude.com/en/articles/11817273-use-claudes-chat-search-and-memory-to-reference-past-conversations",
+   "https://claude.com/docs/connectors/getting-started",
+   "https://claude.com/changelog",
+   "https://claude.com/changelog",
+   "https://claude.com/changelog",
+   "https://claude.com/changelog",
+   "https://claude.com/docs/skills/overview",
+   "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
+   "https://claude.com/docs/plugins/overview",
+   "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
+   "https://claude.com/docs/plugins/platform-support",
+   "https://claude.com/changelog",
+   "https://claude.com/docs/plugins/platform-support",
+   "https://claude.com/docs/plugins/platform-support",
+   "https://claude.com/docs/plugins/admin",
+   "https://claude.com/docs/plugins/admin",
+   "https://code.claude.com/docs/en/mcp",
+   "https://code.claude.com/docs/en/mcp",
+   "https://code.claude.com/docs/en/plugins/install",
    "https://help.openai.com/en/articles/20001654-making-purchases-with-c",
    "https://support.claude.com/en/articles/16607400-use-the-built-in-bro",
    "https://support.claude.com/en/articles/12618689-use-claude-code-in-t",
@@ -53,10 +71,7 @@
    "https://help.openai.com/en/articles/20001155-managing-credits-and-spend-contro",
    "https://help.openai.com/en/articles/8156167-invoice-dates-for-chatgpt-and-api-",
    "https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ul",
-   "https://help.openai.com/en/articles/20001499-luna-reserve-in-codex-and-chatgpt",
-   "https://support.claude.com/en/articles/16994751-artifacts-admin-guide-for-team-and-enterprise",
-   "https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one",
-   "https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork-and-claude-code"
+   "https://help.openai.com/en/articles/20001499-luna-reserve-in-codex-and-chatgpt"
   ]
  }
 }
