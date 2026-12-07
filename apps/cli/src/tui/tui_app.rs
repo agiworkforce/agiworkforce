@@ -245,6 +245,9 @@ const CHAT_SCROLL_STEP: u16 = 3;
 struct ChatScroll {
     offset: std::sync::atomic::AtomicU16,
     max: std::sync::atomic::AtomicU16,
+    /// Set when a command's report was just added: the next draw opens it at
+    /// its first row instead of following the output to its last.
+    open_last_message_at_top: std::sync::atomic::AtomicBool,
 }
 
 impl ChatScroll {
@@ -254,6 +257,30 @@ impl ChatScroll {
 
     fn jump_to_bottom(&self) {
         self.offset.store(0, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// A report taller than the view is read from its first row: the plan
+    /// windows lead `/usage`, and following the output would show its tail.
+    fn open_last_message_at_top(&self) {
+        self.open_last_message_at_top
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    fn take_open_last_message_at_top(&self) -> bool {
+        self.open_last_message_at_top
+            .swap(false, std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// [`Self::settle`] with the view placed so row `start_row` of the
+    /// transcript is the first one shown, or the bottom when the rows from
+    /// there on fit the view anyway.
+    fn settle_at_row(&self, max_scroll: u16, start_row: u16) -> u16 {
+        self.max
+            .store(max_scroll, std::sync::atomic::Ordering::Relaxed);
+        let offset = max_scroll.saturating_sub(start_row.min(max_scroll));
+        self.offset
+            .store(offset, std::sync::atomic::Ordering::Relaxed);
+        offset
     }
 
     fn up(&self, rows: u16) {
@@ -624,6 +651,9 @@ struct TuiApp {
     /// When the cached tier was last read for the status line, and whether it
     /// said Free; see `TuiApp::account_is_free`.
     free_plan_probe: std::sync::Mutex<Option<(Instant, bool)>>,
+    /// When the account's plan was last read, and the plan a Managed session
+    /// cannot run; see `TuiApp::plan_without_cloud`.
+    cloud_plan_probe: std::sync::Mutex<Option<(Instant, Option<String>)>>,
 }
 
 struct RemoteLink {
@@ -819,6 +849,7 @@ impl TuiApp {
             )),
             start_panel,
             free_plan_probe: std::sync::Mutex::new(None),
+            cloud_plan_probe: std::sync::Mutex::new(None),
         }
     }
 
@@ -1096,7 +1127,7 @@ impl TuiApp {
     }
 
     fn visible_effort_label(&self) -> &'static str {
-        if self.model_reasons() {
+        if self.model_reasons() && self.plan_without_cloud().is_none() {
             self.effort.label()
         } else {
             ""
@@ -1470,7 +1501,9 @@ impl TuiApp {
         build_terminal_title(
             &self.terminal_title_config,
             &session_id,
-            &self.model_name,
+            &self
+                .plan_without_cloud()
+                .map_or_else(|| self.model_name.clone(), |plan| format!("{plan} plan")),
             &cwd,
             self.git_branch.as_deref(),
         )
@@ -2258,6 +2291,10 @@ struct FrameCtx<'a> {
     privacy_mode: crate::agent::PrivacyMode,
     mode: InteractionMode,
     effort_label: &'a str,
+    /// The plan a Managed session sits on without the Cloud access to run it
+    /// (a Free account in the CLI). The header and footer name the plan, with
+    /// Upgrade, and no model, effort or Managed label the account cannot use.
+    plan_without_cloud: Option<String>,
     cost_str: String,
     /// Transient notice shown ahead of the optional status-bar fields.
     notice: Option<&'a str>,
@@ -2467,6 +2504,7 @@ impl<'a> FrameCtx<'a> {
             privacy_mode: app.session.privacy_mode,
             mode: app.mode,
             effort_label: app.visible_effort_label(),
+            plan_without_cloud: app.plan_without_cloud(),
             cost_str: app.session_credits_label(),
             notice: app.live_notice(),
             keybindings: &app.keybindings,
@@ -2475,6 +2513,42 @@ impl<'a> FrameCtx<'a> {
 }
 
 impl TuiApp {
+    /// A command's report, added to the transcript and opened at its first
+    /// row: a report taller than the view is read from the top, not followed
+    /// to its last line.
+    fn push_command_report(&mut self, text: String) {
+        self.chat_messages.push(ChatMessage {
+            role: ChatRole::System,
+            text,
+        });
+        self.chat_scroll.open_last_message_at_top();
+    }
+
+    /// The plan this Managed session cannot run, when the account's known plan
+    /// has no Cloud in the CLI. Re-read every few seconds, like
+    /// `account_is_free`, because the tier cache fills after launch.
+    fn plan_without_cloud(&self) -> Option<String> {
+        const REPROBE: Duration = Duration::from_secs(5);
+        if self.session.provider != crate::models::Provider::ManagedCloud {
+            return None;
+        }
+        let mut probe = self
+            .cloud_plan_probe
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some((at, plan)) = probe.as_ref() {
+            if at.elapsed() < REPROBE {
+                return plan.clone();
+            }
+        }
+        let plan = crate::models::provider_dispatch::managed_route_plan_without_cloud(
+            &crate::models::AccountRoute::load(),
+            &self.session.provider,
+        );
+        *probe = Some((Instant::now(), plan.clone()));
+        plan
+    }
+
     /// Whether the cached tier says this account is Free. The tier cache fills
     /// after launch (the first `/api/me` or usage lookup), so the status line
     /// re-reads it every few seconds instead of fixing the answer at launch.
@@ -2538,6 +2612,19 @@ fn context_window_label(tokens: usize) -> String {
     }
 }
 
+/// What the header and status line name where a model would go. A Managed
+/// session on a plan without Cloud in the CLI names the plan, never a model the
+/// account cannot run (decision E49).
+fn shown_model(ctx: &FrameCtx) -> String {
+    match &ctx.plan_without_cloud {
+        Some(plan) => format!("{plan} plan"),
+        None => ctx.model_name.to_string(),
+    }
+}
+
+/// Where a plan without Cloud in the CLI is told how to upgrade.
+const UPGRADE_HINT: &str = "Upgrade with /upgrade";
+
 fn header_line(ctx: &FrameCtx, with_context: bool, with_path: bool) -> Line<'static> {
     use crate::tui::terminal_palette::{ui_accent, ui_brand, ui_muted};
 
@@ -2552,11 +2639,14 @@ fn header_line(ctx: &FrameCtx, with_context: bool, with_path: bool) -> Line<'sta
         ),
         Span::raw(" │ "),
         Span::styled(
-            ctx.model_name.to_string(),
+            shown_model(ctx),
             Style::default().add_modifier(Modifier::BOLD),
         ),
     ];
-    if let Some(window) = ctx.context_window.filter(|_| with_context) {
+    if let Some(window) = ctx
+        .context_window
+        .filter(|_| with_context && ctx.plan_without_cloud.is_none())
+    {
         spans.push(Span::styled(
             format!(" ({})", context_window_label(window)),
             Style::default().fg(ui_muted()),
@@ -2564,7 +2654,10 @@ fn header_line(ctx: &FrameCtx, with_context: bool, with_path: bool) -> Line<'sta
     }
     spans.push(Span::raw(" │ "));
     spans.push(Span::styled(
-        ctx.provider_name.to_string(),
+        match ctx.plan_without_cloud {
+            Some(_) => UPGRADE_HINT.to_string(),
+            None => ctx.provider_name.to_string(),
+        },
         Style::default().fg(ui_accent()),
     ));
 
@@ -2844,6 +2937,8 @@ fn render_chat(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
         ui_accent, ui_brand, ui_cloud, ui_danger, ui_muted, ui_success,
     };
     let mut lines: Vec<Line> = Vec::new();
+    // The first line of the newest message, for a report opened at its top.
+    let mut last_message_start: Option<usize> = None;
     let start_view = ctx.chat_messages.is_empty() && !ctx.is_loading;
 
     if start_view {
@@ -2856,9 +2951,17 @@ fn render_chat(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
             AccessMode::Byok => ("billed by your provider", ui_accent()),
             AccessMode::Cloud => ("AGI cloud subscription", ui_cloud()),
         };
-        let mode_label = match ctx.chrome.plan {
-            Some(plan) => format!("{} · {plan} · {mode_tail}", ctx.access_mode.trust_word()),
-            None => format!("{} · {mode_tail}", ctx.access_mode.trust_word()),
+        let mode_label = match (&ctx.plan_without_cloud, ctx.chrome.plan) {
+            (Some(_), _) => "Cloud in the CLI is not in this plan · /upgrade".to_string(),
+            (None, Some(plan)) => {
+                format!("{} · {plan} · {mode_tail}", ctx.access_mode.trust_word())
+            }
+            (None, None) => format!("{} · {mode_tail}", ctx.access_mode.trust_word()),
+        };
+        let mode_color = if ctx.plan_without_cloud.is_some() {
+            ui_accent()
+        } else {
+            mode_color
         };
 
         lines.push(Line::from(""));
@@ -2875,9 +2978,16 @@ fn render_chat(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
         lines.push(Line::from(""));
         // Orient the user: which model are they on, reached via which mode.
         lines.push(Line::from(vec![
-            Span::styled("  Model  ", Style::default().fg(ui_muted())),
             Span::styled(
-                ctx.model_name.to_string(),
+                if ctx.plan_without_cloud.is_some() {
+                    "  Plan   "
+                } else {
+                    "  Model  "
+                },
+                Style::default().fg(ui_muted()),
+            ),
+            Span::styled(
+                shown_model(ctx),
                 Style::default().add_modifier(Modifier::BOLD),
             ),
             Span::styled("   ◉ ", Style::default().fg(mode_color)),
@@ -2890,7 +3000,11 @@ fn render_chat(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
             ]));
         }
         lines.push(Line::from(Span::styled(
-            "  Choose Local, Your key, or Managed with /model.",
+            if ctx.plan_without_cloud.is_some() {
+                "  Choose Local or Your key with /model."
+            } else {
+                "  Choose Local, Your key, or Managed with /model."
+            },
             Style::default().fg(ui_muted()),
         )));
         lines.push(Line::from(""));
@@ -2970,6 +3084,7 @@ fn render_chat(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
             if !lines.is_empty() {
                 lines.push(Line::from(""));
             }
+            last_message_start = Some(lines.len());
 
             let (prefix, prefix_style) = match msg.role {
                 ChatRole::User => (
@@ -3125,7 +3240,13 @@ fn render_chat(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
     // Wrap here rather than with `Wrap`, which restarts a continuation row at
     // column 0 and puts the text hard against the left border. Wrapping first
     // also makes the scroll maths count rendered rows, not logical lines.
-    let mut lines = super::wrap_styled_lines(lines, area.width.saturating_sub(2) as usize, 2);
+    let wrap_width = area.width.saturating_sub(2) as usize;
+    // Rows ahead of the newest message once wrapped, only worked out for the
+    // one draw that opens it at its top.
+    let rows_before_last_message = last_message_start
+        .filter(|_| ctx.chat_scroll.take_open_last_message_at_top())
+        .map(|start| super::wrap_styled_lines(lines[..start].to_vec(), wrap_width, 2).len());
+    let mut lines = super::wrap_styled_lines(lines, wrap_width, 2);
 
     // Scroll
     let visible_height = area.height.saturating_sub(1) as usize;
@@ -3141,7 +3262,12 @@ fn render_chat(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
     }
     let total_lines = lines.len();
     let max_scroll = total_lines.saturating_sub(visible_height) as u16;
-    let effective_scroll = ctx.chat_scroll.settle(max_scroll);
+    let effective_scroll = match rows_before_last_message {
+        Some(start_row) => ctx
+            .chat_scroll
+            .settle_at_row(max_scroll, u16::try_from(start_row).unwrap_or(u16::MAX)),
+        None => ctx.chat_scroll.settle(max_scroll),
+    };
     let scroll_pos = max_scroll.saturating_sub(effective_scroll);
 
     let block = Block::default()
@@ -3579,6 +3705,8 @@ fn render_status_bar(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
         use crate::agent::PrivacyMode;
         use crate::design_system::AccessMode;
         let name = ctx.access_mode.trust_word();
+        // A plan with no runnable cloud route names the plan, not a route it cannot use (E49).
+        let name = ctx.plan_without_cloud.as_deref().unwrap_or(name);
         let dot = if tier >= 2 { "" } else { "◉ " };
         // The session privacy mode governs whether a send is allowed; the access
         // tier only reflects where the active model routes. A Local session with
@@ -3790,7 +3918,7 @@ fn render_status_bar(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
     let mut optional: Vec<Span> = Vec::new();
     if sl.show_model {
         optional.push(Span::styled(
-            format!("model:{}", ctx.model_name),
+            format!("model:{}", shown_model(ctx)),
             Style::default().fg(ui_muted()),
         ));
     }
@@ -7632,10 +7760,7 @@ async fn run_event_loop(
                             }
                             SlashResult::SystemMessage(msg) => {
                                 if !msg.is_empty() {
-                                    app.chat_messages.push(ChatMessage {
-                                        role: ChatRole::System,
-                                        text: msg,
-                                    });
+                                    app.push_command_report(msg);
                                 }
                                 if app.mode != mode_before_slash {
                                     let hcfg = app.session.hooks_config().clone();
@@ -8414,6 +8539,7 @@ async fn send_message_with_prompt(
     let turn_access_mode = provider_access_mode(&app.session.provider);
     let turn_privacy_mode = app.session.privacy_mode;
     let turn_effort_label = app.visible_effort_label();
+    let turn_plan_without_cloud = app.plan_without_cloud();
     let turn_count = app.session.turn_count;
     let turn_input_tokens = app.session.total_input_tokens;
     let turn_output_tokens = app.session.total_output_tokens;
@@ -8478,6 +8604,7 @@ async fn send_message_with_prompt(
                             privacy_mode: turn_privacy_mode,
                             mode: app.mode,
                             effort_label: turn_effort_label,
+                            plan_without_cloud: turn_plan_without_cloud.clone(),
                             cost_str: turn_cost_str.clone(),
                             notice: turn_notice.as_deref(),
                             keybindings: &app.keybindings,
@@ -8722,6 +8849,7 @@ async fn send_message_with_prompt(
                         privacy_mode: turn_privacy_mode,
                         mode: app.mode,
                         effort_label: turn_effort_label,
+                        plan_without_cloud: turn_plan_without_cloud.clone(),
                         cost_str: turn_cost_str.clone(),
                         notice: turn_notice.as_deref(),
                         keybindings: &app.keybindings,
@@ -12024,6 +12152,7 @@ mod tests {
             privacy_mode: crate::agent::PrivacyMode::Local,
             mode: InteractionMode::Chat,
             effort_label: "Medium",
+            plan_without_cloud: None,
             cost_str: "0 credits".to_string(),
             notice: None,
             keybindings: default_keybindings(),
@@ -12130,6 +12259,7 @@ mod tests {
             privacy_mode: crate::agent::PrivacyMode::Byok,
             mode: InteractionMode::Chat,
             effort_label,
+            plan_without_cloud: None,
             cost_str: "Tokens: 1234 in / 567 out (billed by your provider)".to_string(),
             notice,
             keybindings: default_keybindings(),
@@ -12409,6 +12539,86 @@ mod tests {
         app.free_plan_probe = std::sync::Mutex::new(Some((Instant::now(), false)));
         app.session.provider = crate::models::Provider::Anthropic;
         assert!(app.session_credits_label().contains("credit"));
+    }
+
+    /// A session on the Managed route, with the account's plan answered as the
+    /// probe would: a plan name when it has no Cloud in the CLI, `None` when it
+    /// has. Seeding the probe keeps the test off this machine's tier cache.
+    fn managed_app(plan_without_cloud: Option<&str>) -> TuiApp {
+        let mut app = minimal_app();
+        app.session.provider = crate::models::Provider::ManagedCloud;
+        app.provider_name = crate::design_system::provider_label(&app.session.provider);
+        app.cloud_plan_probe = std::sync::Mutex::new(Some((
+            Instant::now(),
+            plan_without_cloud.map(str::to_string),
+        )));
+        app
+    }
+
+    #[test]
+    fn a_free_accounts_header_and_footer_name_the_plan_not_a_cloud_model() {
+        let app = managed_app(Some("Free"));
+        assert!(app.model_reasons(), "the fixture model must show an effort");
+        for width in [120u16, 80] {
+            let frame = draw_app(&app, width, 24);
+            let model = app.model_name.as_str();
+            assert!(!frame.contains(model), "{width}: {frame}");
+            assert!(!frame.contains("AGI Cloud"), "{width}: {frame}");
+            assert!(!frame.contains("effort"), "{width}: {frame}");
+            assert!(!frame.contains("context)"), "{width}: {frame}");
+            let header = frame.lines().nth(1).expect("header row");
+            assert!(header.contains("Free plan"), "{width}: {header}");
+            assert!(header.contains("/upgrade"), "{width}: {header}");
+            let footer = frame.lines().last().expect("footer row");
+            assert!(footer.contains("◉ Free"), "{width}: {footer}");
+            assert!(!footer.contains("Managed"), "{width}: {footer}");
+        }
+    }
+
+    #[test]
+    fn a_free_accounts_start_screen_says_plan_and_upgrade_where_the_model_went() {
+        let app = managed_app(Some("Free"));
+        let frame = draw_app(&app, 120, 36);
+        assert!(frame.contains("Plan   Free plan"), "{frame}");
+        assert!(
+            frame.contains("Choose Local or Your key with /model."),
+            "{frame}"
+        );
+        assert!(!frame.contains("or Managed"), "{frame}");
+        assert!(frame.contains("/upgrade"), "{frame}");
+        assert!(!frame.contains("Model  "), "{frame}");
+        assert!(!frame.contains("AGI cloud subscription"), "{frame}");
+    }
+
+    #[test]
+    fn a_plan_with_cloud_keeps_its_model_provider_managed_label_and_effort() {
+        let app = managed_app(None);
+        let frame = draw_app(&app, 120, 24);
+        assert!(frame.contains(app.model_name.as_str()), "{frame}");
+        assert!(frame.contains("AGI Cloud"), "{frame}");
+        assert!(frame.contains("Managed"), "{frame}");
+        assert!(frame.contains("effort"), "{frame}");
+    }
+
+    #[test]
+    fn a_session_on_your_own_key_keeps_its_own_labels_whatever_the_plan() {
+        let mut app = minimal_app();
+        app.cloud_plan_probe =
+            std::sync::Mutex::new(Some((Instant::now(), Some("Free".to_string()))));
+        assert_ne!(app.session.provider, crate::models::Provider::ManagedCloud);
+        let frame = draw_app(&app, 120, 24);
+        assert!(frame.contains(app.model_name.as_str()), "{frame}");
+        assert!(frame.contains("Your key"), "{frame}");
+        assert!(!frame.contains("Free plan"), "{frame}");
+    }
+
+    #[test]
+    fn the_model_field_names_the_plan_for_a_free_account() {
+        let app = managed_app(Some("Free"));
+        let ctx = FrameCtx::from_app(&app);
+        assert_eq!(shown_model(&ctx), "Free plan");
+        let paid = managed_app(None);
+        assert_eq!(shown_model(&FrameCtx::from_app(&paid)), paid.model_name);
     }
 
     #[test]
@@ -12706,6 +12916,7 @@ mod tests {
             privacy_mode: crate::agent::PrivacyMode::Local,
             mode: InteractionMode::Chat,
             effort_label: "Medium",
+            plan_without_cloud: None,
             cost_str: "0 credits".to_string(),
             notice: None,
             keybindings: default_keybindings(),
@@ -12918,6 +13129,7 @@ mod tests {
             privacy_mode: crate::agent::PrivacyMode::Local,
             mode: InteractionMode::Chat,
             effort_label: "Medium",
+            plan_without_cloud: None,
             cost_str: "0 credits".to_string(),
             notice: None,
             keybindings: default_keybindings(),
@@ -13218,6 +13430,7 @@ mod tests {
             privacy_mode: crate::agent::PrivacyMode::Local,
             mode: InteractionMode::Chat,
             effort_label: "Medium",
+            plan_without_cloud: None,
             cost_str: "0 credits".to_string(),
             notice: None,
             keybindings: default_keybindings(),
@@ -13856,6 +14069,7 @@ mod tests {
     static FIXTURE_CHAT_SCROLL: ChatScroll = ChatScroll {
         offset: std::sync::atomic::AtomicU16::new(0),
         max: std::sync::atomic::AtomicU16::new(0),
+        open_last_message_at_top: std::sync::atomic::AtomicBool::new(false),
     };
 
     fn armed_exec_approval() -> crate::tui::widgets::approval_overlay::ApprovalOverlayState {
@@ -14180,6 +14394,69 @@ mod tests {
         scroll.jump_to_bottom();
         assert!(draw(&numbered_messages(60)).contains("message 60"));
         assert!(draw(&numbered_messages(70)).contains("message 70"));
+    }
+
+    fn premium_usage_report() -> String {
+        use super::super::widgets::screen_renderers::{render_usage, UsageSummary};
+        let account_lines = [
+            "Account usage",
+            "  Plan: Premium",
+            "  Subscription: active",
+            "  5-hour window: 5% used, resets in 4h 33m",
+            "  Weekly: 11% used, resets in 6d 5h",
+            "  Monthly: 6% used, resets in 19d 14h",
+            "  Advanced models: 20% used, resets in 6d 5h",
+            "  Purchased credits: 0 credits, overage off",
+            "  Requests by model and day: run agi usage in a terminal.",
+        ];
+        render_usage(&UsageSummary {
+            model: "fixture-model".to_string(),
+            account_lines: account_lines.map(str::to_string).to_vec(),
+            managed: true,
+            ..UsageSummary::default()
+        })
+    }
+
+    #[test]
+    fn a_report_taller_than_the_view_opens_at_its_first_row() {
+        let mut app = managed_app(None);
+        app.chat_messages.push(ChatMessage {
+            role: ChatRole::System,
+            text: premium_usage_report(),
+        });
+        let followed = draw_app(&app, 80, 24);
+        assert!(
+            !followed.contains("5-hour window"),
+            "the fixture must overflow the view: {followed}"
+        );
+
+        let mut app = managed_app(None);
+        app.push_command_report(premium_usage_report());
+        let opened = draw_app(&app, 80, 24);
+        for window in [
+            "5-hour window: 5% used",
+            "Weekly: 11% used",
+            "Monthly: 6% used",
+            "Advanced models: 20% used",
+        ] {
+            assert!(opened.contains(window), "{window}: {opened}");
+        }
+    }
+
+    #[test]
+    fn a_report_that_fits_the_view_stays_at_the_bottom_and_later_output_follows() {
+        let mut app = managed_app(None);
+        app.push_command_report("Effort set to high".to_string());
+        assert!(draw_app(&app, 80, 24).contains("Effort set to high"));
+        assert_eq!(app.chat_scroll.offset(), 0);
+
+        for n in 0..40 {
+            app.chat_messages.push(ChatMessage {
+                role: ChatRole::User,
+                text: format!("later message {n}"),
+            });
+        }
+        assert!(draw_app(&app, 80, 24).contains("later message 39"));
     }
 
     #[test]
