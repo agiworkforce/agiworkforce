@@ -227,13 +227,41 @@ fn word_bypasses_git_hooks(word: &str) -> bool {
 /// `git commit '--no-verify'` and `-c "core.hooksPath=/dev/null"` are the
 /// bypasses they spell (CLI-HOOK-BYPASS-QUOTED-FLAG-01). The whitespace split
 /// is read too, so no spelling that was a bypass before stops being one.
+///
+/// A line with whitespace the shells and the word splitting read differently
+/// ([`super::has_ambiguous_whitespace`]) is rated Dangerous whatever it runs,
+/// and reports a bypass only when a reading that cuts at that whitespace, as a
+/// line break or as a word break, finds a real hook flag.
 pub fn bypasses_git_hooks(command: &str) -> bool {
-    command.split_whitespace().any(word_bypasses_git_hooks)
+    bypasses_git_hooks_as_written(command)
+        || (super::has_ambiguous_whitespace(command)
+            && ['\n', ' '].iter().any(|cut| {
+                bypasses_git_hooks_as_written(&super::read_ambiguous_whitespace_as(command, *cut))
+            }))
+}
+
+fn bypasses_git_hooks_as_written(command: &str) -> bool {
+    // A word with a `(` glued to it may be a flag zsh reads another way
+    // (`--no-verify(N)`), and no line is read when it holds one, so a segment
+    // that names git is taken as a bypass.
+    super::segments_that_may_hide_a_hook_flag(command)
+        .iter()
+        .any(|segment| may_run_git(segment))
+        || command.split_whitespace().any(word_bypasses_git_hooks)
         || super::command_shape::shell_words(command)
             .is_some_and(|words| words.iter().any(|word| word_bypasses_git_hooks(&word.text)))
         || super::split_segments(command)
             .iter()
             .any(|segment| segment_bypasses_git_hooks(segment))
+}
+
+/// The segment names git once its quotes and backslashes are gone.
+fn may_run_git(segment: &str) -> bool {
+    let text: String = segment
+        .chars()
+        .filter(|ch| !matches!(ch, '\'' | '"' | '\\'))
+        .collect();
+    text.to_ascii_lowercase().contains("git")
 }
 
 /// `git commit` and `git am` read `-n` as `--no-verify`; on `git push`, `log`
@@ -269,6 +297,14 @@ fn short_option_value(subcommand: &str, letter: char) -> ShortOptionValue {
 /// decodes (`$'--no-verify'`) or expands (`--no-verif{y,}`) is the flag it
 /// spells, and `-n` counts after `commit` or `am`.
 fn segment_bypasses_git_hooks(segment: &str) -> bool {
+    // A keyword, a subshell parenthesis or a function header in front of the
+    // command is not part of its name: `(git commit -n)`, `f() { git commit -n; }`.
+    let behind = super::command_after_syntax(segment);
+    simple_command_bypasses_git_hooks(segment)
+        || (behind != segment && simple_command_bypasses_git_hooks(behind))
+}
+
+fn simple_command_bypasses_git_hooks(segment: &str) -> bool {
     let Ok(command) = super::program::read_simple_command(segment) else {
         return false;
     };
@@ -427,7 +463,10 @@ pub(super) const SYSTEM_PATHS: &[&str] = &[
     "/proc",
     "/sys",
     "/opt",
+    "/lib",
+    "/lib64",
     "/private/etc",
+    "/private/var",
 ];
 
 #[cfg(test)]

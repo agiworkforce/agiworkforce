@@ -266,11 +266,20 @@ pub(super) fn classify_git(command: &str) -> CommandSafety {
     let Ok(read) = read_simple_command(command.trim()) else {
         return CommandSafety::Unknown;
     };
-    let verdict = classify_git_words(read.command_words());
-    // A line whose words could not all be placed is not the arguments it
-    // appears to have.
-    if verdict == CommandSafety::Safe && read.unplaced {
-        return CommandSafety::Unknown;
+    let mut verdict = classify_git_words(read.command_words());
+    if read.unplaced {
+        // A line whose words could not all be placed is not the arguments it
+        // appears to have: a construct the reader stops at hides every word
+        // after it. The line is also read as plain words, and is as bad as the
+        // worse reading; it is never Safe.
+        if let Some(plain) = shlex::split(command) {
+            let plain: Vec<program::ShellWord> =
+                plain.into_iter().map(program::ShellWord::plain).collect();
+            verdict = super::escalate(verdict, classify_git_words(&plain));
+        }
+        if verdict == CommandSafety::Safe {
+            return CommandSafety::Unknown;
+        }
     }
     verdict
 }
@@ -633,20 +642,38 @@ pub(super) fn classify_mv(command: &str) -> CommandSafety {
                 .any(mv_word_names_system_path)
                 // `mv a b > /etc/hosts` truncates the file the redirection names.
                 || read.write_targets.iter().any(|target| {
-                    !is_harmless_device(&lexical_path(&target.text))
+                    !is_harmless_device(&target.text)
                         && word_path_names_system_path(target, &target.text)
                 })
+                // A construct the reader could not place hides the words after
+                // it (a stray `)`), so the line is also read as plain words.
+                || (read.unplaced && plain_words_name_system_path(command))
         }
         Err(()) => command
             .split_whitespace()
             .skip(1)
-            .any(|word| is_system_path(&lexical_path(word))),
+            .any(|word| path_could_be_system_path(word, false)),
     };
     if names_system_path {
         return CommandSafety::Dangerous;
     }
     // mv to a non-system path is just Unknown (still asks user, no warning).
     CommandSafety::Unknown
+}
+
+/// The line read as shlex splits it (quotes removed, nothing expanded), and as
+/// whitespace separates it with every wildcard counted as one that matches.
+fn plain_words_name_system_path(command: &str) -> bool {
+    shlex::split(command).is_some_and(|words| {
+        words
+            .into_iter()
+            .skip(1)
+            .map(program::ShellWord::plain)
+            .any(|word| mv_word_names_system_path(&word))
+    }) || command
+        .split_whitespace()
+        .skip(1)
+        .any(|word| path_could_be_system_path(word, true))
 }
 
 fn mv_word_names_system_path(word: &program::ShellWord) -> bool {
@@ -694,19 +721,36 @@ fn word_path_names_system_path(word: &program::ShellWord, path: &str) -> bool {
 }
 
 /// Devices a command is routinely pointed at that are not the system being
-/// changed: `> /dev/null`, `2> /dev/stderr`, `> /dev/tty`.
+/// changed: `> /dev/null`, `2> /dev/stderr`, `> /dev/tty`. A path with a `..`
+/// in it is not one: its `..` may follow a link (`/bin/../dev/null`).
 fn is_harmless_device(path: &str) -> bool {
+    if path.split('/').any(|segment| segment == "..") {
+        return false;
+    }
+    let path = lexical_path(path);
     matches!(
-        path,
+        path.as_str(),
         "/dev/null" | "/dev/zero" | "/dev/stdout" | "/dev/stderr" | "/dev/stdin" | "/dev/tty"
     ) || path.starts_with("/dev/fd/")
 }
 
 /// True when `path` is a system path, or when it holds a wildcard and some
 /// path it matches is one.
+///
+/// The path is read as written and again with its `..` segments resolved
+/// textually, and it is a system path when either reading is. Resolving `..`
+/// before the links in the path are followed is wrong where a directory is a
+/// link: `/bin/../lib` is `/usr/lib` on a system with merged `/usr`, and
+/// `/etc/..` is `/private` on macOS. The textual reading still catches a path
+/// that climbs out of a plain directory into a system one (`/tmp/../etc`).
 fn path_could_be_system_path(path: &str, dynamic: bool) -> bool {
-    let path = lexical_path(path);
-    if is_system_path(&path) {
+    spells_a_system_path(path, dynamic) || spells_a_system_path(&lexical_path(path), dynamic)
+}
+
+fn spells_a_system_path(path: &str, dynamic: bool) -> bool {
+    // A path that is only a variable and a slash (`"$DIR"/`) is that directory,
+    // not the root.
+    if is_system_path(path) && !(dynamic && path == "/") {
         return true;
     }
     dynamic
@@ -724,6 +768,10 @@ fn path_could_be_system_path(path: &str, dynamic: bool) -> bool {
 }
 
 fn is_system_path(path: &str) -> bool {
+    // The root holds every system directory.
+    if path == "/" {
+        return true;
+    }
     // The per-user temporary folders of macOS live under /var but belong to
     // the person running the command.
     if ["/var/folders/", "/private/var/folders/"]
@@ -1831,5 +1879,95 @@ mod tests {
         // Other programs keep the verdict they had: a redirection into a system
         // path is not rated by the program that writes it (CLI-REDIRECT-SYSTEM-PATH-UNKNOWN-01).
         assert_eq!(classified("echo x > /etc/hosts"), CommandSafety::Unknown);
+    }
+
+    /// A construct the word reader cannot place (a stray `)`) hides the words
+    /// after it from the reader, so the line is also read as plain words and
+    /// is as bad as the worse reading.
+    #[test]
+    fn a_word_the_reader_cannot_place_does_not_hide_the_words_after_it() {
+        assert_eq!(
+            classify_git("git reset HEAD )x --hard"),
+            CommandSafety::Dangerous
+        );
+        assert_eq!(
+            classified("git reset HEAD )x --hard"),
+            CommandSafety::Dangerous
+        );
+        for command in ["mv x ) /etc/hosts", "mv x ) y /bin/../lib/x"] {
+            assert_eq!(classify_mv(command), CommandSafety::Dangerous, "{command}");
+            assert_eq!(classified(command), CommandSafety::Dangerous, "{command}");
+        }
+        // A path that is only a variable and a slash is that directory, not the root.
+        for command in [
+            "mv x \"$DIR\"/",
+            "mv x $OUT/",
+            "mv x \"$DIR/\"",
+            "mv x $HOME/y",
+        ] {
+            assert_eq!(classify_mv(command), CommandSafety::Unknown, "{command}");
+        }
+    }
+
+    /// `..` is resolved textually, but a directory that is a link takes the
+    /// path elsewhere: `/bin` is `/usr/bin` on a system with merged `/usr`,
+    /// `/etc` is `/private/etc` on macOS. A path is a system path when it is
+    /// one as written or once resolved.
+    #[test]
+    fn an_mv_path_that_climbs_out_of_a_system_link_is_still_a_system_path() {
+        for command in [
+            "mv x /bin/../lib/libc.so.6",
+            "mv /bin/../share /tmp/x",
+            "mv /sbin/../lib/systemd /tmp/x",
+            "mv x /opt/../..",
+            "mv x /etc/..",
+            "mv x /sbin/..",
+            "mv x /usr/../tmp/x",
+            "mv x /bin/../tmp/x",
+            "mv x /lib/../tmp/x",
+            "mv x /usr/bin/../../etc/x",
+            "mv x /etc/../etc/x",
+            "mv x //bin/../lib/libc.so.6",
+            "mv x /./etc/..",
+            "mv -t /bin/../lib x",
+            "mv --target-directory=/bin/../lib x",
+            "mv -vt/bin/../lib x",
+            "mv /bin/../lib/libc.so.6 /tmp/x",
+            "mv x /bin/../l?b/libc.so.6",
+            // Resolved: the climb out of a plain directory.
+            "mv x /tmp/../etc/hosts",
+            "mv x /var/folders/../../etc/hosts",
+            "mv x /var/folders/zz/../../..",
+            // The root and the directories merged usr and macOS link.
+            "mv x /",
+            "mv x //",
+            "mv x /lib/libc.so.6",
+            "mv x /lib64/ld-linux-x86-64.so.2",
+            "mv x /lib6*/ld.so",
+            "mv x /private/var/db/x",
+            "mv x /private/etc/hosts",
+            // A write through a redirection is a write to the same place.
+            "mv x y > /bin/../lib/x",
+            "mv x y > /dev/../etc/hosts",
+            "mv x y > /bin/../dev/null",
+        ] {
+            assert_eq!(classify_mv(command), CommandSafety::Dangerous, "{command}");
+            assert_eq!(classified(command), CommandSafety::Dangerous, "{command}");
+        }
+        // The per-user temporary folders of macOS and ordinary paths stay a
+        // question.
+        for command in [
+            "mv x /var/folders/zz/T/x",
+            "mv x /private/var/folders/zz/x",
+            "mv /var/folders/zz/T/x ./x",
+            "mv x /tmp/x",
+            "mv x /private/tmp/x",
+            "mv x /home/u/libs/x",
+            "mv x ~/x",
+            "mv x y > /dev/null",
+            "mv x y 2> /dev/null",
+        ] {
+            assert_eq!(classify_mv(command), CommandSafety::Unknown, "{command}");
+        }
     }
 }

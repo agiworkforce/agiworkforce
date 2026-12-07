@@ -64,6 +64,16 @@ pub(crate) struct ShellWord {
 }
 
 impl ShellWord {
+    /// A word with nothing in it decided at run time.
+    pub(crate) fn plain(text: String) -> ShellWord {
+        ShellWord {
+            raw: text.clone(),
+            from_expansion: vec![false; text.chars().count()],
+            text,
+            ..ShellWord::default()
+        }
+    }
+
     fn push(&mut self, character: char, from_expansion: bool) {
         self.text.push(character);
         self.from_expansion.push(from_expansion);
@@ -157,12 +167,7 @@ impl ShellWord {
             .filter(|(_, from_expansion)| !**from_expansion)
             .map(|(character, _)| character)
             .collect();
-        (!text.is_empty()).then(|| ShellWord {
-            raw: text.clone(),
-            from_expansion: vec![false; text.chars().count()],
-            text,
-            ..ShellWord::default()
-        })
+        (!text.is_empty()).then(|| ShellWord::plain(text))
     }
 
     /// Some of the text is decided at run time: a variable, a substitution or
@@ -269,7 +274,7 @@ pub(crate) struct SimpleCommand {
     /// Something this reading cannot place: bash's `{name}>` descriptor,
     /// which other shells read as a word, a word after `&>`'s target, which
     /// dash and ksh read as a new command after `&`, or a parenthesis that
-    /// does not just close the command.
+    /// does not just close the command (the words after it are not read).
     pub(crate) unplaced: bool,
     /// The targets of the redirections that write (`>`, `>>`, `>|`, `<>`,
     /// `&>`), which are not words the program receives.

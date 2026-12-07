@@ -5876,4 +5876,37 @@ mod powershell_permission_tests {
             Some(true)
         );
     }
+
+    /// PowerShell reads a lone carriage return as a line break, where the shell
+    /// grammar reads it as part of a word, so a line that holds one is not
+    /// read: the shared classifier rates it Dangerous, bare and wrapped for the
+    /// prompt.
+    #[test]
+    fn a_line_with_a_lone_carriage_return_is_rated_dangerous_for_powershell() {
+        let wrap =
+            |command: &str| format!("powershell -NoProfile -NonInteractive -Command {command}");
+        for command in [
+            "ls\rgit clean -fdx",
+            "echo hi\rgit clean -fdx",
+            "x=1\rgit clean -fdx",
+            "Get-ChildItem\rgit reset --hard",
+            "ls\rx",
+            "ls\rgit status",
+        ] {
+            assert_eq!(
+                super::powershell_command_safety(command, &wrap(command)),
+                crate::safety::CommandSafety::Dangerous,
+                "{command:?}"
+            );
+            assert_eq!(
+                super::powershell_command_safety(command, ""),
+                crate::safety::CommandSafety::Dangerous,
+                "bare {command:?}"
+            );
+        }
+        assert_eq!(
+            super::powershell_command_safety("ls\r\ngit status", &wrap("ls\r\ngit status")),
+            crate::safety::CommandSafety::Unknown
+        );
+    }
 }
