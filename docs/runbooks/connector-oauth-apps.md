@@ -2,11 +2,18 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-11-11
+Last updated: 2026-12-07
 
 What the owner registers with each vendor so that AGI Workforce connectors sign
 in the way Claude and ChatGPT connectors do. Most connectors need nothing from
 you. This runbook covers only the ones that do, in the order to start them.
+
+The text to paste for the Gmail and Outlook verifications (consent screen
+fields, scope justifications, the demo script, data-use answers, the security
+assessment checklist, Microsoft permissions and admin-consent text) is in
+[`docs/compliance/connector-oauth-verification.md`](../compliance/connector-oauth-verification.md).
+Its section "Not ready" lists what in the product does not yet match those
+answers; do not submit while an item there marked "before submission" is open.
 
 ## Current release boundary
 
@@ -104,97 +111,163 @@ shown and broken. Redeploy after adding variables.
 
 ## Order of work
 
-| Vendor    | Connectors                                     | Lead time                                                                    | Start    |
-| --------- | ---------------------------------------------- | ---------------------------------------------------------------------------- | -------- |
-| Google    | Gmail, Google Calendar, Google Drive, BigQuery | weeks (verification, then an annual security assessment for Gmail and Drive) | first    |
-| Microsoft | Microsoft 365                                  | days (partner program verification), then minutes                            | second   |
-| Slack     | Slack                                          | minutes for the app; weeks if you list it in the Slack Marketplace           | third    |
-| GitHub    | GitHub                                         | minutes                                                                      | any time |
-| HubSpot   | HubSpot                                        | minutes                                                                      | any time |
-| Box       | Box                                            | minutes                                                                      | any time |
-| PagerDuty | PagerDuty                                      | minutes                                                                      | any time |
+| Vendor    | Connectors                                          | Lead time                                                                | Start    |
+| --------- | --------------------------------------------------- | ------------------------------------------------------------------------ | -------- |
+| Google    | Gmail, Google Calendar, Google Drive, BigQuery      | weeks (about 6 for restricted scopes), then a yearly security assessment | first    |
+| Microsoft | Outlook, OneDrive, SharePoint, Teams, Microsoft 365 | days (partner verification, usually 3 to 5 business days), then minutes  | second   |
+| Slack     | Slack                                               | minutes for the app; weeks if you list it in the Slack Marketplace       | third    |
+| GitHub    | GitHub                                              | minutes                                                                  | any time |
+| HubSpot   | HubSpot                                             | minutes                                                                  | any time |
+| Box       | Box                                                 | minutes                                                                  | any time |
+| PagerDuty | PagerDuty                                           | minutes                                                                  | any time |
 
 ## 1. Google: Gmail, Google Calendar, Google Drive, BigQuery
 
-One Google Cloud project and one OAuth client serve all four connectors.
+One Google Cloud project serves all of these connectors. Their OAuth client
+must be a new client marked as an AI agent (step 6); a client made from the
+2026-11-11 version of this page does not qualify.
 
-1. **Verify the domain.** In [Google Search Console](https://search.google.com/search-console),
-   add `agiworkforce.com` as a domain property and verify it with the DNS
-   record it gives you. Google only accepts homepage, privacy and terms URLs on
-   a verified domain.
-2. **Create the project.** In the [Cloud Console](https://console.cloud.google.com/projectcreate),
-   create a project named `AGI Workforce Connectors`, signed in with the same
-   Google account.
-3. **Enable the APIs.** In APIs and Services, Library, enable the Gmail API,
-   Google Calendar API, Google Drive API, People API and BigQuery API. Then
-   follow each MCP server's setup page, which says what else the project needs
-   for that server:
+### What Google requires now (official pages read 2026-12-07)
+
+- **Agent clients.** Google's credentials page says to tick "Use this client for
+  an AI-powered agent" when the app is an AI agent, that the setting cannot be
+  changed after the client is created, and to keep agent and ordinary clients
+  separate
+  ([create credentials](https://developers.google.com/workspace/guides/create-credentials)).
+  Google's MCP servers answer a token from an unmarked client with a generic
+  invalid-token error; that page suggests an existing client can be updated,
+  which the credentials page contradicts, so create a new one
+  ([configure MCP servers](https://developers.google.com/workspace/guides/configure-mcp-servers)).
+  Google's OAuth server has no dynamic client registration.
+- **2027-02-01: agents use MCP or the CLI.** AI agents and similar tools must
+  reach Workspace data through Google's Workspace MCP servers or the Workspace
+  CLI instead of the REST APIs
+  ([announcement](https://workspaceupdates.googleblog.com/2026/11/mcp-servers-cli-standardized-usage-tiers-now-available.html)).
+  The tiers page says external agents that still call REST are held to Standard
+  Tier quotas whatever tier they choose
+  ([usage tiers](https://developers.google.com/workspace/guides/quota-usage-tiers)).
+  Four of our Gmail tools and the Gmail triggers call REST today; see "Not
+  ready" N1 in the compliance file.
+- **2027-04-01: usage tiers.** Google enforces standard usage limits on every
+  project. The Standard Tier is free and allows up to 5,000 MCP requests a day
+  per project per product, shared by all of our users. The Scaled Tier needs an
+  active Cloud Billing account linked to the project and a quota increase
+  request; Gmail, Calendar and Drive MCP are charged there from the first
+  request, and Google says it will not bill Scaled Tier use before 2027-04-01
+  ([usage tiers](https://developers.google.com/workspace/guides/quota-usage-tiers)).
+- **Workspace AI Tools Addendum** (last modified 2026-11-24). It supplements the
+  Google APIs Terms of Service and applies to whoever uses or authorizes an
+  access tool; it names no acceptance step. It requires agents to use a Google
+  MCP, limits processing to active tasks the user authorized, forbids keeping
+  Google Technical Information more than 30 days, forbids keeping user data
+  after disconnect or revocation, and forbids training, fine-tuning, evaluation
+  sets and distillation on the data
+  ([addendum](https://workspace.google.com/terms/ai-tools/)). Our status clause
+  by clause is in the compliance file.
+- **User data policy.** No model training on the data except a single user's
+  own model; request access in context, with per-call confirmation of each MCP
+  or tool invocation given as an example; protect against prompt injection
+  ([Workspace API user data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy)).
+- **Verification and review times.** The homepage must be on a domain verified
+  in Search Console and must not be a sign-in page; the privacy policy must be
+  on the same domain and linked from the homepage and the consent screen. Google
+  states brand verification takes 2 to 3 business days, sensitive scopes about
+  10 business days and restricted scopes about 6 weeks. An unverified app has a
+  lifetime cap of 100 new users
+  ([verification requirements](https://support.google.com/cloud/answer/13464321),
+  [restricted scopes](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification);
+  read by the 2026-12-07 research pass).
+- **Security assessment.** Restricted scopes (of ours, `gmail.readonly`,
+  `gmail.compose` and `drive.readonly`) need a yearly assessment by a
+  Google-approved assessor; it is the last step, and Google's Trust and Safety
+  team says when it is due
+  ([assessment](https://support.google.com/cloud/answer/13465431)). Google's
+  pages give no price or duration for Gmail.
+
+### Steps, in order
+
+Steps 1 to 7, and the testing half of step 8, can start now: engineering needs
+the agent client and a test user to move the Gmail tools onto Google's MCP
+server. Recording the demo (step 8) and publishing and submitting (step 9) wait
+for the compliance file's other "before submission" items.
+
+1. **Verify the domain.** Have: DNS access for `agiworkforce.com`. In
+   [Google Search Console](https://search.google.com/search-console), add
+   `agiworkforce.com` as a domain property and verify it with the DNS record it
+   gives you, signed in with the Google account that will own the project.
+2. **Create the project.** Have: that company Google account. In the
+   [Cloud Console](https://console.cloud.google.com/projectcreate), create a
+   project named `AGI Workforce Connectors`. A Cloud Billing account is needed
+   only if you choose the Scaled Tier (step 10).
+3. **Enable the APIs.** In APIs and Services, Library, enable both the product
+   API and its MCP service for each connector you submit: `gmail.googleapis.com`
+   and `gmailmcp.googleapis.com` for Gmail; for the others follow each server's
+   page:
    [Gmail](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server),
    [Calendar](https://developers.google.com/workspace/calendar/api/guides/configure-mcp-server),
    [Drive](https://developers.google.com/workspace/drive/api/guides/configure-mcp-server),
    [People](https://developers.google.com/workspace/guides/configure-mcp-servers),
    [BigQuery](https://cloud.google.com/bigquery/docs/use-bigquery-mcp).
-4. **Branding.** In Google Auth Platform, Branding
-   ([guide](https://support.google.com/cloud/answer/10311615)): user type
-   **External**, app name, support email, logo, the homepage, privacy and terms
-   URLs from the table above, authorized domain `agiworkforce.com`, and a
-   developer contact email. Choose **Verify branding**; it usually completes
-   in minutes and must finish before scope verification.
-5. **Scopes.** In Data access, add exactly the scopes our connectors request:
+   Gmail, Drive, Calendar, People and the other Workspace servers are generally
+   available; Google says the Gmail MCP server has been since 2026-11-24.
+4. **Branding.** Have: the logo, a support email that is the signed-in account
+   or a Google Group it manages, a developer contact address. In Google Auth
+   Platform, Branding ([guide](https://support.google.com/cloud/answer/10311615)),
+   enter the values in the compliance file's "Consent screen" table, then choose
+   **Verify branding** (2 to 3 business days; it must finish before scope
+   verification).
+5. **Decide what is submitted.** Gmail alone, or Gmail with Calendar, Drive and
+   Contacts (decision D5 in the compliance file). Leave BigQuery out: Google's
+   hosted BigQuery server accepts only the full `bigquery` scope, which our
+   ceiling refuses (`docs/development/connectors-setup.md`, BigQuery).
+6. **Create the agent OAuth client.** In Clients, create a new client of type
+   **Web application**, named `AGI Workforce agent`, tick **Use this client for
+   an AI-powered agent**, and add the authorized redirect URI
+   `https://agiworkforce.com/api/connectors/oauth/callback`. Do not reuse an
+   older client or any sign-in client. Copy the ID and secret straight into
+   `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` and `CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET` in
+   Vercel Production, and into the `google-calendar`, `google-drive` and
+   `google-contacts` pairs if they are submitted too.
+7. **Scopes.** In Data access, add exactly the scopes for the connectors you
+   submit, and the descriptor in `CONNECTOR_OAUTH_PROVIDERS_JSON` must request
+   the same list. Gmail's rows, with the status of each, are in the compliance
+   file's scope table; the full set the ceilings in
+   `packages/contracts/cloud-contracts/src/connector-scopes.ts` admit is:
 
-   | Connector       | Scopes (all prefixed `https://www.googleapis.com/auth/` except OpenID) |
-   | --------------- | ---------------------------------------------------------------------- |
-   | all five        | `openid`, `profile`, `email`, `userinfo.email`, `userinfo.profile`     |
-   | Gmail           | `gmail.readonly`, `gmail.compose`, `gmail.send`                        |
-   | Google Calendar | `calendar.readonly`, `calendar.events`                                 |
-   | Google Drive    | `drive.file`, `drive.readonly`                                         |
-   | Google Contacts | `contacts.readonly`, `directory.readonly`                              |
-   | BigQuery        | `bigquery.readonly`, `devstorage.read_only`                            |
+   | Connector       | Scopes (all prefixed `https://www.googleapis.com/auth/` except OpenID)         |
+   | --------------- | ------------------------------------------------------------------------------ |
+   | all             | `openid`, `profile`, `email`, `userinfo.email`, `userinfo.profile`             |
+   | Gmail           | `gmail.readonly`, `gmail.compose` (`gmail.send` is dropped before submitting)  |
+   | Google Calendar | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events`       |
+   | Google Drive    | `drive.file`, `drive.readonly` (`drive.metadata.readonly` only for old grants) |
+   | Google Contacts | `contacts.readonly`, `directory.readonly`                                      |
+   | BigQuery        | not submitted (step 5)                                                         |
 
-   The console labels each scope non-sensitive, sensitive or restricted when
-   you add it; trust its label over this page. Expect `gmail.readonly`,
-   `gmail.compose` and `drive.readonly` to be restricted, and the Calendar and
-   `gmail.send` scopes to be sensitive.
+   The console labels each scope; trust its label. Google classes
+   `gmail.readonly`, `gmail.compose`, `drive.readonly` and
+   `drive.metadata.readonly` as restricted, `gmail.send` as sensitive and
+   `drive.file` as non-sensitive; the Calendar and Contacts classes were not
+   established.
 
-6. **Create the OAuth client.** In Clients, create an OAuth client of type
-   **Web application**, named `AGI Workforce web`, with the authorized redirect
-   URI `https://agiworkforce.com/api/connectors/oauth/callback`. Copy the
-   client ID and secret straight into the Vercel variables for `gmail`,
-   `google-calendar`, `google-drive`, `google-contacts` and `bigquery` (the
-   same pair in all five).
-7. **Publish and verify.** In Audience, move the app from Testing to **In
-   production**, then submit verification
-   ([requirements](https://support.google.com/cloud/answer/13464321)). Google
-   asks for:
-   - a demonstration video, in English, showing the whole consent screen and
-     each feature that uses a sensitive or restricted scope;
-   - a justification of each scope as the narrowest that works;
-   - confirmation that the data never goes to advertising platforms, data
-     brokers or resellers.
-     Answers for the verification form (edit only if a feature changes):
-   - **Data use:** the assistant reads, drafts and sends mail, reads and
-     creates calendar events, finds Drive files and contacts, and runs read-only
-     BigQuery queries, only when the signed-in user asks in a chat or a routine
-     they set up. Data is used only to answer that request, is not used to
-     train models, and is never sold or shared with advertisers, data brokers or
-     resellers. Tokens are encrypted at rest and revoked on disconnect.
-   - `gmail.readonly`: search and read the user's messages and attachments to
-     answer questions about their mail.
-   - `gmail.compose`: create drafts, with attachments, that the user reviews.
-   - `gmail.send`: send a draft after the user approves that specific send.
-   - `calendar.readonly`: read events and free/busy to answer scheduling
-     questions. `calendar.events`: create or change an event the user asked for.
-   - `drive.readonly`: search and read the user's Drive files to answer questions
-     about them, as Claude and ChatGPT do. `drive.file`: create or update files
-     the user asks for, and open files they pick.
+8. **Test, then record the demo.** Now: in Audience, keep Testing and add the
+   test accounts engineering names as test users; Google shows an "unverified
+   app" warning until verification. Later, have: a release path for the review
+   account (the callback refuses an unreleased connector, compliance file N9),
+   a test account on a plan with connectors, harmless sample mail. Record the
+   video with the compliance file's script and upload it to YouTube as
+   Unlisted.
+9. **Publish and submit.** In Audience, move the app to **In production**, then
+   submit verification
+   ([requirements](https://support.google.com/cloud/answer/13464321)). Paste the
+   scope justifications and data-use answers from the compliance file and the
+   video link. If Calendar, Drive or Contacts are included, their lines are:
+   - `calendar.readonly`: read events to answer scheduling questions.
+     `calendar.events`: create or change an event the user asked for, after the
+     user approves it.
+   - `drive.readonly`: search and read the user's Drive files to answer
+     questions about them, as Claude and ChatGPT do. `drive.file`: create or
+     update files the user asks for, and open files they pick.
    - `contacts.readonly`, `directory.readonly`: look up a recipient's address.
-   - Leave the BigQuery scopes out of this submission. Google's hosted
-     BigQuery server accepts only the full `bigquery` scope, which our ceiling
-     refuses, so the `bigquery` connector stays off until that is decided (see
-     `docs/development/connectors-setup.md`, BigQuery).
-   - The privacy policy must state that Google user data is used under the
-     Google API Services User Data Policy, including the Limited Use
-     requirements, before you submit. It is published at `/privacy#s-google`.
    - **Deploy step, after migration 0344 applies:** mark the conversations
      that already hold Google user data. Dry run first, then apply; it walks
      conversations in batches of 1,000, each its own short transaction, and a
@@ -208,69 +281,156 @@ One Google Cloud project and one OAuth client serve all four connectors.
 
    - **Deploy step:** set `SOFT_DELETED_RESOURCE_PURGE_ENABLED=true` so deleted
      chats and projects are purged 30 days after deletion, as `/privacy` states.
-   - **Demo video:** record it on the live site after the keys are deployed,
-     with the app in Testing and your account as a test user: the consent
-     screen with the client ID visible in the address bar, then one request per
-     connector that exercises each scope above, including a Gmail send approval.
 
-8. **Security assessment.** Restricted scopes (Gmail read, Drive metadata)
-   also need Google's annual security assessment, run by an approved
-   third-party assessor ([overview](https://support.google.com/cloud/answer/13465431)).
-   Tiers and assessor pricing are published outside Google's help pages; get a
-   quote before you commit. Until the app is verified, Google shows users an
-   "unverified app" warning and caps the app at 100 test users.
+   Expect about 10 business days for a sensitive-only submission and about 6
+   weeks with restricted scopes. Google may ask follow-up questions by email to
+   the developer contact; answer from the compliance file.
 
-9. **Gmail triggers.** A routine that starts when mail arrives needs Gmail to
-   push a notification to us through Pub/Sub, in the same project:
-   1. In Pub/Sub, create a topic (for example `gmail-triggers`). Its full name,
-      `projects/<project-id>/topics/gmail-triggers`, is the value of
-      `GMAIL_PUBSUB_TOPIC`.
-   2. On the topic, grant **Pub/Sub Publisher** to
-      `gmail-api-push@system.gserviceaccount.com`, so Gmail can publish to it.
-   3. Create a service account for the push (for example
-      `gmail-push@<project-id>.iam.gserviceaccount.com`); its email is the value
-      of `GMAIL_PUBSUB_SERVICE_ACCOUNT_EMAIL`.
-   4. Create a **push** subscription on the topic with endpoint
-      `https://agiworkforce.com/api/webhooks/gmail`, authentication enabled with
-      that service account, and the audience set to the same endpoint URL; the
-      audience is the value of `GMAIL_PUBSUB_AUDIENCE`.
-   5. Add the three variables in Vercel Production. Until all three are set and
-      migration 0307 is applied, Gmail triggers stay unverified and show why.
+10. **Security assessment, then usage tier.** Have: an assessor quote you
+    approved (decision D10) and the compliance file's preparation checklist
+    done. When Google's Trust and Safety team asks, choose an assessor from
+    Google's list ([assessment](https://support.google.com/cloud/answer/13465431))
+    and repeat yearly. Before 2027-04-01, decide between the Standard Tier and
+    the Scaled Tier (decision D1); the Scaled Tier needs a Cloud Billing account
+    linked to the project, the billing-assignment permissions the tiers page
+    names, and a quota increase request.
+
+11. **Gmail triggers.** These call the Gmail REST API with no user present, so
+    they fall under the 2027-02-01 rule (compliance file N1); set them up only
+    after that is decided. A routine that starts when mail arrives needs Gmail to
+    push a notification to us through Pub/Sub, in the same project:
+    1. In Pub/Sub, create a topic (for example `gmail-triggers`). Its full name,
+       `projects/<project-id>/topics/gmail-triggers`, is the value of
+       `GMAIL_PUBSUB_TOPIC`.
+    2. On the topic, grant **Pub/Sub Publisher** to
+       `gmail-api-push@system.gserviceaccount.com`, so Gmail can publish to it.
+    3. Create a service account for the push (for example
+       `gmail-push@<project-id>.iam.gserviceaccount.com`); its email is the
+       value of `GMAIL_PUBSUB_SERVICE_ACCOUNT_EMAIL`.
+    4. Create a **push** subscription on the topic with endpoint
+       `https://agiworkforce.com/api/webhooks/gmail`, authentication enabled
+       with that service account, and the audience set to the same endpoint URL;
+       the audience is the value of `GMAIL_PUBSUB_AUDIENCE`.
+    5. Add the three variables in Vercel Production. Until all three are set and
+       migration 0307 is applied, Gmail triggers stay unverified and show why.
 
 Drive searches the whole Drive, as Claude and ChatGPT do, so it asks for the
 restricted `drive.readonly` scope with `drive.file`, the two scopes Google's
 Drive MCP server documents. Google may reassess when a restricted scope is added
 after an assessment, so add it before the first submission.
 
-## 2. Microsoft 365
+## 2. Microsoft: Outlook, OneDrive, SharePoint, Teams and Microsoft 365
 
-1. **Partner program.** Enroll the company in the
+Two registrations, because the connectors reach Microsoft differently. Outlook,
+OneDrive, SharePoint and Teams call Microsoft Graph directly through our adapter
+and sign in on the `common` authority, so personal accounts work too
+(`docs/development/connectors-setup.md`, Outlook section). `microsoft-365` is
+the read-only directory server (Microsoft MCP Server for Enterprise) on the
+`organizations` authority, work accounts only. Publisher verification is per
+registration; both need it.
+
+### What Microsoft requires now (official pages read 2026-12-07)
+
+- **No agent rule for 2027 was found.** Microsoft Entra Agent ID is generally
+  available, but no page found requires an interactive multitenant assistant
+  using delegated OAuth to register as an agent identity
+  ([agent integration paths](https://learn.microsoft.com/en-us/entra/agent-id/choose-agent-integration-path),
+  research pass).
+- **2027-04-01: file links need a token.** SharePoint Online and OneDrive begin
+  removing pre-authenticated URLs: download URLs, upload-session URLs, preview
+  and thumbnail links must be called with a Microsoft Entra access token
+  ([announcement](https://devblogs.microsoft.com/microsoft365dev/?p=26170)).
+  Our OneDrive and SharePoint `read_file` still uses such a link; see "Not
+  ready" N7 in the compliance file. Fixing it may add SharePoint permissions to
+  the registration, so settle it before publisher verification if you can.
+- **Microsoft APIs Terms of Use** (October 2025 version) bind any use of Graph:
+  no advertising use of the data, the minimum data and permissions, retention
+  and deletion policies including deletion when a user closes their account, a
+  written privacy statement as protective as Microsoft's, and reports of
+  vulnerabilities and breaches involving the APIs to the Microsoft Security
+  Response Center
+  ([terms](https://learn.microsoft.com/en-us/legal/microsoft-apis/terms-of-use)).
+- **Registration.** A multitenant registration must be made with a work or
+  school Entra account; redirect URIs must be https with no wildcards; Microsoft
+  recommends a certificate over a secret, which our broker cannot use yet
+  ([register an app](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app),
+  [redirect URIs](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url),
+  research pass).
+- **Publisher verification.** Needs a verified Microsoft AI Cloud Partner
+  Program account (usually 3 to 5 business days), the app registered in an Entra
+  tenant linked to it, a publisher domain that matches the partner account's
+  email domain and is not `onmicrosoft.com`, and a person holding both an Entra
+  application-administrator role and a Partner Center administrator role, with
+  multi-factor sign-in. It is free and completes in minutes once the partner
+  account is verified
+  ([overview](https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview),
+  [how to](https://learn.microsoft.com/en-us/entra/identity-platform/mark-app-as-publisher-verified),
+  research pass). Without it, risk-based step-up consent can stop users in other
+  tenants from consenting to a new multitenant app that asks for more than
+  sign-in
+  ([step-up consent](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-risk-based-step-up-consent)).
+- **Tenant admin consent.** The Microsoft-managed default policy for new tenants
+  blocks user consent to `Mail.Read`, `Mail.ReadWrite`, `Calendars.Read`,
+  `Calendars.ReadWrite`, `Files.Read.All` and `Files.ReadWrite.All`, so a work
+  account's administrator must consent once even for a verified app; personal
+  accounts consent for themselves
+  ([consent policies](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies),
+  [grant admin consent](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent),
+  research pass). The text to give a customer's administrator is in the
+  compliance file.
+- **Optional.** Publisher Attestation (a yearly self-assessment in Partner
+  Center, about an hour) and Microsoft 365 Certification (a yearly independent
+  audit) are not stated as required
+  ([programme](https://learn.microsoft.com/en-us/microsoft-365-app-certification/overview)).
+
+### Steps, in order
+
+Steps 1 to 4 can start now. Step 5 onward waits for the compliance file's
+"before submission" items, because the branding links the privacy statement.
+
+1. **Partner program.** Have: the company's legal name and address as on its
+   records, and a work account on `agiworkforce.com` with multi-factor
+   sign-in (decision D9). Enroll in the
    [Microsoft AI Cloud Partner Program](https://partner.microsoft.com) and
-   complete its business verification. Use a work account on
-   `agiworkforce.com`; publisher verification refuses personal Microsoft
-   accounts and `onmicrosoft.com` domains.
-2. **Register the app.** In the [Entra admin center](https://entra.microsoft.com),
-   App registrations, New registration: name `AGI Workforce`, supported
-   account types **Accounts in any organizational directory (multitenant)**,
-   redirect URI platform **Web** with
-   `https://agiworkforce.com/api/connectors/oauth/callback`.
-3. **Secret.** Certificates and secrets, New client secret, with the longest
+   complete business verification. Publisher verification refuses personal
+   Microsoft accounts and `onmicrosoft.com` domains.
+2. **Entra tenant and roles.** Have: the Entra tenant linked to the partner
+   account. Give the person who will verify an Entra application-administrator
+   role and a Partner Center administrator role.
+3. **Register the Outlook app.** In the [Entra admin center](https://entra.microsoft.com),
+   App registrations, New registration, with the values in the compliance
+   file's "App registration" table: name `AGI Workforce`, account types **Any
+   Entra ID tenant and personal Microsoft accounts**, redirect URI platform
+   **Web** with `https://agiworkforce.com/api/connectors/oauth/callback`.
+4. **Secret.** Certificates and secrets, New client secret, with the longest
    expiry offered. Put a renewal reminder in your calendar a month before it
-   expires; an expired secret breaks every Microsoft connection at once.
-4. **Permissions.** API permissions, Microsoft Graph, **Delegated**: the
-   scopes the Microsoft 365 MCP server documents
-   ([overview](https://learn.microsoft.com/en-us/graph/mcp-server/overview)),
-   which the descriptor section lists once confirmed. Entra marks which ones
-   need a customer admin's consent.
-5. **Publisher verification.** Branding and properties: set the publisher
-   domain to `agiworkforce.com`, then add your partner program ID under
-   Publisher verification
-   ([guide](https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview)).
-   This is close to mandatory: since November 2020, Microsoft blocks users in
-   other tenants from consenting to unverified multitenant apps that ask for
-   more than basic sign-in.
-6. Copy the Application (client) ID and the secret into the
-   `microsoft-365` Vercel variables.
+   expires; an expired secret breaks every Microsoft connection at once. Copy
+   the Application (client) ID and the secret into
+   `CONNECTOR_OAUTH_<ID>_CLIENT_ID` and `CONNECTOR_OAUTH_<ID>_CLIENT_SECRET` with `<ID>` written as `OUTLOOK`
+   (and the `onedrive`, `sharepoint`, `teams` pairs if this app serves them).
+5. **Permissions.** API permissions, Microsoft Graph, **Delegated**: exactly the
+   list in the compliance file. Do not press "Grant admin consent" for other
+   tenants; each customer's administrator does that in their own tenant.
+6. **Branding and publisher domain.** Have: the logo, and the privacy statement
+   with its Microsoft section published (compliance file N6). Branding and
+   properties: home page, terms and privacy URLs; Publisher domain
+   `agiworkforce.com`, either selected as a domain verified in the tenant or
+   verified with the `microsoft-identity-association.json` file the console
+   describes, which the site does not serve today
+   ([publisher domain](https://learn.microsoft.com/en-us/entra/identity-platform/howto-configure-publisher-domain)).
+7. **Publisher verification.** Branding and properties, Publisher
+   verification: enter the Partner One ID of the partner global account. The
+   consent screen then shows the blue verified badge.
+8. **Microsoft 365 directory app.** Repeat steps 3 to 7 as a second
+   registration for `microsoft-365` with account types **Accounts in any
+   organizational directory (multitenant)** and the permissions in
+   `docs/development/connectors-setup.md`, Microsoft 365; copy its pair into the
+   `microsoft-365` variables. Each customer tenant provisions that server and
+   an administrator consents before it works.
+9. **Optional programmes.** If you choose Publisher Attestation (decision D6),
+   fill the questionnaire in Partner Center from the compliance file's outline;
+   Microsoft does not check the answers and the publisher answers for their
+   accuracy.
 
 ## 3. Slack
 

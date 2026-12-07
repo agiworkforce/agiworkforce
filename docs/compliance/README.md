@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-12-04
+Last updated: 2026-12-07
 
 Verified platform and legal obligations: Apple, Google Play, Microsoft, Chrome
 Web Store, VS Code Marketplace, privacy regimes, and regional requirements.
@@ -155,6 +155,9 @@ reappears.
 - Compliance posture and regulatory notes. The regime-by-regime index of obligations, gaps and
   counsel questions is [`compliance-matrix.md`](compliance-matrix.md); regional applicability
   and the country gate are in [`global-distribution.md`](global-distribution.md).
+- Vendor submissions that attest to how we handle a vendor's user data. The Gmail and Outlook
+  OAuth verification text, and where the product does not yet match it, is
+  [`connector-oauth-verification.md`](connector-oauth-verification.md).
 - License review notes for copied or adapted open-source code.
 - Trademark risk notes and naming decisions.
 

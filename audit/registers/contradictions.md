@@ -92,7 +92,7 @@ only the map from each CR ID to its CX row or its closure.
   D-2026-12-01-11 and holds only the announcement, and its line 8 names the existing records.
 - **Evidence.** _code_ for A, B and C. The only release tag on the remote is `v-cli-0.0.1`
   (`git ls-remote --tags origin`, read 2026-12-05); `apps/cli/Cargo.toml:4` is 0.0.11, so no
-  fixed build is published. `audit/decisions/founder-actions.md:1144` to `:1157` files the tag
+  fixed build is published. `audit/decisions/founder-actions.md:1191` to `:1204` files the tag
   push as a founder action and records 0.0.11 as the next CLI release (founder, 2026-12-04).
   _runtime_: CLI runtime records exist against local builds,
   `audit/ledger/verification-records.jsonl:89` to `:94` and `:97` to `:99` (2026-12-04; `:95`
@@ -221,14 +221,14 @@ only the map from each CR ID to its CX row or its closure.
   gates on plan and role (`apps/web/lib/server/sso/sso-access.ts:20`). No release state for it
   exists in `packages/contracts/types/src` (`connector-release.ts`, `feature-release.ts` and
   `remote-control-release.ts` do not cover it).
-- **Evidence.** _code_ and _record_. `audit/decisions/founder-actions.md:573` says enterprise
+- **Evidence.** _code_ and _record_. `audit/decisions/founder-actions.md:577` says enterprise
   connections are a paid identity-provider feature, and
   `apps/web/lib/server/sso/clerk-enterprise-connections.ts:139` turns the vendor's 402 or 403
   into `not_entitled`: a passthrough of a vendor error, not a release state or label.
 - **Impact.** Enterprise copy presents as available what the decision says is Coming soon.
 - **Resolution.** Security and web add a release state, label and server refusal like Remote
   Control's (`packages/contracts/types/src/remote-control-release.ts`); no founder decision. The
-  purchase itself is the founder action already filed at `audit/decisions/founder-actions.md:573`.
+  purchase itself is the founder action already filed at `audit/decisions/founder-actions.md:577`.
 
 ### CX-013 Which plans get Remote Control
 
