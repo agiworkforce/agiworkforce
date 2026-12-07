@@ -214,7 +214,7 @@ cap-std = "4.0.2"
 
 
 flate2 = "1.0"
-zip = "=9.8.2"
+zip = "=9.9.0"
 
 
 pdf-extract = "0.12"
