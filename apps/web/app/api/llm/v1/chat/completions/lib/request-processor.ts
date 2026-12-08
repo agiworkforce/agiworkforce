@@ -706,7 +706,10 @@ import {
   type TurnToolProhibition,
 } from './turn-tool-prohibition';
 import { type TurnToolOffer, withheldToolNames, withheldToolsTurnNotice } from './turn-tool-offer';
-import { planLockedImageRequestNotice } from './plan-locked-request';
+import {
+  clientOffersPlanUpgrade,
+  planLockedImageRequestNotice,
+} from '@/lib/prompts/plan-locked-request';
 import { offeredForConversation, stableTurnToolsEnabled } from './stable-turn-tools';
 
 const ResearchDomainRulesSchema = z
@@ -8131,6 +8134,7 @@ async function processAdmittedRequest(
     planTier: subscription.plan_tier,
     userMessage: lastUserText,
     turnOffersImageTool: hasGenericFunctionTool(resolvedTools, GENERATE_IMAGE_TOOL_NAME),
+    clientOffersUpgrade: clientOffersPlanUpgrade(request.headers),
   });
   if (imagePlanNotice) turnSystemNotices.push(imagePlanNotice);
   placeTurnSystemNotices(internalMessages, turnSystemNotices);

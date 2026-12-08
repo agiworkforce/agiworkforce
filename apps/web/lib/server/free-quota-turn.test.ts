@@ -1,5 +1,10 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  CLIENT_CAPABILITIES_REQUEST_HEADER,
+  PLAN_UPGRADE_CAPABILITY,
+} from '@agiworkforce/cloud-contracts';
+import { imageGenerationPlanLine } from '@/lib/prompts/plan-locked-request';
 import { NextRequest, NextResponse } from 'next/server';
 import { createMemoryKeyValueStore, type MemoryKeyValueStore } from '@agiworkforce/key-value';
 import { FreeOfferingRequestSchema } from '@agiworkforce/cloud-contracts';
@@ -1011,6 +1016,41 @@ describe('a chat inside a project on a free model', () => {
       ),
     );
   });
+
+  it.each([
+    ['web', { [CLIENT_CAPABILITIES_REQUEST_HEADER]: PLAN_UPGRADE_CAPABILITY }, true],
+    ['an unknown or store client', {}, false],
+  ])(
+    'answers a Free picture request on this route with the plan line for %s',
+    async (_label, headers, offersUpgrade) => {
+      mocks.plan.mockResolvedValue('free');
+      inProject(LAUNCH_PLAN);
+      const response = await serveFreeQuotaTurn(
+        new NextRequest('https://agiworkforce.com/api/models/free-quota/completions', {
+          method: 'POST',
+          headers: { 'Idempotency-Key': `picture-${String(offersUpgrade)}`, ...headers },
+        }),
+        scoped,
+        FreeOfferingRequestSchema.parse({
+          model: chatModel,
+          conversation_id: '52d14f7e-0b3d-40c7-952d-987e841033c5',
+          assistant_message_id: '62d14f7e-0b3d-40c7-952d-987e841033c5',
+          messages: [
+            {
+              role: 'user',
+              content: 'Generate an image of a red bicycle leaning against a white wall.',
+            },
+          ],
+        }),
+      );
+      await response.text();
+
+      expect(response.status).toBe(200);
+      const system = systemMessages().join('\n');
+      expect(system).toContain(imageGenerationPlanLine(offersUpgrade));
+      if (!offersUpgrade) expect(system).not.toContain('[Upgrade]');
+    },
+  );
 
   it('sends the project instructions, knowledge, other chats and memory, and names the files it used', async () => {
     inProject(LAUNCH_PLAN, {

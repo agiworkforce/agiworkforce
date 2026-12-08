@@ -104,7 +104,11 @@ import {
   type ChatCompletionRequest,
   type ProcessedRequest,
 } from './request-processor';
-import { imageGenerationPlanLine } from './plan-locked-request';
+import { imageGenerationPlanLine } from '@/lib/prompts/plan-locked-request';
+import {
+  CLIENT_CAPABILITIES_REQUEST_HEADER,
+  PLAN_UPGRADE_CAPABILITY,
+} from '@agiworkforce/cloud-contracts';
 import { modelNeedsPreloadedFormatSkill, skillIndexRidesOnTurn } from './skill-offer';
 import type { AuthGateSuccess } from './auth-gate';
 
@@ -148,13 +152,19 @@ const CATALOG = [
   },
 ];
 
-function chatRequestFor(key: string, content: string, body: Record<string, unknown> = {}) {
+function chatRequestFor(
+  key: string,
+  content: string,
+  body: Record<string, unknown> = {},
+  headers: Record<string, string> = {},
+) {
   return new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       'idempotency-key': key,
       'x-agi-surface': 'web',
+      ...headers,
     },
     body: JSON.stringify({
       model: PRO_CHAT_MODEL,
@@ -863,18 +873,34 @@ describe('format skills by plan', () => {
 
 describe('a picture request on a plan without image generation', () => {
   const PICTURE = 'Generate an image of a red bicycle leaning against a white wall.';
-
-  it('answers a Free turn, which opens with the one-line plan notice and Upgrade', async () => {
-    const result = await processRequest(
-      chatRequestFor('image-free', PICTURE, { model: FREE_CHAT_MODEL }),
+  const inMessages = (messages: unknown, line: string) =>
+    JSON.stringify(messages).includes(JSON.stringify(line).slice(1, -1));
+  const freeTurn = (key: string, headers: Record<string, string> = {}) =>
+    processRequest(
+      chatRequestFor(key, PICTURE, { model: FREE_CHAT_MODEL }, headers),
       auth({ subscription: { ...proSubscription, plan_tier: 'free' } }),
     );
 
+  it('gives a web client, which can offer a plan, the line with Upgrade', async () => {
+    const result = await freeTurn('image-free-web', {
+      [CLIENT_CAPABILITIES_REQUEST_HEADER]: PLAN_UPGRADE_CAPABILITY,
+    });
+
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(JSON.stringify(result.llmRequest.messages)).toContain(
-      JSON.stringify(imageGenerationPlanLine()).slice(1, -1),
-    );
+    expect(inMessages(result.llmRequest.messages, imageGenerationPlanLine(true))).toBe(true);
+  });
+
+  it.each([
+    ['a store build that sells nothing', { 'x-agi-surface': 'mobile' }],
+    ['a client that sends no capability', {}],
+  ])('gives %s the line with no plan or upgrade', async (_label, headers) => {
+    const result = await freeTurn(`image-free-neutral-${Object.keys(headers).length}`, headers);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(inMessages(result.llmRequest.messages, imageGenerationPlanLine(false))).toBe(true);
+    expect(inMessages(result.llmRequest.messages, imageGenerationPlanLine(true))).toBe(false);
   });
 
   it('adds no plan notice to a paid turn', async () => {
@@ -882,9 +908,8 @@ describe('a picture request on a plan without image generation', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(JSON.stringify(result.llmRequest.messages)).not.toContain(
-      JSON.stringify(imageGenerationPlanLine()).slice(1, -1),
-    );
+    expect(inMessages(result.llmRequest.messages, imageGenerationPlanLine(true))).toBe(false);
+    expect(inMessages(result.llmRequest.messages, imageGenerationPlanLine(false))).toBe(false);
   });
 });
 
