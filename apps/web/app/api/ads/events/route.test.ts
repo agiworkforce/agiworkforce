@@ -11,17 +11,37 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+type LoggerModule = typeof import('@/lib/logger');
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/feature-flags/flag-store', () => ({
+type FlagStoreModule = typeof import('@/lib/feature-flags/flag-store');
+vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
+  ...(await importOriginal<FlagStoreModule>()),
   getActiveFlagDefinitions: vi.fn(async () => mocks.definitions),
   getSubjectOverrides: vi.fn(async () => []),
 }));
-vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.getUserScopedDb }));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.withRateLimit }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: mocks.requireCsrfToken }));
-vi.mock('@/lib/services/entitlement-resolution', () => ({ resolveEntitlementBundle: mocks.plan }));
+type RlsDbModule = typeof import('@/lib/server/rls-db');
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
+  getUserScopedDb: mocks.getUserScopedDb,
+}));
+type RateLimitModule = typeof import('@/lib/rate-limit');
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<RateLimitModule>()),
+  withRateLimit: mocks.withRateLimit,
+}));
+type CsrfModule = typeof import('@/lib/csrf');
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
+  requireCsrfToken: mocks.requireCsrfToken,
+}));
+type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<EntitlementResolutionModule>()),
+  resolveEntitlementBundle: mocks.plan,
+}));
 vi.mock('@/lib/ads/events', () => ({ recordAdEvent: mocks.recordAdEvent }));
 
 import { DECISION_ID, USER_ID, openAdsDefinitions } from '@/lib/ads/__tests__/fakes';

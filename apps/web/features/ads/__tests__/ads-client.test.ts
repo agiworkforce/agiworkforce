@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AD_CLIENT_BUDGET_DEFAULT_MS } from '@/lib/ads/constants';
+import { AD_CLIENT_BUDGET_MS as CONSTANT_BUDGET_MS } from '@/lib/ads/constants';
 
 import { AD_CLIENT_BUDGET_MS, requestAdDecision, sendAdEvent } from '../ads-client';
 
-vi.mock('@/lib/client/csrf', () => ({
+type CsrfModule = typeof import('@/lib/client/csrf');
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
   addCsrfHeaders: async (headers: HeadersInit = {}) => ({ ...headers, 'x-csrf-token': 'test' }),
 }));
 
@@ -13,8 +15,8 @@ afterEach(() => {
 });
 
 describe('the client budget', () => {
-  it('is the one constant the server default also reads', () => {
-    expect(AD_CLIENT_BUDGET_MS).toBe(AD_CLIENT_BUDGET_DEFAULT_MS);
+  it('is the one constant in code the server deadline is bounded by', () => {
+    expect(AD_CLIENT_BUDGET_MS).toBe(CONSTANT_BUDGET_MS);
   });
 });
 

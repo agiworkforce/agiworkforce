@@ -2,9 +2,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AdsControls } from '../AdsControls';
-import { AD, CONTROLS, installRoutes, json } from './ads-test-kit';
+import { AD, CONTROLS, installRoutes, json } from './AdsTestKit';
 
-vi.mock('@/lib/client/csrf', () => ({
+type CsrfModule = typeof import('@/lib/client/csrf');
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
   addCsrfHeaders: async (headers: HeadersInit = {}) => ({ ...headers, 'x-csrf-token': 'test' }),
 }));
 

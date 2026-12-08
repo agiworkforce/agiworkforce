@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+type LoggerModule = typeof import('@/lib/logger');
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
@@ -11,7 +13,9 @@ const store = vi.hoisted(() => ({
   failing: false,
 }));
 
-vi.mock('@/lib/feature-flags/flag-store', () => ({
+type FlagStoreModule = typeof import('@/lib/feature-flags/flag-store');
+vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
+  ...(await importOriginal<FlagStoreModule>()),
   getActiveFlagDefinitions: vi.fn(async () => {
     if (store.failing) throw new Error('flag store unreadable');
     return store.definitions;

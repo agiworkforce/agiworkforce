@@ -34,10 +34,13 @@ vi.mock('@/lib/server/neon-db', () => {
   };
   return { getNeonDb: () => pool };
 });
-vi.mock('@/lib/feature-flags/flag-store', () => ({
+type FlagStoreModule = typeof import('@/lib/feature-flags/flag-store');
+vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
+  ...(await importOriginal<FlagStoreModule>()),
   getActiveFlagDefinitions: mocks.definitions,
   getSubjectOverrides: vi.fn(async () => []),
 }));
+type ServerModule = typeof import('next/server');
 vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<NextServerModule>()),
   after: vi.fn((task: () => unknown) => {
@@ -45,7 +48,8 @@ vi.mock('next/server', async (importOriginal) => ({
     mocks.afterTasks.push(task);
   }),
 }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ServerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: mocks.logError, debug: vi.fn() },
 }));
 

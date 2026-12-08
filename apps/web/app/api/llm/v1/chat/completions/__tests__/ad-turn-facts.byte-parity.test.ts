@@ -37,10 +37,13 @@ vi.mock('@/lib/server/neon-db', () => {
   };
   return { getNeonDb: () => pool };
 });
-vi.mock('@/lib/feature-flags/flag-store', () => ({
+type FlagStoreModule = typeof import('@/lib/feature-flags/flag-store');
+vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
+  ...(await importOriginal<FlagStoreModule>()),
   getActiveFlagDefinitions: mocks.definitions,
   getSubjectOverrides: vi.fn(async () => []),
 }));
+type ServerModule = typeof import('next/server');
 vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<NextServerModule>()),
   after: vi.fn((task: () => unknown) => {
@@ -48,18 +51,25 @@ vi.mock('next/server', async (importOriginal) => ({
     mocks.afterTasks.push(task);
   }),
 }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ServerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/cors', () => ({
+type CorsModule = typeof import('@/lib/cors');
+vi.mock('@/lib/cors', async (importOriginal) => ({
+  ...(await importOriginal<CorsModule>()),
   getCorsHeaders: vi.fn(() => ({ 'Access-Control-Allow-Origin': 'https://example.com' })),
   getSecurityHeaders: vi.fn(() => ({ 'X-Content-Type-Options': 'nosniff' })),
 }));
-vi.mock('@/lib/secure-random', () => ({
+type SecureRandomModule = typeof import('@/lib/secure-random');
+vi.mock('@/lib/secure-random', async (importOriginal) => ({
+  ...(await importOriginal<SecureRandomModule>()),
   secureToken: vi.fn(() => 'FIXEDTOKEN'),
   secureRandomFloat: vi.fn(() => 0.5),
 }));
-vi.mock('@/lib/services/llm-cost-calculator', () => ({
+type LlmCostCalculatorModule = typeof import('@/lib/services/llm-cost-calculator');
+vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
+  ...(await importOriginal<LlmCostCalculatorModule>()),
   LLMCostCalculator: {
     calculateListCost: vi.fn(() => null),
     calculateListCostMicrousd: vi.fn(() => null),
@@ -73,7 +83,9 @@ vi.mock('@/lib/services/llm-cost-calculator', () => ({
     typeof provider === 'string' ? provider.toLowerCase() : null,
   resolveCacheRates: vi.fn(() => ({ read: 0, write5m: 0, write1h: 0 })),
 }));
-vi.mock('@/lib/cost-tracker', () => ({
+type CostTrackerModule = typeof import('@/lib/cost-tracker');
+vi.mock('@/lib/cost-tracker', async (importOriginal) => ({
+  ...(await importOriginal<CostTrackerModule>()),
   toOtelAttributes: vi.fn(() => ({})),
 }));
 vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({

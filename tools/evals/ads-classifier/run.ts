@@ -27,6 +27,7 @@ import {
   getRoutingSlotModel,
 } from '../../../packages/contracts/types/src/model-catalog';
 import { resolveReasoningSettings } from '../../../packages/contracts/types/src/reasoning-settings';
+import { messagesUrl } from '../src/anthropic';
 import { livePricing, resolveLiveTarget, type RegistryLike } from '../src/live';
 import {
   collectResponse,
@@ -61,8 +62,11 @@ const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const REGISTRY_JSON = `${REPO_ROOT}packages/ai/model-registry/generated/registry.json`;
 const PROBE_MODELS = `${REPO_ROOT}scripts/probe-models.mjs`;
 
-/** The provider's own API host. A gateway, a proxy or a base URL override is not this host. */
-export const FIRST_PARTY_HOST = 'api.anthropic.com';
+/**
+ * The provider's own API host, read from the eval harness's one endpoint declaration with an empty
+ * environment so a base URL override can never widen it. A gateway or a proxy is not this host.
+ */
+export const FIRST_PARTY_HOST = new URL(messagesUrl({})).hostname;
 export const ANTHROPIC_PROVIDER = 'anthropic';
 
 const CREDENTIAL_NAME = 'ANTHROPIC_API_KEY';

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 type OperatorModule = typeof import('@/lib/ads/operator');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 type LoggerModule = typeof import('@/lib/logger');
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
@@ -22,6 +23,8 @@ const mocks = vi.hoisted(() => ({
   readAdsSwitchState: vi.fn(),
   readAdMetricsDaily: vi.fn(),
   prepareAdsKillSwitch: vi.fn(),
+  readAdsKillSwitch: vi.fn(),
+  logSecurityEvent: vi.fn(async (..._args: unknown[]) => undefined),
   toggleFlagKillSwitch: vi.fn(),
   readRecentAuditedChanges: vi.fn(),
   getNeonDb: vi.fn(() => ({ query: vi.fn(), execute: vi.fn() })),
@@ -38,6 +41,11 @@ vi.mock('@/lib/csrf', async (importOriginal) => ({
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   ...(await importOriginal<RateLimitModule>()),
   withRateLimit: (...args: unknown[]) => mocks.withRateLimit(...args),
+}));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
+  getClientIp: () => '203.0.113.9',
+  logSecurityEvent: (...args: unknown[]) => mocks.logSecurityEvent(...args),
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<NeonDbModule>()),
@@ -56,6 +64,7 @@ vi.mock('@/lib/ads/operator', async (importOriginal) => ({
   readAdsSwitchState: (...args: unknown[]) => mocks.readAdsSwitchState(...args),
   readAdMetricsDaily: (...args: unknown[]) => mocks.readAdMetricsDaily(...args),
   prepareAdsKillSwitch: (...args: unknown[]) => mocks.prepareAdsKillSwitch(...args),
+  readAdsKillSwitch: (...args: unknown[]) => mocks.readAdsKillSwitch(...args),
 }));
 
 import { killSwitchConfirmation } from '@/features/admin/lib/operator-actions';
@@ -112,6 +121,7 @@ beforeEach(() => {
   mocks.readAdsSwitchState.mockResolvedValue(STATE);
   mocks.readAdMetricsDaily.mockResolvedValue([]);
   mocks.readRecentAuditedChanges.mockResolvedValue([]);
+  mocks.readAdsKillSwitch.mockResolvedValue(false);
   mocks.prepareAdsKillSwitch.mockResolvedValue({ apply: true });
   mocks.toggleFlagKillSwitch.mockResolvedValue({ key: 'ads.serving', killSwitch: true });
 });
@@ -174,8 +184,9 @@ describe('reading the state of ads', () => {
     expect(body.holdout).toEqual({ registered: false, runningNow: false });
     expect(body.allowlist.surfaces).toEqual(['web', 'desktop']);
     expect(body.caps.map((cap: { key: string }) => cap.key)).toEqual(
-      expect.arrayContaining(['maxAdsPerDay', 'decisionDeadlineMs', 'clientBudgetMs']),
+      expect.arrayContaining(['maxAdsPerDay', 'decisionDeadlineMs']),
     );
+    expect(body.caps.map((cap: { key: string }) => cap.key)).not.toContain('clientBudgetMs');
     expect(body.caps.every((cap: { source: string }) => typeof cap.source === 'string')).toBe(true);
     expect(body.killSwitchPhrase).toBe(PHRASE);
   });
@@ -267,6 +278,54 @@ describe('the ads kill switch', () => {
     expect(actor).toMatchObject({ userId: 'operator_1' });
     expect(key).toBe('ads.serving');
     expect(engaged).toBe(true);
+    const [event, options] = mocks.logSecurityEvent.mock.calls[0] ?? [];
+    expect(event).toMatchObject({
+      userId: 'operator_1',
+      eventType: 'admin_action',
+      details: {
+        action: 'ads_kill_switch',
+        resource_id: 'ads.serving',
+        status: 'killed',
+        changesBefore: ['killSwitch: released'],
+        changesAfter: ['killSwitch: engaged'],
+      },
+    });
+    expect(options).toEqual({ required: true });
+    expect(mocks.logSecurityEvent.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.prepareAdsKillSwitch.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it('leaves the switch untouched when the audit record cannot be written', async () => {
+    mocks.logSecurityEvent.mockRejectedValueOnce(new Error('audit table unavailable'));
+
+    const response = await POST(post({ killSwitch: 'engage', confirm: PHRASE }));
+
+    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(mocks.prepareAdsKillSwitch).not.toHaveBeenCalled();
+    expect(mocks.toggleFlagKillSwitch).not.toHaveBeenCalled();
+  });
+
+  it('also refuses to release without its audit record', async () => {
+    mocks.readAdsKillSwitch.mockResolvedValue(true);
+    mocks.logSecurityEvent.mockRejectedValueOnce(new Error('audit table unavailable'));
+
+    const response = await POST(post({ killSwitch: 'release' }));
+
+    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(mocks.toggleFlagKillSwitch).not.toHaveBeenCalled();
+  });
+
+  it('records a flip that then failed as not applied, and still reports the failure', async () => {
+    mocks.toggleFlagKillSwitch.mockRejectedValue(new Error('connection lost'));
+
+    const response = await POST(post({ killSwitch: 'engage', confirm: PHRASE }));
+
+    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(mocks.logSecurityEvent).toHaveBeenCalledTimes(2);
+    expect(
+      (mocks.logSecurityEvent.mock.calls[1]?.[0] as { details: { status: string } }).details.status,
+    ).toBe('not_applied');
   });
 
   it.each([
@@ -282,6 +341,7 @@ describe('the ads kill switch', () => {
   });
 
   it('releases without a phrase', async () => {
+    mocks.readAdsKillSwitch.mockResolvedValue(true);
     mocks.toggleFlagKillSwitch.mockResolvedValue({ key: 'ads.serving', killSwitch: false });
 
     const response = await POST(post({ killSwitch: 'release' }));
@@ -291,12 +351,22 @@ describe('the ads kill switch', () => {
   });
 
   it('changes and audits nothing when the switch is already in the requested state', async () => {
-    mocks.prepareAdsKillSwitch.mockResolvedValue({ apply: false, killSwitch: false });
-
     const response = await POST(post({ killSwitch: 'release' }));
 
     expect(await response.json()).toEqual({ killSwitch: false, changed: false });
+    expect(mocks.logSecurityEvent).not.toHaveBeenCalled();
+    expect(mocks.prepareAdsKillSwitch).not.toHaveBeenCalled();
     expect(mocks.toggleFlagKillSwitch).not.toHaveBeenCalled();
+  });
+
+  it('records a flip another request already made as not applied', async () => {
+    mocks.prepareAdsKillSwitch.mockResolvedValue({ apply: false, killSwitch: true });
+
+    const response = await POST(post({ killSwitch: 'engage', confirm: PHRASE }));
+
+    expect(await response.json()).toEqual({ killSwitch: true, changed: false });
+    expect(mocks.toggleFlagKillSwitch).not.toHaveBeenCalled();
+    expect(mocks.logSecurityEvent).toHaveBeenCalledTimes(2);
   });
 
   it.each([

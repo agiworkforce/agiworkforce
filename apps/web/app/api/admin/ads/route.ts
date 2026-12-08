@@ -11,6 +11,7 @@ import {
   readAdMetricsDaily,
   readAdsSwitchState,
   prepareAdsKillSwitch,
+  readAdsKillSwitch,
   summariseAdMetrics,
   type AdMetricsReport,
 } from '@/lib/ads/operator';
@@ -21,6 +22,7 @@ import { createError } from '@/lib/errors';
 import { toggleFlagKillSwitch } from '@/lib/feature-flags/flag-admin-service';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
+import { getClientIp, logSecurityEvent } from '@/lib/security-audit';
 import { readRecentAuditedChanges } from '@/lib/server/audit-last-change';
 import { getNeonDb } from '@/lib/server/neon-db';
 
@@ -119,7 +121,43 @@ async function handleRead(request: NextRequest): Promise<NextResponse> {
   );
 }
 
-/** Engages or releases the kill switch on the master switch. */
+const KILL_SWITCH_ENDPOINT = '/api/admin/ads';
+const KILL_SWITCH_RESOURCE_TYPE = 'feature_flag';
+const KILL_SWITCH_ACTION = 'ads_kill_switch';
+const NOT_APPLIED = 'not_applied';
+
+function killSwitchAudit(
+  request: NextRequest,
+  userId: string,
+  status: string,
+  engagedBefore: boolean,
+  engagedAfter: boolean,
+) {
+  return {
+    userId,
+    eventType: 'admin_action' as const,
+    severity: 'high' as const,
+    ipAddress: getClientIp(request),
+    userAgent: request.headers.get('user-agent') ?? undefined,
+    endpoint: KILL_SWITCH_ENDPOINT,
+    details: {
+      action: KILL_SWITCH_ACTION,
+      resource_type: KILL_SWITCH_RESOURCE_TYPE,
+      resource_id: ADS_FLAG_KEYS.serving,
+      status,
+      changedKeys: ['killSwitch'],
+      changesBefore: [`killSwitch: ${engagedBefore ? 'engaged' : 'released'}`],
+      changesAfter: [`killSwitch: ${engagedAfter ? 'engaged' : 'released'}`],
+    },
+  };
+}
+
+/**
+ * Engages or releases the kill switch on the master switch. The audit record is
+ * written first and must succeed: if it cannot be written the switch is not
+ * touched, so the switch never moves without a record. A flip that then fails
+ * leaves a second record saying it was not applied.
+ */
 async function handleKillSwitch(request: NextRequest): Promise<NextResponse> {
   const csrfResponse = await requireCsrfToken(request);
   if (csrfResponse) return csrfResponse as NextResponse;
@@ -140,15 +178,42 @@ async function handleKillSwitch(request: NextRequest): Promise<NextResponse> {
       throw createError.validation(`Type "${phrase}" to confirm.`);
     }
   }
-  const plan = await prepareAdsKillSwitch(engaged);
-  if (!plan.apply) {
-    return NextResponse.json(
-      { killSwitch: plan.killSwitch, changed: false },
-      { headers: NO_STORE },
-    );
+  const current = await readAdsKillSwitch();
+  if (current === engaged) {
+    return NextResponse.json({ killSwitch: current, changed: false }, { headers: NO_STORE });
   }
-  const flag = await toggleFlagKillSwitch({ userId, request }, ADS_FLAG_KEYS.serving, engaged);
-  return NextResponse.json({ killSwitch: flag.killSwitch, changed: true }, { headers: NO_STORE });
+
+  await logSecurityEvent(
+    killSwitchAudit(request, userId, engaged ? 'killed' : 'restored', current, engaged),
+    { required: true },
+  );
+  try {
+    const plan = await prepareAdsKillSwitch(engaged);
+    if (!plan.apply) {
+      await recordKillSwitchNotApplied(request, userId, current);
+      return NextResponse.json(
+        { killSwitch: plan.killSwitch, changed: false },
+        { headers: NO_STORE },
+      );
+    }
+    const flag = await toggleFlagKillSwitch({ userId, request }, ADS_FLAG_KEYS.serving, engaged);
+    return NextResponse.json({ killSwitch: flag.killSwitch, changed: true }, { headers: NO_STORE });
+  } catch (error) {
+    await recordKillSwitchNotApplied(request, userId, current);
+    throw error;
+  }
+}
+
+async function recordKillSwitchNotApplied(
+  request: NextRequest,
+  userId: string,
+  engagedNow: boolean,
+): Promise<void> {
+  try {
+    await logSecurityEvent(killSwitchAudit(request, userId, NOT_APPLIED, engagedNow, engagedNow));
+  } catch (error) {
+    logger.error({ error }, 'The ads kill switch could not record that a flip was not applied');
+  }
 }
 
 export const GET = withErrorHandler(handleRead);

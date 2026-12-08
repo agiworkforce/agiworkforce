@@ -187,7 +187,7 @@ describe('0469 checks mirror the ads contract', () => {
     );
   });
 
-  it('keeps reviewed_by free text, so the catalogue references no account', () => {
+  it('keeps reviewed_by plain text with no foreign key, so removing an operator account never touches the catalogue', () => {
     expect(tableBody('ad_house_creatives')).toMatch(/reviewed_by text,/);
     expect(tableBody('ad_house_creatives')).not.toContain('references');
   });

@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('../classifier', () => ({ ADS_CLASSIFIER_HARD_INPUT_CHARS: 8_000 }));
+type ClassifierModule = typeof import('../classifier');
+vi.mock('../classifier', async (importOriginal) => ({
+  ...(await importOriginal<ClassifierModule>()),
+  ADS_CLASSIFIER_HARD_INPUT_CHARS: 8_000,
+}));
 
-import { AD_CLIENT_BUDGET_DEFAULT_MS } from '../constants';
+import { AD_CLIENT_BUDGET_MS, AD_SERVER_DEADLINE_CEILING_MS } from '../constants';
 import {
   ADS_CONFIG_DEFAULTS,
   ADS_CONFIG_ENV_KEYS,
@@ -17,7 +21,6 @@ const NONE = {
   minAnswersBetweenAds: undefined,
   decisionFreshnessMs: undefined,
   decisionDeadlineMs: undefined,
-  clientBudgetMs: undefined,
   classifierInputChars: undefined,
 };
 
@@ -67,14 +70,21 @@ describe('readAdsConfig', () => {
     );
   });
 
-  it('starts the client budget from the constant the browser reads, so the two cannot drift', () => {
-    expect(ADS_CONFIG_DEFAULTS.clientBudgetMs).toBe(AD_CLIENT_BUDGET_DEFAULT_MS);
+  it('keeps the server deadline under the browser wait, by default and as an override', () => {
+    expect(ADS_CONFIG_DEFAULTS.decisionDeadlineMs).toBeLessThan(AD_CLIENT_BUDGET_MS);
+    expect(
+      readAdsConfig({ ...NONE, decisionDeadlineMs: String(AD_SERVER_DEADLINE_CEILING_MS) })
+        .decisionDeadlineMs,
+    ).toBe(AD_SERVER_DEADLINE_CEILING_MS);
+    expect(
+      readAdsConfig({ ...NONE, decisionDeadlineMs: String(AD_CLIENT_BUDGET_MS) })
+        .decisionDeadlineMs,
+    ).toBe(ADS_CONFIG_DEFAULTS.decisionDeadlineMs);
   });
 
-  it('keeps the client budget above the server deadline by default', () => {
-    expect(ADS_CONFIG_DEFAULTS.clientBudgetMs).toBeGreaterThan(
-      ADS_CONFIG_DEFAULTS.decisionDeadlineMs,
-    );
+  it('has no setting for the browser wait: it is fixed in code', () => {
+    expect(Object.keys(ADS_CONFIG_DEFAULTS)).not.toContain('clientBudgetMs');
+    expect(Object.keys(ADS_CONFIG_ENV_KEYS)).not.toContain('clientBudgetMs');
   });
 });
 
@@ -110,21 +120,12 @@ describe('describeAdsConfig', () => {
     });
   });
 
-  it('reports the client budget as built in, because the browser reads no environment key', () => {
-    expect(
-      byKey(describeAdsConfig({ ...NONE, clientBudgetMs: '9000' }))['clientBudgetMs'],
-    ).toMatchObject({
-      value: ADS_CONFIG_DEFAULTS.clientBudgetMs,
-      source: 'build',
-    });
-  });
-
   it('names the environment key each value is read from', () => {
     for (const key of Object.keys(ADS_CONFIG_ENV_KEYS) as Array<keyof typeof ADS_CONFIG_ENV_KEYS>) {
       vi.stubEnv(ADS_CONFIG_ENV_KEYS[key], String(ADS_CONFIG_DEFAULTS[key]));
       const entry = byKey(describeAdsConfig())[key];
 
-      expect(entry?.source).toBe(key === 'clientBudgetMs' ? 'build' : 'environment');
+      expect(entry?.source).toBe('environment');
       vi.unstubAllEnvs();
     }
   });

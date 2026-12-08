@@ -125,6 +125,11 @@ export async function readAdsSwitchState(
   };
 }
 
+/** Whether the master switch's kill switch is engaged now. An absent switch reads released. */
+export async function readAdsKillSwitch(): Promise<boolean> {
+  return activeDefinition(await getFlagDefinition(ADS_FLAG_KEYS.serving))?.killSwitch ?? false;
+}
+
 export type AdsKillSwitchPlan = { apply: true } | { apply: false; killSwitch: boolean };
 
 /**
@@ -249,12 +254,14 @@ export async function listHouseCreatives(
 export async function createHouseCreative(
   db: DatabaseAdapter,
   input: HouseCreativeInput,
+  id?: string,
 ): Promise<HouseCreative> {
   const parsed = HouseCreativeInputSchema.parse(input);
   const [row] = await db.query<CreativeRow>(
     `insert into public.ad_house_creatives
-       (status, locale, topics, title, body, cta_label, href, image_path, starts_at, ends_at)
-     values ('draft', $1, $2::text[], $3, $4, $5, $6, $7, $8::timestamptz, $9::timestamptz)
+       (id, status, locale, topics, title, body, cta_label, href, image_path, starts_at, ends_at)
+     values (coalesce($10::uuid, gen_random_uuid()), 'draft', $1, $2::text[], $3, $4, $5, $6, $7,
+             $8::timestamptz, $9::timestamptz)
      returning ${COLUMNS}`,
     [
       parsed.locale,
@@ -266,6 +273,7 @@ export async function createHouseCreative(
       parsed.imagePath ?? null,
       parsed.startsAt ?? null,
       parsed.endsAt ?? null,
+      id ?? null,
     ],
   );
   return toCreative(row as CreativeRow);
@@ -277,9 +285,6 @@ export type CreativeTransition =
   { ok: true; creative: HouseCreative } | { ok: false; reason: CreativeRefusal };
 
 const REVIEWER = z.string().trim().min(1).max(120);
-
-/** The reviewer the console records. Free text naming a role: who acted lives in the audit trail. */
-export const PLATFORM_ADMIN_REVIEWER = 'Platform admin';
 
 export async function getHouseCreative(
   db: DatabaseAdapter,
@@ -349,9 +354,9 @@ const isReviewed = (row: Pick<CreativeRow, 'reviewed_at' | 'reviewed_by'>): bool
 
 /**
  * Records who reviewed a draft or a paused creative, and when. The reviewer is
- * free text naming the role, never an account, so the catalogue ties to no user
- * data. An approved creative is not reviewed again: editing it returns it to
- * draft first.
+ * the reviewing platform admin's account id, so the catalogue itself answers
+ * "who approved this ad". An approved creative is not reviewed again: editing
+ * it returns it to draft first.
  */
 export async function reviewHouseCreative(
   db: DatabaseAdapter,
@@ -405,6 +410,88 @@ export async function pauseHouseCreative(
     [id],
   );
   return row ? { ok: true, creative: toCreative(row) } : refusalFor(db, id, 'pause');
+}
+
+/** One catalogue step. A create carries the id it will be stored under, so its audit record can name it first. */
+export type CreativeChange =
+  | { action: 'create'; id: string; creative: HouseCreativeInput }
+  | { action: 'update'; id: string; creative: HouseCreativeInput }
+  | { action: 'review' | 'approve' | 'pause'; id: string };
+
+/**
+ * The creative as it will read once the step is applied, for the audit record
+ * that is written before the step. A review's time is the moment of the
+ * prediction; the database stamps its own a moment later.
+ */
+export function predictCreativeChange(
+  before: HouseCreative | null,
+  change: CreativeChange,
+  actorId: string,
+  nowIso: string,
+): HouseCreative {
+  const base: HouseCreative = before ?? {
+    id: change.id,
+    status: 'draft',
+    locale: '',
+    topics: [],
+    title: '',
+    body: '',
+    ctaLabel: '',
+    href: '',
+    imagePath: null,
+    reviewedBy: null,
+    reviewedAt: null,
+    startsAt: null,
+    endsAt: null,
+    createdAt: nowIso,
+  };
+  const unreviewed = { reviewedBy: null, reviewedAt: null } as const;
+  switch (change.action) {
+    case 'create':
+    case 'update': {
+      const { creative } = change;
+      return {
+        ...base,
+        ...unreviewed,
+        status: 'draft',
+        locale: creative.locale,
+        topics: creative.topics,
+        title: creative.title,
+        body: creative.body,
+        ctaLabel: creative.ctaLabel,
+        href: creative.href,
+        imagePath: creative.imagePath ?? null,
+        startsAt: creative.startsAt ?? null,
+        endsAt: creative.endsAt ?? null,
+      };
+    }
+    case 'review':
+      return { ...base, reviewedBy: actorId, reviewedAt: nowIso };
+    case 'approve':
+      return { ...base, status: 'approved' };
+    case 'pause':
+      return { ...base, ...unreviewed, status: 'paused' };
+  }
+}
+
+/** Applies one catalogue step. The database statement is the judge of whether it is allowed. */
+export async function applyCreativeChange(
+  db: DatabaseAdapter,
+  change: CreativeChange,
+  actorId: string,
+): Promise<CreativeTransition> {
+  switch (change.action) {
+    case 'create':
+      return { ok: true, creative: await createHouseCreative(db, change.creative, change.id) };
+    case 'update':
+      return updateHouseCreative(db, change.id, change.creative);
+    case 'review':
+      return reviewHouseCreative(db, change.id, actorId);
+    case 'approve':
+      return approveHouseCreative(db, change.id);
+    case 'pause':
+      return pauseHouseCreative(db, change.id);
+  }
 }
 
 export interface AdMetricsDay {

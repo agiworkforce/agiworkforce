@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { randomUUID } from 'node:crypto';
+
 import { NextRequest, NextResponse } from 'next/server';
 import { AdLanguageSchema } from '@agiworkforce/cloud-contracts';
 import { z } from 'zod';
@@ -7,22 +9,19 @@ import { z } from 'zod';
 import {
   HOUSE_CREATIVE_STATUSES,
   HouseCreativeInputSchema,
-  PLATFORM_ADMIN_REVIEWER,
-  approveHouseCreative,
-  createHouseCreative,
+  applyCreativeChange,
   describeCreativeChange,
   getHouseCreative,
   listHouseCreatives,
-  pauseHouseCreative,
-  reviewHouseCreative,
-  updateHouseCreative,
+  predictCreativeChange,
+  type CreativeChange,
   type CreativeTransition,
-  type HouseCreative,
 } from '@/lib/ads/operator';
 import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
+import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getClientIp, logSecurityEvent } from '@/lib/security-audit';
 import { readLastAuditedChanges } from '@/lib/server/audit-last-change';
@@ -31,9 +30,10 @@ import { getNeonDb } from '@/lib/server/neon-db';
 export const runtime = 'nodejs';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
-const ADMIN_ACTION_EVENT = 'admin_action';
+const ADMIN_ACTION_EVENT = 'admin_action' as const;
 const CATALOGUE_RESOURCE_TYPE = 'ad_house_creative';
 const CATALOGUE_ACTION = 'ad_catalogue_change';
+const NOT_APPLIED = 'not_applied';
 const ENDPOINT = '/api/admin/ads/creatives';
 
 const ListQuerySchema = z
@@ -51,20 +51,18 @@ const ChangeSchema = z.discriminatedUnion('action', [
   z.object({ action: z.enum(['review', 'approve', 'pause']), id: Id }).strict(),
 ]);
 
-type Change = z.infer<typeof ChangeSchema>;
-
 const STATUS_FOR_ACTION = {
   create: 'created',
   update: 'updated',
   review: 'reviewed',
   approve: 'approved',
   pause: 'paused',
-} as const satisfies Record<Change['action'], string>;
+} as const satisfies Record<CreativeChange['action'], string>;
 
 async function handleList(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  await requirePlatformAdmin(request);
+  const { userId } = await requirePlatformAdmin(request);
 
   const params = new URL(request.url).searchParams;
   const query = ListQuerySchema.safeParse({
@@ -84,6 +82,7 @@ async function handleList(request: NextRequest): Promise<NextResponse> {
   );
   return NextResponse.json(
     {
+      viewer: userId,
       creatives: creatives.map((creative) => ({
         ...creative,
         lastChange: lastChanges.get(creative.id) ?? null,
@@ -91,22 +90,6 @@ async function handleList(request: NextRequest): Promise<NextResponse> {
     },
     { headers: NO_STORE },
   );
-}
-
-async function transition(change: Change): Promise<CreativeTransition> {
-  const db = getNeonDb();
-  switch (change.action) {
-    case 'create':
-      return { ok: true, creative: await createHouseCreative(db, change.creative) };
-    case 'update':
-      return updateHouseCreative(db, change.id, change.creative);
-    case 'review':
-      return reviewHouseCreative(db, change.id, PLATFORM_ADMIN_REVIEWER);
-    case 'approve':
-      return approveHouseCreative(db, change.id);
-    case 'pause':
-      return pauseHouseCreative(db, change.id);
-  }
 }
 
 function refusal(result: Extract<CreativeTransition, { ok: false }>, action: string): Error {
@@ -119,40 +102,40 @@ function refusal(result: Extract<CreativeTransition, { ok: false }>, action: str
   );
 }
 
-async function audit(
-  request: NextRequest,
-  userId: string,
-  change: Change,
-  before: HouseCreative | null,
-  after: HouseCreative,
-): Promise<void> {
-  const record = describeCreativeChange(before, after);
-  await logSecurityEvent(
-    {
-      userId,
-      eventType: ADMIN_ACTION_EVENT,
-      severity: 'medium',
-      ipAddress: getClientIp(request),
-      userAgent: request.headers.get('user-agent') ?? undefined,
-      endpoint: ENDPOINT,
-      details: {
-        action: CATALOGUE_ACTION,
-        resource_type: CATALOGUE_RESOURCE_TYPE,
-        resource_id: after.id,
-        status: STATUS_FOR_ACTION[change.action],
-        changedKeys: record.changedKeys,
-        changesBefore: record.before,
-        changesAfter: record.after,
-      },
+interface AuditContext {
+  request: NextRequest;
+  userId: string;
+  change: CreativeChange;
+}
+
+function auditEvent(
+  { request, userId, change }: AuditContext,
+  status: string,
+  details: { changedKeys: string[]; changesBefore: string[]; changesAfter: string[] },
+) {
+  return {
+    userId,
+    eventType: ADMIN_ACTION_EVENT,
+    severity: 'medium' as const,
+    ipAddress: getClientIp(request),
+    userAgent: request.headers.get('user-agent') ?? undefined,
+    endpoint: ENDPOINT,
+    details: {
+      action: CATALOGUE_ACTION,
+      resource_type: CATALOGUE_RESOURCE_TYPE,
+      resource_id: change.id,
+      status,
+      ...details,
     },
-    { required: true },
-  );
+  };
 }
 
 /**
- * Create, edit, review, approve and pause, one action per request. A refused
- * step changes nothing and writes no audit row. An applied one writes who did
- * it, when, and the fields before and after.
+ * Create, edit, review, approve and pause, one action per request. The audit
+ * record is written first and must succeed: if it cannot be written nothing
+ * changes, and a change is never applied without its record. A step the
+ * database then refuses, or that fails, leaves a second record saying it was
+ * not applied, so the trail never claims a change that did not happen.
  */
 async function handleChange(request: NextRequest): Promise<NextResponse> {
   const csrfResponse = await requireCsrfToken(request);
@@ -165,19 +148,51 @@ async function handleChange(request: NextRequest): Promise<NextResponse> {
   if (!parsed.success) {
     throw createError.badRequest('Invalid ad change', parsed.error.flatten());
   }
-  const change = parsed.data;
-  const before = change.action === 'create' ? null : await getHouseCreative(getNeonDb(), change.id);
+  const change: CreativeChange =
+    parsed.data.action === 'create' ? { ...parsed.data, id: randomUUID() } : parsed.data;
+  const db = getNeonDb();
+  const before = change.action === 'create' ? null : await getHouseCreative(db, change.id);
   if (change.action !== 'create' && before === null) {
     throw createError.notFound('No ad has that id.');
   }
 
-  const result = await transition(change);
-  if (!result.ok) throw refusal(result, change.action);
-  await audit(request, userId, change, before, result.creative);
+  const context: AuditContext = { request, userId, change };
+  const predicted = predictCreativeChange(before, change, userId, new Date().toISOString());
+  const record = describeCreativeChange(before, predicted);
+  await logSecurityEvent(
+    auditEvent(context, STATUS_FOR_ACTION[change.action], {
+      changedKeys: record.changedKeys,
+      changesBefore: record.before,
+      changesAfter: record.after,
+    }),
+    { required: true },
+  );
+
+  let result: CreativeTransition;
+  try {
+    result = await applyCreativeChange(db, change, userId);
+  } catch (error) {
+    await recordNotApplied(context);
+    throw error;
+  }
+  if (!result.ok) {
+    await recordNotApplied(context);
+    throw refusal(result, change.action);
+  }
   return NextResponse.json(
     { creative: result.creative },
     { status: change.action === 'create' ? 201 : 200, headers: NO_STORE },
   );
+}
+
+async function recordNotApplied(context: AuditContext): Promise<void> {
+  try {
+    await logSecurityEvent(
+      auditEvent(context, NOT_APPLIED, { changedKeys: [], changesBefore: [], changesAfter: [] }),
+    );
+  } catch (error) {
+    logger.error({ error }, 'The ads catalogue could not record that a change was not applied');
+  }
 }
 
 export const GET = withErrorHandler(handleList);

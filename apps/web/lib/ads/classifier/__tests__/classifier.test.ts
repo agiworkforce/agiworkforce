@@ -32,6 +32,7 @@ const state = vi.hoisted(() => ({
 
 type ModelRegistryModule = typeof import('@agiworkforce/model-registry');
 
+type ModelRegistryModule2 = typeof import('@agiworkforce/model-registry');
 vi.mock('@agiworkforce/model-registry', async (importOriginal) => {
   const actual = await importOriginal<ModelRegistryModule>();
   const policies = actual.modelRegistry.policies;
@@ -97,23 +98,28 @@ const buildServerProviderAdapter = vi.fn((_provider: string) => ({
     return state.stream!(request, signal);
   },
 }));
-vi.mock('@/lib/services/provider-adapter-service', () => ({
+vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
+  ...(await importOriginal<ModelRegistryModule2>()),
   buildServerProviderAdapter: (provider: string) => buildServerProviderAdapter(provider),
   listAvailableManagedProviderIds: () => new Set<string>(),
 }));
 
 const recordSettledProviderCost = vi.fn(async (_input: Record<string, unknown>) => {});
-vi.mock('@/lib/services/cogs-ledger-service', () => ({
+type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service');
+vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
+  ...(await importOriginal<CogsLedgerServiceModule>()),
   recordSettledProviderCost: (input: Record<string, unknown>) => recordSettledProviderCost(input),
 }));
 
 const logged = vi.hoisted(() => ({ calls: [] as unknown[][] }));
-vi.mock('@/lib/logger', () => {
+type LoggerModule = typeof import('@/lib/logger');
+vi.mock('@/lib/logger', async (importOriginal) => {
   const record =
     (level: string) =>
     (...args: unknown[]) =>
       logged.calls.push([level, ...args]);
   return {
+    ...(await importOriginal<LoggerModule>()),
     logger: { info: record('info'), warn: record('warn'), error: record('error'), debug: vi.fn() },
   };
 });
