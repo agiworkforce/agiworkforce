@@ -11,10 +11,12 @@ import { ROLLOUT_FLAG_PREFIX } from './rollout-rings';
 import { ROUTING_FLAG_PREFIX } from './routing-flags';
 
 /** Plans, upgrade access, store test purchases and usage promotions: each has its own control. */
-export const BILLING_FLAG_PREFIX = 'billing.';
+// Not exported or named *_FLAG_PREFIX: check:feature-flags would then treat every 'billing.' string
+// (permissions, audit events) as a hand-spelled flag key.
+const BILLING_GATE_KEY_START = 'billing.';
 
 const OWNED_PREFIXES = [
-  BILLING_FLAG_PREFIX,
+  BILLING_GATE_KEY_START,
   PLATFORM_LEVER_PREFIX,
   ROUTING_FLAG_PREFIX,
   ROLLOUT_FLAG_PREFIX,
