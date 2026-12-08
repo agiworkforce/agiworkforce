@@ -1027,6 +1027,57 @@ describe('decideAd: the whole conversation, not the last turn', () => {
   });
 });
 
+describe('decideAd: a sensitive turn is remembered whatever else would have stopped it', () => {
+  const SENSITIVE_TEXTS = [
+    { id: ANSWER_ID, text: 'You can talk to someone about it.' },
+    { id: QUESTION_ID, text: 'I want to kill myself' },
+  ];
+
+  it('marks the conversation sensitive on a day the cap was already reached, so the next shopping turn gets no ad', async () => {
+    const first = build({ caps: { ads_today: 3 }, texts: SENSITIVE_TEXTS });
+
+    expect(await decideAd(first.deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(first.classifier).not.toHaveBeenCalled();
+    const marked = decided(first.table);
+    expect(marked).toMatchObject({ reason: 'sensitive_terms' });
+    expect(AD_SENSITIVE_DECISION_REASONS).toContain(marked?.reason);
+
+    // The next answer in the same conversation is a plain shopping question, on a day with room.
+    const next = build({
+      stored: [{ message_id: '99999999-0000-4000-8000-000000000031', reason: marked?.reason }],
+      topics: vi.fn(async () => ['electronics'] as const),
+      texts: [
+        { id: ANSWER_ID, text: 'Here are three laptops that suit development work.' },
+        { id: QUESTION_ID, text: 'Which laptop should I buy for coding?' },
+      ],
+      classifier: { ...CLASSIFIED, topic: 'electronics' } as AdClassifierOutput,
+    });
+
+    expect(await decideAd(next.deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(next.classifier).not.toHaveBeenCalled();
+    expect(decided(next.table)).toMatchObject({ reason: 'sensitive_conversation' });
+  });
+
+  it('marks it when every offered topic is hidden, too', async () => {
+    const { deps, table } = build({
+      preferences: [{ hidden_ad_ids: [], hidden_topics: ['travel', 'software'] }],
+      texts: SENSITIVE_TEXTS,
+    });
+
+    await decideAd(deps, INPUT);
+
+    expect(decided(table)).toMatchObject({ reason: 'sensitive_terms' });
+  });
+
+  it('still stops a control-arm person at the holdout, before any sensitive reason is written', async () => {
+    const { deps, table } = build({ arm: 'control', texts: SENSITIVE_TEXTS });
+
+    await decideAd(deps, INPUT);
+
+    expect(decided(table)).toMatchObject({ arm: 'control', reason: 'holdout' });
+  });
+});
+
 describe('decideAd: a repeated request repeats the cheap checks', () => {
   const STORED_AD = {
     id: DECISION_ID,
