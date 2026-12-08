@@ -2077,6 +2077,34 @@ const V33_SECTIONS: ChatSystemPromptSections = {
   ),
 };
 
+const V34_DECISION_EXAMPLE_FROM = 'such as D{Can tier 1 solve it?} with Yes and No';
+const V34_DECISION_EXAMPLE_TO = 'such as D{Solved at tier 1?} with Yes and No';
+const V34_MIND_MAP_RULE =
+  'Give a mind map a centre, four to six branches and at most three leaves on each unless ' +
+  'the user asks for more detail, with labels of one to three words.';
+
+function withV34Fences(text: string | undefined): string {
+  return (text ?? '')
+    .replace(V34_DECISION_EXAMPLE_FROM, V34_DECISION_EXAMPLE_TO)
+    .replace(
+      'and never write classDef or colours.',
+      `and never write classDef or colours. ${V34_MIND_MAP_RULE}`,
+    );
+}
+
+/**
+ * v34 is v33 with the mermaid line tightened: a mind map keeps to a centre, four to six
+ * branches and at most three leaves each, labels of one to three words, since a 32-node
+ * mind map scaled to the label floor still overflowed its column where claude.ai drew 13
+ * nodes; and the decision-node example obeys the four-word label rule it sits in. Every
+ * other section renders as v33.
+ */
+const V34_SECTIONS: ChatSystemPromptSections = {
+  ...V33_SECTIONS,
+  inline_blocks: withV34Fences(V33_SECTIONS['inline_blocks']),
+  inline_blocks_without_artifacts: withV34Fences(V33_SECTIONS['inline_blocks_without_artifacts']),
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2111,6 +2139,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 31, sections: V31_SECTIONS },
   { version: 32, sections: V32_SECTIONS },
   { version: 33, sections: V33_SECTIONS },
+  { version: 34, sections: V34_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */
