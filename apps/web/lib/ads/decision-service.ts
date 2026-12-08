@@ -43,11 +43,12 @@ import { matchSignalsFor } from './signals';
 
 /**
  * One decision, in the order that keeps the model call last: the cheap checks
- * (switches, eligibility from recorded facts, the opt-out signal, the holdout,
- * the caps, the person's hidden topics, a creative that could match), then the
- * word lists over the whole conversation, then the claim of the answer, the
- * daily limits on model calls and the one classifier call. Anything unsure is
- * no ad.
+ * (switches, eligibility from recorded facts, the opt-out signal, the holdout),
+ * the word lists over the whole conversation, then the caps, the person's
+ * hidden topics and a creative that could match, then the claim of the answer,
+ * the daily limits on model calls and the one classifier call. The word lists
+ * run before the caps so a sensitive turn is always remembered as one. Anything
+ * unsure is no ad.
  *
  * A request for an answer that already has a decision repeats every cheap check
  * before it returns that decision, and counts nothing: no second model call and
@@ -360,25 +361,9 @@ export async function decideAd(
 
         if (!input.providerHouseOn) return none('provider_off');
 
-        const caps = adCapReached(
-          await readAdCapState(deps.db, {
-            userId: input.userId,
-            conversationId: input.conversationId,
-          }),
-          deps.config,
-        );
-        if (caps) return none(caps);
-
-        const preferences = await readAdPreferences(deps.db, input.userId);
-        const offered = await deps.provider.availableTopics(signal);
-        if (offered.length === 0) return none('no_creative');
-        const candidateTopics = offered.filter(
-          (topic) => !preferences.hiddenTopics.includes(topic),
-        );
-        if (candidateTopics.length === 0) return none('topic_hidden');
-
-        // A conversation that was sensitive once stays so. Asked before the word lists and the
-        // intent checks, so a sensitive turn that never reached the model is still remembered.
+        // The sensitivity screen comes before the caps and the hidden-topic stop, so a sensitive turn
+        // is recorded as one even on a day it could never have been shown an ad, and the conversation
+        // stays sensitive. A conversation that was sensitive once stays so; that is asked first.
         if (
           await conversationHeldSensitive(deps.db, {
             userId: input.userId,
@@ -407,6 +392,23 @@ export async function decideAd(
         if (earlier.some((message) => sensitiveCategoriesIn(message).length > 0)) {
           return none('sensitive_conversation');
         }
+
+        const caps = adCapReached(
+          await readAdCapState(deps.db, {
+            userId: input.userId,
+            conversationId: input.conversationId,
+          }),
+          deps.config,
+        );
+        if (caps) return none(caps);
+
+        const preferences = await readAdPreferences(deps.db, input.userId);
+        const offered = await deps.provider.availableTopics(signal);
+        if (offered.length === 0) return none('no_creative');
+        const candidateTopics = offered.filter(
+          (topic) => !preferences.hiddenTopics.includes(topic),
+        );
+        if (candidateTopics.length === 0) return none('topic_hidden');
 
         if (!(AD_ELIGIBLE_TASK_TYPES as readonly string[]).includes(turn.taskType)) {
           return none('no_intent');
