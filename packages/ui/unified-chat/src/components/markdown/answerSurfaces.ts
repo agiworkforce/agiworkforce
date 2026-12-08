@@ -146,6 +146,8 @@ export interface MapStop {
   note: string;
   lat: number | null;
   lon: number | null;
+  /** The day, when the stop's source has a field for it (a plan card); a map fence has none. */
+  day?: string | null;
 }
 
 export interface StatusRow {

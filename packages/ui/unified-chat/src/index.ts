@@ -206,6 +206,7 @@ export {
   CodeBlockEditorContext,
   type OpenCodeBlockInEditor,
 } from './components/markdown/codeBlockEditor';
+export { AnswerMap } from './components/markdown/AnswerMap';
 export { toggleMarkdownTask } from './components/markdown/taskList';
 export { restoreHyphenatedLabels } from './components/markdown/checklistLabels';
 export { chartHoverText } from './components/artifact-components/chart-spec';
