@@ -54,25 +54,13 @@ a production migration or a deploy. The only live model run was the classifier m
 - **Done:** "seen working" locally with the switches off and with the master open but no holdout
   entry; "tested" for the card, its actions and the on-state.
 
-## Proposed register rows
+## Register rows
 
-- **Known flaws, Web: `WEB-ORIGIN-SURFACE-NEVER-SET-01`**, Low.
-  - **Symptom:** `origin_surface` on `web_conversations` and `web_messages` is never written,
-    because the 0240 trigger reads `request.surface` and no code sets it.
-  - **Evidence:** `apps/web/db/neon/0240_resource_provenance_columns.sql:42-47` and
-    `apps/web/lib/server/claimed-user-scope-db.ts:24-25`.
-  - This is independent of ads.
-- **Capability gaps:** "Ads eligibility on tool-using turns".
-  - The server records that a tool ran but not which kind, so every tool turn, web search
-    included, is ineligible.
-  - Owner: product-analyst.
-- **Residuals of the security review** (only once ads are on):
-  - **The purge can fall behind at volume.** It runs once a day with a 30-second budget. The
-    backlog is now visible in the Ads panel (review M5).
-  - **Facts are still recorded for people whose 18+ state is unconfirmed.** The decision refuses
-    them, but their rows are kept for 30 days (review L3, in part).
-  - **One admin can create, review and approve the same creative** (review note), until staff
-    roles exist.
+- **Known flaws, Web:** `WEB-ORIGIN-SURFACE-NEVER-SET-01` is in `audit/registers/known-flaws.md`.
+- **Capability gaps:** "Ads eligibility on tool-using turns" is `CAP-108` in
+  `audit/registers/capability-gaps.csv`.
+- **Residuals of the security review** (only once ads are on): `CAP-109` in
+  `audit/registers/capability-gaps.csv`.
 
 ## Security review
 
