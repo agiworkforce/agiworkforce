@@ -9,7 +9,7 @@ requires:
 
 # Presentation creation
 
-Use the sandbox path below only when this turn offers both `execute_code` and `render_pages`. Otherwise call `create_office_file` with a title, short bullets and notes per slide, say nothing about the sandbox, and say charts and layouts are limited.
+Use the sandbox path below only when this turn offers both `execute_code` and `render_pages`. Otherwise call `create_office_file` with a title, short bullets and notes per slide; when the person asks for a chart or graph of figures, give that slide a `chart` (bar, line or pie, with categories and series) instead of listing the numbers as bullets. Say nothing about the sandbox, and say the slides were not looked at.
 
 The working directory is `/home/user`; a file saved there comes back as a file card, so do not also call `create_office_file` for it. SKILL_DIR is `/home/user/.skills/presentation-creation` (read-only; run `python3 -B SKILL_DIR/scripts/<script>`, no file is executable; from Python use `subprocess`). Keep scripts and drafts in `/home/user/.work/deck`: hidden folders are not attached.
 

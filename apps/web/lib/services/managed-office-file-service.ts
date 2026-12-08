@@ -15,13 +15,13 @@ import {
   Paragraph,
   Table,
   TableCell,
+  TableLayoutType,
   TableOfContents,
   TableRow,
   TextRun,
   WidthType,
 } from 'docx';
 import { estimatePageNumbers } from 'docx/layout';
-import { jsPDF } from 'jspdf';
 import PptxGenJS from 'pptxgenjs';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
@@ -39,7 +39,17 @@ import {
   type ManagedOfficeVerification,
 } from './managed-office-preservation';
 
-import { buildWorkbook, type WorkbookSheet } from './managed-workbook-builder';
+import {
+  buildWorkbookPackage,
+  type BuildWorkbookOptions,
+  type BuiltWorkbook,
+  type WorkbookCellLine,
+  type WorkbookChart,
+  type WorkbookSheet,
+} from './managed-workbook-builder';
+import { CALCULATED_FUNCTIONS, formulaRefusal } from './managed-workbook-formulas';
+import { writePdf } from './managed-pdf-writer';
+import { inlineRuns, isTotalRow, numericColumns } from './managed-document-layout';
 
 import { MANAGED_OFFICE_FILE_TOOL_NAME } from '@agiworkforce/cloud-contracts';
 import type { ChatOutputFormat } from '@/lib/chat-output-format';
@@ -74,28 +84,180 @@ const FileNameSchema = z
     { message: 'Use a file name only, with no folder or control characters.' },
   );
 
-const SlideSchema = z.object({
-  title: z.string().trim().min(1).max(200),
-  bullets: z.array(z.string().trim().min(1).max(500)).min(1).max(12),
-  speaker_notes: z.string().trim().max(5_000).optional(),
-});
+const MAX_SLIDE_CHART_CATEGORIES = 24;
+const MAX_SLIDE_CHART_SERIES = 6;
+
+const SlideChartSchema = z
+  .object({
+    type: z.enum(['bar', 'line', 'pie']),
+    title: z.string().trim().max(200).optional(),
+    categories: z.array(z.string().trim().min(1).max(60)).min(1).max(MAX_SLIDE_CHART_CATEGORIES),
+    series: z
+      .array(
+        z
+          .object({
+            name: z.string().trim().min(1).max(100),
+            values: z.array(z.number().finite()).min(1).max(MAX_SLIDE_CHART_CATEGORIES),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(MAX_SLIDE_CHART_SERIES),
+  })
+  .strict()
+  .superRefine((chart, context) => {
+    chart.series.forEach((series, index) => {
+      if (series.values.length !== chart.categories.length) {
+        context.addIssue({
+          code: 'custom',
+          path: ['series', index, 'values'],
+          message: `Give one value per category (${chart.categories.length}).`,
+        });
+      }
+    });
+    if (chart.type === 'pie' && chart.series.length > 1) {
+      context.addIssue({
+        code: 'custom',
+        path: ['series'],
+        message: 'A pie chart takes one series.',
+      });
+    }
+  });
+
+const SlideSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    bullets: z.array(z.string().trim().min(1).max(500)).max(12).default([]),
+    chart: SlideChartSchema.optional(),
+    speaker_notes: z.string().trim().max(5_000).optional(),
+  })
+  .strict()
+  .refine((slide) => slide.bullets.length > 0 || slide.chart !== undefined, {
+    message: 'A slide needs bullets, a chart or both.',
+  });
 
 const CellSchema = z.union([z.string().max(2_000), z.number().finite()]);
 
-const ChartSchema = z.object({
-  type: z.enum(['bar', 'line', 'pie']),
-  title: z.string().trim().min(1).max(200),
-  category_column: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z]{1,3}$/),
-  value_column: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z]{1,3}$/),
-  first_row: z.number().int().min(1).max(100_000),
-  last_row: z.number().int().min(1).max(100_000),
-});
+const COLUMN_LETTERS = /^[A-Za-z]{1,3}$/;
+const CELL_LINE = /^\$?([A-Za-z]{1,3})\$?([1-9]\d{0,6}):\$?([A-Za-z]{1,3})\$?([1-9]\d{0,6})$/;
+const MAX_CHART_POINTS = 500;
+const MAX_CHART_SERIES = 8;
+
+function lettersIndex(letters: string): number {
+  let index = 0;
+  for (const letter of letters.toUpperCase()) index = index * 26 + (letter.charCodeAt(0) - 64);
+  return index - 1;
+}
+
+/** An A1 range that is one row or one column, such as "B2:B7" or "B1:G1". */
+export function parseCellLine(range: string): WorkbookCellLine | null {
+  const match = CELL_LINE.exec(range.trim());
+  if (!match) return null;
+  const columns = [lettersIndex(match[1]!), lettersIndex(match[3]!)];
+  const rows = [Number(match[2]) - 1, Number(match[4]) - 1];
+  const line = {
+    startColumn: Math.min(...columns),
+    startRow: Math.min(...rows),
+    endColumn: Math.max(...columns),
+    endRow: Math.max(...rows),
+  };
+  return line.startColumn === line.endColumn || line.startRow === line.endRow ? line : null;
+}
+
+function cellLineLength(line: WorkbookCellLine): number {
+  return (line.endColumn - line.startColumn + 1) * (line.endRow - line.startRow + 1);
+}
+
+const ChartSchema = z
+  .object({
+    type: z.enum(['bar', 'line', 'pie']),
+    title: z.string().trim().min(1).max(200),
+    categories: z.string().trim().max(32).optional(),
+    series: z
+      .array(
+        z
+          .object({
+            name: z.string().trim().max(100).optional(),
+            values: z.string().trim().max(32),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(MAX_CHART_SERIES)
+      .optional(),
+    category_column: z.string().trim().regex(COLUMN_LETTERS).optional(),
+    value_column: z.string().trim().regex(COLUMN_LETTERS).optional(),
+    first_row: z.number().int().min(1).max(100_000).optional(),
+    last_row: z.number().int().min(1).max(100_000).optional(),
+  })
+  .strict()
+  .superRefine((chart, context) => {
+    const ranged = chart.categories !== undefined || chart.series !== undefined;
+    const columned =
+      chart.category_column !== undefined ||
+      chart.value_column !== undefined ||
+      chart.first_row !== undefined ||
+      chart.last_row !== undefined;
+    if (ranged === columned) {
+      context.addIssue({
+        code: 'custom',
+        message:
+          'Give categories and series as cell ranges, such as "categories": "A2:A7" and "series": [{"values": "B2:B7"}].',
+      });
+      return;
+    }
+    if (columned) {
+      if (
+        chart.category_column === undefined ||
+        chart.value_column === undefined ||
+        chart.first_row === undefined ||
+        chart.last_row === undefined
+      ) {
+        context.addIssue({
+          code: 'custom',
+          message: 'category_column, value_column, first_row and last_row go together.',
+        });
+      } else if (Math.abs(chart.last_row - chart.first_row) + 1 > MAX_CHART_POINTS) {
+        context.addIssue({
+          code: 'custom',
+          message: `A chart shows at most ${MAX_CHART_POINTS} points.`,
+        });
+      }
+      return;
+    }
+    const categories = chart.categories ? parseCellLine(chart.categories) : null;
+    if (!categories || !chart.series) {
+      context.addIssue({
+        code: 'custom',
+        message:
+          'categories and series are both needed, each a range in one row or one column such as "B1:G1".',
+      });
+      return;
+    }
+    const points = cellLineLength(categories);
+    if (points > MAX_CHART_POINTS) {
+      context.addIssue({
+        code: 'custom',
+        message: `A chart shows at most ${MAX_CHART_POINTS} points.`,
+      });
+    }
+    chart.series.forEach((entry, index) => {
+      const values = parseCellLine(entry.values);
+      if (!values) {
+        context.addIssue({
+          code: 'custom',
+          path: ['series', index, 'values'],
+          message: 'Use a range in one row or one column, such as "B8:G8".',
+        });
+      } else if (cellLineLength(values) !== points) {
+        context.addIssue({
+          code: 'custom',
+          path: ['series', index, 'values'],
+          message: `Give as many values as categories (${points}).`,
+        });
+      }
+    });
+  });
 
 const SheetSchema = z.object({
   name: z
@@ -108,10 +270,7 @@ const SheetSchema = z.object({
   column_formats: z
     .array(
       z.object({
-        column: z
-          .string()
-          .trim()
-          .regex(/^[A-Za-z]{1,3}$/),
+        column: z.string().trim().regex(COLUMN_LETTERS),
         format: z.string().trim().min(1).max(64),
       }),
     )
@@ -139,12 +298,26 @@ const ManagedOfficeSourceSchema = z
   })
   .strict();
 
+const FILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The earlier file this one is a new version of; the version is recorded only when
+ * it is the caller's own (generated-file-persist). An id that is not one is dropped,
+ * so a mistyped link never costs the person the file.
+ */
+const ReplacesFileIdSchema = z
+  .string()
+  .max(64)
+  .optional()
+  .transform((id) => (id && FILE_ID.test(id.trim()) ? id.trim() : undefined));
+
 const ManagedOfficeFileInputSchema = z.discriminatedUnion('format', [
   z
     .object({
       format: z.literal('docx'),
       verify_render: z.boolean().optional(),
       filename: FileNameSchema,
+      replaces_file_id: ReplacesFileIdSchema,
       title: z.string().trim().min(1).max(200),
       content: z.string().min(1).max(100_000).optional(),
       source: ManagedOfficeSourceSchema.optional(),
@@ -158,6 +331,7 @@ const ManagedOfficeFileInputSchema = z.discriminatedUnion('format', [
       format: z.literal('pptx'),
       verify_render: z.boolean().optional(),
       filename: FileNameSchema,
+      replaces_file_id: ReplacesFileIdSchema,
       title: z.string().trim().min(1).max(200),
       slides: z.array(SlideSchema).min(1).max(40),
     })
@@ -167,6 +341,7 @@ const ManagedOfficeFileInputSchema = z.discriminatedUnion('format', [
       format: z.literal('xlsx'),
       verify_render: z.boolean().optional(),
       filename: FileNameSchema,
+      replaces_file_id: ReplacesFileIdSchema,
       title: z.string().trim().min(1).max(200),
       sheets: z
         .array(SheetSchema)
@@ -208,6 +383,7 @@ const ManagedOfficeFileInputSchema = z.discriminatedUnion('format', [
       format: z.literal('pdf'),
       verify_render: z.boolean().optional(),
       filename: FileNameSchema,
+      replaces_file_id: ReplacesFileIdSchema,
       title: z.string().trim().min(1).max(200),
       content: z.string().min(1).max(100_000),
     })
@@ -216,6 +392,7 @@ const ManagedOfficeFileInputSchema = z.discriminatedUnion('format', [
     .object({
       format: z.literal('csv'),
       filename: FileNameSchema,
+      replaces_file_id: ReplacesFileIdSchema,
       title: z.string().trim().min(1).max(200),
       rows: z.array(z.array(CellSchema).max(200)).min(1).max(20_000),
     })
@@ -224,6 +401,7 @@ const ManagedOfficeFileInputSchema = z.discriminatedUnion('format', [
     .object({
       format: z.literal('txt'),
       filename: FileNameSchema,
+      replaces_file_id: ReplacesFileIdSchema,
       title: z.string().trim().min(1).max(200).optional(),
       content: z.string().min(1).max(100_000),
     })
@@ -232,6 +410,7 @@ const ManagedOfficeFileInputSchema = z.discriminatedUnion('format', [
     .object({
       format: z.literal('md'),
       filename: FileNameSchema,
+      replaces_file_id: ReplacesFileIdSchema,
       title: z.string().trim().min(1).max(200).optional(),
       content: z.string().min(1).max(100_000),
     })
@@ -244,6 +423,10 @@ export type GeneratedManagedOfficeFile = {
   ok: true;
   data: Buffer;
   verification?: ManagedOfficeVerification;
+  /** Plain words for the model to pass on, such as which cells hold text instead of formulas. */
+  notice?: string;
+  /** The earlier file the model said this one replaces, stored as its next version. */
+  replacesFileId?: string;
   filename: string;
   mimeType:
     | typeof DOCX_MIME_TYPE
@@ -284,7 +467,7 @@ export function createManagedOfficeFileToolDefinition(
     function: {
       name: MANAGED_OFFICE_FILE_TOOL_NAME,
       description:
-        'Create and attach a real file: Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF (.pdf), CSV (.csv), plain text (.txt) or Markdown (.md). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. Send only the fields of the chosen format and leave every other field out, with no empty or placeholder values: docx takes content, or source to edit an attached document; pdf, txt and md take content; pptx takes slides; xlsx takes sheets, or source to edit an attached workbook; csv takes rows and never content. TXT and MD content is the complete text of the file. DOCX and PDF content is markdown-like, including pipe tables; PPTX slides are an ordered outline; XLSX sheets are named sheets of rows where a cell beginning with = is a real formula, and a sheet may carry a chart.',
+        'Create and attach a real file: Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF (.pdf), CSV (.csv), plain text (.txt) or Markdown (.md). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. Send only the fields of the chosen format and leave every other field out, with no empty or placeholder values: docx takes content, or source to edit an attached document; pdf, txt and md take content; pptx takes slides; xlsx takes sheets, or source to edit an attached workbook; csv takes rows and never content. TXT and MD content is the complete text of the file. DOCX and PDF content is markdown-like, including pipe tables; PPTX slides are an ordered outline, and a slide may carry a native chart; XLSX sheets are named sheets of rows where a cell beginning with = is a real formula, and a sheet may carry a chart.',
       parameters: {
         type: 'object',
         properties: {
@@ -297,6 +480,11 @@ export function createManagedOfficeFileToolDefinition(
             type: 'string',
             maxLength: 120,
             description: 'Download name only, such as report.docx, quarterly.xlsx or notes.md.',
+          },
+          replaces_file_id: {
+            type: 'string',
+            description:
+              'When the person asks to change a file made earlier in this chat (add a column, fix a slide), send the whole updated file and put the earlier file id here. The new file is kept as its next version and the earlier one stays available.',
           },
           title: {
             type: 'string',
@@ -361,20 +549,52 @@ export function createManagedOfficeFileToolDefinition(
             type: 'array',
             minItems: 1,
             maxItems: 40,
-            description: 'PPTX only: ordered editable slides.',
+            description:
+              'PPTX only: ordered editable slides. The first slide is the title slide. A slide shows bullets, a chart, or bullets beside a chart.',
             items: {
               type: 'object',
               properties: {
                 title: { type: 'string', maxLength: 200 },
                 bullets: {
                   type: 'array',
-                  minItems: 1,
                   maxItems: 12,
+                  description: 'Short points. May be empty when the slide carries a chart.',
                   items: { type: 'string', maxLength: 500 },
+                },
+                chart: {
+                  type: 'object',
+                  description:
+                    'A native PowerPoint chart drawn from these numbers. Use it whenever the person asks for a chart or graph of figures, instead of listing the figures as bullets.',
+                  properties: {
+                    type: { type: 'string', enum: ['bar', 'line', 'pie'] },
+                    title: { type: 'string', maxLength: 200 },
+                    categories: {
+                      type: 'array',
+                      maxItems: MAX_SLIDE_CHART_CATEGORIES,
+                      description: 'Labels along the axis, such as ["Jan", "Feb", "Mar"].',
+                      items: { type: 'string', maxLength: 60 },
+                    },
+                    series: {
+                      type: 'array',
+                      maxItems: MAX_SLIDE_CHART_SERIES,
+                      description: 'One entry per data series, each with one number per category.',
+                      items: {
+                        type: 'object',
+                        properties: {
+                          name: { type: 'string', maxLength: 100 },
+                          values: { type: 'array', items: { type: 'number' } },
+                        },
+                        required: ['name', 'values'],
+                        additionalProperties: false,
+                      },
+                    },
+                  },
+                  required: ['type', 'categories', 'series'],
+                  additionalProperties: false,
                 },
                 speaker_notes: { type: 'string', maxLength: 5_000 },
               },
-              required: ['title', 'bullets'],
+              required: ['title'],
               additionalProperties: false,
             },
           },
@@ -391,7 +611,9 @@ export function createManagedOfficeFileToolDefinition(
                   type: 'array',
                   minItems: 1,
                   description:
-                    'Rows of cells from row 1, the first row being the header, such as [["Category", "Amount"], ["Rent", "1200.00"], ["Food", "400.50"], ["Total", "=SUM(B2:B3)"]]. A string starting with = is written as a real formula. Write a value as a string in the form it should show: "400.50" keeps two decimals, "$1,200.50" is currency, "15%" a percentage and "2026-11-26" a date; a JSON number drops trailing zeros. A formula shows in the format of the cells it reads.',
+                    'Rows of cells from row 1, the first row being the header, such as [["Category", "Amount"], ["Rent", "1200.00"], ["Food", "400.50"], ["Total", "=SUM(B2:B3)"]]. A string starting with = is written as a real formula, and the file opens showing its value when it uses arithmetic, comparisons, references (also to another sheet, such as =Budget!B9) and ' +
+                    CALCULATED_FUNCTIONS.join(', ') +
+                    '. Write a value as a string in the form it should show: "400.50" keeps two decimals, "$1,200.50" is currency, "15%" a percentage and "2026-11-26" a date; a JSON number drops trailing zeros. A formula shows in the format of the cells it reads.',
                   items: {
                     type: 'array',
                     items: { type: ['string', 'number'] },
@@ -413,26 +635,34 @@ export function createManagedOfficeFileToolDefinition(
                 },
                 chart: {
                   type: 'object',
-                  description: 'Optional chart drawn on this worksheet from its own cells.',
+                  description:
+                    'Optional native chart on this worksheet, drawn from its own cells and updated when they change. categories is the range of labels and each series a range of values of the same length; a range is one row or one column, such as months across a row ("B1:G1" with values "B8:G8") or down a column ("A2:A7" with "B2:B7").',
                   properties: {
                     type: { type: 'string', enum: ['bar', 'line', 'pie'] },
                     title: { type: 'string', maxLength: 200 },
-                    category_column: {
+                    categories: {
                       type: 'string',
-                      description: 'Column letter of the labels.',
+                      description: 'Range of the labels, such as "B1:G1" or "A2:A7".',
                     },
-                    value_column: { type: 'string', description: 'Column letter of the values.' },
-                    first_row: { type: 'integer', description: 'First data row number.' },
-                    last_row: { type: 'integer', description: 'Last data row number.' },
+                    series: {
+                      type: 'array',
+                      minItems: 1,
+                      maxItems: 8,
+                      items: {
+                        type: 'object',
+                        properties: {
+                          name: { type: 'string', description: 'Legend name.' },
+                          values: {
+                            type: 'string',
+                            description: 'Range of the values, such as "B8:G8".',
+                          },
+                        },
+                        required: ['values'],
+                        additionalProperties: false,
+                      },
+                    },
                   },
-                  required: [
-                    'type',
-                    'title',
-                    'category_column',
-                    'value_column',
-                    'first_row',
-                    'last_row',
-                  ],
+                  required: ['type', 'title', 'categories', 'series'],
                   additionalProperties: false,
                 },
               },
@@ -472,7 +702,7 @@ function normalizeFilename(
 
 function stripInlineMarkdown(value: string): string {
   return value
-    .replace(/\[([^\]]+)]\([^\s)]+\)/g, '$1')
+    .replace(/\[([^\]]{1,300})]\([^\s)]{1,2048}\)/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/__([^_]+)__/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
@@ -497,10 +727,46 @@ function tableCells(line: string): string[] {
 
 const TABLE_BORDER = { style: BorderStyle.SINGLE, size: 4, color: 'BFBFBF' } as const;
 
+// Letter width less the one-inch margins the document section sets.
+const DOCX_TEXT_WIDTH_TWIPS = 12_240 - 1_440 * 2;
+const DOCX_MIN_COLUMN_TWIPS = 1_000;
+
+/**
+ * Column widths that fill the text width, each at least as wide as its longest
+ * cell where they fit, with spare width given to the first (label) column.
+ * Set explicitly so every reader, not only Word, lays the table out full width.
+ */
+function docxColumnWidths(rows: string[][]): number[] {
+  const columns = Math.max(...rows.map((row) => row.length));
+  const natural = Array.from({ length: columns }, (_, column) =>
+    Math.max(DOCX_MIN_COLUMN_TWIPS, ...rows.map((row) => (row[column] ?? '').length * 120 + 240)),
+  );
+  const total = natural.reduce((sum, width) => sum + width, 0);
+  if (total > DOCX_TEXT_WIDTH_TWIPS) {
+    const widths = natural.map((width) => Math.floor((width * DOCX_TEXT_WIDTH_TWIPS) / total));
+    widths[0]! += DOCX_TEXT_WIDTH_TWIPS - widths.reduce((sum, width) => sum + width, 0);
+    return widths;
+  }
+  return natural.map((width, index) =>
+    index === 0 ? width + DOCX_TEXT_WIDTH_TWIPS - total : width,
+  );
+}
+
+const TOTAL_TOP_BORDER = { style: BorderStyle.SINGLE, size: 8, color: '16181D' } as const;
+
 function documentTable(rows: string[][]): Table {
   const columnCount = Math.max(...rows.map((row) => row.length));
+  const header = Array.from({ length: columnCount }, (_, index) => rows[0]?.[index] ?? '');
+  const body = rows
+    .slice(1)
+    .map((row) => Array.from({ length: columnCount }, (_, index) => row[index] ?? ''));
+  const numeric = numericColumns(header, body);
+  const widths = docxColumnWidths([header, ...body]);
+  let totalsStarted = false;
   return new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
+    width: { size: DOCX_TEXT_WIDTH_TWIPS, type: WidthType.DXA },
+    columnWidths: widths,
+    layout: TableLayoutType.FIXED,
     borders: {
       top: TABLE_BORDER,
       bottom: TABLE_BORDER,
@@ -509,26 +775,46 @@ function documentTable(rows: string[][]): Table {
       insideHorizontal: TABLE_BORDER,
       insideVertical: TABLE_BORDER,
     },
-    rows: rows.map(
-      (cells, rowIndex) =>
-        new TableRow({
-          tableHeader: rowIndex === 0,
-          children: Array.from({ length: columnCount }, (_, columnIndex) => {
-            const text = cells[columnIndex] ?? '';
-            return new TableCell({
-              margins: { top: 60, bottom: 60, left: 120, right: 120 },
-              ...(rowIndex === 0 ? { shading: { fill: 'EDF2F9' } } : {}),
-              children: [
-                new Paragraph({
-                  spacing: { after: 0 },
-                  children: [new TextRun({ text, bold: rowIndex === 0 })],
-                }),
-              ],
-            });
-          }),
+    rows: rows.map((cells, rowIndex) => {
+      const total = rowIndex > 0 && isTotalRow(cells);
+      const firstTotal = total && !totalsStarted;
+      if (total) totalsStarted = true;
+      return new TableRow({
+        tableHeader: rowIndex === 0,
+        children: Array.from({ length: columnCount }, (_, columnIndex) => {
+          const text = cells[columnIndex] ?? '';
+          return new TableCell({
+            width: { size: widths[columnIndex]!, type: WidthType.DXA },
+            margins: { top: 60, bottom: 60, left: 120, right: 120 },
+            ...(rowIndex === 0
+              ? { shading: { fill: 'EDF2F9' } }
+              : total
+                ? { shading: { fill: 'F7F8FC' } }
+                : {}),
+            ...(firstTotal ? { borders: { top: TOTAL_TOP_BORDER } } : {}),
+            children: [
+              new Paragraph({
+                spacing: { after: 0 },
+                ...(numeric[columnIndex] ? { alignment: AlignmentType.RIGHT } : {}),
+                children: [new TextRun({ text, bold: rowIndex === 0 || total })],
+              }),
+            ],
+          });
         }),
-    ),
+      });
+    }),
   });
+}
+
+function textRuns(source: string): TextRun[] {
+  return inlineRuns(source).map(
+    (run) =>
+      new TextRun({
+        text: run.text,
+        ...(run.bold ? { bold: true } : {}),
+        ...(run.italic ? { italics: true } : {}),
+      }),
+  );
 }
 
 const TOC_MARKER = /^\[{1,2}toc\]{1,2}$/i;
@@ -595,6 +881,7 @@ function documentParagraphs(
       return text && !CONTENTS_LINE.test(line) && !TABLE_OF_CONTENTS_LINE.test(line) ? [text] : [];
     }),
   );
+  let numberedList = 0;
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
 
@@ -665,22 +952,41 @@ function documentParagraphs(
       continue;
     }
 
-    const bullet = /^(?:[-*+]\s+|\d+[.)]\s+)(.+)$/.exec(line);
+    const numbered = /^\d+[.)]\s+(.+)$/.exec(line);
+    if (numbered) {
+      // A list that starts after other content restarts its numbering.
+      if (!/^\d+[.)]\s+/.test(lines[index - 1] ?? '')) numberedList += 1;
+      paragraphs.push(
+        new Paragraph({
+          children: textRuns(numbered[1] ?? ''),
+          numbering: { reference: 'standard-business-numbers', level: 0, instance: numberedList },
+        }),
+      );
+      continue;
+    }
+
+    const bullet = /^[-*+]\s+(.+)$/.exec(line);
     if (bullet) {
       paragraphs.push(
         new Paragraph({
-          text: stripInlineMarkdown(bullet[1] ?? ''),
+          children: textRuns(bullet[1] ?? ''),
           numbering: { reference: 'standard-business-bullets', level: 0 },
         }),
       );
       continue;
     }
 
-    paragraphs.push(
-      new Paragraph({
-        children: [new TextRun({ text: stripInlineMarkdown(line) })],
-      }),
-    );
+    if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(line)) {
+      paragraphs.push(
+        new Paragraph({
+          spacing: { before: 120, after: 120 },
+          border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'DADDE5', space: 1 } },
+        }),
+      );
+      continue;
+    }
+
+    paragraphs.push(new Paragraph({ children: textRuns(line) }));
   }
 
   return paragraphs;
@@ -727,6 +1033,25 @@ async function generateDocx(input: Extract<ManagedOfficeFileInput, { format: 'do
     },
     numbering: {
       config: [
+        {
+          reference: 'standard-business-numbers',
+          levels: [
+            {
+              level: 0,
+              format: LevelFormat.DECIMAL,
+              text: '%1.',
+              alignment: AlignmentType.LEFT,
+              suffix: LevelSuffix.TAB,
+              style: {
+                run: { font: 'Calibri', size: 22 },
+                paragraph: {
+                  indent: { left: 720, hanging: 360 },
+                  spacing: { after: 160, line: 280 },
+                },
+              },
+            },
+          ],
+        },
         {
           reference: 'standard-business-bullets',
           levels: [
@@ -883,30 +1208,152 @@ function addContentSlide(presentation: PptxGenJS, source: DeckSlideSource): void
     h: 0,
     line: { color: DECK_THEME.accent, width: 3 },
   });
-  slide.addText(
-    source.bullets.map((text, bulletIndex) => ({
-      text,
-      options: {
-        bullet: { indent: 24 },
-        breakLine: bulletIndex < source.bullets.length - 1,
-        paraSpaceAfterPt: 16,
+  const chart = source.chart;
+  const bulletWidth = chart ? 4.5 : 11.15;
+  if (source.bullets.length > 0) {
+    slide.addText(
+      source.bullets.map((text, bulletIndex) => ({
+        text,
+        options: {
+          bullet: { indent: 24 },
+          breakLine: bulletIndex < source.bullets.length - 1,
+          paraSpaceAfterPt: 16,
+        },
+      })),
+      {
+        x: 0.9,
+        y: 2.4,
+        w: bulletWidth,
+        h: 4.4,
+        fontFace: DECK_THEME.bodyFont,
+        fontSize: chart ? 18 : 21,
+        color: DECK_THEME.body,
+        margin: 0.08,
+        breakLine: false,
+        fit: 'shrink',
+        valign: 'top',
       },
-    })),
-    {
-      x: 0.9,
-      y: 2.4,
-      w: 11.15,
-      h: 4.4,
-      fontFace: DECK_THEME.bodyFont,
-      fontSize: 21,
-      color: DECK_THEME.body,
-      margin: 0.08,
-      breakLine: false,
-      fit: 'shrink',
-      valign: 'top',
-    },
-  );
+    );
+  }
+  if (chart) {
+    const beside = source.bullets.length > 0;
+    addSlideChart(presentation, slide, chart, {
+      x: beside ? 5.75 : 0.9,
+      y: 2.3,
+      w: beside ? 6.9 : 11.6,
+      h: 4.75,
+    });
+  }
   if (source.speaker_notes) slide.addNotes(source.speaker_notes);
+}
+
+const CHART_SERIES_COLORS = [DECK_THEME.accent, '2FA3A0', 'E8A33D', 'D9576B', '6C7A89', '9B6DD6'];
+const MAX_LABELLED_POINTS = 12;
+
+type DeckChart = NonNullable<DeckSlideSource['chart']>;
+
+/**
+ * A native chart PowerPoint draws and restyles from the numbers in the file,
+ * with values on the bars or points when there are few enough to read.
+ */
+function addSlideChart(
+  presentation: PptxGenJS,
+  slide: PptxGenJS.Slide,
+  chart: DeckChart,
+  frame: { x: number; y: number; w: number; h: number },
+): void {
+  const type =
+    chart.type === 'bar'
+      ? presentation.ChartType.bar
+      : chart.type === 'line'
+        ? presentation.ChartType.line
+        : presentation.ChartType.pie;
+  const data = chart.series.map((series) => ({
+    name: series.name,
+    labels: chart.categories,
+    values: series.values,
+  }));
+  const labelled = chart.categories.length <= MAX_LABELLED_POINTS && chart.series.length === 1;
+  slide.addChart(type, data, {
+    ...frame,
+    chartColors:
+      chart.type === 'pie'
+        ? CHART_SERIES_COLORS.slice(0, Math.max(1, chart.categories.length))
+        : CHART_SERIES_COLORS.slice(0, chart.series.length),
+    showTitle: Boolean(chart.title),
+    ...(chart.title
+      ? {
+          title: chart.title,
+          titleFontFace: DECK_THEME.headFont,
+          titleFontSize: 16,
+          titleColor: DECK_THEME.ink,
+        }
+      : {}),
+    showLegend: chart.series.length > 1 || chart.type === 'pie',
+    legendPos: 'b',
+    legendFontFace: DECK_THEME.bodyFont,
+    legendFontSize: 12,
+    catAxisLabelFontFace: DECK_THEME.bodyFont,
+    catAxisLabelFontSize: 12,
+    catAxisLabelColor: DECK_THEME.body,
+    valAxisLabelFontSize: 11,
+    valAxisLabelColor: DECK_THEME.body,
+    valGridLine: { color: 'E3E5EC', size: 0.75 },
+    catAxisLineShow: true,
+    valAxisLineShow: false,
+    showValue: labelled,
+    showPercent: chart.type === 'pie',
+    dataLabelFontFace: DECK_THEME.bodyFont,
+    dataLabelFontSize: 12,
+    dataLabelColor: DECK_THEME.ink,
+    ...(chart.type === 'bar' ? { barGapWidthPct: 60, dataLabelPosition: 'outEnd' as const } : {}),
+    ...(chart.type === 'line'
+      ? {
+          lineSize: 3,
+          lineDataSymbol: 'circle' as const,
+          lineDataSymbolSize: 8,
+          dataLabelPosition: 't' as const,
+        }
+      : {}),
+  });
+}
+
+/**
+ * The deck keeps each chart as a native chart part with its numbers cached in
+ * it, and drops the spreadsheet copy the library embeds next to it: generated
+ * files carry no embedded objects (verifyManagedOfficePackage refuses them).
+ * PowerPoint draws and restyles the chart from the cached numbers.
+ */
+async function withoutChartWorkbooks(data: Buffer): Promise<Buffer> {
+  const { default: JSZip } = await import('jszip');
+  const zip = await JSZip.loadAsync(data);
+  const embedded = Object.keys(zip.files).filter((name) => name.startsWith('ppt/embeddings/'));
+  if (embedded.length === 0) return data;
+  for (const name of embedded) zip.remove(name);
+  for (const name of Object.keys(zip.files)) {
+    if (/^ppt\/charts\/chart\d+\.xml$/.test(name)) {
+      const xml = await zip.file(name)!.async('string');
+      zip.file(
+        name,
+        xml
+          .replace(/<c:externalData\b[^>]*\/>/g, '')
+          .replace(/<c:externalData\b[^>]*>[\s\S]*?<\/c:externalData>/g, ''),
+      );
+    } else if (/^ppt\/charts\/_rels\/chart\d+\.xml\.rels$/.test(name)) {
+      const xml = await zip.file(name)!.async('string');
+      const kept = xml.replace(/<Relationship\b[^>]*Target="[^"]*embeddings\/[^"]*"[^>]*\/>/g, '');
+      if (/<Relationship\b/.test(kept)) zip.file(name, kept);
+      else zip.remove(name);
+    }
+  }
+  const types = await zip.file('[Content_Types].xml')!.async('string');
+  zip.file(
+    '[Content_Types].xml',
+    types
+      .replace(/<Override\b[^>]*PartName="\/ppt\/embeddings\/[^"]*"[^>]*\/>/g, '')
+      .replace(/<Default\b[^>]*Extension="xlsx"[^>]*\/>/g, ''),
+  );
+  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
 async function generatePptx(input: Extract<ManagedOfficeFileInput, { format: 'pptx' }>) {
@@ -917,17 +1364,25 @@ async function generatePptx(input: Extract<ManagedOfficeFileInput, { format: 'pp
   presentation.theme = { headFontFace: DECK_THEME.headFont, bodyFontFace: DECK_THEME.bodyFont };
 
   for (const [index, source] of input.slides.entries()) {
-    if (index === 0) addTitleSlide(presentation, source);
+    if (index === 0 && !source.chart) addTitleSlide(presentation, source);
     else addContentSlide(presentation, source);
   }
 
   const output = await presentation.write({ outputType: 'uint8array', compression: true });
   if (!(output instanceof Uint8Array)) throw new Error('Unexpected presentation output type');
-  return Buffer.from(output);
+  return withoutChartWorkbooks(Buffer.from(output));
 }
 
+// Text a spreadsheet would run as a formula when it opens the CSV. Plain numbers such as -5 stay as they are.
+const CSV_FORMULA_START = /^[=+\-@\t\r]/;
+const CSV_PLAIN_NUMBER = /^[+-]?(?:\d[\d,]*)?(?:\.\d+)?%?$/;
+
 function csvField(value: string | number): string {
-  const text = typeof value === 'number' ? String(value) : value;
+  const raw = typeof value === 'number' ? String(value) : value;
+  const text =
+    typeof value === 'string' && CSV_FORMULA_START.test(raw) && !CSV_PLAIN_NUMBER.test(raw)
+      ? `'${raw}`
+      : raw;
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
@@ -935,82 +1390,109 @@ function generateCsv(rows: (string | number)[][]): Buffer {
   return Buffer.from(`${rows.map((row) => row.map(csvField).join(',')).join('\r\n')}\r\n`, 'utf8');
 }
 
+function workbookChart(chart: z.infer<typeof ChartSchema>): WorkbookChart {
+  if (chart.categories !== undefined && chart.series !== undefined) {
+    return {
+      type: chart.type,
+      title: chart.title,
+      categories: parseCellLine(chart.categories)!,
+      series: chart.series.map((entry) => ({
+        ...(entry.name ? { name: entry.name } : {}),
+        values: parseCellLine(entry.values)!,
+      })),
+    };
+  }
+  return {
+    type: chart.type,
+    title: chart.title,
+    categoryColumn: chart.category_column!.toUpperCase(),
+    valueColumn: chart.value_column!.toUpperCase(),
+    firstRow: Math.min(chart.first_row!, chart.last_row!),
+    lastRow: Math.max(chart.first_row!, chart.last_row!),
+  };
+}
+
 function generateXlsx(
-  input: Extract<ManagedOfficeFileInput, { format: 'xlsx' }> & {
-    sheets: z.infer<typeof SheetSchema>[];
-  },
-): Promise<Buffer> {
-  const sheets: WorkbookSheet[] = input.sheets.map((sheet) => ({
+  sheets: z.infer<typeof SheetSchema>[],
+  options: BuildWorkbookOptions = {},
+): Promise<BuiltWorkbook> {
+  const workbook: WorkbookSheet[] = sheets.map((sheet) => ({
     name: sheet.name,
     rows: sheet.rows,
     ...(sheet.column_formats ? { columnFormats: sheet.column_formats } : {}),
-    ...(sheet.chart
-      ? {
-          chart: {
-            type: sheet.chart.type,
-            title: sheet.chart.title,
-            categoryColumn: sheet.chart.category_column.toUpperCase(),
-            valueColumn: sheet.chart.value_column.toUpperCase(),
-            firstRow: Math.min(sheet.chart.first_row, sheet.chart.last_row),
-            lastRow: Math.max(sheet.chart.first_row, sheet.chart.last_row),
-          },
-        }
-      : {}),
+    ...(sheet.chart ? { chart: workbookChart(sheet.chart) } : {}),
   }));
-  return buildWorkbook(sheets);
+  return buildWorkbookPackage(workbook, options);
 }
 
-const PDF_MARGIN_MM = 20;
-const PDF_LINE_MM = 6;
-const PDF_PAGE_HEIGHT_MM = 297;
+const MAX_NOTICE_CELLS = 6;
+
+function uncalculatedNotice(cells: BuiltWorkbook['unresolved']): string {
+  const named = cells
+    .slice(0, MAX_NOTICE_CELLS)
+    .map((cell) => `${cell.sheet}!${cell.reference}`)
+    .join(', ');
+  const more =
+    cells.length > MAX_NOTICE_CELLS ? ` and ${cells.length - MAX_NOTICE_CELLS} more` : '';
+  return `The workbook is ready, but ${named}${more} could not be calculated here, so those cells show the formula's text and no value. Tell the person which cells these are, in plain words, and do not suggest retyping them. If the same result can be written with ${CALCULATED_FUNCTIONS.join(', ')}, arithmetic and comparisons, send the workbook again that way.`;
+}
+
+async function availableExecutor(
+  executor: (() => Promise<E2BExecutor | null>) | undefined,
+): Promise<E2BExecutor | null> {
+  try {
+    return (await executor?.()) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A workbook built from sheets. Formulas the server works out carry their
+ * values and need no sandbox. Only formulas it cannot work out go to the
+ * Office recalculation; when that is unavailable or fails, the file is still
+ * delivered with those cells as text and a notice that says which they are.
+ */
+/** Refuses the workbook when any formula reaches outside it, live or not (see formulaRefusal). */
+function assertFormulasStayInside(sheets: z.infer<typeof SheetSchema>[]): void {
+  for (const sheet of sheets) {
+    for (const row of sheet.rows) {
+      for (const cell of row) {
+        if (typeof cell !== 'string' || !cell.trim().startsWith('=')) continue;
+        const reason = formulaRefusal(cell.trim().slice(1));
+        if (reason) {
+          throw new ManagedOfficeProcessingError(
+            `The formula ${cell.trim().slice(0, 80)} on ${sheet.name} cannot be used: ${reason}. Write it with functions that work on this workbook's own cells.`,
+          );
+        }
+      }
+    }
+  }
+}
+
+async function buildGeneratedWorkbook(
+  sheets: z.infer<typeof SheetSchema>[],
+  options: { executor?: () => Promise<E2BExecutor | null>; signal?: AbortSignal },
+): Promise<{ data: Buffer; recalculated: boolean; notice?: string }> {
+  assertFormulasStayInside(sheets);
+  const built = await generateXlsx(sheets);
+  if (built.unresolved.length === 0) return { data: built.data, recalculated: false };
+  const executor = await availableExecutor(options.executor);
+  if (executor) {
+    try {
+      const data = await recalculateManagedWorkbook(built.data, executor, options.signal);
+      await verifyManagedOfficePackage(data, 'xlsx');
+      return { data, recalculated: true };
+    } catch (error) {
+      if (options.signal?.aborted) throw error;
+    }
+  }
+  const fallback = await generateXlsx(sheets, { uncalculable: 'text' });
+  return { data: fallback.data, recalculated: false, notice: uncalculatedNotice(built.unresolved) };
+}
 
 function generatePdf(input: Extract<ManagedOfficeFileInput, { format: 'pdf' }>): Buffer {
-  const document = new jsPDF({ unit: 'mm', format: 'a4' });
-  const width = document.internal.pageSize.getWidth() - PDF_MARGIN_MM * 2;
-  let cursor = PDF_MARGIN_MM + 4;
-
-  const write = (text: string, size: number, bold: boolean): void => {
-    document.setFont('helvetica', bold ? 'bold' : 'normal');
-    document.setFontSize(size);
-    for (const line of document.splitTextToSize(text, width) as string[]) {
-      if (cursor > PDF_PAGE_HEIGHT_MM - PDF_MARGIN_MM) {
-        document.addPage();
-        cursor = PDF_MARGIN_MM;
-      }
-      document.text(line, PDF_MARGIN_MM, cursor);
-      cursor += size >= 18 ? PDF_LINE_MM + 4 : PDF_LINE_MM;
-    }
-  };
-
-  write(input.title, 20, true);
-  cursor += 2;
-
-  for (const rawLine of (input.content ?? '').split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line) {
-      cursor += PDF_LINE_MM / 2;
-      continue;
-    }
-    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
-    if (heading) {
-      cursor += 2;
-      write(stripInlineMarkdown(heading[2] ?? ''), 15 - (heading[1]?.length ?? 1), true);
-      continue;
-    }
-    const bullet = /^(?:[-*+]\s+|\d+[.)]\s+)(.+)$/.exec(line);
-    if (bullet) {
-      write(`\u2022 ${stripInlineMarkdown(bullet[1] ?? '')}`, 11, false);
-      continue;
-    }
-    if (isTableRow(line)) {
-      if (isTableDivider(line)) continue;
-      write(tableCells(line).join('   |   '), 11, false);
-      continue;
-    }
-    write(stripInlineMarkdown(line), 11, false);
-  }
-
-  return Buffer.from(document.output('arraybuffer'));
+  return writePdf(input.title, input.content);
 }
 
 const OFFICE_FILE_FIELDS = new Map<string, readonly string[]>(
@@ -1066,6 +1548,8 @@ function describeInvalidRequest(value: unknown, error: z.ZodError): string {
     return `format must be one of ${spokenList([...OFFICE_FILE_FIELDS.keys()])}.`;
   }
   const format = (value as Record<string, unknown>)['format'] as string;
+  // The version link is optional on every format, so it is not named as content a format takes.
+  const named = fields.filter((field) => field !== 'replaces_file_id');
   const issues = [...error.issues].sort(
     (first, second) =>
       Number(second.code === 'unrecognized_keys') - Number(first.code === 'unrecognized_keys'),
@@ -1077,13 +1561,13 @@ function describeInvalidRequest(value: unknown, error: z.ZodError): string {
       const pronoun = issue.keys.length === 1 ? 'it' : 'them';
       return field
         ? `${field}: ${reportedKeys(issue.keys)} ${verb} not belong there: leave ${pronoun} out.`
-        : `${reportedKeys(issue.keys)} ${verb} not apply to a ${format} file: leave ${pronoun} out. A ${format} file takes ${spokenList(fields)}.`;
+        : `${reportedKeys(issue.keys)} ${verb} not apply to a ${format} file: leave ${pronoun} out. A ${format} file takes ${spokenList(named)}.`;
     }
     if (
       issue.path.length === 1 &&
       !Object.prototype.hasOwnProperty.call(value as Record<string, unknown>, field)
     ) {
-      return `${field} is required for a ${format} file. A ${format} file takes ${spokenList(fields)}.`;
+      return `${field} is required for a ${format} file. A ${format} file takes ${spokenList(named)}.`;
     }
     return sentence(field ? `${field}: ${issue.message}` : issue.message);
   });
@@ -1119,6 +1603,21 @@ export async function generateManagedOfficeFile(
     );
   }
 
+  const replacesFileId = parsed.data.replaces_file_id;
+  const generated = await generateParsedOfficeFile(parsed.data, filename, options);
+  return generated.ok && replacesFileId ? { ...generated, replacesFileId } : generated;
+}
+
+async function generateParsedOfficeFile(
+  data: ManagedOfficeFileInput,
+  filename: string,
+  options: {
+    attachments?: readonly TurnAttachment[];
+    executor?: () => Promise<E2BExecutor | null>;
+    signal?: AbortSignal;
+  },
+): Promise<ManagedOfficeFileGenerationResult> {
+  const parsed = { data };
   try {
     switch (parsed.data.format) {
       case 'docx': {
@@ -1163,11 +1662,39 @@ export async function generateManagedOfficeFile(
         return { ok: true, data, verification, filename, mimeType: PPTX_MIME_TYPE };
       }
       case 'xlsx': {
-        const edited = parsed.data.source
-          ? await editManagedWorkbook(parsed.data.source, options.attachments ?? [])
-          : null;
-        let data =
-          edited?.data ?? (await generateXlsx({ ...parsed.data, sheets: parsed.data.sheets! }));
+        if (!parsed.data.source) {
+          const built = await buildGeneratedWorkbook(parsed.data.sheets!, options);
+          const verification = await verifyManagedOfficePackage(built.data, 'xlsx');
+          if (verification.recalculation === 'passed' && !built.recalculated) {
+            verification.recalculation = 'calculated';
+          }
+          if (parsed.data.verify_render) {
+            const executor = await options.executor?.();
+            if (!executor)
+              throw new ManagedOfficeProcessingError(
+                'Rendering verification requires an available Office execution environment.',
+              );
+            verification.render = await renderManagedOfficeFile(
+              built.data,
+              'xlsx',
+              executor,
+              options.signal,
+            );
+          }
+          options.signal?.throwIfAborted();
+          return {
+            ok: true,
+            data: built.data,
+            verification,
+            ...(built.notice ? { notice: built.notice } : {}),
+            filename,
+            mimeType: XLSX_MIME_TYPE,
+          };
+        }
+        // An edited workbook keeps the person's own formulas, which only a full
+        // recalculation can value; without one no file is written.
+        const edited = await editManagedWorkbook(parsed.data.source, options.attachments ?? []);
+        let data = edited.data;
         const archive = await import('jszip').then(({ default: JSZip }) => JSZip.loadAsync(data));
         const worksheets = Object.values(archive.files).filter((entry) =>
           /^xl\/worksheets\/[^/]+\.xml$/.test(entry.name),
@@ -1179,13 +1706,12 @@ export async function generateManagedOfficeFile(
           const executor = await options.executor?.();
           if (!executor)
             throw new ManagedOfficeProcessingError(
-              'Workbook formulas require an available recalculation environment. Use values instead, or enable Office execution.',
+              'Formulas in the edited workbook could not be recalculated here, so no file was written.',
             );
           data = await recalculateManagedWorkbook(data, executor, options.signal);
         }
         const verification = await verifyManagedOfficePackage(data, 'xlsx');
-        if (edited)
-          Object.assign(verification, await workbookPreservationReceipt(edited.original, data));
+        Object.assign(verification, await workbookPreservationReceipt(edited.original, data));
         if (parsed.data.verify_render) {
           const executor = await options.executor?.();
           if (!executor)

@@ -9,7 +9,7 @@ requires:
 
 # PDF creation
 
-Use the sandbox path below only when this turn offers both `execute_code` and `render_pages`. Otherwise use `create_office_file` (format `pdf`: headings and bullets, plain text), say nothing about the sandbox, and tell the person the pages were not looked at.
+Use the sandbox path below only when this turn offers both `execute_code` and `render_pages`. Otherwise use `create_office_file` (format `pdf`: headings, bullets, numbered lists, **bold**, and pipe tables for any figures such as invoice lines and totals), say nothing about the sandbox, and tell the person the pages were not looked at.
 
 The working directory is `/home/user`; a file saved there comes back as a file card, so do not also call `create_office_file` for it. SKILL is `/home/user/.skills/pdf-creation` (read-only). Only the finished PDF goes in `/home/user`; work files go in `/home/user/.work/pdf`.
 

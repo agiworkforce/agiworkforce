@@ -3026,6 +3026,10 @@ async function runMcpTool(
         ? { conversationId: executionContext.conversationId }
         : {}),
       extraMetadata: { format: toolCall.args['format'], verification: generated.verification },
+      // Recorded only when the earlier file is the same owner's (generated-file-persist).
+      ...(generated.replacesFileId
+        ? { provenance: { supersedesFileId: generated.replacesFileId } }
+        : {}),
     });
     if (!persisted.ok) {
       return { content: 'The Office file could not be attached.', isError: true };
@@ -3034,7 +3038,10 @@ async function runMcpTool(
       content: JSON.stringify({
         ok: true,
         verification: generated.verification,
+        ...(generated.notice ? { notice: generated.notice } : {}),
         file: {
+          id: persisted.file.id,
+          ...(persisted.version > 1 ? { version: persisted.version } : {}),
           name: persisted.file.file_name,
           uri: persisted.file.uri,
           mime_type: persisted.file.mime_type,

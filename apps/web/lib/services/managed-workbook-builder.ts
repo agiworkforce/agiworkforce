@@ -6,20 +6,71 @@ import { barValueAxis, lineChartDomain } from '@agiworkforce/unified-chat/chart-
 import {
   columnIndex,
   columnLabel,
-  writtenCells,
+  writtenWorkbook,
   type ColumnFormat,
   type WrittenCell,
 } from './managed-workbook-cells';
 
 export { exactCellNumber, isNumericCellText } from './managed-workbook-cells';
 
-export interface WorkbookChart {
+/** A run of cells in one row or one column of the chart's own sheet, as zero-based indexes. */
+export interface WorkbookCellLine {
+  startColumn: number;
+  startRow: number;
+  endColumn: number;
+  endRow: number;
+}
+
+export interface WorkbookChartSeries {
+  /** Legend name; when absent, the header cell before the values, if it is text. */
+  name?: string;
+  values: WorkbookCellLine;
+}
+
+/**
+ * A chart drawn from the cells of its own sheet. `categories` and `series` take
+ * the labels and values from a row or a column; the older column form
+ * (`categoryColumn`, `valueColumn`, `firstRow`, `lastRow`) is one column series.
+ */
+export type WorkbookChart = {
   type: 'bar' | 'line' | 'pie';
   title: string;
-  categoryColumn: string;
-  valueColumn: string;
-  firstRow: number;
-  lastRow: number;
+} & (
+  | { categories: WorkbookCellLine; series: WorkbookChartSeries[] }
+  | {
+      categoryColumn: string;
+      valueColumn: string;
+      firstRow: number;
+      lastRow: number;
+    }
+);
+
+interface ResolvedChart {
+  type: WorkbookChart['type'];
+  title: string;
+  categories: WorkbookCellLine;
+  series: { name: string; values: WorkbookCellLine }[];
+}
+
+export interface WorkbookFormulaCell {
+  sheet: string;
+  reference: string;
+  formula: string;
+}
+
+export interface BuildWorkbookOptions {
+  /**
+   * How to write a formula whose value could not be worked out here: as the
+   * formula with no cached value (for a later recalculation), or as text showing
+   * the formula, so the file never claims a number it does not hold.
+   */
+  uncalculable?: 'formula' | 'text';
+}
+
+export interface BuiltWorkbook {
+  data: Buffer;
+  /** Formulas left without a value, in sheet and row order. */
+  unresolved: WorkbookFormulaCell[];
 }
 
 export interface WorkbookSheet {
@@ -50,11 +101,27 @@ const BUILT_IN_FORMAT_IDS: Readonly<Record<string, number>> = {
   '0.00%': 10,
 };
 const FIRST_CUSTOM_FORMAT_ID = 164;
+const FORMULA_LIKE_TEXT = /^\s*[=+\-@]/;
+/** Marks the quote-prefixed text style in the style list; never a real format id. */
+const QUOTED_TEXT = -1;
 
 class CellStyles {
   private readonly styleByFormat = new Map<string, number>();
   private readonly custom = new Map<string, number>();
   private readonly formatIds: number[] = [0];
+  private quoted: number | null = null;
+
+  /**
+   * Text that begins with `=` kept as text: the quote prefix makes Excel and
+   * LibreOffice keep it text when the cell is edited and confirmed again.
+   */
+  quotedText(): number {
+    if (this.quoted === null) {
+      this.formatIds.push(QUOTED_TEXT);
+      this.quoted = this.formatIds.length - 1;
+    }
+    return this.quoted;
+  }
 
   styleFor(format: string | null): number {
     if (!format) return 0;
@@ -79,9 +146,10 @@ class CellStyles {
             .join('')}</numFmts>`
         : '';
     const xfs = this.formatIds
-      .map(
-        (id) =>
-          `<xf numFmtId="${id}" fontId="0" fillId="0" borderId="0" xfId="0"${id === 0 ? '' : ' applyNumberFormat="1"'}/>`,
+      .map((id) =>
+        id === QUOTED_TEXT
+          ? '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" quotePrefix="1"/>'
+          : `<xf numFmtId="${id}" fontId="0" fillId="0" borderId="0" xfId="0"${id === 0 ? '' : ' applyNumberFormat="1"'}/>`,
       )
       .join('');
     return [
@@ -104,28 +172,64 @@ function styleAttribute(styles: CellStyles, format: string | null): string {
   return style === 0 ? '' : ` s="${style}"`;
 }
 
-function cellXml(reference: string, cell: WrittenCell, styles: CellStyles): string {
+function inlineTextXml(reference: string, text: string, style = 0): string {
+  return `<c r="${reference}"${style === 0 ? '' : ` s="${style}"`} t="inlineStr"><is><t xml:space="preserve">${escapeXml(text)}</t></is></c>`;
+}
+
+function formulaXml(
+  reference: string,
+  cell: Extract<WrittenCell, { kind: 'formula' }>,
+  styles: CellStyles,
+): string {
+  const formula = `<f>${escapeXml(cell.formula)}</f>`;
+  if (typeof cell.value === 'string') {
+    return `<c r="${reference}" t="str">${formula}<v>${escapeXml(cell.value)}</v></c>`;
+  }
+  if (typeof cell.value === 'boolean') {
+    return `<c r="${reference}" t="b">${formula}<v>${cell.value ? 1 : 0}</v></c>`;
+  }
+  return `<c r="${reference}"${styleAttribute(styles, cell.format)}>${formula}${
+    cell.value === null ? '' : `<v>${cell.value}</v>`
+  }</c>`;
+}
+
+function cellXml(
+  reference: string,
+  cell: WrittenCell,
+  styles: CellStyles,
+  uncalculable: 'formula' | 'text',
+): string {
   switch (cell.kind) {
     case 'empty':
       return '';
     case 'number':
       return `<c r="${reference}"${styleAttribute(styles, cell.format)}><v>${cell.value}</v></c>`;
     case 'formula':
-      return `<c r="${reference}"${styleAttribute(styles, cell.format)}><f>${escapeXml(cell.formula)}</f>${
-        cell.value === null ? '' : `<v>${cell.value}</v>`
-      }</c>`;
+      return cell.value === null && uncalculable === 'text'
+        ? inlineTextXml(reference, `=${cell.formula}`, styles.quotedText())
+        : formulaXml(reference, cell, styles);
     case 'text':
-      return `<c r="${reference}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(cell.text)}</t></is></c>`;
+      // Text a spreadsheet would read as a formula when the cell is confirmed again.
+      return inlineTextXml(
+        reference,
+        cell.text,
+        FORMULA_LIKE_TEXT.test(cell.text) ? styles.quotedText() : 0,
+      );
   }
 }
 
-function sheetXml(sheet: WorkbookSheet, hasDrawing: boolean, styles: CellStyles): string {
-  const rows = writtenCells(sheet.rows, sheet.columnFormats)
+function sheetXml(
+  written: WrittenCell[][],
+  hasDrawing: boolean,
+  styles: CellStyles,
+  uncalculable: 'formula' | 'text',
+): string {
+  const rows = written
     .map((cells, rowIndex) => {
       const rowNumber = rowIndex + 1;
       const body = cells
         .map((cell, columnIndex) =>
-          cellXml(`${columnLabel(columnIndex)}${rowNumber}`, cell, styles),
+          cellXml(`${columnLabel(columnIndex)}${rowNumber}`, cell, styles, uncalculable),
         )
         .join('');
       return body ? `<row r="${rowNumber}">${body}</row>` : '';
@@ -141,21 +245,114 @@ function sheetXml(sheet: WorkbookSheet, hasDrawing: boolean, styles: CellStyles)
   ].join('');
 }
 
-function seriesXml(sheet: WorkbookSheet, chart: WorkbookChart): string {
-  const quoted = `'${sheet.name.replace(/'/g, "''")}'`;
-  const categories = `${quoted}!$${chart.categoryColumn}$${chart.firstRow}:$${chart.categoryColumn}$${chart.lastRow}`;
-  const values = `${quoted}!$${chart.valueColumn}$${chart.firstRow}:$${chart.valueColumn}$${chart.lastRow}`;
-  return [
-    '<c:ser><c:idx val="0"/><c:order val="0"/>',
-    `<c:tx><c:strRef><c:f>${escapeXml(`${quoted}!$${chart.valueColumn}$1`)}</c:f></c:strRef></c:tx>`,
-    `<c:cat><c:strRef><c:f>${escapeXml(categories)}</c:f></c:strRef></c:cat>`,
-    `<c:val><c:numRef><c:f>${escapeXml(values)}</c:f></c:numRef></c:val>`,
-    '</c:ser>',
-  ].join('');
+function lineCells(line: WorkbookCellLine): { row: number; column: number }[] {
+  const cells: { row: number; column: number }[] = [];
+  for (let row = line.startRow; row <= line.endRow; row += 1) {
+    for (let column = line.startColumn; column <= line.endColumn; column += 1) {
+      cells.push({ row, column });
+    }
+  }
+  return cells;
 }
 
-function plotXml(sheet: WorkbookSheet, chart: WorkbookChart): string {
-  const series = seriesXml(sheet, chart);
+function absoluteRange(sheetName: string, line: WorkbookCellLine): string {
+  const quoted = `'${sheetName.replace(/'/g, "''")}'`;
+  const start = `$${columnLabel(line.startColumn)}$${line.startRow + 1}`;
+  const end = `$${columnLabel(line.endColumn)}$${line.endRow + 1}`;
+  return `${quoted}!${start}:${end}`;
+}
+
+function shownText(cell: WrittenCell | undefined): string {
+  if (!cell || cell.kind === 'empty') return '';
+  if (cell.kind === 'text') return cell.text;
+  if (cell.kind === 'number') return String(cell.value);
+  if (cell.value === null) return '';
+  return typeof cell.value === 'boolean' ? (cell.value ? 'TRUE' : 'FALSE') : String(cell.value);
+}
+
+function numericValue(cell: WrittenCell | undefined): number | null {
+  if (cell?.kind === 'number') return cell.value;
+  if (cell?.kind === 'formula' && typeof cell.value === 'number') return cell.value;
+  return null;
+}
+
+/** The text cell just before a line of values: above a column, left of a row. */
+function headerName(written: WrittenCell[][], values: WorkbookCellLine): string | null {
+  const vertical = values.startColumn === values.endColumn && values.startRow !== values.endRow;
+  const row = vertical ? values.startRow - 1 : values.startRow;
+  const column = vertical ? values.startColumn : values.startColumn - 1;
+  if (row < 0 || column < 0) return null;
+  const cell = written[row]?.[column];
+  return cell?.kind === 'text' && cell.text.trim() ? cell.text.trim() : null;
+}
+
+function resolveChart(chart: WorkbookChart, written: WrittenCell[][]): ResolvedChart {
+  if ('categories' in chart) {
+    return {
+      type: chart.type,
+      title: chart.title,
+      categories: chart.categories,
+      series: chart.series.map((entry, index) => ({
+        name: entry.name?.trim() || headerName(written, entry.values) || `Series ${index + 1}`,
+        values: entry.values,
+      })),
+    };
+  }
+  const category = columnIndex(chart.categoryColumn);
+  const value = columnIndex(chart.valueColumn);
+  const firstRow = chart.firstRow - 1;
+  const lastRow = chart.lastRow - 1;
+  const values = { startColumn: value, startRow: firstRow, endColumn: value, endRow: lastRow };
+  return {
+    type: chart.type,
+    title: chart.title,
+    categories: { startColumn: category, startRow: firstRow, endColumn: category, endRow: lastRow },
+    series: [{ name: headerName(written, values) ?? chart.title, values }],
+  };
+}
+
+function stringCacheXml(points: string[]): string {
+  return `<c:strCache><c:ptCount val="${points.length}"/>${points
+    .map((text, index) => `<c:pt idx="${index}"><c:v>${escapeXml(text)}</c:v></c:pt>`)
+    .join('')}</c:strCache>`;
+}
+
+function numberCacheXml(points: (number | null)[]): string {
+  return `<c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${points.length}"/>${points
+    .map((value, index) =>
+      value === null ? '' : `<c:pt idx="${index}"><c:v>${value}</c:v></c:pt>`,
+    )
+    .join('')}</c:numCache>`;
+}
+
+/**
+ * Each series carries the values it shows as a cache, so a reader that does not
+ * calculate (a preview, Quick Look) draws the chart rather than an empty frame.
+ */
+function seriesXml(sheetName: string, written: WrittenCell[][], chart: ResolvedChart): string {
+  const categories = lineCells(chart.categories).map(({ row, column }) =>
+    shownText(written[row]?.[column]),
+  );
+  return chart.series
+    .map((series, index) => {
+      const values = lineCells(series.values).map(({ row, column }) =>
+        numericValue(written[row]?.[column]),
+      );
+      return [
+        `<c:ser><c:idx val="${index}"/><c:order val="${index}"/>`,
+        `<c:tx><c:v>${escapeXml(series.name)}</c:v></c:tx>`,
+        chart.type === 'line' ? '<c:marker><c:symbol val="circle"/></c:marker>' : '',
+        `<c:cat><c:strRef><c:f>${escapeXml(absoluteRange(sheetName, chart.categories))}</c:f>${stringCacheXml(categories)}</c:strRef></c:cat>`,
+        `<c:val><c:numRef><c:f>${escapeXml(absoluteRange(sheetName, series.values))}</c:f>${numberCacheXml(values)}</c:numRef></c:val>`,
+        chart.type === 'line' ? '<c:smooth val="0"/>' : '',
+        '</c:ser>',
+      ].join('');
+    })
+    .join('');
+}
+
+function plotXml(sheetName: string, written: WrittenCell[][], chart: ResolvedChart): string {
+  const series = seriesXml(sheetName, written, chart);
   if (chart.type === 'pie') {
     return `<c:pieChart><c:varyColors val="1"/>${series}</c:pieChart>`;
   }
@@ -171,22 +368,24 @@ function plotXml(sheet: WorkbookSheet, chart: WorkbookChart): string {
  * starts at zero. Excel would otherwise keep a zero baseline under any line that spans more than
  * a sixth of its top value and flatten the trend.
  */
-function valueAxisMinimum(sheet: WorkbookSheet, chart: WorkbookChart): number | null {
+function valueAxisMinimum(written: WrittenCell[][], chart: ResolvedChart): number | null {
   if (chart.type === 'pie') return null;
-  const column = columnIndex(chart.valueColumn);
-  const written = writtenCells(sheet.rows, sheet.columnFormats);
-  const rows: Array<{ value: number }> = [];
-  for (let row = chart.firstRow; row <= chart.lastRow; row += 1) {
-    const cell = written[row - 1]?.[column];
-    if (cell?.kind === 'number') rows.push({ value: cell.value });
-  }
-  const axis =
-    chart.type === 'line' ? lineChartDomain(rows, ['value']) : barValueAxis(rows, ['value']);
+  const rows: Array<Record<string, number>> = [];
+  const keys = chart.series.map((_, index) => `s${index}`);
+  chart.series.forEach((series, index) => {
+    lineCells(series.values).forEach(({ row, column }, point) => {
+      const value = numericValue(written[row]?.[column]);
+      if (value === null) return;
+      rows[point] = { ...(rows[point] ?? {}), [`s${index}`]: value };
+    });
+  });
+  const points = rows.filter(Boolean);
+  const axis = chart.type === 'line' ? lineChartDomain(points, keys) : barValueAxis(points, keys);
   return axis ? axis.domain[0] : null;
 }
 
-function chartXml(sheet: WorkbookSheet, chart: WorkbookChart): string {
-  const minimum = valueAxisMinimum(sheet, chart);
+function chartXml(sheetName: string, written: WrittenCell[][], chart: ResolvedChart): string {
+  const minimum = valueAxisMinimum(written, chart);
   const scaling = `<c:scaling><c:orientation val="minMax"/>${
     minimum === null ? '' : `<c:min val="${minimum}"/>`
   }</c:scaling>`;
@@ -195,8 +394,12 @@ function chartXml(sheet: WorkbookSheet, chart: WorkbookChart): string {
       ? ''
       : [
           `<c:catAx><c:axId val="${CAT_AXIS_ID}"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="${VAL_AXIS_ID}"/></c:catAx>`,
-          `<c:valAx><c:axId val="${VAL_AXIS_ID}"/>${scaling}<c:delete val="0"/><c:axPos val="l"/><c:crossAx val="${CAT_AXIS_ID}"/></c:valAx>`,
+          `<c:valAx><c:axId val="${VAL_AXIS_ID}"/>${scaling}<c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:crossAx val="${CAT_AXIS_ID}"/></c:valAx>`,
         ].join('');
+  const legend =
+    chart.series.length > 1 || chart.type === 'pie'
+      ? '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>'
+      : '';
 
   return [
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
@@ -204,19 +407,29 @@ function chartXml(sheet: WorkbookSheet, chart: WorkbookChart): string {
     '<c:chart>',
     `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>${escapeXml(chart.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>`,
     '<c:autoTitleDeleted val="0"/>',
-    `<c:plotArea><c:layout/>${plotXml(sheet, chart)}${axes}</c:plotArea>`,
+    `<c:plotArea><c:layout/>${plotXml(sheetName, written, chart)}${axes}</c:plotArea>`,
+    legend,
     '<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/>',
     '</c:chart></c:chartSpace>',
   ].join('');
 }
 
-function drawingXml(chart: WorkbookChart): string {
+const CHART_WIDTH_COLUMNS = 8;
+const CHART_HEIGHT_ROWS = 17;
+const MAX_CHART_START_COLUMN = 12;
+
+/** Beside the data when it is narrow, below it when it is wide, never over it. */
+function drawingXml(written: WrittenCell[][]): string {
+  const usedColumns = Math.max(0, ...written.map((row) => row.length));
+  const beside = usedColumns < MAX_CHART_START_COLUMN;
+  const fromColumn = beside ? usedColumns + 1 : 0;
+  const fromRow = beside ? 1 : written.length + 1;
   return [
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
     '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">',
     '<xdr:twoCellAnchor>',
-    `<xdr:from><xdr:col>${Math.max(1, chart.valueColumn.length + 4)}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>`,
-    '<xdr:to><xdr:col>14</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>18</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>',
+    `<xdr:from><xdr:col>${fromColumn}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${fromRow}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>`,
+    `<xdr:to><xdr:col>${fromColumn + CHART_WIDTH_COLUMNS}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${fromRow + CHART_HEIGHT_ROWS}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>`,
     '<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Chart 1"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>',
     '<xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>',
     '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rId1"/></a:graphicData></a:graphic>',
@@ -235,6 +448,29 @@ function drawingXml(chart: WorkbookChart): string {
  * chart part the application renders.
  */
 export async function buildWorkbook(sheets: WorkbookSheet[]): Promise<Buffer> {
+  return (await buildWorkbookPackage(sheets)).data;
+}
+
+export async function buildWorkbookPackage(
+  sheets: WorkbookSheet[],
+  options: BuildWorkbookOptions = {},
+): Promise<BuiltWorkbook> {
+  const uncalculable = options.uncalculable ?? 'formula';
+  const written = writtenWorkbook(sheets);
+  const unresolved: WorkbookFormulaCell[] = [];
+  written.forEach((rows, sheet) =>
+    rows.forEach((cells, row) =>
+      cells.forEach((cell, column) => {
+        if (cell.kind === 'formula' && cell.value === null) {
+          unresolved.push({
+            sheet: sheets[sheet]!.name,
+            reference: `${columnLabel(column)}${row + 1}`,
+            formula: `=${cell.formula}`,
+          });
+        }
+      }),
+    ),
+  );
   const zip = new JSZip();
   const chartSheets = sheets.map((sheet, index) => ({ sheet, index, chart: sheet.chart }));
   const charted = chartSheets.filter((entry) => entry.chart);
@@ -294,21 +530,31 @@ export async function buildWorkbook(sheets: WorkbookSheet[]): Promise<Buffer> {
 
   const styles = new CellStyles();
   for (const [index, sheet] of sheets.entries()) {
-    zip.file(`xl/worksheets/sheet${index + 1}.xml`, sheetXml(sheet, Boolean(sheet.chart), styles));
+    const cells = written[index]!;
+    zip.file(
+      `xl/worksheets/sheet${index + 1}.xml`,
+      sheetXml(cells, Boolean(sheet.chart), styles, uncalculable),
+    );
     if (!sheet.chart) continue;
     zip.file(
       `xl/worksheets/_rels/sheet${index + 1}.xml.rels`,
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing${index + 1}.xml"/></Relationships>`,
     );
-    zip.file(`xl/drawings/drawing${index + 1}.xml`, drawingXml(sheet.chart));
+    zip.file(`xl/drawings/drawing${index + 1}.xml`, drawingXml(cells));
     zip.file(
       `xl/drawings/_rels/drawing${index + 1}.xml.rels`,
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart${index + 1}.xml"/></Relationships>`,
     );
-    zip.file(`xl/charts/chart${index + 1}.xml`, chartXml(sheet, sheet.chart));
+    zip.file(
+      `xl/charts/chart${index + 1}.xml`,
+      chartXml(sheet.name, cells, resolveChart(sheet.chart, cells)),
+    );
   }
 
   zip.file('xl/styles.xml', styles.xml());
 
-  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  return {
+    data: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }),
+    unresolved,
+  };
 }

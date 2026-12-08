@@ -1834,6 +1834,10 @@ const MessageBubbleComponent = function MessageBubble({
         });
       } else if (f.kind === 'pptx') {
         const preview = officePreviews[f.id];
+        // Added once the slides are read (or reading failed, so rendered page
+        // previews can still show): the artifact store keeps the first content
+        // it is given, and an empty deck saved while the bytes load stays empty.
+        if (preview === undefined && f.byteCount <= MAX_INLINE_GENERATED_TEXT_BYTES) continue;
         out.push({
           id: generatedFileArtifactId(f.id),
           type: 'presentation',

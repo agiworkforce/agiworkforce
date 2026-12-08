@@ -224,7 +224,7 @@
       "tools": [
         {
           "name": "create_office_file",
-          "description": "Create and attach a real file: Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF (.pdf), CSV (.csv), plain text (.txt) or Markdown (.md). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. Send only the fields of the chosen format and leave every other field out, with no empty or placeholder values: docx takes content, or source to edit an attached document; pdf, txt and md take content; pptx takes slides; xlsx takes sheets, or source to edit an attached workbook; csv takes rows and never content. TXT and MD content is the complete text of the file. DOCX and PDF content is markdown-like, including pipe tables; PPTX slides are an ordered outline; XLSX sheets are named sheets of rows where a cell beginning with = is a real formula, and a sheet may carry a chart.",
+          "description": "Create and attach a real file: Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF (.pdf), CSV (.csv), plain text (.txt) or Markdown (.md). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. Send only the fields of the chosen format and leave every other field out, with no empty or placeholder values: docx takes content, or source to edit an attached document; pdf, txt and md take content; pptx takes slides; xlsx takes sheets, or source to edit an attached workbook; csv takes rows and never content. TXT and MD content is the complete text of the file. DOCX and PDF content is markdown-like, including pipe tables; PPTX slides are an ordered outline, and a slide may carry a native chart; XLSX sheets are named sheets of rows where a cell beginning with = is a real formula, and a sheet may carry a chart.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -237,6 +237,10 @@
                 "type": "string",
                 "maxLength": 120,
                 "description": "Download name only, such as report.docx, quarterly.xlsx or notes.md."
+              },
+              "replaces_file_id": {
+                "type": "string",
+                "description": "When the person asks to change a file made earlier in this chat (add a column, fix a slide), send the whole updated file and put the earlier file id here. The new file is kept as its next version and the earlier one stays available."
               },
               "title": {
                 "type": "string",
@@ -319,7 +323,7 @@
                 "type": "array",
                 "minItems": 1,
                 "maxItems": 40,
-                "description": "PPTX only: ordered editable slides.",
+                "description": "PPTX only: ordered editable slides. The first slide is the title slide. A slide shows bullets, a chart, or bullets beside a chart.",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -329,19 +333,66 @@
                     },
                     "bullets": {
                       "type": "array",
-                      "minItems": 1,
                       "maxItems": 12,
+                      "description": "Short points. May be empty when the slide carries a chart.",
                       "items": {
                         "type": "string",
                         "maxLength": 500
                       }
+                    },
+                    "chart": {
+                      "type": "object",
+                      "description": "A native PowerPoint chart drawn from these numbers. Use it whenever the person asks for a chart or graph of figures, instead of listing the figures as bullets.",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": ["bar", "line", "pie"]
+                        },
+                        "title": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "categories": {
+                          "type": "array",
+                          "maxItems": 24,
+                          "description": "Labels along the axis, such as [\"Jan\", \"Feb\", \"Mar\"].",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 60
+                          }
+                        },
+                        "series": {
+                          "type": "array",
+                          "maxItems": 6,
+                          "description": "One entry per data series, each with one number per category.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 100
+                              },
+                              "values": {
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                }
+                              }
+                            },
+                            "required": ["name", "values"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["type", "categories", "series"],
+                      "additionalProperties": false
                     },
                     "speaker_notes": {
                       "type": "string",
                       "maxLength": 5000
                     }
                   },
-                  "required": ["title", "bullets"],
+                  "required": ["title"],
                   "additionalProperties": false
                 }
               },
@@ -361,7 +412,7 @@
                     "rows": {
                       "type": "array",
                       "minItems": 1,
-                      "description": "Rows of cells from row 1, the first row being the header, such as [[\"Category\", \"Amount\"], [\"Rent\", \"1200.00\"], [\"Food\", \"400.50\"], [\"Total\", \"=SUM(B2:B3)\"]]. A string starting with = is written as a real formula. Write a value as a string in the form it should show: \"400.50\" keeps two decimals, \"$1,200.50\" is currency, \"15%\" a percentage and \"2026-11-26\" a date; a JSON number drops trailing zeros. A formula shows in the format of the cells it reads.",
+                      "description": "Rows of cells from row 1, the first row being the header, such as [[\"Category\", \"Amount\"], [\"Rent\", \"1200.00\"], [\"Food\", \"400.50\"], [\"Total\", \"=SUM(B2:B3)\"]]. A string starting with = is written as a real formula, and the file opens showing its value when it uses arithmetic, comparisons, references (also to another sheet, such as =Budget!B9) and SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, ROUND, ROUNDUP, ROUNDDOWN, INT, MOD, ABS, IF, AND, OR, NOT. Write a value as a string in the form it should show: \"400.50\" keeps two decimals, \"$1,200.50\" is currency, \"15%\" a percentage and \"2026-11-26\" a date; a JSON number drops trailing zeros. A formula shows in the format of the cells it reads.",
                       "items": {
                         "type": "array",
                         "items": {
@@ -391,7 +442,7 @@
                     },
                     "chart": {
                       "type": "object",
-                      "description": "Optional chart drawn on this worksheet from its own cells.",
+                      "description": "Optional native chart on this worksheet, drawn from its own cells and updated when they change. categories is the range of labels and each series a range of values of the same length; a range is one row or one column, such as months across a row (\"B1:G1\" with values \"B8:G8\") or down a column (\"A2:A7\" with \"B2:B7\").",
                       "properties": {
                         "type": {
                           "type": "string",
@@ -401,31 +452,32 @@
                           "type": "string",
                           "maxLength": 200
                         },
-                        "category_column": {
+                        "categories": {
                           "type": "string",
-                          "description": "Column letter of the labels."
+                          "description": "Range of the labels, such as \"B1:G1\" or \"A2:A7\"."
                         },
-                        "value_column": {
-                          "type": "string",
-                          "description": "Column letter of the values."
-                        },
-                        "first_row": {
-                          "type": "integer",
-                          "description": "First data row number."
-                        },
-                        "last_row": {
-                          "type": "integer",
-                          "description": "Last data row number."
+                        "series": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "Legend name."
+                              },
+                              "values": {
+                                "type": "string",
+                                "description": "Range of the values, such as \"B8:G8\"."
+                              }
+                            },
+                            "required": ["values"],
+                            "additionalProperties": false
+                          }
                         }
                       },
-                      "required": [
-                        "type",
-                        "title",
-                        "category_column",
-                        "value_column",
-                        "first_row",
-                        "last_row"
-                      ],
+                      "required": ["type", "title", "categories", "series"],
                       "additionalProperties": false
                     }
                   },

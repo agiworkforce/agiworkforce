@@ -1578,12 +1578,59 @@ export function applyPluginDraftToolCapability(
 export function applyManagedOfficeFileCreation(
   request: ChatCompletionRequest,
   attachments: readonly TurnAttachment[] = [],
+  options: { continuingFileWork?: boolean } = {},
 ): void {
-  if (!request.office_creation) return;
+  if (!request.office_creation && !options.continuingFileWork) return;
   request.tools = [
     ...(request.tools ?? []).filter((tool) => tool.function.name !== MANAGED_OFFICE_FILE_TOOL_NAME),
     createManagedOfficeFileToolDefinition(request.office_format, attachments),
   ];
+}
+
+const FOLLOW_UP_WINDOW_MESSAGES = 8;
+const RE_NAMED_OFFICE_FILE = /\.(?:docx|pptx|xlsx|pdf|csv)\b/i;
+
+/**
+ * Whether the latest message asks to change a file this chat was just making:
+ * "Add a July column and update the totals" names no file, yet without the
+ * file tool the model can only answer with manual steps. True when the
+ * message has an edit verb and the turns just before it called the file tool,
+ * named an Office file, or asked for one. Unlike a request that names a file,
+ * it only offers the tool: `office_creation` stays unset, so routing, the
+ * sandbox and the model check do not change, and an explicit opt-out
+ * (`office_creation: false`) still wins.
+ */
+export function continuesOfficeFileWork(
+  messages: ChatCompletionRequest['messages'],
+  lastUserIndex: number,
+  prompt: string,
+): boolean {
+  if (lastUserIndex <= 0 || !RE_OFFICE_CREATION_ACTION.test(prompt)) return false;
+  const recent = messages.slice(
+    Math.max(0, lastUserIndex - FOLLOW_UP_WINDOW_MESSAGES),
+    lastUserIndex,
+  );
+  return recent.some((message) => {
+    const calls = (message as { tool_calls?: unknown }).tool_calls;
+    if (
+      Array.isArray(calls) &&
+      calls.some(
+        (call) =>
+          (call as { function?: { name?: unknown } } | null)?.function?.name ===
+          MANAGED_OFFICE_FILE_TOOL_NAME,
+      )
+    ) {
+      return true;
+    }
+    const text = extractTextContent(message.content);
+    if (RE_NAMED_OFFICE_FILE.test(text)) return true;
+    return (
+      message.role === 'user' &&
+      ((RE_OFFICE_CREATION_ACTION.test(text) &&
+        (RE_OFFICE_CREATION_ARTIFACT.test(text) || RE_OFFICE_CREATION_WORD_FILE.test(text))) ||
+        RE_OFFICE_CREATION_DELIVERY.test(text))
+    );
+  });
 }
 
 /**
@@ -6696,6 +6743,13 @@ async function processAdmittedRequest(
       };
     }
     applyManagedOfficeFileCreation(chatRequest, turnAttachments);
+  } else if (
+    chatRequest.office_creation === undefined &&
+    chatRequest.stream === true &&
+    resolvedModelCaps?.tools !== false &&
+    continuesOfficeFileWork(chatRequest.messages, lastUserIndex, lastUserText)
+  ) {
+    applyManagedOfficeFileCreation(chatRequest, turnAttachments, { continuingFileWork: true });
   }
   const selectedSkillDiscovery = withDiscoverableOfficeFileTool(chatRequest, chatRequest.tools, {
     skillNeedsOfficeFileTool:
