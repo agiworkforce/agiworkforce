@@ -36,15 +36,28 @@ vi.mock(
   }),
 );
 
+import { listCanonicalModels } from '@agiworkforce/types';
+
 import {
   continuesSavedAnswer,
   persistAssistantTurn,
   type AdTurnFactsPath,
   type AssistantTurnSnapshot,
+  type StreamAdTurnFacts,
 } from './assistant-turn-persistence';
 import type { ProcessedRequest } from './request-processor';
 
 const USER_ID = 'user_ads_signals';
+/** A catalog model that calls tools and does not search unasked, as the chat route serves. */
+const TOOL_MODEL = listCanonicalModels().find(
+  (model) => model.capabilities?.tools === true && model.capabilities.search !== true,
+)!.id;
+/** A provider stream read to its normal stop that showed no tool. */
+const READ_STREAM: StreamAdTurnFacts = {
+  path: 'stream',
+  toolActivity: false,
+  closedNormally: true,
+};
 const CONVERSATION_ID = '22222222-2222-4222-8222-222222222222';
 const MESSAGE_ID = '33333333-3333-4333-8333-333333333333';
 
@@ -75,22 +88,22 @@ function processed(overrides: Partial<ProcessedRequest> = {}): ProcessedRequest 
     memoryInContext: false,
     zeroDataRetentionOnly: false,
     globalPrivacyControl: false,
-    requestedModel: 'fixture-model',
+    requestedModel: TOOL_MODEL,
     provider: 'fixture-provider',
     usedFallback: false,
     fallbackReason: undefined,
     chatRequest: {
-      model: 'fixture-model',
+      model: TOOL_MODEL,
       messages: [{ role: 'user', content: 'Capital of France?' }],
     },
-    llmRequest: { model: 'fixture-model', messages: [], max_tokens: 256, tools: [] },
+    llmRequest: { model: TOOL_MODEL, messages: [], max_tokens: 256, tools: [] },
     ...overrides,
   } as ProcessedRequest;
 }
 
 const SNAPSHOT: AssistantTurnSnapshot = {
   content: 'Paris.',
-  model: 'fixture-model',
+  model: TOOL_MODEL,
   provider: 'fixture-provider',
   inputTokens: 5,
   outputTokens: 2,
@@ -100,7 +113,7 @@ const SNAPSHOT: AssistantTurnSnapshot = {
 
 async function facts(
   origin: ProcessedRequest,
-  path: AdTurnFactsPath = 'stream',
+  path: AdTurnFactsPath = READ_STREAM,
   extra: { snapshot?: Partial<AssistantTurnSnapshot>; continuationLeg?: boolean } = {},
 ): Promise<AdTurnFactsInput> {
   mocks.scheduled.length = 0;
@@ -138,13 +151,13 @@ describe('a save that continues an earlier answer', () => {
     ['an edited answer seed', { assistantContinuationSeed: 'The first half' }],
     [
       'the Continue instruction under a send key',
-      { chatRequest: { model: 'fixture-model', messages: CONTINUE_HISTORY } },
+      { chatRequest: { model: TOOL_MODEL, messages: CONTINUE_HISTORY } },
     ],
     [
       'tool results after the last user message',
       {
         chatRequest: {
-          model: 'fixture-model',
+          model: TOOL_MODEL,
           messages: [
             { role: 'user', content: 'Weather?' },
             { role: 'assistant', content: '', tool_calls: [] },
@@ -154,7 +167,7 @@ describe('a save that continues an earlier answer', () => {
       },
     ],
   ] as const)('marks %s as a continuation on every chat path', async (_label, overrides) => {
-    for (const path of ['stream', 'json', 'managed'] as const) {
+    for (const path of [READ_STREAM, 'json', 'managed'] as const) {
       const input = await facts(processed(overrides as Partial<ProcessedRequest>), path);
 
       // This leg's evidence shows use but never its absence: earlier legs ran elsewhere.
@@ -202,13 +215,13 @@ describe('a save that continues an earlier answer', () => {
 
 describe('the provider that served the answer', () => {
   it('is the served route on a single leg with no failover and no tool', async () => {
-    for (const path of ['stream', 'json', 'managed'] as const) {
+    for (const path of [READ_STREAM, 'json', 'managed'] as const) {
       expect((await facts(processed(), path)).servedProvider).toBe('fixture-provider');
     }
   });
 
   it('names an OpenRouter route by its registry id, not the key it is dispatched under', async () => {
-    const input = await facts(processed({ provider: 'openrouter' }), 'stream', {
+    const input = await facts(processed({ provider: 'openrouter' }), READ_STREAM, {
       snapshot: { provider: 'openrouter' },
     });
 
@@ -222,7 +235,7 @@ describe('the provider that served the answer', () => {
       usedFallback: true,
       fallbackReason: 'managed_failover',
     });
-    for (const path of ['stream', 'json'] as const) {
+    for (const path of [READ_STREAM, 'json'] as const) {
       const input = await facts(attempt, path, { snapshot: { provider: 'second-provider' } });
       expect(input.servedProvider).toBeUndefined();
     }
@@ -255,7 +268,7 @@ describe('the opt-out signal', () => {
     [false, false],
     [undefined, undefined],
   ] as const)('passes %s from the processed request as %s', async (processedValue, expected) => {
-    for (const path of ['stream', 'json', 'managed'] as const) {
+    for (const path of [READ_STREAM, 'json', 'managed'] as const) {
       const input = await facts(processed({ globalPrivacyControl: processedValue }), path);
       expect(input.globalPrivacyControl).toBe(expected);
     }

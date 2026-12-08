@@ -140,6 +140,7 @@ vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
 }));
 
 import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/cloud-contracts';
+import { listCanonicalModels } from '@agiworkforce/types';
 
 import { adsClassifierProvider } from '@/lib/ads/classifier';
 import {
@@ -158,11 +159,30 @@ import {
   settleWorkflowInvocation,
   type WorkflowTerminalOutcome,
 } from './steps/settle-workflow-invocation';
+import { getCloudAgentExecutionUsage } from '@/lib/services/cloud-agent-execution-service';
+
+/** This leg's billed usage as the mocked ledger reports it, with no provider-run tool. */
+const LEG_USAGE = {
+  providerCalls: 1,
+  inputTokens: 100,
+  outputTokens: 20,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+  cacheWrite1hTokens: 0,
+  reasoningTokens: 0,
+};
+const HOSTED_CODE_RUN = {
+  hostedCodeExecution: { provider: 'anthropic', requests: 1, containerIds: ['c-1'], elapsedMs: 5 },
+};
 
 const RUN_ID = '0190a000-0000-7000-8000-000000000001';
 const CONVERSATION_ID = '0190a000-0000-7000-8000-000000000003';
 const MESSAGE_ID = '0190a000-0000-7000-8000-000000000004';
 const USER_ID = 'user-1';
+/** A catalog Anthropic model that calls tools, as the durable chat turn serves. */
+const TOOL_MODEL = listCanonicalModels().find(
+  (model) => model.provider === 'anthropic' && model.capabilities?.tools === true,
+)!.id;
 
 const SERVING_ON: FlagDefinition = {
   ...adsFlagDefinition(ADS_FLAG_KEYS.serving),
@@ -256,11 +276,11 @@ function input(
       turnAttachments: [],
       memoryInContext: false,
       zeroDataRetentionOnly: false,
-      chatRequest: { model: 'claude-test', messages: [{ role: 'user', content: 'Capital?' }] },
-      requestedModel: 'claude-test',
+      chatRequest: { model: TOOL_MODEL, messages: [{ role: 'user', content: 'Capital?' }] },
+      requestedModel: TOOL_MODEL,
       provider: 'anthropic',
       llmRequest: {
-        model: 'claude-test',
+        model: TOOL_MODEL,
         messages: [],
         max_tokens: 1024,
         tools: [{ function: { name: 'get_weather' } }, { function: { name: 'memory_search' } }],
@@ -359,6 +379,35 @@ describe('ads turn facts from the durable workflow', () => {
     expect(adTurnFactsEligible(rows[0]!)).toBe(false);
   });
 
+  it('records a page fetch or code run the provider made in its own turn, which the journal never names, as a tool used', async () => {
+    for (const ran of [{ webFetchRequests: 1 }, { webSearchRequests: 1 }, HOSTED_CODE_RUN]) {
+      vi.mocked(getCloudAgentExecutionUsage).mockResolvedValueOnce({ ...LEG_USAGE, ...ran });
+      mocks.calls.length = 0;
+      mocks.factsTable.clear();
+
+      const rows = await settle(input());
+
+      expect(rows[0]).toMatchObject({ tool_used: true, sources_cited: false });
+      expect(adTurnFactsEligible(rows[0]!)).toBe(false);
+    }
+  });
+
+  it("leaves tool use unknown when the turn offered Google's search, whose runs can go unannounced", async () => {
+    const rows = await settle(
+      input({
+        llmRequest: {
+          model: TOOL_MODEL,
+          messages: [],
+          max_tokens: 1024,
+          tools: [{ function: { name: 'get_weather' } }, { google_search: {} }],
+        },
+      }),
+    );
+
+    expect(rows[0]).toMatchObject({ tool_used: null, sources_cited: false });
+    expect(adTurnFactsEligible(rows[0]!)).toBe(false);
+  });
+
   it('leaves tool use and sources unknown when the journal holds no normal close', async () => {
     const rows = await settle(input(), [TEXT]);
 
@@ -375,7 +424,7 @@ describe('ads turn facts from the durable workflow', () => {
   it('marks Work, an agent and a cloud computer run as cloud runs, each ineligible', async () => {
     const kinds = [
       {
-        chatRequest: { model: 'claude-test', messages: [], work_mode: 'agiwork' },
+        chatRequest: { model: TOOL_MODEL, messages: [], work_mode: 'agiwork' },
         workModeResolution: {
           requested: 'agiwork',
           resolved: 'agiwork',
@@ -590,7 +639,7 @@ describe('the opt-out signal on the durable path', () => {
       estimatedPromptTokens: 10,
       maxTokens: 1024,
       usedFallback: false,
-      originalModel: 'claude-test',
+      originalModel: TOOL_MODEL,
       classifierConfidence: 1,
       resolvedSlot: null,
       quotaFeature: 'chat',
