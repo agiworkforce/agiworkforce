@@ -689,6 +689,50 @@ describe('Free capability gate, model-agnostic web search', () => {
     }
   });
 
+  it.each([
+    [
+      'What is the latest Node.js LTS release line, and when does its support end? Cite your source.',
+      true,
+    ],
+    ['What is the current version of PostgreSQL?', true],
+    ["What is today's date?", false],
+    ['Explain how a binary search works.', false],
+  ] as const)(
+    'gives a Free website turn on the plan model the search tool for %j: %s',
+    async (content, offered) => {
+      const result = await processRequest(
+        freeTrialRequest(
+          {
+            model: FREE_CHAT_MODEL,
+            messages: [{ role: 'user', content }],
+            web_search: true,
+            stream: true,
+          },
+          `free-ws-current-state-${offered ? 'on' : 'off'}-${content.length}`,
+        ),
+        {
+          ok: true,
+          userId: 'user-free',
+          token: 'session-token',
+          subscription: freeSubscription,
+          boundSurface: 'web',
+        },
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.chatSurface).toBe('web');
+        expect(
+          webSearchToolOfferPolicyFor({
+            model: result.chatRequest.model,
+            planTier: freeSubscription.plan_tier,
+          }),
+        ).toBe('required_only');
+        expect(carriesTool(result.llmRequest.tools, 'web_search')).toBe(offered);
+      }
+    },
+  );
+
   it('does not offer ambient URL fetch to an ordinary Free chat on the plan model', async () => {
     const result = await processRequest(
       freeTrialRequest(
