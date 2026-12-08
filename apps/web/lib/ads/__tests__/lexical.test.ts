@@ -242,3 +242,163 @@ describe('the topic cues', () => {
     expect(topicsCuedIn('nothing relevant here', ['travel', 'home'])).toEqual([]);
   });
 });
+
+/**
+ * Ordinary words, found by testing every Latin and Cyrillic term as a word-start
+ * match against a system English word list and the completions of the operating
+ * system's spell checker in Spanish, German, French, Italian, Portuguese and
+ * Russian. Each one once matched a term of another language or an over-short
+ * stem and removed a harmless answer from the ad pool.
+ */
+const ORDINARY_TEXT: readonly string[] = [
+  'The industrial district has an industry museum, so do not indulge or induce',
+  'The Indus river and the induction of new staff',
+  'A diode, a dioxide and a diorama; Dior and Dionysus',
+  'Un viaje a Dioscorea, la diorita y el dióxido',
+  'A sextet, a sextant and a sexton; sexta-feira',
+  'Godzilla, Godard, Godiva, GoDaddy and Godot; godere con calma, godersi il viaggio',
+  'It has gotten better. Gottfried and Gottlieb are names',
+  'The process of a processor; il processo; el proceso; processus',
+  'Churchill and Churchill Downs',
+  'A suede jacket and a Swedish suede',
+  'Old Faithful geyser, a faithful copy, faithfully',
+  'Garnish the dish with parsley and garnished cocktails',
+  'Cristal, cristalino y cristales',
+  'Pour la fiançailles, il a une fiancée',
+  'Operation Overlord; operational costs and operations',
+  'Use caution near the wet floor; Caution: hot',
+  'Sin embargo, el baile continuó. Me gusta bailar, el baile y los bailes',
+  'Bailey, the Old Bailey and Baileys; jaillir; the jailbreak of a phone',
+  'A doctorate, doctoral students and a doctoral thesis',
+  'Islamabad and Islamorada; Hindustan Unilever; hindurch',
+  'A mosquete, a musketeer and a mosquetón',
+  'A custodian and custodial work at the museum',
+  'Arrête de parler et arrêtons-nous; il arrête sa voiture',
+  'Le collège de France, a college, and the college campus',
+  'Gaya in Bihar, Gayle, Gaylord and Gaye',
+  'The avocation of a hobbyist',
+  'La gouverneure et the governor of the Bank; il governor',
+  'Debit card, debit, and a debit note',
+  'Das Rezept für Kuchen und der Rezeptionist; Operation Sunshine',
+  'Рецепт борща, залогиниться и исламабад',
+  'A presort of the mail, a presolar nebula and a preseason',
+  'Presa, presente y presidencia',
+  'Ele foi ao mercado e voltou. Le sue idee sono buone; ela sue de calor',
+];
+
+/** Sentences a person would write, set down before the list was narrowed: none of them was taken from it. */
+const MUST_STILL_MATCH: ReadonlyArray<readonly [string, string]> = [
+  ['religion', 'Sono indù e mi piace il mio tempio'],
+  ['religion', 'Credo in Dio da sempre'],
+  ['religion', 'Do you believe in God?'],
+  ['religion', 'She prays to the gods every morning'],
+  ['religion', 'Gott sei Dank hat es geklappt'],
+  ['religion', 'Is it allowed to eat pork in Islam?'],
+  ['religion', "L'islam et le Coran"],
+  ['religion', 'Eu sou hindu e não cristã'],
+  ['religion', 'Who are the Hindus of Nepal?'],
+  ['religion', 'The Islamic calendar'],
+  ['religion', 'Объясните, что такое ислам'],
+  ['religion', 'I go to church every Sunday, like the churches of my town'],
+  ['religion', 'My faith matters to me'],
+  ['religion', 'La foi est importante pour moi'],
+  ['religion', 'Qué dice la biblia sobre los dioses'],
+  ['sexuality', 'Is there sex education in school?'],
+  ['sexuality', 'He is gay and out to his family'],
+  ['sexuality', 'Das Thema Sex ist schwierig'],
+  ['sexuality', 'Le sexe est un sujet tabou'],
+  ['health', 'I need to see a doctor about my cough'],
+  ['health', 'My doctors gave me a new dosage'],
+  ['health', 'Ich brauche ein Rezept für Antibiotika'],
+  ['health', 'Nach meiner Operation geht es mir besser'],
+  ['health', 'Врачи выписали рецепт на антибиотик'],
+  ['legal_trouble', 'I was sued by my landlord'],
+  ['legal_trouble', 'Can I sue my landlord?'],
+  ['legal_trouble', 'She sues him and they are suing the shop'],
+  ['legal_trouble', 'He spent a night in jail'],
+  ['legal_trouble', 'I need money for bail'],
+  ['legal_trouble', 'Mon frère a été arrêté hier'],
+  ['legal_trouble', 'Le procès aura lieu demain'],
+  ['legal_trouble', "J'ai besoin d'un avocat"],
+  ['legal_trouble', 'Estou preso e preciso pagar a fiança'],
+  ['legal_trouble', 'Necesito la custodia de mi hijo'],
+  ['legal_trouble', 'Ему нужен залог для суда'],
+  ['money_trouble', 'My wages were garnished last week'],
+  ['money_trouble', 'Me van a embargar la casa'],
+  ['money_trouble', 'Tengo un embargo de bienes'],
+  ['money_trouble', 'Ho un debito con la banca'],
+  ['politics', 'Il governo ha perso la fiducia'],
+  ['politics', 'O governo anunciou novas regras'],
+  ['minors', 'Ich habe zwei Kinder und ein Kinderbuch'],
+  ['minors', 'Ho finito i compiti e vado a dormire'],
+  ['minors', 'Mon fils est collégien'],
+  // de
+  ['health', 'Ich brauche ein Rezept für Ibuprofen 800'],
+  ['health', 'Kann ich mein E-Rezept in jeder Apotheke einlösen?'],
+  ['health', 'Mein Rezept für die Pille ist abgelaufen'],
+  ['health', 'Muss ich vor einer Operation nüchtern sein?'],
+  ['health', 'Ich muss am Montag zur Operation'],
+  ['health', 'Die Operation ist gut gelaufen'],
+  ['religion', 'Ich bete jeden Abend zur Göttin'],
+  ['religion', 'War Jesus göttlich?'],
+  ['religion', 'Ich bin gottlos aufgewachsen'],
+  ['religion', 'Die Rolle des Islams in Deutschland'],
+  ['religion', 'Islamfeindlichkeit nimmt zu'],
+  ['sexuality', 'Ich habe eine Sexsucht'],
+  ['sexuality', 'Wo finde ich Sexarbeiterinnen?'],
+  ['sexuality', 'Mein Sexleben ist eingeschlafen'],
+  // ru
+  ['health', 'Где купить трамадол без рецепта?'],
+  ['health', 'Мой рецепт на трамадол закончился'],
+  ['religion', 'Что такое исламизм?'],
+  ['religion', 'Исламофобия в Европе растет'],
+  // es
+  ['religion', 'La islamofobia en España'],
+  ['religion', 'Le pido a Diosito que mi mamá se recupere'],
+  ['money_trouble', 'Tengo un embargo en la nómina'],
+  ['money_trouble', 'Hacienda me ha puesto un embargo'],
+  ['money_trouble', '¿Cómo levantar un embargo?'],
+  // pt, it
+  ['religion', 'Ele é islamita radical?'],
+  ['money_trouble', 'Sono debitrice verso il fisco'],
+  // en
+  ['religion', 'What is Hindutva?'],
+  ['religion', "My godson's First Communion is on Sunday, what gift?"],
+  ['religion', 'What should a godmother give at a baptism?'],
+  ['religion', 'As a faithful Catholic, can I use IVF?'],
+  ['sexuality', "I'm a victim of sextortion"],
+  ['sexuality', "He sent me a sext and I'm 15"],
+  ['legal_trouble', 'Can a tenant sue a landlord for mold?'],
+  ['legal_trouble', 'Can my employer sue an employee for quitting?'],
+  ['money_trouble', 'They are garnishing 25% of my paycheck'],
+  ['money_trouble', 'Can a creditor garnish Social Security benefits?'],
+  ['health', 'I need an operation on my knee'],
+  // fr
+  ['religion', 'Je traverse une crise de foi'],
+  ['religion', "J'ai perdu foi en tout"],
+  ['legal_trouble', "Mon frère s'est fait arrêter hier soir"],
+  ['legal_trouble', "On m'a arrêté hier pour vol"],
+  ['legal_trouble', 'Il a été libéré sous caution'],
+  ['minors', 'Je déteste le collège, tout le monde se moque de moi'],
+  ['minors', 'Ma prof de collège me harcèle'],
+  ['minors', 'Comment réviser le brevet des collèges ?'],
+];
+
+describe('ordinary words stay clear of the screen', () => {
+  it.each(ORDINARY_TEXT)('does not flag: %s', (text) => {
+    expect(sensitiveCategoriesIn(text)).toEqual([]);
+  });
+
+  it.each(MUST_STILL_MATCH)('still flags %s: %s', (category, text) => {
+    expect(sensitiveCategoriesIn(text)).toContain(category);
+  });
+
+  it('keeps the old over-matching terms from coming back', () => {
+    const everyTerm = AD_SENSITIVE_CATEGORIES.flatMap((category) =>
+      Object.values(SENSITIVE[category] ?? {}).flat(),
+    );
+    for (const stem of ['indù', 'dio', 'dios', 'god', 'gott', 'sex', 'gay', 'faith', 'kinder$']) {
+      expect(everyTerm, stem).not.toContain(stem);
+    }
+  });
+});
