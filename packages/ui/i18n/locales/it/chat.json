@@ -575,8 +575,11 @@
   },
   "contextWindowFull": {
     "full": "Questa chat è piena.",
+    "almostFull": "Questa chat è quasi piena.",
     "summaryFailed": "Impossibile riepilogare questa chat.",
-    "localOrOwnKey": "Piena. Non si può riassumere."
+    "localOrOwnKey": "Piena. Non si può riassumere.",
+    "newChatWithSummary": "Nuova chat con riepilogo",
+    "upgradeToContinue": "Passa a un piano superiore per continuare qui"
   },
   "continuedFrom": {
     "withTitle": "Continuazione di {{title}}",

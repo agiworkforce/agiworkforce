@@ -575,8 +575,11 @@
   },
   "contextWindowFull": {
     "full": "यह चैट भर गई है।",
+    "almostFull": "यह चैट लगभग भर गई है।",
     "summaryFailed": "इस चैट का सारांश नहीं बन सका।",
-    "localOrOwnKey": "भर गई। सारांश नहीं बन सकता।"
+    "localOrOwnKey": "भर गई। सारांश नहीं बन सकता।",
+    "newChatWithSummary": "सारांश के साथ नई चैट",
+    "upgradeToContinue": "यहाँ जारी रखने के लिए अपग्रेड करें"
   },
   "continuedFrom": {
     "withTitle": "{{title}} से जारी",
