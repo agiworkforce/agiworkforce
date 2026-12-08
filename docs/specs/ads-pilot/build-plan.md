@@ -111,7 +111,15 @@ no ads suite and no live app.
   - the sale-and-share analysis in `docs/compliance/compliance-matrix.md`.
 - [ ] **A data-protection assessment** for detecting sensitive topics in chats.
 - [ ] **The owner's decision on cross-provider classification.** Until then, only turns served by
-      the topic check's own provider can carry an ad.
+      the topic check's own provider can carry an ad. The local walk-through of 2026-12-08 showed
+      what that means for fill: Free's default Auto resolves to the fast OpenAI model, the topic
+      check runs on Anthropic only, so a default Free answer is never eligible and only answers on
+      Anthropic's small model carry a card. Two ways out:
+  - a topic check per serving provider (the same provider's fast model reads the turn, so the text
+    reaches no new recipient). Each provider's check needs its own evaluation run, and the OpenAI
+    one needs test spend that is not approved today;
+  - classifying across providers, which gives chat text a second recipient and has to be said in
+    the public statements above.
 - [ ] **Two-person review of ads** (one admin drafts, another approves), once staff roles exist.
 - [ ] **Counsel's view** on whether contextual first-party ads need consent, and an ads consent
       purpose if they do. Adding one changes the public consent centre.
@@ -119,6 +127,13 @@ no ads suite and no live app.
 - [ ] **A held-out evaluation set for the classifier.** Version 2 was revised on the measured rows,
       so its pass is not an independent measurement. The held-out run needs spend approval and
       Claude models only.
+- [ ] **A measured miss rate for the word list on earlier messages.** The topic check reads only
+      the current turn, and a turn with no commercial cue never reaches it, so the last 12 user
+      messages are guarded by the word list alone. A sensitive earlier message the list misses
+      leaves a later commercial turn eligible. The 2026-12-08 review of the narrowed stems found
+      22 such misses and they were added back, but the list was only checked by reading; the
+      held-out set above needs multi-turn cases in every listed language, and the German and
+      Russian prescription phrases need a fluent reader.
 - [ ] **Real traffic data on the two cases this build leaves ineligible:**
   - a drafted tool call that never ran;
   - a durable run with a failed step.
@@ -130,6 +145,11 @@ no ads suite and no live app.
 - [ ] **Step-up authentication** on the admin ads routes, when the console gets it.
 - [ ] **Editable caps in the console**, once the governed settings store lands. Until then the
       caps are environment keys.
+- [ ] **An "Ads controls" entry in Settings navigation**, shown only while the account's
+      `ads.serving` flag is on. Today `/settings/ads` is reached from the card's menu only. The
+      entry needs a new key in the shared `SettingsNavKey` union
+      (`packages/ui/ui/src/settings-nav.ts`), which every surface's settings switch reads, a
+      flag-aware row in the web settings modal, and a `nav.ads` string in the 12 `ads.json` files.
 - [ ] **Reviewed, approved house creatives** in the production catalogue, through the Ads panel.
 - [ ] **Migration 0469 applied** to production by the founder (`--confirm-production`), before
       this code ships as intended. If the code ships first, erasure, the export and the controls

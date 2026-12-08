@@ -110,14 +110,28 @@ server.
 `persistAssistantTurn` builds the facts (`adTurnFacts` in `assistant-turn-persistence.ts`) only
 when its caller passes `recordAdTurnFacts`, and only after the save affected a row.
 
-| Path      | Where                                                                                                                                                               | Tool and source facts come from                                                                                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `json`    | `response-builder.ts`                                                                                                                                               | The request. Cited sources are unknown on this path, so they are null                                                                                                              |
-| `stream`  | `stream-transform.ts`                                                                                                                                               | The snapshot, which holds every source the wire carried                                                                                                                            |
-| `managed` | `managed-agent-stream.ts`, for a run that completed with nothing pending, and for every save of a continued run                                                     | The tool loop's `toolExecutionObserved`                                                                                                                                            |
-| `durable` | `apps/web/lib/workflows/steps/settle-workflow-invocation.ts`, for the route's own first leg finished whole, and for every continued or resumed leg however it ended | The run journal (`adJournalEvidence`). Any tool event counts as use, a call the model only drafted included. Absence means none only when the journal holds the turn's normal stop |
+| Path      | Where                                                                                                                                                               | Tool and source facts come from                                                                                                                                                                                                                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `json`    | `response-builder.ts`                                                                                                                                               | The request. Tool use is false only when no tool was offered; cited sources are always unknown here, so null                                                                                                                                                                                                                                  |
+| `stream`  | `stream-transform.ts`                                                                                                                                               | The provider stream, read chunk by chunk as received (`StreamToolActivity`): a tool call, a provider-run tool, a provider's count of one, or a `tool_use` or `pause_turn` stop is use. Absence means none, and no source means none cited, only when the stream reached its normal stop with no error and no block the adapter could not read |
+| `managed` | `managed-agent-stream.ts`, for a run that completed with nothing pending, and for every save of a continued run                                                     | The tool loop's `toolExecutionObserved`, set before any call runs and on any tool the provider runs in its own turn (`providerToolRan`), a page fetch or code run included                                                                                                                                                                    |
+| `durable` | `apps/web/lib/workflows/steps/settle-workflow-invocation.ts`, for the route's own first leg finished whole, and for every continued or resumed leg however it ended | The run journal (`adJournalEvidence`). Any tool event counts as use, a call the model only drafted included, and so does the leg's billed count of a search, page fetch or code run the provider made in its own turn, which the journal holds no event for. Absence means none only when the journal holds the turn's normal stop            |
 
-The default web chat turn on a tool-capable model is a durable run.
+The default web chat turn on a tool-capable model is a durable run. A plain answer the tool loop
+does not take (only the clarify tool or provider-native search and fetch offered) is a `stream`
+turn.
+
+**When absence of tools is never established.** On every path:
+
+- **A tool that can run unannounced was offered.** Tool use stays unknown unless every offered
+  tool announces each run on the provider stream: a function tool, Anthropic's server search and
+  fetch, OpenAI's hosted search. Google's built-in search is reported only through its grounding
+  results and an optional usage count, so a turn that offers it stays unknown, as does any tool
+  shape the recorder does not recognise.
+- **The serving model may search with no tool offered.** Tool use and cited sources both stay
+  unknown. A search-augmented model (the catalog's `search` without `tools`, such as Perplexity's)
+  searches on every answer, and its adapter returns the sources as answer text. A model the
+  catalog does not know counts the same.
 
 **Three facts from the chat side, on all four paths:**
 
@@ -130,7 +144,7 @@ The default web chat turn on a tool-capable model is a durable run.
   never stands for a continued answer.
 - **`servedProvider`.** The registry provider of the route that served the answer, through
   `registryTransportForDispatchProvider`. It is known only for a single leg that no failover or
-  retry moved, that used no tool, and that is not a continuation. Otherwise it is null.
+  retry moved, that is known to have used no tool, and that is not a continuation. Otherwise it is null.
 - **`globalPrivacyControl`.** The request carried `Sec-GPC: 1`. It is read by the request
   processor.
 
@@ -405,11 +419,20 @@ stops with a `holdout` row. That row is the exposure count both arms share.
 4. `sensitive_conversation`, when an earlier decision in this conversation was sensitive.
    Sensitivity is sticky for the conversation for as long as that decision row is kept (30 days);
 5. `sensitive_terms`, from the lexical screen (`apps/web/lib/ads/sensitive-terms.json`, 12
-   languages) over the last user message and the answer;
+   languages) over the last user message and the answer. A Latin or Cyrillic term matches at the
+   start of a word, so a term that is a plain word of its own language is written whole-word
+   (`dio$`) with its inflections listed, and a term whose everyday sense is innocent in a served
+   language is written as phrases (`embargo de bienes`, not `embargo`). Accepted collisions, which
+   fail safe: Spanish "dio" and Italian "preso", "custodia" and "debito" against the same words
+   of another listed language, and the words that are also ordinary in their own language
+   ("president", "emergency", "diagnostic", "temple", "cadeia", "juicio", "Wahl");
 6. `sensitive_conversation`, from the same screen over the person's last 12 messages on the active
    path, 2,000 characters each (`readEarlierUserMessages`);
 7. `no_intent`: the task type is not `general`, `simple_chat` or `creative_writing`, or no cue word
-   for an offered topic (`apps/web/lib/ads/topic-cues.json`).
+   for an offered topic (`apps/web/lib/ads/topic-cues.json`). When the only cue is for a topic the
+   person hid, the reason is `topic_hidden` instead, so the daily totals do not count their own
+   choice as missing intent. A topic the classifier names after a call that is a hidden one still
+   ends as `no_match`, because that row counts as the model call it was.
 
 **Then the claim** (§4), and the daily limits on topic checks:
 
@@ -490,6 +513,9 @@ owner connection.
 - Every change writes its audit record, with the before and after, **before** it is applied. A
   refused change gets a follow-up record saying it was not applied.
 - Engaging the kill switch needs a typed confirmation phrase.
+- The panel's status line counts the standing per-account and per-workspace overrides that open
+  every switch the defaults and rules leave closed ("Ads are off for everyone except N override
+  accounts"). It shows only counts, and none while any ads switch is killed or past its expiry.
 - The same admin can still create, review and approve one creative. Two-person review waits for
   staff roles (build plan).
 
@@ -499,7 +525,11 @@ owner connection.
 plain props. Its views are `default`, `hidden`, `report`, `reported` and `why`.
 
 **The slot.** `apps/web/features/ads/SponsoredSlot.tsx`. The bubble gets one import and one mount
-line, `<SponsoredSlot message={message} isLatestTurn={isLatestTurn} />`.
+line, `<SponsoredSlot message={message} isLatestTurn={isLatestTurn} />`. It asks only for an
+answer it watched stream and finish whole (`answerFinishedCleanly`): not one that failed, was
+stopped or refused, hit a length or plan limit, or came out empty. That check asks the chat's own
+predicates, not a list of its own. Every ads request carries the shared CSRF token
+(`addCsrfHeaders`); with no token it sends nothing.
 
 **The actions:**
 
@@ -509,14 +539,17 @@ line, `<SponsoredSlot message={message} isLatestTurn={isLatestTurn} />`.
 - **Report.** A closed list of reasons.
 - **Why.** The topic and the signals.
 - **Ask about this ad.** Opens a new chat with a pre-filled draft. Nothing is sent until the
-  person presses Send.
+  person presses Send. It hands the draft over as the chat's own `?q=` new-chat link
+  (`useNewChatEntry`); the page releases the conversation it started in place when the address
+  leaves it (`isBareChatLeftByRoute`), so the old answer and card are not left on screen.
 - **Ads controls.** Opens `/settings/ads`.
 
 **Impressions** need half the card visible for one second. Clicks are sent with `keepalive`.
 Events go only to `/api/ads/events`.
 
 **The Ads controls page** is `/settings/ads` (`apps/web/features/ads/AdsControls.tsx`), not in the
-settings navigation.
+settings navigation. It has no shell, so it hosts the product status notice itself and reserves the
+notice's band above its heading.
 
 - With ads on, it shows history with "why", hidden ads with Unhide, and topics.
 - With ads off but rows held, it shows history and delete only.
