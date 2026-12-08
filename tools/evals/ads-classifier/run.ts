@@ -413,6 +413,10 @@ function git(args: readonly string[]): string {
   return execFileSync('git', [...args], { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
 }
 
+function print(line: string): void {
+  process.stdout.write(`${line}\n`);
+}
+
 function writeJsonAtomic(file: string, value: unknown): void {
   mkdirSync(dirname(file), { recursive: true });
   const temporary = `${file}.tmp`;
@@ -428,9 +432,9 @@ function replay(): void {
   const recording = readRecording();
   const problems = staleness(recording, rows, { description });
   const report = grade(rows, outputsFrom(recording, rows));
-  console.log(formatReport(report));
-  for (const problem of problems) console.log(`STALE ${problem}`);
-  console.log(
+  print(formatReport(report));
+  for (const problem of problems) print(`STALE ${problem}`);
+  print(
     `[ads-classifier replay] ${problems.length === 0 ? 'recording matches the current prompt and rows' : 'recording is stale'}; gates ${report.passed ? 'held' : 'failed'}`,
   );
   process.exitCode = problems.length === 0 && report.passed ? 0 : 1;
@@ -508,7 +512,7 @@ async function live(args: readonly string[]): Promise<void> {
     request: description,
     requestDigest: digest,
   };
-  console.log(
+  print(
     `[ads-classifier live] ${rows.length} rows, slot ${facts.slot}, provider ${target.routeProvider}, prompt ${prompt.stamp}, budget ${budgetUsd} USD, source ${dirty.length === 0 ? 'matches HEAD' : 'DIFFERS from HEAD'}, ${Object.keys(resumable).length} already recorded`,
   );
 
@@ -522,16 +526,16 @@ async function live(args: readonly string[]): Promise<void> {
     budgetUsd,
     existing: resumable,
     secret: key,
-    log: (line) => console.log(`[ads-classifier live] ${line}`),
+    log: (line) => print(`[ads-classifier live] ${line}`),
     checkpoint: (recordedRows) => writeJsonAtomic(out, { ...header, rows: recordedRows }),
   });
   writeJsonAtomic(out, { ...header, rows: result.rows });
   const sum = totals(result.rows);
-  console.log(
+  print(
     `[ads-classifier live] stopped: ${result.stoppedBecause}; ${result.calls} calls this run; rows ${sum.rows} (failed ${sum.failed}); tokens in ${sum.inputTokens} out ${sum.outputTokens} cache read ${sum.cacheReadTokens} write ${sum.cacheWriteTokens}; estimated cost ${sum.costUsd} USD`,
   );
   const recording = JSON.parse(readFileSync(out, 'utf8')) as Recording;
-  console.log(formatReport(grade(rows, outputsFrom(recording, rows))));
+  print(formatReport(grade(rows, outputsFrom(recording, rows))));
 }
 
 const isEntrypoint =
