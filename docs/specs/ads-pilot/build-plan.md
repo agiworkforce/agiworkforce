@@ -108,7 +108,8 @@ call, a production migration or a deploy. The coordinator names each wave's regi
 - **Done:**
   - the labelled set of README §8 exists;
   - the offline replay runs in CI against recorded outputs;
-  - the live runner accepts only the Claude family slot. It is not run in this build.
+  - the live runner accepts only the Claude slot. One live run is part of this build (README §8);
+    the prompt is promoted to `stable` only with that measured result.
 - **Checks:** the eval tool's own tests and the prompt-coverage test.
 
 ### Wave 6: strings and the card

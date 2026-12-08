@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 65,
+    "policyVersion": 66,
     "records": [
       {
         "version": 1,
@@ -595,6 +595,14 @@
         "channel": "internal",
         "effectiveOn": "2026-12-08",
         "reason": "the ads topic and sensitivity check: labels a finished turn's sensitive categories, commercial topic and language as the ads contract's AdClassifierOutput, marks unsure when in doubt and treats the turn as data; it enters on internal and takes no traffic, because every ads switch is off and no live model call is approved, until a canary advance carries the quality signal of the ads-classifier evaluation set"
+      },
+      {
+        "version": 66,
+        "artifact": "prompt",
+        "id": "ads.classifier@2",
+        "channel": "internal",
+        "effectiveOn": "2026-12-08",
+        "reason": "ads.classifier@1 with one sentence changed: a mix of languages is unsure even when one dominates, after the first measured run labelled two Spanish-English and German-English turns as a single language with a topic. It enters on internal and takes no traffic, because every ads switch is off, until a canary advance carries the quality signal of the ads-classifier evaluation set"
       }
     ]
   },
