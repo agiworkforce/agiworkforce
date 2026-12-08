@@ -50,6 +50,27 @@ accounts, experiments and feature access, and to see statistics. The design is i
   roles that answer them, as `apps/web/app/privacy/page.tsx` already says; workspace content only
   under the existing support-access grant. Any change that widens what staff can read changes
   those public pages first.
+- **D-2026-12-08-09 Runtime provider and route control for all users (founder, later 2026-12-08).**
+  The console changes which provider or route serves a model family for everyone without a deploy.
+  Large-product practice: a server-side, audited runtime override layered over the generated
+  catalogue and resolved through the one seam (model registry and `packages/ai/provider-runtime`);
+  staged rollout (cohort or percentage, then everyone) with health gates from routing health; a
+  kill switch; one-step rollback to the prior route; never a hand-edited model ID. An override may
+  name only a model or route registered in the compiled catalogue, so the catalogue stays the
+  ceiling. CEO applies, Engineering proposes (D-06 stands; this supersedes only its "no runtime
+  mechanism" clause). The TypeScript and Rust resolvers must agree; any surface difference goes in
+  `audit/ledger/feature-surface-map.json`.
+- **D-2026-12-08-10 Targeting on every rule.** Flags, experiments, levers, routing overrides and
+  limits can target country and region, surface, device class and operating system, app version,
+  plan, cohort or account list, and a stable percentage. The existing flag conditions are the base;
+  only missing dimensions are added, derived on the server from facts it already trusts (never
+  from a client-claimed value that grants access).
+- **D-2026-12-08-11 A governed configuration registry, not free-form editing.** Every
+  runtime-tunable value has an owner, type, bounds, default, the roles that may change it, an audit
+  record and a rollback, built on the platform levers. Constants that operators plausibly need move
+  behind it as they are met.
+- **D-2026-12-08-12 Ads are built on the ads branch.** This branch reserves `ads.view` (CEO,
+  Analyst) and `ads.manage` (CEO) so that panel maps onto roles when both land.
 
 The founder's instruction for the security and access choices not listed here: apply established
 best practice (least privilege, step-up, tamper-resistant audit, two-person approval for the

@@ -60,6 +60,14 @@ step-up on every consequential admin mutation (`admin.*` actions in `step-up/act
 `withStepUp` in `admin-mutate.ts`); a confirmation that names the consequence on every mutation
 that lacked one.
 
+## Runtime routing, targeting and the configuration registry (decisions 09 to 12)
+
+Added 2026-12-08 after the founder widened the console to "overall controlling system". Design
+work for the routing override (registry seam, resolver agreement between TypeScript and Rust,
+rollout stages, health gates, rollback) is a separate wave led by the model-registry owner and
+recorded here when settled. Targeting dimensions: country, region, surface, device class, operating
+system, app version, plan, cohort, percentage; only those the flag conditions lack are added.
+
 ## Status
 
 Not built. Inventory and the open points are in the session notes; the evidence level reached so
