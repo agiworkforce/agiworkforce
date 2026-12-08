@@ -295,6 +295,50 @@
       }
     },
     {
+      "id": "home-starters",
+      "label": "Starters on the empty chat home, from the shared registry",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": ["S12.04"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/chat/components/HomeStarters/HomeStarters.tsx",
+            "mount": "apps/web/features/chat/pages/WebChatPage.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/chat/components/HomeStarters/HomeStarters.tsx",
+            "mount": "apps/web/features/chat/pages/WebChatPage.tsx"
+          }
+        },
+        "mobile": {
+          "absent": "The mobile empty chat shows no prompt starters (MOBILE-HOME-NO-STARTERS-01); apps/mobile/src/features/chat/components/ChatEmptyState.tsx shows connector suggestions only. The registry in packages/ui/unified-chat/src/lib/homeStarterDefinitions.ts and the homeStarters keys in the shared catalog are ready to reuse."
+        },
+        "cli": {
+          "absent": "The CLI has no chat home screen; a session opens straight at its prompt."
+        },
+        "vscode": {
+          "absent": "The VS Code chat panel has its own empty state and does not read the shared starter registry."
+        },
+        "chrome": {
+          "absent": "The Chrome side panel offers its own page prompts in apps/extension/src/side_panel.ts and does not read the shared starter registry."
+        },
+        "api": {
+          "absent": "A screen on the chat home; no API behaviour reads the starters."
+        }
+      },
+      "ledgerDisagreements": {
+        "chrome": {
+          "kind": "ledger-says-present",
+          "reason": "The ledger counts the side panel's own prompt suggestions as done. This row tracks only the shared registry, which the panel does not read, so the cell stays absent."
+        }
+      }
+    },
+    {
       "id": "history",
       "label": "History",
       "group": "core-consumer",

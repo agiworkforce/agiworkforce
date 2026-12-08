@@ -1,7 +1,9 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import React from 'react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StyleSelector } from './StyleSelector';
+import { StyleMenu, useActiveStyleName } from './StyleMenu';
 import {
   useStyleStore,
   DEFAULT_PRESET_STYLE,
@@ -201,5 +203,103 @@ describe('the Learning response style', () => {
 
     expect(instruction).toContain('Teach step by step');
     expect(instruction).toContain('question');
+  });
+});
+
+describe('StyleMenu, opened from the + menu', () => {
+  beforeEach(() => {
+    act(() => {
+      useStyleStore.setState({
+        style: 'default',
+        length: 'brief',
+        activeCustomStyleId: null,
+        customStyles: [],
+      });
+    });
+  });
+
+  function Anchor({ open, onClose }: { open: boolean; onClose: () => void }) {
+    const ref = React.useRef<HTMLButtonElement>(null);
+    return (
+      <>
+        <button ref={ref} type="button">
+          anchor
+        </button>
+        <StyleMenu open={open} anchorRef={ref} onClose={onClose} />
+      </>
+    );
+  }
+
+  it('lists the presets and the custom styles, as the old trigger did', async () => {
+    act(() => {
+      useStyleStore.getState().addCustomStyle('Pirate', 'Write like a pirate', '');
+    });
+    render(<Anchor open onClose={vi.fn()} />);
+
+    const panel = await screen.findByRole('dialog', { name: 'Response style' });
+    expect(within(panel).getAllByRole('button', { name: /^Concise/ }).length).toBeGreaterThan(0);
+    expect(within(panel).getByText('Pirate')).toBeInTheDocument();
+  });
+
+  it('applies the chosen preset and closes', async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<Anchor open onClose={onClose} />);
+
+    const panel = await screen.findByRole('dialog', { name: 'Response style' });
+    await user.click(within(panel).getAllByRole('button', { name: /^Concise/ })[0]!);
+
+    expect(useStyleStore.getState().style).toBe('concise');
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('closes on a press outside the panel and stays open for one inside it', async () => {
+    const onClose = vi.fn();
+    render(<Anchor open onClose={onClose} />);
+    const panel = await screen.findByRole('dialog', { name: 'Response style' });
+
+    fireEvent.mouseDown(panel);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.mouseDown(document.body);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders nothing while closed and listens for nothing', () => {
+    const onClose = vi.fn();
+    render(<Anchor open={false} onClose={onClose} />);
+
+    expect(screen.queryByRole('dialog', { name: 'Response style' })).toBeNull();
+    fireEvent.mouseDown(document.body);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('useActiveStyleName', () => {
+  function Name() {
+    const name = useActiveStyleName();
+    return <p data-testid="name">{name ?? 'none'}</p>;
+  }
+
+  it('is null on the saved default and names a preset or a custom style otherwise', () => {
+    act(() => {
+      useStyleStore.setState({
+        style: 'default',
+        length: 'brief',
+        activeCustomStyleId: null,
+        customStyles: [],
+      });
+    });
+    render(<Name />);
+    expect(screen.getByTestId('name')).toHaveTextContent('none');
+
+    act(() => useStyleStore.getState().setStyle('formal'));
+    expect(screen.getByTestId('name')).toHaveTextContent('Formal');
+
+    act(() => {
+      useStyleStore.getState().addCustomStyle('Pirate', 'Write like a pirate', '');
+    });
+    const custom = useStyleStore.getState().customStyles[0]!;
+    act(() => useStyleStore.getState().setActiveCustomStyle(custom.id));
+    expect(screen.getByTestId('name')).toHaveTextContent('Pirate');
   });
 });

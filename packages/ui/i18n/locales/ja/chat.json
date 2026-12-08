@@ -185,6 +185,7 @@
     "stopCurrentResponse": "現在の応答を停止",
     "stopGeneration": "生成を停止",
     "suggestedSkills": "おすすめのスキル",
+    "allSkills": "すべてのスキル",
     "voiceAwaitingApproval": "音声アクションが承認待ちです",
     "voiceExecuting": "音声アクションを実行中",
     "voiceIdle": "音声入力",
@@ -622,5 +623,26 @@
     "comingSoon": "近日公開",
     "continuesWhenConnected": "{{app}}が接続されると、この返信の続きを作成します。ただし、すでに変更を行った場合は除きます。",
     "retryAfterConnect": "接続後、このリクエストをもう一度実行してください。"
+  },
+  "homeStarters": {
+    "label": "提案",
+    "image": {
+      "label": "画像を作成"
+    },
+    "write": {
+      "label": "文章作成を手伝って",
+      "prompt": "文章作成を手伝ってください。内容:"
+    },
+    "connect": {
+      "label": "アプリを接続"
+    },
+    "summarize": {
+      "label": "ファイルを要約",
+      "prompt": "このファイルを要約してください。"
+    },
+    "explain": {
+      "label": "トピックを説明",
+      "prompt": "次について説明してください:"
+    }
   }
 }

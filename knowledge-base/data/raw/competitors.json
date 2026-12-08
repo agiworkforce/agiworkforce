@@ -22527,7 +22527,7 @@
                 ],
                 "evidence": [
                   "apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2898",
-                  "apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx:36"
+                  "apps/web/features/chat/components/HomeStarters/HomeStarters.tsx:47"
                 ]
               },
               "gap": "Suggestion cards for plugins missing.",
