@@ -21,6 +21,7 @@ import {
   canPersistAssistantTurn,
   persistAssistantTurn,
   type AssistantTurnSnapshot,
+  type DurableAdTurnFacts,
 } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import { recordStoppedRunAssistantTurn } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
 import {
@@ -242,13 +243,62 @@ const OPEN_ACTIVITY_CLOSE_STATUS: Readonly<
   paused: null,
 };
 
+/*
+ * What the run's journal shows about tools and sources, for the ads facts. A
+ * call the model only drafted is not use; an executed one, a provider-run tool,
+ * an attached file or an approval, input or device request is. Absence counts
+ * as "none" only when the journal holds the turn's normal closing stop, so a
+ * journal that was cut short reads as unknown.
+ */
+const AD_TOOL_EVENT_TYPES: ReadonlySet<string> = new Set([
+  'tool-use-start',
+  'caller-tools-requested',
+  'server-tool-use',
+  'server-tool-result',
+  'tool-execution-queued',
+  'tool-execution-start',
+  'tool-execution-end',
+  'command-started',
+  'file-changed',
+  'turn-diff',
+  'artifact-produced',
+  'approval-requested',
+  'input-requested',
+  'device-step-requested',
+]);
+const AD_NORMAL_STOP_REASONS: ReadonlySet<string> = new Set([
+  'end-turn',
+  'stop-sequence',
+  'max-tokens',
+]);
+
+function adJournalEvidence(
+  envelopes: readonly AgentEventEnvelope[],
+  searchResultCount: number,
+): DurableAdTurnFacts {
+  const settled = envelopes.some(
+    ({ event }) => event.type === 'stop' && AD_NORMAL_STOP_REASONS.has(event.reason),
+  );
+  const toolRan = envelopes.some(({ event }) => AD_TOOL_EVENT_TYPES.has(event.type));
+  const sourced =
+    searchResultCount > 0 || envelopes.some(({ event }) => event.type === 'source-list');
+  return {
+    path: 'durable',
+    toolUsed: toolRan ? true : settled ? false : undefined,
+    sourcesCited: sourced ? true : settled ? false : undefined,
+  };
+}
+
 async function readRunStreamEvidence(
   db: ReturnType<typeof getNeonDb>,
   input: CloudAgentWorkflowInput,
   outcome: WorkflowTerminalOutcome,
   settlementState: AgentTaskState | null,
   answerText: string,
-): Promise<AssistantTurnSnapshot['streamEvidence']> {
+): Promise<{
+  streamEvidence: AssistantTurnSnapshot['streamEvidence'];
+  adEvidence: DurableAdTurnFacts | undefined;
+}> {
   try {
     const scopedDb = createClaimedUserScopedDb(db, {
       userId: input.userId,
@@ -263,7 +313,8 @@ async function readRunStreamEvidence(
       return envelope ? [envelope] : [];
     });
     const folded = foldTurnEvidence(envelopes);
-    if (!folded.agentActivity) return undefined;
+    const adEvidence = adJournalEvidence(envelopes, folded.searchResults.length);
+    if (!folded.agentActivity) return { streamEvidence: undefined, adEvidence };
     const close = OPEN_ACTIVITY_CLOSE_STATUS[outcome];
     const agentActivity = close
       ? finishOpenTurnActivity(folded.agentActivity, {
@@ -272,15 +323,18 @@ async function readRunStreamEvidence(
         })
       : folded.agentActivity;
     return {
-      agentActivity,
-      searchResults: citedSourcesFirst(answerText, folded.searchResults),
+      streamEvidence: {
+        agentActivity,
+        searchResults: citedSourcesFirst(answerText, folded.searchResults),
+      },
+      adEvidence,
     };
   } catch (error) {
     logger.warn(
       { error, runId: input.runId },
       "The run's steps and sources could not be rebuilt; the turn is saved without them",
     );
-    return undefined;
+    return { streamEvidence: undefined, adEvidence: undefined };
   }
 }
 
@@ -302,16 +356,25 @@ async function persistWorkflowAssistantTurn(
   });
   const finishReason = await workflowFinishReason(db, input, outcome);
   const generatedFiles = await readRunGeneratedFiles(db, input);
-  const streamEvidence = await readRunStreamEvidence(
+  const { streamEvidence, adEvidence } = await readRunStreamEvidence(
     db,
     input,
     outcome,
     settlement.state,
     journal.text,
   );
+  // Only the chat route's own first leg, finished whole: a resumed leg ran its
+  // earlier legs in other requests, and a paused, failed or partial run did not finish.
+  const plainFirstLeg =
+    outcome === 'completed' &&
+    settlement.state === 'ready_for_review' &&
+    !input.continuation &&
+    !input.predecessorApproval &&
+    !input.research;
   await persistAssistantTurn({
     processed,
     userId: input.userId,
+    ...(plainFirstLeg && adEvidence ? { recordAdTurnFacts: adEvidence } : {}),
     snapshot: {
       content: `${journal.text}${settlement.note}`,
       model: serving.chatRequest.model,

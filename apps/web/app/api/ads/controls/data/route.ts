@@ -5,6 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import { deleteAdsData } from '@/lib/ads/controls';
 import { openAdsRoute } from '@/lib/ads/route-gate';
+import { getUserScopedDb } from '@/lib/server/rls-db';
 import { withErrorHandler } from '@/lib/error-handler';
 import { logger } from '@/lib/logger';
 
@@ -20,6 +21,7 @@ async function handleDelete(request: NextRequest): Promise<NextResponse> {
     rateLimitKey: 'ads-controls',
     mutating: true,
     ownedRows: true,
+    scopedDb: getUserScopedDb,
   });
   if ('response' in gate) return gate.response as NextResponse;
   const deleted = await deleteAdsData(gate.open.scoped.db, gate.open.scoped.userId);
