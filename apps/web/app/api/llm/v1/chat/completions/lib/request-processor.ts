@@ -2182,6 +2182,8 @@ export type ProcessedRequest = {
   /** The earlier conversations this turn's recall quoted, shown beside the answer. */
   pastChatSources?: readonly PastChatCitation[];
   memoryCitations?: readonly ManagedMemoryCitation[];
+  /** Account memory or recalled chats were put in the prompt, whether or not they were cited. */
+  memoryInContext?: boolean;
   assistantMessageId?: string | undefined;
   assistantContinuationSeed?: string;
   assistantContentEditRevision?: string;
@@ -5556,6 +5558,7 @@ async function processAdmittedRequest(
     applyManagedMemoryContext(chatRequest, turnContext.memoryPrompt);
     dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'memory');
   }
+  const memoryInContext = Boolean(turnContext?.memoryPrompt || turnContext?.pastChatPrompt);
 
   if (isFreePlanTier(subscription.plan_tier) && !freeTrialEnabled) {
     const recovery = quotaRecoveryFor('free_trial_model_only', subscription);
@@ -8554,6 +8557,7 @@ async function processAdmittedRequest(
     ...(sentCitations.memoryCitations.length
       ? { memoryCitations: sentCitations.memoryCitations }
       : {}),
+    memoryInContext,
     assistantMessageId: chatRequest.assistant_message_id,
     ...(ownership.assistantContinuationSeed !== undefined
       ? { assistantContinuationSeed: ownership.assistantContinuationSeed }

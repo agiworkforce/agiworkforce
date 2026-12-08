@@ -662,6 +662,7 @@ export async function buildAdapterStreamResponse(
     await persistAssistantTurn({
       processed,
       userId,
+      recordAdTurnFacts: 'stream',
       snapshot: {
         content: assembler.canonicalText(),
         model: modelUsed,

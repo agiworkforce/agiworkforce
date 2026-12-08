@@ -9,6 +9,7 @@ import type { TurnEvidenceSource } from '@agiworkforce/unified-chat/turn-evidenc
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { repairContinuationSeam } from '@agiworkforce/unified-chat/continuation-seam';
 import {
+  AGI_WORK_MODE,
   INTERACTIVE_CARDS_METADATA_KEY,
   isEffort,
   PROJECT_FILE_CITATIONS_METADATA_KEY,
@@ -19,6 +20,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { withoutStoredCitationMarkupRow } from '@/lib/server/stored-assistant-text';
 import { logger } from '@/lib/logger';
+import { scheduleAdTurnFacts, type AdTurnFactsInput } from '@/lib/ads';
 import {
   isRoutingRedirectUrl,
   type RedirectResolutionOverrides,
@@ -197,6 +199,24 @@ export type AssistantTurnOrigin = Pick<
       | 'chatRequest'
       | 'assistantContinuationSeed'
       | 'assistantContentEditRevision'
+      | 'chatSurface'
+      | 'killSwitchSubject'
+      | 'subscriptionTier'
+      | 'workModeResolution'
+      | 'agentTurn'
+      | 'cloudHost'
+      | 'researchMode'
+      | 'googleUserData'
+      | 'untrustedContextPresent'
+      | 'turnAttachments'
+      | 'largeFileTurn'
+      | 'healthSpaceProjectId'
+      | 'memoryInContext'
+      | 'memoryCitations'
+      | 'pastChatSources'
+      | 'sensitiveContextPresent'
+      | 'zeroDataRetentionOnly'
+      | 'noTrainingOnly'
     >
   >;
 
@@ -354,10 +374,114 @@ export function canPersistAssistantTurn(processed: AssistantTurnOrigin): boolean
   );
 }
 
+/**
+ * Which chat-route answer path saved the turn. `stream`: the snapshot holds
+ * every source the wire carried, so no source means none was cited. `json`: it
+ * holds none of them, so whether sources were cited is unknown.
+ */
+export type AdTurnFactsPath = 'stream' | 'json';
+
+const TOOL_CALL_FINISH_REASONS: ReadonlySet<string> = new Set(['tool_calls', 'tool_use']);
+
+function carriesNonTextPart(messages: readonly { content?: unknown }[]): boolean {
+  return messages.some(
+    (message) =>
+      Array.isArray(message.content) &&
+      message.content.some((part) => (part as { type?: unknown } | null)?.type !== 'text'),
+  );
+}
+
+/**
+ * The facts the server holds for this saved answer. Every fact is true, false
+ * or undefined; undefined is stored as null and is ineligible, so a fact this
+ * request cannot establish is never written as false. Fields the processor sets
+ * only when true (`agentTurn`, `untrustedContextPresent`, the citation lists)
+ * read false when absent because its return literal is their only producer.
+ * `sensitiveContextPresent` is set only by Slack and scheduled runs, never on
+ * this route, so it is passed only when true.
+ */
+function adTurnFacts(
+  processed: AssistantTurnOrigin,
+  userId: string,
+  snapshot: AssistantTurnSnapshot,
+  path: AdTurnFactsPath,
+  ids: { conversationId: string; messageId: string },
+): AdTurnFactsInput | null {
+  if (!processed.chatSurface || !processed.killSwitchSubject) return null;
+  if (processed.organizationId === undefined) return null;
+  const toolEvidence =
+    processed.toolExecutionObserved === true ||
+    evidencedToolKeys(snapshot).length > 0 ||
+    TOOL_CALL_FINISH_REASONS.has(snapshot.finishReason ?? '');
+  const toolsOffered = processed.llmRequest
+    ? (processed.llmRequest.tools?.length ?? 0) > 0
+    : undefined;
+  const sourceEvidence = Boolean(
+    snapshot.sources?.length ||
+    snapshot.citations?.length ||
+    snapshot.streamEvidence?.searchResults.length ||
+    snapshot.research,
+  );
+  const resolution = processed.workModeResolution;
+  return {
+    ...ids,
+    userId,
+    organizationId: processed.organizationId,
+    surface: processed.chatSurface,
+    planTier: processed.subscriptionTier ?? null,
+    taskType: processed.resolvedTaskType ?? null,
+    flagSubject: processed.killSwitchSubject,
+    temporaryChat: processed.conversationIsTemporary,
+    workMode: resolution ? resolution.resolved === AGI_WORK_MODE : undefined,
+    agentTurn: Boolean(processed.agentTurn),
+    cloudHost: processed.cloudHost !== undefined,
+    researchMode: processed.researchMode,
+    cloudRun: snapshot.runReference !== undefined,
+    toolUsed: toolEvidence ? true : toolsOffered === false ? false : undefined,
+    sourcesCited: sourceEvidence ? true : path === 'stream' ? false : undefined,
+    googleUserData: processed.googleUserData,
+    untrustedContext: processed.untrustedContextPresent === true,
+    attachmentsPresent:
+      processed.turnAttachments && processed.chatRequest
+        ? processed.turnAttachments.length > 0 || carriesNonTextPart(processed.chatRequest.messages)
+        : undefined,
+    largeFileTurn: processed.largeFileTurn !== undefined,
+    projectSourcesPresent: Boolean(processed.projectSources?.length),
+    healthSpace:
+      processed.healthSpaceProjectId === undefined
+        ? undefined
+        : processed.healthSpaceProjectId !== null,
+    memoryInContext: processed.memoryInContext,
+    memoryCited: Boolean(processed.memoryCitations?.length),
+    pastChatsCited: Boolean(processed.pastChatSources?.length),
+    sensitiveContext: processed.sensitiveContextPresent === true ? true : undefined,
+    zeroDataRetentionOnly: processed.zeroDataRetentionOnly,
+    noTrainingOnly: processed.noTrainingOnly === true,
+  };
+}
+
+/** Never awaited by the turn and never throws into it: a failure here only means no ad. */
+function scheduleTurnAdFacts(...args: Parameters<typeof adTurnFacts>): void {
+  try {
+    const facts = adTurnFacts(...args);
+    if (facts) scheduleAdTurnFacts(facts);
+  } catch (error) {
+    logger.error(
+      {
+        event: 'ads_turn_facts_not_scheduled',
+        errorKind: error instanceof Error ? error.name : 'unknown',
+      },
+      '[ads] the turn facts were not scheduled; the turn stays ineligible',
+    );
+  }
+}
+
 export async function persistAssistantTurn(params: {
   processed: AssistantTurnOrigin;
   userId: string;
   snapshot: AssistantTurnSnapshot;
+  /** Passed only by the chat route's two answer paths; see `AdTurnFactsPath`. */
+  recordAdTurnFacts?: AdTurnFactsPath;
 }): Promise<void> {
   const { processed, userId, snapshot } = params;
   const conversationId = processed.conversationId;
@@ -572,6 +696,13 @@ export async function persistAssistantTurn(params: {
         messageId,
         content,
         artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY,
+      });
+    }
+
+    if (affected > 0 && params.recordAdTurnFacts) {
+      scheduleTurnAdFacts(processed, userId, snapshot, params.recordAdTurnFacts, {
+        conversationId,
+        messageId,
       });
     }
 
