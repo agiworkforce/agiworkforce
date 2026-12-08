@@ -647,7 +647,33 @@ export default function ChatTabScreen() {
             useChatViewStore.getState().selectedMediaModel.image === imageModel;
           const offer = await freeImageOfferFor(imageRequest, account);
           if (!isRequestCurrent()) return false;
-          if (offer.status !== 'offered') {
+          if (offer.status === 'offered') {
+            const title =
+              offer.prompt.length > 40 ? offer.prompt.slice(0, 40).trim() + '...' : offer.prompt;
+            if (!(await sharingAllowedWhile(isRequestCurrent, dispatchOptions?.onConsentDeclined)))
+              return false;
+            const conversationId = await createConversation(title, projectId ?? undefined);
+            if (!isRequestCurrent()) return false;
+            const accepted = dispatchOptions?.awaitCompletion
+              ? await sendMessage(conversationId, offer.prompt, offer.model)
+              : await resolveOnAcceptedSend(
+                  (onAccepted) =>
+                    sendMessage(conversationId, offer.prompt, offer.model, undefined, {
+                      onAccepted,
+                    }),
+                  () => {
+                    if (isRequestCurrent())
+                      setSendError('Image request could not be sent. Please try again.');
+                  },
+                );
+            if (accepted && isRequestCurrent()) {
+              openCreatedConversation(conversationId);
+              useChatViewStore.getState().resetMediaChoice('image');
+            }
+            return accepted;
+          }
+          // No free image model: a typed request goes on below as an ordinary chat turn.
+          if (offer.status !== 'chat') {
             if (offer.status === 'unknown') {
               Alert.alert(
                 FREE_IMAGE_OFFER_UNKNOWN_ALERT.title,
@@ -658,27 +684,6 @@ export default function ChatTabScreen() {
             }
             return false;
           }
-          const title =
-            offer.prompt.length > 40 ? offer.prompt.slice(0, 40).trim() + '...' : offer.prompt;
-          if (!(await sharingAllowedWhile(isRequestCurrent, dispatchOptions?.onConsentDeclined)))
-            return false;
-          const conversationId = await createConversation(title, projectId ?? undefined);
-          if (!isRequestCurrent()) return false;
-          const accepted = dispatchOptions?.awaitCompletion
-            ? await sendMessage(conversationId, offer.prompt, offer.model)
-            : await resolveOnAcceptedSend(
-                (onAccepted) =>
-                  sendMessage(conversationId, offer.prompt, offer.model, undefined, { onAccepted }),
-                () => {
-                  if (isRequestCurrent())
-                    setSendError('Image request could not be sent. Please try again.');
-                },
-              );
-          if (accepted && isRequestCurrent()) {
-            openCreatedConversation(conversationId);
-            useChatViewStore.getState().resetMediaChoice('image');
-          }
-          return accepted;
         }
         if (imageRequest.status === 'ready') {
           const title =
