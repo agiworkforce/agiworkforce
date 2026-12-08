@@ -1161,8 +1161,16 @@ export function ComposerFooter({
       historicalAttachments,
       needsTools: toolsArmed,
       ...(toolsLabel ? { toolLabel: toolsLabel } : {}),
+      planTier: knownTier,
     };
-  }, [conversationMessages, pendingAttachmentCount, pendingImageCount, toolsArmed, toolsLabel]);
+  }, [
+    conversationMessages,
+    pendingAttachmentCount,
+    pendingImageCount,
+    toolsArmed,
+    toolsLabel,
+    knownTier,
+  ]);
 
   const selectedCompatibility = useMemo(
     () => evaluateModelCompatibility(selectedModelId, compatibilityRequest),
@@ -1289,6 +1297,14 @@ export function ComposerFooter({
     return overrides;
   }, [knownTier, promotedModelId]);
 
+  const conversationOutgrewModel = useMemo(
+    () =>
+      conversationModelId
+        ? evaluateModelCompatibility(conversationModelId, compatibilityRequest).fullOnPlan === true
+        : false,
+    [conversationModelId, compatibilityRequest],
+  );
+
   const shortList = useMemo(
     () =>
       buildModelPickerShortList({
@@ -1300,7 +1316,8 @@ export function ComposerFooter({
         })),
         planTier: knownTier,
         favouriteModelIds,
-        conversationModelId,
+        // Auto says it stays on the chat's model only while the chat still fits it there.
+        conversationModelId: conversationOutgrewModel ? null : conversationModelId,
         selectedModelId,
         admitsModel: (modelId) => {
           const candidate = AVAILABLE_MODELS.find((model) => model.id === modelId);
@@ -1312,6 +1329,7 @@ export function ComposerFooter({
       }),
     [
       conversationModelId,
+      conversationOutgrewModel,
       favouriteModelIds,
       lockOverrides,
       knownTier,

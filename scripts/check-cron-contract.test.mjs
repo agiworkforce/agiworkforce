@@ -6,6 +6,7 @@ import test from 'node:test';
 
 import {
   CONTRACT_PATH,
+  readRouteControls,
   CRON_DIR,
   REPO_ROOT,
   VERCEL_CONFIG,
@@ -50,7 +51,9 @@ function route({
     auth
       ? '  if (!verifyCronRequest(request)) {\n    return NextResponse.json({ error: 1 }, { status: 401 });\n  }'
       : '  const ok = true;',
-    loop ? '  for (const row of rows) {\n    await work(row);\n  }' : '',
+    loop
+      ? `  for (const row of ${ceiling ? 'rows.slice(0, MAX_ROWS_PER_RUN)' : 'rows'}) {\n    await work(row);\n  }`
+      : '',
     record ? "  logger.info({ swept: rows.length }, 'swept');" : '',
     '  return NextResponse.json({});',
     '}',
@@ -360,4 +363,121 @@ test('the record helper reads a structured log and not a bare console call', () 
   assert.equal(leavesARecord("logger.warn('nothing to do');"), true);
   assert.equal(leavesARecord("console.log('done');"), false);
   assert.equal(leavesARecord('const logger = 1;'), false);
+});
+
+test('a refusal or a 401 written only in a comment is not a refusal (AUDIT-CRON-ROUTE-TEXT-CREDIT-01)', () => {
+  const refusal =
+    '  if (!verifyCronRequest(request)) {\n    return NextResponse.json({ error: 1 }, { status: 401 });\n  }';
+  const commented = route().replace(refusal, `  /*\n${refusal}\n  */\n  const ok = true;`);
+  const errors = errorsFor({ ...CLEAN, routes: { sweep: commented } });
+  assert.ok(
+    errors.some((error) => /does not call verifyCronRequest/.test(error)),
+    errors.join('\n'),
+  );
+  assert.ok(
+    errors.some((error) => /never answers 401/.test(error)),
+    errors.join('\n'),
+  );
+
+  const lineCommented = route().replace(
+    refusal,
+    '  // if (!verifyCronRequest(request)) return NextResponse.json({}, { status: 401 });\n  verifyCronRequest(request);',
+  );
+  const lineErrors = errorsFor({ ...CLEAN, routes: { sweep: lineCommented } });
+  assert.ok(lineErrors.some((error) => /does not refuse on a false answer/.test(error)));
+  assert.ok(lineErrors.some((error) => /never answers 401/.test(error)));
+});
+
+test('a 401 answered somewhere other than the refusal branch does not count', () => {
+  const source = route().replace(
+    '  if (!verifyCronRequest(request)) {\n    return NextResponse.json({ error: 1 }, { status: 401 });\n  }',
+    "  if (!verifyCronRequest(request)) {\n    logger.warn('unauthorized');\n  }\n  const later = () => NextResponse.json({}, { status: 401 });",
+  );
+  const errors = errorsFor({ ...CLEAN, routes: { sweep: source } });
+  assert.ok(
+    errors.some((error) => /never answers 401/.test(error)),
+    errors.join('\n'),
+  );
+  assert.equal(readRouteControls(route()).refusesWith401, true);
+});
+
+test('an unused or commented loop ceiling does not bound a loop (AUDIT-CRON-ROUTE-TEXT-CREDIT-01)', () => {
+  const unused = route({ loop: true }).replace(
+    'export async function GET',
+    'const MAX_ROWS_PER_RUN = 100;\n\nexport async function GET',
+  );
+  const unusedErrors = errorsFor({ ...CLEAN, routes: { sweep: unused } });
+  assert.ok(
+    unusedErrors.some((error) =>
+      /loops without a declared per-run ceiling its code reads \(MAX_ROWS_PER_RUN is declared and never read\)/.test(
+        error,
+      ),
+    ),
+    unusedErrors.join('\n'),
+  );
+
+  const commented = route({ loop: true }).replace(
+    'export async function GET',
+    '/*\nconst MAX_ROWS_PER_RUN = 100;\n*/\n// const MAX_ROWS_PER_RUN = 100;\n\nexport async function GET',
+  );
+  assert.ok(
+    errorsFor({ ...CLEAN, routes: { sweep: commented } }).some((error) =>
+      /loops without a declared per-run ceiling/.test(error),
+    ),
+  );
+
+  const readByLoop = route({ loop: true, ceiling: true });
+  assert.deepEqual(readRouteControls(readByLoop).usedCeilings, ['MAX_ROWS_PER_RUN']);
+  assert.deepEqual(errorsFor({ ...CLEAN, routes: { sweep: readByLoop } }), []);
+});
+
+test('runtime, maxDuration and the structured log are read from code, not comments', () => {
+  const commented = route()
+    .replace("export const runtime = 'nodejs';", "// export const runtime = 'nodejs';")
+    .replace('export const maxDuration = 300;', '/* export const maxDuration = 300; */')
+    .replace("  logger.info({ swept: rows.length }, 'swept');", "  // logger.info({}, 'swept');");
+  const errors = errorsFor({ ...CLEAN, routes: { sweep: commented } });
+  assert.ok(
+    errors.some((error) => /declares no runtime/.test(error)),
+    errors.join('\n'),
+  );
+  assert.ok(
+    errors.some((error) => /declares no maxDuration/.test(error)),
+    errors.join('\n'),
+  );
+  assert.ok(
+    errors.some((error) => /emits no structured log/.test(error)),
+    errors.join('\n'),
+  );
+});
+
+test('a loop the old line-start pattern missed is still a loop', () => {
+  const source = route().replace(
+    '  logger.info',
+    '  let n = 0;\n  do { n += 1; } while (n < 3);\n  logger.info',
+  );
+  assert.equal(readRouteControls(source).loops, true);
+  assert.ok(
+    errorsFor({ ...CLEAN, routes: { sweep: source } }).some((error) =>
+      /loops without a declared per-run ceiling/.test(error),
+    ),
+  );
+});
+
+test('a ceiling name used only as a property key or member name is not read', () => {
+  const source = route({ loop: true })
+    .replace(
+      'export async function GET',
+      'const MAX_ROWS_PER_RUN = 100;\n\nexport async function GET',
+    )
+    .replace(
+      "  logger.info({ swept: rows.length }, 'swept');",
+      "  logger.info({ MAX_ROWS_PER_RUN: 1, n: config.MAX_ROWS_PER_RUN }, 'swept');",
+    );
+  assert.deepEqual(readRouteControls(source).usedCeilings, []);
+  assert.ok(
+    errorsFor({ ...CLEAN, routes: { sweep: source } }).some((error) =>
+      /loops without a declared per-run ceiling/.test(error),
+    ),
+  );
 });

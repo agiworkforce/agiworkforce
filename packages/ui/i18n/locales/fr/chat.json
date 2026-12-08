@@ -575,8 +575,11 @@
   },
   "contextWindowFull": {
     "full": "Cette discussion est pleine.",
+    "almostFull": "Cette discussion est presque pleine.",
     "summaryFailed": "Impossible de résumer cette discussion.",
-    "localOrOwnKey": "Pleine. Résumé impossible."
+    "localOrOwnKey": "Pleine. Résumé impossible.",
+    "newChatWithSummary": "Nouvelle conversation avec résumé",
+    "upgradeToContinue": "Passer à l'offre supérieure pour continuer ici"
   },
   "continuedFrom": {
     "withTitle": "Suite de {{title}}",

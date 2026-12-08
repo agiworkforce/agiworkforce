@@ -1,0 +1,197 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+
+// The real hook and the real activity tracker run under fake timers: a guard that is only given a
+// mocked "is the person active" answer cannot show that it speaks to someone who has gone idle.
+const mocks = vi.hoisted(() => ({
+  auth: {
+    user: { id: 'u1' },
+    logout: vi.fn(async () => undefined),
+    isAuthenticated: true,
+  },
+  settings: { data: { session_timeout: 15 } as Record<string, unknown> },
+  warning: vi.fn(),
+  info: vi.fn(),
+}));
+
+vi.mock('sonner', () => ({
+  toast: {
+    warning: (...args: unknown[]) => mocks.warning(...args),
+    info: (...args: unknown[]) => mocks.info(...args),
+  },
+}));
+vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useAuthStore: () => mocks.auth,
+}));
+vi.mock('@features/settings/hooks/use-settings-queries', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useUserSettings: () => mocks.settings,
+}));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getCsrfToken: async () => 'csrf-token',
+  clearCsrfToken: vi.fn(),
+}));
+
+import { SessionTimeoutGuard } from '../SessionTimeoutGuard';
+
+const MINUTE_MS = 60_000;
+let visibility: DocumentVisibilityState = 'visible';
+
+async function advance(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+function showPage(next: DocumentVisibilityState) {
+  visibility = next;
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-06T10:00:00Z'));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('{"recorded":true}', { status: 200 })),
+  );
+  visibility = 'visible';
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => visibility,
+  });
+  localStorage.clear();
+  sessionStorage.clear();
+  mocks.auth.logout = vi.fn(async () => undefined);
+  mocks.auth.isAuthenticated = true;
+  mocks.settings.data = { session_timeout: 15 };
+  mocks.warning.mockClear();
+  mocks.info.mockClear();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+describe('SessionTimeoutGuard with a person who stopped using the page', () => {
+  it('warns them before the limit and tells them why they were signed out', async () => {
+    render(<SessionTimeoutGuard />);
+
+    await advance(13 * MINUTE_MS + 31_000);
+    expect(mocks.warning).toHaveBeenCalledTimes(1);
+    expect(mocks.warning.mock.calls[0]?.[0]).toMatch(/signed out soon due to inactivity/);
+    expect(mocks.info).not.toHaveBeenCalled();
+
+    await advance(2 * MINUTE_MS);
+    expect(mocks.auth.logout).toHaveBeenCalledTimes(1);
+    expect(mocks.info).toHaveBeenCalledExactlyOnceWith('Signed out due to inactivity.', {
+      id: 'signed-out-inactivity',
+    });
+  });
+
+  it('warns again in the next session once the person has signed back in', async () => {
+    const view = render(<SessionTimeoutGuard />);
+    await advance(16 * MINUTE_MS);
+    expect(mocks.warning).toHaveBeenCalledTimes(1);
+
+    mocks.auth.isAuthenticated = false;
+    view.rerender(<SessionTimeoutGuard />);
+    await advance(1000);
+    mocks.auth.isAuthenticated = true;
+    view.rerender(<SessionTimeoutGuard />);
+    await advance(14 * MINUTE_MS);
+
+    expect(mocks.warning).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not toast into a tab nobody is looking at, and gives the reason when it is next shown', async () => {
+    visibility = 'hidden';
+    render(<SessionTimeoutGuard />);
+
+    await advance(16 * MINUTE_MS);
+    expect(mocks.auth.logout).toHaveBeenCalledTimes(1);
+    expect(mocks.warning).not.toHaveBeenCalled();
+    expect(mocks.info).not.toHaveBeenCalled();
+
+    showPage('visible');
+    expect(mocks.info).toHaveBeenCalledExactlyOnceWith('Signed out due to inactivity.', {
+      id: 'signed-out-inactivity',
+    });
+
+    showPage('hidden');
+    showPage('visible');
+    expect(mocks.info).toHaveBeenCalledTimes(1);
+  });
+
+  it('says why on the page that loads after sign-out reloaded the one that timed out', async () => {
+    const first = render(<SessionTimeoutGuard />);
+    await advance(15 * MINUTE_MS + 5000);
+    expect(mocks.auth.logout).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).not.toBeNull();
+
+    first.unmount();
+    mocks.info.mockClear();
+    render(<SessionTimeoutGuard />);
+
+    expect(mocks.info).toHaveBeenCalledExactlyOnceWith('Signed out due to inactivity.', {
+      id: 'signed-out-inactivity',
+    });
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
+  });
+
+  it('forgets the reason once a page that stayed put has shown it, so a later page load does not repeat it', async () => {
+    const first = render(<SessionTimeoutGuard />);
+    await advance(16 * MINUTE_MS);
+    expect(mocks.info).toHaveBeenCalledTimes(1);
+
+    await advance(20_000);
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
+
+    first.unmount();
+    mocks.info.mockClear();
+    render(<SessionTimeoutGuard />);
+    expect(mocks.info).not.toHaveBeenCalled();
+  });
+
+  it('keeps its reason through the store cleanup that signing out runs', async () => {
+    const { cleanupAllStores } = await import('@shared/stores/authentication-store');
+    sessionStorage.setItem('agi.notice.signed-out-inactivity', String(Date.now()));
+    sessionStorage.setItem('agi.sidebar.unreadConversationIds', '[]');
+
+    await cleanupAllStores();
+
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).not.toBeNull();
+    expect(sessionStorage.getItem('agi.sidebar.unreadConversationIds')).toBeNull();
+  });
+
+  it('does not announce a sign-out that happened long before this page loaded', async () => {
+    sessionStorage.setItem(
+      'agi.notice.signed-out-inactivity',
+      String(Date.now() - 13 * 60 * MINUTE_MS),
+    );
+
+    render(<SessionTimeoutGuard />);
+
+    expect(mocks.info).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
+  });
+
+  it('stays silent when the person is using the page the whole time', async () => {
+    render(<SessionTimeoutGuard />);
+
+    for (let minute = 0; minute < 40; minute += 1) {
+      await advance(MINUTE_MS);
+      window.dispatchEvent(new Event('mousemove'));
+    }
+
+    expect(mocks.warning).not.toHaveBeenCalled();
+    expect(mocks.info).not.toHaveBeenCalled();
+    expect(mocks.auth.logout).not.toHaveBeenCalled();
+  });
+});

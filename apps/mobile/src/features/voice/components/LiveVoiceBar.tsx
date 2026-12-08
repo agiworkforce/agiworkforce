@@ -41,6 +41,7 @@ import { VoiceOrb } from './VoiceOrb';
 import { VoiceStateGlow } from './VoiceStateGlow';
 import { AudioRoutePicker } from './AudioRoutePicker';
 import { VoiceToolFiles } from './VoiceToolFiles';
+import { liveVoiceDestinationLabel } from '@/src/features/voice/services/liveVoiceDestination';
 import type { LiveVoiceStatus } from '@/src/features/voice/hooks/useLiveVoiceSession';
 import type {
   LiveTranscriptTurn,
@@ -364,6 +365,17 @@ export function LiveVoiceBar({
             reconnecting,
             standby,
           )}
+        </Text>
+        <Text
+          testID="live-voice-destination"
+          numberOfLines={1}
+          style={{
+            color: colors.textMuted,
+            fontSize: typeScale.footnote,
+            textAlign: 'center',
+          }}
+        >
+          {`Audio streams to ${liveVoiceDestinationLabel()}`}
         </Text>
       </View>
 

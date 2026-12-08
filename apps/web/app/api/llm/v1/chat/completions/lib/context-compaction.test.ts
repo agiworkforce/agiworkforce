@@ -60,7 +60,12 @@ import {
 import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-service';
 import { openAIWireRequestToChatRequest } from '@agiworkforce/provider-protocol';
 import { drainToLlmResponse } from './adapter-response';
-import { DROPPED_HISTORY_MARKER, planContextTrim, type TrimmableMessage } from './context-window';
+import {
+  DROPPED_HISTORY_MARKER,
+  planContextSizing,
+  planContextTrim,
+  type TrimmableMessage,
+} from './context-window';
 import {
   compactContextWindow,
   CONTEXT_COMPACTION_ENABLED_ENV,
@@ -947,6 +952,122 @@ describe('compactContextWindow on a plan that refuses a full chat', () => {
 
     expect(result?.limitedBy).toBe('model');
     expect(result?.budgetTokens).toBeLessThanOrEqual(32_000);
+  });
+});
+
+describe('compactContextWindow on a chat close to its plan budget', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  /** A history that fits the Free budget for the test model and has passed four fifths of it. */
+  function almostFullMessages(): TrimmableMessage[] {
+    const { sizing } = planContextSizing({
+      planTier: 'free',
+      model: TEST_MODEL,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+    });
+    if (!sizing) throw new Error('the Free plan sizes the test model');
+    const offerAt = Math.floor(sizing.budgetTokens * 0.8);
+    const messages: TrimmableMessage[] = [
+      { role: 'system', content: 'stay on task' },
+      { role: 'user', content: 'first question' },
+      { role: 'assistant', content: '' },
+      { role: 'user', content: 'latest question' },
+    ];
+    for (let words = 20; words < 2_000; words += 20) {
+      messages[2] = { role: 'assistant', content: 'word '.repeat(words) };
+      const pastOffer = planContextTrim(messages, TEST_MODEL, MAX_OUTPUT_TOKENS, {
+        ...sizing,
+        budgetTokens: offerAt,
+      });
+      if (pastOffer) break;
+    }
+    if (planContextTrim(messages, TEST_MODEL, MAX_OUTPUT_TOKENS, sizing)) {
+      throw new Error('test fixture overflows the budget it should only approach');
+    }
+    return messages;
+  }
+
+  it('marks a Free chat past four fifths of its budget and sends the turn whole', async () => {
+    const db = makeDb();
+    const messages = almostFullMessages();
+    const before = messages.map((message) => ({ ...message }));
+
+    const result = await compactContextWindow(
+      baseInput({ messages, db: db as never, planTier: 'free' }),
+    );
+
+    expect(result?.contextAlmostFull).toBe(true);
+    expect(result?.contextFull).toBeUndefined();
+    expect(result?.droppedMessages).toBe(0);
+    expect(result?.truncatedMessages).toBe(0);
+    expect(result?.estimatedTokensAfter).toBe(result?.estimatedTokensBefore);
+    expect(result?.estimatedTokensBefore).toBeLessThanOrEqual(result?.budgetTokens ?? 0);
+    expect(messages).toEqual(before);
+    expect(db.query).not.toHaveBeenCalled();
+    expect(reserveManagedUsageRequest).not.toHaveBeenCalled();
+    expect(drainToLlmResponse).not.toHaveBeenCalled();
+  });
+
+  it('marks a temporary Free chat too, so it can offer a blank new one', async () => {
+    const result = await compactContextWindow(
+      baseInput({
+        messages: almostFullMessages(),
+        planTier: 'free',
+        isTemporary: true,
+        db: makeDb() as never,
+      }),
+    );
+
+    expect(result?.contextAlmostFull).toBe(true);
+  });
+
+  it('says nothing below four fifths of the budget', async () => {
+    const result = await compactContextWindow(
+      baseInput({
+        messages: [{ role: 'user', content: 'hi' }],
+        planTier: 'free',
+        db: makeDb() as never,
+      }),
+    );
+
+    expect(result).toBeNull();
+  });
+
+  it('says nothing on a plan that compacts in place', async () => {
+    const result = await compactContextWindow(
+      baseInput({ messages: almostFullMessages(), planTier: 'pro', db: makeDb() as never }),
+    );
+
+    expect(result).toBeNull();
+  });
+
+  it('says nothing for a request that names no conversation, which has nowhere to show the offer', async () => {
+    const result = await compactContextWindow(
+      baseInput({
+        messages: almostFullMessages(),
+        planTier: 'free',
+        conversationId: null,
+        db: makeDb() as never,
+      }),
+    );
+
+    expect(result).toBeNull();
+  });
+
+  it("measures against the plan's own budget when the turn carries a looser measure", async () => {
+    const result = await compactContextWindow(
+      baseInput({
+        messages: almostFullMessages(),
+        planTier: 'free',
+        db: makeDb() as never,
+        // A measure under which everything fits with room to spare.
+        sizing: { budgetTokens: 1_000_000, measure: () => 1 },
+      }),
+    );
+
+    expect(result?.contextAlmostFull).toBe(true);
   });
 });
 
