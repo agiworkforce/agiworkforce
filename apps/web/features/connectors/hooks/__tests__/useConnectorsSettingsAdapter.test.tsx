@@ -436,6 +436,79 @@ describe('github disconnect partial state', () => {
   });
 });
 
+describe('a GitHub disconnect that only unlinks', () => {
+  const UNLINKED =
+    'GitHub is disconnected from AGI. The GitHub App stays installed on that account until an owner or admin removes it on GitHub.';
+  const INSTALLATIONS = [
+    {
+      id: 'row-1',
+      installation_id: 111,
+      account_login: 'acme',
+      account_type: 'Organization',
+      created_at: '2026-01-01T00:00:00.000Z',
+    },
+    {
+      id: 'row-2',
+      installation_id: 222,
+      account_login: 'other-org',
+      account_type: 'Organization',
+      created_at: '2026-02-02T00:00:00.000Z',
+    },
+  ];
+
+  function stubGithub(deleteBody: (installationId: number) => unknown) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes('/api/github/installations')) {
+          if (init?.method === 'DELETE') {
+            const { installationId } = JSON.parse(String(init.body)) as { installationId: number };
+            return { ok: true, status: 200, json: async () => deleteBody(installationId) };
+          }
+          return { ok: true, status: 200, json: async () => ({ installations: INSTALLATIONS }) };
+        }
+        if (url.includes('/api/connectors/custom')) {
+          return { ok: true, status: 200, json: async () => ({ connectors: [] }) };
+        }
+        return { ok: true, status: 200, json: async () => CONNECTED_BODY };
+      }),
+    );
+  }
+
+  async function disconnectGithub() {
+    renderAdapter();
+    await waitFor(() =>
+      expect(
+        (directoryOptions.current?.['connectedConnectors'] as Array<{ connectorId: string }>).some(
+          (c) => c.connectorId === 'github',
+        ),
+      ).toBe(true),
+    );
+    await (directoryOptions.current?.['onDisconnectConnector'] as (id: string) => Promise<void>)(
+      'github',
+    );
+  }
+
+  it('tells the user the App stays installed, once, when the server only unlinked it', async () => {
+    stubGithub(() => ({ success: true, revoked: 'unlinked', notice: UNLINKED }));
+    await disconnectGithub();
+
+    expect(toastWarning).toHaveBeenCalledTimes(1);
+    expect(toastWarning).toHaveBeenCalledWith(UNLINKED, {
+      id: 'connector-vendor-notice-github',
+      duration: Infinity,
+    });
+  });
+
+  it('says nothing more when every installation was uninstalled', async () => {
+    stubGithub(() => ({ success: true }));
+    await disconnectGithub();
+
+    expect(toastWarning).not.toHaveBeenCalled();
+  });
+});
+
 describe('a disconnect the vendor did not confirm', () => {
   const NOTICE =
     'Disconnected here, but Sentry did not confirm that it revoked access, so access may remain ' +

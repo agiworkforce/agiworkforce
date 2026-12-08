@@ -41,7 +41,8 @@ import {
 } from '@agiworkforce/ui';
 import { MermaidDiagram } from '@agiworkforce/unified-chat';
 import { useMounted } from '@shared/hooks/useMounted';
-import { escapeHTML } from '@shared/utils/html-sanitizer';
+import { buildArtifactCspMeta, escapeHTML } from '@shared/utils/html-sanitizer';
+import { buildArtifactPreviewDocument } from '@/features/chat/components/artifacts/artifact-render';
 import { INSPIRATION, inspirationPath, type InspirationCard } from './inspiration';
 import { useSharedWithYou } from './use-shared-with-you';
 
@@ -274,7 +275,7 @@ function SkeletonCard() {
 
 type ThumbnailKind = 'frame' | 'excerpt' | 'diagram' | 'icon';
 
-const FRAMED_THUMBNAIL_TYPES: ReadonlyArray<ArtifactData['type']> = ['html', 'react', 'svg'];
+const FRAMED_THUMBNAIL_TYPES: ReadonlyArray<ArtifactData['type']> = ['html', 'svg'];
 const VIEWER_RENDERED_DOCUMENT_LANGUAGES = new Set(['md', 'mdx', 'markdown', 'pdf', 'docx', 'doc']);
 const THUMBNAIL_SOURCE_LIMIT = 1200;
 const EXCERPT_STYLE =
@@ -287,6 +288,8 @@ const SCALED_FRAME_STYLE: React.CSSProperties = {
   transform: 'scale(0.333)',
   transformOrigin: 'top left',
   border: 'none',
+  colorScheme: 'light',
+  backgroundColor: 'Canvas',
 };
 
 const EXCERPT_FRAME_STYLE: React.CSSProperties = {
@@ -316,8 +319,8 @@ function thumbnailKind(
   return showsSourceInViewer(type, label) ? 'excerpt' : 'icon';
 }
 
-function thumbnailDocument(body: string): string {
-  return `<html><head><meta charset="UTF-8"><style>body{margin:0;padding:6px;font-size:8px;overflow:hidden;background:#ffffff;color:#0d0d0d}*{max-width:100%}</style></head><body>${body}</body></html>`;
+function excerptDocument(body: string): string {
+  return `<html><head><meta charset="UTF-8">${buildArtifactCspMeta()}<style>body{margin:0;padding:6px;font-size:8px;overflow:hidden;background:#ffffff;color:#0d0d0d}*{max-width:100%}</style></head><body>${body}</body></html>`;
 }
 
 function excerptMarkup(source: string): string {
@@ -383,8 +386,10 @@ interface ArtifactCardProps {
 }
 
 function ArtifactCard({ title, language, subtitle, type, content, onClick }: ArtifactCardProps) {
+  const mounted = useMounted();
   const kind = thumbnailKind(type, language, content);
   const source = (content ?? '').slice(0, THUMBNAIL_SOURCE_LIMIT);
+  const framed = kind === 'frame' && mounted;
 
   return (
     <button
@@ -417,7 +422,7 @@ function ArtifactCard({ title, language, subtitle, type, content, onClick }: Art
           pointerEvents: 'none',
         }}
       >
-        {kind === 'frame' || kind === 'excerpt' ? (
+        {framed || kind === 'excerpt' ? (
           <iframe
             title={`${title} preview`}
             // An aria-hidden, pointer-events-none thumbnail of the first 1200
@@ -426,13 +431,17 @@ function ArtifactCard({ title, language, subtitle, type, content, onClick }: Art
             // about:srcdoc, the srcdoc document inherits the script-src of the
             // page, which is 'self' plus a nonce this frame cannot carry.
             sandbox=""
-            srcDoc={thumbnailDocument(kind === 'frame' ? source : excerptMarkup(source))}
-            style={kind === 'frame' ? SCALED_FRAME_STYLE : EXCERPT_FRAME_STYLE}
+            srcDoc={
+              framed
+                ? buildArtifactPreviewDocument(type, source)
+                : excerptDocument(excerptMarkup(source))
+            }
+            style={framed ? SCALED_FRAME_STYLE : EXCERPT_FRAME_STYLE}
             aria-hidden="true"
           />
         ) : null}
         {kind === 'diagram' ? <DiagramThumbnail source={content ?? ''} /> : null}
-        {kind === 'icon' ? <ThumbnailIcon type={type} /> : null}
+        {kind === 'icon' || (kind === 'frame' && !mounted) ? <ThumbnailIcon type={type} /> : null}
       </div>
 
       {/* Text area */}

@@ -60,8 +60,8 @@ export function scriptKindFor(fileName) {
  * offset kept, so text a guard credits is text the program contains. TypeScript
  * and JavaScript, JSX included, are read through the compiler's own tokens, so
  * a `//` in a string, a regular expression or JSX text survives. YAML, shell,
- * TOML and Python lose whole-line comments and comments after whitespace.
- * Anything else is returned as it is.
+ * TOML and Python lose whole-line comments and comments after whitespace; Rust
+ * loses line, doc and nested block comments. Anything else is returned as it is.
  */
 export function withoutComments(source, fileName) {
   const extension = path.extname(fileName);
@@ -88,6 +88,7 @@ export function withoutComments(source, fileName) {
     visit(sourceFile);
     return out.join('');
   }
+  if (extension === '.rs') return scanRust(source, { literals: false });
   if (HASH_COMMENT_EXTENSIONS.has(extension)) {
     return source
       .split('\n')
@@ -95,6 +96,114 @@ export function withoutComments(source, fileName) {
       .join('\n');
   }
   return source;
+}
+
+const RUST_RAW_STRING = /^b?r(#*)"/;
+const RUST_CHAR = /^'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]{1,6}\}|.)|[^\\'\n])'/u;
+
+/**
+ * Rust source with every comment blanked, and with `literals` also the inside of
+ * every string and character literal, each other character, line and offset kept.
+ * Strings, raw strings and character literals are read whole, so a `//` or a brace
+ * inside one is not code, and block comments nest as they do in Rust.
+ */
+function scanRust(source, { literals }) {
+  const out = source.split('');
+  const blank = (from, to) => {
+    for (let index = from; index < to; index += 1) {
+      if (out[index] !== '\n') out[index] = ' ';
+    }
+  };
+  let index = 0;
+  while (index < source.length) {
+    const char = source[index];
+    const next = source[index + 1];
+    if (char === '/' && next === '/') {
+      const end = source.indexOf('\n', index);
+      const stop = end === -1 ? source.length : end;
+      blank(index, stop);
+      index = stop;
+      continue;
+    }
+    if (char === '/' && next === '*') {
+      let depth = 1;
+      let cursor = index + 2;
+      while (cursor < source.length && depth > 0) {
+        if (source[cursor] === '/' && source[cursor + 1] === '*') {
+          depth += 1;
+          cursor += 2;
+        } else if (source[cursor] === '*' && source[cursor + 1] === '/') {
+          depth -= 1;
+          cursor += 2;
+        } else {
+          cursor += 1;
+        }
+      }
+      blank(index, cursor);
+      index = cursor;
+      continue;
+    }
+    const raw = /\w/.test(source[index - 1] ?? '')
+      ? null
+      : RUST_RAW_STRING.exec(source.slice(index, index + 300));
+    if (raw) {
+      const open = index + raw[0].length;
+      const close = source.indexOf(`"${raw[1]}`, open);
+      const end = close === -1 ? source.length : close;
+      if (literals) blank(open, end);
+      index = close === -1 ? source.length : close + 1 + raw[1].length;
+      continue;
+    }
+    if (char === '"') {
+      let cursor = index + 1;
+      while (cursor < source.length && source[cursor] !== '"') {
+        cursor += source[cursor] === '\\' ? 2 : 1;
+      }
+      if (literals) blank(index + 1, cursor);
+      index = cursor + 1;
+      continue;
+    }
+    if (char === "'") {
+      const literal = RUST_CHAR.exec(source.slice(index, index + 16));
+      if (literal) {
+        if (literals) blank(index + 1, index + literal[0].length - 1);
+        index += literal[0].length;
+        continue;
+      }
+    }
+    index += 1;
+  }
+  return out.join('');
+}
+
+const RUST_TEST_ATTRIBUTE = /#\[\s*(?:[A-Za-z_]\w*::)?test\b[^\]]*\]/;
+const RUST_ASSERTION = /\b(?:debug_)?assert(?:_eq|_ne|_matches)?!\s*[([{]/;
+
+/**
+ * The Rust test functions named `name`: a `fn` under a `#[test]` or
+ * `#[<runtime>::test]` attribute, read with comments and literal contents blanked,
+ * so a name in a comment, a doc comment or a string is not a test. Each says
+ * whether its body asserts.
+ */
+function rustTestsNamed(source, name) {
+  const code = scanRust(source, { literals: true });
+  const found = [];
+  for (const match of code.matchAll(/\bfn\s+([A-Za-z_]\w*)\s*(?:<[^>{]*>)?\s*\(/g)) {
+    if (match[1] !== name) continue;
+    const before = code.slice(Math.max(0, match.index - 1000), match.index);
+    const head = /((?:#\[[^\]]*\]\s*)+)(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?$/.exec(before);
+    if (!head || !RUST_TEST_ATTRIBUTE.test(head[1])) continue;
+    const open = code.indexOf('{', match.index + match[0].length);
+    let close = open;
+    for (let depth = 0; open !== -1 && close < code.length; close += 1) {
+      if (code[close] === '{') depth += 1;
+      if (code[close] === '}') depth -= 1;
+      if (depth === 0) break;
+    }
+    const body = open === -1 ? '' : code.slice(open, close + 1);
+    found.push({ title: match[1], asserts: RUST_ASSERTION.test(body) });
+  }
+  return found;
 }
 
 function normalise(text) {
@@ -266,6 +375,7 @@ function asserts(node) {
  * body asserts anything. A title in a comment is not a call and is not found.
  */
 export function testsNamed(file, source, name) {
+  if (path.extname(file) === '.rs') return rustTestsNamed(source, name);
   const found = [];
   walk(parseScript(file, source), (node) => {
     if (!isTestCall(node)) return;

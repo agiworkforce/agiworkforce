@@ -37556,6 +37556,31 @@
         "gemini-4-argon"
       ]
     },
+    "planFloors": [
+      {
+        "from": null,
+        "floors": {
+          "gpt-6.2-astra": "max",
+          "gpt-6.2-sol": "pro",
+          "gpt-6-luna": "free",
+          "claude-fable-5-2": "max",
+          "claude-opus-5-5": "max",
+          "claude-sonnet-5-5": "pro",
+          "claude-haiku-5-5": "free",
+          "gemini-4-argon": "max",
+          "gemini-3.5-flash-lite": "basic",
+          "deepseek-v4-pro": "pro",
+          "deepseek-flash": "basic",
+          "qwen-3.8-flash": "free",
+          "gemini-4-hydrogen": "pro",
+          "glm-5.3": "pro",
+          "glm-5.3-flash": "basic",
+          "qwen-3.7-plus": "basic",
+          "kimi-k3": "max",
+          "grok-4.7": "pro"
+        }
+      }
+    ],
     "release": { "policyVersion": 64 }
   }
 }

@@ -55,6 +55,8 @@ export interface ResearchRunState {
   deliverable?: ResearchDeliverableSpec;
   runConfig?: ResearchRunConfig;
   questions?: string[];
+  /** The id the server issued for this run; a continuation without it is counted as a new run. */
+  runId?: string;
 }
 
 export const RESEARCH_PHASE_LABELS: Record<ResearchPhase, string> = {
@@ -147,6 +149,14 @@ export function parseResearchPlanSteps(payload: unknown): ResearchStep[] | null 
   return steps.length > 0 ? steps : null;
 }
 
+const MAX_RUN_ID_CHARS = 64;
+
+export function parseResearchRunId(payload: unknown): string | null {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  const runId = (payload as { run_id?: unknown }).run_id;
+  return typeof runId === 'string' && runId && runId.length <= MAX_RUN_ID_CHARS ? runId : null;
+}
+
 export function parseResearchGaps(payload: unknown): ResearchGap[] | null {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
   const rawGaps = (payload as { gaps?: unknown }).gaps;
@@ -204,12 +214,14 @@ export function reduceResearchDelta(
   const steps = parseResearchPlanSteps(wire.x_research_plan);
   const runConfig = parseResearchRunConfig(wire.x_research_plan);
   const questions = parseResearchPlanQuestions(wire.x_research_plan);
-  if (steps || runConfig) {
+  const runId = parseResearchRunId(wire.x_research_plan);
+  if (steps || runConfig || runId) {
     next = {
       ...(next ?? { phase: 'planning', startedAt: nowIso }),
       ...(steps ? { steps } : {}),
       ...(runConfig ? { runConfig, deliverable: runConfig.deliverable } : {}),
       ...(steps && questions.length > 0 ? { questions } : {}),
+      ...(runId ? { runId } : {}),
     };
   }
 
@@ -328,12 +340,14 @@ export function researchResumePayload(research: ResearchRunState): {
   steps: ResearchStep[];
   approvedSteps: ResearchStep[];
   deliverable?: ResearchDeliverableSpec;
+  runId?: string;
 } {
   return {
     sources: research.sourcesForRetry ?? [],
     steps: completedResearchSteps(research.steps),
     approvedSteps: approvedResearchSteps(research.steps),
     ...(research.deliverable ? { deliverable: research.deliverable } : {}),
+    ...(research.runId ? { runId: research.runId } : {}),
   };
 }
 

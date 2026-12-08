@@ -22,6 +22,8 @@ import {
   ComputerUseRefused,
   computerUseSupport,
   forgetLastFrame,
+  restoreClipboard,
+  setClipboardAside,
   stopComputerUseHelper,
 } from './computerUseService';
 import { recordDesktopEvent } from './desktopTelemetryService';
@@ -244,10 +246,31 @@ function endRun(reason: 'finished' | 'stopped'): void {
   hooks.onChange();
 }
 
+function giveClipboardBack(): void {
+  restoreClipboard().catch((error: unknown) => {
+    console.warn('[computer-use] the clipboard could not be put back:', error);
+  });
+}
+
+/**
+ * Without the clipboard grant, the clipboard is set aside for as long as the
+ * run is active, so no click on Paste or Copy in a menu reaches it; with the
+ * grant, it is back in place. Checked on every step, so a grant given or
+ * used up during the run takes effect at the next one.
+ */
+async function matchClipboardToGrant(): Promise<void> {
+  if (getPermissionState('clipboard.read', GLOBAL_SCOPE) === 'granted') {
+    await restoreClipboard();
+    return;
+  }
+  await setClipboardAside();
+}
+
 function pause(cause: ComputerUsePauseCause): void {
   if (phase !== 'active') return;
   phase = 'paused';
   pausedBy = cause;
+  giveClipboardBack();
   releaseStopShortcut();
   if (cause === 'user-input') {
     announce(
@@ -284,8 +307,9 @@ export async function enterScreenStep(
 ): Promise<void> {
   refuseScreenStepEarly();
   touchQuietTimer();
-  if (phase === 'paused') return awaitHandBack(command);
-  if (phase === 'idle') beginRun(window);
+  if (phase === 'paused') await awaitHandBack(command);
+  else if (phase === 'idle') beginRun(window);
+  await matchClipboardToGrant();
 }
 
 export async function confirmScreenStepStillWanted(command: string): Promise<void> {

@@ -19,6 +19,7 @@ const CLAIM_FAILURES: Readonly<Record<string, string>> = {
     'Another device is already connected to this computer. Disconnect it there first.',
   pairing_belongs_to_another_account: 'That computer is signed in to a different account.',
 };
+const DEVICE_NOT_REGISTERED = 'device_not_registered';
 const CLAIM_FAILED =
   'This browser could not connect to your computer. Make a new link and try again.';
 const CONNECTION_LOST = 'The connection to your computer ended. Make a new link to connect again.';
@@ -69,7 +70,11 @@ async function claimPairing(code: string): Promise<ClaimedPairing> {
   const record = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
   if (!response.ok) {
     const reason = typeof record['error'] === 'string' ? record['error'] : '';
-    throw new Error(CLAIM_FAILURES[reason] ?? CLAIM_FAILED);
+    const refusal =
+      reason === DEVICE_NOT_REGISTERED && typeof record['message'] === 'string'
+        ? record['message']
+        : undefined;
+    throw new Error(CLAIM_FAILURES[reason] ?? refusal ?? CLAIM_FAILED);
   }
   const { pairToken, wsUrl } = record;
   if (typeof pairToken !== 'string' || typeof wsUrl !== 'string') throw new Error(CLAIM_FAILED);

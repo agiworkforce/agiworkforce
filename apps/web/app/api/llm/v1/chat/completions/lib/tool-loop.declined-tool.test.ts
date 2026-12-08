@@ -49,6 +49,7 @@ import {
   MAP_SEARCH_TOOL_NAME,
 } from '@/lib/services/map-search-tool-service';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const MAP_TOOL = 'mcp__maps__search_places';
 const OTHER_TOOL = 'mcp__maps__get_directions';
@@ -121,6 +122,7 @@ function assistantCall(id: string, name: string) {
 
 function processedWith(messages: ProcessedRequest['llmRequest']['messages']): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'mobile' as const,
     requestId: 'req-1',
     chatRequest: { model: 'gpt-test', messages: [], stream: true } as never,

@@ -41,7 +41,6 @@ beforeEach(() => {
   resetCronAuthThrottleForTests();
   vi.stubEnv('NODE_ENV', 'production');
   vi.stubEnv('CRON_SECRET', secret);
-  vi.stubEnv('CRON_DEV_BYPASS', '');
   mocks.db.mockReturnValue(db);
   mocks.dispatch.mockResolvedValue(0);
   mocks.drain.mockResolvedValue({ drained: true });

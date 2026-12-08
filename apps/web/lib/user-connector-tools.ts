@@ -43,9 +43,9 @@ import {
 } from '@agiworkforce/client-runtime';
 import { assertResolvedPublicHostname, EgressPolicyError } from '@/lib/egress-policy';
 import { MCP_EGRESS_POLICY } from '@/lib/mcp-egress-policy';
+import { resolveRepositoryToken, type GitHubRepositoryAct } from '@/lib/github-write-access';
 import {
   GitHubWriteOutcomeUnknownError,
-  getInstallationAccessToken,
   getPrDiff,
   isGitHubAppConfigured,
   isGitHubInstallationLinkingAvailable,
@@ -393,20 +393,13 @@ export async function getUserGithubInstallations(userId: string): Promise<
     .filter((r) => Number.isFinite(r.installationId));
 }
 
-// An installation token reaches every repository the installation covers, which
-// is wider than what the linking account can see, so the repository must be in
-// the set that account proved it can reach (github-app.ts).
-function resolveVerifiedInstallation(
-  installations: { installationId: number; verifiedRepositories: string[] | null }[],
-  owner: string,
-  repo: string,
-): number | null {
-  const fullName = `${owner}/${repo}`.toLowerCase();
-  return (
-    installations.find((installation) => installation.verifiedRepositories?.includes(fullName))
-      ?.installationId ?? null
-  );
-}
+// What each declared GitHub tool does to the repository, which decides the
+// linked account's standing it needs there (github-write-access.ts).
+const GITHUB_TOOL_ACTS: ReadonlyMap<string, GitHubRepositoryAct> = new Map([
+  ['get_pull_request_diff', 'read'],
+  ['post_issue_comment', 'comment'],
+  ['post_pull_request_review', 'review'],
+]);
 
 function asString(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null;
@@ -483,17 +476,21 @@ async function executeGithubTool(
     return { handled: true, content: 'owner and repo are required.', isError: true };
   }
 
-  const installationId = resolveVerifiedInstallation(installations, owner, repo);
-  if (installationId === null) {
-    return {
-      handled: true,
-      content: `No connected GitHub installation proved access to ${owner}/${repo}. Reconnect GitHub with an account that can reach that repository.`,
-      isError: true,
-    };
+  const act = GITHUB_TOOL_ACTS.get(toolName);
+  if (!act) {
+    return { handled: true, content: `Unknown GitHub tool: ${toolName}`, isError: true };
   }
 
   try {
-    const token = await getInstallationAccessToken(installationId);
+    const resolved = await resolveRepositoryToken(installations, owner, repo, act);
+    if (!resolved) {
+      return {
+        handled: true,
+        content: `No connected GitHub installation proved access to ${owner}/${repo}. Reconnect GitHub with an account that can reach that repository.`,
+        isError: true,
+      };
+    }
+    const { token } = resolved;
 
     if (toolName === 'get_pull_request_diff') {
       const pullNumber = asInteger(args['pull_number']);

@@ -9,6 +9,7 @@ import { webDomainAllowed, type WebDomainRules } from '@agiworkforce/cloud-contr
 import { sanitizePageText } from '../../background/policy';
 import { authorizeBrowserToolTab, authorizeBrowserToolUrl } from '../browser-tools/tabAuthority';
 import { watchDownloadsStartedBy } from '../browser-tools/downloads';
+import { pairedDestinationRefusal } from '../computer-use/approvalPolicy';
 import type { NativeTypingReceipt } from '../computer-use/cdpDriver';
 import { SCREENSHOT_MIME_TYPE } from '../computer-use/screenshotEncoding';
 
@@ -147,6 +148,8 @@ async function execute(
     }
     case 'browser_navigate': {
       const url = httpUrl(args['url']);
+      const refusal = pairedDestinationRefusal(url);
+      if (refusal) throw new Error(refusal);
       await authorizeBrowserToolUrl(url);
       const current = await authorizeBrowserToolTab(tabId);
       if (current.url !== sourceUrl)
@@ -207,6 +210,8 @@ async function execute(
       await context.history(tabId, direction);
       const url = await context.tabUrl(tabId);
       try {
+        const refusal = pairedDestinationRefusal(url);
+        if (refusal) throw new Error(`${refusal} The tab went back.`);
         await authorizeBrowserToolUrl(url);
       } catch (error) {
         await context.history(tabId, direction === 'back' ? 'forward' : 'back');
@@ -334,6 +339,8 @@ export async function runDesktopBrowserCommand(
       const rules = siteRulesOf(raw.siteRules);
       if (rules && !webDomainAllowed(rules, url))
         return failed(raw.id, 'The workspace website rules refuse this address.');
+      const refusal = pairedDestinationRefusal(url);
+      if (refusal) return failed(raw.id, refusal);
       await authorizeBrowserToolUrl(url);
       return succeeded(raw.id, await context.openTab(url));
     }
@@ -353,6 +360,8 @@ export async function runDesktopBrowserCommand(
       return failed(raw.id, 'No web page is open in Chrome for that action.');
     }
     const authorized = await authorizeBrowserToolTab(tabId);
+    const onSensitiveSite = pairedDestinationRefusal(authorized.url);
+    if (onSensitiveSite) return failed(raw.id, onSensitiveSite);
     const rules = siteRulesOf(raw.siteRules);
     const refusal = rules ? await refusalBeforeActing(raw, tabId, rules, context) : null;
     if (refusal) return failed(raw.id, refusal);
@@ -364,6 +373,14 @@ export async function runDesktopBrowserCommand(
     }
     const value = await execute(raw, tabId, context, authorized.url);
     const landed = await readTabUrl(tabId, context);
+    const landedSensitive = MOVES_THE_TAB.has(raw.command)
+      ? pairedDestinationRefusal(landed)
+      : null;
+    if (landedSensitive) {
+      if (raw.command !== 'browser_history')
+        await context.history(tabId, 'back').catch(() => undefined);
+      return failed(raw.id, `${landedSensitive} The tab went back.`);
+    }
     if (rules) {
       const blocked = await refusalAfterActing(raw.command, tabId, landed, rules, context);
       if (blocked) return failed(raw.id, blocked);

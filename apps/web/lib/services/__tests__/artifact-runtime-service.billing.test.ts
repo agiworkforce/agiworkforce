@@ -175,3 +175,41 @@ describe('completeArtifactPrompt prompt-injection boundary', () => {
     expect(options['unattended']).toBe(true);
   });
 });
+
+describe('completeArtifactPrompt and the operator switches (S-F57)', () => {
+  const loopSubject = async (extra: Record<string, unknown>) => {
+    mocks.reserve.mockResolvedValue({ userId: 'viewer-1', idempotencyKey: 'key-1' });
+    mocks.runToolLoop.mockImplementation(async function* () {
+      yield* [];
+    });
+    await completeArtifactPrompt(input({ plan: CONNECTOR_PLAN, ...extra }));
+    const [processed] = mocks.runToolLoop.mock.calls[0]! as [Record<string, unknown>];
+    return processed['killSwitchSubject'];
+  };
+
+  it('reads them for the subject the request carried', async () => {
+    const subject = {
+      userId: 'viewer-1',
+      workspaceId: null,
+      role: null,
+      plan: 'pro',
+      region: null,
+      country: 'DE',
+      surface: 'web',
+      clientVersion: '3.1.0',
+    };
+
+    expect(await loopSubject({ killSwitchSubject: subject })).toEqual(subject);
+  });
+
+  it('reads them for the account, with country and build unknown, when no request carried one', async () => {
+    expect(await loopSubject({})).toMatchObject({
+      userId: 'viewer-1',
+      workspaceId: null,
+      plan: 'pro',
+      country: null,
+      clientVersion: null,
+      unknownFacts: ['country', 'clientVersion'],
+    });
+  });
+});

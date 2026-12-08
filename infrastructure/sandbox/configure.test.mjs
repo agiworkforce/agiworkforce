@@ -132,37 +132,12 @@ function section(source, from, to) {
   return source.slice(start, end);
 }
 
-class FakeNode {
-  constructor(tagName) {
-    this.tagName = tagName;
-    this.children = [];
-    this.listeners = {};
-    this.isConnected = false;
-    this.textContent = '';
-  }
-  set innerHTML(_value) {
-    for (const child of this.children) child.isConnected = false;
-    this.children = [];
-  }
-  setAttribute(name, value) {
-    this[name] = value;
-  }
-  appendChild(child) {
-    child.isConnected = this.isConnected;
-    this.children.push(child);
-    return child;
-  }
-  addEventListener(type, handler) {
-    (this.listeners[type] ??= []).push(handler);
-  }
-  fire(type) {
-    for (const handler of this.listeners[type] ?? []) handler();
-  }
-}
-
+/**
+ * A React artifact as the renderer ships it: the document it writes into the
+ * artifact frame, and the mount that runs there, with the runtimes, Babel and
+ * the listening renderer stood in.
+ */
 function reactRenderer({ transform }) {
-  const rootEl = new FakeNode('div');
-  rootEl.isConnected = true;
   const reported = [];
   const transforms = [];
   const mounted = [];
@@ -194,34 +169,36 @@ function reactRenderer({ transform }) {
       return { code: transform(source) };
     },
   };
-  const context = vm.createContext({
-    window: { React, ReactDOM, Babel },
-    document: { createElement: (tagName) => new FakeNode(tagName) },
-    rootEl,
-    reportRenderError: (message) => reported.push(message),
-    appendPinnedScript: (cfg, parent) => {
-      const script = new FakeNode('script');
-      script.src = cfg.src;
-      script.integrity = cfg.integrity;
-      return parent.appendChild(script);
-    },
-  });
-  vm.runInContext(
+  const renderer = vm.runInNewContext(
     section(html, 'const REACT_RUNTIME_SCRIPTS', 'const MERMAID_RUNTIME_SCRIPT') +
-      section(html, 'function renderReact(payload)', 'function renderSvg(payload)') +
-      ';this.renderReact = renderReact;',
-    context,
+      section(html, 'function installAgiRuntime(', 'function rejectPendingRuntime') +
+      ';({ build: function (source) { return buildReactFrameDocument(source, REACT_RUNTIME_SCRIPTS); },' +
+      ' mount: mountReactInFrame, transform: REACT_SOURCE_TRANSFORM });',
   );
   return {
-    render(code) {
-      vm.runInContext(`renderReact(${JSON.stringify({ kind: 'react', code })})`, context);
-      const scripts = rootEl.children.filter((child) => child.tagName === 'script');
-      return { scripts, reactRoot: rootEl.children[0] };
+    render(code, runtime = { React, ReactDOM, Babel }) {
+      const documentHtml = renderer.build(code);
+      const scripts = [...documentHtml.matchAll(/<script src="([^"]+)" integrity="([^"]+)"/gu)].map(
+        ([, src, integrity]) => ({ src, integrity }),
+      );
+      const reactRoot = { id: 'react-root', textContent: 'Loading React…' };
+      const frame = {
+        ...runtime,
+        document: { getElementById: (id) => (id === 'react-root' ? reactRoot : null) },
+        parent: {
+          postMessage(message, target) {
+            assert.equal(target, '*');
+            if (message.type === 'agi-artifact-render-error') reported.push(message.message);
+          },
+        },
+      };
+      return {
+        documentHtml,
+        scripts,
+        reactRoot,
+        loadRuntime: () => renderer.mount(frame, code, renderer.transform),
+      };
     },
-    loadRuntime(scripts) {
-      scripts[scripts.length - 1].fire('load');
-    },
-    rootEl,
     reported,
     transforms,
     mounted,
@@ -236,7 +213,7 @@ test('the React renderer transforms with the classic runtime and mounts the defa
       '"use strict";Object.defineProperty(exports,"__esModule",{value:true});exports.default=Counter;' +
       'var _react=require("react");function Counter(){return React.createElement("p",null,"Hi");}',
   });
-  const { scripts, reactRoot } = renderer.render(
+  const { scripts, reactRoot, loadRuntime } = renderer.render(
     "import React from 'react';\nexport default function Counter(): JSX.Element { return <p>Hi</p>; }",
   );
   assert.deepEqual(
@@ -252,7 +229,7 @@ test('the React renderer transforms with the classic runtime and mounts the defa
   assert(!html.includes('data-presets'));
   assert.equal(renderer.transforms.length, 0);
 
-  renderer.loadRuntime(scripts);
+  loadRuntime();
 
   assert.equal(renderer.transforms.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(renderer.transforms[0].options)), {
@@ -279,8 +256,7 @@ test('the React renderer mounts App, Component or the first named component expo
     ],
   ]) {
     const renderer = reactRenderer({ transform: () => code });
-    const { scripts } = renderer.render('source');
-    renderer.loadRuntime(scripts);
+    renderer.render('source').loadRuntime();
     assert.deepEqual(renderer.reported, [], name);
     assert.equal(renderer.mounted[0].children[0].type.name, name);
   }
@@ -292,22 +268,27 @@ test('the React renderer reports transform, import and missing-component errors 
       throw new SyntaxError('Unexpected token (1:31)');
     },
   });
-  syntax.loadRuntime(syntax.render('function App() { return <p>Hi</p> ').scripts);
+  syntax.render('function App() { return <p>Hi</p> ').loadRuntime();
   assert.deepEqual(syntax.reported, ['Unexpected token (1:31)']);
   assert.equal(syntax.mounted.length, 0);
 
   const imported = reactRenderer({ transform: () => 'var chart = require("recharts");' });
-  imported.loadRuntime(imported.render('import "recharts";').scripts);
+  imported.render('import "recharts";').loadRuntime();
   assert.deepEqual(imported.reported, [
     'The preview cannot load "recharts". Only React and ReactDOM are available.',
   ]);
 
   const empty = reactRenderer({ transform: () => 'function Widget(){return null;}' });
-  empty.loadRuntime(empty.render('function Widget() {}').scripts);
+  empty.render('function Widget() {}').loadRuntime();
   assert.deepEqual(empty.reported, [
     'The preview needs a default export or a component named App.',
   ]);
   assert.equal(empty.mounted.length, 0);
+
+  const offline = reactRenderer({ transform: () => 'function App(){return null;}' });
+  offline.render('function App() {}', {}).loadRuntime();
+  assert.deepEqual(offline.reported, ['The React runtime could not be loaded.']);
+  assert.equal(offline.mounted.length, 0);
 });
 
 test('the React renderer mounts a self-rendering source once and clears the loading text', () => {
@@ -316,9 +297,9 @@ test('the React renderer mounts a self-rendering source once and clears the load
     'function Widget(){return null;}ReactDOM.createRoot(ownRoot).render(React.createElement(Widget));',
   ]) {
     const renderer = reactRenderer({ transform: () => `var ownRoot = { id: "root" };${code}` });
-    const { scripts, reactRoot } = renderer.render('source');
+    const { reactRoot, loadRuntime } = renderer.render('source');
     assert.equal(reactRoot.textContent, 'Loading React…');
-    renderer.loadRuntime(scripts);
+    loadRuntime();
     assert.deepEqual(renderer.reported, [], code);
     assert.equal(renderer.created.length, 1, code);
     assert.notEqual(renderer.created[0], reactRoot, code);
@@ -327,13 +308,17 @@ test('the React renderer mounts a self-rendering source once and clears the load
   }
 });
 
-test('the React renderer leaves a replaced render alone when its runtime finishes loading', () => {
+test('the React document mounts after its runtimes and carries the source only as data', () => {
   const renderer = reactRenderer({ transform: () => 'function App(){return null;}' });
-  const first = renderer.render('function App() {}');
-  renderer.rootEl.innerHTML = '';
-  renderer.loadRuntime(first.scripts);
-  assert.equal(renderer.transforms.length, 0);
-  assert.equal(renderer.mounted.length, 0);
+  const source = 'const s = "</script><script>parent.hit = 1</script><!--";';
+  const { documentHtml, scripts } = renderer.render(source);
+  const mountAt = documentHtml.indexOf('<script>(function mountReactInFrame(');
+  assert(mountAt > 0);
+  for (const script of scripts) assert(documentHtml.indexOf(script.src) < mountAt);
+  assert(!documentHtml.includes('</script><script>parent.hit'));
+  assert(!documentHtml.includes('<!--'));
+  const literal = /\)\(window, ("(?:[^"\\]|\\.)*")/u.exec(documentHtml.slice(mountAt))?.[1];
+  assert.equal(JSON.parse(literal), source);
 });
 
 test('the Cloudflare _headers file serves exactly the headers vercel.json declares', () => {

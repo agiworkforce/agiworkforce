@@ -15,7 +15,8 @@
     "2026-11-21",
     "2026-11-30",
     "2026-12-02",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-06"
   ],
   "policies": {
     "terms": {
@@ -413,13 +414,19 @@
     "refunds": {
       "route": "/refund-policy",
       "slug": "refund-policy",
-      "current": "2026-12-04",
+      "current": "2026-12-05",
       "versions": [
+        {
+          "date": "2026-12-05",
+          "summary": "A 7-day unused refund or a 14-day withdrawal is refunded as soon as you confirm only when our records settle the amount on their own. A Team plan payment, when other members have a seat on it this billing period, is decided by a person, because the plan's usage includes theirs, and it counts as unused only if none of them has used it either. For a 14-day withdrawal a person decides, whatever is owed is still refunded within 14 days of your request.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-04",
           "summary": "We stop calling plan usage credits. A plan upgrade counts the usage you already had this period against the new plan's allowance, and a withdrawal within 14 days is prorated by the share of the period's plan usage you have not used, or by the credits you bought and have not spent. Checkout now asks you to confirm a wording that names plan usage and bought credits apart; consents you gave before keep the wording you confirmed.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-10-08",

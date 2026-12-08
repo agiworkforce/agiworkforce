@@ -187,11 +187,14 @@ async function settleDuplicateStripeSubscription(
   return true;
 }
 
-export async function ensureProfileExists(
-  db: DatabaseAdapter,
-  userId: string,
-  email?: string | null,
-): Promise<void> {
+/**
+ * Creates the profile row a subscription needs, with the id only. The Stripe
+ * customer's email is whatever the buyer typed or the identity provider held
+ * unverified, while `profiles.email` is read as a verified identity by SCIM
+ * linking, invitation acceptance and invited-artifact access, so it is written
+ * only from a verified identity-provider address (`backfillProfileFromUpstream`).
+ */
+export async function ensureProfileExists(db: DatabaseAdapter, userId: string): Promise<void> {
   const existing = await db
     .query<{ id: string }>('select id from profiles where id = $1 limit 1', [userId])
     .catch((fetchError: unknown) => {
@@ -202,10 +205,7 @@ export async function ensureProfileExists(
   if (existing.length === 0) {
     logger.info({ userId }, 'Creating missing profile for user in webhook');
     await db
-      .execute('insert into profiles (id, email) values ($1, $2) on conflict (id) do nothing', [
-        userId,
-        email ?? null,
-      ])
+      .execute('insert into profiles (id) values ($1) on conflict (id) do nothing', [userId])
       .catch((insertError: unknown) => {
         const pgCode = (insertError as { code?: string })?.code;
         if (pgCode !== '23505') {
@@ -499,19 +499,7 @@ export async function upsertSubscriptionFromSession(
     return;
   }
 
-  let customerEmail: string | null = null;
-  if (session.customer) {
-    try {
-      const customer = await stripe.customers.retrieve(session.customer as string);
-      if (typeof customer !== 'string' && !customer.deleted) {
-        customerEmail = customer.email || null;
-      }
-    } catch (error) {
-      logger.warn({ error, sessionId: session.id }, 'Could not fetch customer email');
-    }
-  }
-
-  await ensureProfileExists(db, resolvedUserId, customerEmail);
+  await ensureProfileExists(db, resolvedUserId);
 
   const stripeCustomerId = session.customer as string | null;
   if (stripeCustomerId) {
@@ -523,24 +511,6 @@ export async function upsertSubscriptionFromSession(
       { userId: resolvedUserId, customerId: stripeCustomerId },
       'Stored stripe_customer_id in profiles table (enables proper customer lookup)',
     );
-  }
-
-  if (customerEmail) {
-    const profileRows = await db.query<{ email: string | null }>(
-      'select email from profiles where id = $1 limit 1',
-      [resolvedUserId],
-    );
-
-    const storedProfile = profileRows[0];
-    if (storedProfile?.email && storedProfile.email !== customerEmail) {
-      logger.warn(
-        {
-          resolvedUserId,
-          sessionId: session.id,
-        },
-        'WARNING: Stripe customer email does not match Neon profile email - subscription will be created for the logged-in user but emails differ',
-      );
-    }
   }
 
   let stripePriceId: string | null = null;
@@ -1332,18 +1302,7 @@ export async function updateSubscriptionFromStripeSubscription(
           }
         }
 
-        let customerEmailForProfile: string | null = null;
-        if (stripeCustomerId) {
-          try {
-            const customer = await stripe.customers.retrieve(stripeCustomerId);
-            if (typeof customer !== 'string' && !customer.deleted) {
-              customerEmailForProfile = customer.email || null;
-            }
-          } catch {
-            // ignore; profile created without email
-          }
-        }
-        await ensureProfileExists(db, resolvedUserId, customerEmailForProfile);
+        await ensureProfileExists(db, resolvedUserId);
 
         if (stripeCustomerId) {
           await db.execute('update profiles set stripe_customer_id = $1 where id = $2', [

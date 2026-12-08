@@ -577,6 +577,7 @@ interface InitialStreamRequest {
     approved_steps?: ResearchStep[];
     deliverable?: ResearchDeliverableSpec;
     guidance?: string;
+    run_id?: string;
   };
   research_sources?: {
     files?: true;

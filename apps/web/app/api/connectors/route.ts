@@ -32,10 +32,13 @@ import {
   getUserCustomConnectorSummaries,
 } from '@/lib/user-connector-tools';
 import {
+  GITHUB_UNLINKED_NOTICE,
   deleteGitHubAppInstallation,
   getGitHubAppInstallUrl,
   isGitHubAppConfigured,
   isGitHubInstallationLinkingAvailable,
+  mayUninstallGitHubApp,
+  type InstallationAuthorityRow,
 } from '@/lib/github-app';
 import {
   buildConnectorOAuthStartPath,
@@ -935,15 +938,29 @@ async function handleDeleteConnector(request: NextRequest) {
 
   if (connectorId === GITHUB_CONNECTOR_ID) {
     // Deleting the row alone would leave the App installed with its granted
-    // repository access intact. The installation is revoked first, and a
-    // failure is surfaced rather than reported as a disconnect, exactly as
-    // /api/github/installations does.
-    const installationRows = await db.query<{ installation_id: number }>(
-      'select installation_id from github_installations where user_id = $1',
+    // repository access intact. Where the link may act for the whole account,
+    // the installation is revoked first, and a failure is surfaced rather than
+    // reported as a disconnect, exactly as /api/github/installations does. A
+    // link without that authority is only unlinked.
+    const installationRows = await db.query<
+      InstallationAuthorityRow & { installation_id: string | number }
+    >(
+      `select installation_id,
+              account_login,
+              ownership_verified_at is not null as ownership_verified,
+              installation_authority
+         from github_installations
+        where user_id = $1`,
       [userId],
     );
 
-    for (const { installation_id: installationId } of installationRows) {
+    let appLeftInstalled = false;
+    for (const row of installationRows) {
+      if (!mayUninstallGitHubApp(row)) {
+        appLeftInstalled = true;
+        continue;
+      }
+      const installationId = Number(row.installation_id);
       const revocation = await deleteGitHubAppInstallation(installationId);
       if (revocation.status === 'failed' || revocation.status === 'unavailable') {
         logger.error(
@@ -990,10 +1007,12 @@ async function handleDeleteConnector(request: NextRequest) {
         source: 'github_installation',
       },
     });
+    const vendorNotice = oauthVendorNotice(connectorId, oauthDisconnect);
+    const githubNotice = appLeftInstalled
+      ? [vendorNotice, GITHUB_UNLINKED_NOTICE].filter(Boolean).join(' ')
+      : vendorNotice;
     return NextResponse.json(
-      disconnectedResponse(
-        withPermissionsNotice(oauthVendorNotice(connectorId, oauthDisconnect), permissionsCleared),
-      ),
+      disconnectedResponse(withPermissionsNotice(githubNotice, permissionsCleared)),
     );
   }
 

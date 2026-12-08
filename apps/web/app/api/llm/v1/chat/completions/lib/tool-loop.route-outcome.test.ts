@@ -43,6 +43,7 @@ vi.mock('@agiworkforce/model-registry', async (importOriginal) => {
 
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 function providerRejection(status: number, message: string): Error & { status: number } {
   return Object.assign(new Error(message), { status });
@@ -66,6 +67,7 @@ function textStream(text: string): ReadableStream {
 
 function makeProcessed(conversationId?: string): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-route-outcome-1',
     chatRequest: { model: 'gemini-test', messages: [], stream: true } as never,
@@ -162,6 +164,31 @@ describe('runToolLoop, route outcome recording', () => {
     expect(mockRecordRouteOutcome).toHaveBeenCalledWith(
       'openrouter/gemini-test',
       { class: 'server_error' },
+      expect.any(Number),
+    );
+  });
+
+  it('records nothing when the workspace’s own zero-retention flag was refused (S-F78)', async () => {
+    mockBuildToolLoopStream.mockRejectedValue(
+      providerRejection(404, 'No endpoints found matching your data policy (ZDR violation)'),
+    );
+    const processed = { ...makeProcessed(), zeroDataRetentionOnly: true };
+
+    await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+
+    expect(mockRecordRouteOutcome).not.toHaveBeenCalled();
+  });
+
+  it('still withdraws the route when the refusal is of a requirement every request carries', async () => {
+    mockBuildToolLoopStream.mockRejectedValue(
+      providerRejection(404, 'No endpoints found matching your data policy (ZDR violation)'),
+    );
+
+    await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
+
+    expect(mockRecordRouteOutcome).toHaveBeenCalledWith(
+      'openrouter/gemini-test',
+      { class: 'policy_excluded' },
       expect.any(Number),
     );
   });

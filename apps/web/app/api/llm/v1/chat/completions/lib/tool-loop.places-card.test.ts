@@ -23,6 +23,7 @@ vi.mock('@/lib/places/places-tool', async () => {
 import { runToolLoop } from './tool-loop';
 import { placesSearchToolDef } from '@/lib/places/places-tool';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const TOOL_CALL_ID = 'fixture-places-call';
 const USER_MESSAGE = 'best coffee near Union Square San Francisco open now';
@@ -103,6 +104,7 @@ function finalAnswerStream(text: string): ReadableStream<Uint8Array> {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'fixture-places-request',
     chatRequest: {

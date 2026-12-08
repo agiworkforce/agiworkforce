@@ -38,6 +38,8 @@ async function handleUpdate(request: NextRequest, context: RouteContext): Promis
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation');
   if (rateLimitResponse) return rateLimitResponse;
 
+  const { db, userId } = await getUserScopedDb(request);
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -48,7 +50,6 @@ async function handleUpdate(request: NextRequest, context: RouteContext): Promis
   if (!parsed.success)
     throw createError.validation('Invalid comment change', parsed.error.flatten());
 
-  const { db, userId } = await getUserScopedDb(request);
   const comment = await updateArtifactComment(db, {
     userId,
     commentId,

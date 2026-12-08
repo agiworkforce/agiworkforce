@@ -3032,7 +3032,7 @@
       "id": "cloud-computer-steps-skip-trifecta",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "The trifecta does not escalate cloud-computer steps: a screenshot is both untrusted and private, so it would escalate every click after the first capture.",
+      "sentence": "The other screen steps skip the trifecta: a screenshot is both untrusted and private, so it would escalate every click after the first capture.",
       "implementation": ["apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts"],
       "proof": [
         {
@@ -3044,6 +3044,11 @@
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
           "name": "does not escalate a screen step to the trifecta after untrusted and private content"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before opening a site nobody showed the run, under every policy"
         }
       ]
     },
@@ -3323,7 +3328,7 @@
       "id": "cloud-computer-page-reading-replaces-trifecta",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "For screen steps the page reading asks before submissions, sends, payments and account changes instead; it does not stop text typed into a page, or an address the agent opens, from carrying data out (section 1.1e).",
+      "sentence": "For them the page reading asks before submissions, sends, payments and account changes instead; it does not stop text typed into a page from carrying data out.",
       "implementation": ["apps/web/lib/device-steps/cloud-host-safety.ts"],
       "proof": [
         {
@@ -3335,6 +3340,379 @@
           "kind": "test",
           "file": "apps/web/lib/e2b/__tests__/agent-home-lockdown.e2b.live.test.ts",
           "name": "reads the seeded injection page and checkout as a send and a purchase from their live pages"
+        }
+      ]
+    },
+    {
+      "id": "persisting-tools-escalate-under-outside-content",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "The other is a call that persists model text while outside content, an attachment or a triggering event is in the run: `save_memory` and `create_schedule`, the only declared tools marked `persistsModelText` in `tool-metadata.ts`.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#toolCallPlantsStandingText",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#persistsModelText"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "declares the two tools that store text the model wrote, and no read or send"
+        }
+      ]
+    },
+    {
+      "id": "persisting-tools-ask-past-a-saved-allow",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "Such a call asks even under a saved Always allow and under `autonomous`, and an unattended run pauses at a checkpoint or refuses it.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#toolCallEscalatesForInjection"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks past a saved allow, and is refused on an unattended run that cannot pause"
+        }
+      ]
+    },
+    {
+      "id": "shown-urls-come-from-the-person",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A page fetch counts as shown only when its address came from the person's own messages, a structured search-result list or an address they approved in the run; text a page, a tool or an event wrote adds none (`turn-trust-context.ts`).",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts#capturePersonShownUrls"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.test.ts",
+          "name": "never tool results, assistant text, an event block or fenced text"
+        }
+      ]
+    },
+    {
+      "id": "artifact-code-runs-in-an-opaque-frame",
+      "section": "1.6a Artifact preview frame",
+      "kind": "prose",
+      "sentence": "HTML and React artifact code does not run on the renderer's own origin.",
+      "implementation": ["infrastructure/sandbox/index.html#mountArtifactFrame"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/__tests__/security/artifact-frame-isolation.test.ts",
+          "name": "mounts an HTML artifact in a frame sandboxed without allow-same-origin"
+        }
+      ]
+    },
+    {
+      "id": "artifact-frame-sandbox-attributes",
+      "section": "1.6a Artifact preview frame",
+      "kind": "prose",
+      "sentence": "The renderer (`infrastructure/sandbox/index.html`) mounts it in a nested `srcdoc` frame sandboxed with `allow-scripts allow-forms allow-modals` and without `allow-same-origin`, so each render gets an opaque origin and cannot reach the renderer, its storage or another artifact.",
+      "implementation": ["infrastructure/sandbox/index.html#ARTIFACT_FRAME_SANDBOX"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/__tests__/security/artifact-frame-isolation.test.ts",
+          "name": "builds React in the same kind of frame and never in the renderer"
+        }
+      ]
+    },
+    {
+      "id": "artifact-storage-lasts-one-render",
+      "section": "1.6a Artifact preview frame",
+      "kind": "prose",
+      "sentence": "`localStorage` and `sessionStorage` there last one render, and only `agi.storage` persists.",
+      "implementation": ["infrastructure/sandbox/index.html#agi.storage"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/__tests__/security/artifact-frame-isolation.test.ts",
+          "name": "gives each artifact document its own in-memory storage"
+        }
+      ]
+    },
+    {
+      "id": "electron-reports-no-sandbox-on-linux",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "Electron's own Seatbelt wrapper (`apps/desktop/electron/runtime/shellSandbox.ts`) mirrors it and reports no sandbox on Linux, so a local command there runs only once the person approves it unsandboxed.",
+      "implementation": ["apps/desktop/electron/runtime/shellSandbox.ts#detectShellSandbox"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/shellSandbox.test.ts",
+          "name": "reports no sandbox on Linux even with bubblewrap on PATH"
+        }
+      ]
+    },
+    {
+      "id": "checkout-files-never-grant-a-mount",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "**A checkout's own files never grant a mount.** A `.git` file and its `commondir` are text a sandboxed program can write.",
+      "implementation": ["crates/agiworkforce-sandbox-policy/src/wrap.rs#external_git_dirs"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "a_planted_gitdir_outside_the_root_is_never_bound_or_read"
+        }
+      ]
+    },
+    {
+      "id": "vouched-git-dirs-only-outside-roots",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "A git directory outside the writable roots is readable only when it names the checkout back from its own side: a linked worktree's `gitdir` and `commondir`, or a submodule's `core.worktree` (`external_git_dirs`).",
+      "implementation": ["crates/agiworkforce-sandbox-policy/src/wrap.rs#external_git_dirs"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "a_real_linked_worktree_keeps_its_git_directories"
+        },
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "a_planted_gitdir_outside_the_root_is_never_bound_or_read"
+        }
+      ]
+    },
+    {
+      "id": "bubblewrap-binds-stay-inside-writable-roots",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "**A bubblewrap bind is admitted only inside a writable root,** where binding it read-only can only take rights away, or as one of those vouched git directories.",
+      "implementation": ["crates/agiworkforce-sandbox-policy/src/wrap.rs#bubblewrap_protection"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "a_submodule_path_that_is_a_link_is_never_bound_writable"
+        }
+      ]
+    },
+    {
+      "id": "linked-or-missing-protected-paths-are-reported",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "A protected path reached through a link, or missing directly in a root, is reported by `bubblewrap_unprotected_paths` and not bound through the link; the path a link leads to is bound read-only only when it lies inside a writable root.",
+      "implementation": [
+        "crates/agiworkforce-sandbox-policy/src/wrap.rs#bubblewrap_unprotected_paths",
+        "crates/agiworkforce-sandbox-policy/src/wrap.rs#bubblewrap_git_config_binds"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "a_protected_entry_that_is_a_link_is_not_bound_and_is_reported"
+        },
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "a_missing_git_config_path_in_a_root_is_bound_by_its_ancestor_or_refused"
+        }
+      ]
+    },
+    {
+      "id": "credential-masks-are-the-last-mounts",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "**Credential masks are the last mounts.** Each hidden path inside any mount made after the first masks is masked again, so no bind can show it.",
+      "implementation": ["crates/agiworkforce-sandbox-policy/src/wrap.rs#bubblewrap_args"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "every_mask_inside_a_bound_folder_is_the_last_mount"
+        },
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "a_host_protected_path_that_is_hidden_stays_masked"
+        }
+      ]
+    },
+    {
+      "id": "full-read-scope-loses-run",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "**A command that reads the whole filesystem loses `/run` and `/var/run`.** An empty tmpfs replaces them, since a read-only mount does not stop a `connect` to the session bus or a container engine's socket, and only the resolver file and NixOS system folders are bound back (`bubblewrap_runtime_masks`).",
+      "implementation": ["crates/agiworkforce-sandbox-policy/src/wrap.rs#bubblewrap_runtime_masks"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "the_full_read_scope_hides_runtime_sockets_and_keeps_the_resolver"
+        }
+      ]
+    },
+    {
+      "id": "writable-pins-are-held-by-descriptor",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "**Writable pins are held by descriptor on bubblewrap 0.10.0 and later.** A folder pinned so it cannot be renamed away is bound through a descriptor the host opened and checked (`--bind-fd`, `bubblewrap_prefix_holding`, `full_read_bubblewrap_holding`), never by path, because bubblewrap resolves a bind's source again when it starts and a program could swap the folder for a link in between.",
+      "implementation": [
+        "crates/agiworkforce-sandbox-policy/src/wrap.rs#held_folder",
+        "crates/agiworkforce-sandbox-policy/src/wrap.rs#bubblewrap_prefix_holding"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "pinned_folders_are_bound_through_descriptors_held_inside_the_root"
+        },
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "a_folder_that_holds_a_nested_checkout_cannot_be_swapped_for_another"
+        }
+      ]
+    },
+    {
+      "id": "held-pins-reach-only-their-own-launch",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "The CLI's commands, background commands, hooks and MCP servers, and the desktop's hooks, agent terminal and MCP servers, pass the descriptors only to the launch they belong to (`HeldFolders::pass_to`); an MCP server gets fresh ones on every start and restart, and bubblewrap closes each one after its mount and before the program runs.",
+      "implementation": [
+        "apps/cli/src/sandbox.rs#pass_to",
+        "apps/desktop/src-tauri/src/core/mcp/sandbox.rs#mcp_server_sandbox_launches",
+        "crates/agiworkforce-mcp/src/transport/stdio.rs#PrepareStdioLaunch"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/sandbox.rs",
+          "name": "held_folders_reach_only_the_command_they_are_passed_to"
+        },
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-mcp/tests/stdio.rs",
+          "name": "a_prepared_stdio_launch_is_made_afresh_for_the_start_and_each_restart"
+        },
+        {
+          "kind": "test",
+          "file": "apps/desktop/src-tauri/src/core/mcp/sandbox.rs",
+          "name": "each_mcp_server_start_is_prepared_afresh_and_starts"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/sandbox.rs",
+          "name": "a_sandboxed_command_inherits_none_of_the_folders_held_for_it"
+        }
+      ]
+    },
+    {
+      "id": "a-pin-that-changed-refuses-the-launch",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "A pin that changed while the launch was prepared refuses it.",
+      "implementation": ["apps/cli/src/sandbox.rs#refuse_unheld_pins"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/sandbox.rs",
+          "name": "a_shared_folder_that_changed_while_held_refuses_the_launch"
+        }
+      ]
+    },
+    {
+      "id": "old-bubblewrap-refuses-checkouts-and-binds-shared-parents-read-only",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "On older bubblewrap a checkout folder (a submodule or linked worktree) refuses the launch, and a shared parent such as `.claude` or `.config` is bound read-only by path, with the residue recorded as `CLI-SANDBOX-SHARED-PARENT-OLD-BWRAP-01` (`PinBinds`, `UnheldPins`).",
+      "implementation": [
+        "crates/agiworkforce-sandbox-policy/src/wrap.rs#SharedParentsByPath",
+        "crates/agiworkforce-sandbox-policy/src/wrap.rs#UnheldPins",
+        "apps/cli/src/sandbox.rs#refuse_unheld_pins"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "without_bind_fd_shared_parents_are_bound_read_only_and_checkout_folders_are_left_out"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/sandbox.rs",
+          "name": "without_bind_fd_a_command_in_a_workspace_with_a_submodule_is_refused"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/sandbox.rs",
+          "name": "a_checkout_folder_left_out_refuses_the_launch_and_names_the_folder_and_the_fix"
+        }
+      ]
+    },
+    {
+      "id": "git-config-path-that-cannot-be-kept-refuses-the-command",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "A git configuration path that is missing directly in a root, or reached through a link there, refuses the command (`bubblewrap_protection`, `bubblewrap_git_config_binds`).",
+      "implementation": [
+        "crates/agiworkforce-sandbox-policy/src/wrap.rs#bubblewrap_git_config_binds"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "a_missing_git_config_path_in_a_root_is_bound_by_its_ancestor_or_refused"
+        },
+        {
+          "kind": "test",
+          "file": "crates/agiworkforce-sandbox-policy/src/wrap.rs",
+          "name": "a_git_config_link_out_of_the_root_is_not_bound"
+        }
+      ]
+    },
+    {
+      "id": "named-sites-clear-search-links-clear-only-their-address",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A site the person named or approved stays unasked; a search result opens only at its exact address; `www.` is ignored.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#navigationLeavesClearedSites",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#siteClearingUrls"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "still opens any page on a site the person wrote or approved"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "opens a search-result link only at its exact address, never the rest of its site (S-F62)"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "treats a site and its www host as one site"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-navigation-hurdle",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "The address the agent opens asks once outside content and a private source are both in the run and the site is one nobody showed (section 1.1); that is a hurdle, not a closure, because a site the person named or approved stays unasked; a search result opens only at its exact address.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#navigationLeavesClearedSites"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before opening a site nobody showed the run, under every policy"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "opens a search-result link only at its exact address, never the rest of its site (S-F62)"
         }
       ]
     }
@@ -3809,6 +4187,14 @@
       "sentence": "A deployment that serves them to the public internet (a container deployment, for example) would let anyone post a step, so it must refuse these paths at its edge before it serves a request; the application does not do that today (WEB-WORKFLOW-CALLBACK-PLATFORM-TRUST-01).",
       "implementation": ["apps/web/proxy.ts"],
       "why": "blocked-by-human"
+    },
+    {
+      "id": "artifact-isolation-not-seen-in-a-browser",
+      "section": "1.6a Artifact preview frame",
+      "kind": "prose",
+      "sentence": "A browser that ignores `webrtc 'block'` is covered by that guard only, which a window the page creates and sends to a `javascript:` address can outrun.",
+      "implementation": ["infrastructure/sandbox/index.html"],
+      "why": "external-fact"
     }
   ]
 }

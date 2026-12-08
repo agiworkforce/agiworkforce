@@ -9,7 +9,7 @@ import { isDeviceStepTool } from '@agiworkforce/local-runtime-contract';
 import { isBrowserCommand } from '@agiworkforce/types';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
 import type { ToolCallGateReason } from './tool-call-gate';
-import type { ToolRiskTier } from './tool-metadata';
+import { toolPersistsModelText, type ToolRiskTier } from './tool-metadata';
 
 /** The paused point an approval answers. */
 export interface ToolApprovalPausePoint {
@@ -94,11 +94,19 @@ export function checkToolApprovalActions(
   return { ok: true };
 }
 
+/**
+ * Why the card says the call stopped. A memory or a scheduled task held for
+ * outside content sends nothing now, so the send sentence would misstate it;
+ * its card carries no reason until the contract has one for it.
+ */
 export function toolApprovalRequestReason(
   gateReason: ToolCallGateReason,
   riskTier: ToolRiskTier,
-): ToolApprovalRequestReason {
-  if (gateReason === 'lethal_trifecta') return 'untrusted_content_can_send';
+  qualifiedName: string,
+): ToolApprovalRequestReason | undefined {
+  if (gateReason === 'lethal_trifecta') {
+    return toolPersistsModelText(qualifiedName) ? undefined : 'untrusted_content_can_send';
+  }
   if (gateReason === 'user_requires_approval') return 'tool_set_to_ask';
   return riskTier === 'critical' ? 'always_asks' : 'approval_level';
 }

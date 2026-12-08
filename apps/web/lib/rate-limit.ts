@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { KEY_VALUE_PROVIDER_ENV, selectKeyValueProvider } from '@agiworkforce/key-value';
 import {
   BILLING_PLAN_PRODUCT_LIMITS,
   getPlanMaxConcurrentTurns,
@@ -28,6 +29,20 @@ if (isProductionRuntime && !hasRedisEnv) {
       'integration names KV_REST_API_URL + KV_REST_API_TOKEN). In-memory rate ' +
       'limiting is ineffective across function instances. Set them on the ' +
       'agiworkforce project (Production + Preview) and redeploy.',
+  );
+}
+
+// The check above reads the credentials, but the limiter is built from the
+// provider the key-value factory selects, and an explicit AGI_KV_PROVIDER wins
+// over the credentials. A production process with the credentials present and
+// AGI_KV_PROVIDER=memory would otherwise pass that check and count every
+// ceiling, fail-closed ones included, in this process alone.
+if (isProductionRuntime && selectKeyValueProvider() === 'memory') {
+  throw new Error(
+    `SEV-WEB-13: ${KEY_VALUE_PROVIDER_ENV}=memory keeps rate-limit counters in this process ` +
+      'only, so each function instance enforces its own ceilings. A production runtime ' +
+      `needs a shared store: unset ${KEY_VALUE_PROVIDER_ENV} to use the Redis REST ` +
+      'credentials, or set it to upstash or redis.',
   );
 }
 
@@ -347,6 +362,11 @@ export const rateLimitConfigs = {
     window: '1 m',
     failClosed: false,
   },
+  'source-favicon-probe': {
+    limit: 60,
+    window: '1 m', // charged only on a cache miss, just before an outbound fetch to the named site
+    failClosed: true,
+  },
   'code-provider-proxy': {
     limit: 120,
     window: '1 m', // one managed sandbox's coding-agent LLM calls, generous for an active turn
@@ -492,6 +512,11 @@ export const rateLimitConfigs = {
     limit: 600,
     window: '1 m',
     failClosed: false,
+  },
+  'place-photo': {
+    limit: 500,
+    window: '1 d', // Each fetch is a billed Places photo request on the deployment's key
+    failClosed: true,
   },
   'model-catalog': {
     limit: 120,

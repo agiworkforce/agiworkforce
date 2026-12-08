@@ -37,7 +37,8 @@ vi.mock('@/lib/server/rls-db', () => ({
   getVerifiedBearerUserScopedDb: vi.fn(),
   getUserScopedDb: mocks.getUserScopedDb,
 }));
-vi.mock('@/lib/services/workspace-plugin-access', () => ({
+vi.mock('@/lib/services/workspace-plugin-access', async (importOriginal) => ({
+  ...(await importOriginal<WorkspacePluginAccessModule>()),
   workspaceAllowsPlugins: vi.fn(),
   listPermittedPluginIds: mocks.listPermittedPluginIds,
 }));
@@ -79,6 +80,7 @@ vi.mock('@/lib/services/skill-catalog-service', () => ({
 
 import { createError } from '@/lib/errors';
 import { GET } from '../route';
+type WorkspacePluginAccessModule = typeof import('@/lib/services/workspace-plugin-access');
 
 const DB = { query: vi.fn() };
 
@@ -92,7 +94,7 @@ describe('GET /api/skills/[name]/download', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.withRateLimit.mockResolvedValue(null);
-    mocks.getUserScopedDb.mockResolvedValue({ db: DB, userId: 'user-1' });
+    mocks.getUserScopedDb.mockResolvedValue({ db: DB, userId: 'user-1', organizationId: 'org-1' });
     mocks.listPermittedPluginIds.mockResolvedValue(new Set(['plugin-a']));
   });
 
@@ -122,7 +124,7 @@ describe('GET /api/skills/[name]/download', () => {
     expect(response.status).toBe(404);
   });
 
-  it('downloads the skill resolved against the caller plugins', async () => {
+  it('downloads the skill resolved against the plugins the selected workspace permits', async () => {
     mocks.getDownload.mockResolvedValue({
       content: Buffer.from('# PDF skill', 'utf8'),
       contentHash: 'hash-1',
@@ -133,10 +135,11 @@ describe('GET /api/skills/[name]/download', () => {
     expect(response.headers.get('etag')).toBe('"hash-1"');
     expect(response.headers.get('cache-control')).toBe('private, no-store');
     await expect(response.text()).resolves.toBe('# PDF skill');
-    expect(mocks.getUserScopedDb).toHaveBeenCalledWith(expect.anything(), {
-      resolveOrganization: false,
+    expect(mocks.getUserScopedDb).toHaveBeenCalledWith(expect.anything());
+    expect(mocks.listPermittedPluginIds).toHaveBeenCalledWith(DB, {
+      userId: 'user-1',
+      organizationId: 'org-1',
     });
-    expect(mocks.listPermittedPluginIds).toHaveBeenCalledWith(DB, 'user-1');
     expect(mocks.getDownload).toHaveBeenCalledWith(new Set(['plugin-a']), 'pdf');
   });
 });

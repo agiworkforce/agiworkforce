@@ -1,3 +1,4 @@
+import { getInstallationAccessToken, type GitHubTokenScope } from './github-app';
 import { GITHUB_RECONNECT_REQUIRED_REASON } from './github-installation-access';
 
 export class GitHubWriteAccessError extends Error {
@@ -31,4 +32,59 @@ export function assertRepositoryIsWritable(
   if (!writableRepositories.includes(fullName.toLowerCase())) {
     throw new GitHubWriteAccessError(installationId, true, fullName);
   }
+}
+
+export type GitHubRepositoryAct = 'read' | 'comment' | 'review';
+
+const ACT_PERMISSIONS: Readonly<Record<GitHubRepositoryAct, GitHubTokenScope['permissions']>> = {
+  read: { contents: 'read', issues: 'read', pull_requests: 'read' },
+  comment: { issues: 'write', pull_requests: 'write' },
+  review: { pull_requests: 'write' },
+};
+
+export interface GitHubRepositoryLink {
+  installationId: number;
+  verifiedRepositories: readonly string[] | null;
+  writableRepositories: readonly string[] | null;
+}
+
+export interface GitHubRepositoryToken {
+  installationId: number;
+  token: string;
+}
+
+/**
+ * The installation token for one act on one repository, on the linked
+ * account's own standing there. A write posts as the App, so it needs the
+ * repository in the set the account can push to, not merely the set it can
+ * see; and the token is narrowed to that repository and that act, so it can do
+ * nothing else. Null when no link proved the account can reach the repository.
+ */
+export async function resolveRepositoryToken(
+  links: readonly GitHubRepositoryLink[],
+  owner: string,
+  repo: string,
+  act: GitHubRepositoryAct,
+): Promise<GitHubRepositoryToken | null> {
+  const fullName = `${owner}/${repo}`;
+  const key = fullName.toLowerCase();
+  const visible = links.filter((link) => link.verifiedRepositories?.includes(key));
+  const first = visible[0];
+  if (!first) return null;
+
+  let link = first;
+  if (act !== 'read') {
+    const writable = visible.find((candidate) => candidate.writableRepositories?.includes(key));
+    if (!writable) {
+      assertRepositoryIsWritable(first.installationId, first.writableRepositories, fullName);
+      return null;
+    }
+    link = writable;
+  }
+
+  const token = await getInstallationAccessToken(link.installationId, {
+    repositories: [repo],
+    permissions: ACT_PERMISSIONS[act],
+  });
+  return { installationId: link.installationId, token };
 }

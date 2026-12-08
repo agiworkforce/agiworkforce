@@ -133,6 +133,62 @@ async fn crashing_server(log: &std::path::Path, hooks: ClientHooks) -> McpClient
 }
 
 #[tokio::test]
+async fn a_prepared_stdio_launch_is_made_afresh_for_the_start_and_each_restart() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let folder = tempfile::tempdir().expect("tempdir");
+    let log = folder.path().join("starts");
+    let prepared = Arc::new(AtomicUsize::new(0));
+    let configured = Arc::new(AtomicUsize::new(0));
+    let prepare: agiworkforce_mcp::PrepareStdioLaunch = {
+        let (prepared, configured, log) = (prepared.clone(), configured.clone(), log.clone());
+        Arc::new(move || {
+            prepared.fetch_add(1, Ordering::SeqCst);
+            let configured = configured.clone();
+            Ok(agiworkforce_mcp::StdioLaunch {
+                command: env!("CARGO_BIN_EXE_mcp_sim_stdio").to_string(),
+                args: vec!["die".to_string(), log.to_string_lossy().into_owned()],
+                configure: Some(Box::new(move |_command: &mut std::process::Command| {
+                    configured.fetch_add(1, Ordering::SeqCst);
+                })),
+            })
+        })
+    };
+    let named_only = TransportConfig::Stdio {
+        command: "not-a-program-that-starts".to_string(),
+        args: Vec::new(),
+        env: HashMap::new(),
+        cwd: None,
+    };
+    let mut client = McpClient::connect_preparing(
+        "stdio-prepared",
+        named_only,
+        McpTimeouts::default(),
+        support::decline_hooks(),
+        prepare,
+    )
+    .await
+    .expect("the prepared launch starts");
+    assert_eq!(prepared.load(Ordering::SeqCst), 1);
+    assert_eq!(configured.load(Ordering::SeqCst), 1);
+    let raw = client
+        .call_tool_value("echo", serde_json::json!({ "text": "after the restart" }))
+        .await
+        .expect("the restart uses a fresh launch")
+        .expect("result");
+    assert_eq!(raw["content"][0]["text"], "after the restart");
+    assert_eq!(starts_logged(&log), 2);
+    assert_eq!(
+        prepared.load(Ordering::SeqCst),
+        2,
+        "the restart reused the first launch"
+    );
+    assert_eq!(configured.load(Ordering::SeqCst), 2);
+    let _ = client.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_stopped_stdio_server_restarts_only_when_the_host_still_allows_it() {
     let folder = tempfile::tempdir().expect("tempdir");
 

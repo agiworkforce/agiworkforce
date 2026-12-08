@@ -5,7 +5,8 @@ import { NextRequest } from 'next/server';
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(() => null) }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(() => null) }));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: vi.fn() }));
-vi.mock('@/lib/services/schedule-service', () => ({
+vi.mock('@/lib/services/schedule-service', async (importOriginal) => ({
+  ...(await importOriginal<ScheduleServiceModule>()),
   ScheduleConflictError: class ScheduleConflictError extends Error {},
   ScheduleNotFoundError: class ScheduleNotFoundError extends Error {},
   ScheduleValidationError: class ScheduleValidationError extends Error {},
@@ -24,6 +25,7 @@ import {
   processClaimedScheduleRun,
 } from '@/lib/services/schedule-service';
 import { GET, POST } from '@/app/api/schedules/[id]/runs/route';
+type ScheduleServiceModule = typeof import('@/lib/services/schedule-service');
 
 const db = { query: vi.fn() };
 const context = { params: Promise.resolve({ id: 'task-1' }) };

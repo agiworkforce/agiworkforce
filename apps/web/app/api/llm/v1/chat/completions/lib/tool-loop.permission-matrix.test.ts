@@ -27,6 +27,7 @@ vi.mock('@/lib/e2b/runtime', () => ({
 import { runToolLoop, type ToolLoopApprovalCheckpoint, type ToolLoopOptions } from './tool-loop';
 import { classifyToolLoopInputs } from './tool-loop-routing';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const CONNECTOR_TOOL: WebMcpToolDef = {
   qualifiedName: 'mcp__fixtureserver__mutate_fixture_record',
@@ -87,6 +88,7 @@ function toolCallStream(name: string, args: Record<string, unknown>) {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'fixture-matrix-request',
     chatRequest: {

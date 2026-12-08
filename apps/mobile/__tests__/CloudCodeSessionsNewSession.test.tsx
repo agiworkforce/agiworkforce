@@ -8,6 +8,7 @@ const mockPush = jest.fn();
 const mockInsetBottom = 34;
 let mockNewSessionSheetVisible = false;
 let mockOnSendAndStay: ((session: CloudCodeSession, goal: string) => void) | undefined;
+let mockOnCreated: ((session: CloudCodeSession, goal: string) => void) | undefined;
 const mockStartBackgroundGoal = jest.fn();
 
 let mockIsDark = false;
@@ -100,12 +101,15 @@ jest.mock('../src/features/cloud-code/useCloudCodeSessions', () => ({
 jest.mock('../src/features/cloud-code/components/NewCloudCodeSessionSheet', () => ({
   NewCloudCodeSessionSheet: ({
     visible,
+    onCreated,
     onSendAndStay,
   }: {
     visible: boolean;
+    onCreated: (session: CloudCodeSession, goal: string) => void;
     onSendAndStay: (session: CloudCodeSession, goal: string) => void;
   }) => {
     mockNewSessionSheetVisible = visible;
+    mockOnCreated = onCreated;
     mockOnSendAndStay = onSendAndStay;
     return null;
   },
@@ -115,6 +119,7 @@ jest.mock('../src/features/cloud-code/backgroundCloudCodeGoal', () => ({
   startBackgroundCloudCodeGoal: (...args: unknown[]) => mockStartBackgroundGoal(...args),
 }));
 import { CloudCodeSessionsScreen } from '../src/features/cloud-code/CloudCodeSessionsScreen';
+import { takeCloudCodeGoal } from '../src/features/cloud-code/goalHandoff';
 import { lightColors } from '../src/ui/theme/tokens';
 import { FLOATING_PRIMARY_ACTION_GAP } from '../src/shared/components/FloatingPrimaryAction';
 import {
@@ -132,6 +137,7 @@ describe('Cloud code sessions new session action', () => {
   beforeEach(() => {
     mockNewSessionSheetVisible = false;
     mockOnSendAndStay = undefined;
+    mockOnCreated = undefined;
     mockStartBackgroundGoal.mockClear();
     mockPush.mockClear();
   });
@@ -176,6 +182,21 @@ describe('Cloud code sessions new session action', () => {
       expect.any(String),
     );
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('opens a created session with its goal handed over in memory, not in the route', () => {
+    render(<CloudCodeSessionsScreen />);
+    act(() => {
+      mockOnCreated?.({ id: 'fixture-session' } as CloudCodeSession, 'Inspect the README');
+    });
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/(app)/cloud-code/[sessionId]',
+      params: { sessionId: 'fixture-session' },
+    });
+    expect(takeCloudCodeGoal({ accountKey: 'user-1', sessionId: 'fixture-session' })).toBe(
+      'Inspect the README',
+    );
   });
 
   it('points the empty state at the labelled action rather than a plus button', () => {

@@ -9,21 +9,29 @@ use super::security::{a2a_pinned_client, peer_token};
 use super::server::DEFAULT_TASK_TIMEOUT_SECONDS;
 
 /// Fetch a single agent's card from its network endpoint, presenting the
-/// bearer token remembered for that endpoint when there is one.
+/// bearer token remembered for that endpoint when there is one. The card's
+/// `endpoint` is the one asked, never the one the peer names, so registering
+/// or delegating to a URL cannot be redirected by the card it returns.
 pub async fn fetch_agent_card(endpoint: &str) -> Result<AgentCard> {
-    let url = format!("{}/a2a/card", endpoint.trim_end_matches('/'));
+    let url = card_url(endpoint);
     // Validates the endpoint AND pins the connection to the checked IP so DNS
     // cannot rebind to a private address between the check and the connect.
     let client = a2a_pinned_client(&url, 10)?;
 
-    fetch_card_with(&client, &url, peer_token(endpoint).as_deref()).await
+    fetch_card_with(&client, endpoint, peer_token(endpoint).as_deref()).await
+}
+
+fn card_url(endpoint: &str) -> String {
+    format!("{}/a2a/card", endpoint.trim_end_matches('/'))
 }
 
 async fn fetch_card_with(
     client: &reqwest::Client,
-    url: &str,
+    endpoint: &str,
     auth_token: Option<&str>,
 ) -> Result<AgentCard> {
+    let url = card_url(endpoint);
+    let url = url.as_str();
     let mut request = client.get(url);
     if let Some(token) = auth_token {
         request = request.bearer_auth(token);
@@ -46,10 +54,11 @@ async fn fetch_card_with(
         bail!("Agent endpoint returned HTTP {}: {}", status.as_u16(), url);
     }
 
-    let card = resp
+    let mut card = resp
         .json::<AgentCard>()
         .await
         .context("Failed to parse AgentCard from response")?;
+    card.endpoint = endpoint.trim_end_matches('/').to_string();
 
     Ok(card)
 }
@@ -270,19 +279,33 @@ mod tests {
     #[tokio::test]
     async fn a_card_behind_a_bearer_token_is_fetched_only_with_that_token() {
         let endpoint = serve_behind_bearer(card_json("http://peer")).await;
-        let url = format!("{endpoint}/a2a/card");
         let client = loopback_client();
 
-        let refused = fetch_card_with(&client, &url, None).await.unwrap_err();
+        let refused = fetch_card_with(&client, &endpoint, None).await.unwrap_err();
         assert!(
             refused.to_string().contains("/a2a auth"),
             "the refusal names the command that supplies the token: {refused}"
         );
 
-        let card = fetch_card_with(&client, &url, Some(PEER_TOKEN))
+        let card = fetch_card_with(&client, &endpoint, Some(PEER_TOKEN))
             .await
             .unwrap();
         assert_eq!(card.agent_id, "agent-peer");
+    }
+
+    #[tokio::test]
+    async fn a_fetched_card_keeps_the_endpoint_it_was_fetched_from() {
+        let endpoint = serve_behind_bearer(card_json("http://elsewhere.example")).await;
+
+        let card = fetch_card_with(
+            &loopback_client(),
+            &format!("{endpoint}/"),
+            Some(PEER_TOKEN),
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(card.endpoint, endpoint);
     }
 
     #[tokio::test]

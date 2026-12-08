@@ -188,6 +188,7 @@ describe('POST /api/pair/initiate audit trail', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.featureGate.mockResolvedValue(null);
+    mocks.requestingDevice.mockResolvedValue('device-1');
     vi.stubEnv('SIGNALING_HTTP_URL', 'https://signal.example.test');
     vi.stubEnv('SIGNALING_INTERNAL_SECRET', 'signal-secret');
   });
@@ -215,6 +216,42 @@ describe('POST /api/pair/initiate audit trail', () => {
     });
     expect(JSON.stringify(event)).not.toContain('ABC123');
     expect(JSON.stringify(event)).not.toContain('token');
+  });
+
+  it.each(['desktop', 'mobile'] as const)(
+    'refuses a %s the device registry cannot name before any pairing exists',
+    async (initiator) => {
+      mocks.requestingDevice.mockResolvedValue(null);
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+
+      const response = await POST(pairRequest({ desktopId: DESKTOP_ID, initiator }));
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        error: 'device_not_registered',
+        message: expect.stringContaining('has not finished signing in'),
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mocks.execute).not.toHaveBeenCalled();
+      expect(mocks.recordWorkspaceAuditEvent).not.toHaveBeenCalled();
+    },
+  );
+
+  it('names the starting device in the pairing it asks the relay for', async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify(signalingPayload()), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await POST(pairRequest({ initiator: 'desktop' }));
+
+    expect(response.status).toBe(200);
+    expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string).device).toEqual({
+      role: 'desktop',
+      id: 'device-1',
+    });
   });
 
   it('records nothing when the signaling server refuses the pairing', async () => {
