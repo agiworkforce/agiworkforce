@@ -1,0 +1,53 @@
+/**
+ * What a console proof is bound to, one string per consequence. The server asks for
+ * the proof with the string and the page sends it with the same string, so a proof
+ * given for one target, amount or action is refused for another. Both sides build
+ * the string here, so the two cannot drift.
+ */
+
+/** One flag override: the flag, whose override, and who it names. */
+export function flagOverrideResource(
+  key: string,
+  subject: 'user' | 'workspace' | string,
+  subjectId: string,
+): string {
+  return `${key}|${subject}|${subjectId}`;
+}
+
+/** A credit grant is bound to the account and the amount, in micro-dollars. */
+export function creditGrantResource(userId: string, amountMicrousd: number): string {
+  return `credit-grant|${userId}|${amountMicrousd}`;
+}
+
+export function usageResetResource(userId: string): string {
+  return `reset-usage|${userId}`;
+}
+
+export function grantBankedResetResource(
+  userId: string,
+  promotionId: string,
+  count: number,
+): string {
+  return `grant-banked-reset|${userId}|${promotionId}|${count}`;
+}
+
+export function spendBankedResetResource(userId: string): string {
+  return `use-banked-reset|${userId}`;
+}
+
+/** A new upgrade code has no id yet, so its proof is bound to what the code will allow. */
+export function upgradeCodeIssueResource(input: {
+  code?: string | null | undefined;
+  maxRedemptions: number;
+  expiresAt?: string | null | undefined;
+}): string {
+  const code = input.code?.trim().toUpperCase() ?? '';
+  const parsed = input.expiresAt ? Date.parse(input.expiresAt) : null;
+  // An expiry that is not a timestamp is refused by the schema; the proof just keeps its text.
+  const expires = !input.expiresAt
+    ? ''
+    : parsed === null || Number.isNaN(parsed)
+      ? input.expiresAt
+      : new Date(parsed).toISOString();
+  return `upgrade-code-issue|${code}|${input.maxRedemptions}|${expires}`;
+}

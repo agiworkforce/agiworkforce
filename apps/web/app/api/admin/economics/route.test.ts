@@ -1,13 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/api-auth');
+type ImportedModuleType1 = typeof import('@/lib/server/staff-access');
 
 const mocks = vi.hoisted(() => ({
-  requirePlatformAdmin: vi.fn(),
   withRateLimit: vi.fn(),
   readEconomicsSummary: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/auth-guards', () => ({ requirePlatformAdmin: mocks.requirePlatformAdmin }));
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
+  getClerkAuthUser: vi.fn(),
+  assertAccountActive: vi.fn(),
+}));
+vi.mock('@/lib/server/staff-access', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType1>()),
+  resolveStaffContext: vi.fn(),
+}));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.withRateLimit }));
 vi.mock('@/features/admin/services/economics-summary', async () => {
   const actual = await vi.importActual<ImportedModule0>(
@@ -21,7 +30,8 @@ vi.mock('@/lib/logger', () => ({
 
 import { NextRequest } from 'next/server';
 
-import { createError } from '@/lib/errors';
+import { getClerkAuthUser } from '@/lib/api-auth';
+import { ACTOR_NAMES, actAs, capabilityOf, expectCapabilityGate } from '../__tests__/staff-actors';
 import { GET } from './route';
 
 function request(query = ''): NextRequest {
@@ -31,7 +41,7 @@ function request(query = ''): NextRequest {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.withRateLimit.mockResolvedValue(null);
-  mocks.requirePlatformAdmin.mockResolvedValue({ userId: 'user_admin' });
+  actAs('ceo');
   mocks.readEconomicsSummary.mockResolvedValue({ groups: [], totals: {} });
 });
 
@@ -41,7 +51,7 @@ describe('GET /api/admin/economics', () => {
    * console must not confirm its own existence to a customer.
    */
   it('refuses a customer and never reads the ledger', async () => {
-    mocks.requirePlatformAdmin.mockRejectedValue(createError.notFound('Not found.'));
+    actAs('nobody');
 
     const response = await GET(request());
 
@@ -78,8 +88,20 @@ describe('GET /api/admin/economics', () => {
     const response = await GET(request());
 
     expect(response.status).toBe(429);
-    expect(mocks.requirePlatformAdmin).not.toHaveBeenCalled();
+    expect(getClerkAuthUser).not.toHaveBeenCalled();
   });
 });
 
 type ImportedModule0 = typeof import('@/features/admin/services/economics-summary');
+
+describe('GET /api/admin/economics staff access', () => {
+  it('opens for the CEO and the roles that hold economics.read, and 404s for everyone else', async () => {
+    await expectCapabilityGate(capabilityOf('GET', 'admin/economics'), () => GET(request()));
+  });
+
+  it('answers 404 to an account with no role without reading anything', async () => {
+    actAs('nobody');
+    expect((await GET(request())).status).toBe(404);
+    expect(ACTOR_NAMES).toContain('nobody');
+  });
+});

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/api-auth');
+type ImportedModuleType1 = typeof import('@/lib/server/staff-access');
 
 const mocks = vi.hoisted(() => ({
   withRateLimit: vi.fn(),
-  requirePlatformAdmin: vi.fn(),
   getObservabilityBreakdown: vi.fn(),
   explainManagedUsageRequest: vi.fn(),
   resolveObservabilityWindow: vi.fn(),
@@ -10,7 +11,15 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.withRateLimit }));
-vi.mock('@/lib/auth-guards', () => ({ requirePlatformAdmin: mocks.requirePlatformAdmin }));
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
+  getClerkAuthUser: vi.fn(),
+  assertAccountActive: vi.fn(),
+}));
+vi.mock('@/lib/server/staff-access', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType1>()),
+  resolveStaffContext: vi.fn(),
+}));
 vi.mock('@/lib/services/route-cache-observability-service', () => ({
   getObservabilityBreakdown: mocks.getObservabilityBreakdown,
   explainManagedUsageRequest: mocks.explainManagedUsageRequest,
@@ -19,6 +28,15 @@ vi.mock('@/lib/services/route-cache-observability-service', () => ({
 
 import { NextRequest } from 'next/server';
 
+import { getClerkAuthUser } from '@/lib/api-auth';
+import { PLATFORM_ADMIN_ENV_VAR } from '@/features/admin/lib/platform-admin-access';
+import {
+  ACTOR_NAMES,
+  actAs,
+  capabilityOf,
+  expectCapabilityGate,
+  userIdOf,
+} from '../__tests__/staff-actors';
 import { GET } from './route';
 import { GET as EXPLAIN } from './explain/route';
 
@@ -71,8 +89,9 @@ function request(path: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  process.env[PLATFORM_ADMIN_ENV_VAR] = userIdOf('ceo');
   mocks.withRateLimit.mockResolvedValue(null);
-  mocks.requirePlatformAdmin.mockResolvedValue({ userId: 'admin-1' });
+  actAs('ceo');
   mocks.resolveObservabilityWindow.mockReturnValue(WINDOW);
   mocks.getObservabilityBreakdown.mockResolvedValue([ROW]);
   mocks.explainManagedUsageRequest.mockResolvedValue(EXPLAIN_ROW);
@@ -80,7 +99,7 @@ beforeEach(() => {
 
 describe('GET /api/admin/observability', () => {
   it('reads nothing when the caller is not a platform admin', async () => {
-    mocks.requirePlatformAdmin.mockRejectedValue(new Error('not an admin'));
+    actAs('nobody');
     const response = await GET(request(''));
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect(mocks.getObservabilityBreakdown).not.toHaveBeenCalled();
@@ -90,7 +109,7 @@ describe('GET /api/admin/observability', () => {
     mocks.withRateLimit.mockResolvedValue(new Response(null, { status: 429 }));
     const response = await GET(request(''));
     expect(response.status).toBe(429);
-    expect(mocks.requirePlatformAdmin).not.toHaveBeenCalled();
+    expect(getClerkAuthUser).not.toHaveBeenCalled();
   });
 
   it('breaks usage down by every dimension the console offers', async () => {
@@ -170,9 +189,62 @@ describe('GET /api/admin/observability/explain', () => {
   });
 
   it('refuses a caller who is not a platform admin', async () => {
-    mocks.requirePlatformAdmin.mockRejectedValue(new Error('not an admin'));
+    actAs('nobody');
     const response = await EXPLAIN(request('/explain?userId=usr_1&idempotencyKey=idem_1'));
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect(mocks.explainManagedUsageRequest).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /api/admin/observability staff access', () => {
+  it('opens the breakdown to the roles that hold health.read and the explain route to the CEO alone', async () => {
+    await expectCapabilityGate(capabilityOf('GET', 'admin/observability'), () => GET(request('')));
+    for (const actor of ACTOR_NAMES) {
+      actAs(actor);
+      const response = await EXPLAIN(request('/explain?userId=usr_1&idempotencyKey=idem_1'));
+      expect(response.status, actor).toBe(actor === 'ceo' ? 200 : 404);
+    }
+  });
+
+  it('answers 404 to an account with no role', async () => {
+    actAs('nobody');
+    expect((await GET(request(''))).status).toBe(404);
+    expect(ACTOR_NAMES).toContain('nobody');
+  });
+
+  it.each(['user', 'tenant'])(
+    'keeps the per-%s rows to the CEO, for every role that reads the breakdown',
+    async (dimension) => {
+      for (const actor of ['operations', 'engineering'] as const) {
+        actAs(actor);
+        mocks.getObservabilityBreakdown.mockClear();
+        const response = await GET(request(`?dimension=${dimension}`));
+        expect(response.status, actor).toBe(403);
+        expect(JSON.stringify(await response.json())).toContain('CEO');
+        expect(mocks.getObservabilityBreakdown).not.toHaveBeenCalled();
+      }
+      actAs('ceo');
+      expect((await GET(request(`?dimension=${dimension}`))).status).toBe(200);
+    },
+  );
+
+  it.each(['route', 'model'])('gives Operations and Engineering the %s rows', async (dimension) => {
+    for (const actor of ['operations', 'engineering'] as const) {
+      actAs(actor);
+      expect((await GET(request(`?dimension=${dimension}`))).status, actor).toBe(200);
+    }
+  });
+
+  it('keeps retail value out of the breakdown for a role that may not read revenue', async () => {
+    actAs('operations');
+    const operations = (await (await GET(request(''))).json()) as { rows: Array<object> };
+    expect(operations.rows[0]).not.toHaveProperty('retailCostCents');
+    expect(operations.rows[0]).not.toHaveProperty('retailCoverage');
+    expect(operations.rows[0]).not.toHaveProperty('valueMultiplier');
+    expect(operations.rows[0]).toHaveProperty('actualCostCents', 120);
+
+    actAs('ceo');
+    const ceo = (await (await GET(request(''))).json()) as { rows: Array<object> };
+    expect(ceo.rows[0]).toHaveProperty('retailCostCents', 300);
   });
 });

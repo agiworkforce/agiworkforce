@@ -3,7 +3,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { OperatorFreeProgramChangeSchema as ChangeSchema } from '@agiworkforce/cloud-contracts';
 
-import { requirePlatformAdmin } from '@/lib/auth-guards';
+import { requireStaffCapability } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
@@ -15,14 +15,18 @@ import {
 } from '@/lib/early-access/free-program-admin';
 import { withRateLimit } from '@/lib/rate-limit';
 
+import { auditStaffChange, field, requireAdminStepUp } from '../staff-actor';
+
 export const runtime = 'nodejs';
 
+/** The one proof target: the programme is a single record. */
+const FREE_PROGRAM_TARGET = 'free_program';
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 async function handleRead(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  await requirePlatformAdmin(request);
+  await requireStaffCapability(request, 'plans.read');
   return NextResponse.json({ program: await readFreeProgram() }, { headers: NO_STORE });
 }
 
@@ -31,17 +35,34 @@ async function handleChange(request: NextRequest): Promise<NextResponse> {
   if (csrfResponse) return csrfResponse as NextResponse;
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  const { userId } = await requirePlatformAdmin(request);
+  const auth = await requireStaffCapability(request, 'plans.manage');
+  const { userId } = auth;
 
   const parsed = ChangeSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     throw createError.badRequest('Invalid Free program change', parsed.error.flatten());
   }
+  const patch = parsed.data.action === 'set' ? validatePatch(parsed.data.settings) : null;
+  await requireAdminStepUp(auth, request, 'admin.plan_or_pricing_access', FREE_PROGRAM_TARGET);
   const actor = { userId, request };
-  const program =
-    parsed.data.action === 'set'
-      ? await updateFreeProgram(actor, validatePatch(parsed.data.settings), parsed.data.confirm)
-      : await rollBackFreeProgram(actor, parsed.data.confirm);
+  const stored = (await readFreeProgram()).settings as unknown as Record<string, unknown>;
+  const program = patch
+    ? await updateFreeProgram(actor, patch, parsed.data.confirm)
+    : await rollBackFreeProgram(actor, parsed.data.confirm);
+  const next = program.settings as unknown as Record<string, unknown>;
+  const changed = Object.keys(next).filter(
+    (key) => JSON.stringify(stored[key]) !== JSON.stringify(next[key]),
+  );
+  if (changed.length > 0) {
+    await auditStaffChange(auth, request, {
+      action: patch ? 'free_program_set' : 'free_program_rolled_back',
+      resourceType: 'free_program',
+      resourceId: FREE_PROGRAM_TARGET,
+      before: changed.map((key) => field(key, stored[key])),
+      after: changed.map((key) => field(key, next[key])),
+      severity: 'critical',
+    });
+  }
   return NextResponse.json({ program }, { headers: NO_STORE });
 }
 

@@ -387,6 +387,10 @@ export const UNDELETED_USER_TABLES: Readonly<Record<string, string>> = {
   identities:
     'Cascades from profiles (0174). The provider-subject mapping is owner-only, so no scoped delete could reach it.',
   website_auto_economy_trial_usage: 'Cascades from profiles.',
+  staff_roles:
+    'Cascades from profiles (0470). granted_by and revoked_by name the platform operator who acted, not the subject, and stay as text; the grant itself stays in security_audit_logs.',
+  staff_limit_usage: 'Cascades from profiles (0470).',
+  test_accounts: 'Cascades from profiles (0470).',
   web_push_subscriptions: 'Cascades from profiles.',
   admin_account_actions:
     'Cascades from profiles on user_id (0405). requested_by_user_id is the platform operator who acted, not the subject; the action itself stays in security_audit_logs.',

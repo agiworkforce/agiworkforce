@@ -580,13 +580,16 @@ const ALLOWLIST = [
       'resolveOperatorQuery',
       'readPendingRequest',
       'issueOperatorRefund',
+      'resolveOperatorRefundExposure',
       'lockRefundRequest',
     ],
     reason:
       'the operator refund console and the automatic refund decision. listPendingRefundRequests ' +
       'and resolveOperatorQuery serve api/admin/billing-refunds, which reads across accounts by ' +
       'design; readPendingRequest reads the request the operator named, and issueOperatorRefund ' +
-      'the account a Stripe charge belongs to; recordRefundDecision writes the decision to the ' +
+      'the account a Stripe charge belongs to; resolveOperatorRefundExposure reads that same owner, ' +
+      'by the charge customer reference, and the request the operator named, so a staff refund ' +
+      'limit knows whom the money goes to; recordRefundDecision writes the decision to the ' +
       'one request id that was just resolved, and lockRefundRequest takes the row lock on that ' +
       'same id before the decision is settled: the automatic path passes the row it just filed ' +
       'for the caller, the operator paths the request named on the requirePlatformAdmin ' +
@@ -1056,6 +1059,15 @@ const ALLOWLIST = [
       'counted, never listed.',
   },
   {
+    match: /lib\/server\/staff-limits\.ts$/,
+    tables: ['staff_limits', 'staff_limit_usage'],
+    reason:
+      'staff_limits is the single platform-wide limits row (id is always true), written only by a ' +
+      'platform admin (updateStaffLimits refuses any staff actor). staff_limit_usage is keyed by ' +
+      'the acting staff member, who checkLimit receives from requireStaffCapability, and counts ' +
+      "that actor's own per-day usage; neither is a customer's data.",
+  },
+  {
     match: /lib\/services\/product-update-notification-service\.ts$/,
     tables: ['background_jobs'],
     functions: ['listAnnounceableReleases'],
@@ -1470,14 +1482,16 @@ const ALLOWLIST = [
   {
     match: /lib\/server\/audit-last-change\.ts$/,
     tables: ['security_audit_logs'],
-    functions: ['readLastAuditedChanges', 'readRecentAuditedChanges'],
+    functions: ['readLastAuditedChanges', 'readRecentAuditedChanges', 'readNewestAuditRecord'],
     reason:
       "the operator console's `last changed by` lines for platform resources (feature flags, mandatory " +
       'restrictions, the free program). The rows are operator audit records about platform resources, ' +
       'selected by an event-type constant the caller supplies from code and never from a request, and ' +
       '`user_id` is the operator who made the change. Every caller sits behind requirePlatformAdmin: ' +
       'api/admin/feature-flags/kill-switches, api/admin/feature-flags/mandatory-restrictions, ' +
-      'api/admin/platform-levers and api/admin/free-program',
+      'api/admin/platform-levers and api/admin/free-program. readNewestAuditRecord reads the one ' +
+      'staff-limits change a CEO-only rollback restores from, by event type and resource constants, ' +
+      'and the caller checks the actor and the record shape before using it',
   },
   {
     match: /features\/admin\/services\/operator-upgrade-access\.ts$/,

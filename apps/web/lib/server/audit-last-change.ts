@@ -124,3 +124,36 @@ export async function readRecentAuditedChanges(
   );
   return rows.map((row) => ({ resourceId: row.resource_id, change: toChange(row, labels) }));
 }
+
+export interface NewestAuditRecord {
+  userId: string | null;
+  details: Record<string, unknown>;
+}
+
+/**
+ * The newest audit record of one event type for one resource, whoever wrote it,
+ * as the database holds it. The caller decides whether to trust it: this does not
+ * look at the actor or the shape, so a record that came from anywhere else is
+ * returned like any other.
+ */
+export async function readNewestAuditRecord(
+  eventType: string,
+  resourceType: string,
+  resourceId: string,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<NewestAuditRecord | null> {
+  const [row] = await db.query<{
+    user_id: string | null;
+    details: Record<string, unknown> | null;
+  }>(
+    `select user_id, details
+       from public.security_audit_logs
+      where event_type = $1
+        and details->>'resource_type' = $2
+        and details->>'resource_id' = $3
+      order by created_at desc
+      limit 1`,
+    [eventType, resourceType, resourceId],
+  );
+  return row?.details ? { userId: row.user_id, details: row.details } : null;
+}

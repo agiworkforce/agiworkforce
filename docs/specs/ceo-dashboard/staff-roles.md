@@ -1,6 +1,6 @@
 # Staff roles and dashboards
 
-Status: Plan approved 2026-12-08; nothing built yet (see Status)
+Status: Plan approved 2026-12-08; built and tested, not yet seen working (see Status)
 Owner: Web platform (admin) with security review
 Last updated: 2026-12-08
 
@@ -10,11 +10,14 @@ Extends `README.md` (the founder console). Decisions: `docs/decisions/2026-12-08
 
 - **One guard.** `requireStaffCapability(request, capability)` in `apps/web/lib/auth-guards.ts`
   (implementation in `apps/web/lib/server/staff-access.ts`). A platform admin passes every
-  capability. Anyone else needs `primaryEmailVerification === 'verified'`, a domain in
-  `AGI_STAFF_EMAIL_DOMAINS`, an active `staff_roles` row, and an active account. Every failure is a 404. Roles are read on each request.
+  capability. Anyone else needs an identity record read for the session's own subject (never for a
+  stored account id) with two-factor sign-in on and `primaryEmailVerification === 'verified'`, an
+  ASCII domain in `AGI_STAFF_EMAIL_DOMAINS`, an active `staff_roles` row, and an active account.
+  Every failure is a 404. Roles are read on each request, and a failure fails closed.
 - **One capability registry** (`apps/web/features/admin/lib/staff-capabilities.ts`): capability to
   roles, and for every `app/api/admin/**` route and every `/api/operator` view and action, the
-  capability it needs. Unmapped means platform-admin only. A test fails on an unmapped route.
+  capability it needs. Unmapped means platform-admin only. A test fails on an unmapped route, and
+  on a route that calls a different guard or capability than its entries name.
 - **Pages.** `/admin` stays the CEO console. Each role gets `/admin/staff/<role>`; a role sees only
   its own page, everything else is `notFound()`. The org-admin directory-sync path that shares the
   layout is unchanged.
@@ -24,24 +27,36 @@ Extends `README.md` (the founder console). Decisions: `docs/decisions/2026-12-08
 
 ## Role matrix
 
-| Capability                                     | CEO | Support       | Finance      | Operations | Engineering     | Analyst |
-| ---------------------------------------------- | --- | ------------- | ------------ | ---------- | --------------- | ------- |
-| Overview statistics (aggregate)                | all | queue only    | money        | health     | health, routing | all     |
-| Account lookup (metadata, usage, no chat text) | yes | yes           | billing only | no         | no              | no      |
-| Reset one account's usage                      | yes | 20 a day      | no           | no         | no              | no      |
-| Reset all usage                                | yes | no            | no           | no         | no              | no      |
-| Grant credits                                  | yes | up to $50     | up to $500   | no         | no              | no      |
-| Refunds                                        | yes | no            | up to $100   | no         | no              | no      |
-| Revenue, margin, provider cost                 | yes | no            | yes          | no         | cost only       | yes     |
-| Free programme, upgrade gate, promotions       | yes | no            | yes          | no         | no              | no      |
-| Kill switches, platform levers                 | yes | no            | no           | yes        | yes             | no      |
-| Flags, experiments, overrides                  | yes | no            | no           | no         | yes             | read    |
-| Family slot promote or rollback                | yes | no            | no           | no         | propose         | no      |
-| Test accounts and their plan or model          | yes | no            | no           | no         | yes (test only) | no      |
-| Feedback, tickets, privacy requests            | yes | feedback, tix | no           | no         | no              | no      |
-| Grant roles, read the full audit log           | yes | no            | no           | no         | no              | no      |
+| Capability                                     | CEO | Support       | Finance        | Operations | Engineering     | Analyst |
+| ---------------------------------------------- | --- | ------------- | -------------- | ---------- | --------------- | ------- |
+| Overview statistics (aggregate)                | all | queue only    | money          | health     | health, routing | all     |
+| Account lookup (metadata, usage, no chat text) | yes | yes           | billing only   | no         | no              | no      |
+| Reset one account's usage                      | yes | 20 a day      | no             | no         | no              | no      |
+| Reset all usage                                | yes | no            | no             | no         | no              | no      |
+| Grant credits                                  | yes | up to $50     | up to $500     | no         | no              | no      |
+| Refunds                                        | yes | no            | up to $100     | no         | no              | no      |
+| Revenue, margin, provider cost                 | yes | no            | yes            | no         | cost only       | yes     |
+| Free programme, upgrade gate, promotions       | yes | no            | read           | no         | no              | no      |
+| Per-account upgrade codes                      | yes | no            | up to 20 a day | no         | no              | no      |
+| Waitlist (lists email addresses)               | yes | no            | no             | no         | no              | no      |
+| Kill switches, platform levers                 | yes | no            | no             | yes        | yes             | no      |
+| Flags, experiments, overrides                  | yes | no            | no             | no         | yes             | read    |
+| Family slot promote or rollback                | yes | no            | no             | no         | propose         | no      |
+| Test accounts and their plan or model          | yes | no            | no             | no         | yes (test only) | no      |
+| Feedback, tickets, privacy requests            | yes | feedback, tix | no             | no         | no              | no      |
+| Grant roles, read the full audit log           | yes | no            | no             | no         | no              | no      |
 
-Amounts above a role's limit need the CEO. The limits are settings (`staff.limits.*`), audited.
+Amounts above a role's limit need the CEO. The limits are one row in `staff_limits`, changed only
+by the CEO, each change audited in the same transaction with the old and new value. Beside the
+per-action amounts, each money role has a daily total across everything it pays out (Support $100,
+Finance $1,000 by default; every number is a column default the CEO can change), and Finance has a
+daily count of upgrade-code changes (20). The account-wide controls (the Free programme, the
+upgrade gate and usage promotions) are the CEO's to change; Finance reads them. A staff member cannot
+aim a grant, a usage reset or a refund at their own account or at
+an account holding a staff role, cannot register their own account as a test account, and cannot
+reach a flag another control owns (the billing gates, platform levers, routing and rollout, the
+kill switches) through the generic flag routes, which would step around that control's capability,
+limit or typed phrase; the CEO is not limited.
 
 ## Data
 
@@ -57,7 +72,7 @@ Per-plan usage, usage by model, provider and surface, a free-versus-paid split a
 in the overview; a UI for usage promotions and cost operations; the test-account registry with
 plan and model overrides through the entitlement owner; routing proposals and the CEO's decision;
 step-up on every consequential admin mutation (`admin.*` actions in `step-up/actions.ts`,
-`withStepUp` in `admin-mutate.ts`); a confirmation that names the consequence on every mutation
+`withStepUp` through `staff-admin-request.ts`); a confirmation that names the consequence on every mutation
 that lacked one.
 
 ## Runtime routing, targeting and the configuration registry (decisions 09 to 12)
@@ -70,5 +85,53 @@ system, app version, plan, cohort, percentage; only those the flag conditions la
 
 ## Status
 
-Not built. Inventory and the open points are in the session notes; the evidence level reached so
-far is "read".
+Evidence level: tested (unit and route tests with the real capability registry and guard, a fake
+database), statically checked (typecheck, lint, the repository guards). Nothing has been run
+against a running app or a real database, and migration 0470 is not applied to any database, so
+none of it has been seen working.
+
+Built:
+
+- Migration `0470_staff_roles.sql` (0469 is held by another branch; unapplied, edited in place):
+  `staff_roles`, `test_accounts`, `staff_limits` (one row, the declared defaults as column
+  defaults) and `staff_limit_usage` (a bigint count of actions or micro-dollars per actor, limit and
+  UTC day). Service connection only; `app_rls` holds nothing.
+- Access: `resolveStaffContext`, `requireStaffCapability`, the capability registry and route map,
+  the email-domain helper (ASCII only), CEO-only grant and revoke of roles
+  (`/api/admin/staff-roles`, `lib/server/staff-roles-admin.ts`) and of limits
+  (`/api/admin/staff-roles/limits`) with rollback restoring only a record the console wrote.
+- Limits: `checkLimit` counts an amount against the per-action maximum and the role's daily money
+  total, or a count against a daily limit, on the handle of the write it limits
+  (`runCountedWrite`), or reserves first and gives back on failure for a write that cannot share a
+  transaction (`runReservedWrite`: refunds, plan changes). Refusals are user-safe and name the CEO.
+- Wired: every `/api/admin/**` route that maps to a capability and every `/api/operator` view and
+  action, with a fresh step-up proof (`admin.*` actions) after the capability check and before the
+  write, the audit record naming the actor role, target, before and after, and field filtering in
+  the operator views. The per-account and per-tenant observability rows and the request explanation
+  are the CEO's; the per-flag kill switch checks its typed phrase on the server. A proof is bound
+  to its consequence: a flag override to the flag, the kind of subject and who it names; a credit
+  grant to the account and the amount; the banked-reset actions each to their own action; an
+  upgrade code to the code or to what it will allow. A change and its audit record commit in one
+  transaction wherever the console owns the write (limits, roles, test accounts, usage resets and
+  grants, the fleet reset, usage promotions); a write to a service outside it (a Stripe refund)
+  has a required record of the request before it and the outcome after, and a flag, Free
+  programme or upgrade-gate write, which its own service performs, fails the request when its
+  record cannot be written but cannot be rolled back with it. The staff routes run their guard
+  before the CSRF and rate-limit checks, so a caller who is not staff gets the same 404.
+- Pages: `/admin/staff` (the CEO's roles, limits and test accounts) and `/admin/staff/<role>`;
+  `/admin/refunds` stays open to Finance; the directory-sync and workspace-deletion pages gate
+  themselves for the platform operator or an organisation admin now that the layout admits staff.
+- Panels: confirmation naming the consequence on every mutation, one step-up sender
+  (`staff-admin-request.ts`), the test-account registry, usage promotions and cost operations.
+
+Not built or not verified:
+
+- Nothing has been driven in a browser with a seeded Staff account, and no real two-factor identity
+  record has been read: the identity port's `twoFactorEnabled` is read as the multi-factor gate
+  reads it.
+- Routing proposals and the CEO's decision, the test-account plan and model override columns (a
+  later migration adds them), the ads panel (`ads.view`, `ads.manage` are reserved), and the
+  runtime routing, targeting and configuration registry.
+- Reserving a refund or a plan change commits before the write, so a crash between the two leaves
+  the amount counted until the day rolls over; that errs toward refusing.
+- The security page wording on admin roles is not written (legal-policy writer, after review).

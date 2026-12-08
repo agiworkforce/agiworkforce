@@ -97,6 +97,53 @@ export const STEP_UP_ACTIONS = {
     consequence:
       'The old key version is dropped for good. Anything still sealed under it could never be opened again, which is why this only runs after a rewrap has covered every store.',
   },
+  'admin.usage_reset': {
+    freshnessSeconds: 300,
+    consequence:
+      'Usage windows are reset for one account or for everyone, and the used amount cannot be restored.',
+  },
+  'admin.credit_grant': {
+    freshnessSeconds: 300,
+    consequence: 'Credits are added to an account at our cost and cannot be taken back.',
+  },
+  'admin.refund': {
+    freshnessSeconds: 300,
+    consequence: 'Money is returned to a customer and cannot be recalled.',
+  },
+  'admin.plan_or_pricing_access': {
+    freshnessSeconds: 300,
+    consequence: 'Who may upgrade, or what a plan offers an account, changes immediately.',
+  },
+  'admin.flag_change': {
+    freshnessSeconds: 300,
+    consequence: 'A feature switches on or off for the people this rule reaches, immediately.',
+  },
+  'admin.kill_switch': {
+    freshnessSeconds: 300,
+    consequence:
+      'A capability, model, route or provider stops serving, or resumes serving, for everyone it targets.',
+  },
+  'admin.platform_lever': {
+    freshnessSeconds: 300,
+    consequence: 'A platform-wide behaviour changes for every user immediately.',
+  },
+  'admin.routing_change': {
+    freshnessSeconds: 300,
+    consequence:
+      'The provider or route that serves a model changes for the users this rollout reaches.',
+  },
+  'admin.test_account_change': {
+    freshnessSeconds: 300,
+    consequence: 'A test account gains or loses a plan or model override.',
+  },
+  'admin.staff_access_change': {
+    freshnessSeconds: 300,
+    consequence: 'A person gains or loses access to the staff console.',
+  },
+  'admin.limits_change': {
+    freshnessSeconds: 300,
+    consequence: 'The amounts staff may grant, refund or reset change for their role.',
+  },
 } as const satisfies Record<string, StepUpActionSpec>;
 
 export type StepUpAction = keyof typeof STEP_UP_ACTIONS;

@@ -37,7 +37,7 @@ accounts, experiments and feature access, and to see statistics. The design is i
 - **D-2026-12-08-06 Only the CEO promotes or rolls back a model family slot.** Engineering may
   propose. The slot's active model lives in the compiled catalog (`model-families.json`), which a
   running server cannot edit, so the console records a proposal and the CEO's approval, and the
-  existing `pnpm models:families:*` commands and a deploy execute it. No second routing mechanism
+  existing `pnpm models:families` promote and rollback commands and a deploy execute it. No second routing mechanism
   and no hand-edited model ID; the runtime override in the founder-console spec stays blocked on
   its own owner decisions.
 - **D-2026-12-08-07 Plan and model overrides only on registered test accounts.** A registry of

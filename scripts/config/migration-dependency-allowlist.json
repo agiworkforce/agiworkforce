@@ -1,4 +1,40 @@
 {
   "schemaVersion": 1,
-  "entries": []
+  "entries": [
+    {
+      "file": "apps/web/features/admin/components/StaffAccessPanel.tsx",
+      "migration": 470,
+      "reason": "names the staff_roles and staff_limits tables in its copy only; migration 0470 is applied before the build that carries the staff console reaches production, and the panel is reached only through the CEO-only staff-roles routes, which fail closed until then"
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 470,
+      "reason": "erases staff_roles, test_accounts and staff_limit_usage rows with the account; migration 0470 is applied before the build that carries the staff console reaches production, and an erasure of an account with no such rows is a no-op"
+    },
+    {
+      "file": "apps/web/lib/server/staff-access.ts",
+      "migration": 470,
+      "reason": "reads staff_roles; migration 0470 is applied before the build that carries the staff console reaches production, and the read fails closed (no role, no access) until then"
+    },
+    {
+      "file": "apps/web/lib/server/staff-limits.ts",
+      "migration": 470,
+      "reason": "reads staff_limits and staff_roles and counts in staff_limit_usage; migration 0470 is applied before the build that carries the staff console reaches production, and a limit that cannot be read refuses the write it guards"
+    },
+    {
+      "file": "apps/web/lib/server/staff-roles-admin.ts",
+      "migration": 470,
+      "reason": "reads and writes staff_roles for the CEO-only grant and revoke routes; migration 0470 is applied before the build that carries the staff console reaches production, and the routes fail closed until then"
+    },
+    {
+      "file": "apps/web/lib/server/test-accounts-admin.ts",
+      "migration": 470,
+      "reason": "reads and writes test_accounts for the test-account routes; migration 0470 is applied before the build that carries the staff console reaches production, and the routes fail closed until then"
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 470,
+      "reason": "declares staff_roles, test_accounts and staff_limit_usage as user-keyed tables for erasure; migration 0470 is applied before the build that carries the staff console reaches production"
+    }
+  ]
 }

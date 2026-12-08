@@ -39,6 +39,25 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
   logRateLimitExceeded: vi.fn(),
 }));
 
+const db = vi.hoisted(() => {
+  const handle = {
+    query: vi.fn(async () => []),
+    execute: vi.fn(async () => 0),
+    transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(handle)),
+  };
+  return handle;
+});
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => db,
+}));
+
+const stepUp = vi.hoisted(() => ({ requireStepUp: vi.fn(async () => ({})) }));
+vi.mock('@/lib/server/step-up-auth', async (importOriginal) => ({
+  ...(await importOriginal<StepUpModule>()),
+  requireStepUp: stepUp.requireStepUp,
+}));
+
 const service = vi.hoisted(() => ({
   previewBulkUsageReset: vi.fn(),
   resetAllUsersUsage: vi.fn(),
@@ -57,7 +76,11 @@ import { PLATFORM_ADMIN_ENV_VAR } from '@/features/admin/lib/platform-admin-acce
 process.env[PLATFORM_ADMIN_ENV_VAR] = 'operator_1';
 
 import { NextRequest } from 'next/server';
-import { BULK_RESET_CONFIRMATION } from '@/features/admin/lib/operator-actions';
+import {
+  BULK_RESET_CONFIRMATION,
+  RESET_ALL_STEP_UP_RESOURCE,
+} from '@/features/admin/lib/operator-actions';
+import { creditGrantResource } from '@/features/admin/lib/step-up-resources';
 import { POST } from '../route';
 
 type LoggerModule = typeof import('@/lib/logger');
@@ -65,6 +88,8 @@ type RateLimitModule = typeof import('@/lib/rate-limit');
 type CsrfModule = typeof import('@/lib/csrf');
 type GateModule = typeof import('@/lib/server/account-security/gate');
 type SecurityAuditModule = typeof import('@/lib/security-audit');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+type StepUpModule = typeof import('@/lib/server/step-up-auth');
 
 function post(body: unknown): NextRequest {
   return new NextRequest('http://localhost:3000/api/operator', {
@@ -130,10 +155,24 @@ describe('fleet-wide usage reset', () => {
   it('runs on the exact phrase and records a critical audit entry', async () => {
     const res = await POST(post({ action: 'reset-all-usage', confirm: BULK_RESET_CONFIRMATION }));
     expect(res.status).toBe(200);
-    expect(service.resetAllUsersUsage).toHaveBeenCalledWith('operator_1');
+    expect(service.resetAllUsersUsage).toHaveBeenCalledWith('operator_1', db);
+    expect(stepUp.requireStepUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'operator_1',
+        action: 'admin.usage_reset',
+        resourceId: RESET_ALL_STEP_UP_RESOURCE,
+      }),
+    );
     const event = securityEvents.at(-1);
     expect(event?.['severity']).toBe('critical');
-    expect(event?.['details']).toMatchObject({ affected_users: 3, cleared_credits: 2468 });
+    expect(event?.['details']).toMatchObject({
+      action: 'reset-all-usage',
+      actorRole: 'platform_admin',
+      affected_users: 3,
+      cleared_credits: 2468,
+      before: ['accounts_with_usage=3', 'credits_used=2468'],
+      after: ['accounts_with_usage=0', 'credits_used=0'],
+    });
   });
 });
 
@@ -154,11 +193,24 @@ describe('goodwill credit grants', () => {
       credits: 2_000,
       expiresAt: '2026-12-26T00:00:00.000Z',
     });
-    expect(service.grantBonusCredits).toHaveBeenCalledWith('u1', 10_000_000, 'operator_1');
+    expect(service.grantBonusCredits).toHaveBeenCalledWith(
+      'u1',
+      10_000_000,
+      'operator_1',
+      expect.anything(),
+    );
+    expect(stepUp.requireStepUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'admin.credit_grant',
+        resourceId: creditGrantResource('u1', 10_000_000),
+      }),
+    );
     expect(securityEvents.at(-1)).toMatchObject({
       severity: 'high',
       details: {
         action: 'grant-credits',
+        actorRole: 'platform_admin',
+        before: ['bonus_grant=null'],
         target_user_id: 'u1',
         amount_microusd: 10_000_000,
         reason: 'outage 8/20',
@@ -210,6 +262,7 @@ describe('goodwill credit grants', () => {
         'u1',
         amountMicrousd,
         'operator_1',
+        expect.anything(),
       );
     }
   });

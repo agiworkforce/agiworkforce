@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Spinner, translateUiPlural, useConfirmAction } from '@agiworkforce/ui';
-import { addCsrfHeaders } from '@/lib/client/csrf';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import {
@@ -25,6 +26,7 @@ import type {
 } from '@/lib/services/billing-refund-service';
 import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
+import { sendWithStepUp } from '../components/staff-admin-request';
 
 const ENDPOINT = '/api/admin/billing-refunds';
 
@@ -208,6 +210,7 @@ function RequestRow({
 
 export default function RefundOperationsPage() {
   const { confirm, dialog } = useConfirmAction();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const [pending, setPending] = useState<PendingRefundRequestView[]>([]);
   const [loadingPending, setLoadingPending] = useState(true);
   const [query, setQuery] = useState('');
@@ -293,15 +296,23 @@ export default function RefundOperationsPage() {
     setError(null);
   }
 
-  async function post<T>(payload: Record<string, unknown>, idempotencyKey?: string): Promise<T> {
-    return requestJson<T>(ENDPOINT, {
-      method: 'POST',
-      headers: await addCsrfHeaders({
-        'Content-Type': 'application/json',
-        ...(idempotencyKey ? { 'Idempotency-Key': `agi.refund.admin.${idempotencyKey}` } : {}),
-      }),
-      body: JSON.stringify(payload),
-    });
+  // The proof is bound to the payment or request the action decides, which is
+  // the id the route passes to its own check.
+  function post<T>(
+    payload: Record<string, unknown>,
+    resourceId: string,
+    fallback: string,
+    idempotencyKey?: string,
+  ): Promise<T> {
+    return sendWithStepUp<T>(
+      withStepUp,
+      ENDPOINT,
+      'POST',
+      payload,
+      resourceId,
+      fallback,
+      idempotencyKey ? { 'Idempotency-Key': `agi.refund.admin.${idempotencyKey}` } : {},
+    );
   }
 
   function submitRefund() {
@@ -360,6 +371,8 @@ export default function RefundOperationsPage() {
               endPlan: ending,
               statutoryOverride: statutoryOverride || null,
             },
+            target.charge.id,
+            'The refund was not issued.',
             refundKey,
           );
           setNotice(
@@ -369,7 +382,9 @@ export default function RefundOperationsPage() {
           await loadPending();
           if (account) await lookUp(account.userId);
         } catch (refundError) {
-          setError(toUserMessage(refundError, 'The refund was not issued.'));
+          if (!isStepUpCancelled(refundError)) {
+            setError(toUserMessage(refundError, 'The refund was not issued.'));
+          }
         }
       },
     });
@@ -384,19 +399,25 @@ export default function RefundOperationsPage() {
       onConfirm: async () => {
         setError(null);
         try {
-          const { customerNotified } = await post<DecisionOutcome>({
-            action: 'store_refund',
-            requestId: request.id,
-            amountCents: null,
-            note: `Refunded through ${store}.`,
-          });
+          const { customerNotified } = await post<DecisionOutcome>(
+            {
+              action: 'store_refund',
+              requestId: request.id,
+              amountCents: null,
+              note: `Refunded through ${store}.`,
+            },
+            request.id,
+            'The refund was not recorded.',
+          );
           setNotice(
             `The request is closed as refunded by ${store}. ${customerNotified ? 'The customer was told.' : NOT_NOTIFIED_NOTICE}`,
           );
           await loadPending();
           if (account) await lookUp(account.userId);
         } catch (storeRefundError) {
-          setError(toUserMessage(storeRefundError, 'The refund was not recorded.'));
+          if (!isStepUpCancelled(storeRefundError)) {
+            setError(toUserMessage(storeRefundError, 'The refund was not recorded.'));
+          }
         }
       },
     });
@@ -426,12 +447,16 @@ export default function RefundOperationsPage() {
       onConfirm: async () => {
         setError(null);
         try {
-          const { customerNotified } = await post<DecisionOutcome>({
-            action: 'decline',
-            requestId: request.id,
-            note: recordedNote,
-            statutoryOverride: statutoryOverride || null,
-          });
+          const { customerNotified } = await post<DecisionOutcome>(
+            {
+              action: 'decline',
+              requestId: request.id,
+              note: recordedNote,
+              statutoryOverride: statutoryOverride || null,
+            },
+            request.id,
+            'The request was not declined.',
+          );
           setNotice(
             `The request was declined. ${customerNotified ? 'The customer was told why.' : NOT_NOTIFIED_NOTICE}`,
           );
@@ -441,7 +466,9 @@ export default function RefundOperationsPage() {
           await loadPending();
           if (account) await lookUp(account.userId);
         } catch (declineError) {
-          setError(toUserMessage(declineError, 'The request was not declined.'));
+          if (!isStepUpCancelled(declineError)) {
+            setError(toUserMessage(declineError, 'The request was not declined.'));
+          }
         }
       },
     });
@@ -461,6 +488,7 @@ export default function RefundOperationsPage() {
         </header>
 
         {dialog}
+        {stepUpDialog}
 
         {error ? (
           <p role="alert" className="text-sm text-danger">
