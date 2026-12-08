@@ -185,6 +185,7 @@
     "stopCurrentResponse": "मौजूदा प्रतिक्रिया रोकें",
     "stopGeneration": "उत्पन्न करना रोकें",
     "suggestedSkills": "सुझाई गई स्किल्स",
+    "allSkills": "सभी स्किल्स",
     "voiceAwaitingApproval": "वॉइस एक्शन स्वीकृति की प्रतीक्षा में",
     "voiceExecuting": "वॉइस एक्शन चल रहा है",
     "voiceIdle": "वॉइस इनपुट",
@@ -622,5 +623,26 @@
     "comingSoon": "जल्द आ रहा है",
     "continuesWhenConnected": "{{app}} कनेक्ट होते ही यह जवाब जारी रहेगा, जब तक इसने पहले से कोई बदलाव न किया हो।",
     "retryAfterConnect": "कनेक्ट करने के बाद, यह अनुरोध फिर से चलाएँ।"
+  },
+  "homeStarters": {
+    "label": "सुझाव",
+    "image": {
+      "label": "इमेज बनाएँ"
+    },
+    "write": {
+      "label": "लिखने में मदद पाएँ",
+      "prompt": "लिखने में मेरी मदद करें: "
+    },
+    "connect": {
+      "label": "अपने ऐप कनेक्ट करें"
+    },
+    "summarize": {
+      "label": "फ़ाइल का सारांश बनाएँ",
+      "prompt": "इस फ़ाइल का सारांश बनाएँ।"
+    },
+    "explain": {
+      "label": "कोई विषय समझाएँ",
+      "prompt": "मुझे यह समझाएँ: "
+    }
   }
 }

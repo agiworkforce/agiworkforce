@@ -185,6 +185,7 @@
     "stopCurrentResponse": "Detener la respuesta actual",
     "stopGeneration": "Detener generación",
     "suggestedSkills": "Habilidades sugeridas",
+    "allSkills": "Todas las habilidades",
     "voiceAwaitingApproval": "Acción de voz en espera de aprobación",
     "voiceExecuting": "Ejecutando acción de voz",
     "voiceIdle": "Entrada de voz",
@@ -622,5 +623,26 @@
     "comingSoon": "Próximamente",
     "continuesWhenConnected": "Esta respuesta continuará cuando {{app}} esté conectado, salvo que ya haya hecho un cambio.",
     "retryAfterConnect": "Después de conectar, vuelve a ejecutar esta solicitud."
+  },
+  "homeStarters": {
+    "label": "Sugerencias",
+    "image": {
+      "label": "Crear imagen"
+    },
+    "write": {
+      "label": "Ayúdame a escribir",
+      "prompt": "Ayúdame a escribir "
+    },
+    "connect": {
+      "label": "Conecta tus apps"
+    },
+    "summarize": {
+      "label": "Resumir un archivo",
+      "prompt": "Resume este archivo."
+    },
+    "explain": {
+      "label": "Explicar un tema",
+      "prompt": "Explícame "
+    }
   }
 }

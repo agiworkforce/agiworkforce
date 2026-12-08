@@ -34,15 +34,16 @@ const mocks = vi.hoisted(() => ({
   })),
   updateConversation: vi.fn(async () => true),
   toastError: vi.fn(),
+  pathname: '/chat',
   usage: null as null | { plan_tier: string },
   usageBuckets: [] as unknown[],
 }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),
-  useParams: () => ({}),
+  useParams: () => (mocks.pathname === '/chat' ? {} : { sessionId: mocks.pathname.split('/')[2] }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => '/chat',
+  usePathname: () => mocks.pathname,
 }));
 
 vi.mock('@clerk/nextjs', async () => {
@@ -100,6 +101,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
       getConversationLoadError: () => null,
       createConversation: mocks.createConversation,
       loadConversation: vi.fn(),
+      refreshOpenConversation: vi.fn(),
       deleteConversation: vi.fn(),
       updateConversation: mocks.updateConversation,
       setActiveConversation: (id: string | null) =>
@@ -303,6 +305,7 @@ const PROMOTED_MODEL = Object.values(MODEL_FAMILY_REGISTRY).find(
   (family) =>
     family.provider === promotionConfig.provider && family.tier === promotionConfig.modelFamilyTier,
 )?.activeModelId;
+const NARROW_PILL = 'header-upgrade-pill-narrow';
 const ENDS_AT = new Date(Date.now() + 7 * 24 * 60 * 60 * 1_000).toISOString();
 
 function stubFetch() {
@@ -344,6 +347,7 @@ describe('the chat header upgrade pill', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    mocks.pathname = '/chat';
     useBillingStore.setState({
       user: null,
       subscription: null,
@@ -357,7 +361,7 @@ describe('the chat header upgrade pill', () => {
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
     const pill = await screen.findByTestId('header-upgrade-pill');
-    expect(pill.textContent).toBe('Upgrade');
+    expect(pill.textContent).toBe('navUpgrade');
     fireEvent.click(pill);
 
     expect(await screen.findByTestId('upgrade-dialog')).toBeTruthy();
@@ -369,5 +373,62 @@ describe('the chat header upgrade pill', () => {
 
     await waitFor(() => expect(container.querySelector('[data-app-header]')).not.toBeNull());
     expect(screen.queryByTestId('header-upgrade-pill')).toBeNull();
+    expect(screen.queryByTestId(NARROW_PILL)).toBeNull();
+  });
+
+  it('shows in the phone header on the empty home, before the Panels control, and opens the upgrade flow', async () => {
+    setTier('free');
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    const pill = await screen.findByTestId(NARROW_PILL);
+    const panels = screen.getByRole('button', { name: 'chat:openPanels' });
+    expect(pill.textContent).toBe('navUpgrade');
+    expect(pill.parentElement).toBe(panels.parentElement);
+    expect(pill.compareDocumentPosition(panels) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(pill);
+    expect(await screen.findByTestId('upgrade-dialog')).toBeTruthy();
+  });
+
+  it('stays out of the phone header until the plan is known', async () => {
+    useBillingStore.setState({
+      user: { id: 'fixture-user' },
+      subscription: null,
+      initialized: false,
+      isLoading: true,
+      unauthenticated: false,
+      error: null,
+    });
+    const { container } = render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await waitFor(() => expect(container.querySelector('[data-app-header]')).not.toBeNull());
+    expect(screen.queryByTestId(NARROW_PILL)).toBeNull();
+    expect(screen.queryByTestId('header-upgrade-pill')).toBeNull();
+  });
+
+  it('leaves the phone header once a conversation has messages, keeping the wide header pill', async () => {
+    setTier('free');
+    const conversationId = '00000000-0000-4000-8000-000000000a01';
+    useChatStore.getState().setConversations([
+      {
+        id: conversationId,
+        title: 'Morning brief',
+        createdAt: '2026-12-07T00:00:00.000Z',
+        updatedAt: '2026-12-07T00:00:00.000Z',
+      },
+    ]);
+    useChatStore.getState().setActiveConversationWithMessages(conversationId, [
+      {
+        id: '00000000-0000-4000-8000-000000000a02',
+        role: 'user',
+        content: 'Summarize my day',
+        createdAt: '2026-12-07T00:00:01.000Z',
+      },
+    ]);
+    mocks.pathname = `/chat/${conversationId}`;
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await screen.findByTestId('header-upgrade-pill');
+    expect(screen.queryByTestId(NARROW_PILL)).toBeNull();
   });
 });

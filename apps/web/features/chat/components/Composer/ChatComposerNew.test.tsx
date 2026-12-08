@@ -395,7 +395,7 @@ describe('ChatComposerNew', () => {
     expect(footer.contains(dictation)).toBe(false);
   });
 
-  it('collapses Project and the approvals control to their symbols below one container width', () => {
+  it('keeps the Project word at every width and the approvals word down to a 20rem composer', () => {
     render(
       <ChatComposerNew
         onSend={vi.fn()}
@@ -412,16 +412,17 @@ describe('ChatComposerNew', () => {
     expect(project).toHaveAttribute('title', 'Quarterly planning');
     expect(project.querySelector('svg')).not.toBeNull();
     const projectLabel = within(project).getByText('Quarterly planning');
-    expect(projectLabel).toHaveClass('@max-md/composer:hidden');
+    expect(projectLabel).toHaveClass('truncate');
+    expect(projectLabel).not.toHaveClass('@max-md/composer:hidden');
 
     const approvals = screen.getByTestId('composer-approval-mode');
     expect(approvals.getAttribute('aria-label')).toMatch(/approval/i);
     expect(approvals.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
     const label = approvals.querySelector('span.whitespace-nowrap');
-    if (label) expect(label).toHaveClass('@max-md/composer:hidden');
+    if (label) expect(label).toHaveClass('@max-xs/composer:hidden');
   });
 
-  it('keeps the model and effort pickers in the card toolbar and Style in the footer row', () => {
+  it('keeps the model and effort pickers in the card toolbar and Style out of the footer row', () => {
     const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
     const controls = container.querySelector('.chat-composer-card-controls') as HTMLElement;
     const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
@@ -431,9 +432,8 @@ describe('ChatComposerNew', () => {
     expect(footer.contains(pickers)).toBe(false);
     expect(pickers).toHaveAttribute('data-show-model-selector', 'true');
     expect(pickers).toHaveAttribute('data-show-style-selector', 'false');
-    const style = within(footer).getByRole('button', { name: 'Response style' });
-    expect(controls.contains(style)).toBe(false);
-    expect(footer.querySelector('.chat-composer-leading-end')?.contains(style)).toBe(true);
+    expect(within(footer).queryByRole('button', { name: 'Response style' })).toBeNull();
+    expect(footer.querySelector('.chat-composer-style-selector')).toBeNull();
   });
 
   it('insets the footer row from the card padding token, not from a pixel value', () => {
@@ -1471,8 +1471,11 @@ describe('ChatComposerNew', () => {
       'false',
     );
     const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
-    expect(footer.querySelector('.chat-composer-style-selector')).not.toBeNull();
-    expect(within(footer).getByRole('button', { name: 'Response style' })).toBeInTheDocument();
+    expect(footer.querySelector('.chat-composer-style-selector')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.getByRole('button', { name: 'Style: Concise' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
 
     await userEvent.type(screen.getByRole('textbox', { name: /message input/i }), 'hello');
     await userEvent.click(screen.getByRole('button', { name: 'Send message' }));

@@ -185,6 +185,7 @@
     "stopCurrentResponse": "إيقاف الرد الحالي",
     "stopGeneration": "إيقاف التوليد",
     "suggestedSkills": "المهارات المقترحة",
+    "allSkills": "كل المهارات",
     "voiceAwaitingApproval": "إجراء صوتي بانتظار الموافقة",
     "voiceExecuting": "جارٍ تنفيذ الإجراء الصوتي",
     "voiceIdle": "إدخال صوتي",
@@ -910,5 +911,26 @@
     "comingSoon": "قريبًا",
     "continuesWhenConnected": "سيكمل هذا الرد بعد ربط {{app}}، ما لم يكن قد أجرى تغييرًا بالفعل.",
     "retryAfterConnect": "بعد الربط، شغّل هذا الطلب مرة أخرى."
+  },
+  "homeStarters": {
+    "label": "اقتراحات",
+    "image": {
+      "label": "إنشاء صورة"
+    },
+    "write": {
+      "label": "ساعدني في الكتابة",
+      "prompt": "ساعدني في كتابة "
+    },
+    "connect": {
+      "label": "اربط تطبيقاتك"
+    },
+    "summarize": {
+      "label": "تلخيص ملف",
+      "prompt": "لخّص هذا الملف."
+    },
+    "explain": {
+      "label": "شرح موضوع",
+      "prompt": "اشرح لي "
+    }
   }
 }

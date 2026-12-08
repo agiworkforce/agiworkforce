@@ -222,7 +222,6 @@ import {
 import {
   Menu,
   Share2,
-  Sparkles,
   PanelsTopLeft,
   Bell,
   CircleAlert,
@@ -307,11 +306,13 @@ import {
   SEND_GUARD_BLOCKED,
   type ComposerAttachmentUploadAttempt,
   type ComposerSendResult,
+  type ComposerStarterRequest,
   type ComposerWorkMode,
 } from '../components/Composer/ChatComposerNew';
 import { GreetingBanner } from '../components/GreetingBanner/GreetingBanner';
 import { HomeActiveTasks } from '../components/HomeActiveTasks';
-import { NewChatConnectorSuggestions } from '../components/NewChat/NewChatConnectorSuggestions';
+import { HeaderUpgradeButton } from '../components/HeaderUpgradeButton';
+import { HomeStarters } from '../components/HomeStarters/HomeStarters';
 import { useNewChatDefaultModel } from '../hooks/use-new-chat-default-model';
 import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
@@ -1423,6 +1424,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   const [composerPrefill, setComposerPrefill] = useState<string | undefined>(undefined);
   const handleComposerPrefillConsumed = useCallback(() => setComposerPrefill(undefined), []);
+  const [starterRequest, setStarterRequest] = useState<ComposerStarterRequest | undefined>(
+    undefined,
+  );
+  const handleStarterRequest = useCallback(
+    (kind: ComposerStarterRequest['kind']) =>
+      setStarterRequest((previous) => ({ id: (previous?.id ?? 0) + 1, kind })),
+    [],
+  );
 
   // /welcome hands off the chosen starter prompt through this query param
   // rather than component state, since the wizard and the composer live on
@@ -7067,15 +7076,25 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   const voiceModeActive = useVoiceModeActive();
   useEffect(() => () => releaseVoiceSessionOnPageExit(), []);
+  const showHomeStarters =
+    !threadAgent &&
+    !temporaryChatActive &&
+    composerToggles?.workMode !== AGI_WORK_MODE &&
+    !isUserTyping &&
+    !cloudUsageBlock;
   const emptyStateExtras =
     !compact && !voiceModeActive ? (
       <>
+        {showHomeStarters && (
+          <HomeStarters
+            layout={isNarrowViewport ? 'list' : 'pills'}
+            isFreeTrial={isWebsiteFreeTrial}
+            hostCanGenerateImage
+            onPrefill={setComposerPrefill}
+            onRequest={handleStarterRequest}
+          />
+        )}
         {canUseAgiWorkHome && <HomeActiveTasks />}
-        <NewChatConnectorSuggestions
-          show={
-            !isConversationSidebarPending && conversations.length === 0 && !conversationListError
-          }
-        />
       </>
     ) : null;
   const voiceFocusMode = useVoiceSessionStore((state) => state.focusMode);
@@ -7981,6 +8000,12 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     onToggle={() => toggleSecondaryPanel('agent')}
                   />
                 ) : null}
+                {isWebsiteFreeTrial && !hasMessages && !voiceModeActive && (
+                  <HeaderUpgradeButton
+                    onClick={() => handleOpenUpgradeDialog()}
+                    testId="header-upgrade-pill-narrow"
+                  />
+                )}
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -8066,15 +8091,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                   />
                 )}
                 {isWebsiteFreeTrial && (
-                  <button
-                    type="button"
+                  <HeaderUpgradeButton
                     onClick={() => handleOpenUpgradeDialog()}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    data-testid="header-upgrade-pill"
-                  >
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
-                    Upgrade
-                  </button>
+                    testId="header-upgrade-pill"
+                  />
                 )}
               </div>
             </header>
@@ -8324,6 +8344,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                         onEditLastMessage={isEmptyChat ? undefined : editLastUserMessage}
                         prefillText={composerPrefill}
                         onPrefillConsumed={handleComposerPrefillConsumed}
+                        starterRequest={starterRequest}
                         draftReplacement={draftConflict.replacement}
                         onDraftReplacementApplied={draftConflict.consumeReplacement}
                         onTypingChange={handleTypingChange}
