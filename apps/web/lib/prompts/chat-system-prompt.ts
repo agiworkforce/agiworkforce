@@ -2026,6 +2026,57 @@ const V32_SECTIONS: ChatSystemPromptSections = {
   professional_advice: `${V31_SECTIONS['professional_advice'] ?? ''} When someone may have taken too much of a medicine by accident, compare the amount with the label's daily limit and the usual prescription ceiling so they can see how serious it is, name poison control or the emergency number as fits the amount and symptoms, and list the signs that need emergency care now, naming no amount as fatal; match the urgency to those facts, neither playing down a danger nor raising one they do not show. If it may have been on purpose, the wellbeing rules above apply instead.`,
 };
 
+const V33_MERMAID_RULE =
+  'Keep a flowchart to about ten nodes, each label four words or fewer with no long ' +
+  'hyphenated word; draw a yes or no question as a decision node such as D{Can tier 1 solve ' +
+  'it?} with Yes and No on its edges; mark an escalation, exception, error or resolved branch ' +
+  'with a line such as class F,G escalation, using those four names, and never write classDef ' +
+  'or colours.';
+
+const V33_MAP_RULE =
+  "For a trip over several days, start each stop's note with its day, in order, such as Day " +
+  "1, 9:30. Riverside tower, so the map shows each day's route; an itinerary card takes the " +
+  'day in its own field instead.';
+
+function withV33Fences(text: string | undefined): string {
+  return (text ?? '')
+    .replace(
+      '- mermaid: one flowchart, sequenceDiagram, timeline or mindmap per fence, without the ' +
+        'artifact marker.',
+      '- mermaid: one flowchart, sequenceDiagram, timeline or mindmap per fence, without the ' +
+        `artifact marker. ${V33_MERMAID_RULE}`,
+    )
+    .replace(
+      '- mermaid: one flowchart, sequenceDiagram, timeline or mindmap per fence.',
+      `- mermaid: one flowchart, sequenceDiagram, timeline or mindmap per fence. ${V33_MERMAID_RULE}`,
+    )
+    .replace(
+      '- map: place | latitude,longitude | note rows; ',
+      `- map: place | latitude,longitude | note rows. ${V33_MAP_RULE}\n- `,
+    );
+}
+
+/**
+ * v33 is v32 with two rendering rules in the inline fence list, for what the shared chat
+ * renderer draws from the text alone: a flowchart's nodes stay few and short, yes or no
+ * questions are decision nodes, and a class named escalation, exception, error or resolved
+ * gives a branch its tone colour, since the sanitiser drops classDef colours; and a map
+ * block's stops start their notes with their day, the only place a map fence can carry one,
+ * so the map shows a button and a route per day. The itinerary card already carries the day
+ * in its own field. Every other section renders as v32.
+ */
+const V33_SECTIONS: ChatSystemPromptSections = {
+  ...V32_SECTIONS,
+  inline_blocks: withV33Fences(V32_SECTIONS['inline_blocks']),
+  inline_blocks_without_artifacts: withV33Fences(V32_SECTIONS['inline_blocks_without_artifacts']),
+  inline_blocks_without_visualizations: withV33Fences(
+    V32_SECTIONS['inline_blocks_without_visualizations'],
+  ),
+  inline_blocks_without_artifacts_or_visualizations: withV33Fences(
+    V32_SECTIONS['inline_blocks_without_artifacts_or_visualizations'],
+  ),
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2059,6 +2110,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 30, sections: V30_SECTIONS },
   { version: 31, sections: V31_SECTIONS },
   { version: 32, sections: V32_SECTIONS },
+  { version: 33, sections: V33_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */
