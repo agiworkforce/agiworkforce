@@ -17,6 +17,7 @@ ships, the spec goes away, git keeps it.
 - `agi-code-cloud-parity/`: AGI Code cloud sessions at Claude's level
 - `ceo-dashboard/`: the founder console at `/admin`; one `README.md` holding spec, plan and status
   until phase 1 merges
+- `chat-home-starters/`: starters, Upgrade and the composer row on the chat home; one `README.md` until it merges
 - `cloud-computer-agent/`: a persistent agent with its own cloud computer; one `README.md`
   holding spec, plan and status until Phase 0 merges and it splits into the three files
 - `desktop-global-voice/`: desktop global voice

@@ -389,6 +389,112 @@
       }
     },
     {
+      "id": "home-starters",
+      "label": "Starters on the empty chat home, from the shared registry",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S12.04"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/chat/components/HomeStarters/HomeStarters.tsx",
+          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 1
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/chat/components/HomeStarters/HomeStarters.tsx",
+          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 1
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "absent",
+          "why": "The mobile empty chat shows no prompt starters (MOBILE-HOME-NO-STARTERS-01); apps/mobile/src/features/chat/components/ChatEmptyState.tsx shows connector suggestions only. The registry in packages/ui/unified-chat/src/lib/homeStarterDefinitions.ts and the homeStarters keys in the shared catalog are ready to reuse.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "The CLI has no chat home screen; a session opens straight at its prompt.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "The VS Code chat panel has its own empty state and does not read the shared starter registry.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "The Chrome side panel offers its own page prompts in apps/extension/src/side_panel.ts and does not read the shared starter registry.",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "absent",
+          "why": "A screen on the chat home; no API behaviour reads the starters.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 1,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
       "id": "history",
       "label": "History",
       "group": "core-consumer",

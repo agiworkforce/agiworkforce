@@ -69,7 +69,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Before you start**
 
-- Web connector link: signed in, connectors endpoint loaded, fewer than 3 apps connected, at least one connectable non-device, non-high-impact app, no earlier dismissal, and the account has no conversations (NewChatConnectorSuggestions.tsx:54; WebChatPage.tsx:6682-6684).
+- Web Connect your apps starter: signed in, connectors endpoint loaded, fewer than 3 apps connected, at least one connectable non-device, non-high-impact app, no earlier dismissal, and the plan does not need an upgrade for connectors; accounts with history see it too (use-home-starter-eligibility.ts).
 - Mobile: Cloud mode, Clerk signed in, connectors flag on, canUseConnectors granted, connector discovery on (ChatEmptyState.tsx:34-40).
 - VS Code: signed in to see projects and connectors; connectors also need the canUseConnectors decision to be not denied (ChatStateManager.ts:2468-2471).
 
@@ -106,7 +106,7 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Web onboarding starter prompt hand-off consumed once and stripped from the URL (WebChatPage.tsx:1319-1327).
-- Web connector link with hide rules (NewChatConnectorSuggestions.tsx:54-60) and dismissal in browser storage (lines 15-33).
+- Web Connect your apps starter with hide rules and the earlier dismissal read from browser storage (use-home-starter-eligibility.ts); the dismiss control is gone.
 - Mobile connector chips: up to 3, skip connected apps, featured first, hidden once 3 are connected (NewChatConnectorSuggestions.tsx:18-39).
 - VS Code start suggestions: limit 3 each, skills must be enabled and consented, connectors must be connected (startSuggestions.ts:9-40).
 - Tauri desktop starter cards write an editable draft (EmptyChat.tsx:15-27,89-97).
@@ -161,7 +161,8 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | Web NewChatConnectorSuggestions | `apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx` | Optional 'Connect your apps' link and dismissal. |
+| component | Web HomeStarters | `apps/web/features/chat/components/HomeStarters/HomeStarters.tsx` | Three starters from the shared registry (`packages/ui/unified-chat/src/lib/homeStarterDefinitions.ts`), including the Connect your apps row; rows above the composer on a phone, pills under it on wide screens. |
+| hook | useHomeStarterEligibility (web) | `apps/web/features/chat/hooks/use-home-starter-eligibility.ts` | Which starters the account is offered: image generation, connectable apps and the old dismissal key. |
 | hook | useConnectors (web) | `apps/web/features/connectors/hooks/use-connectors.ts` | Connected and available connector ids (imported by the link). |
 | service | Web connector catalog | `apps/web/features/connectors/data/connectors.ts` | CONNECTORS list with category and risk class used to pick connectable apps. |
 | screen | WebChatPage starter prompt consumer | `apps/web/features/chat/pages/WebChatPage.tsx` | Reads starterPrompt, prefills the composer, strips the parameter. |
@@ -227,8 +228,9 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/chat/components/NewChat/__tests__/NewChatConnectorSuggestions.test.tsx`: Link and dismiss control, hidden when ineligible, dismissed, loading, errored, three connected, none available; opens Settings > Connectors; storage failures.
-- `apps/web/features/chat/pages/__tests__/WebChatPage.emptyStateOrder.test.tsx`: Connector link position on phone and wide screens.
+- `apps/web/features/chat/hooks/__tests__/useHomeStarterEligibility.test.tsx`: Image and Connect eligibility; hidden when dismissed, loading, errored, three connected, none available or the plan must upgrade; storage failures.
+- `apps/web/features/chat/components/HomeStarters/__tests__/HomeStarters.test.tsx`: The three starters per account shape, the layout per width, what each starter does, and that none sends.
+- `apps/web/features/chat/pages/__tests__/WebChatPage.emptyStateOrder.test.tsx`: Starter position on phone and wide screens, shown with history, hidden while typing and in Work mode.
 - `apps/mobile/__tests__/ChatEmptyStateConnectorDiscovery.test.tsx`: Mobile connector discovery on the empty state (body not opened).
 - `apps/extension-vscode/src/__tests__/recentConversations.webview.test.ts`: Recent chats block and a suggested skill staying visible when the recent list refreshes.
 - `apps/web/features/onboarding/components/OnboardingWizard.test.tsx`: Wizard behaviour including starter prompt route (body not opened).

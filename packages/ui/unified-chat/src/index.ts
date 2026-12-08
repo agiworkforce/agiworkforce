@@ -120,6 +120,8 @@ export type { DiscoveredChatModel, DiscoveredChatModelRecord } from './lib/model
 export {
   BUILT_IN_SLASH_COMMANDS,
   BUILT_IN_COMMAND_IDS,
+  SUGGESTED_SLASH_SKILL_LIMIT,
+  SUGGESTED_SLASH_SKILL_NAMES,
   clearSlashCommands,
   filterSlashCommands,
   filterSlashCommandsByCapability,
@@ -136,6 +138,18 @@ export type {
   SlashCommandDefinition,
   SlashCommandIconName,
 } from './lib/slashCommands';
+export {
+  HOME_STARTERS,
+  HOME_STARTER_LIMIT,
+  selectHomeStarters,
+} from './lib/homeStarterDefinitions';
+export type {
+  HomeStarterAction,
+  HomeStarterDefinition,
+  HomeStarterIconName,
+  HomeStarterId,
+  HomeStarterRequirement,
+} from './lib/homeStarterDefinitions';
 export { useChatStore } from './stores/chatStore';
 export { useModelStore as useChatModelStore } from './stores/modelStore';
 export {

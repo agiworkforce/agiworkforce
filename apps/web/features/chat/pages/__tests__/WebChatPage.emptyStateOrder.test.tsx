@@ -1,6 +1,6 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -93,9 +93,21 @@ vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
   };
 });
 
+const composerProps = vi.hoisted(() => ({
+  latest: {} as {
+    prefillText?: string;
+    onPrefillConsumed?: () => void;
+    starterRequest?: { id: number; kind: string };
+    onTypingChange?: (typing: boolean) => void;
+  },
+}));
+
 vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  ChatComposerNew: () => <div data-testid="chat-composer" />,
+  ChatComposerNew: (props: typeof composerProps.latest) => {
+    composerProps.latest = props;
+    return <div data-testid="chat-composer" />;
+  },
   SEND_GUARD_BLOCKED: 'fixture-send-guard-blocked',
 }));
 vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => ({
@@ -105,9 +117,21 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => (
 vi.mock('../../components/GreetingBanner/GreetingBanner', () => ({
   GreetingBanner: () => <div data-testid="greeting" />,
 }));
-vi.mock('../../components/NewChat/NewChatConnectorSuggestions', () => ({
-  NewChatConnectorSuggestions: ({ show }: { show: boolean }) =>
-    show ? <div data-testid="connector-suggestions" /> : null,
+vi.mock('../../components/HomeStarters/HomeStarters', () => ({
+  HomeStarters: ({
+    layout,
+    onPrefill,
+    onRequest,
+  }: {
+    layout: string;
+    onPrefill: (text: string) => void;
+    onRequest: (kind: 'image' | 'attach') => void;
+  }) => (
+    <div data-testid="home-starters" data-layout={layout}>
+      <button onClick={() => onPrefill('Help me write ')}>write</button>
+      <button onClick={() => onRequest('image')}>image</button>
+    </div>
+  ),
 }));
 vi.mock('../../components/ChatStreamRuntimeProvider', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -246,7 +270,7 @@ vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
 
 import WebChatPage from '../WebChatPage';
-import { useChatStore } from '@shared/stores/web-chat-store';
+import { AGI_WORK_MODE, useChatStore } from '@shared/stores/web-chat-store';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
 const PHONE = { width: 390, height: 844 };
@@ -267,6 +291,7 @@ describe('WebChatPage empty state on a new account', () => {
 
   beforeEach(() => {
     useChatStore.getState().reset();
+    composerProps.latest = {};
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('{}', { status: 200 })),
@@ -278,29 +303,82 @@ describe('WebChatPage empty state on a new account', () => {
     setViewport({ width: initialWidth, height: initialHeight });
   });
 
-  it('puts the connector suggestions between the greeting and the composer on a phone, so the composer stays last', async () => {
-    setViewport(PHONE);
+  async function renderAt(viewport: { width: number; height: number }) {
+    setViewport(viewport);
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
     await act(async () => {
       window.dispatchEvent(new Event('resize'));
     });
+  }
+
+  it('puts the starters as rows between the greeting and the composer on a phone, so the composer stays last', async () => {
+    await renderAt(PHONE);
 
     const greeting = await screen.findByTestId('greeting');
-    const suggestions = await screen.findByTestId('connector-suggestions');
+    const starters = await screen.findByTestId('home-starters');
     const composer = screen.getByTestId('chat-composer');
-    expect(follows(greeting, suggestions)).toBe(true);
-    expect(follows(suggestions, composer)).toBe(true);
+    expect(starters.getAttribute('data-layout')).toBe('list');
+    expect(follows(greeting, starters)).toBe(true);
+    expect(follows(starters, composer)).toBe(true);
   });
 
-  it('keeps the connector suggestions under the composer on a wide screen', async () => {
-    setViewport(DESKTOP);
-    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
-    await act(async () => {
-      window.dispatchEvent(new Event('resize'));
-    });
+  it('keeps the starters under the composer as pills on a wide screen', async () => {
+    await renderAt(DESKTOP);
 
-    const suggestions = await screen.findByTestId('connector-suggestions');
+    const starters = await screen.findByTestId('home-starters');
     const composer = screen.getByTestId('chat-composer');
-    expect(follows(composer, suggestions)).toBe(true);
+    expect(starters.getAttribute('data-layout')).toBe('pills');
+    expect(follows(composer, starters)).toBe(true);
+  });
+
+  it('shows the same starters to an account that already has conversations', async () => {
+    useChatStore.getState().setConversations([
+      {
+        id: '00000000-0000-4000-8000-0000000009c1',
+        title: 'Morning brief',
+        createdAt: '2026-12-07T00:00:00.000Z',
+        updatedAt: '2026-12-07T00:00:00.000Z',
+      },
+    ]);
+    await renderAt(DESKTOP);
+
+    expect(await screen.findByTestId('home-starters')).toBeInTheDocument();
+  });
+
+  it('hides the starters while there is a draft and brings them back when it is cleared', async () => {
+    await renderAt(DESKTOP);
+    await screen.findByTestId('home-starters');
+
+    await act(async () => composerProps.latest.onTypingChange?.(true));
+    expect(screen.queryByTestId('home-starters')).toBeNull();
+
+    await act(async () => composerProps.latest.onTypingChange?.(false));
+    expect(screen.getByTestId('home-starters')).toBeInTheDocument();
+  });
+
+  it('hides the starters in Work mode', async () => {
+    useChatStore.getState().setComposerToggles({ workMode: AGI_WORK_MODE }, null);
+    await renderAt(DESKTOP);
+
+    await screen.findByTestId('chat-composer');
+    expect(screen.queryByTestId('home-starters')).toBeNull();
+  });
+
+  it('hands a starter prompt to the composer as a fresh prefill each time, and a request with a new id each time', async () => {
+    await renderAt(DESKTOP);
+    const starters = await screen.findByTestId('home-starters');
+
+    fireEvent.click(within(starters).getByText('write'));
+    expect(composerProps.latest.prefillText).toBe('Help me write ');
+    await act(async () => composerProps.latest.onPrefillConsumed?.());
+    expect(composerProps.latest.prefillText).toBeUndefined();
+    fireEvent.click(within(starters).getByText('write'));
+    expect(composerProps.latest.prefillText).toBe('Help me write ');
+
+    expect(composerProps.latest.starterRequest).toBeUndefined();
+    fireEvent.click(within(starters).getByText('image'));
+    expect(composerProps.latest.starterRequest).toEqual({ id: 1, kind: 'image' });
+    fireEvent.click(within(starters).getByText('image'));
+    expect(composerProps.latest.starterRequest).toEqual({ id: 2, kind: 'image' });
   });
 });

@@ -185,6 +185,7 @@
     "stopCurrentResponse": "إيقاف الرد الحالي",
     "stopGeneration": "إيقاف التوليد",
     "suggestedSkills": "المهارات المقترحة",
+    "allSkills": "كل المهارات",
     "voiceAwaitingApproval": "إجراء صوتي بانتظار الموافقة",
     "voiceExecuting": "جارٍ تنفيذ الإجراء الصوتي",
     "voiceIdle": "إدخال صوتي",
@@ -870,5 +871,26 @@
     "withTitle": "متابعة من {{title}}",
     "earlier": "متابعة من محادثة سابقة",
     "summary": "الملخص"
+  },
+  "homeStarters": {
+    "label": "اقتراحات",
+    "image": {
+      "label": "إنشاء صورة"
+    },
+    "write": {
+      "label": "ساعدني في الكتابة",
+      "prompt": "ساعدني في كتابة "
+    },
+    "connect": {
+      "label": "اربط تطبيقاتك"
+    },
+    "summarize": {
+      "label": "تلخيص ملف",
+      "prompt": "لخّص هذا الملف."
+    },
+    "explain": {
+      "label": "شرح موضوع",
+      "prompt": "اشرح لي "
+    }
   }
 }

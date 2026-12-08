@@ -185,6 +185,7 @@
     "stopCurrentResponse": "Parar a resposta atual",
     "stopGeneration": "Parar geração",
     "suggestedSkills": "Habilidades sugeridas",
+    "allSkills": "Todas as habilidades",
     "voiceAwaitingApproval": "Ação de voz aguardando aprovação",
     "voiceExecuting": "Executando ação de voz",
     "voiceIdle": "Entrada de voz",
@@ -582,5 +583,26 @@
     "withTitle": "Continuação de {{title}}",
     "earlier": "Continuação de um chat anterior",
     "summary": "Resumo"
+  },
+  "homeStarters": {
+    "label": "Sugestões",
+    "image": {
+      "label": "Criar imagem"
+    },
+    "write": {
+      "label": "Ajude-me a escrever",
+      "prompt": "Ajude-me a escrever "
+    },
+    "connect": {
+      "label": "Conecte seus apps"
+    },
+    "summarize": {
+      "label": "Resumir um arquivo",
+      "prompt": "Resuma este arquivo."
+    },
+    "explain": {
+      "label": "Explicar um assunto",
+      "prompt": "Explique-me "
+    }
   }
 }

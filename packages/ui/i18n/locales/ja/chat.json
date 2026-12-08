@@ -185,6 +185,7 @@
     "stopCurrentResponse": "現在の応答を停止",
     "stopGeneration": "生成を停止",
     "suggestedSkills": "おすすめのスキル",
+    "allSkills": "すべてのスキル",
     "voiceAwaitingApproval": "音声アクションが承認待ちです",
     "voiceExecuting": "音声アクションを実行中",
     "voiceIdle": "音声入力",
@@ -582,5 +583,26 @@
     "withTitle": "{{title}} からの続き",
     "earlier": "以前のチャットからの続き",
     "summary": "要約"
+  },
+  "homeStarters": {
+    "label": "提案",
+    "image": {
+      "label": "画像を作成"
+    },
+    "write": {
+      "label": "文章作成を手伝って",
+      "prompt": "文章作成を手伝ってください。内容:"
+    },
+    "connect": {
+      "label": "アプリを接続"
+    },
+    "summarize": {
+      "label": "ファイルを要約",
+      "prompt": "このファイルを要約してください。"
+    },
+    "explain": {
+      "label": "トピックを説明",
+      "prompt": "次について説明してください:"
+    }
   }
 }

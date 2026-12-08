@@ -185,6 +185,7 @@
     "stopCurrentResponse": "현재 응답 중지",
     "stopGeneration": "생성 중지",
     "suggestedSkills": "추천 스킬",
+    "allSkills": "모든 스킬",
     "voiceAwaitingApproval": "음성 작업이 승인을 기다리는 중입니다",
     "voiceExecuting": "음성 작업 실행 중",
     "voiceIdle": "음성 입력",
@@ -582,5 +583,26 @@
     "withTitle": "{{title}}에서 이어짐",
     "earlier": "이전 채팅에서 이어짐",
     "summary": "요약"
+  },
+  "homeStarters": {
+    "label": "추천",
+    "image": {
+      "label": "이미지 만들기"
+    },
+    "write": {
+      "label": "글쓰기 도움받기",
+      "prompt": "글쓰기를 도와주세요. 주제: "
+    },
+    "connect": {
+      "label": "앱 연결하기"
+    },
+    "summarize": {
+      "label": "파일 요약하기",
+      "prompt": "이 파일을 요약해 주세요."
+    },
+    "explain": {
+      "label": "주제 설명 듣기",
+      "prompt": "다음을 설명해 주세요: "
+    }
   }
 }

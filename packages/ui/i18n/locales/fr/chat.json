@@ -185,6 +185,7 @@
     "stopCurrentResponse": "Arrêter la réponse en cours",
     "stopGeneration": "Arrêter la génération",
     "suggestedSkills": "Compétences suggérées",
+    "allSkills": "Toutes les compétences",
     "voiceAwaitingApproval": "Action vocale en attente d'approbation",
     "voiceExecuting": "Exécution de l'action vocale",
     "voiceIdle": "Entrée vocale",
@@ -582,5 +583,26 @@
     "withTitle": "Suite de {{title}}",
     "earlier": "Suite d'une discussion précédente",
     "summary": "Résumé"
+  },
+  "homeStarters": {
+    "label": "Suggestions",
+    "image": {
+      "label": "Créer une image"
+    },
+    "write": {
+      "label": "Aidez-moi à écrire",
+      "prompt": "Aidez-moi à écrire "
+    },
+    "connect": {
+      "label": "Connectez vos applications"
+    },
+    "summarize": {
+      "label": "Résumer un fichier",
+      "prompt": "Résumez ce fichier."
+    },
+    "explain": {
+      "label": "Expliquer un sujet",
+      "prompt": "Expliquez-moi "
+    }
   }
 }

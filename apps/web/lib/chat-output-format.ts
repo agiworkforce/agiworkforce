@@ -3,6 +3,7 @@ import {
   MANAGED_OFFICE_FILE_TOOL_NAME,
   type ChatOutputFormat,
 } from '@agiworkforce/cloud-contracts';
+import { isFreeBillingPlanTier } from '@agiworkforce/types';
 
 export {
   CHAT_OUTPUT_FORMAT_LABEL,
@@ -31,4 +32,13 @@ export function chatOutputFormatInstruction(
     `The reader chose ${CHAT_OUTPUT_FORMAT_NOUN[format]} as the output of this message. ` +
     `${how}, put the complete answer in the file, and reply in one or two sentences that name it.`
   );
+}
+
+/**
+ * The plan part of the rule that limits a turn to text files. The server's
+ * `textFilesOnlyTurn` and the slash menu both read it, so the menu never
+ * offers a skill the turn would refuse.
+ */
+export function officeFormatsNeedPaidPlan(planTier: string | null | undefined): boolean {
+  return isFreeBillingPlanTier(planTier?.toLowerCase());
 }
