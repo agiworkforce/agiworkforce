@@ -352,13 +352,19 @@
     "security": {
       "route": "/security",
       "slug": "security",
-      "current": "2026-12-04",
+      "current": "2026-12-08",
       "versions": [
+        {
+          "date": "2026-12-08",
+          "summary": "Describes who can reach our staff console. Besides the founder, a person needs a staff role the founder granted, a verified company email address and two-factor sign-in, all checked on every request; consequential changes need a fresh re-verification and are logged with who made them, what changed and when. A new row says staff dashboards show an account's details, plan, usage and billing, never the text of your conversations. The page used to say admin access came from an admin or owner role on the sign-in identity, which now applies only to your organisation's directory sync and workspace deletion pages.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-04",
           "summary": "We correct what a customer-managed key protects: today it seals only the signing secret for the workspace audit stream, and chats, files and other stored data are not under it.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-21",
