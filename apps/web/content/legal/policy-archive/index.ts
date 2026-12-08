@@ -44,6 +44,7 @@ import security_2026_10_08 from './security/2026-10-08.json';
 import security_2026_11_10 from './security/2026-11-10.json';
 import security_2026_11_13 from './security/2026-11-13.json';
 import security_2026_11_21 from './security/2026-11-21.json';
+import security_2026_12_04 from './security/2026-12-04.json';
 import sla_2026_09_04 from './sla/2026-09-04.json';
 import refunds_2026_08_13 from './refunds/2026-08-13.json';
 import refunds_2026_09_27 from './refunds/2026-09-27.json';
@@ -152,6 +153,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-10': security_2026_11_10,
     '2026-11-13': security_2026_11_13,
     '2026-11-21': security_2026_11_21,
+    '2026-12-04': security_2026_12_04,
   },
   sla: {
     '2026-09-04': sla_2026_09_04,
