@@ -101,7 +101,7 @@ describe('plan capability copy follows the release state', () => {
     const released = getBillingPlanDisplay('pro', EVERYTHING_RELEASED).features;
     expect(released).toContain(BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces);
     expect(released).toContain(BILLING_PLAN_CAPABILITY_LABELS.connectors);
-    expect(getBillingPlanDisplay('free', EVERYTHING_RELEASED).features).not.toContain(
+    expect(getBillingPlanDisplay('free', EVERYTHING_RELEASED).features).toContain(
       BILLING_PLAN_CAPABILITY_LABELS.connectors,
     );
     expect(released.some((feature) => /custom MCP server/.test(feature))).toBe(true);
@@ -138,9 +138,9 @@ describe('plan capability copy follows the release state', () => {
     expect(summarizePlanChange('basic', 'free', EVERYTHING_RELEASED).lostCapabilities).toContain(
       'Remote Control',
     );
-    expect(summarizePlanChange('basic', 'free', EVERYTHING_RELEASED).lostCapabilities).toContain(
-      'Connectors',
-    );
+    expect(
+      summarizePlanChange('basic', 'free', EVERYTHING_RELEASED).lostCapabilities,
+    ).not.toContain('Connectors');
   });
 
   it('never states a limit as unlimited', () => {

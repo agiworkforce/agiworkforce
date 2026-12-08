@@ -254,5 +254,14 @@
   "scheduledTasksAndSandboxes_one": "예약 작업 {{count}}개, {{minutes}}분 관리형 샌드박스",
   "scheduledTasksAndSandboxesHours_one": "예약 작업 {{count}}개, {{hours}}시간 관리형 샌드박스",
   "scheduledTasksAndSandboxes_other": "예약 작업 {{count}}개, {{minutes}}분 관리형 샌드박스",
-  "scheduledTasksAndSandboxesHours_other": "예약 작업 {{count}}개, {{hours}}시간 관리형 샌드박스"
+  "scheduledTasksAndSandboxesHours_other": "예약 작업 {{count}}개, {{hours}}시간 관리형 샌드박스",
+  "cardFreeMemory": "채팅 간에 이어지는 메모리",
+  "cardFreeVoice": "음성 대화, 월 {{minutes}}분",
+  "cardFreeSkillsAndFiles": "스킬과 Word, Excel, PowerPoint, PDF, 텍스트 파일",
+  "cardFreeConnectors": "지금 사용할 수 있는 앱용 커넥터",
+  "cardFreeSandbox": "샌드박스에서 실행되는 코드",
+  "compareRowOfficeFiles": "Word, Excel, PowerPoint, PDF, 텍스트 파일",
+  "compareRowVoice": "음성 대화",
+  "compareVoiceMinutes": "월 {{minutes}}분",
+  "compareConnectorsSomeApps": "지금 사용할 수 있는 앱용"
 }

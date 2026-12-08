@@ -13,16 +13,12 @@ const FIXTURE = path.resolve(
 const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8')) as Record<string, string>;
 
 describe('the file formats a turn is told it can make', () => {
-  it('come from the text file tool on a plan that makes text files only', () => {
-    expect(offeredFileFormats(true)).toBe('.txt, .md and .csv');
+  it('come from the document tool on every plan', () => {
+    expect(offeredFileFormats()).toBe('.docx, .pptx, .xlsx, .pdf, .csv, .txt and .md');
   });
 
-  it('come from the document tool otherwise', () => {
-    expect(offeredFileFormats(false)).toContain('.docx');
-  });
-
-  it('match what the eval corpus renders for Free and Pro', () => {
-    expect(fixture['free']).toBe(offeredFileFormats(true));
-    expect(fixture['pro']).toBe(offeredFileFormats(false));
+  it('match what the eval corpus renders for Free and Pro, which are the same', () => {
+    expect(fixture['free']).toBe(offeredFileFormats());
+    expect(fixture['pro']).toBe(offeredFileFormats());
   });
 });

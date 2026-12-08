@@ -2,11 +2,14 @@ import type { TFunction } from 'i18next';
 import {
   BILLING_PLAN_PRICING,
   MANAGED_USAGE_LIMITS,
+  canUseBillingPlanCapability,
   compareManagedUsage,
   connectorsReleased,
   FLAGSHIP_OF_WEEKLY_BUDGET_RATIO,
   getAllowedModelsForTier,
   getBillingPlanProductLimits,
+  getTierPolicy,
+  hasReleasedConnectors,
   isEnterprisePlanTier,
   isFreeBillingPlanTier,
   isPlanSelectableOnSurface,
@@ -49,7 +52,7 @@ export type PlanCard = IndividualPlanCard | BusinessPlanCard;
 type PlanCopyDetail = 'detailed' | 'summary';
 
 const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
-  free: ['cardFreeChat', 'cardFreeProjects', 'cardFreeUploads', 'freeFeature2'],
+  free: ['cardFreeChat', 'cardFreeUploads', 'cardFreeProjects'],
   basic: [
     'basicFeature2',
     'cardResearchAndImages',
@@ -186,6 +189,30 @@ function projectsAndStorageFeature(plan: BillingPlanTier, connectorKey: string, 
   });
 }
 
+/**
+ * What a Free card adds after chat, search, uploads and projects, each line
+ * shown only while the catalog gives Free that capability.
+ */
+function freeCardIncludes(plan: BillingPlanTier, t: PricingT): string[] {
+  const voiceMinutes = getTierPolicy(plan).allowVoice
+    ? getTierPolicy(plan).voiceMinutesPerMonth
+    : null;
+  const sandboxes = getBillingPlanProductLimits(plan)?.maxSandboxes;
+  return presentCopy([
+    canUseBillingPlanCapability(plan, 'memory_personalization') ? t('cardFreeMemory') : null,
+    typeof voiceMinutes === 'number' && voiceMinutes > 0
+      ? t('cardFreeVoice', { minutes: voiceMinutes })
+      : null,
+    canUseBillingPlanCapability(plan, 'skills') ? t('cardFreeSkillsAndFiles') : null,
+    canUseBillingPlanCapability(plan, 'connectors') && hasReleasedConnectors()
+      ? t('cardFreeConnectors')
+      : null,
+    typeof sandboxes === 'number' && sandboxes > 0 ? t('cardFreeSandbox') : null,
+    t('freeLocalByok', { surface: SURFACE_NAMES.cli, status: pricingSurfaceStatus('cli', t) }),
+    t('freeFeature2'),
+  ]);
+}
+
 export function individualPlanFeatures(
   plan: IndividualPlanCard,
   t: PricingT,
@@ -193,15 +220,7 @@ export function individualPlanFeatures(
 ): string[] {
   if (detail === 'summary') {
     const features = INDIVIDUAL_PLAN_SUMMARY_KEYS[plan].map((key) => t(key));
-    return isFreeBillingPlanTier(plan)
-      ? [
-          ...features,
-          t('freeLocalByok', {
-            surface: SURFACE_NAMES.cli,
-            status: pricingSurfaceStatus('cli', t),
-          }),
-        ]
-      : features;
+    return isFreeBillingPlanTier(plan) ? [...features, ...freeCardIncludes(plan, t)] : features;
   }
   switch (plan) {
     case 'free':
