@@ -39,6 +39,15 @@ describe('planOverview', () => {
     expect(plan.broken.size).toBe(5);
   });
 
+  it('opens the device and operating-system breakdown to roles that read everything and no other', () => {
+    expect(planOverview(ceoHolds, true).clientUsage).toEqual(['deviceClass', 'os']);
+    expect(planFor('analyst').clientUsage).toEqual(['deviceClass', 'os']);
+    for (const role of ['support', 'finance', 'operations', 'engineering'] as const) {
+      expect(planFor(role).clientUsage).toEqual([]);
+    }
+    expect(planFor('engineering').usage).toEqual(['model', 'provider']);
+  });
+
   it('gives Support its queue and nothing about money, usage or health', () => {
     const plan = planFor('support');
     expect(sectionsOf(plan)).toEqual(['broken']);

@@ -44,6 +44,7 @@ import {
 } from '@/lib/server/audit-last-change';
 import { managedCloudDataRegion } from '@/lib/server/data-region';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { readSetting } from '@/lib/server/settings-registry';
 import { AUDIT_DETAIL_ARRAY_LIMIT } from '@/lib/audit-detail-limits';
 import { recordAuditEvent, sanitizeAuditDetail } from '@/lib/security-audit';
 import { getRouteHealthSnapshot } from '@/lib/services/free-lane/runtime-state-service';
@@ -66,14 +67,24 @@ const BASELINE_TIER: string =
 
 /**
  * How far a route may trail the compiled route before a stage past the cohort is
- * refused. Owed to the configuration registry (D-2026-12-08-11) when it exists; the
- * sample minimum and reliability floor already come from the route health config.
+ * refused. The numbers are registry settings (D-2026-12-08-11), changed only by the
+ * CEO, who is also the only one who applies a route; the sample minimum and
+ * reliability floor come from the route health config.
  */
-export const ROUTE_HEALTH_GATE = {
-  maxSuccessRateDrop: 0.02,
-  maxErrorRateRise: 0.02,
-  maxTtftP95Ratio: 1.25,
-} as const;
+export interface RouteHealthGate {
+  maxSuccessRateDrop: number;
+  maxErrorRateRise: number;
+  maxTtftP95Ratio: number;
+}
+
+export async function readRouteHealthGate(): Promise<RouteHealthGate> {
+  const [maxSuccessRateDrop, maxErrorRateRise, maxTtftP95Ratio] = await Promise.all([
+    readSetting('route_health_max_success_rate_drop'),
+    readSetting('route_health_max_error_rate_rise'),
+    readSetting('route_health_max_ttft_p95_ratio'),
+  ]);
+  return { maxSuccessRateDrop, maxErrorRateRise, maxTtftP95Ratio };
+}
 
 export interface RouteOverrideActor {
   userId: string;
@@ -177,6 +188,7 @@ const percent = (rate: number) => `${(rate * 100).toFixed(1)}%`;
 export function routeHealthGateRefusal(
   target: RouteHealthReading,
   incumbent: RouteHealthReading | null,
+  gate: RouteHealthGate,
   config = resolveRouteReliabilityConfig(),
 ): string | null {
   if (!target.available) return 'The route is cooling down after failures, so it cannot widen.';
@@ -190,7 +202,7 @@ export function routeHealthGateRefusal(
       : null;
   }
   const incumbentSuccess = incumbent.successRate ?? 0;
-  if (targetSuccess < incumbentSuccess - ROUTE_HEALTH_GATE.maxSuccessRateDrop) {
+  if (targetSuccess < incumbentSuccess - gate.maxSuccessRateDrop) {
     return `The route succeeds on ${percent(targetSuccess)} of requests against ${percent(incumbentSuccess)} on the compiled route.`;
   }
   const rises: Array<[string, number | null, number | null]> = [
@@ -198,14 +210,14 @@ export function routeHealthGateRefusal(
     ['timeouts', target.timeoutRate, incumbent.timeoutRate],
   ];
   for (const [name, mine, theirs] of rises) {
-    if (mine !== null && mine > (theirs ?? 0) + ROUTE_HEALTH_GATE.maxErrorRateRise) {
+    if (mine !== null && mine > (theirs ?? 0) + gate.maxErrorRateRise) {
       return `The route has ${percent(mine)} ${name} against ${percent(theirs ?? 0)} on the compiled route.`;
     }
   }
   if (
     target.ttftP95Ms !== null &&
     incumbent.ttftP95Ms !== null &&
-    target.ttftP95Ms > incumbent.ttftP95Ms * ROUTE_HEALTH_GATE.maxTtftP95Ratio
+    target.ttftP95Ms > incumbent.ttftP95Ms * gate.maxTtftP95Ratio
   ) {
     return `The route's slowest first tokens take ${Math.round(target.ttftP95Ms)} ms against ${Math.round(incumbent.ttftP95Ms)} ms on the compiled route.`;
   }
@@ -494,6 +506,7 @@ export async function setRouteOverride(
       const refusal = routeHealthGateRefusal(
         health[target.routeId] ?? toReading(undefined),
         compiled ? (health[compiled] ?? null) : null,
+        await readRouteHealthGate(),
       );
       if (refusal) throw createError.conflict(`${refusal} Nothing changed.`);
     }

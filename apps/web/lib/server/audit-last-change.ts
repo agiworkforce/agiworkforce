@@ -157,3 +157,46 @@ export async function readNewestAuditRecord(
   );
   return row?.details ? { userId: row.user_id, details: row.details } : null;
 }
+
+/**
+ * For one resource whose records change several keys at once (the staff limits),
+ * the newest record that changed each of the given keys, with that key's own
+ * before and after entries (`key=value`) kept and the other keys' left out.
+ */
+export async function readLastAuditedChangesByChangedKey(
+  eventType: string,
+  resourceId: string,
+  keys: readonly string[],
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<Map<string, LastAuditedChange>> {
+  const changes = new Map<string, LastAuditedChange>();
+  if (keys.length === 0) return changes;
+  const rows = await db.query<LastChangeRow & { changed_key: string }>(
+    `select distinct on (changed.key)
+            changed.key as changed_key, log.user_id, log.created_at, log.details
+       from public.security_audit_logs log
+       cross join lateral jsonb_array_elements_text(
+         case when jsonb_typeof(log.details->'changedKeys') = 'array'
+              then log.details->'changedKeys' else '[]'::jsonb end
+       ) as changed(key)
+      where log.event_type = $1
+        and log.details->>'resource_id' = $2
+        and changed.key = any($3::text[])
+      order by changed.key, log.created_at desc`,
+    [eventType, resourceId, [...keys]],
+  );
+  const labels = await resolveActorLabels(
+    rows.map((row) => row.user_id),
+    db,
+  );
+  for (const row of rows) {
+    const change = toChange(row, labels);
+    const own = `${row.changed_key}=`;
+    changes.set(row.changed_key, {
+      ...change,
+      before: change.before.filter((entry) => entry.startsWith(own)),
+      after: change.after.filter((entry) => entry.startsWith(own)),
+    });
+  }
+  return changes;
+}

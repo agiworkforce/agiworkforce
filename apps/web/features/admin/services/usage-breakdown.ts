@@ -146,6 +146,83 @@ export async function readUsageBreakdown(
   };
 }
 
+/**
+ * The advisory client dimensions (D-2026-12-08-14): the device class and operating-system
+ * family stored beside each product analytics event. They are read from `product_analytics_events`
+ * and not from the cost ledger, so the population differs from every breakdown above: only
+ * accounts that consented to product analytics, and only events a request raised (client-reported
+ * events), since an event raised on the server has no request to read. Rows written before the
+ * columns existed, and events with nothing established, count as `unknown`.
+ */
+export const CLIENT_DIMENSIONS = ['deviceClass', 'os'] as const;
+export type ClientDimension = (typeof CLIENT_DIMENSIONS)[number];
+
+export function isClientDimension(value: string): value is ClientDimension {
+  return (CLIENT_DIMENSIONS as readonly string[]).includes(value);
+}
+
+const CLIENT_COLUMN: Record<ClientDimension, string> = {
+  deviceClass: 'client_device_class',
+  os: 'client_os',
+};
+
+export interface ClientBreakdown {
+  readonly dimension: ClientDimension;
+  readonly rows: readonly {
+    readonly key: string;
+    readonly users: number;
+    readonly events: number;
+  }[];
+  /** Distinct accounts and events over the whole window, not the sum of the rows. */
+  readonly totalUsers: number;
+  readonly totalEvents: number;
+}
+
+function clientQuery(dimension: ClientDimension): string {
+  const column = CLIENT_COLUMN[dimension];
+  return `select coalesce(${column}, 'unknown') as group_key,
+         count(*) as events, count(distinct user_id) as users
+    from public.product_analytics_events
+   where occurred_at >= $1 and occurred_at < $2 and user_id is not null
+   group by 1
+   order by events desc, group_key`;
+}
+
+const CLIENT_TOTALS_QUERY = `select count(*) as events, count(distinct user_id) as users
+  from public.product_analytics_events
+ where occurred_at >= $1 and occurred_at < $2 and user_id is not null`;
+
+/** Distinct consented accounts and events by device class or operating system; empty when there are none. */
+export async function readClientBreakdown(
+  dimension: ClientDimension,
+  window: Pick<StatisticsWindow, 'from' | 'to'>,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<Kpi<ClientBreakdown>> {
+  const params = [window.from.toISOString(), window.to.toISOString()];
+  const [rows, totals] = await Promise.all([
+    db.query<{ group_key: string | null; events: SqlScalar; users: SqlScalar }>(
+      clientQuery(dimension),
+      params,
+    ),
+    db.query<{ events: SqlScalar; users: SqlScalar }>(CLIENT_TOTALS_QUERY, params),
+  ]);
+  const totalEvents = toCount(totals[0]?.events);
+  if (totalEvents === 0) return { state: 'empty' };
+  return {
+    state: 'value',
+    value: {
+      dimension,
+      rows: rows.map((row) => ({
+        key: row.group_key ?? 'unknown',
+        users: toCount(row.users),
+        events: toCount(row.events),
+      })),
+      totalUsers: toCount(totals[0]?.users),
+      totalEvents,
+    },
+  };
+}
+
 export interface FreePaidCounts {
   readonly free: number;
   readonly paid: number;

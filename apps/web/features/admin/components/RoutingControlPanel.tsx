@@ -300,9 +300,12 @@ export default function RoutingControlPanel() {
 
   const load = useCallback(async () => {
     try {
-      const next = await requestJson<RoutingBody>(ROUTING_PATH);
-      if (!Array.isArray(next?.overrides)) throw new Error('Unexpected routing response.');
-      setBody(next);
+      const loaded = await requestJson<RoutingBody>(ROUTING_PATH);
+      // An answer that is not the routing view (a proxy page, a changed route) is an error, not a view.
+      if (!Array.isArray(loaded?.overrides)) {
+        throw new Error('The routing control answered with something this page cannot read.');
+      }
+      setBody(loaded);
       setError(null);
     } catch (e) {
       setError(toUserMessage(e, 'Could not load the routing control.'));

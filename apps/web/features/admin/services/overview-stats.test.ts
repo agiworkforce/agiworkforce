@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   readFreePaidSplit: vi.fn(),
   readRetentionByPlan: vi.fn(),
   readUsageBreakdown: vi.fn(),
+  readClientBreakdown: vi.fn(),
   readEconomicsSummary: vi.fn(),
   readBrokenRollup: vi.fn(),
 }));
@@ -25,6 +26,7 @@ vi.mock('./usage-breakdown', async (importOriginal) => ({
   readFreePaidSplit: mocks.readFreePaidSplit,
   readRetentionByPlan: mocks.readRetentionByPlan,
   readUsageBreakdown: mocks.readUsageBreakdown,
+  readClientBreakdown: mocks.readClientBreakdown,
 }));
 vi.mock('./economics-summary', async (importOriginal) => ({
   ...(await importOriginal<ImportedModuleType1>()),
@@ -72,6 +74,10 @@ beforeEach(() => {
   mocks.readUsageBreakdown.mockImplementation(async (dimension: string) => ({
     state: 'value',
     value: { dimension, rows: [], totalUsers: 0, totalRequests: 1, truncated: false },
+  }));
+  mocks.readClientBreakdown.mockImplementation(async (dimension: string) => ({
+    state: 'value',
+    value: { dimension, rows: [], totalUsers: 0, totalEvents: 1 },
   }));
   mocks.readEconomicsSummary.mockResolvedValue(economics());
   mocks.readBrokenRollup.mockResolvedValue({ generatedAt: NOW.toISOString() });
@@ -145,6 +151,31 @@ describe('readOverviewStats', () => {
     expect(stats.windowDays).toBe(90);
     const [, window] = mocks.readUsageBreakdown.mock.calls[0] as [string, { from: Date; to: Date }];
     expect(NOW.getTime() - window.from.getTime()).toBe(90 * 86_400_000);
+  });
+
+  it('reads the device and operating-system breakdown only for a role that reads everything', async () => {
+    const analyst = plan('analyst');
+    const stats = await readOverviewStats(analyst, ['usage'], null, NOW, db);
+    expect(Object.keys(stats.clientUsage ?? {})).toEqual(['deviceClass', 'os']);
+    expect(mocks.readClientBreakdown).toHaveBeenCalledTimes(2);
+
+    vi.clearAllMocks();
+    mocks.readUsageBreakdown.mockResolvedValue({ state: 'empty' });
+    const engineering = plan('engineering');
+    const narrow = await readOverviewStats(engineering, ['usage'], null, NOW, db);
+    expect(narrow.clientUsage).toBeUndefined();
+    expect(JSON.stringify(narrow)).not.toMatch(/deviceClass|operating/i);
+    expect(mocks.readClientBreakdown).not.toHaveBeenCalled();
+  });
+
+  it('blanks a failed device breakdown and keeps the other', async () => {
+    mocks.readClientBreakdown.mockImplementation(async (dimension: string) => {
+      if (dimension === 'os') throw new Error('query failed');
+      return { state: 'empty' };
+    });
+    const stats = await readOverviewStats(plan('analyst'), ['usage'], null, NOW, db);
+    expect(stats.clientUsage?.os).toEqual({ state: 'unavailable' });
+    expect(stats.clientUsage?.deviceClass).toEqual({ state: 'empty' });
   });
 
   it('passes the parts a plan opens to the roll-up and nothing else', async () => {

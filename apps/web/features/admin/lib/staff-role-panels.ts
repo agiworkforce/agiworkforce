@@ -36,6 +36,7 @@ export const STAFF_PANEL_IDS = [
   'modelRollout',
   'routingControl',
   'testAccounts',
+  'settingsRegistry',
 ] as const;
 
 export type StaffPanelId = (typeof STAFF_PANEL_IDS)[number];
@@ -185,6 +186,12 @@ export const STAFF_PANELS: Readonly<Record<StaffPanelId, StaffPanelEntry>> = {
     routes: [get('admin/test-accounts')],
     file: 'TestAccountsPanel.tsx',
   },
+  settingsRegistry: {
+    id: 'settingsRegistry',
+    requires: ['settings.view'],
+    routes: [get('admin/settings')],
+    file: 'SettingsRegistryPanel.tsx',
+  },
 };
 
 /**
@@ -204,6 +211,7 @@ export const ROLE_PANELS: Readonly<Record<StaffRole, readonly StaffPanelId[]>> =
     'freeProgram',
     'upgradeAccess',
     'usagePromotions',
+    'settingsRegistry',
   ],
   operations: [
     'overview',
@@ -212,6 +220,7 @@ export const ROLE_PANELS: Readonly<Record<StaffRole, readonly StaffPanelId[]>> =
     'routingHealth',
     'killSwitches',
     'platformLevers',
+    'settingsRegistry',
   ],
   engineering: [
     'overview',
@@ -225,6 +234,7 @@ export const ROLE_PANELS: Readonly<Record<StaffRole, readonly StaffPanelId[]>> =
     'testAccounts',
     'costOperations',
     'serviceHealth',
+    'settingsRegistry',
   ],
   analyst: ['overview', 'productMetrics', 'economics', 'routeEconomics', 'costOperations'],
 };

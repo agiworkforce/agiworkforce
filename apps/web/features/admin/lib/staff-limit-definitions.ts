@@ -2,7 +2,7 @@ import type { StaffRole } from './staff-capabilities';
 
 /**
  * What a staff role may do in one action or one day. The values live in the
- * `staff_limits` row (0470), whose column defaults are the declared defaults; this
+ * `staff_limits` row (0469), whose column defaults are the declared defaults; this
  * file names the limits and what each one measures, and holds no number.
  */
 
@@ -89,6 +89,13 @@ export const STAFF_LIMIT_DEFINITIONS = [
 
 /** The bounds the table's own check enforces on `test_account_override_days`. */
 export const TEST_ACCOUNT_OVERRIDE_DAYS_RANGE = { min: 1, max: 365 } as const;
+
+/**
+ * The largest value each column holds: a count sits in a 32-bit column, an amount of
+ * money in a 64-bit one that a JavaScript number reads exactly up to its safe integer.
+ */
+export const STAFF_LIMIT_COUNT_MAX = 2_147_483_647;
+export const STAFF_LIMIT_MONEY_MAX = Number.MAX_SAFE_INTEGER;
 
 export type StaffLimitKey = (typeof STAFF_LIMIT_DEFINITIONS)[number]['key'];
 

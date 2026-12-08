@@ -1,0 +1,631 @@
+import { roleHasCapability, type Capability, type StaffRole } from './staff-capabilities';
+import {
+  STAFF_LIMIT_COUNT_MAX,
+  STAFF_LIMIT_DEFINITIONS,
+  STAFF_LIMIT_MONEY_MAX,
+  TEST_ACCOUNT_OVERRIDE_DAYS_RANGE,
+  type StaffLimitKey,
+} from './staff-limit-definitions';
+
+/**
+ * The governed settings registry (D-2026-12-08-11): every runtime-tunable value the
+ * console may change, with its type, bounds, default, who may read and change it and
+ * what the audit record calls it. Design: docs/specs/ceo-dashboard/staff-roles.md.
+ *
+ * A setting resolves in one order: the value an operator stored, then the deployment
+ * variable the definition names, then the declared default. A stored value that no
+ * longer fits its definition is ignored and the next one stands.
+ *
+ * Staff limits are listed here from `staff-limit-definitions.ts`, which owns their
+ * names and what each measures; their values stay in the `staff_limits` row, which the
+ * limit checks read inside the write they guard. Every other setting is stored in
+ * `platform_settings` (0471).
+ */
+
+export const SETTING_AREAS = ['staff_limits', 'routing', 'ads', 'privacy', 'admin'] as const;
+
+export type SettingArea = (typeof SETTING_AREAS)[number];
+
+export const SETTING_AREA_LABEL: Readonly<Record<SettingArea, string>> = {
+  staff_limits: 'Staff limits',
+  routing: 'Routing',
+  ads: 'Ads',
+  privacy: 'Privacy and retention',
+  admin: 'Console',
+};
+
+export const SETTING_UNITS = [
+  'microusd',
+  'count',
+  'count_per_day',
+  'days',
+  'seconds',
+  'ms',
+  'chars',
+  'ratio',
+] as const;
+
+export type SettingUnit = (typeof SETTING_UNITS)[number];
+
+export type SettingValue = number | boolean | string | readonly string[];
+
+/** Where a value is kept: the registry's own table, or the staff limits row. */
+export type SettingStore = 'platform_settings' | 'staff_limits';
+
+interface SettingBase {
+  /** The deployment variable's name when there is one; the column name for a staff limit. */
+  readonly key: string;
+  readonly label: string;
+  readonly description: string;
+  readonly area: SettingArea;
+  readonly unit: SettingUnit | null;
+  /** Holding this capability (or being the CEO) lets a person change the setting. */
+  readonly manageCapability: Capability;
+  /** Holding this lets a person read it without changing it; a manager always reads. Null: managers only. */
+  readonly viewCapability: Capability | null;
+  /** Every change needs a fresh step-up proof. Kept per setting so one can be loosened by a decision. */
+  readonly stepUp: true;
+  /** What the audit record and the panel call a change. */
+  readonly auditLabel: string;
+  readonly store: SettingStore;
+  /** The deployment variable read as the bootstrap value, shown beside the stored one. */
+  readonly envVar?: string;
+  /** What reads the value, or null while nothing does yet (a setting defined ahead of its reader). */
+  readonly consumer: string | null;
+  /**
+   * The phrase the person types, checked by the server, for a change that cannot be
+   * undone by changing it back. Null when none is needed.
+   */
+  readonly confirmPhrase?: (from: SettingValue, to: SettingValue) => string | null;
+}
+
+export interface IntegerSetting extends SettingBase {
+  readonly type: 'integer';
+  readonly min: number;
+  readonly max: number;
+  /** Null: the store declares it (a column default), which this file does not repeat. */
+  readonly default: number | null;
+}
+
+export interface DecimalSetting extends SettingBase {
+  readonly type: 'decimal';
+  readonly min: number;
+  readonly max: number;
+  /** The most digits after the point; a value with more is refused, never rounded. */
+  readonly places: number;
+  readonly default: number;
+}
+
+export interface BooleanSetting extends SettingBase {
+  readonly type: 'boolean';
+  readonly default: boolean;
+}
+
+export interface EnumSetting extends SettingBase {
+  readonly type: 'enum';
+  readonly options: readonly string[];
+  readonly default: string;
+}
+
+export interface StringListSetting extends SettingBase {
+  readonly type: 'string_list';
+  readonly maxItems: number;
+  /** Each entry is 1 to this many characters of `[A-Za-z0-9_.:-]`. */
+  readonly maxItemLength: number;
+  readonly default: readonly string[];
+}
+
+export type SettingDefinition =
+  IntegerSetting | DecimalSetting | BooleanSetting | EnumSetting | StringListSetting;
+
+/** The audit record keeps 256 characters of an entry; a stored list must fit inside it. */
+export const SETTING_AUDIT_ENTRY_LIMIT = 240;
+
+/** A key must survive the audit record's scrubber, which hides any run of 40 or more name characters. */
+export const SETTING_KEY_MAX_LENGTH = 38;
+
+const KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_]{1,37}$/;
+const LIST_ITEM_PATTERN = /^[A-Za-z0-9_.:-]+$/;
+
+const STAFF_LIMIT_ROLE_VIEW: Readonly<Record<StaffRole, Capability | null>> = {
+  support: null,
+  finance: 'plans.read',
+  operations: null,
+  engineering: 'test_account.manage',
+  analyst: null,
+};
+
+interface StaffLimitText {
+  readonly label: string;
+  readonly description: string;
+}
+
+const STAFF_LIMIT_TEXT = {
+  support_grant_max_microusd: {
+    label: 'Support: largest credit grant',
+    description: 'The most Support may grant to one account in one action.',
+  },
+  support_money_total_microusd_per_day: {
+    label: 'Support: daily total granted',
+    description: 'The most one Support member may grant in all in one UTC day.',
+  },
+  support_usage_resets_per_day: {
+    label: 'Support: usage resets a day',
+    description: 'How many usage resets one Support member may do in one UTC day.',
+  },
+  finance_grant_max_microusd: {
+    label: 'Finance: largest credit grant',
+    description: 'The most Finance may grant to one account in one action.',
+  },
+  finance_refund_max_microusd: {
+    label: 'Finance: largest refund',
+    description: 'The most Finance may refund in one action.',
+  },
+  finance_money_total_microusd_per_day: {
+    label: 'Finance: daily total paid out',
+    description: 'The most one Finance member may grant and refund in all in one UTC day.',
+  },
+  finance_plan_changes_per_day: {
+    label: 'Finance: plan changes a day',
+    description:
+      'How many plan, upgrade-access and usage-promotion changes one Finance member may make in one UTC day.',
+  },
+  test_account_override_days: {
+    label: 'Test accounts: plan override length',
+    description:
+      'How long a plan override on a test account lasts from the day it is set or renewed. An override already granted keeps its own end.',
+  },
+} as const satisfies Record<StaffLimitKey, StaffLimitText>;
+
+function staffLimitSetting(key: StaffLimitKey): IntegerSetting {
+  const definition = STAFF_LIMIT_DEFINITIONS.find((entry) => entry.key === key);
+  if (!definition) throw new Error(`${key} is not a staff limit.`);
+  const { measure } = definition;
+  const text = STAFF_LIMIT_TEXT[key];
+  const range =
+    measure === 'days_per_override'
+      ? TEST_ACCOUNT_OVERRIDE_DAYS_RANGE
+      : {
+          min: 0,
+          max: measure === 'count_per_day' ? STAFF_LIMIT_COUNT_MAX : STAFF_LIMIT_MONEY_MAX,
+        };
+  return {
+    key,
+    label: text.label,
+    description: text.description,
+    area: 'staff_limits',
+    unit:
+      measure === 'days_per_override'
+        ? 'days'
+        : measure === 'count_per_day'
+          ? 'count_per_day'
+          : 'microusd',
+    type: 'integer',
+    ...range,
+    default: null,
+    // A role's limits bound what that role can do, so only the CEO changes them; the
+    // role they bound may read its own.
+    manageCapability: 'staff.grant_roles',
+    viewCapability: STAFF_LIMIT_ROLE_VIEW[definition.role],
+    stepUp: true,
+    auditLabel: 'staff limit changed',
+    store: 'staff_limits',
+    consumer: 'The limit checks on credit grants, refunds, usage resets and plan changes',
+  };
+}
+
+const ADS_REASON =
+  'Defined ahead of the ads work, which reads it through readSetting; nothing reads it until that lands.';
+
+function adsSetting<const K extends string>(
+  key: K,
+  label: string,
+  description: string,
+  range: { min: number; max: number; default: number },
+  unit: SettingUnit,
+): IntegerSetting & { readonly key: K } {
+  return {
+    key,
+    label,
+    description: `${description} ${ADS_REASON}`,
+    area: 'ads',
+    unit,
+    type: 'integer',
+    ...range,
+    manageCapability: 'ads.manage',
+    viewCapability: null,
+    stepUp: true,
+    auditLabel: 'ads setting changed',
+    store: 'platform_settings',
+    consumer: null,
+  };
+}
+
+/**
+ * Where the health gate's numbers are read. A route that trails the compiled one by
+ * more than these may not widen past its cohort; only the CEO applies a route, so
+ * only the CEO moves the gate that stops that.
+ */
+const ROUTING_GATE_CONSUMER =
+  'The route health gate in the routing control (route-override-admin.ts)';
+
+function gateSetting<const K extends string>(
+  key: K,
+  label: string,
+  description: string,
+  range: { min: number; max: number; default: number },
+  unit: SettingUnit,
+): DecimalSetting & { readonly key: K } {
+  return {
+    key,
+    label,
+    description,
+    area: 'routing',
+    unit,
+    type: 'decimal',
+    places: 3,
+    ...range,
+    manageCapability: 'model_routing.apply',
+    viewCapability: 'health.read',
+    stepUp: true,
+    auditLabel: 'route health gate changed',
+    store: 'platform_settings',
+    consumer: ROUTING_GATE_CONSUMER,
+  };
+}
+
+export const PRODUCT_ANALYTICS_RETENTION_KEY = 'AGI_PRODUCT_ANALYTICS_RETENTION_DAYS';
+export const STAFF_IDENTITY_CACHE_KEY = 'staff_identity_cache_seconds';
+export const TEST_ACCOUNT_LIST_LIMIT_KEY = 'test_account_list_limit';
+export const STAFF_ROLES_LIST_LIMIT_KEY = 'staff_roles_list_limit';
+
+const STORED_SETTINGS = [
+  gateSetting(
+    'route_health_max_success_rate_drop',
+    'Route health gate: success rate drop',
+    'How far, as a fraction of requests, a route may trail the compiled route on successful requests before it may not widen past its cohort (0.02 is two points).',
+    { min: 0, max: 0.2, default: 0.02 },
+    'ratio',
+  ),
+  gateSetting(
+    'route_health_max_error_rate_rise',
+    'Route health gate: error rate rise',
+    'How far, as a fraction of requests, a route may exceed the compiled route on server errors and on timeouts before it may not widen past its cohort.',
+    { min: 0, max: 0.2, default: 0.02 },
+    'ratio',
+  ),
+  gateSetting(
+    'route_health_max_ttft_p95_ratio',
+    'Route health gate: first token time',
+    'How many times the compiled route’s slowest first token times a route may take before it may not widen past its cohort (1.25 is a quarter slower).',
+    { min: 1, max: 3, default: 1.25 },
+    'ratio',
+  ),
+  {
+    key: PRODUCT_ANALYTICS_RETENTION_KEY,
+    label: 'Product analytics retention',
+    description:
+      'How many days of raw product analytics events are kept before the nightly roll-up deletes them. The daily snapshots stay. Shortening deletes events that cannot be recovered, so it asks for a typed phrase; lengthening keeps more and needs none.',
+    area: 'privacy',
+    unit: 'days',
+    type: 'integer',
+    min: 1,
+    max: 3650,
+    default: 180,
+    manageCapability: 'settings.manage_platform',
+    viewCapability: null,
+    stepUp: true,
+    auditLabel: 'analytics retention changed',
+    store: 'platform_settings',
+    envVar: PRODUCT_ANALYTICS_RETENTION_KEY,
+    consumer: 'The nightly product metrics roll-up (cron roll-up-product-metrics)',
+    confirmPhrase: (from, to) =>
+      typeof from === 'number' && typeof to === 'number' && to < from
+        ? 'delete older analytics'
+        : null,
+  } satisfies IntegerSetting,
+  {
+    key: STAFF_IDENTITY_CACHE_KEY,
+    label: 'Staff access check cache',
+    description:
+      'How many seconds a staff member’s verified email and two-factor state are reused before the identity provider is asked again. A role the CEO revokes ends at once; a change at the identity provider can take this long to be seen. It can be shortened, down to zero for a check on every request, and never lengthened past the default.',
+    area: 'admin',
+    unit: 'seconds',
+    type: 'integer',
+    min: 0,
+    max: 60,
+    default: 60,
+    manageCapability: 'staff.grant_roles',
+    viewCapability: null,
+    stepUp: true,
+    auditLabel: 'staff access cache changed',
+    store: 'platform_settings',
+    consumer: 'The staff access check (staff-access.ts)',
+  } satisfies IntegerSetting,
+  {
+    key: TEST_ACCOUNT_LIST_LIMIT_KEY,
+    label: 'Test accounts listed',
+    description: 'How many test accounts the console lists at most, newest first.',
+    area: 'admin',
+    unit: 'count',
+    type: 'integer',
+    min: 25,
+    max: 500,
+    default: 200,
+    manageCapability: 'test_account.manage',
+    viewCapability: null,
+    stepUp: true,
+    auditLabel: 'test account list size changed',
+    store: 'platform_settings',
+    consumer: 'The test account list (test-accounts-admin.ts)',
+  } satisfies IntegerSetting,
+  {
+    key: STAFF_ROLES_LIST_LIMIT_KEY,
+    label: 'Staff roles listed',
+    description: 'How many role grants, active and revoked, the staff access panel lists at most.',
+    area: 'admin',
+    unit: 'count',
+    type: 'integer',
+    min: 25,
+    max: 500,
+    default: 200,
+    manageCapability: 'staff.grant_roles',
+    viewCapability: null,
+    stepUp: true,
+    auditLabel: 'staff role list size changed',
+    store: 'platform_settings',
+    consumer: 'The staff access panel list (staff-roles-admin.ts)',
+  } satisfies IntegerSetting,
+  adsSetting(
+    'ADS_MAX_PER_DAY',
+    'Ads per person per day',
+    'The most ads one person may be shown in any rolling 24 hours. Zero shows none.',
+    { min: 0, max: 50, default: 3 },
+    'count',
+  ),
+  adsSetting(
+    'ADS_MAX_PER_CONVERSATION',
+    'Ads per conversation',
+    'The most ads one conversation may carry. Zero shows none.',
+    { min: 0, max: 20, default: 2 },
+    'count',
+  ),
+  adsSetting(
+    'ADS_MIN_ANSWERS_BETWEEN',
+    'Answers between ads',
+    'How many answers must follow an ad in a conversation before the next one.',
+    { min: 0, max: 200, default: 5 },
+    'count',
+  ),
+  adsSetting(
+    'ADS_CLASSIFIER_INPUT_CHARS',
+    'Ad topic check: characters read',
+    'The characters of the question and of the answer the topic check reads.',
+    { min: 200, max: 8000, default: 3000 },
+    'chars',
+  ),
+  adsSetting(
+    'ADS_CLASSIFIER_MAX_PER_USER_PER_DAY',
+    'Ad topic checks per person per day',
+    'The topic checks, one model call each, one person may cause in any rolling 24 hours. Zero stops the check for everyone.',
+    { min: 0, max: 500, default: 25 },
+    'count',
+  ),
+  adsSetting(
+    'ADS_CLASSIFIER_MAX_PER_DAY',
+    'Ad topic checks per day, all people',
+    'The topic checks the whole platform may start in any rolling 24 hours. Zero stops them all.',
+    { min: 0, max: 1_000_000, default: 10_000 },
+    'count',
+  ),
+] as const satisfies readonly SettingDefinition[];
+
+export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
+  ...STAFF_LIMIT_DEFINITIONS.map((definition) => staffLimitSetting(definition.key)),
+  ...STORED_SETTINGS,
+];
+
+const BY_KEY: ReadonlyMap<string, SettingDefinition> = new Map(
+  SETTING_DEFINITIONS.map((definition) => [definition.key, definition]),
+);
+
+export type StoredSettingKey = (typeof STORED_SETTINGS)[number]['key'];
+
+/** Every key a server consumer may name; a limit key is a `StaffLimitKey`. */
+export type SettingKey = StoredSettingKey | StaffLimitKey;
+
+export function isSettingKey(value: unknown): value is SettingKey {
+  return typeof value === 'string' && BY_KEY.has(value);
+}
+
+export function settingDefinition(key: string): SettingDefinition | null {
+  return BY_KEY.get(key) ?? null;
+}
+
+export function isValidSettingKeyShape(key: string): boolean {
+  return KEY_PATTERN.test(key) && key.length <= SETTING_KEY_MAX_LENGTH;
+}
+
+interface ValueForType {
+  integer: number;
+  decimal: number;
+  boolean: boolean;
+  enum: string;
+  string_list: readonly string[];
+}
+
+/** The type a consumer reads for a key, so `readSetting('ADS_MAX_PER_DAY')` is a number. */
+export type SettingValueOf<K extends SettingKey> = K extends StoredSettingKey
+  ? ValueForType[Extract<(typeof STORED_SETTINGS)[number], { key: K }>['type']]
+  : number;
+
+/** Who may do what with one setting. The CEO may do everything. */
+export type SettingActor = { kind: 'platform_admin' } | { kind: 'staff'; role: StaffRole };
+
+function actorHolds(actor: SettingActor, capability: Capability): boolean {
+  return actor.kind === 'platform_admin' || roleHasCapability(actor.role, capability);
+}
+
+export function actorMayChangeSetting(actor: SettingActor, definition: SettingDefinition): boolean {
+  return actorHolds(actor, definition.manageCapability);
+}
+
+export function actorMayReadSetting(actor: SettingActor, definition: SettingDefinition): boolean {
+  return (
+    actorMayChangeSetting(actor, definition) ||
+    (definition.viewCapability !== null && actorHolds(actor, definition.viewCapability))
+  );
+}
+
+export type SettingValidation = { ok: true; value: SettingValue } | { ok: false; message: string };
+
+function refuse(message: string): SettingValidation {
+  return { ok: false, message };
+}
+
+function unitWords(definition: SettingDefinition): string {
+  switch (definition.unit) {
+    case 'days':
+      return ' days';
+    case 'seconds':
+      return ' seconds';
+    case 'chars':
+      return ' characters';
+    case 'microusd':
+      return ' micro-dollars';
+    default:
+      return '';
+  }
+}
+
+/**
+ * The one check every write and every read makes. A value outside the definition's
+ * type or bounds is refused with a sentence that names the bounds; nothing is rounded,
+ * clamped or coerced, so what is stored is exactly what the operator confirmed.
+ */
+export function validateSettingValue(
+  definition: SettingDefinition,
+  input: unknown,
+): SettingValidation {
+  switch (definition.type) {
+    case 'integer': {
+      if (typeof input !== 'number' || !Number.isSafeInteger(input)) {
+        return refuse(`${definition.label} must be a whole number.`);
+      }
+      if (input < definition.min || input > definition.max) {
+        return refuse(
+          `${definition.label} must be from ${definition.min} to ${definition.max}${unitWords(definition)}.`,
+        );
+      }
+      return { ok: true, value: input };
+    }
+    case 'decimal': {
+      if (typeof input !== 'number' || !Number.isFinite(input)) {
+        return refuse(`${definition.label} must be a number.`);
+      }
+      if (input < definition.min || input > definition.max) {
+        return refuse(`${definition.label} must be from ${definition.min} to ${definition.max}.`);
+      }
+      const scaled = input * 10 ** definition.places;
+      if (Math.abs(scaled - Math.round(scaled)) > 1e-6) {
+        return refuse(`${definition.label} may have at most ${definition.places} decimal places.`);
+      }
+      return { ok: true, value: input };
+    }
+    case 'boolean':
+      return typeof input === 'boolean'
+        ? { ok: true, value: input }
+        : refuse(`${definition.label} must be true or false.`);
+    case 'enum':
+      return typeof input === 'string' && definition.options.includes(input)
+        ? { ok: true, value: input }
+        : refuse(`${definition.label} must be one of ${definition.options.join(', ')}.`);
+    case 'string_list': {
+      if (!Array.isArray(input) || input.length > definition.maxItems) {
+        return refuse(
+          `${definition.label} must be a list of at most ${definition.maxItems} entries.`,
+        );
+      }
+      const seen = new Set<string>();
+      for (const entry of input) {
+        if (
+          typeof entry !== 'string' ||
+          entry.length < 1 ||
+          entry.length > definition.maxItemLength ||
+          !LIST_ITEM_PATTERN.test(entry)
+        ) {
+          return refuse(
+            `${definition.label} entries must be 1 to ${definition.maxItemLength} letters, digits or _ . : -.`,
+          );
+        }
+        if (seen.has(entry)) return refuse(`${definition.label} lists ${entry} twice.`);
+        seen.add(entry);
+      }
+      if (encodeSettingValue(input as string[]).length > SETTING_AUDIT_ENTRY_LIMIT) {
+        return refuse(`${definition.label} is too long to record in the audit log.`);
+      }
+      return { ok: true, value: [...(input as string[])] };
+    }
+  }
+}
+
+/** The text form an audit entry and a proof binding use, so the two cannot disagree. */
+export function encodeSettingValue(value: SettingValue): string {
+  return JSON.stringify(value);
+}
+
+/** The text of a value in a form a person reads. */
+export function describeSettingValue(definition: SettingDefinition, value: SettingValue): string {
+  if (Array.isArray(value)) return value.length === 0 ? 'none' : value.join(', ');
+  if (typeof value === 'boolean') return value ? 'on' : 'off';
+  if (typeof value === 'number' && definition.unit === 'microusd') {
+    return `$${(value / 1_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+  }
+  if (typeof value === 'number') {
+    const unit =
+      definition.unit === 'count_per_day'
+        ? ' a day'
+        : definition.unit === 'days'
+          ? ' days'
+          : definition.unit === 'seconds'
+            ? ' seconds'
+            : definition.unit === 'chars'
+              ? ' characters'
+              : '';
+    return `${value}${unit}`;
+  }
+  return String(value);
+}
+
+const MICROUSD_PER_DOLLAR = 1_000_000;
+
+/** What a value looks like in the box a person edits: money in dollars, a list as comma-separated entries. */
+export function settingToInputText(definition: SettingDefinition, value: SettingValue): string {
+  if (Array.isArray(value)) return value.join(', ');
+  if (typeof value === 'number' && definition.unit === 'microusd') {
+    return String(value / MICROUSD_PER_DOLLAR);
+  }
+  return String(value);
+}
+
+/**
+ * The value a box's text stands for, before it is validated: text that is not a number
+ * becomes NaN, which the definition refuses, so nothing typed is guessed at.
+ */
+export function parseSettingInput(definition: SettingDefinition, text: string): unknown {
+  const trimmed = text.trim();
+  switch (definition.type) {
+    case 'integer':
+    case 'decimal': {
+      if (trimmed === '') return Number.NaN;
+      const typed = Number(trimmed);
+      return definition.unit === 'microusd' ? Math.round(typed * MICROUSD_PER_DOLLAR) : typed;
+    }
+    case 'boolean':
+      return trimmed === 'true' ? true : trimmed === 'false' ? false : null;
+    case 'enum':
+      return trimmed;
+    case 'string_list':
+      return trimmed === '' ? [] : trimmed.split(',').map((entry) => entry.trim());
+  }
+}

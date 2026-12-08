@@ -140,6 +140,11 @@ export const STEP_UP_ACTIONS = {
     freshnessSeconds: 300,
     consequence: 'A person gains or loses access to the staff console.',
   },
+  'admin.settings_change': {
+    freshnessSeconds: 300,
+    consequence:
+      'A tunable value of the platform, such as a limit, a threshold or a retention period, changes immediately for everyone it governs.',
+  },
   'admin.limits_change': {
     freshnessSeconds: 300,
     consequence: 'The amounts staff may grant, refund or reset change for their role.',

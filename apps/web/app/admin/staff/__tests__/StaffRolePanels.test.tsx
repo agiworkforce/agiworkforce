@@ -113,6 +113,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'freeProgram',
     'upgradeAccess',
     'usagePromotions',
+    'settingsRegistry',
   ],
   operations: [
     'overview',
@@ -121,6 +122,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'routingHealth',
     'killSwitches',
     'platformLevers',
+    'settingsRegistry',
   ],
   engineering: [
     'overview',
@@ -134,6 +136,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'testAccounts',
     'costOperations',
     'serviceHealth',
+    'settingsRegistry',
   ],
   analyst: ['overview', 'productMetrics', 'economics', 'routeEconomics', 'costOperations'],
 };

@@ -7,6 +7,10 @@ import {
   PLATFORM_ADMIN_ENV_VAR,
   isPlatformAdmin,
 } from '@/features/admin/lib/platform-admin-access';
+import {
+  STAFF_IDENTITY_CACHE_KEY,
+  settingDefinition,
+} from '@/features/admin/lib/settings-definitions';
 import { isStaffRole, type StaffRole } from '@/features/admin/lib/staff-capabilities';
 import {
   STAFF_EMAIL_DOMAINS_ENV_VAR,
@@ -18,6 +22,7 @@ import { logger } from '@/lib/logger';
 import { getIdentityUser } from '@/lib/server/identity';
 import { IDENTITY_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { readSetting } from '@/lib/server/settings-registry';
 
 export type StaffContext =
   { kind: 'platform_admin' } | { kind: 'staff'; role: StaffRole; email: string };
@@ -29,7 +34,8 @@ export type StaffContext =
  * The bound is the longest an email or two-factor change can lag; nothing else
  * is held back by it (see `resolveStaffContext`).
  */
-export const STAFF_IDENTITY_CACHE_TTL_MS = 60_000;
+export const STAFF_IDENTITY_CACHE_TTL_MS =
+  Number(settingDefinition(STAFF_IDENTITY_CACHE_KEY)?.default ?? 0) * 1000;
 const STAFF_IDENTITY_CACHE_MAX_ENTRIES = 500;
 
 type IdentitySnapshot = Pick<
@@ -47,7 +53,12 @@ export function clearStaffIdentityCache(): void {
   identityCache.clear();
 }
 
-function rememberIdentity(subject: string, snapshot: IdentitySnapshot, now: number): void {
+function rememberIdentity(
+  subject: string,
+  snapshot: IdentitySnapshot,
+  now: number,
+  ttlMs: number,
+): void {
   if (identityCache.size >= STAFF_IDENTITY_CACHE_MAX_ENTRIES) {
     for (const [key, entry] of identityCache) {
       if (entry.expiresAt <= now) identityCache.delete(key);
@@ -59,7 +70,7 @@ function rememberIdentity(subject: string, snapshot: IdentitySnapshot, now: numb
     }
   }
   identityCache.delete(subject);
-  identityCache.set(subject, { snapshot, expiresAt: now + STAFF_IDENTITY_CACHE_TTL_MS });
+  identityCache.set(subject, { snapshot, expiresAt: now + ttlMs });
 }
 
 async function readIdentitySnapshot(subject: string): Promise<IdentitySnapshot | null> {
@@ -74,7 +85,10 @@ async function readIdentitySnapshot(subject: string): Promise<IdentitySnapshot |
     primaryEmailVerification: identity.primaryEmailVerification,
     primaryEmail: identity.primaryEmail,
   };
-  rememberIdentity(subject, snapshot, now);
+  // The registry's own reading of the window; it never exceeds the default, so a lagging
+  // read of the setting can only keep the window as long as it already was.
+  const ttlMs = (await readSetting(STAFF_IDENTITY_CACHE_KEY)) * 1000;
+  if (ttlMs > 0) rememberIdentity(subject, snapshot, now, ttlMs);
   return snapshot;
 }
 

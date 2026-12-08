@@ -54,6 +54,21 @@ const STATS = {
     provider: EMPTY,
     surface: { state: 'unavailable' },
   },
+  clientUsage: {
+    deviceClass: {
+      state: 'value',
+      value: {
+        dimension: 'deviceClass',
+        rows: [
+          { key: 'mobile', users: 2, events: 8 },
+          { key: 'unknown', users: 1, events: 3 },
+        ],
+        totalUsers: 3,
+        totalEvents: 11,
+      },
+    },
+    os: EMPTY,
+  },
   money: {
     state: 'value',
     value: { revenueUsd: 40, grossMargin: 0.75, providerCostUsd: 10, creditsUsed: 5 },
@@ -136,5 +151,18 @@ describe('the CEO overview on the founder console', () => {
     await waitFor(() =>
       expect(screen.getByRole('group', { name: 'Security, 24 hours' })).toBeTruthy(),
     );
+  });
+
+  it('shows people and events by device class, says they are advisory and counts older rows as unknown', async () => {
+    render(<OperatorDashboardPage />);
+    await screen.findByRole('region', { name: 'Overview statistics' });
+    const device = screen.getByRole('heading', { name: 'By device class' }).parentElement;
+    expect(device?.textContent).toContain('Mobile');
+    expect(device?.textContent).toContain('Unknown');
+    expect(device?.textContent).toContain('Events');
+    const os = screen.getByRole('heading', { name: 'By operating system' }).parentElement;
+    expect(os?.textContent).toContain('Nothing to measure');
+    expect(screen.getByText(/can be set by the caller/)).toBeTruthy();
+    expect(screen.getByText(/allowed product analytics/)).toBeTruthy();
   });
 });

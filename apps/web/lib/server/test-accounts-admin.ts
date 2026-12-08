@@ -4,11 +4,13 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getBillingPlanPricing, SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER } from '@agiworkforce/types';
 
 import { TEST_ACCOUNT_REASON_MAX_LENGTH } from '@agiworkforce/cloud-contracts/staff-console';
+import { TEST_ACCOUNT_LIST_LIMIT_KEY } from '@/features/admin/lib/settings-definitions';
 import { roleHasCapability } from '@/features/admin/lib/staff-capabilities';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { readSetting } from '@/lib/server/settings-registry';
 import {
   canCarryTestAccountPlanOverride,
   isRealCustomerEntitlement,
@@ -24,7 +26,6 @@ import { auditActorRole } from '@/lib/server/staff-roles-admin';
 
 const TEST_ACCOUNT_RESOURCE = 'test_account';
 const TEST_ACCOUNT_EVENT = 'admin_policy_changed';
-const LIST_LIMIT = 200;
 const PLAN_OVERRIDE_NONE = 'none';
 const MS_PER_DAY = 86_400_000;
 export { TEST_ACCOUNT_REASON_MAX_LENGTH };
@@ -93,6 +94,7 @@ function requireTestAccountManager(actor: TestAccountActor): void {
 export async function listTestAccounts(
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<TestAccountEntry[]> {
+  const limit = await readSetting(TEST_ACCOUNT_LIST_LIMIT_KEY);
   const rows = await db.query<TestAccountRow>(
     `select t.id, t.user_id, t.reason, t.created_by, t.created_at, t.removed_at, t.removed_by,
             t.plan_override, t.override_updated_at, t.override_updated_by, t.override_expires_at,
@@ -100,7 +102,8 @@ export async function listTestAccounts(
        from public.test_accounts t
        left join public.profiles p on p.id = t.user_id
       order by (t.removed_at is null) desc, coalesce(t.removed_at, t.created_at) desc
-      limit ${LIST_LIMIT}`,
+      limit $1`,
+    [limit],
   );
   return rows.map((row) => ({
     id: row.id,

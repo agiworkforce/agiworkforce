@@ -8,7 +8,9 @@ import {
 } from '@/features/admin/lib/platform-admin-access';
 import { staffActorRole } from '@/features/admin/lib/staff-capabilities';
 import {
+  STAFF_LIMIT_COUNT_MAX,
   STAFF_LIMIT_DEFINITIONS,
+  STAFF_LIMIT_MONEY_MAX,
   STAFF_MONEY_ACTIONS,
   TEST_ACCOUNT_OVERRIDE_DAYS_RANGE,
   isStaffLimitKey,
@@ -124,6 +126,29 @@ export async function readStaffLimits(
     limits[key] = value;
   }
   return limits as StaffLimitValues;
+}
+
+/**
+ * The declared default of each limit: the column default the migration set, read from
+ * the database so the registry shows it without repeating a number kept here. A column
+ * whose default is not a plain whole number is left out.
+ */
+export async function readStaffLimitDefaults(
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<Partial<StaffLimitValues>> {
+  const rows = await db.query<{ column_name: string; column_default: string | null }>(
+    `select column_name, column_default
+       from information_schema.columns
+      where table_schema = 'public' and table_name = 'staff_limits'
+        and column_name = any($1::text[])`,
+    [STAFF_LIMIT_DEFINITIONS.map((definition) => definition.key)],
+  );
+  const defaults: Partial<StaffLimitValues> = {};
+  for (const row of rows) {
+    const value = toWholeNumber(row.column_default);
+    if (isStaffLimitKey(row.column_name) && value !== null) defaults[row.column_name] = value;
+  }
+  return defaults;
 }
 
 const NEEDS_THE_CEO = 'This action needs the CEO.';
@@ -353,7 +378,7 @@ export function validateStaffLimitPatch(input: Record<string, unknown>): Partial
       patch[key] = value;
       continue;
     }
-    const ceiling = measure === 'count_per_day' ? 2_147_483_647 : Number.MAX_SAFE_INTEGER;
+    const ceiling = measure === 'count_per_day' ? STAFF_LIMIT_COUNT_MAX : STAFF_LIMIT_MONEY_MAX;
     if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value > ceiling) {
       throw createError.validation(`${key} must be a whole number of at least zero.`);
     }

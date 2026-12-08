@@ -1505,7 +1505,12 @@ const ALLOWLIST = [
   {
     match: /lib\/server\/audit-last-change\.ts$/,
     tables: ['security_audit_logs'],
-    functions: ['readLastAuditedChanges', 'readRecentAuditedChanges', 'readNewestAuditRecord'],
+    functions: [
+      'readLastAuditedChanges',
+      'readRecentAuditedChanges',
+      'readNewestAuditRecord',
+      'readLastAuditedChangesByChangedKey',
+    ],
     reason:
       "the operator console's `last changed by` lines for platform resources (feature flags, mandatory " +
       'restrictions, the free program). The rows are operator audit records about platform resources, ' +
@@ -1514,7 +1519,21 @@ const ALLOWLIST = [
       'api/admin/feature-flags/kill-switches, api/admin/feature-flags/mandatory-restrictions, ' +
       'api/admin/platform-levers and api/admin/free-program. readNewestAuditRecord reads the one ' +
       'staff-limits change a CEO-only rollback restores from, by event type and resource constants, ' +
-      'and the caller checks the actor and the record shape before using it',
+      'and the caller checks the actor and the record shape before using it. ' +
+      'readLastAuditedChangesByChangedKey reads the newest staff-limits record that changed each ' +
+      'named limit, by event type and resource constants, for the CEO-only limits in the settings registry',
+  },
+  {
+    match: /lib\/server\/settings-registry\.ts$/,
+    tables: ['platform_settings', 'security_audit_logs'],
+    reason:
+      'platform_settings is the registry of platform-wide operator overrides, one row per setting ' +
+      "key, never a customer's data and not keyed by any account. Every reader is a server consumer " +
+      'of a setting, or the settings routes, which sit behind requireStaffCapability(settings.view) ' +
+      'and then the setting definition, which names who may read and change each key. The audit ' +
+      'read selects the newest record per setting key by event type and resource type constants, ' +
+      'for the operator console only, and the rollback it feeds is checked for source, actor role ' +
+      'and shape before it is used.',
   },
   {
     match: /lib\/server\/managed-cloud-routing\/route-override-admin\.ts$/,

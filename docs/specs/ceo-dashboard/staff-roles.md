@@ -86,7 +86,7 @@ limit or typed phrase; the CEO is not limited.
 
 ## Data
 
-Migration `0470` (take the next free number at merge): `staff_roles` (user id, role, granted by,
+Migration `0469` (take the next free number at merge): `staff_roles` (user id, role, granted by,
 granted at, revoked at), `test_accounts` (user id, plan and model override, created by, reason),
 `routing_proposals` (family slot, proposed model, proposer, state, decider, evidence), and the
 counters the per-day limits need. All writes also go to `security_audit_logs`. New user-keyed
@@ -109,6 +109,68 @@ rollout stages, health gates, rollback) is a separate wave led by the model-regi
 recorded here when settled. Targeting dimensions: country, region, surface, device class, operating
 system, app version, plan, cohort, percentage; only those the flag conditions lack are added.
 
+### Targeting: device class and operating system (decision 14)
+
+- **What a rule can name.** `deviceClasses` (desktop, mobile, tablet) and `operatingSystems`
+  (windows, macos, linux, ios, android, chromeos) next to `countries`, `plans`, `surfaces` and the
+  rollout in a flag rule's conditions (`apps/web/lib/feature-flags/flag-definition.ts`). `unknown`
+  cannot be named, so a request whose device could not be told matches no rule that names one. The
+  flag editor lists the two keys and their values and says they are advisory.
+- **Where the values come from.** `deriveAdvisoryRequestDimensions`
+  (`apps/web/lib/server/request-context-dimensions.ts`) reads `Sec-CH-UA-Platform` and
+  `Sec-CH-UA-Mobile`, then a User-Agent bounded to 512 characters, and answers a family and a class
+  with its source (`client_hint`, `user_agent` or `unknown`). Automated clients answer unknown. No
+  version, model, language or identifier is read or kept. `buildFlagSubject` puts the two values
+  on the subject; a subject built without a request (a scheduled run, a cloud code run) has none.
+- **Advisory, enforced.** The caller sets those headers, so the values only steer rollouts and
+  statistics. The evaluator withholds them from every flag another control owns and the flag
+  service refuses to save such a condition on one (`advisory-flag-scope.ts`); a test lists every
+  source file that may mention them, so no billing, entitlement, credit, auth or routing path can
+  use them. Known limit: an iPad that asks for the desktop site sends a Mac User-Agent and reads
+  as macOS on a desktop.
+- **Statistics.** The overview's usage section shows people and events by device class and by
+  operating system to the CEO and the Analyst (the roles that read all statistics), from
+  `product_analytics_events`, so it counts consented accounts only and only events raised by a
+  request (client-reported events); server-raised events and rows from before migration `0472`
+  read as Unknown. Aggregate counts only, "Nothing to measure" when empty.
+- **What is stored.** Two nullable labels per analytics event, written at ingestion from the
+  ingesting request: `client_device_class` and `client_os` (migration `0472`, unapplied, closed
+  lists, null when not established). The same consent as the rest of the row; erased with the
+  account and purged by the existing retention rollup. The published privacy page says analytics
+  events carry "fixed labels such as your plan or the model provider" and does not mention device
+  or operating system, so its wording, and possibly the analytics notice revision, must be updated
+  before the columns are written in production; this spec does not change legal text.
+
+### The configuration registry (decision 15)
+
+- **Definitions.** `apps/web/features/admin/lib/settings-definitions.ts`: each setting has a key
+  (the deployment variable's name when there is one, the column name for a staff limit), a label,
+  a description, an area, a type, a unit, bounds, a default, `manageCapability`, `viewCapability`,
+  `stepUp`, an `auditLabel`, a store and what reads it (`consumer`, null while nothing does).
+  `validateSettingValue` is the one check, run on every write and every read; nothing is rounded,
+  clamped or coerced. A test keeps the keys inside the audit scrubber's limits and the defaults
+  inside their own bounds.
+- **Store.** Staff limits stay in `staff_limits`; every other setting is a row in
+  `platform_settings` (migration 0471, unapplied; no row means no override). Resolution order:
+  stored value, deployment variable (`ENV_READERS`, read by name for the config key guard), default.
+- **Reading.** `readSetting(key)` for server code (stored settings only, typed per key). Staff
+  limits are read by their checks inside the write they guard, never through the registry's
+  fallback.
+- **API.** `GET /api/admin/settings` lists what the role may read with value, default, source,
+  last change, rollback and `editable`; `POST` takes `{ action: 'set', key, value, confirm? }` or
+  `{ action: 'rollback', key, expected, confirm? }`. Capability `settings.view` opens the route
+  (Finance, Operations, Engineering; the CEO always); each setting then decides read and change.
+  Step-up action `admin.settings_change`, bound to `setting|key|set|value` or
+  `setting|key|rollback|value-or-default`. 404 when the role may not read the setting, 403 when it
+  may read but not change it (before any proof is asked for).
+- **Panel.** `SettingsRegistryPanel`, in the CEO console's Operations tab and on the Finance,
+  Operations and Engineering pages, grouped by area, with source, default, bounds, deployment
+  variable, reader, last change and rollback; a confirmation names the effect, a typed phrase is
+  asked where the definition marks the change irreversible.
+- **Consumers wired.** The route health gate (`route-override-admin.ts`), product analytics
+  retention (`product-metrics.ts`), the staff access cache window (`staff-access.ts`), the
+  test-account and staff-role list sizes. The ads caps are definitions only.
+
 ## Status
 
 Evidence level: seen working locally, partly (a compiled build driven against a local database);
@@ -130,7 +192,7 @@ pages, which a platform operator may open; and it compared two `/api/me` bodies 
 check that follows it passed).
 
 Limits of that run: the database was a clone of the staging-test database with migrations 0468,
-0470 and 0471 applied directly, not through the migrator; the identity provider and two-factor
+0469 and 0470 applied directly, not through the migrator; the identity provider and two-factor
 were simulated through a local identity proxy, so no real TOTP step-up was driven; a metered
 request under a plan override was not run. `/admin` answered HTTP 200 with the not-found page to
 people who may not see it (see the status of a denied page above). The service connection can
@@ -138,7 +200,7 @@ still update and delete audit rows (`STAFF-AUDIT-OWNER-MUTABLE-01`; migration 01
 table owner so the retention and erasure purges run, and the staff audit relies on that table).
 
 Changed after that run, tested but not driven again: the 60-second identity read reuse, the CEO-only
-and expiring plan override with its new column in `0471` and limit column in `0470` (both edited
+and expiring plan override with its new column in `0470` and limit column in `0469` (both edited
 in place, unapplied, so a database that took the earlier text needs the two columns added), the
 routing step-up proof bound to model, provider and stage, and the audit of a cohort account list
 with a rollback that restores it.
@@ -204,7 +266,7 @@ Not built or not verified:
   follow the override plan; no single server owner can narrow models per account yet), the ads
   panel (`ads.view`, `ads.manage` are reserved), and the runtime routing, targeting and
   configuration registry.
-- The test-account plan override (migration `0471`, unapplied): `PATCH /api/admin/test-accounts`,
+- The test-account plan override (migration `0470`, unapplied): `PATCH /api/admin/test-accounts`,
   the CEO's alone (D-2026-12-08-13; Engineering registers, removes and reads test accounts but
   gets a 404 on this route), sets or clears one of the catalog's self-serve individual plans for
   the stored `test_account_override_days`, recording the expiry in the audit entry with the old

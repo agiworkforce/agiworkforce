@@ -87,6 +87,100 @@ accounts, experiments and feature access, and to see statistics. The design is i
   has no expiry or whose expiry has passed, on the database clock, and the console shows when each
   one ends. The change of the limit never rewrites an override already granted.
 
+- **D-2026-12-08-14 Device class and operating system are advisory dimensions (completes
+  D-10's targeting list).** The server reads a coarse device class (desktop, mobile, tablet) and an
+  operating-system family (windows, macos, linux, ios, android, chromeos), never a version, model
+  or screen, from the default low-entropy client hints (`Sec-CH-UA-Platform`, `Sec-CH-UA-Mobile`)
+  and, where a browser sends none, a User-Agent read bounded to 512 characters
+  (`apps/web/lib/server/request-context-dimensions.ts`). An automated client reads as unknown. The
+  caller sets every one of those headers, so the result is a hint: it may steer a rollout or an
+  experiment and fill a statistic, and it never decides an entitlement, a price, a limit, an
+  access check or any security control. What makes that true in code, not only in prose: the types
+  and the module are named advisory; a test lists every source file that may mention them and
+  fails on any other, so no billing, entitlement, credit, auth or routing path can import them;
+  the flag evaluator withholds both dimensions from every flag another control owns (billing,
+  platform levers, routing, rollout, capability, model, provider and route kill switches, the
+  tenant lockdown, and the inference kill switches) and the flag service refuses to save such a
+  condition on one; a rule cannot name `unknown`, so a request whose device could not be told
+  matches no rule that names a device or system; and nothing is read from an event body.
+  - **Research (read 2026-12-08; findings stated as the pages state them).** LaunchDarkly's
+    client-side SDK documentation says a client-side SDK "can be compromised by end users who
+    unpack a mobile app" and that its evaluation is limited to the current context for that
+    reason (https://launchdarkly.com/docs/sdk/concepts/client-side-server-side, "Security and
+    privacy"); its targeting rules select device and application context attributes the same way
+    as any other attribute (https://launchdarkly.com/docs/home/flags/target-rules). Statsig infers
+    browser, operating system and device from the user agent and lets a caller set `deviceOS`
+    and similar fields explicitly (https://docs.statsig.com/feature-flags/conditions); its page
+    does not discuss spoofing. Unleash treats the context as caller-provided fields and says
+    nothing on trusting them (https://docs.getunleash.io/concepts/unleash-context). GrowthBook's
+    Auto-Attributes plugin sets `deviceType` and `browser` locally in the browser for targeting
+    (https://docs.growthbook.io/lib/js). PostHog stores `$browser`, `$os` and `$initial_device_type`
+    as best-effort defaults and does not document how they are derived
+    (https://posthog.com/docs/product-analytics/person-properties). MDN states that both client
+    hints are low-entropy, sent by default without `Accept-CH`, and forbidden for page scripts to set
+    (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-CH-UA-Platform and
+    `Sec-CH-UA-Mobile`), which constrains a browser's script, not a command-line or native client,
+    and that detecting a device from the User-Agent "is very hard to do reliably"
+    (https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Browser_detection_using_the_user_agent).
+    Not established from these pages: that any of the five vendors states "never use these for
+    entitlement or security" for device or operating-system attributes. That rule is this
+    decision's, reached from the facts above (the caller supplies the value) and the repository's
+    own trust rule (AGENTS.md section 6); the vendors agree only that client-side data is not
+    trusted. Not verified: how iPadOS Safari identifies itself (this record treats an iPad that
+    asks for the desktop site as a Mac, a known limit).
+  - **Storage.** Two nullable labels per analytics event, written by the server at ingestion from
+    the request that carried the event (migration 0472, `product_analytics_events.client_device_class`
+    and `client_os`, closed lists, null for unknown). Nothing else is stored: no version string,
+    model, screen size, language, address or identifier. Only events written after the account
+    granted product analytics carry them, as the rest of the row. An event raised on the server
+    without a request (the cost meter, the audit trail, derived milestones) and every row written
+    before the migration stores null and counts as unknown. The labels are not added to the cost
+    ledger, a billing table.
+  - **Statistics.** The overview shows people and events by device class and by operating system
+    to the roles that read all statistics (CEO, Analyst), labelled as consented analytics events
+    only, since its population differs from the usage breakdowns that read the cost ledger.
+  - **Deliberately not done.** The dimensions are not added to the facts a run may fail to
+    establish (`unknownFacts`): a background run has no request, so its device is null and a rule
+    that names one does not match, which is already the safe answer, and the "off wins" reading of
+    that mechanism would let a device rule switch something off on a guess.
+
+- **D-2026-12-08-15 The governed settings registry (carries out D-11; storage differs from its
+  wording).** One registry module (`apps/web/lib/server/settings-registry.ts`, definitions in
+  `apps/web/features/admin/lib/settings-definitions.ts`) holds every runtime-tunable value: key,
+  type (integer, decimal, boolean, enum, string list), unit, bounds, default, the capability that
+  changes it, the capability that may read it, step-up, the audit label and what reads it. A value
+  resolves as the stored override, then the deployment variable the definition names, then the
+  declared default; a stored or environment value outside its definition is ignored and the next
+  one stands. Server consumers call `readSetting(key)`: a 15-second cache, never throws, falls back
+  to the last good read and then the default, so a request is never refused because the settings
+  could not be read. The routes are `GET` and `POST /api/admin/settings`: a change is checked
+  against the definition and the owner capability before any proof is asked for, needs a fresh
+  step-up bound to the key and value, and writes its audit record with the actor's role and the
+  value before and after in the same transaction (required); a rollback restores the value the
+  last change replaced, from that audit record, which must have been written by the registry. The
+  CEO changes every setting; a staff role changes only a setting whose definition names a
+  capability it holds, and reads only the settings its capabilities name (Finance reads its own
+  limits, Engineering and Operations read the routing gate), filtered on the server.
+  - **Why storage is a new table, not the levers' store.** D-11 says "built on the platform
+    levers". The levers store a variant name in the flag tables, which cannot hold a decimal such
+    as 1.25 or a list, and a flag route would let `flags.manage` write the keys; `staff_limits`
+    has one typed column per limit and needs a migration for each new setting. Migration 0471
+    adds `platform_settings`, one row per overridden key (service connection only). What the levers
+    set that the registry keeps is the behaviour: an environment variable beside the value, a
+    source label, an audited rollback, a typed phrase for a change that cannot be undone. The
+    staff limits stay in `staff_limits`, because the limit checks read them inside the write they
+    guard and must refuse, not default, when they cannot be read; the registry lists them from
+    `staff-limit-definitions.ts` and writes them through `staff-limits.ts`, so there is one
+    source and one audit shape, and the existing limits route keeps working beside it.
+  - **Registered first.** The staff limits (CEO only to change; a role reads the limits that bound
+    it), the test-account override length (already a staff limit), the route health gate's three
+    thresholds (CEO only, since only the CEO applies a route), the ads caps and classifier limits
+    as definitions with no reader yet (names, defaults and bounds from the ads branch's
+    `.env.example`), the product analytics retention (1 to 3650 days, as the variable always allowed any positive
+    number; a typed phrase to shorten it, on a rollback too), the staff access cache window (0 to 60 seconds,
+    never longer than the 60 it was, so the registry can only tighten how fast a revoked identity
+    state is seen), and the test-account and staff-role list sizes.
+
 The founder's instruction for the security and access choices not listed here: apply established
 best practice (least privilege, step-up, tamper-resistant audit, two-person approval for the
 riskiest changes where warranted) and record it here instead of asking. He is asked only about

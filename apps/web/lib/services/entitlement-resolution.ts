@@ -601,7 +601,7 @@ const TEST_ACCOUNT_PLAN_OVERRIDE_SQL = `
    limit 1`;
 
 // Postgres: undefined column, undefined table. The override columns arrive in
-// migration 0471; before it is applied there is simply no override.
+// migration 0470; before it is applied there is simply no override.
 const OVERRIDE_SCHEMA_ABSENT_CODES = new Set(['42703', '42P01']);
 
 function postgresCode(error: unknown): string | null {

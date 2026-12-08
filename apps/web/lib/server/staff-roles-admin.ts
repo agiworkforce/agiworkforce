@@ -7,6 +7,7 @@ import {
   PLATFORM_ADMIN_ENV_VAR,
   isPlatformAdmin,
 } from '@/features/admin/lib/platform-admin-access';
+import { STAFF_ROLES_LIST_LIMIT_KEY } from '@/features/admin/lib/settings-definitions';
 import {
   isStaffRole,
   staffActorRole,
@@ -24,11 +25,11 @@ import { recordAuditEvent } from '@/lib/security-audit';
 import { getIdentityUser } from '@/lib/server/identity';
 import { IDENTITY_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { readSetting } from '@/lib/server/settings-registry';
 import type { StaffContext } from '@/lib/server/staff-access';
 
 const STAFF_ROLE_RESOURCE = 'staff_role';
 const STAFF_ROLE_EVENT = 'admin_policy_changed';
-const LIST_LIMIT = 200;
 
 /** Who is changing a role: the account, what the staff console resolved it to, and the request. */
 export interface StaffRoleActor {
@@ -75,12 +76,14 @@ function iso(value: string | Date): string {
 }
 
 export async function listStaffRoles(db: DatabaseAdapter = getNeonDb()): Promise<StaffRolesView> {
+  const limit = await readSetting(STAFF_ROLES_LIST_LIMIT_KEY);
   const rows = await db.query<StaffRoleRow>(
     `select r.id, r.user_id, r.role, r.granted_by, r.granted_at, r.revoked_at, r.revoked_by, p.email
        from public.staff_roles r
        left join public.profiles p on p.id = r.user_id
       order by (r.revoked_at is null) desc, coalesce(r.revoked_at, r.granted_at) desc
-      limit ${LIST_LIMIT}`,
+      limit $1`,
+    [limit],
   );
   return {
     emailDomainsConfigured:

@@ -12,6 +12,7 @@ import {
 
 import { ACTIVE_SUBSCRIPTION_STATUSES } from '@/lib/constants';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { readSetting } from '@/lib/server/settings-registry';
 import { readEconomicsSummary } from '@/features/admin/services/economics-summary';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -455,19 +456,6 @@ export interface ProductMetricRollupResult {
   readonly purged: number;
 }
 
-export const PRODUCT_ANALYTICS_RETENTION_ENV = 'AGI_PRODUCT_ANALYTICS_RETENTION_DAYS';
-export const DEFAULT_PRODUCT_ANALYTICS_RETENTION_DAYS = 180;
-
-export function resolveProductAnalyticsRetentionDays(
-  environment: Readonly<Record<string, string | undefined>> = process.env,
-): number {
-  const raw = environment[PRODUCT_ANALYTICS_RETENTION_ENV];
-  const parsed = raw === undefined ? Number.NaN : Number(raw);
-  return Number.isFinite(parsed) && parsed > 0
-    ? Math.floor(parsed)
-    : DEFAULT_PRODUCT_ANALYTICS_RETENTION_DAYS;
-}
-
 /**
  * The daily snapshot exists because `subscriptions` holds one row per account
  * and overwrites it: without a snapshot, how many accounts were paying
@@ -521,9 +509,9 @@ export async function rollUpProductMetrics(
     );
   }
 
-  const cutoff = new Date(
-    dayEnd.getTime() - resolveProductAnalyticsRetentionDays() * MS_PER_DAY,
-  ).toISOString();
+  // The retention window is a registry setting, so the CEO may shorten it without a deploy.
+  const retentionDays = await readSetting('AGI_PRODUCT_ANALYTICS_RETENTION_DAYS');
+  const cutoff = new Date(dayEnd.getTime() - retentionDays * MS_PER_DAY).toISOString();
   const purged = await db.execute(
     `delete from public.product_analytics_events where occurred_at < $1`,
     [cutoff],

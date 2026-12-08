@@ -2,6 +2,10 @@
   "schemaVersion": 1,
   "entries": [
     {
+      "path": "apps/web/lib/server/settings-registry.ts",
+      "reason": "platform-wide settings registry on the service connection; platform_settings holds operator overrides keyed by setting name, never an account's data, and the audit read selects the newest records for those setting keys by event type for the operator console behind requireStaffCapability('settings.view')"
+    },
+    {
       "path": "apps/web/app/api/admin/takedown/route.ts",
       "reason": "platform-admin route gated by requirePlatformAdmin, deliberately cross-user by design"
     },

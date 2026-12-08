@@ -14,6 +14,7 @@ import { ACTIVE_SUBSCRIPTION_STATUSES } from '@/lib/constants';
 import { INFRASTRUCTURE_CAPABILITIES } from './economics-summary';
 import {
   MAX_STATISTICS_WINDOW_DAYS,
+  readClientBreakdown,
   readFreePaidSplit,
   readRetentionByPlan,
   readUsageBreakdown,
@@ -167,5 +168,53 @@ describe('readRetentionByPlan', () => {
     expect(
       starts.map((s) => (NOW.getTime() - s.getTime()) / 86_400_000).sort((a, b) => a - b),
     ).toEqual([2, 8, 31]);
+  });
+});
+
+describe('readClientBreakdown', () => {
+  it('counts consented analytics events by the stored label, older rows as unknown', async () => {
+    const { db, query } = adapter((sql) =>
+      sql.includes('group by 1')
+        ? [
+            { group_key: 'mobile', events: '6', users: '2' },
+            { group_key: 'unknown', events: '3', users: '3' },
+          ]
+        : [{ events: '9', users: '4' }],
+    );
+    const result = await readClientBreakdown('deviceClass', WINDOW, db);
+    expect(result).toEqual({
+      state: 'value',
+      value: {
+        dimension: 'deviceClass',
+        rows: [
+          { key: 'mobile', users: 2, events: 6 },
+          { key: 'unknown', users: 3, events: 3 },
+        ],
+        totalUsers: 4,
+        totalEvents: 9,
+      },
+    });
+    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain("coalesce(client_device_class, 'unknown')");
+    expect(sql).toContain('from public.product_analytics_events');
+    expect(params).toEqual([WINDOW.from.toISOString(), WINDOW.to.toISOString()]);
+  });
+
+  it('reads the operating-system column for the os dimension and returns counts only', async () => {
+    const { db, query } = adapter((sql) =>
+      sql.includes('group by 1')
+        ? [{ group_key: 'macos', events: '1', users: '1' }]
+        : [{ events: '1', users: '1' }],
+    );
+    const result = await readClientBreakdown('os', WINDOW, db);
+    expect((query.mock.calls[0] as [string])[0]).toContain("coalesce(client_os, 'unknown')");
+    expect(JSON.stringify(result)).not.toMatch(/user_id|email|"id"/);
+  });
+
+  it('says there is nothing to measure when no event exists', async () => {
+    const { db } = adapter((sql) =>
+      sql.includes('group by 1') ? [] : [{ events: '0', users: '0' }],
+    );
+    expect(await readClientBreakdown('os', WINDOW, db)).toEqual({ state: 'empty' });
   });
 });

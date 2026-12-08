@@ -131,6 +131,7 @@
       "tables": [
         "organization_member_roles",
         "organization_roles",
+        "platform_settings",
         "staff_limit_usage",
         "staff_limits",
         "staff_roles"
