@@ -217,10 +217,14 @@ overview numbers against the database. Found and fixed in that run: the usage-pr
 (`billing.usage_promotions`) had no console control, so banked resets were granted but invisible to
 customers (now on Plans and Free, CEO only, step-up and audited); chat cost rows carried no surface, so
 the overview's usage by surface read `unknown` (the request surface is now recorded); the Accounts
-table showed raw plan ids; the suspend confirmation named the account by id. Not driven: the Free
-program cohort switches (no cohort locally), access codes, the takedown and privacy queues, data-region
-moves, delivery of an announcement (it reaches only phones opted into product updates), a real TOTP
-step-up.
+table showed raw plan ids; the suspend confirmation named the account by id. A second pass drove the
+rest the same way: an access code redeemed by a free account, the Free features switch (chat refused
+with "Cloud chat is paused on the Free plan for now", then back), a public share taken down (link 200
+then 404), the data-rights queue and erasure of a subject with no account, a data-region move marked
+complete, feedback triage, support presence (needs `AGI_SUPPORT_LIVE_HANDOFF_ENABLED`), a feature flag
+reaching only the Free plan through `/api/me`, and a content report decided. Not driven: rights-notice
+intake (its unpublish is the takedown path), delivery of an announcement (it reaches only phones opted
+into product updates), a real TOTP step-up (the Clerk development instance has multi-factor off).
 
 Built:
 
