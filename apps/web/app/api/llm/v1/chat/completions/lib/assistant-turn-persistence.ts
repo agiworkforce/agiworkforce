@@ -382,7 +382,18 @@ export function canPersistAssistantTurn(processed: AssistantTurnOrigin): boolean
  * `toolExecutionObserved` on this same request before any call runs and on any
  * provider-run tool it sees, so its absence shows that no tool ran.
  */
-export type AdTurnFactsPath = 'stream' | 'json' | 'managed';
+export type AdTurnFactsPath = 'stream' | 'json' | 'managed' | DurableAdTurnFacts;
+
+/**
+ * The durable workflow's first leg. Its request was serialized before the loop
+ * ran, so tools and sources come from the run journal, read by the settle step:
+ * false only when the journal holds the turn's normal close and no use.
+ */
+export interface DurableAdTurnFacts {
+  path: 'durable';
+  toolUsed: boolean | undefined;
+  sourcesCited: boolean | undefined;
+}
 
 const TOOL_CALL_FINISH_REASONS: ReadonlySet<string> = new Set(['tool_calls', 'tool_use']);
 
@@ -410,6 +421,7 @@ function adTurnFacts(
   path: AdTurnFactsPath,
   ids: { conversationId: string; messageId: string },
 ): AdTurnFactsInput | null {
+  const durable = typeof path === 'object' ? path : null;
   if (!processed.chatSurface || !processed.killSwitchSubject) return null;
   if (processed.organizationId === undefined) return null;
   const toolEvidence =
@@ -439,13 +451,28 @@ function adTurnFacts(
     agentTurn: Boolean(processed.agentTurn),
     cloudHost: processed.cloudHost !== undefined,
     researchMode: processed.researchMode,
-    cloudRun: snapshot.runReference !== undefined,
+    // Every durable turn carries a run reference, the default chat turn included;
+    // a run the person started as Work, an agent or a cloud computer is told by
+    // the processor's own facts.
+    cloudRun: durable
+      ? Boolean(processed.agentTurn) ||
+        processed.chatRequest?.work_mode === AGI_WORK_MODE ||
+        processed.cloudHost !== undefined
+      : snapshot.runReference !== undefined,
     toolUsed: toolEvidence
       ? true
-      : path === 'managed' || toolsOffered === false
-        ? false
-        : undefined,
-    sourcesCited: sourceEvidence ? true : path === 'json' ? undefined : false,
+      : durable
+        ? durable.toolUsed
+        : path === 'managed' || toolsOffered === false
+          ? false
+          : undefined,
+    sourcesCited: sourceEvidence
+      ? true
+      : durable
+        ? durable.sourcesCited
+        : path === 'json'
+          ? undefined
+          : false,
     googleUserData: processed.googleUserData,
     untrustedContext: processed.untrustedContextPresent === true,
     attachmentsPresent:

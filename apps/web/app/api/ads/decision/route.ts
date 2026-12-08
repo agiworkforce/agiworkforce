@@ -9,6 +9,7 @@ import { modelAdClassifier } from '@/lib/ads/classifier';
 import { resolveAdsHoldoutArm } from '@/lib/ads/holdout';
 import { createHouseProvider } from '@/lib/ads/house-provider';
 import { openAdsRoute } from '@/lib/ads/route-gate';
+import { getUserScopedDb } from '@/lib/server/rls-db';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
@@ -22,6 +23,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
     rateLimitKey: 'ads-decision',
     mutating: true,
     ownedRows: false,
+    scopedDb: getUserScopedDb,
   });
   if ('response' in gate) return gate.response as NextResponse;
 

@@ -5,6 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import { recordAdEvent } from '@/lib/ads/events';
 import { openAdsRoute } from '@/lib/ads/route-gate';
+import { getUserScopedDb } from '@/lib/server/rls-db';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 
@@ -15,6 +16,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
     rateLimitKey: 'ads-event',
     mutating: true,
     ownedRows: false,
+    scopedDb: getUserScopedDb,
   });
   if ('response' in gate) return gate.response as NextResponse;
 

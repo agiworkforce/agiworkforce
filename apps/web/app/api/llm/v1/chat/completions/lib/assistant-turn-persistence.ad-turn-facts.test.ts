@@ -493,8 +493,7 @@ describe('only the chat answer paths ask for a facts row', () => {
       .map((file) => relative(webRoot, file))
       .sort();
 
-    // Those that must not: failed turns, cloud agent workflows and free-quota
-    // offerings.
+    // Those that must not: failed turns and free-quota offerings.
     expect(callers).toEqual(
       [
         'app/api/llm/v1/chat/completions/lib/assistant-turn-persistence.ts',
@@ -506,11 +505,13 @@ describe('only the chat answer paths ask for a facts row', () => {
         'lib/workflows/steps/settle-workflow-invocation.ts',
       ].sort(),
     );
-    // The managed stream asks only for a settled turn that is not a resumed leg.
+    // The managed stream and the durable settle step ask only for a settled
+    // first leg; the durable step's own test holds that rule.
     expect(asking).toEqual([
       'app/api/llm/v1/chat/completions/lib/managed-agent-stream.ts',
       'app/api/llm/v1/chat/completions/lib/response-builder.ts',
       'app/api/llm/v1/chat/completions/lib/stream-transform.ts',
+      'lib/workflows/steps/settle-workflow-invocation.ts',
     ]);
   });
 });

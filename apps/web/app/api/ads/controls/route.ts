@@ -6,6 +6,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { readAdControls } from '@/lib/ads/controls';
 import { updateAdPreferences } from '@/lib/ads/preferences';
 import { openAdsRoute } from '@/lib/ads/route-gate';
+import { getUserScopedDb } from '@/lib/server/rls-db';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 
@@ -19,6 +20,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     rateLimitKey: 'ads-controls',
     mutating: false,
     ownedRows: true,
+    scopedDb: getUserScopedDb,
   });
   if ('response' in gate) return gate.response as NextResponse;
   return NextResponse.json(await readAdControls(gate.open.scoped.db, gate.open.scoped.userId), {
@@ -32,6 +34,7 @@ async function handlePatch(request: NextRequest): Promise<NextResponse> {
     rateLimitKey: 'ads-controls',
     mutating: true,
     ownedRows: false,
+    scopedDb: getUserScopedDb,
   });
   if ('response' in gate) return gate.response as NextResponse;
 

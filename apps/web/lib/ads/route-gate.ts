@@ -5,7 +5,7 @@ import type { NextRequest, NextResponse } from 'next/server';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { withRateLimit, type RateLimitKey } from '@/lib/rate-limit';
-import { getUserScopedDb, type UserScopedDb } from '@/lib/server/rls-db';
+import type { getUserScopedDb, UserScopedDb } from '@/lib/server/rls-db';
 
 import {
   adsAvailabilityForSubject,
@@ -26,6 +26,12 @@ export interface AdsGateOptions {
    * per-user tables. A right to see and delete one's data outranks the switch.
    */
   ownedRows: boolean;
+  /**
+   * The route's own row-level-security handle, `getUserScopedDb`. Passed in so
+   * the route file names the client it reads through, which is what the /trust
+   * isolation count measures.
+   */
+  scopedDb: typeof getUserScopedDb;
 }
 
 export interface AdsGateOpen {
@@ -71,7 +77,7 @@ export async function openAdsRoute(
 
   let scoped: UserScopedDb;
   try {
-    scoped = await getUserScopedDb(request);
+    scoped = await options.scopedDb(request);
   } catch (error) {
     // An absent switch must not tell a stranger the route exists.
     if (!switchesPresent) throw notFound();
