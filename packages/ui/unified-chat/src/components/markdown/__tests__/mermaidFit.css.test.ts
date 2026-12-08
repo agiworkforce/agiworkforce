@@ -38,4 +38,51 @@ describe('how an inline diagram fits its column', () => {
     expect(rule).toMatch(/max-width:\s*none/);
     expect(rule).toMatch(/min-width:\s*0/);
   });
+
+  it('limits the inline height of a diagram with controls to a screen, and scrolls inside it instead of growing', () => {
+    expect(declarations('.mermaid-diagram')).toMatch(/overflow:\s*auto/);
+    expect(declarations('.mermaid-diagram')).toMatch(
+      /--mermaid-inline-max-height:\s*min\(70vh,\s*34rem\)/,
+    );
+    expect(declarations(".mermaid-diagram[data-size='fit'][data-interactive='true']")).toMatch(
+      /max-height:\s*var\(--mermaid-inline-max-height\)/,
+    );
+  });
+
+  it('draws the whole diagram inside the expanded window, with its proportions, and nothing else', () => {
+    const rule = declarations(".mermaid-diagram[data-size='window'] svg");
+    expect(rule).toMatch(/max-width:\s*100%/);
+    expect(rule).toMatch(/max-height:\s*calc\(100dvh - 9rem\)/);
+  });
+
+  it('colours an escalation, an error and a resolution from the theme tokens', () => {
+    for (const tone of ['caution', 'danger', 'success']) {
+      const rule = declarations(`.mermaid-diagram svg .cluster.tone-${tone} rect`);
+      expect(rule).toMatch(/fill:\s*var\(--mermaid-/);
+      expect(rule).toMatch(/stroke:\s*var\(--mermaid-/);
+    }
+    expect(declarations('.mermaid-diagram')).toMatch(
+      /--mermaid-caution-fill:\s*color-mix\(in srgb, var\(--chat-warning\)/,
+    );
+    expect(declarations('.mermaid-diagram')).toMatch(
+      /--mermaid-danger-fill:\s*color-mix\(in srgb, var\(--chat-destructive\)/,
+    );
+  });
+
+  it('colours a mind map by level from the theme tokens, in both themes', () => {
+    const root = declarations('.mermaid-diagram');
+    expect(root).toMatch(/--mermaid-root-fill:\s*color-mix\(in srgb, var\(--chat-text-primary\)/);
+    expect(root).toMatch(
+      /--mermaid-branch-fill:\s*color-mix\(in srgb, var\(--chat-accent-primary\)/,
+    );
+    expect(
+      declarations('.mermaid-diagram svg .node.mindmap-node.level-branch path.node-bkg'),
+    ).toMatch(/fill:\s*var\(--mermaid-branch-fill\)/);
+    expect(
+      declarations('.mermaid-diagram svg .node.mindmap-node.level-leaf path.node-bkg'),
+    ).toMatch(/fill:\s*var\(--mermaid-end-fill\)/);
+    expect(
+      declarations('.mermaid-diagram svg .node.mindmap-node.section-root path.node-bkg'),
+    ).toMatch(/fill:\s*var\(--mermaid-root-fill\)/);
+  });
 });

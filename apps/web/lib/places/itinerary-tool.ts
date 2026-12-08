@@ -470,14 +470,14 @@ function modelSummary(body: ItineraryCardBody, lookedUp: boolean): string {
   const attribution = body.places.find(isResolved)?.attribution.providerLabel;
   if (!lookedUp) {
     return [
-      `Rendered an itinerary card titled "${body.title}" above your reply, listing the stops by day with their times and notes. The user can already see it. The stops were not looked up, so the card shows the names you gave, with no address, map or route.`,
+      `Rendered an itinerary card titled "${body.title}", listing the stops by day with their times and notes. The user can already see it. Do not say where on the screen it sits, because that depends on the app and on what you have written before it. The stops were not looked up, so the card shows the names you gave, with no address, map or route.`,
       ...lines,
       'Follow it with a short note on how the plan fits together, practical tips and the sources for anything you checked. Do not repeat the stop list. Do not present remembered addresses, prices or opening hours as checked.',
       BOOKING_GUIDANCE,
     ].join('\n');
   }
   return [
-    `Rendered an itinerary card titled "${body.title}" above your reply, with each stop numbered, a route link and the address of each stop. The user can already see it.`,
+    `Rendered an itinerary card titled "${body.title}", with each stop numbered, a route link and the address of each stop. The user can already see it. Do not say where on the screen it sits, because that depends on the app and on what you have written before it.`,
     ...lines,
     routeLine(body.route),
     'Follow it with a short note on how the plan fits together, practical tips and the sources for anything you checked. Do not repeat the stop list, the addresses or the route links. Name any stop that was not found or could not be looked up, and suggest an alternative.',

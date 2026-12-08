@@ -39,13 +39,16 @@ export function isKnownInteractiveCardKind(kind: string): kind is KnownInteracti
 /**
  * Kinds the model produces before it writes a word, so the transcript reads in
  * the order the turn happened. Everything else renders after the prose that
- * motivated it.
+ * motivated it. The answer's own cards lead whatever the model wrote before calling the tool, as in the leaders' apps, so a sentence
+ * that points at the card ("the quiz is ready above") is true wherever the tool ran.
  */
 export const LEADING_INTERACTIVE_CARD_KINDS: readonly KnownInteractiveCardKind[] = [
+  'answer-ui.v1',
   'image.v1',
   'itinerary.v1',
   'places.v1',
   'product-comparison.v1',
+  'quiz.v1',
   'stock-quote.v1',
   'web-images.v1',
 ];
@@ -59,6 +62,18 @@ export const PRIMARY_INTERACTIVE_CARD_KINDS: readonly KnownInteractiveCardKind[]
   'itinerary.v1',
   'places.v1',
   'product-comparison.v1',
+];
+
+/**
+ * Kinds the user works in or reads as the answer: they render above the prose whatever the model
+ * wrote before calling the tool. Kinds that illustrate a sentence (an image, a stock quote, a
+ * map search) stay where the model announced them.
+ */
+const ABOVE_PROSE_INTERACTIVE_CARD_KINDS: readonly KnownInteractiveCardKind[] = [
+  ...PRIMARY_INTERACTIVE_CARD_KINDS,
+  'answer-ui.v1',
+  'quiz.v1',
+  'web-images.v1',
 ];
 
 export function isPrimaryInteractiveCardKind(kind: string): boolean {
@@ -136,7 +151,7 @@ export function cardLeadsProse(
   card: { readonly cardId: string; readonly kind: string },
   textOffsets: Readonly<Record<string, number>> | undefined,
 ): boolean {
-  if (card.kind === 'web-images.v1') return true;
+  if ((ABOVE_PROSE_INTERACTIVE_CARD_KINDS as readonly string[]).includes(card.kind)) return true;
   const offset = textOffsets?.[card.cardId];
   return offset === undefined ? interactiveCardRendersBeforeProse(card.kind) : offset === 0;
 }
