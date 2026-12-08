@@ -4,7 +4,7 @@
     {
       "file": "apps/web/app/api/user/export/route.ts",
       "migration": 469,
-      "reason": "Apply 0469 before this code reaches production. The ad_turn_facts, ad_decisions, ad_events and ad_preferences sections read the ads pilot tables; until 0469 exists each section fails, is recorded as unavailable and leaves the export marked partial, and the rest of the export is unchanged."
+      "reason": "Apply 0469 before this code reaches production. The ad_turn_facts, ad_decisions, ad_events and ad_preferences sections are marked absentUntilMigrated: while 0469 is missing, the missing table counts as no ads data (isMissingRelation), the section is left out and the export stays complete, with the rest unchanged. Any other error on those sections still marks the section unavailable."
     },
     {
       "file": "apps/web/lib/ads/caps.ts",
@@ -19,7 +19,7 @@
     {
       "file": "apps/web/lib/ads/controls.ts",
       "migration": 469,
-      "reason": "Apply 0469 before this code reaches production. The controls read and delete a person's own rows in ad_turn_facts, ad_decisions, ad_events and ad_preferences. GET /api/ads/controls and DELETE /api/ads/controls/data stay reachable when ads are off and check hasAdsData first; until 0469 exists a direct call to either fails with a server error. Their only caller, the Ads controls page, fails closed to not found when that check throws (controls-access.ts). PATCH /api/ads/controls and every other path are behind the ads switches."
+      "reason": "Apply 0469 before this code reaches production. hasAdsData reads a person's rows in the four per-user ads tables, and a missing table counts as no ads data (isMissingRelation), so while 0469 is missing it answers no. The gate that keeps a person's own data reachable with ads off (route-gate.ts, controls-access.ts) then answers not found, as it does for anyone with no rows. Every other statement here, including the delete, is reached only after that check passes or with the ads switches on, so none runs until 0469 is applied."
     },
     {
       "file": "apps/web/lib/ads/decision-service.ts",
@@ -64,7 +64,7 @@
     {
       "file": "apps/web/lib/server/account-erasure.ts",
       "migration": 469,
-      "reason": "Apply 0469 before this code reaches production. Erasure deletes from ad_events, ad_decisions, ad_turn_facts and ad_preferences; until 0469 exists each delete fails, is recorded for that table, the other tables are still erased, and the account stays open for retry with its profile row kept."
+      "reason": "Apply 0469 before this code reaches production. Erasure deletes from ad_events, ad_decisions, ad_turn_facts and ad_preferences, each marked absentUntilMigrated: while 0469 is missing, the missing table counts as holding nothing of the person and is recorded as erased (isMissingRelation), and the rest of the erasure completes. Any other error on those tables still records a failure and keeps the account open for retry."
     },
     {
       "file": "apps/web/lib/services/deletion-manifest.ts",

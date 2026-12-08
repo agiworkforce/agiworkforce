@@ -1582,8 +1582,8 @@
     },
     {
       "table": "ad_decisions",
-      "exempt": ["updatedAt", "createdBy", "version"],
-      "why": "an append-only record of one ad decision, written once by the ads decision route for the account that asked; it is never edited, so it has no editor, no revision and no If-Match precondition, and it is deleted after 30 days; it is not synced"
+      "exempt": ["createdBy", "version"],
+      "why": "a record of one ad decision, claimed and finished once by the ads decision route for the account that asked, so its creator is always its owner; the finish is the only edit and a trigger refuses any other, so it has no revision and no If-Match precondition, and it is deleted after 30 days; it is not synced"
     },
     {
       "table": "ad_events",

@@ -150,6 +150,18 @@ describe('0469 row security and privileges', () => {
     }
   });
 
+  it('stamps the finish: an update time the trigger sets and the application cannot', () => {
+    expect(tableBody('ad_decisions')).toContain('updated_at timestamptz not null default now(),');
+    expect(executable).toMatch(
+      /create trigger set_ad_decisions_updated_at\s+before update on public\.ad_decisions\s+for each row execute function public\.set_row_updated_at\(\);/,
+    );
+    const update = /grant update \(([^)]*)\)/.exec(executable)?.[1] ?? '';
+    expect(update.split(',').map((column) => column.trim())).not.toContain('updated_at');
+    expect(down).toContain(
+      'drop trigger if exists set_ad_decisions_updated_at on public.ad_decisions;',
+    );
+  });
+
   it('lets a user-scoped connection read approved, reviewed creatives and never write them', () => {
     expect(executable).toMatch(
       /create policy ad_house_creatives_serve_approved\s+on public\.ad_house_creatives for select to app_rls\s+using \(status = 'approved' and reviewed_at is not null\)/,

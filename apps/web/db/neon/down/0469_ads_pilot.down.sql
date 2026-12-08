@@ -21,6 +21,7 @@ alter table public.ad_events disable row level security;
 drop table if exists public.ad_events;
 
 drop function if exists public.ads_classifier_calls_last_day();
+drop trigger if exists set_ad_decisions_updated_at on public.ad_decisions;
 drop trigger if exists ad_decisions_finish_claim_only on public.ad_decisions;
 drop function if exists public.ad_decisions_finish_claim_only();
 drop policy if exists ad_decisions_owner on public.ad_decisions;
