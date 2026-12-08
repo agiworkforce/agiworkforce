@@ -18,7 +18,7 @@ const ROUTING_HEALTH_ENDPOINT = '/api/admin/routing-health';
 const PROVIDER_PARAM = 'provider';
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'overflow-x-auto rounded-2xl border border-border';
+const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
 
 const UNFUNDED_LABEL = 'Unfunded';
 

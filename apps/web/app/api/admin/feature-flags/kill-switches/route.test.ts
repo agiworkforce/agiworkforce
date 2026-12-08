@@ -86,6 +86,7 @@ vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
 }));
 
 import { killSwitchConfirmation } from '@/features/admin/lib/operator-actions';
+import { CEO_VIEWER } from '@/lib/server/audit-last-change';
 import { killSwitchReleaseConfirmation } from '@/features/admin/lib/kill-switch-phrase';
 import {
   actAs,
@@ -446,6 +447,8 @@ describe('kill switch listing', () => {
       'feature_flag_changed',
       ['killed', 'restored'],
       expect.any(Number),
+      undefined,
+      CEO_VIEWER,
     );
   });
 });

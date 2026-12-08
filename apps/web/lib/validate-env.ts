@@ -549,6 +549,14 @@ function isPositiveNumber(value: string): string | null {
   return Number.isFinite(parsed) && parsed > 0 ? null : 'it is not a positive number';
 }
 
+/** The whole days the settings registry accepts for the analytics retention window. */
+function isRetentionDays(value: string): string | null {
+  const parsed = Number(value.trim());
+  return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= 3650
+    ? null
+    : 'it is not a whole number of days from 1 to 3650';
+}
+
 function isNonNegativeNumber(value: string): string | null {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? null : 'it is not a non-negative number';
@@ -789,7 +797,7 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     owner: 'apps/web/lib/server/settings-registry',
     defaultValue: '180',
     requiredIn: [],
-    validate: isPositiveNumber,
+    validate: isRetentionDays,
     description:
       'the days of raw product analytics events kept until a value stored in the settings registry replaces it; a value that is not a whole number of 1 to 3650 is ignored',
   }),

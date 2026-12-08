@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type AuditLastChangeModule = typeof import('@/lib/server/audit-last-change');
 
 vi.mock('server-only', () => ({}));
 
@@ -57,7 +58,8 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
     });
   }),
 }));
-vi.mock('@/lib/server/audit-last-change', () => ({
+vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
+  ...(await importOriginal<AuditLastChangeModule>()),
   resolveActorLabels: vi.fn(async () => new Map()),
   readLastAuditedChanges: vi.fn(async () => new Map()),
   readLastAuditedChangesByChangedKey: vi.fn(async () => new Map()),

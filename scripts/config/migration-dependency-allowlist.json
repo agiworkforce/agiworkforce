@@ -2,14 +2,54 @@
   "schemaVersion": 1,
   "entries": [
     {
+      "file": "apps/web/features/admin/components/SettingsRegistryPanel.tsx",
+      "migration": 469,
+      "reason": "compares a setting's store name to staff_limits to word its note; migration 0469 is applied before the build that carries the staff console reaches production, and the panel is reached only through the settings route, which resolves the limits through staff-limits.ts"
+    },
+    {
       "file": "apps/web/features/admin/components/StaffAccessPanel.tsx",
       "migration": 469,
       "reason": "names the staff_roles and staff_limits tables in its copy only; migration 0469 is applied before the build that carries the staff console reaches production, and the panel is reached only through the CEO-only staff-roles routes, which fail closed until then"
     },
     {
+      "file": "apps/web/features/admin/lib/settings-definitions.ts",
+      "migration": 469,
+      "reason": "names the staff_limits store as a string for each staff limit; migration 0469 is applied before the build that carries the staff console reaches production, and the registry reads limits only through staff-limits.ts, which fails closed until then"
+    },
+    {
+      "file": "apps/web/features/admin/lib/settings-definitions.ts",
+      "migration": 471,
+      "reason": "names the platform_settings store as a string for each setting; migration 0471 is applied before the build that carries the registry reaches production, and the registry resolves every setting to its default until then"
+    },
+    {
+      "file": "apps/web/features/admin/services/usage-breakdown.ts",
+      "migration": 472,
+      "reason": "reads the advisory device class and operating system columns for the staff overview; migration 0472 is applied before the build that carries it reaches production, and a failed read shows the breakdown as could not be read while every other statistic stays"
+    },
+    {
       "file": "apps/web/lib/server/account-erasure.ts",
       "migration": 469,
       "reason": "erases staff_roles, test_accounts and staff_limit_usage rows with the account; migration 0469 is applied before the build that carries the staff console reaches production, and an erasure of an account with no such rows is a no-op"
+    },
+    {
+      "file": "apps/web/lib/server/audit-last-change.ts",
+      "migration": 469,
+      "reason": "reads staff_roles to name the role of the account that made a change, for a reader who is not the CEO; migration 0469 is applied before the build that carries the staff console reaches production, and a role read that fails leaves the line unlabelled rather than showing an email"
+    },
+    {
+      "file": "apps/web/lib/server/product-analytics.ts",
+      "migration": 472,
+      "reason": "writes the advisory device class and operating system columns on product analytics events; migration 0472 is applied before the build that carries it reaches production, because until then the insert fails and the ingestion route reports an error, which collects nothing and changes no account's access or billing"
+    },
+    {
+      "file": "apps/web/lib/server/settings-registry.ts",
+      "migration": 469,
+      "reason": "reads the staff limits through staff-limits.ts and names the staff_limits store; migration 0469 is applied before the build that carries the staff console reaches production, and an unreadable limits row shows as unavailable without changing any limit"
+    },
+    {
+      "file": "apps/web/lib/server/settings-registry.ts",
+      "migration": 471,
+      "reason": "reads and writes platform_settings for the settings registry; migration 0471 is applied before the build that carries the registry reaches production, a read that fails resolves every setting to its deployment variable or declared default so no request is refused, and a write that fails changes nothing"
     },
     {
       "file": "apps/web/lib/server/staff-access.ts",
@@ -50,41 +90,6 @@
       "file": "apps/web/lib/services/entitlement-resolution.ts",
       "migration": 470,
       "reason": "reads test_accounts.plan_override; before migration 0470 is applied the undefined-column error is read as no override and the account keeps its own billing, so no customer's entitlement changes"
-    },
-    {
-      "file": "apps/web/lib/server/product-analytics.ts",
-      "migration": 472,
-      "reason": "writes the advisory device class and operating system columns on product analytics events; migration 0472 is applied before the build that carries it reaches production, because until then the insert fails and the ingestion route reports an error, which collects nothing and changes no account's access or billing"
-    },
-    {
-      "file": "apps/web/features/admin/services/usage-breakdown.ts",
-      "migration": 472,
-      "reason": "reads the advisory device class and operating system columns for the staff overview; migration 0472 is applied before the build that carries it reaches production, and a failed read shows the breakdown as could not be read while every other statistic stays"
-    },
-    {
-      "file": "apps/web/lib/server/settings-registry.ts",
-      "migration": 471,
-      "reason": "reads and writes platform_settings for the settings registry; migration 0471 is applied before the build that carries the registry reaches production, a read that fails resolves every setting to its deployment variable or declared default so no request is refused, and a write that fails changes nothing"
-    },
-    {
-      "file": "apps/web/features/admin/lib/settings-definitions.ts",
-      "migration": 471,
-      "reason": "names the platform_settings store as a string for each setting; migration 0471 is applied before the build that carries the registry reaches production, and the registry resolves every setting to its default until then"
-    },
-    {
-      "file": "apps/web/features/admin/lib/settings-definitions.ts",
-      "migration": 469,
-      "reason": "names the staff_limits store as a string for each staff limit; migration 0469 is applied before the build that carries the staff console reaches production, and the registry reads limits only through staff-limits.ts, which fails closed until then"
-    },
-    {
-      "file": "apps/web/features/admin/components/SettingsRegistryPanel.tsx",
-      "migration": 469,
-      "reason": "compares a setting's store name to staff_limits to word its note; migration 0469 is applied before the build that carries the staff console reaches production, and the panel is reached only through the settings route, which resolves the limits through staff-limits.ts"
-    },
-    {
-      "file": "apps/web/lib/server/settings-registry.ts",
-      "migration": 469,
-      "reason": "reads the staff limits through staff-limits.ts and names the staff_limits store; migration 0469 is applied before the build that carries the staff console reaches production, and an unreadable limits row shows as unavailable without changing any limit"
     }
   ]
 }

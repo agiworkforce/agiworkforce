@@ -141,7 +141,7 @@ describe('SettingsRegistryPanel', () => {
     expect(screen.getByRole('heading', { name: 'Staff limits' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Ads' })).toBeTruthy();
     expect(
-      within(gate).getByText(/set in this console\. Default 1\.25\. Allowed 1 to 3/),
+      within(gate).getByText(/Set in this console\. Default 1\.25\. Allowed 1 to 3/),
     ).toBeTruthy();
     expect(within(gate).getByText(/Last changed by ceo@example\.com/)).toBeTruthy();
     expect(within(gate).getByText(/Read by The route health gate/)).toBeTruthy();

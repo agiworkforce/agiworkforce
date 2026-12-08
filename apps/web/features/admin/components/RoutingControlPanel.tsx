@@ -124,7 +124,7 @@ function OverrideCard({ override, viewer, busy, onApply, onRollback, onPropose }
           <p className="mt-1 text-sm text-muted-foreground">
             Serving {describeLabel(override.label)}
             {override.cohortAccountCount > 0
-              ? ` · ${override.cohortAccountCount} named accounts in the cohort`
+              ? ` · ${override.cohortAccountCount} named ${override.cohortAccountCount === 1 ? 'account' : 'accounts'} in the cohort`
               : ''}
           </p>
         </div>

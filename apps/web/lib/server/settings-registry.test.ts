@@ -1,5 +1,6 @@
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type AuditLastChangeModule = typeof import('@/lib/server/audit-last-change');
 
 vi.mock('server-only', () => ({}));
 
@@ -93,7 +94,8 @@ vi.mock('@/lib/security-audit', () => ({
     },
   ),
 }));
-vi.mock('@/lib/server/audit-last-change', () => ({
+vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
+  ...(await importOriginal<AuditLastChangeModule>()),
   resolveActorLabels: vi.fn(
     async (ids: string[]) => new Map(ids.map((id) => [id, `${id}@example.test`])),
   ),
@@ -125,6 +127,7 @@ import {
   clearSettingsCache,
   listSettings,
   readSetting,
+  readSettingStrict,
   resolveSetting,
   rollBackSetting,
   rollbackSourceOf,
@@ -272,6 +275,52 @@ describe('reading a setting from a server consumer', () => {
     await expect(readSetting('support_grant_max_microusd' as never)).rejects.toThrow(
       'not a stored setting',
     );
+  });
+});
+
+describe('reading a setting for something that cannot be undone', () => {
+  it('answers with the stored value, the variable or the default when the store was read', async () => {
+    expect(await readSettingStrict(RETENTION)).toEqual({ value: 180 });
+    state.rows.set(RETENTION, 90);
+    clearSettingsCache();
+    expect(await readSettingStrict(RETENTION)).toEqual({ value: 90 });
+    state.rows.delete(RETENTION);
+    clearSettingsCache();
+    process.env['AGI_PRODUCT_ANALYTICS_RETENTION_DAYS'] = '120';
+    expect(await readSettingStrict(RETENTION)).toEqual({ value: 120 });
+  });
+
+  it('answers null when the store cannot be read, never the default', async () => {
+    state.readFails = true;
+    expect(await readSettingStrict(RETENTION)).toBeNull();
+  });
+
+  it('does not trust the last good value that the failure fallback keeps serving', async () => {
+    vi.useFakeTimers();
+    state.rows.set(RETENTION, 90);
+    expect(await readSetting(RETENTION)).toBe(90);
+    state.readFails = true;
+    vi.advanceTimersByTime(SETTINGS_CACHE_TTL_MS + 1);
+    expect(await readSetting(RETENTION)).toBe(90);
+    expect(await readSettingStrict(RETENTION)).toBeNull();
+  });
+
+  it('does not trust a degraded cache entry even inside its retry window', async () => {
+    state.readFails = true;
+    expect(await readSetting(RETENTION)).toBe(180);
+    state.readFails = false;
+    expect(await readSettingStrict(RETENTION)).toEqual({ value: 180 });
+  });
+
+  it('answers null when a stored value no longer fits, or the variable does not parse', async () => {
+    state.rows.set(RETENTION, 99999);
+    expect(await readSettingStrict(RETENTION)).toBeNull();
+    state.rows.delete(RETENTION);
+    clearSettingsCache();
+    process.env['AGI_PRODUCT_ANALYTICS_RETENTION_DAYS'] = '1.5';
+    expect(await readSettingStrict(RETENTION)).toBeNull();
+    process.env['AGI_PRODUCT_ANALYTICS_RETENTION_DAYS'] = 'soon';
+    expect(await readSettingStrict(RETENTION)).toBeNull();
   });
 });
 

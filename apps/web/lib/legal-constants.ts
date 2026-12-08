@@ -72,7 +72,7 @@ export function contactMailto(subject?: string, body?: string): string {
 
 export const POLICY_LAST_UPDATED = {
   terms: '2026-12-04',
-  privacy: '2026-12-04',
+  privacy: '2026-12-08',
   acceptableUse: '2026-10-08',
   dpa: '2026-11-21',
   cookies: '2026-12-04',

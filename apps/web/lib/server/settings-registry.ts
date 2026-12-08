@@ -21,8 +21,11 @@ import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
+  STAFF_VIEWER,
+  auditViewerOf,
   readLastAuditedChangesByChangedKey,
   resolveActorLabels,
+  type AuditViewer,
   type LastAuditedChange,
 } from '@/lib/server/audit-last-change';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -121,6 +124,8 @@ export function resolveSetting(
 interface RowsCache {
   rows: ReadonlyMap<string, unknown>;
   expiresAt: number;
+  /** True when the store could not be read and these rows are the last good ones, or none. */
+  degraded: boolean;
 }
 
 let rowsCache: RowsCache | null = null;
@@ -145,7 +150,7 @@ async function currentRows(now: number): Promise<ReadonlyMap<string, unknown> | 
   if (rowsCache && now < rowsCache.expiresAt) return rowsCache.rows;
   rowsInflight ??= loadStoredRows(getNeonDb())
     .then((rows) => {
-      rowsCache = { rows, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS };
+      rowsCache = { rows, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS, degraded: false };
       return rows;
     })
     .catch((error: unknown) => {
@@ -157,6 +162,7 @@ async function currentRows(now: number): Promise<ReadonlyMap<string, unknown> | 
       rowsCache = {
         rows: rowsCache?.rows ?? new Map(),
         expiresAt: Date.now() + SETTINGS_FAILURE_RETRY_MS,
+        degraded: true,
       };
       return rowsCache.rows;
     })
@@ -189,6 +195,41 @@ export async function readSetting<K extends StoredSettingKey>(key: K): Promise<S
     stored = undefined;
   }
   return resolveSetting(definition, stored, ENV_READERS[key]?.()).value as SettingValueOf<K>;
+}
+
+/**
+ * The value of one setting for a consumer that deletes or cannot be undone. It answers
+ * only when the store was read for this answer or a read that succeeded a moment ago,
+ * and the value came from a row, a valid deployment variable or the declared default
+ * with nothing ignored. A store that cannot be read, a stored value that no longer fits
+ * its definition and a deployment variable that does not parse all answer null, so the
+ * caller does nothing instead of acting on a fallback. The failure is logged.
+ */
+export async function readSettingStrict<K extends StoredSettingKey>(
+  key: K,
+): Promise<{ value: SettingValueOf<K> } | null> {
+  const definition = settingDefinition(key);
+  if (!definition || definition.store !== 'platform_settings') {
+    throw new Error(`${String(key)} is not a stored setting.`);
+  }
+  let rows: ReadonlyMap<string, unknown>;
+  const cached = rowsCache;
+  if (cached && !cached.degraded && Date.now() < cached.expiresAt) {
+    rows = cached.rows;
+  } else {
+    try {
+      rows = await loadStoredRows(getNeonDb());
+    } catch (error) {
+      logger.error({ error, key }, 'The settings store could not be read; nothing was done');
+      return null;
+    }
+  }
+  const resolved = resolveSetting(definition, rows.get(key), ENV_READERS[key]?.());
+  if (resolved.problem) {
+    logger.error({ key, problem: resolved.problem }, 'A setting is not valid; nothing was done');
+    return null;
+  }
+  return { value: resolved.value as SettingValueOf<K> };
 }
 
 // --- Views --------------------------------------------------------------------
@@ -308,6 +349,7 @@ function strings(value: unknown): string[] {
 async function readStoredChanges(
   definitions: readonly SettingDefinition[],
   db: DatabaseAdapter,
+  viewer: AuditViewer = STAFF_VIEWER,
 ): Promise<Map<string, StoredChange>> {
   const result = new Map<string, StoredChange>();
   const keys = definitions.map((definition) => definition.key);
@@ -325,6 +367,7 @@ async function readStoredChanges(
   const labels = await resolveActorLabels(
     rows.map((row) => row.user_id),
     db,
+    viewer,
   );
   for (const row of rows) {
     const definition = settingDefinition(row.resource_id);
@@ -415,8 +458,12 @@ export async function listSettings(
     stored.length > 0
       ? loadStoredRows(db).catch(() => null)
       : Promise.resolve(new Map<string, unknown>()),
-    readStoredChanges(stored, db).catch(() => new Map<string, StoredChange>()),
-    limits.length > 0 ? readStaffLimitsView(db).catch(() => null) : Promise.resolve(null),
+    readStoredChanges(stored, db, auditViewerOf(staff)).catch(
+      () => new Map<string, StoredChange>(),
+    ),
+    limits.length > 0
+      ? readStaffLimitsView(db, auditViewerOf(staff)).catch(() => null)
+      : Promise.resolve(null),
     limits.length > 0 ? readStaffLimitDefaults(db).catch(() => null) : Promise.resolve(null),
     limits.length > 0
       ? readLastAuditedChangesByChangedKey(
@@ -424,6 +471,7 @@ export async function listSettings(
           'staff_limits',
           limits.map((definition) => definition.key),
           db,
+          auditViewerOf(staff),
         ).catch(() => new Map<string, LastAuditedChange>())
       : Promise.resolve(new Map<string, LastAuditedChange>()),
   ]);

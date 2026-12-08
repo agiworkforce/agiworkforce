@@ -23,8 +23,10 @@ import {
 import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
+  auditViewerOf,
   readLastAuditedChanges,
   readNewestAuditRecord,
+  type AuditViewer,
   type LastAuditedChange,
 } from '@/lib/server/audit-last-change';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -419,10 +421,11 @@ async function readRollbackSource(db: DatabaseAdapter): Promise<Partial<StaffLim
 
 export async function readStaffLimitsView(
   db: DatabaseAdapter = getNeonDb(),
+  viewer?: AuditViewer,
 ): Promise<StaffLimitsView> {
   const [limits, lastChanges, rollback] = await Promise.all([
     readStaffLimits(db),
-    readLastAuditedChanges(STAFF_LIMITS_EVENT, [STAFF_LIMITS_RESOURCE_ID], db),
+    readLastAuditedChanges(STAFF_LIMITS_EVENT, [STAFF_LIMITS_RESOURCE_ID], db, viewer),
     readRollbackSource(db),
   ]);
   return { limits, lastChange: lastChanges.get(STAFF_LIMITS_RESOURCE_ID) ?? null, rollback };
@@ -492,7 +495,7 @@ export async function updateStaffLimits(
   requirePlatformAdminActor(actor);
   const checked = validateStaffLimitPatch(patch);
   await db.transaction((tx) => applyLimitPatch(tx, actor, checked, status));
-  return readStaffLimitsView(db);
+  return readStaffLimitsView(db, auditViewerOf(actor.staff));
 }
 
 /**
@@ -515,5 +518,5 @@ export async function rollBackStaffLimits(
     }
     await applyLimitPatch(tx, actor, source, 'rolled_back');
   });
-  return readStaffLimitsView(db);
+  return readStaffLimitsView(db, auditViewerOf(actor.staff));
 }

@@ -24,9 +24,34 @@ const ADVISORY_ALLOWED = new Map<string, string>([
 const FORBIDDEN_AREA =
   /billing|entitle|credit|stripe|purchase|payment|subscription|auth|session|security|access|permission|policy|limit|quota|capability-gate|kill-switch|rollout-rings|platform-lever|routing/i;
 
-/** `deviceClass` alone is not matched: the mobile feedback payload names an unrelated field of that name. */
-const MENTION =
-  /request-context-dimensions|advisory-dimensions|AdvisoryRequestDimensions|deriveAdvisoryRequestDimensions|\bdeviceClasses\b|\boperatingSystems\b|\bsubject\.(?:deviceClass|os)\b|\bdimensions\.(?:deviceClass|os)\b|client_device_class|client_os\b/;
+/**
+ * Names that mean the advisory dimensions wherever they appear, on any variable: the
+ * vocabulary modules, the rule conditions, the stored columns.
+ */
+const UNAMBIGUOUS =
+  /request-context-dimensions|advisory-dimensions|AdvisoryRequestDimensions|deriveAdvisoryRequestDimensions|\bdeviceClasses\b|\boperatingSystems\b|client_device_class|client_os\b/;
+
+/**
+ * The types and modules that carry the two fields: a flag subject, a rule's conditions and the
+ * derived dimensions. A file that imports one of them, by any path and under any local name,
+ * has the type in hand, so reading `deviceClass` or `os` off ANY value there is reading the
+ * dimension, whatever the variable is called. (The mobile feedback payload names an unrelated
+ * `deviceClass` and imports none of these, so it stays out.)
+ */
+const CARRIER_IMPORT =
+  /import[^;]*?\b(?:FlagSubject|FlagCondition[A-Za-z]*|FlagRule|FlagDefinition(?:Input)?|AdvisoryRequestDimensions|AdvisoryDeviceClass|AdvisoryOperatingSystem|TargetableDeviceClass|TargetableOperatingSystem)\b[^;]*?from|from\s+['"][^'"]*(?:evaluate-flags|flag-definition|advisory-dimensions|request-context-dimensions|advisory-flag-scope)['"]/;
+
+/** Reading or naming either field on a value of any name: `x.os`, `x?.deviceClass`, `x['os']`, `{ os } = x`, `{ deviceClass: 'desktop' }`. */
+const FIELD_ACCESS =
+  /\??\.\s*(?:deviceClass|os)\b|\[\s*['"](?:deviceClass|os)['"]\s*\]|\{[^{}]*\b(?:deviceClass|os)\b[^{}]*\}\s*(?:=|:\s*\w)|\b(?:deviceClass|os)\s*\??:/;
+
+export function mentionsAdvisoryDimensions(source: string): boolean {
+  if (UNAMBIGUOUS.test(source)) return true;
+  return (
+    CARRIER_IMPORT.test(source) &&
+    FIELD_ACCESS.test(source.replace(/\bimport\s+[^;]*?from\s+['"][^'"]+['"];?/g, ''))
+  );
+}
 
 const SKIPPED_DIRECTORIES = new Set(['node_modules', '.next', 'public', 'db', 'coverage', 'e2e']);
 
@@ -48,7 +73,29 @@ const relative = (file: string) => path.relative(ROOT, file).split(path.sep).joi
 
 describe('advisory request dimensions stay out of every decision path', () => {
   const files = sourceFiles(ROOT);
-  const mentioning = files.filter((file) => MENTION.test(fs.readFileSync(file, 'utf8')));
+  const mentioning = files.filter((file) =>
+    mentionsAdvisoryDimensions(fs.readFileSync(file, 'utf8')),
+  );
+
+  it('follows the type: a read of either field under any variable name is a mention', () => {
+    const carrier = "import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';\n";
+    for (const body of [
+      'const c = request.deviceClass;',
+      'const c = who?.os;',
+      "const c = who['os'];",
+      'const { os } = anything;',
+      'const { deviceClass: d } = anything;',
+      "const made = { deviceClass: 'mobile' };",
+    ]) {
+      expect(mentionsAdvisoryDimensions(carrier + body), body).toBe(true);
+    }
+    // The same text with none of the types in hand is a different field, as in the feedback payload.
+    expect(mentionsAdvisoryDimensions('const c = request.deviceClass;')).toBe(false);
+    expect(mentionsAdvisoryDimensions(carrier + 'const c = subject.userId;')).toBe(false);
+    // A rule's condition names and the stored columns are mentions in any file.
+    expect(mentionsAdvisoryDimensions('const c = rule.conditions.deviceClasses;')).toBe(true);
+    expect(mentionsAdvisoryDimensions('select client_os from t')).toBe(true);
+  });
 
   it('reads the source tree', () => {
     expect(files.length).toBeGreaterThan(500);

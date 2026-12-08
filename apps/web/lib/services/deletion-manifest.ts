@@ -20,6 +20,10 @@ import {
   SECURITY_AUDIT_LOG_RETENTION_DAYS,
   SECURITY_LOG_RETENTION_CRON_PATH,
 } from '@/lib/server/security-log-retention';
+import {
+  PRODUCT_ANALYTICS_RETENTION_KEY,
+  settingDefinition,
+} from '@/features/admin/lib/settings-definitions';
 
 export type DataClass =
   'customer_content' | 'derived_content' | 'operational_record' | 'audit_trail' | 'telemetry';
@@ -440,9 +444,31 @@ const SIGNALING_EXPIRY_SWEEP_PATH =
  */
 export const SIGNALING_SESSION_MAXIMUM_AGE_DAYS = 8;
 
+const PRODUCT_ANALYTICS_STORE = 'product_analytics_events';
+
+/**
+ * The analytics window is a governed setting changed at runtime, so the matrix
+ * states the longest window the setting accepts as the maximum age and names
+ * the default in the deletion path.
+ */
+function productAnalyticsRetention(): { maximumDays: number; defaultDays: number } {
+  const definition = settingDefinition(PRODUCT_ANALYTICS_RETENTION_KEY);
+  if (definition?.type !== 'integer' || definition.default === null) {
+    throw new Error(`${PRODUCT_ANALYTICS_RETENTION_KEY} must be an integer setting with a default`);
+  }
+  return { maximumDays: definition.max, defaultDays: definition.default };
+}
+
+const PRODUCT_ANALYTICS_RETENTION = productAnalyticsRetention();
+const PRODUCT_ANALYTICS_PURGE_PATH =
+  'features/admin/services/product-metrics.ts rollUpProductMetrics, run nightly by ' +
+  `api/cron/roll-up-product-metrics, deletes events older than ${PRODUCT_ANALYTICS_RETENTION_KEY} ` +
+  `(default ${PRODUCT_ANALYTICS_RETENTION.defaultDays} days) and deletes none when it cannot read it`;
+
 function maximumAgeDays(store: string): number | null {
   if (store === 'security_audit_logs') return SECURITY_AUDIT_LOG_RETENTION_DAYS;
   if (store === SIGNALING_SESSIONS_STORE) return SIGNALING_SESSION_MAXIMUM_AGE_DAYS;
+  if (store === PRODUCT_ANALYTICS_STORE) return PRODUCT_ANALYTICS_RETENTION.maximumDays;
   const purges = FINANCIAL_RETENTION_RULES.filter(
     (rule) => rule.action === 'purge' && rule.table === store,
   );
@@ -470,6 +496,7 @@ function deletionPath(entry: {
   if (entry.anonymised) paths.push('subject detached at erasure');
   if (entry.store === SIGNALING_SESSIONS_STORE) paths.push(SIGNALING_EXPIRY_SWEEP_PATH);
   else if (entry.store === 'security_audit_logs') paths.push(SECURITY_LOG_RETENTION_CRON_PATH);
+  else if (entry.store === PRODUCT_ANALYTICS_STORE) paths.push(PRODUCT_ANALYTICS_PURGE_PATH);
   else if (entry.maximumAgeDays !== null) paths.push('lib/billing/financial-record-retention.ts');
   return paths.length > 0 ? paths.join('; ') : null;
 }

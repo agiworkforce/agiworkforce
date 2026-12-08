@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   advisoryTargetingRefusal,
   evaluateFlagsWithAdvisoryScope,
+  mayCarryAdvisoryConditions,
   namesAdvisoryDimension,
   withoutAdvisoryDimensions,
 } from '../advisory-flag-scope';
@@ -123,8 +124,9 @@ describe('device class and operating system conditions', () => {
   });
 });
 
-describe('advisory dimensions on flags another control owns', () => {
-  const OWNED = [
+describe('advisory dimensions are allowed on an explicit list of flags and denied everywhere else', () => {
+  const ALLOWED = ['experiment.compact_composer.v1', 'ui.compact_composer'];
+  const DENIED = [
     'billing.upgrades_open',
     'platform.lever.free_daily_cap',
     'routing.something',
@@ -132,30 +134,62 @@ describe('advisory dimensions on flags another control owns', () => {
     'capability.chat',
     'model.some-model',
     'provider.some-provider',
+    'tenant.lockdown',
+    // Not owned by a control, and not on the list: denied because nothing allowed them.
+    'guest.free_chat',
+    'prompt.system_v2',
+    'beta.compact_composer',
+    'composer.voice_mode',
+    'uiextra.thing',
   ];
 
-  it('refuses to save an advisory condition on an owned flag and allows an ordinary one', () => {
-    for (const key of OWNED) {
-      const owned = definition(key, { deviceClasses: ['desktop'] });
-      expect(namesAdvisoryDimension(owned)).toBe(true);
-      expect(advisoryTargetingRefusal(owned), key).toMatch(/can be set by the caller/);
+  it('allows only experiment.* and ui.* to carry a device class or an operating system', () => {
+    for (const key of ALLOWED) expect(mayCarryAdvisoryConditions(key), key).toBe(true);
+    for (const key of DENIED) expect(mayCarryAdvisoryConditions(key), key).toBe(false);
+  });
+
+  it('refuses to save an advisory condition on a denied flag and allows an allowed one', () => {
+    for (const key of DENIED) {
+      const denied = definition(key, { deviceClasses: ['desktop'] });
+      expect(namesAdvisoryDimension(denied)).toBe(true);
+      expect(advisoryTargetingRefusal(denied), key).toMatch(/can be set by the caller/);
+      expect(
+        advisoryTargetingRefusal(definition(key, { operatingSystems: ['ios'] })),
+        `${key} os`,
+      ).not.toBeNull();
     }
-    expect(
-      advisoryTargetingRefusal(definition('beta.compact_composer', { operatingSystems: ['ios'] })),
-    ).toBeNull();
-    expect(advisoryTargetingRefusal(definition(OWNED[0]!, { plans: ['free'] }))).toBeNull();
+    for (const key of ALLOWED) {
+      expect(
+        advisoryTargetingRefusal(definition(key, { operatingSystems: ['ios'] })),
+        key,
+      ).toBeNull();
+    }
   });
 
-  it('withholds the dimensions at evaluation, so a stored rule on an owned flag matches nobody', () => {
-    const owned = definition('billing.upgrades_open', { deviceClasses: ['mobile'] });
-    const ordinary = definition('beta.compact_composer', { deviceClasses: ['mobile'] });
-    const result = evaluateFlagsWithAdvisoryScope([owned, ordinary], subject(), [], NOW);
-    expect(result['billing.upgrades_open']?.variant).toBe('off');
-    expect(result['beta.compact_composer']?.variant).toBe('on');
+  it('still lets a denied flag use every ordinary condition', () => {
+    for (const key of DENIED) {
+      expect(advisoryTargetingRefusal(definition(key, { plans: ['free'] })), key).toBeNull();
+    }
   });
 
-  it('serves an owned flag the same answer whatever the device claims to be', () => {
-    const owned = definition('capability.chat', { plans: ['free'] });
+  it('withholds the dimensions at evaluation, so a stored rule on a denied flag matches nobody', () => {
+    for (const key of DENIED) {
+      const stored = definition(key, { deviceClasses: ['mobile'] });
+      const result = evaluateFlagsWithAdvisoryScope([stored], subject(), [], NOW);
+      expect(result[key]?.variant, key).toBe('off');
+    }
+  });
+
+  it('lets an allowed flag see them', () => {
+    for (const key of ALLOWED) {
+      const stored = definition(key, { deviceClasses: ['mobile'] });
+      const result = evaluateFlagsWithAdvisoryScope([stored], subject(), [], NOW);
+      expect(result[key]?.variant, key).toBe('on');
+    }
+  });
+
+  it('serves a denied flag the same answer whatever the device claims to be', () => {
+    const owned = definition('guest.free_chat', { plans: ['free'] });
     const mobile = evaluateFlagsWithAdvisoryScope(
       [owned],
       subject({ deviceClass: 'mobile' }),

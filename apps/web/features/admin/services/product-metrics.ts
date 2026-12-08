@@ -12,7 +12,8 @@ import {
 
 import { ACTIVE_SUBSCRIPTION_STATUSES } from '@/lib/constants';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { readSetting } from '@/lib/server/settings-registry';
+import { logger } from '@/lib/logger';
+import { readSettingStrict } from '@/lib/server/settings-registry';
 import { readEconomicsSummary } from '@/features/admin/services/economics-summary';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -454,6 +455,8 @@ export interface ProductMetricRollupResult {
   readonly day: string;
   readonly written: number;
   readonly purged: number;
+  /** True when the retention window could not be read, so no event was deleted. */
+  readonly purgeSkipped?: boolean;
 }
 
 /**
@@ -510,8 +513,19 @@ export async function rollUpProductMetrics(
   }
 
   // The retention window is a registry setting, so the CEO may shorten it without a deploy.
-  const retentionDays = await readSetting('AGI_PRODUCT_ANALYTICS_RETENTION_DAYS');
-  const cutoff = new Date(dayEnd.getTime() - retentionDays * MS_PER_DAY).toISOString();
+  // Deleting is not undone, so the window is read strictly: if the store cannot be read or
+  // the value is not valid, no event is deleted tonight and the sweep says so.
+  const retention = await readSettingStrict('AGI_PRODUCT_ANALYTICS_RETENTION_DAYS');
+  if (!retention) {
+    logger.warn({ day }, 'Product analytics purge skipped: the retention window could not be read');
+    return {
+      day,
+      written: rows.length + (snapshotWritten > 0 ? 1 : 0),
+      purged: 0,
+      purgeSkipped: true,
+    };
+  }
+  const cutoff = new Date(dayEnd.getTime() - retention.value * MS_PER_DAY).toISOString();
   const purged = await db.execute(
     `delete from public.product_analytics_events where occurred_at < $1`,
     [cutoff],
