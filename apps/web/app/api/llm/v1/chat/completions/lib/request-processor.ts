@@ -7600,6 +7600,7 @@ async function processAdmittedRequest(
             }),
             projectId: conversationProjectId,
             sessionId: chatRequest.conversation_id ?? null,
+            surface: chatSurface === 'unknown' ? null : chatSurface,
           },
           ...(auth.apiKeyId ? { apiKeyId: auth.apiKeyId } : {}),
           ...(chatRequest.conversation_id ? { conversationId: chatRequest.conversation_id } : {}),
