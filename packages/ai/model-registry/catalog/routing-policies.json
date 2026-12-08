@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 64,
+    "policyVersion": 65,
     "records": [
       {
         "version": 1,
@@ -587,6 +587,14 @@
         "channel": "internal",
         "effectiveOn": "2026-12-03",
         "reason": "chat.system@26 with only the phone's account help line changed: AGI Mobile titles the Settings section that shows the plan Plan in a build that sells nothing and Subscription in a build that sells through the store, and the server cannot tell which build is asking, so the line now points to Usage, or to the Settings section that shows their plan, listed as Plan or Subscription depending on the app version, instead of to a Subscription row a build that sells nothing does not show. Every other section renders as chat.system@26, and a turn with web or account Settings guidance, the only guidance the eval harness renders (tools/evals/src/chat-prompt.ts), renders byte-identical to chat.system@26, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 65,
+        "artifact": "prompt",
+        "id": "ads.classifier@1",
+        "channel": "internal",
+        "effectiveOn": "2026-12-08",
+        "reason": "the ads topic and sensitivity check: labels a finished turn's sensitive categories, commercial topic and language as the ads contract's AdClassifierOutput, marks unsure when in doubt and treats the turn as data; it enters on internal and takes no traffic, because every ads switch is off and no live model call is approved, until a canary advance carries the quality signal of the ads-classifier evaluation set"
       }
     ]
   },

@@ -164,6 +164,30 @@ call, a production migration or a deploy. The coordinator names each wave's regi
 - **Done:** "seen working" locally with the switches off and with the master on but no
   experiment entry; "tested" for the card and its actions.
 
+### Wave 9: ads in the admin console (added 2026-12-08, by the founder's instruction)
+
+The founder wants ads controlled from the admin dashboard. This replaces "there is no admin screen
+in this build" (README §9) and "caps are environment keys only" (README §11).
+
+- **web-platform-engineer** writes the panel and its routes:
+  - `apps/web/features/admin/components/AdsPanel.tsx` and its test, mounted in the existing
+    console page;
+  - `apps/web/app/api/admin/ads/**`, behind the existing platform-admin gate, calling the operator
+    functions wave 3 left in `apps/web/lib/ads`.
+- **What the panel does:**
+  - shows each ads switch and its targeting (plans, surfaces, countries, rollout share) and links
+    to the flag editor that already owns changing them;
+  - the kill switch, with a confirmation that names the consequence;
+  - the house-ad catalogue: create, review, approve and pause, with the reviewer recorded;
+  - the caps and deadlines, changed through the governed runtime configuration, within bounds;
+  - daily totals per arm from `ad_metrics_daily`.
+- **Rules:** every change goes through `useConfirmAction`, is audited the way other console
+  changes are, and is refused for anyone but a platform admin. When staff roles land (a separate
+  branch), the panel maps onto the capabilities `ads.view` and `ads.manage`.
+- **Done:** on a local build, a platform admin can approve a seeded creative, change a cap, flip
+  the kill switch and see totals; a non-admin gets not-found.
+- **Checks:** the panel and route tests; `check:admin-route-guards`; the route ratchets.
+
 ## Proposed register rows
 
 - **Known flaws, Web: `WEB-ORIGIN-SURFACE-NEVER-SET-01`**, Low.
