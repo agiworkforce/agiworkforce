@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { creditsFromMicrousd } from '@agiworkforce/types';
 import { z } from 'zod';
 
-import { requirePlatformAdmin } from '@/lib/auth-guards';
+import { requireStaffCapability } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
@@ -19,6 +19,8 @@ import {
   upsertUsageLimitPromotion,
   type UsageLimitPromotion,
 } from '@/lib/services/usage-limit-promotion-service';
+
+import { actorRoleOf, requireAdminStepUp } from '../staff-actor';
 
 export const runtime = 'nodejs';
 
@@ -43,7 +45,7 @@ function present(promotion: UsageLimitPromotion) {
 async function handleList(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  await requirePlatformAdmin(request);
+  await requireStaffCapability(request, 'plans.read');
 
   const promotions = await listUsageLimitPromotions(getNeonDb());
   return NextResponse.json(
@@ -57,45 +59,54 @@ async function handlePut(request: NextRequest): Promise<Response> {
   if (csrfResponse) return csrfResponse;
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  const { userId } = await requirePlatformAdmin(request);
+  const auth = await requireStaffCapability(request, 'plans.manage');
+  const { userId } = auth;
 
   const parsed = PutSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     throw createError.badRequest('Invalid usage promotion', parsed.error.flatten());
   }
   const { expectedVersion, promotion: input } = parsed.data;
-  const before =
-    expectedVersion === null
-      ? null
-      : ((await listUsageLimitPromotions(getNeonDb())).find(
-          (promotion) => promotion.id === input.id,
-        ) ?? null);
-  const saved = await upsertUsageLimitPromotion(getNeonDb(), input, expectedVersion, userId);
-  if (!saved) {
-    throw createError.conflict(
+  await requireAdminStepUp(auth, request, 'admin.plan_or_pricing_access', input.id);
+  // The promotion and its audit record commit together: if the record cannot be
+  // written the promotion is not saved.
+  const saved = await getNeonDb().transaction(async (tx) => {
+    const before =
       expectedVersion === null
-        ? `A usage promotion named ${input.id} already exists`
-        : 'The promotion changed since it was loaded, or its kind differs. Reload it and try again.',
-    );
-  }
-  const changes = diffUsageLimitPromotion(before, saved);
-  await recordAuditEvent({
-    userId,
-    eventType: 'usage_promotion_changed',
-    severity: 'warning',
-    request,
-    surface: 'operator',
-    detail: {
-      resourceType: 'usage_promotion',
-      resourceId: saved.id,
-      status: expectedVersion === null ? 'created' : 'updated',
-      enabled: saved.enabled,
-      scope: saved.kind,
-      version: String(saved.version),
-      changedKeys: changes.changedKeys,
-      changesBefore: changes.before,
-      changesAfter: changes.after,
-    },
+        ? null
+        : ((await listUsageLimitPromotions(tx)).find((promotion) => promotion.id === input.id) ??
+          null);
+    const written = await upsertUsageLimitPromotion(tx, input, expectedVersion, userId);
+    if (!written) {
+      throw createError.conflict(
+        expectedVersion === null
+          ? `A usage promotion named ${input.id} already exists`
+          : 'The promotion changed since it was loaded, or its kind differs. Reload it and try again.',
+      );
+    }
+    const changes = diffUsageLimitPromotion(before, written);
+    await recordAuditEvent({
+      userId,
+      eventType: 'usage_promotion_changed',
+      severity: 'warning',
+      request,
+      surface: 'operator',
+      db: tx,
+      required: true,
+      detail: {
+        resourceType: 'usage_promotion',
+        resourceId: written.id,
+        actorRole: actorRoleOf(auth),
+        status: expectedVersion === null ? 'created' : 'updated',
+        enabled: written.enabled,
+        scope: written.kind,
+        version: String(written.version),
+        changedKeys: changes.changedKeys,
+        changesBefore: changes.before,
+        changesAfter: changes.after,
+      },
+    });
+    return written;
   });
   return NextResponse.json(
     { promotion: present(saved) },

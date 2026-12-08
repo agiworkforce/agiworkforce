@@ -128,7 +128,13 @@
       "owner": "apps/web/lib/authorization",
       "capabilities": [],
       "concepts": [],
-      "tables": ["organization_member_roles", "organization_roles"]
+      "tables": [
+        "organization_member_roles",
+        "organization_roles",
+        "staff_limit_usage",
+        "staff_limits",
+        "staff_roles"
+      ]
     },
     {
       "name": "policy",
@@ -157,7 +163,8 @@
         "early_access_cohort_members",
         "organization_subscription_state_transitions",
         "plan_key_migration_0446_backup",
-        "subscriptions"
+        "subscriptions",
+        "test_accounts"
       ]
     },
     {

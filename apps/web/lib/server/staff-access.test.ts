@@ -1,0 +1,227 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/logger');
+type ImportedModuleType1 = typeof import('@/lib/server/neon-db');
+type ImportedModuleType2 = typeof import('@/lib/auth/account-lifecycle');
+type ImportedModuleType3 = typeof import('@/lib/server/identity');
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+}));
+
+const { query, readAccountStatus, getIdentityUser } = vi.hoisted(() => ({
+  query: vi.fn(),
+  readAccountStatus: vi.fn(),
+  getIdentityUser: vi.fn(),
+}));
+
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType1>()),
+  getNeonDb: () => ({ query }),
+}));
+vi.mock('@/lib/auth/account-lifecycle', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType2>()),
+  readAccountStatus,
+}));
+vi.mock('@/lib/server/identity', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType3>()),
+  getIdentityUser,
+}));
+
+import { PLATFORM_ADMIN_ENV_VAR } from '@/features/admin/lib/platform-admin-access';
+import { STAFF_EMAIL_DOMAINS_ENV_VAR } from '@/features/admin/lib/staff-email-domains';
+import { resolveStaffContext } from './staff-access';
+
+const COMPANY = 'company.example';
+
+function identity(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'user_staff',
+    primaryEmail: `person@${COMPANY}`,
+    primaryEmailVerification: 'verified',
+    twoFactorEnabled: true,
+    ...overrides,
+  };
+}
+
+const saved = {
+  admin: process.env[PLATFORM_ADMIN_ENV_VAR],
+  domains: process.env[STAFF_EMAIL_DOMAINS_ENV_VAR],
+};
+
+function restore(name: string, value: string | undefined): void {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+}
+
+beforeEach(() => {
+  query.mockReset();
+  readAccountStatus.mockReset();
+  getIdentityUser.mockReset();
+  process.env[PLATFORM_ADMIN_ENV_VAR] = 'user_ceo';
+  process.env[STAFF_EMAIL_DOMAINS_ENV_VAR] = COMPANY;
+  query.mockResolvedValue([{ role: 'support' }]);
+  readAccountStatus.mockResolvedValue('active');
+  getIdentityUser.mockResolvedValue(identity());
+});
+
+afterEach(() => {
+  restore(PLATFORM_ADMIN_ENV_VAR, saved.admin);
+  restore(STAFF_EMAIL_DOMAINS_ENV_VAR, saved.domains);
+});
+
+describe('resolveStaffContext', () => {
+  it('admits a verified company email with an active role on an active account', async () => {
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toEqual({
+      kind: 'staff',
+      role: 'support',
+      email: `person@${COMPANY}`,
+    });
+  });
+
+  it('admits a platform admin with a personal address and no role row', async () => {
+    getIdentityUser.mockResolvedValue(
+      identity({ primaryEmail: 'founder@gmail.com', primaryEmailVerification: 'unverified' }),
+    );
+    query.mockResolvedValue([]);
+    process.env[STAFF_EMAIL_DOMAINS_ENV_VAR] = '';
+
+    await expect(resolveStaffContext('user_ceo', 'user_ceo')).resolves.toEqual({
+      kind: 'platform_admin',
+    });
+    expect(query).not.toHaveBeenCalled();
+    expect(getIdentityUser).not.toHaveBeenCalled();
+  });
+
+  it('reads the identity of the session subject, never of the stored account id', async () => {
+    await resolveStaffContext('user_staff', 'subject_1');
+    expect(getIdentityUser).toHaveBeenCalledWith('subject_1');
+  });
+
+  it('denies an identity record that is not the subject that signed in', async () => {
+    getIdentityUser.mockResolvedValue(identity({ id: 'someone_else' }));
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+  });
+
+  it.each([undefined, null, ''])(
+    'denies a request with no session subject (%j)',
+    async (subject) => {
+      await expect(resolveStaffContext('user_staff', subject)).resolves.toBeNull();
+      expect(getIdentityUser).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([false, undefined, null, 'true'])(
+    'denies an identity whose two-factor sign-in is %j',
+    async (twoFactorEnabled) => {
+      getIdentityUser.mockResolvedValue(identity({ twoFactorEnabled }));
+      await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+    },
+  );
+
+  it('does not ask a platform admin for a second factor', async () => {
+    getIdentityUser.mockResolvedValue(identity({ twoFactorEnabled: false }));
+    await expect(resolveStaffContext('user_ceo', 'user_ceo')).resolves.toEqual({
+      kind: 'platform_admin',
+    });
+  });
+
+  it.each(['unverified', 'unknown'])('denies a %s primary email', async (verification) => {
+    getIdentityUser.mockResolvedValue(identity({ primaryEmailVerification: verification }));
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+  });
+
+  it.each([
+    ['another domain', 'person@other.example'],
+    ['a look-alike suffix', `person@evil-${COMPANY}`],
+    ['a subdomain that is not listed', `person@mail.${COMPANY}`],
+    ['a company name before another at sign', `${COMPANY}@other.example`],
+  ])('denies %s', async (_name, email) => {
+    getIdentityUser.mockResolvedValue(identity({ primaryEmail: email }));
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+  });
+
+  it('matches the domain without regard to case', async () => {
+    getIdentityUser.mockResolvedValue(
+      identity({ primaryEmail: `Person@${COMPANY.toUpperCase()}` }),
+    );
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toMatchObject({
+      kind: 'staff',
+    });
+  });
+
+  it('denies a missing primary email and a missing identity', async () => {
+    getIdentityUser.mockResolvedValueOnce(identity({ primaryEmail: null }));
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+    getIdentityUser.mockResolvedValueOnce(null);
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+  });
+
+  it('denies an account with no active role row, which is how a revoked role reads', async () => {
+    query.mockResolvedValue([]);
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+    const [sql] = query.mock.calls[0] as [string];
+    expect(sql).toMatch(/revoked_at is null/);
+  });
+
+  it('denies a role the application does not know', async () => {
+    query.mockResolvedValue([{ role: 'owner' }]);
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+  });
+
+  it.each([
+    'locked',
+    'recovery_pending',
+    'suspended',
+    'banned',
+    'deletion_scheduled',
+    'deleted',
+    null,
+  ])('denies an account that is %s', async (status) => {
+    readAccountStatus.mockResolvedValue(status);
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+  });
+
+  it('denies every staff member when no domain is configured', async () => {
+    delete process.env[STAFF_EMAIL_DOMAINS_ENV_VAR];
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+    process.env[STAFF_EMAIL_DOMAINS_ENV_VAR] = ' , ';
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+  });
+
+  it('denies when the role lookup, the status read or the identity lookup fails', async () => {
+    query.mockRejectedValueOnce(new Error('database down'));
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+
+    readAccountStatus.mockRejectedValueOnce(new Error('database down'));
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+
+    getIdentityUser.mockRejectedValueOnce(new Error('identity provider down'));
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+  });
+
+  it('denies an absent user id', async () => {
+    await expect(resolveStaffContext(null, 'user_staff')).resolves.toBeNull();
+    await expect(resolveStaffContext('', 'user_staff')).resolves.toBeNull();
+  });
+
+  it('reads the role again on every call, so a revocation is immediate', async () => {
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toMatchObject({
+      kind: 'staff',
+    });
+    query.mockResolvedValue([]);
+    await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not honour ACCOUNT_STATUS_FAIL_OPEN', async () => {
+    process.env['ACCOUNT_STATUS_FAIL_OPEN'] = 'true';
+    try {
+      readAccountStatus.mockRejectedValue(new Error('database down'));
+      await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
+    } finally {
+      delete process.env['ACCOUNT_STATUS_FAIL_OPEN'];
+    }
+  });
+});

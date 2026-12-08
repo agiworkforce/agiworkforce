@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { randomUUID } from 'node:crypto';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { creditsFromMicrousd } from '@agiworkforce/types';
 import {
   describeDiagnostics,
@@ -283,8 +284,8 @@ export async function readRecentUsers(limit = 50): Promise<UserRow[]> {
 export async function resetUserUsage(
   userId: string,
   actorId: string,
+  db: DatabaseAdapter = getNeonDb(),
 ): Promise<{ reset: boolean; clearedCredits: number }> {
-  const db = getNeonDb();
   const [current] = await db.query<{
     id: string;
     credits_used_cents: number;
@@ -362,8 +363,10 @@ export async function previewBulkUsageReset(): Promise<BulkResetPreview> {
   };
 }
 
-export async function resetAllUsersUsage(actorId: string): Promise<BulkResetPreview> {
-  const db = getNeonDb();
+export async function resetAllUsersUsage(
+  actorId: string,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<BulkResetPreview> {
   const affected = await db.query<{
     id: string;
     user_id: string;
@@ -430,11 +433,11 @@ export async function grantBonusCredits(
   userId: string,
   amountMicrousd: number,
   actorId: string,
+  db: DatabaseAdapter = getNeonDb(),
 ): Promise<GoodwillGrant> {
   if (!Number.isSafeInteger(amountMicrousd) || amountMicrousd <= 0) {
     throw new Error('Bonus credit must be a positive whole number of micro-dollars.');
   }
-  const db = getNeonDb();
   const credits = creditsFromMicrousd(amountMicrousd);
   const [account] = await db.query<{ id: string }>(
     `select id from public.token_credits

@@ -1,15 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/api-auth');
+type ImportedModuleType1 = typeof import('@/lib/server/staff-access');
 
 const mocks = vi.hoisted(() => ({
   withRateLimit: vi.fn(),
-  requirePlatformAdmin: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.withRateLimit }));
-vi.mock('@/lib/auth-guards', () => ({ requirePlatformAdmin: mocks.requirePlatformAdmin }));
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
+  getClerkAuthUser: vi.fn(),
+  assertAccountActive: vi.fn(),
+}));
+vi.mock('@/lib/server/staff-access', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType1>()),
+  resolveStaffContext: vi.fn(),
+}));
 
 import { NextRequest } from 'next/server';
+import { ACTOR_NAMES, actAs, capabilityOf, expectCapabilityGate } from '../__tests__/staff-actors';
 import { GET } from './route';
 
 function request() {
@@ -27,12 +37,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.unstubAllEnvs();
   mocks.withRateLimit.mockResolvedValue(null);
-  mocks.requirePlatformAdmin.mockResolvedValue({ userId: 'admin-1' });
+  actAs('ceo');
 });
 
 describe('GET /api/admin/service-dashboards', () => {
   it('reads nothing when the caller is not a platform admin', async () => {
-    mocks.requirePlatformAdmin.mockRejectedValue(new Error('not an admin'));
+    actAs('nobody');
     const response = await GET(request());
     expect(response.status).toBeGreaterThanOrEqual(400);
   });
@@ -76,5 +86,19 @@ describe('GET /api/admin/service-dashboards', () => {
 
   it('never caches an operator read', async () => {
     expect((await GET(request())).headers.get('Cache-Control')).toBe('private, no-store');
+  });
+});
+
+describe('GET /api/admin/service-dashboards staff access', () => {
+  it('opens for the CEO, Operations and Engineering, and 404s for everyone else', async () => {
+    await expectCapabilityGate(capabilityOf('GET', 'admin/service-dashboards'), () =>
+      GET(request()),
+    );
+  });
+
+  it('answers 404 to an account with no role', async () => {
+    actAs('nobody');
+    expect((await GET(request())).status).toBe(404);
+    expect(ACTOR_NAMES).toContain('nobody');
   });
 });

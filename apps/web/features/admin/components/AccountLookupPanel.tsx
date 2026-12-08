@@ -11,8 +11,22 @@ import { useSession } from '@/lib/identity/client';
 import { formatCredits } from '@agiworkforce/types';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 
-import type { FounderAccount, ResetPromotionOption } from '../services/founder-accounts';
-import { adminWrite, operatorAction, operatorRead } from '../services/founder-console-client';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
+import { BILLING_UPGRADES_OPEN_FLAG_KEY } from '@/lib/feature-flags/billing-upgrades';
+import type { Capability } from '../lib/staff-capabilities';
+import type { ResetPromotionOption } from '../services/founder-accounts';
+import type { FilteredAccount } from '../services/operator-field-filters';
+import { OPERATOR_PATH, operatorRead } from '../services/founder-console-client';
+import {
+  creditGrantResource,
+  flagOverrideResource,
+  grantBankedResetResource,
+  usageResetResource,
+  spendBankedResetResource,
+} from '../lib/step-up-resources';
+import { sendWithStepUp } from './staff-admin-request';
+import { adminWrite } from '../services/founder-console-client';
 import { performAdminAccountAction } from '../services/admin-security-client';
 import { formatCreditAmount, formatDateTime, NOT_RECORDED } from '../lib/operator-format';
 import { grantMicrousdForCredits } from '../lib/operator-actions';
@@ -24,10 +38,19 @@ const SUPPORT_ACCESS_PATH = OPERATOR_SUPPORT_ACCESS_PATH;
 const MIN_ACCESS_REASON = MIN_SUPPORT_ACCESS_REASON_LENGTH;
 const ACCOUNT_QUERY_PARAM = 'account';
 
-interface LookupResponse {
-  account: FounderAccount;
-  resetPromotions: ResetPromotionOption[];
+/** The role is `platform_admin` for the CEO; the server sends the capabilities it would accept. */
+interface Viewer {
+  role: string;
+  capabilities: Capability[];
 }
+
+interface LookupResponse {
+  account: FilteredAccount;
+  resetPromotions: ResetPromotionOption[];
+  viewer: Viewer;
+}
+
+const CEO_ROLE = 'platform_admin';
 
 interface SupportGrant {
   id: string;
@@ -71,9 +94,29 @@ export default function AccountLookupPanel() {
   const [accessTicket, setAccessTicket] = useState('');
   const [grants, setGrants] = useState<SupportGrant[]>([]);
   const { confirm, dialog } = useConfirmAction();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
 
   const account = data?.account ?? null;
   const label = account ? (account.email ?? account.id) : '';
+  // Hiding a control is only courtesy: the server refuses what the role does not
+  // hold. Without the server's word on who is looking, nothing is offered.
+  const viewer = data?.viewer ?? null;
+  const can = (capability: Capability): boolean =>
+    viewer?.capabilities.includes(capability) ?? false;
+  const isCeo = viewer?.role === CEO_ROLE;
+  const workspaces = account?.workspaces ?? [];
+
+  // A console write that asks for a fresh proof, bound to the account it changes.
+  function operatorWrite<T>(body: Record<string, unknown>, target: string): Promise<T> {
+    return sendWithStepUp<T>(
+      withStepUp,
+      OPERATOR_PATH,
+      'POST',
+      body,
+      target,
+      'Could not complete that change.',
+    );
+  }
 
   // A refresh after an action keeps the action's notice; a new lookup clears it.
   const lookUp = useCallback(async (search: string, refresh = false) => {
@@ -86,7 +129,7 @@ export default function AccountLookupPanel() {
       const result = await operatorRead<LookupResponse>({ view: 'account', q: needle });
       setData(result);
       setResetPromotion(result.resetPromotions[0]?.id ?? '');
-      setAccessWorkspace(result.account.workspaces[0]?.id ?? '');
+      setAccessWorkspace(result.account.workspaces?.[0]?.id ?? '');
     } catch (e) {
       setData(null);
       setError(toUserMessage(e, 'No account matches that email or id.'));
@@ -116,9 +159,10 @@ export default function AccountLookupPanel() {
     }
   }, []);
 
+  // Support access grants are the CEO's alone, so no other role asks the route.
   useEffect(() => {
-    void loadGrants(accessWorkspace);
-  }, [accessWorkspace, loadGrants]);
+    void loadGrants(isCeo ? accessWorkspace : '');
+  }, [accessWorkspace, isCeo, loadGrants]);
 
   async function run(action: () => Promise<string>) {
     setBusy(true);
@@ -129,7 +173,8 @@ export default function AccountLookupPanel() {
       if (account) await lookUp(account.id, true);
       setNotice(message);
     } catch (e) {
-      setError(toUserMessage(e, 'The action did not complete. Nothing was changed.'));
+      if (isStepUpCancelled(e)) setNotice('Confirmation cancelled. Nothing was changed.');
+      else setError(toUserMessage(e, 'The action did not complete. Nothing was changed.'));
     } finally {
       setBusy(false);
     }
@@ -140,15 +185,15 @@ export default function AccountLookupPanel() {
     confirm({
       title: `Reset usage for ${label}?`,
       description:
-        'This clears what the account used in its current period, so it can use its full allowance again now. Allocation is untouched, the amount cleared is recorded on the account, and it cannot be undone.',
+        'This clears what the account used in its current period, so it can use its full allowance again now. Allocation is untouched, the amount cleared is recorded on the account, and it cannot be undone. You will be asked to confirm it is you.',
       confirmLabel: 'Reset usage',
       destructive: true,
       onConfirm: () =>
         run(async () => {
-          const result = await operatorAction<{ reset: boolean; clearedCredits: number }>({
-            action: 'reset-usage',
-            userId: account.id,
-          });
+          const result = await operatorWrite<{ reset: boolean; clearedCredits: number }>(
+            { action: 'reset-usage', userId: account.id },
+            usageResetResource(account.id),
+          );
           return result.reset
             ? `Cleared ${formatCreditAmount(result.clearedCredits)} of usage for ${label}.`
             : `${label} has no active credit period, so there was nothing to reset.`;
@@ -167,16 +212,19 @@ export default function AccountLookupPanel() {
     confirm({
       title: `Give ${formatCredits(credits)} to ${label}?`,
       description:
-        'The account can spend these credits until they expire at the end of its credit period. The grant and your reason are recorded on the account.',
+        'The account can spend these credits until they expire at the end of its credit period. They are added at our cost and cannot be taken back. The grant and your reason are recorded on the account, and you will be asked to confirm it is you.',
       confirmLabel: 'Give credits',
       onConfirm: () =>
         run(async () => {
-          const result = await operatorAction<{ granted: boolean; credits: number }>({
-            action: 'grant-credits',
-            userId: account.id,
-            amountMicrousd,
-            reason: grantReason.trim(),
-          });
+          const result = await operatorWrite<{ granted: boolean; credits: number }>(
+            {
+              action: 'grant-credits',
+              userId: account.id,
+              amountMicrousd,
+              reason: grantReason.trim(),
+            },
+            creditGrantResource(account.id, amountMicrousd),
+          );
           setGrantCredits('');
           setGrantReason('');
           return result.granted
@@ -196,17 +244,20 @@ export default function AccountLookupPanel() {
     }
     confirm({
       title: `Bank ${count} reset${count === 1 ? '' : 's'} for ${label}?`,
-      description: `Each reset lets the account restart its 5-hour and weekly windows once, when it is near a limit. They stay usable for ${promotion.resetValidDays} days and count against the "${promotion.description}" promotion's cost ceiling.`,
+      description: `Each reset lets the account restart its 5-hour and weekly windows once, when it is near a limit. They stay usable for ${promotion.resetValidDays} days and count against the "${promotion.description}" promotion's cost ceiling. Each one also counts toward your daily limit on usage resets. You will be asked to confirm it is you.`,
       confirmLabel: 'Bank resets',
       onConfirm: () =>
         run(async () => {
-          const result = await operatorAction<{ granted: number; expiresAt: string }>({
-            action: 'grant-banked-reset',
-            userId: account.id,
-            promotionId: promotion.id,
-            count,
-            reason: resetReason.trim(),
-          });
+          const result = await operatorWrite<{ granted: number; expiresAt: string }>(
+            {
+              action: 'grant-banked-reset',
+              userId: account.id,
+              promotionId: promotion.id,
+              count,
+              reason: resetReason.trim(),
+            },
+            grantBankedResetResource(account.id, promotion.id, count),
+          );
           setResetReason('');
           return `Banked ${result.granted} reset${result.granted === 1 ? '' : 's'} for ${label}, usable until ${formatDateTime(result.expiresAt)}.`;
         }),
@@ -218,15 +269,15 @@ export default function AccountLookupPanel() {
     confirm({
       title: `Use one of ${label}'s banked resets now?`,
       description:
-        'Their 5-hour and weekly windows restart now and one banked reset is spent. It only applies when they are near a limit; it cannot be given back once used.',
+        'Their 5-hour and weekly windows restart now and one banked reset is spent. It only applies when they are near a limit; it cannot be given back once used, and it counts toward your daily limit on usage resets. You will be asked to confirm it is you.',
       confirmLabel: 'Use a reset',
       destructive: true,
       onConfirm: () =>
         run(async () => {
-          const result = await operatorAction<{ status: string; reason?: string }>({
-            action: 'use-banked-reset',
-            userId: account.id,
-          });
+          const result = await operatorWrite<{ status: string; reason?: string }>(
+            { action: 'use-banked-reset', userId: account.id },
+            spendBankedResetResource(account.id),
+          );
           return result.status === 'refused'
             ? `No reset was used: ${(result.reason ?? 'refused').replace(/_/g, ' ')}.`
             : `Used a banked reset for ${label}; their windows restarted.`;
@@ -246,17 +297,24 @@ export default function AccountLookupPanel() {
       onConfirm: () =>
         run(async () => {
           if (open) {
-            await adminWrite(UPGRADE_OVERRIDE_PATH, 'PUT', {
-              subject: 'user',
-              subjectId: account.id,
-              variant: 'on',
-            });
+            await sendWithStepUp(
+              withStepUp,
+              UPGRADE_OVERRIDE_PATH,
+              'PUT',
+              { subject: 'user', subjectId: account.id, variant: 'on' },
+              flagOverrideResource(BILLING_UPGRADES_OPEN_FLAG_KEY, 'user', account.id),
+              'Could not change upgrade access.',
+            );
             return `${label} can now upgrade.`;
           }
-          await adminWrite(UPGRADE_OVERRIDE_PATH, 'DELETE', {
-            subject: 'user',
-            subjectId: account.id,
-          });
+          await sendWithStepUp(
+            withStepUp,
+            UPGRADE_OVERRIDE_PATH,
+            'DELETE',
+            { subject: 'user', subjectId: account.id },
+            flagOverrideResource(BILLING_UPGRADES_OPEN_FLAG_KEY, 'user', account.id),
+            'Could not change upgrade access.',
+          );
           return `${label} is back on the general upgrade switch.`;
         }),
     });
@@ -299,7 +357,7 @@ export default function AccountLookupPanel() {
       );
       return;
     }
-    const workspace = account.workspaces.find((entry) => entry.id === accessWorkspace);
+    const workspace = workspaces.find((entry) => entry.id === accessWorkspace);
     confirm({
       title: `Request support access to ${workspace?.name ?? 'this workspace'}?`,
       description: `This asks for ${accessPurpose} access to ${accessScopes.join(', ')}. Nothing is readable until the request is approved, and the workspace's audit trail records it.`,
@@ -343,6 +401,7 @@ export default function AccountLookupPanel() {
   return (
     <div className="flex flex-col gap-4">
       {dialog}
+      {stepUpDialog}
       <form
         className="flex flex-wrap items-end gap-2"
         onSubmit={(event) => {
@@ -387,10 +446,12 @@ export default function AccountLookupPanel() {
                   {account.subscriptionStatus ? ` · ${account.subscriptionStatus}` : ''}
                 </dd>
               </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">Account</dt>
-                <dd>{account.accountStatus ?? NOT_RECORDED}</dd>
-              </div>
+              {account.accountStatus !== undefined ? (
+                <div>
+                  <dt className="text-sm text-muted-foreground">Account</dt>
+                  <dd>{account.accountStatus ?? NOT_RECORDED}</dd>
+                </div>
+              ) : null}
               <div>
                 <dt className="text-sm text-muted-foreground">Usage this period</dt>
                 <dd className="tabular-nums">
@@ -402,18 +463,24 @@ export default function AccountLookupPanel() {
                 <dt className="text-sm text-muted-foreground">Banked resets</dt>
                 <dd className="tabular-nums">{account.bankedResets}</dd>
               </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">Joined</dt>
-                <dd>{formatDateTime(account.createdAt)}</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">Feedback sent</dt>
-                <dd className="tabular-nums">{account.feedbackCount}</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">Open tickets</dt>
-                <dd className="tabular-nums">{account.openTickets}</dd>
-              </div>
+              {account.createdAt !== undefined ? (
+                <div>
+                  <dt className="text-sm text-muted-foreground">Joined</dt>
+                  <dd>{formatDateTime(account.createdAt)}</dd>
+                </div>
+              ) : null}
+              {account.feedbackCount !== undefined ? (
+                <div>
+                  <dt className="text-sm text-muted-foreground">Feedback sent</dt>
+                  <dd className="tabular-nums">{account.feedbackCount}</dd>
+                </div>
+              ) : null}
+              {account.openTickets !== undefined ? (
+                <div>
+                  <dt className="text-sm text-muted-foreground">Open tickets</dt>
+                  <dd className="tabular-nums">{account.openTickets}</dd>
+                </div>
+              ) : null}
               <div>
                 <dt className="text-sm text-muted-foreground">Upgrade access</dt>
                 <dd>
@@ -424,302 +491,328 @@ export default function AccountLookupPanel() {
             <CopyAccountId accountId={account.id} />
           </Section>
 
-          <Section title="Usage and credits">
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={resetUsage}
-                className={DESTRUCTIVE_CLASS}
-              >
-                Reset usage
-              </button>
-              <button type="button" disabled={busy} onClick={useReset} className={ACTION_CLASS}>
-                Use a banked reset
-              </button>
-            </div>
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-                Credits
-                <input
-                  type="number"
-                  min={1}
-                  inputMode="numeric"
-                  value={grantCredits}
-                  onChange={(event) => setGrantCredits(event.target.value)}
-                  className={`${FIELD_CLASS} w-32`}
-                />
-              </label>
-              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
-                Reason
-                <input
-                  value={grantReason}
-                  onChange={(event) => setGrantReason(event.target.value)}
-                  maxLength={280}
-                  className={FIELD_CLASS}
-                />
-              </label>
-              <button type="button" disabled={busy} onClick={giveCredits} className={ACTION_CLASS}>
-                Give credits
-              </button>
-            </div>
-            {data && data.resetPromotions.length > 0 ? (
-              <div className="flex flex-wrap items-end gap-2">
-                <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-                  Reset promotion
-                  <select
-                    value={resetPromotion}
-                    onChange={(event) => setResetPromotion(event.target.value)}
-                    className={FIELD_CLASS}
+          {can('usage.reset_one') || can('credits.grant') ? (
+            <Section title="Usage and credits">
+              {can('usage.reset_one') ? (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={resetUsage}
+                    className={DESTRUCTIVE_CLASS}
                   >
-                    {data.resetPromotions.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.description}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-                  Resets
-                  <input
-                    type="number"
-                    min={1}
-                    max={10}
-                    value={resetCount}
-                    onChange={(event) => setResetCount(event.target.value)}
-                    className={`${FIELD_CLASS} w-20`}
-                  />
-                </label>
-                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
-                  Reason
-                  <input
-                    value={resetReason}
-                    onChange={(event) => setResetReason(event.target.value)}
-                    maxLength={280}
-                    className={FIELD_CLASS}
-                  />
-                </label>
-                <button type="button" disabled={busy} onClick={giveResets} className={ACTION_CLASS}>
-                  Bank resets
-                </button>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Banking resets needs an enabled reset promotion; create one under Plans and Free.
-              </p>
-            )}
-          </Section>
-
-          <Section title="Upgrade access and refunds">
-            <div className="flex flex-wrap gap-2">
-              {account.upgradeAccessOverride ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setUpgradeAccess(false)}
-                  className={DESTRUCTIVE_CLASS}
-                >
-                  Remove upgrade access
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setUpgradeAccess(true)}
-                  className={ACTION_CLASS}
-                >
-                  Give upgrade access
-                </button>
-              )}
-              <a
-                href={`/admin/refunds?account=${encodeURIComponent(account.id)}`}
-                className={ACTION_CLASS}
-              >
-                Refund a payment
-              </a>
-            </div>
-          </Section>
-
-          <Section title="Account status">
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
-                Reason, recorded with the change
-                <input
-                  value={statusReason}
-                  onChange={(event) => setStatusReason(event.target.value)}
-                  maxLength={500}
-                  className={FIELD_CLASS}
-                />
-              </label>
-              {account.accountStatus === 'active' ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => changeStatus('suspend-user')}
-                  className={DESTRUCTIVE_CLASS}
-                >
-                  Suspend
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => changeStatus('reactivate-user')}
-                  className={ACTION_CLASS}
-                >
-                  Restore
-                </button>
-              )}
-            </div>
-          </Section>
-
-          <Section title="Support access">
-            {account.workspaces.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                This account belongs to no workspace, so there is nothing to grant access to.
-              </p>
-            ) : (
-              <>
+                    Reset usage
+                  </button>
+                  <button type="button" disabled={busy} onClick={useReset} className={ACTION_CLASS}>
+                    Use a banked reset
+                  </button>
+                </div>
+              ) : null}
+              {can('credits.grant') ? (
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-                    Workspace
-                    <select
-                      value={accessWorkspace}
-                      onChange={(event) => setAccessWorkspace(event.target.value)}
-                      className={FIELD_CLASS}
-                    >
-                      {account.workspaces.map((workspace) => (
-                        <option key={workspace.id} value={workspace.id}>
-                          {workspace.name ?? workspace.id} ({workspace.role})
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-                    Purpose
-                    <select
-                      value={accessPurpose}
-                      onChange={(event) => setAccessPurpose(event.target.value)}
-                      className={FIELD_CLASS}
-                    >
-                      {SUPPORT_ACCESS_PURPOSES.map((purpose) => (
-                        <option key={purpose} value={purpose}>
-                          {purpose.replace(/_/g, ' ')}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-                    Ticket reference
+                    Credits
                     <input
-                      value={accessTicket}
-                      onChange={(event) => setAccessTicket(event.target.value)}
-                      maxLength={128}
-                      className={`${FIELD_CLASS} w-40`}
+                      type="number"
+                      min={1}
+                      inputMode="numeric"
+                      value={grantCredits}
+                      onChange={(event) => setGrantCredits(event.target.value)}
+                      className={`${FIELD_CLASS} w-32`}
                     />
                   </label>
-                </div>
-                <fieldset className="flex flex-wrap gap-3 text-sm">
-                  <legend className="mb-1 text-muted-foreground">What support may read</legend>
-                  {SUPPORT_ACCESS_SCOPES.map((scope) => (
-                    <label key={scope} className="flex items-center gap-1">
-                      <input
-                        type="checkbox"
-                        checked={accessScopes.includes(scope)}
-                        onChange={(event) =>
-                          setAccessScopes((current) =>
-                            event.target.checked
-                              ? [...current, scope]
-                              : current.filter((entry) => entry !== scope),
-                          )
-                        }
-                      />
-                      {scope.replace(/_/g, ' ')}
-                    </label>
-                  ))}
-                </fieldset>
-                <div className="flex flex-wrap items-end gap-2">
                   <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
-                    Reason, at least {MIN_ACCESS_REASON} characters
+                    Reason
                     <input
-                      value={accessReason}
-                      onChange={(event) => setAccessReason(event.target.value)}
-                      maxLength={2000}
+                      value={grantReason}
+                      onChange={(event) => setGrantReason(event.target.value)}
+                      maxLength={280}
                       className={FIELD_CLASS}
                     />
                   </label>
                   <button
                     type="button"
-                    disabled={busy || accessScopes.length === 0}
-                    onClick={requestSupportAccess}
+                    disabled={busy}
+                    onClick={giveCredits}
                     className={ACTION_CLASS}
                   >
-                    Request access
+                    Give credits
                   </button>
                 </div>
-                {grants.length > 0 ? (
-                  <ul className="flex flex-col gap-2">
-                    {grants.map((grant) => (
-                      <li
-                        key={grant.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
-                      >
-                        <span>
-                          {grant.status} · {grant.purpose} · {grant.scopes.join(', ')}
-                          {grant.expires_at ? ` · until ${formatDateTime(grant.expires_at)}` : ''}
-                        </span>
-                        <span className="flex gap-2">
-                          {grant.status === 'pending' ? (
-                            <>
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => decideGrant(grant, 'approve')}
-                                className={ACTION_CLASS}
-                              >
-                                Approve
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => decideGrant(grant, 'deny')}
-                                className={ACTION_CLASS}
-                              >
-                                Deny
-                              </button>
-                            </>
-                          ) : null}
-                          {grant.status === 'approved' ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => decideGrant(grant, 'revoke')}
-                              className={DESTRUCTIVE_CLASS}
-                            >
-                              Revoke
-                            </button>
-                          ) : null}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </>
-            )}
-          </Section>
+              ) : null}
+              {!can('usage.reset_one') ? null : data && data.resetPromotions.length > 0 ? (
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                    Reset promotion
+                    <select
+                      value={resetPromotion}
+                      onChange={(event) => setResetPromotion(event.target.value)}
+                      className={FIELD_CLASS}
+                    >
+                      {data.resetPromotions.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.description}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                    Resets
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={resetCount}
+                      onChange={(event) => setResetCount(event.target.value)}
+                      className={`${FIELD_CLASS} w-20`}
+                    />
+                  </label>
+                  <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+                    Reason
+                    <input
+                      value={resetReason}
+                      onChange={(event) => setResetReason(event.target.value)}
+                      maxLength={280}
+                      className={FIELD_CLASS}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={giveResets}
+                    className={ACTION_CLASS}
+                  >
+                    Bank resets
+                  </button>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Banking resets needs an enabled reset promotion; create one under Plans and Free.
+                </p>
+              )}
+            </Section>
+          ) : null}
 
-          <Section title="Recent activity">
-            {account.activity.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No credit activity recorded.</p>
+          {can('flags.manage') || can('billing.refund') ? (
+            <Section title="Upgrade access and refunds">
+              <div className="flex flex-wrap gap-2">
+                {!can('flags.manage') ? null : account.upgradeAccessOverride ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setUpgradeAccess(false)}
+                    className={DESTRUCTIVE_CLASS}
+                  >
+                    Remove upgrade access
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setUpgradeAccess(true)}
+                    className={ACTION_CLASS}
+                  >
+                    Give upgrade access
+                  </button>
+                )}
+                {can('billing.refund') ? (
+                  <a
+                    href={`/admin/refunds?account=${encodeURIComponent(account.id)}`}
+                    className={ACTION_CLASS}
+                  >
+                    Refund a payment
+                  </a>
+                ) : null}
+              </div>
+            </Section>
+          ) : null}
+
+          {isCeo ? (
+            <Section title="Account status">
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+                  Reason, recorded with the change
+                  <input
+                    value={statusReason}
+                    onChange={(event) => setStatusReason(event.target.value)}
+                    maxLength={500}
+                    className={FIELD_CLASS}
+                  />
+                </label>
+                {account.accountStatus === 'active' ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => changeStatus('suspend-user')}
+                    className={DESTRUCTIVE_CLASS}
+                  >
+                    Suspend
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => changeStatus('reactivate-user')}
+                    className={ACTION_CLASS}
+                  >
+                    Restore
+                  </button>
+                )}
+              </div>
+            </Section>
+          ) : null}
+
+          {isCeo ? (
+            <Section title="Support access">
+              {workspaces.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  This account belongs to no workspace, so there is nothing to grant access to.
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                      Workspace
+                      <select
+                        value={accessWorkspace}
+                        onChange={(event) => setAccessWorkspace(event.target.value)}
+                        className={FIELD_CLASS}
+                      >
+                        {workspaces.map((workspace) => (
+                          <option key={workspace.id} value={workspace.id}>
+                            {workspace.name ?? workspace.id} ({workspace.role})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                      Purpose
+                      <select
+                        value={accessPurpose}
+                        onChange={(event) => setAccessPurpose(event.target.value)}
+                        className={FIELD_CLASS}
+                      >
+                        {SUPPORT_ACCESS_PURPOSES.map((purpose) => (
+                          <option key={purpose} value={purpose}>
+                            {purpose.replace(/_/g, ' ')}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                      Ticket reference
+                      <input
+                        value={accessTicket}
+                        onChange={(event) => setAccessTicket(event.target.value)}
+                        maxLength={128}
+                        className={`${FIELD_CLASS} w-40`}
+                      />
+                    </label>
+                  </div>
+                  <fieldset className="flex flex-wrap gap-3 text-sm">
+                    <legend className="mb-1 text-muted-foreground">What support may read</legend>
+                    {SUPPORT_ACCESS_SCOPES.map((scope) => (
+                      <label key={scope} className="flex items-center gap-1">
+                        <input
+                          type="checkbox"
+                          checked={accessScopes.includes(scope)}
+                          onChange={(event) =>
+                            setAccessScopes((current) =>
+                              event.target.checked
+                                ? [...current, scope]
+                                : current.filter((entry) => entry !== scope),
+                            )
+                          }
+                        />
+                        {scope.replace(/_/g, ' ')}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+                      Reason, at least {MIN_ACCESS_REASON} characters
+                      <input
+                        value={accessReason}
+                        onChange={(event) => setAccessReason(event.target.value)}
+                        maxLength={2000}
+                        className={FIELD_CLASS}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      disabled={busy || accessScopes.length === 0}
+                      onClick={requestSupportAccess}
+                      className={ACTION_CLASS}
+                    >
+                      Request access
+                    </button>
+                  </div>
+                  {grants.length > 0 ? (
+                    <ul className="flex flex-col gap-2">
+                      {grants.map((grant) => (
+                        <li
+                          key={grant.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
+                        >
+                          <span>
+                            {grant.status} · {grant.purpose} · {grant.scopes.join(', ')}
+                            {grant.expires_at ? ` · until ${formatDateTime(grant.expires_at)}` : ''}
+                          </span>
+                          <span className="flex gap-2">
+                            {grant.status === 'pending' ? (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => decideGrant(grant, 'approve')}
+                                  className={ACTION_CLASS}
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => decideGrant(grant, 'deny')}
+                                  className={ACTION_CLASS}
+                                >
+                                  Deny
+                                </button>
+                              </>
+                            ) : null}
+                            {grant.status === 'approved' ? (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => decideGrant(grant, 'revoke')}
+                                className={DESTRUCTIVE_CLASS}
+                              >
+                                Revoke
+                              </button>
+                            ) : null}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </>
+              )}
+            </Section>
+          ) : null}
+
+          <Section title="Credit ledger, newest first">
+            {account.ledger.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No credit transactions recorded.</p>
             ) : (
-              <ul className="flex flex-col gap-1 text-sm">
-                {account.activity.map((entry) => (
-                  <li key={`${entry.at}-${entry.type}`} className="flex flex-wrap gap-2">
+              <ul className="flex flex-col gap-1 text-sm" aria-label="Credit ledger">
+                {account.ledger.map((entry) => (
+                  <li key={entry.id} className="flex flex-wrap gap-2">
                     <span className="text-muted-foreground">{formatDateTime(entry.at)}</span>
                     <span>{entry.type}</span>
                     <span className="tabular-nums">{formatCreditAmount(entry.credits)}</span>
-                    {entry.description ? (
-                      <span className="text-muted-foreground">{entry.description}</span>
+                    {(entry.description ?? entry.source) ? (
+                      <span className="text-muted-foreground">
+                        {entry.description ?? entry.source}
+                      </span>
                     ) : null}
                   </li>
                 ))}

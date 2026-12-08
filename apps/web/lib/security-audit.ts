@@ -1,4 +1,5 @@
 import 'server-only';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { AUDIT_EVENT_SCHEMA_VERSION, type AuditRetentionClass } from '@agiworkforce/types';
 import { resourceUriFor } from './identity/resource-uri';
 import { getNeonDb } from './server/neon-db';
@@ -77,7 +78,7 @@ export interface SecurityAuditEvent {
 // failure is rethrown instead of swallowed, so the caller refuses.
 export async function logSecurityEvent(
   event: SecurityAuditEvent,
-  options: { required?: boolean } = {},
+  options: { required?: boolean; db?: DatabaseAdapter } = {},
 ): Promise<void> {
   const {
     userId,
@@ -90,7 +91,8 @@ export async function logSecurityEvent(
   } = event;
 
   try {
-    const db = getNeonDb();
+    // `options.db` is the transaction of the change this record describes, so both commit or neither does.
+    const db = options.db ?? getNeonDb();
     await db.execute(
       `INSERT INTO security_audit_logs (user_id, event_type, severity, ip_address, user_agent, endpoint, details)
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
@@ -404,6 +406,8 @@ export interface AuditEventDetail {
   resourceType?: string;
   resourceId?: string;
   resourceName?: string;
+  /** The acting staff member's console role, or `platform_admin` for the CEO. */
+  actorRole?: string;
   role?: string;
   previousRole?: string;
   planTier?: string;
@@ -467,6 +471,16 @@ export interface AuditEvent {
   operationRef?: string;
   retentionClass?: AuditRetentionClass;
   requireWorkspaceTrail?: boolean;
+  /**
+   * Write the record on this handle, normally the transaction of the change it
+   * describes, so the change and its record commit or roll back together.
+   */
+  db?: DatabaseAdapter;
+  /**
+   * Throw when the record cannot be written instead of logging and going on.
+   * With `db` set to a transaction, the change is then refused with it.
+   */
+  required?: boolean;
 }
 
 /**
@@ -514,6 +528,7 @@ const AUDIT_DETAIL_KEYS: ReadonlySet<string> = new Set<keyof AuditEventDetail & 
   'resourceType',
   'resourceId',
   'resourceName',
+  'actorRole',
   'role',
   'previousRole',
   'planTier',
@@ -672,7 +687,7 @@ export async function recordAuditEvent(event: AuditEvent): Promise<void> {
       detailsForSecurityLog['description'] = eventType;
     }
 
-    await getNeonDb().execute(
+    await (event.db ?? getNeonDb()).execute(
       `INSERT INTO security_audit_logs (user_id, event_type, severity, ip_address, user_agent, endpoint, details)
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
       [
@@ -688,6 +703,7 @@ export async function recordAuditEvent(event: AuditEvent): Promise<void> {
     await markSecurityEventActivity();
   } catch (err) {
     logger.error({ error: err, eventType }, 'Failed to record audit event');
+    if (event.required) throw err;
   }
 
   trackAuditedProductEvent({

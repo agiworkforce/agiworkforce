@@ -2,14 +2,18 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
-import { addCsrfHeaders } from '@/lib/client/csrf';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import type { FlagDefinition, FlagOverride } from '@/lib/feature-flags/flag-definition';
 import { STORE_TEST_PURCHASES_FLAG_KEY } from '@/lib/feature-flags/store-test-purchases';
 import { isPlatformLeverKey } from '@/lib/feature-flags/platform-lever-key';
 import { formatDateTime, NONE } from '../lib/operator-format';
+import { killSwitchConfirmation } from '../lib/operator-actions';
+import { flagOverrideResource } from '../lib/step-up-resources';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
+import { sendWithStepUp } from './staff-admin-request';
 
 const FLAGS_ENDPOINT = '/api/admin/feature-flags';
 
@@ -46,14 +50,6 @@ interface OverrideForm {
 }
 
 const EMPTY_OVERRIDE: OverrideForm = { subject: 'user', subjectId: '', variant: 'on' };
-
-async function mutate<T>(url: string, method: string, payload: unknown): Promise<T> {
-  return requestJson<T>(url, {
-    method,
-    headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify(payload),
-  });
-}
 
 function flagState(flag: FlagDefinition, nowMs: number): string {
   if (flag.archivedAt) return 'Archived';
@@ -95,10 +91,23 @@ export default function FeatureFlagsPanel() {
   const [editingVersion, setEditingVersion] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [openFlag, setOpenFlag] = useState<string | null>(null);
+  // The flag whose kill switch is being engaged, and what has been typed to confirm it.
+  const [killDraft, setKillDraft] = useState<{ key: string; typed: string } | null>(null);
   const [overrides, setOverrides] = useState<FlagOverride[] | null>(null);
   const [overrideForm, setOverrideForm] = useState<OverrideForm>(EMPTY_OVERRIDE);
   const [testPurchaseAccount, setTestPurchaseAccount] = useState('');
   const { confirm, dialog } = useConfirmAction();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
+
+  // Every write needs a fresh proof bound to the flag it changes, which is
+  // the key the route passes to its own check.
+  const mutate = <T,>(
+    url: string,
+    method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    payload: unknown,
+    flagKey: string,
+    fallback: string,
+  ): Promise<T> => sendWithStepUp<T>(withStepUp, url, method, payload, flagKey, fallback);
 
   const load = useCallback(async () => {
     setError(null);
@@ -132,51 +141,90 @@ export default function FeatureFlagsPanel() {
     }
   }
 
-  async function submitDefinition() {
+  async function saveDefinition(payload: Record<string, unknown>) {
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
-      const payload = definitionPayload(form);
+      const key = payload['key'] as string;
       if (editingVersion === null) {
-        await mutate(FLAGS_ENDPOINT, 'POST', payload);
-        setNotice(
-          `Flag ${payload['key'] as string} created. It serves its default until a rule matches.`,
-        );
+        await mutate(FLAGS_ENDPOINT, 'POST', payload, key, 'Could not save that flag.');
+        setNotice(`Flag ${key} created. It serves its default until a rule matches.`);
       } else {
-        await mutate(`${FLAGS_ENDPOINT}/${encodeURIComponent(form.key)}`, 'PUT', {
-          expectedVersion: editingVersion,
-          flag: payload,
-        });
+        await mutate(
+          `${FLAGS_ENDPOINT}/${encodeURIComponent(form.key)}`,
+          'PUT',
+          { expectedVersion: editingVersion, flag: payload },
+          form.key,
+          'Could not save that flag.',
+        );
         setNotice(`Flag ${form.key} updated.`);
       }
       setForm(EMPTY_FORM);
       setEditingVersion(null);
       await load();
     } catch (submitError) {
-      setError(toUserMessage(submitError, 'Could not save that flag.'));
+      if (!isStepUpCancelled(submitError)) {
+        setError(toUserMessage(submitError, 'Could not save that flag.'));
+      }
     } finally {
       setBusy(false);
     }
   }
 
-  async function toggleKillSwitch(flag: FlagDefinition) {
+  function submitDefinition() {
+    setError(null);
+    setNotice(null);
+    let payload: Record<string, unknown>;
+    try {
+      payload = definitionPayload(form);
+    } catch (submitError) {
+      setError(toUserMessage(submitError, 'Could not save that flag.'));
+      return;
+    }
+    const creating = editingVersion === null;
+    confirm({
+      title: creating ? `Create flag ${form.key.trim()}?` : `Save changes to ${form.key}?`,
+      description: creating
+        ? 'The flag starts serving its default variant and its rules to the people they reach on their next request.'
+        : 'The new variants, default and rules apply to every user and workspace they reach on their next request.',
+      confirmLabel: creating ? 'Create flag' : 'Save flag',
+      destructive: false,
+      onConfirm: () => saveDefinition(payload),
+    });
+  }
+
+  async function toggleKillSwitch(flag: FlagDefinition, typedPhrase?: string) {
     const run = async () => {
       setBusy(true);
       setError(null);
       try {
-        await mutate(`${FLAGS_ENDPOINT}/${encodeURIComponent(flag.key)}`, 'PATCH', {
-          killSwitch: !flag.killSwitch,
-        });
+        await mutate(
+          `${FLAGS_ENDPOINT}/${encodeURIComponent(flag.key)}`,
+          'PATCH',
+          flag.killSwitch ? { killSwitch: false } : { killSwitch: true, confirm: typedPhrase },
+          flag.key,
+          'Could not change the kill switch.',
+        );
+        setKillDraft(null);
         await load();
       } catch (toggleError) {
-        setError(toUserMessage(toggleError, 'Could not change the kill switch.'));
+        if (!isStepUpCancelled(toggleError)) {
+          setError(toUserMessage(toggleError, 'Could not change the kill switch.'));
+        }
       } finally {
         setBusy(false);
       }
     };
     if (flag.killSwitch) {
-      await run();
+      confirm({
+        title: `Restore ${flag.key}?`,
+        description:
+          'The kill switch is released, so every rule, percentage and override on this flag decides again on the next request. Everyone it reaches gets the flag back.',
+        confirmLabel: 'Release kill switch',
+        destructive: false,
+        onConfirm: run,
+      });
       return;
     }
     confirm({
@@ -200,10 +248,18 @@ export default function FeatureFlagsPanel() {
         setBusy(true);
         setError(null);
         try {
-          await mutate(`${FLAGS_ENDPOINT}/${encodeURIComponent(flag.key)}`, 'DELETE', {});
+          await mutate(
+            `${FLAGS_ENDPOINT}/${encodeURIComponent(flag.key)}`,
+            'DELETE',
+            {},
+            flag.key,
+            'Could not archive that flag.',
+          );
           await load();
         } catch (archiveError) {
-          setError(toUserMessage(archiveError, 'Could not archive that flag.'));
+          if (!isStepUpCancelled(archiveError)) {
+            setError(toUserMessage(archiveError, 'Could not archive that flag.'));
+          }
         } finally {
           setBusy(false);
         }
@@ -211,68 +267,108 @@ export default function FeatureFlagsPanel() {
     });
   }
 
-  async function allowStoreTestPurchases() {
+  function allowStoreTestPurchases() {
     const subjectId = testPurchaseAccount.trim();
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      await mutate(
-        `${FLAGS_ENDPOINT}/${encodeURIComponent(STORE_TEST_PURCHASES_FLAG_KEY)}/overrides`,
-        'PUT',
-        { subject: 'user', subjectId, variant: 'on', expiresAt: null },
-      );
-      setTestPurchaseAccount('');
-      setNotice(
-        `${subjectId} can now be granted store test purchases. Remove its override on ${STORE_TEST_PURCHASES_FLAG_KEY} when review or testing ends.`,
-      );
-      await load();
-    } catch (allowError) {
-      setError(toUserMessage(allowError, 'Could not allow that account.'));
-    } finally {
-      setBusy(false);
-    }
+    confirm({
+      title: `Allow store test purchases for ${subjectId}?`,
+      description:
+        'Production grants a store test purchase to this account on its next request, with nothing charged. It stays allowed until its override on the flag is removed.',
+      confirmLabel: 'Allow test purchases',
+      destructive: false,
+      onConfirm: async () => {
+        setBusy(true);
+        setError(null);
+        setNotice(null);
+        try {
+          await mutate(
+            `${FLAGS_ENDPOINT}/${encodeURIComponent(STORE_TEST_PURCHASES_FLAG_KEY)}/overrides`,
+            'PUT',
+            { subject: 'user', subjectId, variant: 'on', expiresAt: null },
+            flagOverrideResource(STORE_TEST_PURCHASES_FLAG_KEY, 'user', subjectId),
+            'Could not allow that account.',
+          );
+          setTestPurchaseAccount('');
+          setNotice(
+            `${subjectId} can now be granted store test purchases. Remove its override on ${STORE_TEST_PURCHASES_FLAG_KEY} when review or testing ends.`,
+          );
+          await load();
+        } catch (allowError) {
+          if (!isStepUpCancelled(allowError)) {
+            setError(toUserMessage(allowError, 'Could not allow that account.'));
+          }
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   }
 
-  async function saveOverride(key: string) {
-    setBusy(true);
-    setError(null);
-    try {
-      await mutate(`${FLAGS_ENDPOINT}/${encodeURIComponent(key)}/overrides`, 'PUT', {
-        ...overrideForm,
-        subjectId: overrideForm.subjectId.trim(),
-        expiresAt: null,
-      });
-      setOverrideForm(EMPTY_OVERRIDE);
-      const body = await requestJson<{ overrides: FlagOverride[] }>(
-        `${FLAGS_ENDPOINT}/${encodeURIComponent(key)}`,
-      );
-      setOverrides(body.overrides);
-    } catch (overrideError) {
-      setError(toUserMessage(overrideError, 'Could not set that override.'));
-    } finally {
-      setBusy(false);
-    }
+  function saveOverride(key: string) {
+    const subjectId = overrideForm.subjectId.trim();
+    confirm({
+      title: `Set ${key} to ${overrideForm.variant} for ${subjectId}?`,
+      description: `This ${overrideForm.subject} gets the ${overrideForm.variant} variant of ${key} on its next request, whatever the rules say.`,
+      confirmLabel: 'Set override',
+      destructive: false,
+      onConfirm: async () => {
+        setBusy(true);
+        setError(null);
+        try {
+          await mutate(
+            `${FLAGS_ENDPOINT}/${encodeURIComponent(key)}/overrides`,
+            'PUT',
+            { ...overrideForm, subjectId, expiresAt: null },
+            flagOverrideResource(key, overrideForm.subject, subjectId),
+            'Could not set that override.',
+          );
+          setOverrideForm(EMPTY_OVERRIDE);
+          const body = await requestJson<{ overrides: FlagOverride[] }>(
+            `${FLAGS_ENDPOINT}/${encodeURIComponent(key)}`,
+          );
+          setOverrides(body.overrides);
+        } catch (overrideError) {
+          if (!isStepUpCancelled(overrideError)) {
+            setError(toUserMessage(overrideError, 'Could not set that override.'));
+          }
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   }
 
-  async function removeOverride(key: string, override: FlagOverride) {
-    setBusy(true);
-    setError(null);
-    try {
-      await mutate(`${FLAGS_ENDPOINT}/${encodeURIComponent(key)}/overrides`, 'DELETE', {
-        subject: override.subject,
-        subjectId: override.subjectId,
-      });
-      setOverrides((current) =>
-        (current ?? []).filter(
-          (entry) => entry.subject !== override.subject || entry.subjectId !== override.subjectId,
-        ),
-      );
-    } catch (removeError) {
-      setError(toUserMessage(removeError, 'Could not remove that override.'));
-    } finally {
-      setBusy(false);
-    }
+  function removeOverride(key: string, override: FlagOverride) {
+    confirm({
+      title: `Remove the override on ${key} for ${override.subjectId}?`,
+      description: `This ${override.subject} goes back to what the rules on ${key} decide, on its next request.`,
+      confirmLabel: 'Remove override',
+      destructive: true,
+      onConfirm: async () => {
+        setBusy(true);
+        setError(null);
+        try {
+          await mutate(
+            `${FLAGS_ENDPOINT}/${encodeURIComponent(key)}/overrides`,
+            'DELETE',
+            { subject: override.subject, subjectId: override.subjectId },
+            flagOverrideResource(key, override.subject, override.subjectId),
+            'Could not remove that override.',
+          );
+          setOverrides((current) =>
+            (current ?? []).filter(
+              (entry) =>
+                entry.subject !== override.subject || entry.subjectId !== override.subjectId,
+            ),
+          );
+        } catch (removeError) {
+          if (!isStepUpCancelled(removeError)) {
+            setError(toUserMessage(removeError, 'Could not remove that override.'));
+          }
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   }
 
   const nowMs = Date.now();
@@ -291,6 +387,7 @@ export default function FeatureFlagsPanel() {
       </div>
 
       {dialog}
+      {stepUpDialog}
 
       {error ? (
         <p role="alert" className="text-sm text-danger">
@@ -359,7 +456,11 @@ export default function FeatureFlagsPanel() {
                         <button
                           className={ACTION_CLASS}
                           disabled={busy}
-                          onClick={() => void toggleKillSwitch(flag)}
+                          onClick={() =>
+                            flag.killSwitch
+                              ? void toggleKillSwitch(flag)
+                              : setKillDraft({ key: flag.key, typed: '' })
+                          }
                         >
                           {flag.killSwitch ? 'Restore' : 'Kill'}
                         </button>
@@ -379,6 +480,38 @@ export default function FeatureFlagsPanel() {
                         </button>
                       </div>
                     )}
+                    {killDraft?.key === flag.key && !flag.killSwitch ? (
+                      <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-3">
+                        <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                          Type {killSwitchConfirmation(flag.key)} to confirm
+                          <input
+                            value={killDraft.typed}
+                            onChange={(event) =>
+                              setKillDraft({ key: flag.key, typed: event.target.value })
+                            }
+                            placeholder={killSwitchConfirmation(flag.key)}
+                            autoComplete="off"
+                            className={FIELD_CLASS}
+                          />
+                        </label>
+                        <button
+                          className={DESTRUCTIVE_CLASS}
+                          disabled={
+                            busy || killDraft.typed.trim() !== killSwitchConfirmation(flag.key)
+                          }
+                          onClick={() => void toggleKillSwitch(flag, killDraft.typed.trim())}
+                        >
+                          Engage kill switch
+                        </button>
+                        <button
+                          className={ACTION_CLASS}
+                          disabled={busy}
+                          onClick={() => setKillDraft(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : null}
                     {openFlag === flag.key ? (
                       <div className="mt-3 border-t border-border pt-3">
                         {overrides === null ? (
@@ -407,7 +540,7 @@ export default function FeatureFlagsPanel() {
                                 <button
                                   className={ACTION_CLASS}
                                   disabled={busy}
-                                  onClick={() => void removeOverride(flag.key, override)}
+                                  onClick={() => removeOverride(flag.key, override)}
                                 >
                                   Remove
                                 </button>
@@ -467,7 +600,7 @@ export default function FeatureFlagsPanel() {
                           <button
                             className={ACTION_CLASS}
                             disabled={busy || overrideForm.subjectId.trim().length === 0}
-                            onClick={() => void saveOverride(flag.key)}
+                            onClick={() => saveOverride(flag.key)}
                           >
                             Set override
                           </button>
@@ -502,7 +635,7 @@ export default function FeatureFlagsPanel() {
           <button
             className={ACTION_CLASS}
             disabled={busy || testPurchaseAccount.trim().length === 0}
-            onClick={() => void allowStoreTestPurchases()}
+            onClick={allowStoreTestPurchases}
           >
             Allow test purchases
           </button>
@@ -573,7 +706,7 @@ export default function FeatureFlagsPanel() {
           />
         </label>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button className={ACTION_CLASS} disabled={busy} onClick={() => void submitDefinition()}>
+          <button className={ACTION_CLASS} disabled={busy} onClick={submitDefinition}>
             {editingVersion === null ? 'Create flag' : 'Save flag'}
           </button>
           {editingVersion === null ? null : (
