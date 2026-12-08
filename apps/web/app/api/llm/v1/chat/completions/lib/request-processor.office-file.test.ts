@@ -117,16 +117,6 @@ describe('a follow-up that changes a file this chat just made', () => {
     ];
     expect(continuesOfficeFileWork(parseMessages(plain), 2, 'Add an example.')).toBe(false);
   });
-
-  it('keeps a text-file tool on a plan with text files only', () => {
-    const { messages } = thread(madeFile);
-    const request = parseChatRequest({ model: 'test-model', messages, stream: true });
-    applyManagedOfficeFileCreation(request, [], { continuingFileWork: true, textFilesOnly: true });
-    const format = request.tools?.[0]?.function.parameters as {
-      properties: { format: { enum: string[] } };
-    };
-    expect(format.properties.format.enum).toEqual(['txt', 'md', 'csv']);
-  });
 });
 
 function parseMessages(messages: Record<string, unknown>[]) {

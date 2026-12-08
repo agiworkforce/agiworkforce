@@ -205,7 +205,8 @@ registration, purchases or changes to production resources; all work and verific
   Backlog: CAP-092.
 - **D-2026-11-28-28 Downgrades revoke paid services, nothing else.** Local and BYOK stay available
   without a paid plan; managed connectors, managed Remote Control and other paid services follow
-  entitlements, revoked at the effective downgrade; every restricted operation revalidates the
+  entitlements, revoked at the effective downgrade (superseded for connectors by D-2026-12-07-04:
+  Free includes connectors, so a downgrade to Free keeps them within Free's limits); every restricted operation revalidates the
   entitlement, so a paired phone does not keep managed access; pairings may stay stored; no
   conversation, memory, configuration or artifact is deleted; the user is told what changes, when
   and how to recover. Backlog: CAP-093.

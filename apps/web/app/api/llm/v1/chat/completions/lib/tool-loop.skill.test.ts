@@ -400,7 +400,7 @@ describe('managed Cloud Skill tool loop', () => {
     expect(output).toContain('Unknown skill: nowhere-skill');
   });
 
-  it('refuses a Word skill load on a text-files-only plan with a plain result, not an error', async () => {
+  it('loads a Word skill on the Free plan, as on a paid one (D-2026-12-07-04)', async () => {
     const wordDirectory = join(root, 'document-creation');
     await mkdir(wordDirectory, { recursive: true });
     await writeFile(
@@ -419,7 +419,7 @@ describe('managed Cloud Skill tool loop', () => {
     resetManagedSkillCatalogCacheForTests();
     provider.stream
       .mockResolvedValueOnce(toolCallStream('document-creation'))
-      .mockResolvedValueOnce(finalAnswerStream('That needs a paid plan.'));
+      .mockResolvedValueOnce(finalAnswerStream('Here is the document.'));
     const processed = {
       ...makeProcessed(root, false),
       subscriptionTier: 'free',
@@ -428,9 +428,12 @@ describe('managed Cloud Skill tool loop', () => {
 
     const output = await collect(runToolLoop(processed, { approvalMode: 'auto' }));
 
-    expect(output).toContain('need a paid plan');
-    expect(output).not.toContain('Build the docx with the office file tool');
+    expect(output).not.toContain('need a paid plan');
     expect(output).not.toContain('Unknown skill');
+    const secondRequest = provider.stream.mock.calls[1]?.[2] as ProcessedRequest['llmRequest'];
+    expect(JSON.stringify(secondRequest.messages)).toContain(
+      'Build the docx with the office file tool',
+    );
     expect(activityEvents(output)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: 'tool-execution-end', name: 'skill', isError: false }),

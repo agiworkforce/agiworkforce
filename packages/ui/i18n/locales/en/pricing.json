@@ -254,5 +254,14 @@
   "scheduledTasksAndSandboxes_one": "{{count}} scheduled task and {{minutes}}-minute sandboxes",
   "scheduledTasksAndSandboxesHours_one": "{{count}} scheduled task and {{hours}}-hour sandboxes",
   "scheduledTasksAndSandboxes_other": "{{count}} scheduled tasks and {{minutes}}-minute sandboxes",
-  "scheduledTasksAndSandboxesHours_other": "{{count}} scheduled tasks and {{hours}}-hour sandboxes"
+  "scheduledTasksAndSandboxesHours_other": "{{count}} scheduled tasks and {{hours}}-hour sandboxes",
+  "cardFreeMemory": "Memory that carries across your chats",
+  "cardFreeVoice": "Voice conversations, {{minutes}} minutes a month",
+  "cardFreeSkillsAndFiles": "Skills, and Word, Excel, PowerPoint, PDF and text files",
+  "cardFreeConnectors": "Connectors for the apps available now",
+  "cardFreeSandbox": "Code that runs in a sandbox",
+  "compareRowOfficeFiles": "Word, Excel, PowerPoint, PDF and text files",
+  "compareRowVoice": "Voice conversations",
+  "compareVoiceMinutes": "{{minutes}} min a month",
+  "compareConnectorsSomeApps": "For the apps available now"
 }
