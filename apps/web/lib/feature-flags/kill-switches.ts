@@ -52,7 +52,7 @@ export function capabilityKillSwitchKey(capability: KillSwitchCapability): strin
   return `${CAPABILITY_FLAG_PREFIX}${capabilityFlagSuffix(capability)}`;
 }
 
-function slugify(value: string): string {
+export function slugify(value: string): string {
   return value
     .toLowerCase()
     .replace(/[^a-z0-9_]+/g, '-')

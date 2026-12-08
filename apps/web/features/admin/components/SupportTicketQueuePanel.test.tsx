@@ -260,4 +260,45 @@ describe('SupportTicketQueuePanel', () => {
       'In progress',
     );
   });
+
+  it('offers a staff role neither escalation nor access recovery, and links to its own accounts page', async () => {
+    const user = userEvent.setup();
+    mocks.fetch.mockResolvedValueOnce(jsonResponse({ tickets: [TICKET], nextOffset: null }));
+    mocks.fetch.mockResolvedValueOnce(jsonResponse({ ticket: TICKET, replies: [CUSTOMER_REPLY] }));
+    render(
+      <SupportTicketQueuePanel
+        scope={{
+          canEscalate: false,
+          canRecover: false,
+          accountsPath: '/admin/staff/support',
+          accountsHash: '',
+        }}
+      />,
+    );
+
+    await user.click(await screen.findByRole('button', { name: /Export never arrives/ }));
+
+    expect(await screen.findByText(CUSTOMER_REPLY.message)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Escalate' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Escalation summary for engineering')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Account actions' })).toHaveAttribute(
+      'href',
+      '/admin/staff/support?account=user_customer',
+    );
+  });
+
+  it('keeps escalation and the CEO account link for the CEO', async () => {
+    const user = userEvent.setup();
+    mocks.fetch.mockResolvedValueOnce(jsonResponse({ tickets: [TICKET], nextOffset: null }));
+    mocks.fetch.mockResolvedValueOnce(jsonResponse({ ticket: TICKET, replies: [CUSTOMER_REPLY] }));
+    render(<SupportTicketQueuePanel />);
+
+    await user.click(await screen.findByRole('button', { name: /Export never arrives/ }));
+
+    expect(await screen.findByRole('button', { name: 'Escalate' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Account actions' })).toHaveAttribute(
+      'href',
+      '/admin?account=user_customer#accounts',
+    );
+  });
 });

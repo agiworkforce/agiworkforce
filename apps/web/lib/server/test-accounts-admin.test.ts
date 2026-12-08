@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Mod0 = typeof import('@/lib/logger');
 type Mod1 = typeof import('@/lib/server/neon-db');
 type Mod2 = typeof import('@/lib/security-audit');
+type Mod3 = typeof import('@/lib/services/entitlement-resolution');
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
@@ -13,7 +14,8 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<Mod1>()),
   getNeonDb: vi.fn(),
 }));
-vi.mock('@/lib/services/entitlement-resolution', () => ({
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<Mod3>()),
   resolveEntitlementBundle: vi.fn(),
 }));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
@@ -29,6 +31,8 @@ import {
   listTestAccounts,
   registerTestAccount,
   removeTestAccount,
+  setTestAccountPlanOverride,
+  testAccountPlanOptions,
   type TestAccountActor,
 } from './test-accounts-admin';
 
@@ -52,6 +56,8 @@ interface FakeOptions {
   insertReturns?: boolean;
   removeReturns?: boolean;
   targetHoldsRole?: boolean;
+  /** The active registry entry's current override; undefined means no active entry. */
+  activeOverride?: string | null;
 }
 
 const FREE_BUNDLE = {
@@ -86,8 +92,14 @@ function fakeDb(options: FakeOptions = {}) {
       if (sql.includes('insert into public.test_accounts')) {
         return options.insertReturns === false ? [] : [{ id: 'row_1' }];
       }
+      if (sql.includes('select id, plan_override')) {
+        return options.activeOverride === undefined
+          ? []
+          : [{ id: 'row_1', plan_override: options.activeOverride }];
+      }
+      if (sql.includes('set plan_override')) return [];
       if (sql.includes('update public.test_accounts')) {
-        return options.removeReturns === false ? [] : [{ reason: 'qa' }];
+        return options.removeReturns === false ? [] : [{ reason: 'qa', plan_override: 'pro' }];
       }
       return [];
     }),
@@ -264,8 +276,8 @@ describe('removeTestAccount', () => {
     expect(stored).toMatchObject({
       actorRole: 'engineering',
       status: 'removed',
-      changesBefore: ['test_account=true'],
-      changesAfter: ['test_account=false'],
+      changesBefore: ['test_account=true', 'plan_override=pro'],
+      changesAfter: ['test_account=false', 'plan_override=none'],
     });
   });
 
@@ -297,7 +309,23 @@ describe('listTestAccounts', () => {
           created_at: '2026-12-08T00:00:00.000Z',
           removed_at: null,
           removed_by: null,
+          plan_override: 'pro',
+          override_updated_at: '2026-12-08T01:00:00.000Z',
+          override_updated_by: 'user_eng',
           email: 'q@example.test',
+        },
+        {
+          id: '2',
+          user_id: 'u2',
+          reason: 'qa',
+          created_by: 'user_ceo',
+          created_at: '2026-12-07T00:00:00.000Z',
+          removed_at: '2026-12-08T00:00:00.000Z',
+          removed_by: 'user_ceo',
+          plan_override: 'max',
+          override_updated_at: null,
+          override_updated_by: null,
+          email: null,
         },
       ]),
     } as unknown as DatabaseAdapter;
@@ -311,7 +339,147 @@ describe('listTestAccounts', () => {
         createdAt: '2026-12-08T00:00:00.000Z',
         removedAt: null,
         removedBy: null,
+        planOverride: 'pro',
+        overrideUpdatedAt: '2026-12-08T01:00:00.000Z',
+        overrideUpdatedBy: 'user_eng',
       },
+      expect.objectContaining({ id: '2', planOverride: null }),
     ]);
+  });
+
+  it('offers the catalog self-serve individual plans, named as the catalog names them', () => {
+    const options = testAccountPlanOptions();
+    expect(options.map((option) => option.tier)).toEqual(['basic', 'pro', 'max', 'max_15x']);
+    expect(options.every((option) => option.label.length > 0)).toBe(true);
+  });
+});
+
+describe('setTestAccountPlanOverride', () => {
+  const set = (actor: TestAccountActor, planOverride: string | null, db: DatabaseAdapter) =>
+    setTestAccountPlanOverride(actor, { targetUserId: 'user_t', planOverride }, db);
+
+  it.each([
+    ['the CEO', ceo],
+    ['Engineering', engineering],
+  ])(
+    'sets the plan for %s and audits before and after in the same transaction',
+    async (_l, actor) => {
+      const { db, calls } = fakeDb({ activeOverride: null });
+      await set(actor, 'pro', db);
+
+      const select = calls.find((call) => call.sql.includes('select id, plan_override'));
+      expect(select?.sql).toContain('removed_at is null');
+      expect(select?.sql).toContain('for update');
+      const update = calls.find((call) => call.sql.includes('set plan_override'));
+      expect(update?.params).toEqual(['row_1', 'pro', actor.userId, 'user_t']);
+      expect(recordAuditEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ db, required: true }),
+      );
+      const stored = sanitizeAuditDetail(vi.mocked(recordAuditEvent).mock.calls[0]?.[0].detail);
+      expect(stored).toMatchObject({
+        resourceType: 'test_account',
+        resourceId: 'user_t',
+        actorRole: actor.staff.kind === 'staff' ? 'engineering' : 'platform_admin',
+        status: 'plan_override_set',
+        changesBefore: ['plan_override=none'],
+        changesAfter: ['plan_override=pro'],
+      });
+    },
+  );
+
+  it('clears the plan and records what it was', async () => {
+    const { db } = fakeDb({ activeOverride: 'max' });
+    await set(ceo, null, db);
+    const stored = sanitizeAuditDetail(vi.mocked(recordAuditEvent).mock.calls[0]?.[0].detail);
+    expect(stored).toMatchObject({
+      status: 'plan_override_cleared',
+      changesBefore: ['plan_override=max'],
+      changesAfter: ['plan_override=none'],
+    });
+  });
+
+  it('writes nothing and records nothing when the plan is already the one asked for', async () => {
+    const { db, calls } = fakeDb({ activeOverride: 'pro' });
+    await set(ceo, 'pro', db);
+    expect(calls.some((call) => call.sql.includes('set plan_override'))).toBe(false);
+    expect(recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('fails the change when its audit record cannot be written', async () => {
+    const { db } = fakeDb({ activeOverride: null });
+    vi.mocked(recordAuditEvent).mockRejectedValueOnce(new Error('audit table down'));
+    await expect(set(ceo, 'pro', db)).rejects.toThrow('audit table down');
+  });
+
+  it('refuses an account that is not an active test account', async () => {
+    const { db, calls } = fakeDb();
+    await expect(set(ceo, 'pro', db)).rejects.toThrow(/not a test account/);
+    expect(calls.some((call) => call.sql.includes('set plan_override'))).toBe(false);
+    expect(recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it.each(['free', 'team', 'team_premium', 'enterprise', 'byok', 'platinum'])(
+    'refuses %s as a plan override',
+    async (tier) => {
+      const { db, calls } = fakeDb({ activeOverride: null });
+      await expect(set(ceo, tier, db)).rejects.toThrow(/self-serve plan/);
+      expect(calls).toHaveLength(0);
+    },
+  );
+
+  it('refuses a role without the capability, whatever the route let through', async () => {
+    const { db, calls } = fakeDb({ activeOverride: null });
+    await expect(set(finance, 'pro', db)).rejects.toMatchObject({ statusCode: 403 });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("refuses the actor's own account and a staff member's account", async () => {
+    const own = fakeDb({ activeOverride: null });
+    await expect(
+      setTestAccountPlanOverride(
+        engineering,
+        { targetUserId: 'user_eng', planOverride: 'pro' },
+        own.db,
+      ),
+    ).rejects.toMatchObject({ statusCode: 403 });
+    const colleague = fakeDb({ activeOverride: null, targetHoldsRole: true });
+    await expect(set(engineering, 'pro', colleague.db)).rejects.toMatchObject({ statusCode: 403 });
+    expect(recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it("checks the account's own billing without the override, and refuses a real customer", async () => {
+    vi.mocked(resolveEntitlementBundle).mockResolvedValue(
+      bundle({ subscription: { plan_tier: 'pro', stripe_subscription_id: 'sub_1' } }),
+    );
+    const { db, calls } = fakeDb({ activeOverride: null });
+    await expect(set(ceo, 'max', db)).rejects.toThrow(/real customer/);
+    expect(resolveEntitlementBundle).toHaveBeenCalledWith(db, 'user_t', {
+      includeTestAccountOverride: false,
+    });
+    expect(calls.some((call) => call.sql.includes('set plan_override'))).toBe(false);
+  });
+
+  it.each(['byok', 'local-only'])(
+    'refuses a plan on an account whose own row is on %s, which the read would ignore',
+    async (plan) => {
+      vi.mocked(resolveEntitlementBundle).mockResolvedValue(
+        bundle({ plan, subscription: { plan_tier: plan } }),
+      );
+      const { db } = fakeDb({ activeOverride: null });
+      await expect(set(ceo, 'pro', db)).rejects.toThrow(/Local or BYOK/);
+      expect(recordAuditEvent).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses an account that has bought credits since it was registered', async () => {
+    const { db } = fakeDb({ activeOverride: null, purchases: { purchase: true } });
+    await expect(set(ceo, 'pro', db)).rejects.toThrow(/bought credits/);
+    expect(recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the billing state cannot be read', async () => {
+    vi.mocked(resolveEntitlementBundle).mockRejectedValue(new Error('billing down'));
+    const { db } = fakeDb({ activeOverride: null });
+    await expect(set(ceo, 'pro', db)).rejects.toMatchObject({ statusCode: 503 });
   });
 });

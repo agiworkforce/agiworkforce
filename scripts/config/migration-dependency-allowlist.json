@@ -32,9 +32,24 @@
       "reason": "reads and writes test_accounts for the test-account routes; migration 0470 is applied before the build that carries the staff console reaches production, and the routes fail closed until then"
     },
     {
+      "file": "apps/web/lib/server/test-accounts-admin.ts",
+      "migration": 471,
+      "reason": "reads and writes the test-account plan override for the test-account routes; migration 0471 is applied before the build that carries the override reaches production, and the routes fail closed until then"
+    },
+    {
       "file": "apps/web/lib/services/deletion-manifest.ts",
       "migration": 470,
       "reason": "declares staff_roles, test_accounts and staff_limit_usage as user-keyed tables for erasure; migration 0470 is applied before the build that carries the staff console reaches production"
+    },
+    {
+      "file": "apps/web/lib/services/entitlement-resolution.ts",
+      "migration": 470,
+      "reason": "reads test_accounts for the test-account plan override on the service connection; before migration 0470 is applied the read fails and the account keeps its own billing, so no customer's entitlement changes"
+    },
+    {
+      "file": "apps/web/lib/services/entitlement-resolution.ts",
+      "migration": 471,
+      "reason": "reads test_accounts.plan_override; before migration 0471 is applied the undefined-column error is read as no override and the account keeps its own billing, so no customer's entitlement changes"
     }
   ]
 }

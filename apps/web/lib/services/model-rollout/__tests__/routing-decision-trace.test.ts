@@ -22,7 +22,7 @@ import {
 } from '../routing-decision-trace-service';
 
 const TRACE = {
-  schemaVersion: 4,
+  schemaVersion: 5,
   policyVersion: 17,
   requestId: 'request-1',
   selection: 'auto',
@@ -50,6 +50,7 @@ const TRACE = {
     unfundedRouteCount: 0,
     policyExcludedRouteCount: 0,
     preferredRouteId: null,
+    operatorRouteId: null,
     currentModelKey: null,
     budgetConstrained: false,
     workspaceModelPolicy: false,

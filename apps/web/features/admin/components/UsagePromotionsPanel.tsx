@@ -11,6 +11,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import { formatCount, formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS } from '../lib/operator-styles';
+import ReadOnlyNote from './ReadOnlyNote';
 import { sendWithStepUp } from './staff-admin-request';
 
 const ENDPOINT = '/api/admin/usage-promotions';
@@ -178,7 +179,7 @@ function promotionLabel(slug: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export default function UsagePromotionsPanel() {
+export default function UsagePromotionsPanel({ readOnly = false }: { readOnly?: boolean } = {}) {
   const [list, setList] = useState<PromotionList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -342,7 +343,7 @@ export default function UsagePromotionsPanel() {
                     <button
                       type="button"
                       className={ACTION_CLASS}
-                      disabled={busy}
+                      disabled={busy || readOnly}
                       onClick={() => {
                         setForm(formFor(promotion));
                         setEditingVersion(promotion.version);
@@ -359,222 +360,227 @@ export default function UsagePromotionsPanel() {
         </div>
       ) : null}
 
-      <form
-        className={CARD_CLASS}
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        <h3 className="text-h5">{editing ? `Editing ${form.id}` : 'New promotion'}</h3>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-            Name, lowercase with dashes
-            <input
-              className={FIELD_CLASS}
-              value={form.id}
-              readOnly={editing}
-              onChange={(event) => patch({ id: event.target.value })}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-            Kind
-            <select
-              className={FIELD_CLASS}
-              value={form.kind}
-              disabled={editing}
-              onChange={(event) => patch({ kind: event.target.value as Kind })}
-            >
-              {(Object.keys(KIND_LABEL) as Kind[]).map((value) => (
-                <option key={value} value={value}>
-                  {KIND_LABEL[value]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm text-muted-foreground sm:col-span-2">
-            Description
-            <input
-              className={FIELD_CLASS}
-              value={form.description}
-              onChange={(event) => patch({ description: event.target.value })}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-            Starts
-            <input
-              type="datetime-local"
-              className={FIELD_CLASS}
-              value={form.startsAt}
-              onChange={(event) => patch({ startsAt: event.target.value })}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-            Ends
-            <input
-              type="datetime-local"
-              className={FIELD_CLASS}
-              value={form.endsAt}
-              onChange={(event) => patch({ endsAt: event.target.value })}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-            Most it may give away, in credits
-            <input
-              type="number"
-              min={1}
-              className={FIELD_CLASS}
-              value={form.costCeilingCredits}
-              onChange={(event) => patch({ costCeilingCredits: event.target.value })}
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={form.enabled}
-              onChange={(event) => patch({ enabled: event.target.checked })}
-            />
-            On
-          </label>
-        </div>
-
-        <fieldset className="mt-3">
-          <legend className="text-sm text-muted-foreground">Plans</legend>
-          <div className="mt-1 flex flex-wrap gap-3">
-            {planOptions.map((plan) => (
-              <label key={plan} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.plans.includes(plan)}
-                  onChange={() => patch({ plans: toggled(form.plans, plan) })}
-                />
-                {plan}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        {form.kind === 'limit_uplift' ? (
+      {readOnly ? <ReadOnlyNote /> : null}
+      {readOnly ? null : (
+        <form
+          className={CARD_CLASS}
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          <h3 className="text-h5">{editing ? `Editing ${form.id}` : 'New promotion'}</h3>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-              Raise by, percent
+              Name, lowercase with dashes
               <input
-                type="number"
-                min={1}
-                max={1000}
                 className={FIELD_CLASS}
-                value={form.upliftPercent}
-                onChange={(event) => patch({ upliftPercent: event.target.value })}
+                value={form.id}
+                readOnly={editing}
+                onChange={(event) => patch({ id: event.target.value })}
               />
             </label>
-            <fieldset>
-              <legend className="text-sm text-muted-foreground">Limits it raises</legend>
-              <div className="mt-1 flex flex-wrap gap-3">
-                {USAGE_LIMIT_UPLIFT_WINDOWS.map((window) => (
-                  <label key={window} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form.upliftWindows.includes(window)}
-                      onChange={() => patch({ upliftWindows: toggled(form.upliftWindows, window) })}
-                    />
-                    {window}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="sm:col-span-2">
-              <legend className="text-sm text-muted-foreground">
-                Only for these kinds of work, or none ticked for all
-              </legend>
-              <div className="mt-1 flex flex-wrap gap-3">
-                {USAGE_WORKLOADS.map((workload) => (
-                  <label key={workload} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form.upliftWorkloads.includes(workload)}
-                      onChange={() =>
-                        patch({ upliftWorkloads: toggled(form.upliftWorkloads, workload) })
-                      }
-                    />
-                    {workload}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-        ) : (
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-              Granted from
+              Kind
               <select
                 className={FIELD_CLASS}
-                value={form.resetSource}
-                onChange={(event) =>
-                  patch({ resetSource: event.target.value as Form['resetSource'] })
-                }
+                value={form.kind}
+                disabled={editing}
+                onChange={(event) => patch({ kind: event.target.value as Kind })}
               >
-                {USAGE_LIMIT_RESET_SOURCES.map((source) => (
-                  <option key={source} value={source}>
-                    {source}
+                {(Object.keys(KIND_LABEL) as Kind[]).map((value) => (
+                  <option key={value} value={value}>
+                    {KIND_LABEL[value]}
                   </option>
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-              Resets per grant
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground sm:col-span-2">
+              Description
               <input
-                type="number"
-                min={1}
-                max={10}
                 className={FIELD_CLASS}
-                value={form.resetsPerGrant}
-                onChange={(event) => patch({ resetsPerGrant: event.target.value })}
+                value={form.description}
+                onChange={(event) => patch({ description: event.target.value })}
               />
             </label>
             <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-              Days a reset stays usable
+              Starts
               <input
-                type="number"
-                min={1}
-                max={365}
+                type="datetime-local"
                 className={FIELD_CLASS}
-                value={form.resetValidDays}
-                onChange={(event) => patch({ resetValidDays: event.target.value })}
+                value={form.startsAt}
+                onChange={(event) => patch({ startsAt: event.target.value })}
               />
             </label>
             <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-              Applies once usage reaches, percent
+              Ends
+              <input
+                type="datetime-local"
+                className={FIELD_CLASS}
+                value={form.endsAt}
+                onChange={(event) => patch({ endsAt: event.target.value })}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+              Most it may give away, in credits
               <input
                 type="number"
-                min={0}
-                max={100}
+                min={1}
                 className={FIELD_CLASS}
-                value={form.applyAtPercent}
-                onChange={(event) => patch({ applyAtPercent: event.target.value })}
+                value={form.costCeilingCredits}
+                onChange={(event) => patch({ costCeilingCredits: event.target.value })}
               />
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form.enabled}
+                onChange={(event) => patch({ enabled: event.target.checked })}
+              />
+              On
             </label>
           </div>
-        )}
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="submit" className={ACTION_CLASS} disabled={busy}>
-            {editing ? 'Save promotion' : 'Create promotion'}
-          </button>
-          {editing ? (
-            <button
-              type="button"
-              className={ACTION_CLASS}
-              disabled={busy}
-              onClick={() => {
-                setForm(EMPTY_FORM);
-                setEditingVersion(null);
-              }}
-            >
-              Cancel
+          <fieldset className="mt-3">
+            <legend className="text-sm text-muted-foreground">Plans</legend>
+            <div className="mt-1 flex flex-wrap gap-3">
+              {planOptions.map((plan) => (
+                <label key={plan} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={form.plans.includes(plan)}
+                    onChange={() => patch({ plans: toggled(form.plans, plan) })}
+                  />
+                  {plan}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {form.kind === 'limit_uplift' ? (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                Raise by, percent
+                <input
+                  type="number"
+                  min={1}
+                  max={1000}
+                  className={FIELD_CLASS}
+                  value={form.upliftPercent}
+                  onChange={(event) => patch({ upliftPercent: event.target.value })}
+                />
+              </label>
+              <fieldset>
+                <legend className="text-sm text-muted-foreground">Limits it raises</legend>
+                <div className="mt-1 flex flex-wrap gap-3">
+                  {USAGE_LIMIT_UPLIFT_WINDOWS.map((window) => (
+                    <label key={window} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={form.upliftWindows.includes(window)}
+                        onChange={() =>
+                          patch({ upliftWindows: toggled(form.upliftWindows, window) })
+                        }
+                      />
+                      {window}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset className="sm:col-span-2">
+                <legend className="text-sm text-muted-foreground">
+                  Only for these kinds of work, or none ticked for all
+                </legend>
+                <div className="mt-1 flex flex-wrap gap-3">
+                  {USAGE_WORKLOADS.map((workload) => (
+                    <label key={workload} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={form.upliftWorkloads.includes(workload)}
+                        onChange={() =>
+                          patch({ upliftWorkloads: toggled(form.upliftWorkloads, workload) })
+                        }
+                      />
+                      {workload}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+          ) : (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                Granted from
+                <select
+                  className={FIELD_CLASS}
+                  value={form.resetSource}
+                  onChange={(event) =>
+                    patch({ resetSource: event.target.value as Form['resetSource'] })
+                  }
+                >
+                  {USAGE_LIMIT_RESET_SOURCES.map((source) => (
+                    <option key={source} value={source}>
+                      {source}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                Resets per grant
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  className={FIELD_CLASS}
+                  value={form.resetsPerGrant}
+                  onChange={(event) => patch({ resetsPerGrant: event.target.value })}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                Days a reset stays usable
+                <input
+                  type="number"
+                  min={1}
+                  max={365}
+                  className={FIELD_CLASS}
+                  value={form.resetValidDays}
+                  onChange={(event) => patch({ resetValidDays: event.target.value })}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                Applies once usage reaches, percent
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  className={FIELD_CLASS}
+                  value={form.applyAtPercent}
+                  onChange={(event) => patch({ applyAtPercent: event.target.value })}
+                />
+              </label>
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="submit" className={ACTION_CLASS} disabled={busy}>
+              {editing ? 'Save promotion' : 'Create promotion'}
             </button>
-          ) : null}
-        </div>
-      </form>
+            {editing ? (
+              <button
+                type="button"
+                className={ACTION_CLASS}
+                disabled={busy}
+                onClick={() => {
+                  setForm(EMPTY_FORM);
+                  setEditingVersion(null);
+                }}
+              >
+                Cancel
+              </button>
+            ) : null}
+          </div>
+        </form>
+      )}
     </section>
   );
 }

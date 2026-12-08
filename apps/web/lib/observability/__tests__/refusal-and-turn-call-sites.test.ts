@@ -291,6 +291,7 @@ describe('a served turn is measured where its decision was traced', () => {
       unfundedRouteCount: 0,
       policyExcludedRouteCount: 0,
       preferredRouteId: null,
+      operatorRouteId: null,
       currentModelKey: null,
       budgetConstrained: false,
       workspaceModelPolicy: false,

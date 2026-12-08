@@ -1,5 +1,6 @@
 import 'server-only';
 import { isPlatformLeverKey } from './platform-lever-key';
+import { isRouteOverrideFlagKey } from './route-override-key';
 
 import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -94,6 +95,11 @@ function refusePlatformLever(key: string): void {
   if (isPlatformLeverKey(key)) {
     throw createError.conflict(
       'This is a platform lever. Change it from the platform levers control, which checks its confirmation and deployment pin.',
+    );
+  }
+  if (isRouteOverrideFlagKey(key)) {
+    throw createError.conflict(
+      'This is a route override. Change it from the routing control, which checks its health gate, confirmation and step-up.',
     );
   }
 }

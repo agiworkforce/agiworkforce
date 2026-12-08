@@ -103,7 +103,7 @@ describe('the route capability registry covers every admin route', () => {
     .sort();
 
   it('finds the whole admin route tree rather than an empty directory', () => {
-    expect(files).toBe(49);
+    expect(files).toBe(52);
     expect(keys.length).toBeGreaterThanOrEqual(files);
   });
 
@@ -167,12 +167,36 @@ describe('the route capability registry covers every operator view and action', 
     expect(stale).toEqual([]);
   });
 
-  it('keeps no entry outside the admin and operator routes', () => {
+  it('keeps no entry outside the admin and operator routes, but the staff ticket queue', () => {
     expect(
       Object.keys(ROUTE_CAPABILITIES).filter(
-        (key) => !key.includes(' /api/admin/') && !key.includes(' /api/operator'),
+        (key) =>
+          !key.includes(' /api/admin/') &&
+          !key.includes(' /api/operator') &&
+          !key.includes(' /api/support/staff/tickets'),
       ),
     ).toEqual([]);
+  });
+
+  it('has every staff ticket route call the guard with the capability it is mapped to', () => {
+    const files = [
+      ['GET /api/support/staff/tickets', 'app/api/support/staff/tickets/route.ts'],
+      [
+        'GET /api/support/staff/tickets/[ticketId]',
+        'app/api/support/staff/tickets/[ticketId]/route.ts',
+      ],
+    ] as const;
+    for (const [key, file] of files) {
+      const source = readFileSync(join(APP_ROOT, file), 'utf8');
+      const mapped = ROUTE_CAPABILITIES[key];
+      expect(source, file).toContain(`requireStaffCapability(request, '${mapped}')`);
+      expect(source, file).not.toContain('requirePlatformAdmin(');
+    }
+    for (const method of ['POST', 'PATCH'] as const) {
+      expect(ROUTE_CAPABILITIES[`${method} /api/support/staff/tickets/[ticketId]`]).toBe(
+        ROUTE_CAPABILITIES['GET /api/support/staff/tickets/[ticketId]'],
+      );
+    }
   });
 });
 
@@ -379,6 +403,7 @@ describe('role capabilities', () => {
     for (const name of [
       'usage.reset_all',
       'model_routing.decide',
+      'model_routing.apply',
       'staff.grant_roles',
       'audit.read_full',
       'ads.manage',

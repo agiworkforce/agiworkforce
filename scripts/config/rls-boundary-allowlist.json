@@ -158,6 +158,14 @@
       "reason": "reached only from the platform-admin operator route, deliberately platform-wide aggregate reads across every tenant"
     },
     {
+      "path": "apps/web/features/admin/services/usage-breakdown.ts",
+      "reason": "reached only through the staff overview route behind requireStaffCapability('overview.view') and the role's capability plan; deliberately platform-wide aggregates (distinct accounts and request counts by plan, model, provider and surface, the free and paid split, retention by plan) that return counts and rates, never a row or a user id"
+    },
+    {
+      "path": "apps/web/features/admin/services/broken-rollup.ts",
+      "reason": "reached only through the staff overview route behind requireStaffCapability('overview.view') and the role's capability plan; the feedback and support_tickets reads count unread feedback and unresolved tickets across every account and return two numbers, never a row"
+    },
+    {
       "path": "apps/web/features/admin/services/operator-upgrade-access.ts",
       "reason": "reached only from the platform-admin upgrade-access routes gated by requirePlatformAdmin; the one security_audit_logs read is filtered to the paid upgrade switch's own feature_flag_changed rows to name the operator who last flipped it, and the rest reads and writes the platform's own access codes in beta_invites, never a customer row"
     },
@@ -334,8 +342,8 @@
       "reason": "asks whether the verified account already holds a client-minted conversation id in any workspace, deleted or not, which row-level security cannot answer from the active workspace; the statement is keyed by user_id and the id and returns only a flag"
     },
     {
-      "path": "apps/web/lib/server/test-accounts-admin.ts",
-      "reason": "operator service behind requireStaffCapability('test_account.manage') and the CEO or Engineering check; it reads another account's purchase markers (credit_transactions, expiring_credit_purchases) by that account's id to refuse registering a paying customer as a test account, deliberately cross-user by design"
+      "path": "apps/web/lib/server/managed-cloud-routing/route-override-admin.ts",
+      "reason": "operator routing control behind requireStaffCapability('model_routing.read'/'model_routing.apply'); it reads the newest routing-proposal audit record per route flag key, selected by constant event type and flag keys derived from the compiled routes, deliberately cross-user by design"
     }
   ]
 }
