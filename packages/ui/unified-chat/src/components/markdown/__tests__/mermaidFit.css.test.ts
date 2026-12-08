@@ -85,4 +85,28 @@ describe('how an inline diagram fits its column', () => {
       declarations('.mermaid-diagram svg .node.mindmap-node.section-root path.node-bkg'),
     ).toMatch(/fill:\s*var\(--mermaid-root-fill\)/);
   });
+
+  describe('the width a diagram is drawn at in a column', () => {
+    const floor =
+      /min-width:\s*calc\(var\(--mermaid-natural-width, 0px\) \* ([\d.]+) \/ ([\d.]+)\)/.exec(
+        declarations(".mermaid-diagram[data-interactive='true'] svg"),
+      );
+    const scale = Number(floor?.[1]) / Number(floor?.[2]);
+    /** max-width: 100% bounds the natural width, then min-width lifts it to the label floor. */
+    const drawnWidth = (natural: number, column: number) =>
+      Math.max(Math.min(natural, column), natural * scale);
+
+    it('fits the column whenever that keeps labels at or above the floor', () => {
+      expect(drawnWidth(833, 736)).toBe(736);
+      expect(drawnWidth(858, 736)).toBe(736);
+      expect(drawnWidth(500, 736)).toBe(500);
+    });
+
+    it('scrolls sideways only when fitting would put labels below the floor', () => {
+      const wide = drawnWidth(972, 736);
+      expect(wide).toBeCloseTo(833.1, 0);
+      expect(wide).toBeGreaterThan(736);
+      expect((wide / 972) * labelPx).toBeGreaterThanOrEqual(12);
+    });
+  });
 });
