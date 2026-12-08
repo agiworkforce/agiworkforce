@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   registryFails: null as null | (Error & { code?: string }),
   seatRows: [] as unknown[],
   registrySql: [] as string[],
+  indexReads: 0,
 }));
 
 const mocks = vi.hoisted(() => ({
@@ -38,8 +39,20 @@ vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({
     query: vi.fn(async (sql: string, params: unknown[]) => {
       if (sql.includes('from public.test_accounts')) {
-        state.registrySql.push(sql);
         if (state.registryFails) throw state.registryFails;
+        if (!params) {
+          state.indexReads += 1;
+          return state.entries
+            .filter(
+              (entry) =>
+                entry.removed_at === null &&
+                entry.plan_override !== null &&
+                entry.override_expires_at !== null &&
+                Date.parse(entry.override_expires_at) > Date.now(),
+            )
+            .map(({ user_id }) => ({ user_id }));
+        }
+        state.registrySql.push(sql);
         const userId = params[0] as string;
         if (state.purchasers.has(userId)) return [];
         return state.entries
@@ -85,6 +98,7 @@ import {
   resolveEntitlementBundle,
   servesTestAccountWithoutMonthlyLedger,
   usageAllowanceSubject,
+  invalidateTestAccountOverrideIndex,
 } from '../entitlement-resolution';
 
 const scopedQuery = vi.fn(async () => []);
@@ -126,6 +140,8 @@ beforeEach(() => {
   state.registryFails = null;
   state.seatRows = [];
   state.registrySql = [];
+  state.indexReads = 0;
+  invalidateTestAccountOverrideIndex();
   mocks.getSubscription.mockResolvedValue(null);
 });
 
@@ -193,6 +209,7 @@ describe('a plan override on a registered test account', () => {
     expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('pro');
 
     state.entries[0]!.removed_at = '2026-12-08T12:00:00.000Z';
+    invalidateTestAccountOverrideIndex();
 
     const bundle = await resolveEntitlementBundle(scopedDb, 'user_t');
     expect(bundle).toMatchObject({ plan: 'free', source: 'none', entitled: false });
@@ -225,6 +242,35 @@ describe('a plan override on a registered test account', () => {
     register('pro');
     state.entries[0]!.plan_override = null;
     expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('free');
+  });
+
+  it('costs an ordinary account no registry read once the holders are known, however often it is checked', async () => {
+    register('pro', 'someone_else');
+    for (let i = 0; i < 25; i += 1) {
+      expect(await resolveEntitlementBundle(scopedDb, 'user_t')).toMatchObject({ source: 'none' });
+    }
+    expect(state.indexReads).toBe(1);
+    expect(state.registrySql).toHaveLength(0);
+  });
+
+  it('shares one holders read between concurrent checks', async () => {
+    await Promise.all(
+      Array.from({ length: 10 }, () => resolveEntitlementBundle(scopedDb, 'user_t')),
+    );
+    expect(state.indexReads).toBe(1);
+  });
+
+  it('reads the holders again once their lifetime has passed', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-08T10:00:00.000Z'));
+      await resolveEntitlementBundle(scopedDb, 'user_t');
+      vi.setSystemTime(new Date('2026-12-08T10:00:16.000Z'));
+      await resolveEntitlementBundle(scopedDb, 'user_t');
+      expect(state.indexReads).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('is ignored for an account that is not registered', async () => {

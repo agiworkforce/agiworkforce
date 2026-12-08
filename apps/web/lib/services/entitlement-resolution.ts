@@ -609,6 +609,54 @@ function postgresCode(error: unknown): string | null {
   return typeof code === 'string' ? code : null;
 }
 
+// Every plan check of a free account asks whether it carries an override, and
+// almost none do. The registry is small and changes by a CEO action, so each
+// instance keeps the set of accounts that hold a live override for a few
+// seconds and an ordinary account is answered from memory, with no database
+// read. An account in the set still gets the exact read above (the purchase
+// check included), so the set only ever narrows who is asked. A write through
+// the registry clears it on that instance; another instance sees the change
+// within the lifetime below, and an override is never served past its own
+// database-clock expiry because the exact read re-checks it.
+const OVERRIDE_INDEX_SQL = `
+  select entry.user_id
+    from public.test_accounts entry
+   where entry.removed_at is null
+     and entry.plan_override is not null
+     and entry.override_expires_at > now()`;
+const OVERRIDE_INDEX_TTL_MS = 15_000;
+const OVERRIDE_INDEX_FAILURE_TTL_MS = 5_000;
+
+let overrideIndex: { ids: ReadonlySet<string>; expiresAt: number } | null = null;
+let overrideIndexLoad: Promise<ReadonlySet<string>> | null = null;
+
+/** Forget the cached set of override holders: called after every registry write. */
+export function invalidateTestAccountOverrideIndex(): void {
+  overrideIndex = null;
+}
+
+async function loadOverrideIndex(): Promise<ReadonlySet<string>> {
+  if (overrideIndex && overrideIndex.expiresAt > Date.now()) return overrideIndex.ids;
+  overrideIndexLoad ??= (async () => {
+    try {
+      const rows = await getNeonDb().query<{ user_id: string }>(OVERRIDE_INDEX_SQL);
+      const ids = new Set(rows.map((row) => row.user_id));
+      overrideIndex = { ids, expiresAt: Date.now() + OVERRIDE_INDEX_TTL_MS };
+      return ids;
+    } catch (error) {
+      if (!OVERRIDE_SCHEMA_ABSENT_CODES.has(postgresCode(error) ?? '')) {
+        logger.warn({ error }, 'Test account override index read failed; own billing applies');
+      }
+      const ids: ReadonlySet<string> = new Set();
+      overrideIndex = { ids, expiresAt: Date.now() + OVERRIDE_INDEX_FAILURE_TTL_MS };
+      return ids;
+    } finally {
+      overrideIndexLoad = null;
+    }
+  })();
+  return overrideIndexLoad;
+}
+
 /**
  * The plan a registered test account is served as, or null. Read on the
  * service connection: callers pass a customer-scoped handle, and the registry
@@ -618,6 +666,7 @@ function postgresCode(error: unknown): string | null {
 async function readTestAccountPlanOverride(
   userId: string,
 ): Promise<{ testAccountId: string; tier: SelfServeIndividualPlanTier } | null> {
+  if (!(await loadOverrideIndex()).has(userId)) return null;
   try {
     const [row] = await getNeonDb().query<{ id: string; plan_override: string | null }>(
       TEST_ACCOUNT_PLAN_OVERRIDE_SQL,
