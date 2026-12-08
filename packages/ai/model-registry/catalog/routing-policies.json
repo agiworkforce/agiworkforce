@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 66,
+    "policyVersion": 67,
     "records": [
       {
         "version": 1,
@@ -603,6 +603,14 @@
         "channel": "internal",
         "effectiveOn": "2026-12-07",
         "reason": "chat.system@32 with two rules in the inline fence list for what the shared chat renderer draws from the text alone: a mermaid flowchart keeps to about ten nodes with labels of four words or fewer and no long hyphenated word, draws a yes or no question as a decision node with Yes and No edges, and marks an escalation, exception, error or resolved branch with a class line using those names and no classDef colours, which the sanitiser drops; and a map block for a trip over several days starts each stop's note with its day, in order, the only place a map fence can carry a day, so the map shows one button and one route per day, while an itinerary card keeps its day in its own field. Every other section renders as chat.system@32, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 67,
+        "artifact": "prompt",
+        "id": "chat.system@34",
+        "channel": "internal",
+        "effectiveOn": "2026-12-07",
+        "reason": "chat.system@33 with the mermaid line tightened: a mind map keeps to a centre, four to six branches and at most three leaves on each unless the user asks for more detail, with labels of one to three words, since a 32-node mind map scaled to the label floor still overflowed its column where claude.ai drew 13 nodes; and the decision-node example is D{Solved at tier 1?}, which obeys the four-word label rule it sits in. Every other section renders as chat.system@33, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },
