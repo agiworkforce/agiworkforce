@@ -208,7 +208,7 @@ From reading the code. Not a test result.
 | Account | Signed-in account. |
 | Permissions | Create and rename: team admin access (membership plus plan). Delete, cancel deletion: organization owner. Switch: any active member. |
 | Subscription | Creation and admin need a plan with the team_admin capability: team, team_premium, enterprise (billing-catalog.ts:362). Seats come from licensed seats. |
-| Limits and metering | One owned workspace per account. Licensed seat ceiling enforced for new members and pending invitations by the membership and invitation triggers, which raise organizations_seats_within_license (migration 0466); a purchase below the seats in use is stored and seats only the owner and the earliest-joined members up to it. Rate limits 'settings-org', 'settings-org-patch'. |
+| Limits and metering | One owned workspace per account. Licensed seat ceiling enforced for new members and pending invitations by the membership and invitation triggers, which raise organizations_seats_within_license, and a purchase below the seats in use is stored and seats only the owner and the earliest-joined members up to it; both belong to migration 0467, whose header marks it not yet applied, so until it is applied the check of that name from migration 0085 enforces the ceiling and rejects a purchase below the seats in use. Rate limits 'settings-org', 'settings-org-patch'. |
 | Feature flags | none found in the code for these routes. |
 | Model compatibility | Not model-dependent, though workspace policy (model policy) is a separate feature. |
 | Provider restrictions | Billing seats read from Stripe. |
