@@ -41,9 +41,12 @@ import {
 } from '@/lib/e2b/provider-proxy-model-access';
 import {
   getProviderProxyUsageParser,
+  providerProxyUsageIsEmpty,
   stoppedProviderProxyUsage,
+  type ProviderProxyStreamUsageAccumulator,
   type ProviderProxyUsage,
 } from '@/lib/e2b/provider-proxy-usage';
+import { priceServerToolUsage } from '@/lib/services/managed-usage-accounting-service';
 import {
   evaluateManagedComputeAccess,
   type ManagedComputeAccessDecision,
@@ -52,8 +55,13 @@ import { managedComputeAccessRefusalStatus } from '@/lib/services/managed-comput
 import { resolveCloudCodeSessionOwnerOrganizationId } from '@/lib/services/cloud-code-session-service';
 import { resolveEffectiveSubscription } from '@/lib/services/entitlement-resolution';
 import type { SubscriptionInfo } from '@/lib/services/subscription-service';
-import { LLMCostCalculator, UnpricedModelError } from '@/lib/services/llm-cost-calculator';
 import {
+  LLMCostCalculator,
+  UnpricedModelError,
+  type TokenUsage,
+} from '@/lib/services/llm-cost-calculator';
+import {
+  estimateMicrousdOf,
   fingerprintManagedUsageRequest,
   finalizeManagedUsageRequest,
   managedUsageFailure,
@@ -83,6 +91,10 @@ function recordProxyEgressRefusal(userId: string, reason: string): Promise<void>
 // One model generation, the same ceiling the chat completions route and the
 // sibling agent route declare, and what the platform applied here implicitly.
 export const maxDuration = 300;
+
+// A stream still open this close to `maxDuration` is settled before the
+// platform ends the function, or it would never be settled at all.
+const STREAM_SETTLE_MARGIN_MS = 15_000;
 
 // An upstream that accepts the connection and then says nothing holds a
 // reservation nothing settles. Well under any platform ceiling, and cleared as
@@ -194,14 +206,7 @@ function isEventStreamResponse(response: Response): boolean {
   return (response.headers.get('content-type') ?? '').includes('text/event-stream');
 }
 
-function usageToLedgerTokens(usage: ProviderProxyUsage): {
-  promptTokens: number;
-  completionTokens: number;
-  totalTokens: number;
-  cacheReadInputTokens: number;
-  cacheCreationInputTokens: number;
-  cacheCreation1hInputTokens: number;
-} {
+function usageToLedgerTokens(usage: ProviderProxyUsage): TokenUsage {
   return {
     promptTokens: usage.inputTokens,
     completionTokens: usage.outputTokens,
@@ -209,6 +214,10 @@ function usageToLedgerTokens(usage: ProviderProxyUsage): {
     cacheReadInputTokens: usage.cacheReadTokens,
     cacheCreationInputTokens: usage.cacheWriteTokens,
     cacheCreation1hInputTokens: usage.cacheWrite1hTokens,
+    ...(usage.cacheWrite12hTokens
+      ? { cacheCreation12hInputTokens: usage.cacheWrite12hTokens }
+      : {}),
+    ...(usage.speed ? { speed: usage.speed } : {}),
   };
 }
 
@@ -221,62 +230,143 @@ interface ProviderProxyMetering {
 }
 
 /**
- * Close one proxied call against the customer's ledger, the same funnel chat
- * settles through: the customer is billed the model's official list price and
- * the company records what the served route actually cost. Never thrown out
- * of: this runs inside `after()`, well after the proxied response has already
- * reached the sandbox, so a failure here can only be logged.
+ * How a proxied call ends, as far as the ledger is concerned.
  *
- * No observed tokens is a full refund: an upstream error or a connection
- * dropped before the first token releases the reservation rather than charging
- * it. A stream stopped after output reached the caller arrives here already
- * carrying `stoppedProviderProxyUsage`.
+ * - `unserved`: the provider never accepted the call (no connection, or an
+ *   error status with no usage), so the reservation is released.
+ * - `observed`: usage to bill. `atLeastHold` marks a stream cut off while the
+ *   provider may still have been generating, whose bill cannot be below the hold.
+ * - `unmetered`: the provider accepted the call (a 2xx) but its usage could not
+ *   be read, so the call settles at the hold rather than at nothing.
  */
-async function settleProviderProxyUsage(
+type ProviderProxySettlement =
+  | { kind: 'unserved' }
+  | { kind: 'observed'; usage: ProviderProxyUsage; estimated: boolean; atLeastHold: boolean }
+  | { kind: 'unmetered' };
+
+type ProviderProxyUsageSource = 'provider_reported' | 'stream_estimate' | 'reservation_hold';
+
+interface ProviderProxyCharge {
+  actualCostMicrousd: number;
+  providerCostMicrousd: number;
+  usageSource: ProviderProxyUsageSource;
+}
+
+function servedModelOf(metering: ProviderProxyMetering, usage: ProviderProxyUsage | null): string {
+  return usage?.model ? (normalizeModelId(usage.model) ?? usage.model) : metering.reservedModel;
+}
+
+/**
+ * The customer's bill at the model's official list price plus the hosted
+ * searches the call ran, and what the served route cost the company, the same
+ * split chat settles on. Null when the usage cannot be priced.
+ */
+function priceObservedUsage(
   metering: ProviderProxyMetering,
-  usage: ProviderProxyUsage | null,
-): Promise<void> {
-  const billable = usage !== null && (usage.inputTokens > 0 || usage.outputTokens > 0);
-  const servedModel = usage?.model
-    ? (normalizeModelId(usage.model) ?? usage.model)
-    : metering.reservedModel;
-  const routeId = `${metering.providerId}/${servedModel}`;
-
+  usage: ProviderProxyUsage,
+): { actualCostMicrousd: number; providerCostMicrousd: number } | null {
+  const servedModel = servedModelOf(metering, usage);
   try {
-    if (!billable) {
-      await finalizeManagedUsageRequest({
-        ...metering.reservation,
-        outcome: 'failed',
-        actualCostMicrousd: 0,
-      });
-      return;
-    }
-
     const tokens = usageToLedgerTokens(usage);
-    const providerCostMicrousd = LLMCostCalculator.calculateCostMicrousd(
+    const providerTokenMicrousd = LLMCostCalculator.calculateCostMicrousd(
       metering.providerId,
       servedModel,
       tokens,
       undefined,
-      routeId,
+      `${metering.providerId}/${servedModel}`,
     );
-    const listCostMicrousd = LLMCostCalculator.calculateListCostMicrousd(servedModel, tokens);
+    const listTokenMicrousd = LLMCostCalculator.calculateListCostMicrousd(servedModel, tokens);
+    const serverTools = priceServerToolUsage({
+      provider: metering.providerId,
+      ...(usage.webSearchRequests ? { webSearchRequests: usage.webSearchRequests } : {}),
+      ...(usage.webFetchRequests ? { webFetchRequests: usage.webFetchRequests } : {}),
+    });
+    return {
+      actualCostMicrousd: (listTokenMicrousd ?? providerTokenMicrousd) + serverTools.chargeMicrousd,
+      providerCostMicrousd: providerTokenMicrousd + serverTools.providerMicrousd,
+    };
+  } catch (err) {
+    logger.error(
+      { err, sessionId: metering.sessionId, providerId: metering.providerId, model: servedModel },
+      '[e2b] provider-proxy could not price a served call; settling it at the reservation hold',
+    );
+    return null;
+  }
+}
 
-    await finalizeManagedUsageRequest({
+function chargeFor(
+  metering: ProviderProxyMetering,
+  settlement: Exclude<ProviderProxySettlement, { kind: 'unserved' }>,
+): ProviderProxyCharge {
+  const holdMicrousd = estimateMicrousdOf(metering.reservation);
+  const atHold: ProviderProxyCharge = {
+    actualCostMicrousd: holdMicrousd,
+    providerCostMicrousd: holdMicrousd,
+    usageSource: 'reservation_hold',
+  };
+  if (settlement.kind === 'unmetered') return atHold;
+  const priced = priceObservedUsage(metering, settlement.usage);
+  if (!priced) return atHold;
+  if (settlement.atLeastHold && priced.actualCostMicrousd < holdMicrousd) return atHold;
+  return {
+    ...priced,
+    usageSource: settlement.estimated ? 'stream_estimate' : 'provider_reported',
+  };
+}
+
+/**
+ * Close one proxied call against the customer's ledger, the same funnel chat
+ * settles through. Never thrown out of: this runs inside `after()`, well after
+ * the proxied response has already reached the sandbox, so a failure here can
+ * only be logged.
+ */
+async function settleProviderProxyUsage(
+  metering: ProviderProxyMetering,
+  settlement: ProviderProxySettlement,
+): Promise<void> {
+  let finalization: Parameters<typeof finalizeManagedUsageRequest>[0];
+  if (settlement.kind === 'unserved') {
+    finalization = { ...metering.reservation, outcome: 'failed', actualCostMicrousd: 0 };
+  } else {
+    const usage = settlement.kind === 'observed' ? settlement.usage : null;
+    const servedModel = servedModelOf(metering, usage);
+    const charge = chargeFor(metering, settlement);
+    finalization = {
       ...metering.reservation,
       outcome: 'completed',
-      actualCostMicrousd: listCostMicrousd ?? providerCostMicrousd,
-      providerCostMicrousd,
+      actualCostMicrousd: charge.actualCostMicrousd,
+      providerCostMicrousd: charge.providerCostMicrousd,
       usage: {
-        inputTokens: usage.inputTokens,
-        outputTokens: usage.outputTokens,
-        cacheReadTokens: usage.cacheReadTokens,
-        cacheWriteTokens: usage.cacheWriteTokens,
-        cacheWrite1hTokens: usage.cacheWrite1hTokens,
+        ...(usage
+          ? {
+              inputTokens: usage.inputTokens,
+              outputTokens: usage.outputTokens,
+              cacheReadTokens: usage.cacheReadTokens,
+              cacheWriteTokens: usage.cacheWriteTokens,
+              cacheWrite1hTokens: usage.cacheWrite1hTokens,
+              ...(usage.cacheWrite12hTokens
+                ? { cacheWrite12hTokens: usage.cacheWrite12hTokens }
+                : {}),
+              ...(usage.speed ? { speed: usage.speed } : {}),
+              ...(usage.webSearchRequests ? { webSearchRequests: usage.webSearchRequests } : {}),
+              ...(usage.webFetchRequests ? { webFetchRequests: usage.webFetchRequests } : {}),
+            }
+          : {}),
+        usageSource: charge.usageSource,
         codeSessionId: metering.sessionId,
-        providerCallObservations: [{ provider: metering.providerId, model: servedModel, routeId }],
+        providerCallObservations: [
+          {
+            provider: metering.providerId,
+            model: servedModel,
+            routeId: `${metering.providerId}/${servedModel}`,
+          },
+        ],
       },
-    });
+    };
+  }
+
+  try {
+    await finalizeManagedUsageRequest(finalization);
   } catch (err) {
     logger.error(
       { err, sessionId: metering.sessionId, providerId: metering.providerId },
@@ -287,27 +377,153 @@ async function settleProviderProxyUsage(
 
 function releaseUnservedReservation(metering: ProviderProxyMetering | null): void {
   if (!metering) return;
-  after(settleProviderProxyUsage(metering, null));
+  after(settleProviderProxyUsage(metering, { kind: 'unserved' }));
+}
+
+function jsonBodySettlement(
+  upstreamOk: boolean,
+  usage: ProviderProxyUsage | null,
+): ProviderProxySettlement {
+  if (usage && !providerProxyUsageIsEmpty(usage)) {
+    return { kind: 'observed', usage, estimated: false, atLeastHold: false };
+  }
+  return upstreamOk ? { kind: 'unmetered' } : { kind: 'unserved' };
+}
+
+type StreamEnd = 'complete' | 'upstream_error' | 'deadline';
+
+function streamSettlement(
+  metering: ProviderProxyMetering,
+  upstreamOk: boolean,
+  accumulator: ProviderProxyStreamUsageAccumulator,
+  end: StreamEnd,
+): ProviderProxySettlement {
+  const usage = accumulator.finish();
+  if (accumulator.terminalUsageSeen() && usage && !providerProxyUsageIsEmpty(usage)) {
+    return { kind: 'observed', usage, estimated: false, atLeastHold: false };
+  }
+  const delivered = accumulator.deliveredText();
+  if (!upstreamOk && !usage && !delivered.trim()) return { kind: 'unserved' };
+  return {
+    kind: 'observed',
+    usage: stoppedProviderProxyUsage(metering, usage, delivered),
+    estimated: true,
+    atLeastHold: end === 'deadline',
+  };
 }
 
 /**
- * Tees the upstream body to the caller unchanged while it is read once more,
+ * Relays an upstream event stream to the caller while reading every frame for
+ * usage. The provider reports the final count only in the stream's closing
+ * frame, so when the caller goes away first the upstream is read on to that
+ * frame rather than billed on the interim counts. Either way reading stops at
+ * `deadlineAt`, early enough for settlement to finish inside the function's
+ * lifetime; a stream cut there is billed at no less than its hold.
+ */
+function meterEventStream(input: {
+  body: ReadableStream<Uint8Array>;
+  accumulator: ProviderProxyStreamUsageAccumulator;
+  deadlineAt: number;
+  onEnd: (end: StreamEnd) => void;
+}): ReadableStream<Uint8Array> {
+  const { accumulator } = input;
+  const reader = input.body.getReader();
+  const decoder = new TextDecoder();
+  let ended = false;
+  let callerAttached = true;
+  let inflight: Promise<unknown> = Promise.resolve();
+
+  function end(reason: StreamEnd): void {
+    if (ended) return;
+    ended = true;
+    clearTimeout(deadline);
+    if (reason !== 'complete') void reader.cancel().catch(() => undefined);
+    input.onEnd(reason);
+  }
+
+  const deadline = setTimeout(() => end('deadline'), Math.max(0, input.deadlineAt - Date.now()));
+
+  async function readNext(): Promise<ReadableStreamReadResult<Uint8Array> | null> {
+    let result: ReadableStreamReadResult<Uint8Array>;
+    try {
+      result = await reader.read();
+    } catch (err) {
+      end('upstream_error');
+      throw err;
+    }
+    if (ended) return null;
+    if (result.done) {
+      accumulator.push(decoder.decode());
+      end('complete');
+      return result;
+    }
+    accumulator.push(decoder.decode(result.value, { stream: true }));
+    return result;
+  }
+
+  async function drain(): Promise<void> {
+    while (!ended) {
+      if (accumulator.terminalUsageSeen()) {
+        end('complete');
+        void reader.cancel().catch(() => undefined);
+        return;
+      }
+      const result = await readNext().catch(() => null);
+      if (!result || result.done) return;
+    }
+  }
+
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const step = readNext().then(
+        (result) => {
+          if (!callerAttached) return;
+          if (!result) {
+            controller.error(new Error('The provider stream outlived this request.'));
+          } else if (result.done) {
+            controller.close();
+          } else {
+            controller.enqueue(result.value);
+          }
+        },
+        (err: unknown) => {
+          if (callerAttached) controller.error(err);
+        },
+      );
+      inflight = step;
+      return step;
+    },
+    cancel() {
+      callerAttached = false;
+      void inflight.then(drain, drain);
+    },
+  });
+}
+
+/**
+ * Relays the upstream body to the caller unchanged while it is read once more,
  * off to the side, to recover usage. Settlement fires from `after()` once the
- * stream ends (clean completion) or aborts (the sandbox or the client
- * disconnects), recording whatever usage was observed either way, without
- * delaying a single byte of the response the harness is waiting on.
+ * body has been read to its end, without delaying a single byte of the
+ * response the harness is waiting on.
  */
 function attachUsageSettlement(
   upstreamResponse: Response,
   metering: ProviderProxyMetering | null,
+  deadlineAt: number,
 ): ReadableStream<Uint8Array> | null {
   const body = upstreamResponse.body;
   if (!metering) return body;
   // As with `resolvedParser` below, the closures this function installs would
   // otherwise see the pre-guard nullable type.
   const meteredCall = metering;
+  const upstreamOk = upstreamResponse.ok;
   if (!body) {
-    releaseUnservedReservation(meteredCall);
+    after(
+      settleProviderProxyUsage(
+        meteredCall,
+        upstreamOk ? { kind: 'unmetered' } : { kind: 'unserved' },
+      ),
+    );
     return null;
   }
 
@@ -315,13 +531,18 @@ function attachUsageSettlement(
   if (!resolvedParser) {
     logger.error(
       { sessionId: meteredCall.sessionId, providerId: meteredCall.providerId },
-      '[e2b] provider-proxy has no usage parser for a credential-proxy-covered provider; spend on this call will not be recorded',
+      '[e2b] provider-proxy has no usage parser for a credential-proxy-covered provider; settling at the reservation hold',
     );
-    releaseUnservedReservation(meteredCall);
+    after(
+      settleProviderProxyUsage(
+        meteredCall,
+        upstreamOk ? { kind: 'unmetered' } : { kind: 'unserved' },
+      ),
+    );
     return body;
   }
   // Narrowing a `const` this way, rather than referencing `resolvedParser`
-  // directly inside `settleOnce` below, is deliberate: TypeScript resets
+  // directly inside the closures below, is deliberate: TypeScript resets
   // narrowing at a nested function boundary, so the closure would otherwise
   // see the pre-guard `ProviderProxyUsageParser | null` type.
   const parser = resolvedParser;
@@ -340,69 +561,36 @@ function attachUsageSettlement(
             '[e2b] provider-proxy could not parse usage from the upstream response',
           );
         }
-        await settleProviderProxyUsage(meteredCall, usage);
+        await settleProviderProxyUsage(meteredCall, jsonBodySettlement(upstreamOk, usage));
       })(),
     );
     return toCaller;
   }
 
-  const streamAccumulator = parser.createStreamAccumulator();
-  const decoder = new TextDecoder();
-  let settled = false;
-  let resolveUsage!: (usage: ProviderProxyUsage | null) => void;
-  const usageSignal = new Promise<ProviderProxyUsage | null>((resolve) => {
-    resolveUsage = resolve;
+  const accumulator = parser.createStreamAccumulator();
+  let resolveEnd!: (end: StreamEnd) => void;
+  const streamEnded = new Promise<StreamEnd>((resolve) => {
+    resolveEnd = resolve;
   });
-
-  function settleOnce(): void {
-    if (settled) return;
-    settled = true;
-    let usage: ProviderProxyUsage | null = null;
-    try {
-      usage = stoppedProviderProxyUsage(
-        meteredCall,
-        streamAccumulator.finish(),
-        streamAccumulator.deliveredText(),
-      );
-    } catch (err) {
-      logger.warn(
-        { err, sessionId: meteredCall.sessionId, providerId: meteredCall.providerId },
-        '[e2b] provider-proxy could not parse usage from the upstream response',
-      );
-    }
-    resolveUsage(usage);
-  }
-
-  // The DOM lib's `Transformer` type predates the Streams spec update that
-  // added `cancel` (invoked when the readable side, i.e. the client, is the
-  // one that disconnects, distinct from `flush`'s clean end-of-stream). Node
-  // implements it; typing the transformer object through this wider local
-  // interface, then handing the already-typed value to the constructor,
-  // reflects that without an excess-property error on the literal.
-  interface TransformerWithCancel<I, O> extends Transformer<I, O> {
-    cancel?(reason?: unknown): void | PromiseLike<void>;
-  }
-  const transformer: TransformerWithCancel<Uint8Array, Uint8Array> = {
-    transform(chunk, controller) {
-      controller.enqueue(chunk);
-      streamAccumulator.push(decoder.decode(chunk, { stream: true }));
-    },
-    flush() {
-      settleOnce();
-    },
-    cancel() {
-      settleOnce();
-    },
-  };
-  const transform = new TransformStream<Uint8Array, Uint8Array>(transformer);
 
   after(
     (async () => {
-      await settleProviderProxyUsage(meteredCall, await usageSignal);
+      const end = await streamEnded;
+      let settlement: ProviderProxySettlement;
+      try {
+        settlement = streamSettlement(meteredCall, upstreamOk, accumulator, end);
+      } catch (err) {
+        logger.warn(
+          { err, sessionId: meteredCall.sessionId, providerId: meteredCall.providerId },
+          '[e2b] provider-proxy could not parse usage from the upstream response',
+        );
+        settlement = upstreamOk ? { kind: 'unmetered' } : { kind: 'unserved' };
+      }
+      await settleProviderProxyUsage(meteredCall, settlement);
     })(),
   );
 
-  return body.pipeThrough(transform);
+  return meterEventStream({ body, accumulator, deadlineAt, onEnd: resolveEnd });
 }
 
 function buildIdempotencyKey(sessionId: string): string {
@@ -500,6 +688,11 @@ async function reserveProxiedCall(input: ReserveInput): Promise<ReserveOutcome> 
     }
     throw err;
   }
+
+  estimatedCostMicrousd += priceServerToolUsage({
+    provider: input.providerId,
+    webSearchRequests: parsed.reservedWebSearches,
+  }).chargeMicrousd;
 
   const ceiling = await evaluateCodeHarnessDailyCeiling({
     db: input.db,
@@ -600,6 +793,7 @@ async function handleProxy(
   request: NextRequest,
   context: RouteContext,
 ): Promise<NextResponse | Response> {
+  const startedAt = Date.now();
   const { sessionId, path } = await context.params;
 
   const incomingToken =
@@ -798,7 +992,8 @@ async function handleProxy(
   const responseHeaders = new Headers(upstreamResponse.headers);
   responseHeaders.delete('content-encoding');
   responseHeaders.delete('content-length');
-  return new Response(attachUsageSettlement(upstreamResponse, metering), {
+  const streamDeadlineAt = startedAt + maxDuration * 1000 - STREAM_SETTLE_MARGIN_MS;
+  return new Response(attachUsageSettlement(upstreamResponse, metering, streamDeadlineAt), {
     status: upstreamResponse.status,
     statusText: upstreamResponse.statusText,
     headers: responseHeaders,

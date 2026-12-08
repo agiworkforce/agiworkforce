@@ -145,7 +145,15 @@ describe('POST /api/github/webhook', () => {
 
     mockVerifySignature.mockReturnValue(true);
 
-    mockDbQuery.mockResolvedValue([{ user_id: 'u1', pr_review_enabled: true, review_model: null }]);
+    mockDbQuery.mockResolvedValue([
+      {
+        user_id: 'u1',
+        pr_review_enabled: true,
+        review_model: null,
+        verified_repositories: ['acme-corp/my-repo'],
+        writable_repositories: ['acme-corp/my-repo'],
+      },
+    ]);
     mockDbExecute.mockResolvedValue(undefined);
     mockComputePolicy.mockResolvedValue({
       allowed: true,
@@ -350,7 +358,15 @@ describe('POST /api/github/webhook', () => {
 
   it('skips LLM call and returns 200 when installation is over monthly quota', async () => {
     mockDbQuery
-      .mockResolvedValueOnce([{ user_id: 'u1', pr_review_enabled: true, review_model: null }])
+      .mockResolvedValueOnce([
+        {
+          user_id: 'u1',
+          pr_review_enabled: true,
+          review_model: null,
+          verified_repositories: ['acme-corp/my-repo'],
+          writable_repositories: ['acme-corp/my-repo'],
+        },
+      ])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ cnt: '100' }]);
 
@@ -423,7 +439,15 @@ describe('POST /api/github/webhook', () => {
 
   it('skips processing when a pending attempt exists within debounce window', async () => {
     mockDbQuery
-      .mockResolvedValueOnce([{ user_id: 'u1', pr_review_enabled: true, review_model: null }])
+      .mockResolvedValueOnce([
+        {
+          user_id: 'u1',
+          pr_review_enabled: true,
+          review_model: null,
+          verified_repositories: ['acme-corp/my-repo'],
+          writable_repositories: ['acme-corp/my-repo'],
+        },
+      ])
       .mockResolvedValueOnce([
         {
           id: 'attempt-999',

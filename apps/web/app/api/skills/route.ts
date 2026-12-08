@@ -53,8 +53,7 @@ import {
   requireUserSkillAuthoring,
   userSkillAuthoringEnabled,
 } from '@/lib/services/user-skill-authoring';
-import { listEnabledPluginIds } from '@/lib/services/plugin-installation-service';
-import { workspaceAllowsPlugins } from '@/lib/services/workspace-plugin-access';
+import { listPermittedPluginIds, resolvePluginUse } from '@/lib/services/workspace-plugin-access';
 import { listInstalledDirectorySkills } from '@/features/plugins/server/directory/installed-skills';
 import { loadSkillOrigins } from '@/lib/services/skill-origin-service';
 import { scanUploadBytes } from '@/lib/security/upload-scan';
@@ -151,14 +150,12 @@ async function readUploadedSkillDraft(request: NextRequest): Promise<UploadedSki
 async function handleListSkills(request: NextRequest) {
   const rateLimit = await withRateLimit(request, 'skills-catalog-read');
   if (rateLimit) return rateLimit;
-  const { db, userId } = await getUserScopedDb(request);
+  const { db, userId, organizationId } = await getUserScopedDb(request);
   const wholeCatalog = new URL(request.url).searchParams.get(CATALOG_PARAM) === CATALOG_ALL;
-  const pluginsAllowed = await workspaceAllowsPlugins(db, userId);
+  const pluginUse = await resolvePluginUse(db, { userId, organizationId });
   let skills;
   try {
-    const enabledPluginIds = pluginsAllowed
-      ? await listEnabledPluginIds(db, userId)
-      : new Set<string>();
+    const enabledPluginIds = await listPermittedPluginIds(db, pluginUse);
     const directory = await getManagedSkillDirectoryForPlugins(enabledPluginIds);
     skills = wholeCatalog ? directory : await resolveInstalledManagedSkills(db, userId, directory);
   } catch (error) {
@@ -169,7 +166,7 @@ async function handleListSkills(request: NextRequest) {
   }
   const canAuthorSkills = userSkillAuthoringEnabled();
   const userSkills = canAuthorSkills ? await listUserSkills(db, userId) : [];
-  const directorySkills = pluginsAllowed ? await listInstalledDirectorySkills(db, userId) : [];
+  const directorySkills = await listInstalledDirectorySkills(db, pluginUse);
   const listed = dedupeByFirstClaimedName([...skills, ...directorySkills]);
   const originOf = await loadSkillOrigins(db, userId, listed);
   const installTotals = await readSkillInstallTotals(

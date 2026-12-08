@@ -138,6 +138,7 @@ async function start(
         workMode: 'chat',
         provider: processed.provider,
         model: processed.chatRequest.model,
+        planTier: processed.subscriptionTier,
       });
       return admission.admitted ? { runId: admission.run.id } : { busy: true };
     },

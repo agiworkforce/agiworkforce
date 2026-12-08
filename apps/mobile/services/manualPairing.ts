@@ -1,7 +1,14 @@
 import { isRelayPairingCode, PAIRING_CODE_LENGTH } from '@agiworkforce/types';
 import { API_URL, WS_URL } from '@/lib/constants';
+import { CloudCredentialUnavailableError } from '@/services/apiErrors';
 import { getAuthHeaders } from '@/services/authSession';
 import { secureFetch } from '@/services/secureFetch';
+import {
+  captureCloudAccountEpoch,
+  isCloudAccountEpochCurrent,
+  type CloudAccountEpoch,
+} from '@/src/features/auth/services/cloudAccountSession';
+import { sendMobileHeartbeat } from '@/src/features/device-registry/heartbeat';
 
 const PAIR_TOKEN_PATTERN = /^[a-f0-9]{64}$/;
 const HEX_64_PATTERN = /^[a-fA-F0-9]{64}$/;
@@ -24,6 +31,11 @@ export const PAIRING_UPDATE_REQUIRED_MESSAGE =
   'This QR code was made by an older Desktop version. Update AGI Workforce on Desktop, generate a new code, and scan it again.';
 
 export const PAIRING_SECRET_REQUIRED_MESSAGE = `The ${PAIRING_CODE_LENGTH}-character code alone can no longer secure this connection. Scan the QR code in the pairing window on Desktop.`;
+
+export const PAIRING_SIGN_IN_REQUIRED_MESSAGE =
+  'Sign in on this phone before pairing it with Desktop.';
+
+const DEVICE_NOT_REGISTERED = 'device_not_registered';
 
 export class ManualPairingClaimError extends Error {}
 
@@ -151,18 +163,30 @@ function parseClaimResponse(value: unknown, expectedCode: string): ManualPairing
   return { code, pairToken, expiresAt, wsUrl };
 }
 
-export async function claimManualPairingToken(rawCode: string): Promise<ManualPairingClaim> {
-  const code = normalizePairingInput(rawCode).toUpperCase();
-  if (!isRelayPairingCode(code)) {
-    throw new ManualPairingClaimError(
-      `Enter the ${PAIRING_CODE_LENGTH}-character pairing code shown on Desktop.`,
-    );
-  }
+interface ClaimRefusal {
+  error?: unknown;
+  message?: unknown;
+}
 
+async function readClaimRefusal(response: Response): Promise<ClaimRefusal | null> {
+  return (await response.json().catch(() => null)) as ClaimRefusal | null;
+}
+
+async function reportPhoneForClaim(account: CloudAccountEpoch | null): Promise<void> {
+  if (!account) throw new ManualPairingClaimError(PAIRING_SIGN_IN_REQUIRED_MESSAGE);
+  const reported = await sendMobileHeartbeat().catch((error: unknown) =>
+    error instanceof CloudCredentialUnavailableError ? false : null,
+  );
+  if (reported === false || !isCloudAccountEpochCurrent(account)) {
+    throw new ManualPairingClaimError(PAIRING_SIGN_IN_REQUIRED_MESSAGE);
+  }
+}
+
+async function postPairingClaim(code: string): Promise<Response> {
   // The relay mints a pair token for whoever asks, and it cannot tell one
   // account from another, so the claim goes through the gateway that already
   // knows who is signed in here.
-  const response = await secureFetch(`${API_URL}/api/pair/claim`, {
+  return secureFetch(`${API_URL}/api/pair/claim`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -171,6 +195,28 @@ export async function claimManualPairingToken(rawCode: string): Promise<ManualPa
     },
     body: JSON.stringify({ code }),
   });
+}
+
+export async function claimManualPairingToken(rawCode: string): Promise<ManualPairingClaim> {
+  const code = normalizePairingInput(rawCode).toUpperCase();
+  if (!isRelayPairingCode(code)) {
+    throw new ManualPairingClaimError(
+      `Enter the ${PAIRING_CODE_LENGTH}-character pairing code shown on Desktop.`,
+    );
+  }
+
+  // The claim route refuses a phone the device registry cannot name, so this
+  // phone reports in as the signed-in account first. A heartbeat that fails for
+  // any reason but sign-in leaves the decision to the claim route.
+  const account = captureCloudAccountEpoch();
+  await reportPhoneForClaim(account);
+  let response = await postPairingClaim(code);
+  let refusal = response.status === 403 ? await readClaimRefusal(response) : null;
+  if (refusal?.error === DEVICE_NOT_REGISTERED) {
+    await reportPhoneForClaim(account);
+    response = await postPairingClaim(code);
+    refusal = response.status === 403 ? await readClaimRefusal(response) : null;
+  }
   if (!response.ok) {
     if (response.status === 404) {
       throw new ManualPairingClaimError(
@@ -183,10 +229,6 @@ export async function claimManualPairingToken(rawCode: string): Promise<ManualPa
     if (response.status === 403) {
       // A 403 is also a workspace that turned Remote Control off, or a sign-in
       // the gateway refused; only the relay's own answer means another account.
-      const refusal = (await response.json().catch(() => null)) as {
-        error?: unknown;
-        message?: unknown;
-      } | null;
       const error = refusal?.error;
       if (error === 'pairing_belongs_to_another_account') {
         throw new ManualPairingClaimError(
@@ -211,7 +253,7 @@ export async function claimManualPairingToken(rawCode: string): Promise<ManualPa
       );
     }
     if (response.status === 401) {
-      throw new ManualPairingClaimError('Sign in on this phone before pairing it with Desktop.');
+      throw new ManualPairingClaimError(PAIRING_SIGN_IN_REQUIRED_MESSAGE);
     }
     throw new ManualPairingClaimError(
       'Manual pairing is temporarily unavailable. Please try again.',

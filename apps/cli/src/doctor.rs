@@ -817,6 +817,7 @@ fn repository_layout_check(layout: &crate::repo::RepositoryLayout) -> DoctorChec
 
 fn git_output(args: &[&str]) -> Option<String> {
     let mut command = agiworkforce_worktree::host_git();
+    crate::platform::runtime::git::name_bare_cwd(&mut command);
     command.args(args);
     let output = crate::platform::runtime::git::host_git_output(command).ok()?;
     if !output.status.success() {

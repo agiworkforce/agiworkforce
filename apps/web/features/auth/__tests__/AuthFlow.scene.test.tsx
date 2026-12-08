@@ -118,7 +118,7 @@ describe('what the form tells the scene', () => {
       message: 'Something went wrong. Try again.',
     });
     await screen.findByRole('alert');
-    expect(store.getSnapshot().mood).toBe('error');
+    await waitFor(() => expect(store.getSnapshot().mood).toBe('error'));
 
     await userEvent.clear(screen.getByLabelText('Email address'));
     await userEvent.type(screen.getByLabelText('Email address'), EMAIL);

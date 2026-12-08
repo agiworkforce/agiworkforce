@@ -36,13 +36,19 @@ vi.mock('@/lib/services/enterprise-collection-state', () => ({
 
 import { getPlanUsageBudgetCents } from '@/lib/server/managed-usage-policy';
 import {
+  organizationFundingSubscriptionSql,
+  seatRankSql,
+} from '@/lib/services/entitlement-resolution';
+import {
   isSeatBearingBillingPlan,
   provisionSeatMemberCreditAccounts,
   resolveEffectiveSubscription,
 } from '../effective-subscription-service';
 
-const PERIOD_START = '2026-09-01T00:00:00.000Z';
-const PERIOD_END = '2026-10-01T00:00:00.000Z';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PERIOD_START_DAY = Math.floor(Date.now() / DAY_MS) - 10;
+const PERIOD_START = new Date(PERIOD_START_DAY * DAY_MS).toISOString();
+const PERIOD_END = new Date((PERIOD_START_DAY + 30) * DAY_MS).toISOString();
 
 const scopedDb = { query: vi.fn() } as unknown as DatabaseAdapter;
 
@@ -54,6 +60,7 @@ function seatCandidate(overrides: Record<string, unknown> = {}) {
     licensed_seats: 5,
     seat_rank: 3,
     subscription_id: 'sub-owner-1',
+    funding_plan_tier: overrides['billing_plan_tier'] ?? 'team',
     status: 'active',
     current_period_start: PERIOD_START,
     current_period_end: PERIOD_END,
@@ -228,8 +235,18 @@ describe('provisionSeatMemberCreditAccounts', () => {
   it('allocates the plan monthly amount to every seated member of the sweep', async () => {
     const db = {
       query: vi.fn(async () => [
-        { organization_id: 'org-1', billing_plan_tier: 'team', user_id: 'member-1' },
-        { organization_id: 'org-1', billing_plan_tier: 'team', user_id: 'member-2' },
+        {
+          organization_id: 'org-1',
+          billing_plan_tier: 'team',
+          funding_plan_tier: 'team',
+          user_id: 'member-1',
+        },
+        {
+          organization_id: 'org-1',
+          billing_plan_tier: 'team',
+          funding_plan_tier: 'team',
+          user_id: 'member-2',
+        },
       ]),
     } as unknown as DatabaseAdapter;
 
@@ -254,11 +271,84 @@ describe('provisionSeatMemberCreditAccounts', () => {
     );
   });
 
+  it('finds the members of the organizations the swept subscription funds, by the shared funding rule', async () => {
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => []);
+    const db = { query } as unknown as DatabaseAdapter;
+
+    await provisionSeatMemberCreditAccounts(db, {
+      ownerUserId: 'owner-1',
+      subscriptionId: 'sub-owner-1',
+      periodStart: new Date(PERIOD_START),
+      periodEnd: new Date(PERIOD_END),
+    });
+
+    const [sql, params] = query.mock.calls[0]!;
+    expect(sql).toContain(organizationFundingSubscriptionSql('organization', 'funding'));
+    expect(sql).toContain('where funding.id = $1');
+    expect(sql).not.toContain('organization.owner_user_id = $1');
+    expect(params).toEqual(['sub-owner-1']);
+  });
+
+  it('ranks and caps swept members exactly as seat entitlement does', async () => {
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => []);
+    const db = { query } as unknown as DatabaseAdapter;
+
+    await provisionSeatMemberCreditAccounts(db, {
+      ownerUserId: 'owner-1',
+      subscriptionId: 'sub-owner-1',
+      periodStart: new Date(PERIOD_START),
+      periodEnd: new Date(PERIOD_END),
+    });
+
+    expect(String(query.mock.calls[0]?.[0])).toContain(
+      `${seatRankSql('organization', 'membership')} <= organization.licensed_seats`,
+    );
+  });
+
+  it('opens no ledger when the funding subscription is not a seat plan of the organization family', async () => {
+    const db = {
+      query: vi.fn(async () => [
+        {
+          organization_id: 'org-1',
+          billing_plan_tier: 'team',
+          funding_plan_tier: 'enterprise',
+          user_id: 'member-1',
+        },
+        {
+          organization_id: 'org-1',
+          billing_plan_tier: 'team',
+          funding_plan_tier: 'pro',
+          user_id: 'member-2',
+        },
+      ]),
+    } as unknown as DatabaseAdapter;
+
+    await expect(
+      provisionSeatMemberCreditAccounts(db, {
+        ownerUserId: 'owner-1',
+        subscriptionId: 'sub-owner-1',
+        periodStart: new Date(PERIOD_START),
+        periodEnd: new Date(PERIOD_END),
+      }),
+    ).resolves.toBe(0);
+    expect(mocks.getOrCreateAccount).not.toHaveBeenCalled();
+  });
+
   it('keeps sweeping when one member ledger fails', async () => {
     const db = {
       query: vi.fn(async () => [
-        { organization_id: 'org-1', billing_plan_tier: 'team', user_id: 'member-1' },
-        { organization_id: 'org-1', billing_plan_tier: 'team', user_id: 'member-2' },
+        {
+          organization_id: 'org-1',
+          billing_plan_tier: 'team',
+          funding_plan_tier: 'team',
+          user_id: 'member-1',
+        },
+        {
+          organization_id: 'org-1',
+          billing_plan_tier: 'team',
+          funding_plan_tier: 'team',
+          user_id: 'member-2',
+        },
       ]),
     } as unknown as DatabaseAdapter;
     mocks.getOrCreateAccount.mockRejectedValueOnce(new Error('deadlock detected'));

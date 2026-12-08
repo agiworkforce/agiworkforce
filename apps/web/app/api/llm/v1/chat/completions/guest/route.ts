@@ -158,9 +158,7 @@ async function handleGuestTurn(request: NextRequest) {
   const { messages } = parsed.data;
   const moderation = moderateManagedPrompt({
     userId: visitor.id,
-    segments: messages
-      .filter((message) => message.role === 'user')
-      .map((message) => message.content),
+    segments: messages.map((message) => message.content),
   });
   if (!moderation.allowed) {
     return refusal(422, GUEST_CHAT_ERROR_CODES.contentPolicy, moderation.refusal);

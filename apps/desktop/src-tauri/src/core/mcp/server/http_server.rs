@@ -1,17 +1,24 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Duration;
 
 use parking_lot::Mutex;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpListener;
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, Semaphore};
 use tracing::{error, info, warn};
 
 use super::auth::McpAuth;
 use super::executor::{DesktopMcpServerExecutor, McpServerExecutor};
 use super::handlers::{serve, HttpReply, RequestHeaders};
+use crate::sys::loopback_http::{self, LoopbackReadError};
 
-const MAX_REQUEST_BYTES: usize = 4 * 1024 * 1024;
+const MAX_HEAD_BYTES: usize = 16 * 1024;
+const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
+/// How long a caller has to send its whole request, head and body. Running
+/// the tool afterwards is not counted.
+const READ_TIMEOUT: Duration = Duration::from_secs(10);
+const MAX_CONNECTIONS: usize = 32;
 
 pub struct McpHttpServer {
     pub port: u16,
@@ -54,6 +61,7 @@ impl McpHttpServer {
         let enabled_tools = self.enabled_tools.clone();
         let executor = self.executor.clone();
 
+        let connections = Arc::new(Semaphore::new(MAX_CONNECTIONS));
         tokio::spawn(async move {
             loop {
                 tokio::select! {
@@ -69,10 +77,21 @@ impl McpHttpServer {
                                     warn!("Rejected non-loopback connection from {}", peer_addr.ip());
                                     continue;
                                 }
+                                let Ok(permit) = Arc::clone(&connections).try_acquire_owned() else {
+                                    warn!(
+                                        "MCP connection from {} dropped: {} are already open",
+                                        peer_addr,
+                                        MAX_CONNECTIONS
+                                    );
+                                    continue;
+                                };
                                 let auth = auth.clone();
                                 let tools = enabled_tools.lock().clone();
                                 let executor = executor.clone();
-                                tokio::spawn(handle_connection(stream, auth, tools, executor));
+                                tokio::spawn(async move {
+                                    let _permit = permit;
+                                    handle_connection(stream, auth, tools, executor).await;
+                                });
                             }
                             Err(e) => {
                                 error!("Accept error: {e}");
@@ -97,49 +116,60 @@ impl McpHttpServer {
     }
 }
 
-async fn handle_connection(
-    mut stream: tokio::net::TcpStream,
+/// Serves one request. The caller is checked from its head (Origin, method,
+/// bearer token) before any of the body is read, so only a caller holding the
+/// token can make the server wait for or buffer a body.
+async fn handle_connection<S>(
+    mut stream: S,
     auth: Arc<McpAuth>,
     enabled_tools: Vec<String>,
     executor: Arc<dyn McpServerExecutor>,
-) {
-    let Some((head, body)) = read_request(&mut stream).await else {
-        let _ = stream.write_all(&plain_status(400, "Bad Request")).await;
-        return;
+) where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let deadline = tokio::time::Instant::now() + READ_TIMEOUT;
+    let (head, early_body) = match tokio::time::timeout_at(
+        deadline,
+        loopback_http::read_head(&mut stream, MAX_HEAD_BYTES),
+    )
+    .await
+    {
+        Ok(Ok(read)) => read,
+        Ok(Err(refusal)) => return refuse(&mut stream, read_refusal_status(refusal)).await,
+        Err(_) => return refuse(&mut stream, 408).await,
     };
 
-    let mut lines = head.lines();
-    let request_line = lines.next().unwrap_or("");
-    let headers: Vec<(String, String)> = lines
-        .filter_map(|line| line.split_once(':'))
-        .map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_string()))
-        .collect();
-    let header = |name: &str| {
-        headers
-            .iter()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value.as_str())
-    };
+    let request_line = head.split("\r\n").next().unwrap_or("");
+    let header = |name: &str| loopback_http::header(&head, name);
 
     if header("origin").is_some_and(|origin| !is_loopback_origin(origin)) {
-        let _ = stream.write_all(&plain_status(403, "Forbidden")).await;
-        return;
+        return refuse(&mut stream, 403).await;
     }
 
     if !request_line.starts_with("POST ") {
-        let _ = stream
-            .write_all(&plain_status(405, "Method Not Allowed"))
-            .await;
-        return;
+        return refuse(&mut stream, 405).await;
     }
 
     let token = header("authorization")
         .and_then(|value| value.strip_prefix("Bearer "))
         .unwrap_or("");
     if !auth.verify(token) {
-        let _ = stream.write_all(&plain_status(401, "Unauthorized")).await;
-        return;
+        return refuse(&mut stream, 401).await;
     }
+
+    let Some(length) = loopback_http::content_length(&head) else {
+        return refuse(&mut stream, 400).await;
+    };
+    let body = match tokio::time::timeout_at(
+        deadline,
+        loopback_http::read_body(&mut stream, early_body, length, MAX_BODY_BYTES),
+    )
+    .await
+    {
+        Ok(Ok(body)) => body,
+        Ok(Err(refusal)) => return refuse(&mut stream, read_refusal_status(refusal)).await,
+        Err(_) => return refuse(&mut stream, 408).await,
+    };
 
     let reply = serve(
         &String::from_utf8_lossy(&body),
@@ -154,7 +184,7 @@ async fn handle_connection(
     .await;
 
     let response = match reply {
-        HttpReply::Accepted => plain_status(202, "Accepted"),
+        HttpReply::Accepted => plain_status(202),
         HttpReply::Json { status, body } => {
             let body = serde_json::to_string(&body).unwrap_or_default();
             format!(
@@ -180,40 +210,20 @@ async fn handle_connection(
     let _ = stream.shutdown().await;
 }
 
-async fn read_request(stream: &mut tokio::net::TcpStream) -> Option<(String, Vec<u8>)> {
-    let mut buf: Vec<u8> = Vec::new();
-    let mut chunk = [0u8; 16 * 1024];
-    loop {
-        if let Some(end) = buf.windows(4).position(|window| window == b"\r\n\r\n") {
-            let head = String::from_utf8_lossy(&buf[..end]).into_owned();
-            let length: usize = head
-                .lines()
-                .filter_map(|line| line.split_once(':'))
-                .find(|(name, _)| name.trim().eq_ignore_ascii_case("content-length"))
-                .and_then(|(_, value)| value.trim().parse().ok())
-                .unwrap_or(0);
-            let body_start = end + 4;
-            let body_end = body_start
-                .checked_add(length)
-                .filter(|total| *total <= MAX_REQUEST_BYTES)?;
-            while buf.len() < body_end {
-                let n = stream.read(&mut chunk).await.ok()?;
-                if n == 0 {
-                    return None;
-                }
-                buf.extend_from_slice(&chunk[..n]);
-            }
-            return Some((head, buf.get(body_start..body_end)?.to_vec()));
-        }
-        if buf.len() > MAX_REQUEST_BYTES {
-            return None;
-        }
-        let n = stream.read(&mut chunk).await.ok()?;
-        if n == 0 {
-            return None;
-        }
-        buf.extend_from_slice(&chunk[..n]);
+fn read_refusal_status(refusal: LoopbackReadError) -> u16 {
+    match refusal {
+        LoopbackReadError::Closed => 400,
+        LoopbackReadError::HeadTooLarge => 431,
+        LoopbackReadError::BodyTooLarge => 413,
     }
+}
+
+async fn refuse<S>(stream: &mut S, status: u16)
+where
+    S: AsyncWrite + Unpin,
+{
+    let _ = stream.write_all(&plain_status(status)).await;
+    let _ = stream.shutdown().await;
 }
 
 fn is_loopback_origin(origin: &str) -> bool {
@@ -236,11 +246,144 @@ fn reason_phrase(status: u16) -> &'static str {
         403 => "Forbidden",
         404 => "Not Found",
         405 => "Method Not Allowed",
+        408 => "Request Timeout",
+        413 => "Payload Too Large",
+        431 => "Request Header Fields Too Large",
         _ => "Internal Server Error",
     }
 }
 
-fn plain_status(status: u16, reason: &str) -> Vec<u8> {
-    format!("HTTP/1.1 {status} {reason}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-        .into_bytes()
+fn plain_status(status: u16) -> Vec<u8> {
+    format!(
+        "HTTP/1.1 {status} {}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        reason_phrase(status)
+    )
+    .into_bytes()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::mcp::server::executor::McpServerToolOutcome;
+    use async_trait::async_trait;
+    use serde_json::Value;
+    use std::collections::HashMap;
+    use tokio::io::AsyncReadExt;
+
+    struct NoTools;
+
+    #[async_trait]
+    impl McpServerExecutor for NoTools {
+        async fn execute_tool(
+            &self,
+            tool_name: &str,
+            _arguments: HashMap<String, Value>,
+        ) -> Result<McpServerToolOutcome, String> {
+            Err(format!("no tool {tool_name} in this test"))
+        }
+    }
+
+    /// Serves one connection over an in-memory pipe and returns the client
+    /// end, which the test writes the request into.
+    fn serve_one(auth: Arc<McpAuth>) -> tokio::io::DuplexStream {
+        let (client, server) = tokio::io::duplex(64 * 1024);
+        tokio::spawn(handle_connection(
+            server,
+            auth,
+            Vec::new(),
+            Arc::new(NoTools),
+        ));
+        client
+    }
+
+    async fn reply_within(client: &mut tokio::io::DuplexStream, within: Duration) -> String {
+        let mut reply = Vec::new();
+        tokio::time::timeout(within, client.read_to_end(&mut reply))
+            .await
+            .expect("the server must answer without waiting for the body")
+            .expect("read reply");
+        String::from_utf8_lossy(&reply).into_owned()
+    }
+
+    #[tokio::test]
+    async fn a_request_without_the_token_is_answered_before_its_body_arrives() {
+        let mut client = serve_one(Arc::new(McpAuth::new()));
+        client
+            .write_all(
+                format!(
+                    "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: {}\r\n\r\n",
+                    MAX_BODY_BYTES
+                )
+                .as_bytes(),
+            )
+            .await
+            .unwrap();
+
+        let reply = reply_within(&mut client, Duration::from_secs(2)).await;
+
+        assert!(reply.starts_with("HTTP/1.1 401 "), "{reply}");
+    }
+
+    #[tokio::test]
+    async fn a_page_origin_is_refused_before_its_body_arrives() {
+        let auth = Arc::new(McpAuth::new());
+        let mut client = serve_one(auth.clone());
+        client
+            .write_all(
+                format!(
+                    "POST /mcp HTTP/1.1\r\nOrigin: https://example.com\r\nAuthorization: Bearer {}\r\nContent-Length: 1000\r\n\r\n",
+                    auth.token()
+                )
+                .as_bytes(),
+            )
+            .await
+            .unwrap();
+
+        let reply = reply_within(&mut client, Duration::from_secs(2)).await;
+
+        assert!(reply.starts_with("HTTP/1.1 403 "), "{reply}");
+    }
+
+    #[tokio::test]
+    async fn an_admitted_request_is_read_across_packets_and_served() {
+        let auth = Arc::new(McpAuth::new());
+        let mut client = serve_one(auth.clone());
+        let body = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#;
+        let head = format!(
+            "POST /mcp HTTP/1.1\r\nAuthorization: Bearer {}\r\nContent-Length: {}\r\n\r\n",
+            auth.token(),
+            body.len()
+        );
+        let (first, rest) = body.split_at(10);
+        client.write_all(head.as_bytes()).await.unwrap();
+        client.write_all(first.as_bytes()).await.unwrap();
+        tokio::task::yield_now().await;
+        client.write_all(rest.as_bytes()).await.unwrap();
+
+        let reply = reply_within(&mut client, Duration::from_secs(5)).await;
+
+        assert!(reply.starts_with("HTTP/1.1 200 "), "{reply}");
+        assert!(reply.contains("\"protocolVersion\""), "{reply}");
+    }
+
+    #[tokio::test]
+    async fn an_announced_body_over_the_cap_is_refused_unread() {
+        let auth = Arc::new(McpAuth::new());
+        let mut client = serve_one(auth.clone());
+        client
+            .write_all(
+                format!(
+                    "POST /mcp HTTP/1.1\r\nAuthorization: Bearer {}\r\nContent-Length: {}\r\n\r\n",
+                    auth.token(),
+                    MAX_BODY_BYTES + 1
+                )
+                .as_bytes(),
+            )
+            .await
+            .unwrap();
+
+        let reply = reply_within(&mut client, Duration::from_secs(2)).await;
+
+        assert!(reply.starts_with("HTTP/1.1 413 "), "{reply}");
+    }
 }

@@ -42,6 +42,17 @@ pub(crate) async fn scope<F: Future>(
     ENVIRONMENT.scope(environment, future).await
 }
 
+/// The browser environment of the task this runs in, if any.
+pub(crate) fn current_environment() -> Option<BrowserEnvironment> {
+    ENVIRONMENT.try_with(Clone::clone).ok().flatten()
+}
+
+/// Runs `f` with `environment` as the browser environment, as [`scope`] does
+/// for a future.
+pub(crate) fn sync_scope<R>(environment: Option<BrowserEnvironment>, f: impl FnOnce() -> R) -> R {
+    ENVIRONMENT.sync_scope(environment, f)
+}
+
 pub(crate) fn apply_environment(command: &mut tokio::process::Command) {
     if let Ok(environment) = ENVIRONMENT.try_with(Clone::clone) {
         command.env_remove("BROWSER").env_remove(SOCKET_ENV);

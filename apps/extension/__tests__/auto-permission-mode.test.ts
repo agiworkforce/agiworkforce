@@ -220,6 +220,19 @@ describe('Auto acts without asking and stops for crucial actions', () => {
     await expect(asks('auto', input)).resolves.toBe(false);
   });
 
+  it.each([
+    { toolName: 'open_tab', args: { url: 'https://www.mychart.com/' } },
+    {
+      toolName: 'switch_tab',
+      args: { tabId: 7 },
+      tabPlan: { targetUrl: 'https://www.mychart.com/' },
+    },
+  ])('asks in every mode before $toolName lands on a sensitive site', async (action) => {
+    const input = { ...action, pageUrl: PAGE } as Parameters<typeof approvalRequirement>[0];
+    for (const mode of ['auto', 'ask', 'full', 'yolo'] as const)
+      await expect(asks(mode, input, true)).resolves.toBe(true);
+  });
+
   it.each(['auto', 'ask', 'full'] as const)(
     'keeps approval in %s for closing a tab that can contain unsaved changes',
     async (mode) => {

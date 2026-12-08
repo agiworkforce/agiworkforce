@@ -33,7 +33,8 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 const mockCanAccessModel = vi.fn();
-vi.mock('@/lib/model-tiers', () => ({
+vi.mock('@/lib/model-tiers', async (importOriginal) => ({
+  ...(await importOriginal<ModelTiersModule>()),
   canAccessModel: (...args: unknown[]) => mockCanAccessModel(...args),
 }));
 
@@ -53,6 +54,7 @@ vi.mock('./request-processor', async (importOriginal) => ({
 import { createFailoverPlan } from './managed-failover';
 import type { ProcessedRequest } from './request-processor';
 import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
+type ModelTiersModule = typeof import('@/lib/model-tiers');
 
 function httpError(status: number, message = `upstream ${status}`): Error {
   return Object.assign(new Error(message), { status });

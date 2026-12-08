@@ -1,6 +1,8 @@
 export { diffPluginPermissions, normalizePluginPermissions } from './permissions';
 export type { PluginPermissionDiff } from './permissions';
 
+export { evaluatePluginAliasesAccess } from './pluginPolicy';
+
 export {
   PLUGIN_SCAN_RULES,
   PLUGIN_SCAN_RULES_VERSION,

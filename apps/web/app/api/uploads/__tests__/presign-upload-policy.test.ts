@@ -388,6 +388,39 @@ describe('POST /api/uploads/presign · avatar size policy', () => {
     expect(response.status).toBe(400);
     expect(mockGetPresignedUploadUrl).not.toHaveBeenCalled();
   });
+
+  it.each(ALL_KINDS)('refuses a comma-list type for a %s upload', async (kind) => {
+    const response = await POST(
+      presignRequest({
+        kind,
+        fileName: 'me.png',
+        mimeType: 'image/png;a=b,text/html',
+        byteCount: 120_000,
+        ...(kind === 'knowledge-file' ? { projectId: 'proj-1' } : {}),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(mockGetPresignedUploadUrl).not.toHaveBeenCalled();
+    expect(mockGetPresignedPrivateUploadUrl).not.toHaveBeenCalled();
+  });
+
+  it('binds the canonical avatar type, not the parameters the caller sent', async () => {
+    const response = await POST(
+      presignRequest({
+        kind: 'avatar',
+        fileName: 'me.png',
+        mimeType: 'Image/PNG; a=b',
+        byteCount: 120_000,
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockGetPresignedUploadUrl).toHaveBeenCalledWith(
+      expect.objectContaining({ contentType: 'image/png' }),
+    );
+    expect((await response.json()).uploadHeaders['Content-Type']).toBe('image/png');
+  });
 });
 
 describe('POST /api/uploads/presign · chat attachment size', () => {

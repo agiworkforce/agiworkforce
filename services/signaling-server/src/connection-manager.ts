@@ -7,14 +7,40 @@ import {
   CONNECTION_IDLE_TIMEOUT_MS,
   SESSION_LONG_TTL_MS,
   STALE_CONNECTION_CHECK_INTERVAL_MS,
+  WS_MAX_CONNECTIONS_DEFAULT,
   WS_MISSED_PONGS_BEFORE_TERMINATE,
   WS_PING_INTERVAL_MS_DEFAULT,
+  WS_REGISTER_DEADLINE_MS_DEFAULT,
 } from './constants.js';
 
 export const WS_PING_INTERVAL_MS = envPositiveInteger(
   'WS_PING_INTERVAL_MS',
   WS_PING_INTERVAL_MS_DEFAULT,
 );
+
+export const WS_MAX_CONNECTIONS = envPositiveInteger(
+  'WS_MAX_CONNECTIONS',
+  WS_MAX_CONNECTIONS_DEFAULT,
+);
+
+export const WS_REGISTER_DEADLINE_MS = envPositiveInteger(
+  'WS_REGISTER_DEADLINE_MS',
+  WS_REGISTER_DEADLINE_MS_DEFAULT,
+);
+
+/**
+ * The close codes RFC 6455 and the IANA registry define. A peer may send any
+ * code from 3000 to 4999, so every other code shares one bucket: a metric or
+ * map key named after a peer's choice grows with every value it picks.
+ */
+const REGISTERED_CLOSE_CODES = new Set([
+  1000, 1001, 1002, 1003, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015,
+]);
+
+export function closeCodeBucket(code: number | undefined): string {
+  if (code === undefined) return 'unknown';
+  return REGISTERED_CLOSE_CODES.has(code) ? String(code) : 'other';
+}
 
 interface ConnectionInfo {
   socket: WebSocket;
@@ -35,6 +61,7 @@ interface RemoveConnectionMetadata {
     | 'device_revoked'
     | 'ping_timeout';
   closeCode?: number;
+  /** Server-chosen text only: it becomes a key of the close-reason counts. */
   closeReason?: string;
 }
 
@@ -126,6 +153,10 @@ class ConnectionManager {
     return terminated;
   }
 
+  hasCapacity(): boolean {
+    return this.connections.size < WS_MAX_CONNECTIONS;
+  }
+
   canConnect(ip: string): boolean {
     const currentCount = this.ipConnectionCounts.get(ip) ?? 0;
     return currentCount < MAX_CONNECTIONS_PER_IP;
@@ -175,7 +206,7 @@ class ConnectionManager {
     }
 
     const idleDuration = Date.now() - info.lastActivity;
-    const closeReasonKey = metadata.closeReason || `code_${metadata.closeCode ?? 'unknown'}`;
+    const closeReasonKey = metadata.closeReason || `code_${closeCodeBucket(metadata.closeCode)}`;
     const currentCloseReasonCount = this.closeReasonCounts.get(closeReasonKey) ?? 0;
     this.closeReasonCounts.set(closeReasonKey, currentCloseReasonCount + 1);
 

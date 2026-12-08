@@ -38,6 +38,11 @@ async function handleList(request: NextRequest, context: RouteContext) {
   if (!e2bProvisioningReady()) {
     throw createError.capabilityUnavailable('Managed Code is not enabled for this deployment');
   }
+  if (!isManagedComputePrivateBetaEnabled()) {
+    throw createError.capabilityUnavailable(
+      'Managed compute is temporarily unavailable. Use Local or BYOK in the meantime, or try again shortly.',
+    );
+  }
   const { sessionId } = await context.params;
 
   // Listing a session's files claims the session and provisions the sandbox, so

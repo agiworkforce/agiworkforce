@@ -100,7 +100,8 @@ vi.mock('@/lib/slack/slack-config', async (importOriginal) => ({
   slackAppOrigin: mocks.slackAppOrigin,
   slackAppCredentials: mocks.slackAppCredentials,
 }));
-vi.mock('@/lib/slack/slack-installations', () => ({
+vi.mock('@/lib/slack/slack-installations', async (importOriginal) => ({
+  ...(await importOriginal<SlackInstallationsModule>()),
   deleteSlackInstallationForTeam: vi.fn(),
   findSlackInstallation: vi.fn(),
   findSlackInstallationById: vi.fn(),
@@ -108,7 +109,8 @@ vi.mock('@/lib/slack/slack-installations', () => ({
   uninstallSlackWorkspace: vi.fn(),
   saveSlackInstallation: mocks.saveSlackInstallation,
 }));
-vi.mock('@/lib/slack/slack-links', () => ({
+vi.mock('@/lib/slack/slack-links', async (importOriginal) => ({
+  ...(await importOriginal<SlackLinksModule>()),
   consumeSlackLinkRequest: vi.fn(),
   isSlackLinkToken: vi.fn(),
   issueSlackLinkRequest: vi.fn(),
@@ -136,6 +138,8 @@ vi.mock('@/lib/slack/slack-settings', () => ({
 }));
 
 import { GET } from '../route';
+type SlackInstallationsModule = typeof import('@/lib/slack/slack-installations');
+type SlackLinksModule = typeof import('@/lib/slack/slack-links');
 
 const ORIGIN = 'https://app.example.com';
 const ORG = '11111111-1111-4111-8111-111111111111';
@@ -183,6 +187,7 @@ describe('GET /api/slack/oauth/callback', () => {
       id: 'inst-1',
       teamId: 'T1',
       teamName: 'Acme',
+      installedByUserId: 'user-1',
     });
     mocks.slackPlanAllowed.mockResolvedValue(true);
     mocks.readSlackUser.mockResolvedValue({ displayName: 'Ada' });
@@ -220,8 +225,23 @@ describe('GET /api/slack/oauth/callback', () => {
     expect(statusOf(response)).toBe('invalid_state');
     expect(mocks.exchangeSlackOAuthCode).not.toHaveBeenCalled();
     expect(mocks.cookieSet).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'slack_install_state', value: '', maxAge: 0 }),
+      expect.objectContaining({
+        name: '__Host-slack_install_state',
+        value: '',
+        maxAge: 0,
+        path: '/',
+        secure: true,
+      }),
     );
+  });
+
+  it('ignores a state planted under the old cookie name without the host prefix', async () => {
+    mocks.cookieGet.mockImplementation((name: string) =>
+      name === 'slack_install_state' ? { value: `${STATE}.user-1` } : undefined,
+    );
+    const response = await GET(request());
+    expect(statusOf(response)).toBe('invalid_state');
+    expect(mocks.exchangeSlackOAuthCode).not.toHaveBeenCalled();
   });
 
   it('refuses a state bound to a different user', async () => {
@@ -272,6 +292,25 @@ describe('GET /api/slack/oauth/callback', () => {
     );
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'user-1', eventType: 'identity_linked' }),
+    );
+  });
+
+  it('a second install keeps the first installer', async () => {
+    mocks.saveSlackInstallation.mockResolvedValue({
+      id: 'inst-1',
+      teamId: 'T1',
+      teamName: 'Acme',
+      installedByUserId: 'user-first',
+    });
+    const response = await GET(request());
+    expect(statusOf(response)).toBe('already_installed');
+    expect(mocks.revokeSlackToken).not.toHaveBeenCalled();
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'connector_added' }),
+    );
+    expect(mocks.linkSlackAccount).toHaveBeenCalledWith(
+      scopedDb,
+      expect.objectContaining({ userId: 'user-1', installationId: 'inst-1', slackUserId: 'U1' }),
     );
   });
 

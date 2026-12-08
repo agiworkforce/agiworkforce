@@ -15,6 +15,7 @@ import {
   getGitHubIssue,
   getGitHubPullRequestForTask,
   getInstallationAccessToken,
+  githubActorCanWrite,
   listGitHubFailedChecks,
   postIssueComment,
   type GitHubFailedCheck,
@@ -92,11 +93,14 @@ export interface GitHubCodeTaskRequest {
   isPullRequest: boolean;
   task: string;
   commentId: number;
+  /** The GitHub login that wrote the mention, as the webhook reports it. */
+  commenterLogin: string;
 }
 
 interface TaskInstallation {
   user_id: string;
   pr_review_enabled: boolean;
+  writable_repositories: string[] | null;
 }
 
 export function githubMentionTask(commentBody: string): string | null {
@@ -191,7 +195,7 @@ function commitSubject(task: string): string {
 async function readTaskInstallation(installationId: number): Promise<TaskInstallation | null> {
   const rows = await getNeonDb()
     .query<TaskInstallation>(
-      `select user_id, pr_review_enabled
+      `select user_id, pr_review_enabled, writable_repositories
          from github_installations
         where installation_id = $1
           and ownership_verified_at is not null
@@ -206,11 +210,32 @@ async function readTaskInstallation(installationId: number): Promise<TaskInstall
   return row?.pr_review_enabled ? row : null;
 }
 
+/**
+ * A coding task pushes a branch and opens a pull request with the App's write
+ * credential on the linking account's plan, so both people must be able to
+ * push there themselves: the linker, by the set recorded at link time, and the
+ * commenter, by GitHub's own answer. Anyone else gets no session and no reply.
+ */
 export async function runGitHubCodeTask(request: GitHubCodeTaskRequest): Promise<void> {
   const installation = await readTaskInstallation(request.installationId);
   if (!installation) return;
+  const fullRepository = `${request.owner}/${request.repo}`.toLowerCase();
+  if (!installation.writable_repositories?.includes(fullRepository)) {
+    logger.info(
+      { installationId: request.installationId, owner: request.owner, repo: request.repo },
+      '[code-task] the linking account cannot push to this repository; task skipped',
+    );
+    return;
+  }
 
   const token = await getInstallationAccessToken(request.installationId);
+  if (!(await githubActorCanWrite(token, request.owner, request.repo, request.commenterLogin))) {
+    logger.info(
+      { installationId: request.installationId, owner: request.owner, repo: request.repo },
+      '[code-task] the commenter cannot push to this repository; task skipped',
+    );
+    return;
+  }
   const reply = (body: string): Promise<void> =>
     postIssueComment(token, request.owner, request.repo, request.number, body).catch(
       (error: unknown) => {

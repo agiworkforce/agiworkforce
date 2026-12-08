@@ -49,6 +49,13 @@ import {
   restoreCheckpointedTurn,
 } from './approval-checkpoint-request';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 import type { E2BExecutor } from '@/lib/e2b/types';
 import { EXECUTE_CODE_TOOL, e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
 import {
@@ -68,6 +75,7 @@ import {
   type LargeFileCardMarker,
 } from './attachment-turn-budget';
 import { withdrawnToolMessage } from './tool-turn-governor';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
 
 const MODEL = 'fixture-model';
 const USER_ID = 'user-large-file';
@@ -197,6 +205,7 @@ function makeProcessed(options: {
       ],
     },
     ...(options.largeFileTurn ? { largeFileTurn: options.largeFileTurn } : {}),
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   } as unknown as ProcessedRequest;
 }
 

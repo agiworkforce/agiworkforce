@@ -200,6 +200,7 @@ export const contracts = {
         'SIGNALING_WS_URL',
         'SIGNALING_STANDING_URL',
         'ALLOWED_ORIGINS',
+        'TRUST_PROXY',
       ],
       development: ['SIGNALING_INTERNAL_SECRET'],
     },
@@ -651,6 +652,36 @@ function validateScope(scope, mode, env) {
 
   if (scope === 'signaling' && mode === 'production' && env.NODE_ENV !== 'production') {
     errors.push('NODE_ENV must be production');
+  }
+
+  if (
+    scope === 'signaling' &&
+    mode === 'production' &&
+    isSet(env, 'TRUST_PROXY') &&
+    !['true', '1', 'false', '0'].includes(env.TRUST_PROXY)
+  ) {
+    errors.push('TRUST_PROXY must be true or false; the relay refuses to start otherwise');
+  }
+
+  if (
+    scope === 'signaling' &&
+    mode === 'production' &&
+    isSet(env, 'SIGNALING_INTERNAL_SECRET') &&
+    env.SIGNALING_INTERNAL_SECRET.length < 32
+  ) {
+    errors.push(
+      'SIGNALING_INTERNAL_SECRET must be at least 32 characters; the relay refuses to start otherwise',
+    );
+  }
+
+  if (
+    scope === 'signaling' &&
+    mode === 'production' &&
+    env.SIGNALING_INTERNAL_SECRET === 'replace-with-a-shared-random-internal-secret'
+  ) {
+    errors.push(
+      'SIGNALING_INTERNAL_SECRET is still the .env.example placeholder; the relay refuses to start',
+    );
   }
 
   if (

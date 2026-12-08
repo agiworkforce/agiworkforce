@@ -161,9 +161,35 @@ async function admittedRetrievalEmbeddingRoute(
   );
 }
 
-function estimateEmbeddingTokens(texts: readonly string[]): number {
-  const characters = texts.reduce((total, text) => total + text.length, 0);
-  return Math.max(1, Math.ceil(characters / CHARS_PER_TOKEN_ESTIMATE));
+const ASCII_MAX_CODE_POINT = 0x7f;
+
+/**
+ * The tokens an embedding call is reserved and settled at when the provider
+ * reports no count. A quarter token per ASCII character, as Latin text
+ * tokenizes; every other code point counts as a whole token, because dense
+ * scripts such as CJK tokenize near one token per character and a quarter
+ * would bill them at a fraction of what the provider charges. Each input is
+ * capped at the tokens the model accepts.
+ */
+export function estimateEmbeddingTokens(
+  texts: readonly string[],
+  maxTokensPerInput?: number,
+): number {
+  let tokens = 0;
+  for (const text of texts) {
+    let ascii = 0;
+    let other = 0;
+    for (const character of text) {
+      if (character.codePointAt(0)! <= ASCII_MAX_CODE_POINT) ascii += 1;
+      else other += 1;
+    }
+    const estimate = ascii / CHARS_PER_TOKEN_ESTIMATE + other;
+    tokens +=
+      maxTokensPerInput !== undefined && maxTokensPerInput > 0
+        ? Math.min(estimate, maxTokensPerInput)
+        : estimate;
+  }
+  return Math.max(1, Math.ceil(tokens));
 }
 
 export function estimateEmbeddingCostMicrousd(
@@ -295,7 +321,7 @@ export async function embedTextsMetered(
     throw new RetrievalEmbeddingError(freeDailyLimitError('vector_queries').message, 'daily_limit');
   }
 
-  const estimatedTokens = estimateEmbeddingTokens(texts);
+  const estimatedTokens = estimateEmbeddingTokens(texts, route.model.contextWindow);
   let reservation: Awaited<ReturnType<typeof reserveManagedUsageRequest>>;
   try {
     reservation = await reserveManagedUsageRequest({

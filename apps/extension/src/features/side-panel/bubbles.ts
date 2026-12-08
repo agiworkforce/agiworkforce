@@ -83,6 +83,7 @@ import { buildConnectorInputForm, type ConnectorInputBinding } from './connector
 import { buildAgiWorkPlanReview, type AgiWorkPlanReviewBinding } from './agiWorkPlanReview';
 import { buildImageViewerButton } from './mediaViewer';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
+import { startApprovalArming } from './approvalArming';
 
 type ChatMessage = SidePanelChatMessage;
 export type ManagedApprovalDecision = 'approved' | 'rejected';
@@ -1407,6 +1408,7 @@ export function buildSiteGrantCard(options: {
   const titleId = `sp-browser-grant-${crypto.randomUUID()}`;
   const card = document.createElement('div');
   card.className = 'sp-agent-approval sp-browser-grant';
+  card.tabIndex = -1;
   card.setAttribute('role', 'group');
   card.setAttribute('aria-labelledby', titleId);
   const title = document.createElement('div');
@@ -1426,12 +1428,14 @@ export function buildSiteGrantCard(options: {
       : []),
     ['decline', t('spBrowserAccessDecline'), false],
   ];
+  const armed = startApprovalArming();
   for (const [choice, label, primary] of choices) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `sp-agent-approval__button${primary ? ' sp-agent-approval__button--approve' : ''}`;
     button.textContent = label;
     button.addEventListener('click', () => {
+      if (choice !== 'decline' && !armed()) return;
       for (const peer of actions.querySelectorAll('button')) peer.disabled = true;
       options.onDecide(choice);
     });
@@ -1449,6 +1453,7 @@ export function buildHistorySearchCard(options: {
   const titleId = `sp-history-search-${crypto.randomUUID()}`;
   const card = document.createElement('div');
   card.className = 'sp-agent-approval sp-browser-grant';
+  card.tabIndex = -1;
   card.setAttribute('role', 'group');
   card.setAttribute('aria-labelledby', titleId);
   const title = document.createElement('div');
@@ -1467,12 +1472,14 @@ export function buildHistorySearchCard(options: {
     [true, t('spHistorySearchAllow')],
     [false, t('spBrowserAccessDecline')],
   ];
+  const armed = startApprovalArming();
   for (const [allow, label] of choices) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `sp-agent-approval__button${allow ? ' sp-agent-approval__button--approve' : ''}`;
     button.textContent = label;
     button.addEventListener('click', () => {
+      if (allow && !armed()) return;
       for (const peer of actions.querySelectorAll('button')) peer.disabled = true;
       options.onDecide(allow);
     });
@@ -1489,6 +1496,7 @@ export function buildBrowserTaskStartCard(options: {
   const titleId = `sp-browser-task-start-${crypto.randomUUID()}`;
   const card = document.createElement('div');
   card.className = 'sp-agent-approval sp-browser-grant';
+  card.tabIndex = -1;
   card.setAttribute('role', 'group');
   card.setAttribute('aria-labelledby', titleId);
   const title = document.createElement('div');
@@ -1504,12 +1512,14 @@ export function buildBrowserTaskStartCard(options: {
     [true, t('spBrowserTaskStartAction')],
     [false, t('spBrowserAccessDecline')],
   ];
+  const armed = startApprovalArming();
   for (const [start, label] of choices) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `sp-agent-approval__button${start ? ' sp-agent-approval__button--approve' : ''}`;
     button.textContent = label;
     button.addEventListener('click', () => {
+      if (start && !armed()) return;
       for (const peer of actions.querySelectorAll('button')) peer.disabled = true;
       options.onDecide(start);
     });

@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useComputerUseStore } from '../../../stores/computerUseStore';
-import { CloudVoiceActionDialog } from '../CloudVoiceActionDialog';
+import { APPROVAL_ARMING_DELAY_MS, CloudVoiceActionDialog } from '../CloudVoiceActionDialog';
 import { ComputerUseControlStatus } from '../ComputerUseControlStatus';
 
 const stopComputerUse = vi.fn().mockResolvedValue(undefined);
@@ -10,6 +10,7 @@ const handBack = vi.fn().mockResolvedValue(undefined);
 
 describe('ComputerUseControlStatus', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
     vi.clearAllMocks();
     useComputerUseStore.setState({
       isExecutingOpa: false,
@@ -20,7 +21,10 @@ describe('ComputerUseControlStatus', () => {
     });
   });
 
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it('shows nothing while desktop control is idle and the agent holds the screen', () => {
     const { container } = render(<ComputerUseControlStatus />);
@@ -85,6 +89,9 @@ describe('ComputerUseControlStatus', () => {
       />,
     );
 
+    act(() => {
+      vi.advanceTimersByTime(APPROVAL_ARMING_DELAY_MS);
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Hand back control and run' }));
     await vi.waitFor(() => expect(onApprove).toHaveBeenCalledTimes(1));
     expect(handBack).toHaveBeenCalledTimes(1);
@@ -107,6 +114,9 @@ describe('ComputerUseControlStatus', () => {
       />,
     );
 
+    act(() => {
+      vi.advanceTimersByTime(APPROVAL_ARMING_DELAY_MS);
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Hand back control and run' }));
     await vi.waitFor(() => expect(handBack).toHaveBeenCalledTimes(1));
     expect(onApprove).not.toHaveBeenCalled();

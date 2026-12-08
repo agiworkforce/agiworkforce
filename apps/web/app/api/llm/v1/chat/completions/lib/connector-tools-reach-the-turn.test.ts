@@ -69,7 +69,10 @@ vi.mock('@/lib/error-handler', async (importOriginal) => ({
   ...(await importOriginal<RetainedMockModule1>()),
   withErrorHandler: <T extends (...args: never[]) => unknown>(handler: T) => handler,
 }));
-vi.mock('@/lib/model-tiers', () => ({ canAccessModel: () => true }));
+vi.mock('@/lib/model-tiers', async (importOriginal) => ({
+  ...(await importOriginal<ModelTiersModule>()),
+  canAccessModel: () => true,
+}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<RetainedMockModule2>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
@@ -295,6 +298,7 @@ vi.mock('@/lib/services/llm-cost-calculator', () => ({
 }));
 
 import { POST } from '@/app/api/llm/v1/chat/completions/route';
+type ModelTiersModule = typeof import('@/lib/model-tiers');
 
 type TypesModule = typeof import('@agiworkforce/types');
 

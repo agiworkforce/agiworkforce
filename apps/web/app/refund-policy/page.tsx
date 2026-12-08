@@ -30,7 +30,7 @@ const WHEN: readonly LedgerRow[] = [
   {
     label: 'Paid subscriptions',
     value:
-      'Cancellation stops the next renewal and access continues through the paid term. A plan payment you have not used is refunded if you ask within 7 days of the charge, once per account, and the plan ends when it is refunded. Otherwise a current-period charge is not refunded, except where the law requires it or when we confirm a duplicate, unauthorized, or billing-error charge.',
+      'Cancellation stops the next renewal and access continues through the paid term. A plan payment you have not used is refunded if you ask within 7 days of the charge, once per account, and the plan ends when it is refunded. When other members have a seat on your Team plan this billing period, a payment counts as unused only if none of them has used it either, and a person checks that before anything is refunded. Otherwise a current-period charge is not refunded, except where the law requires it or when we confirm a duplicate, unauthorized, or billing-error charge.',
   },
   {
     label: 'Plan upgrades',
@@ -108,11 +108,15 @@ export default function RefundPolicyPage() {
               for a credit purchase the share of those credits you have not spent. When we hold no
               record that you confirmed it, for example for a purchase made before checkout asked,
               you get the whole payment back. The refund goes to the card you paid with as soon as
-              you confirm, and in any case within 14 days of your request. A withdrawn plan ends
-              that day, and the unspent credits from a withdrawn credit purchase leave your balance.
-              We go by the country of the payment&rsquo;s billing address, or of your billing
-              details when the payment has none. A statutory right that applies where you live
-              applies alongside this page, and nothing here reduces it.
+              you confirm when our records settle the amount on their own, and in any case within 14
+              days of your request. Our records cannot settle it for a Team plan payment when other
+              members have a seat on it this billing period, because the plan&rsquo;s usage includes
+              theirs: a person works out the amount under these same rules, and the 14 days still
+              apply. A withdrawn plan ends the day it is refunded, and the unspent credits from a
+              withdrawn credit purchase leave your balance. We go by the country of the
+              payment&rsquo;s billing address, or of your billing details when the payment has none.
+              A statutory right that applies where you live applies alongside this page, and nothing
+              here reduces it.
             </Prose>
           </Stack>
         </Section>
@@ -125,12 +129,16 @@ export default function RefundPolicyPage() {
             <Prose>
               Signed in, choose the payment and the reason below. A 14-day withdrawal, and an unused
               payment inside the 7-day window on an account&rsquo;s first such refund, are refunded
-              as soon as you confirm. Anything else waits for a person, who answers within the
+              as soon as you confirm when our records settle the amount on their own. When they
+              cannot, as with a Team plan payment when other members have a seat on it this billing
+              period, and for any other request, a person decides. The person answers within the
               support response target for your plan, published at{' '}
               <Link href="/sla" className="agi-ds-link">
                 /sla
               </Link>
-              , and you get a notification with the decision. If you cannot sign in, email{' '}
+              , and you get a notification with the decision. For a 14-day withdrawal a person
+              decides, whatever is owed is still refunded within 14 days of your request. If you
+              cannot sign in, email{' '}
               <a href={contactMailto('Refund request')} className="agi-ds-link">
                 {CONTACT_EMAIL}
               </a>{' '}

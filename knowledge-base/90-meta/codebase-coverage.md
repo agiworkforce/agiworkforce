@@ -25,7 +25,7 @@ Every app, package, service and crate in the project (78 folders), with how many
 | `packages/ai/provider-runtime` | 5 | 3 | [system-architecture](../00-start/system-architecture.md), [inference-providers](../40-systems/inference-providers.md), [troubleshooting](../60-engineering/troubleshooting.md) |
 | `packages/ai/routing` | 28 | 3 | [system-architecture](../00-start/system-architecture.md), [inference-providers](../40-systems/inference-providers.md), [model-catalog-and-routing](../40-systems/model-catalog-and-routing.md) |
 | `packages/ai/search` | 2 | 2 | [system-architecture](../00-start/system-architecture.md), [inference-providers](../40-systems/inference-providers.md) |
-| `packages/client/client-runtime` | 26 | 3 | [system-architecture](../00-start/system-architecture.md), [vscode](../30-surfaces/vscode.md), [authentication-and-identity](../40-systems/authentication-and-identity.md) |
+| `packages/client/client-runtime` | 26 | 4 | [system-architecture](../00-start/system-architecture.md), [vscode](../30-surfaces/vscode.md), [authentication-and-identity](../40-systems/authentication-and-identity.md), [connectors-plugins-and-skills](../40-systems/connectors-plugins-and-skills.md) |
 | `packages/client/desktop-command-client` | 1 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/client/ide-runtime` | 1 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/client/sync` | 2 | 1 | [system-architecture](../00-start/system-architecture.md) |
