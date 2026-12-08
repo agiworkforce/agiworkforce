@@ -27,6 +27,10 @@ export interface UnauditedRoute {
  * lands without a decision, which is the only way this stays true.
  */
 export const UNAUDITED_MUTATING_ROUTES: readonly UnauditedRoute[] = [
+  { route: 'ads/controls/data/route.ts', reason: 'own_content' },
+  { route: 'ads/controls/route.ts', reason: 'own_content' },
+  { route: 'ads/decision/route.ts', reason: 'dedicated_record' },
+  { route: 'ads/events/route.ts', reason: 'dedicated_record' },
   { route: 'analytics/events/route.ts', reason: 'own_content' },
   { route: 'artifacts/publish/[token]/data/route.ts', reason: 'own_content' },
   { route: 'artifacts/runtime/[token]/storage/route.ts', reason: 'own_content' },
