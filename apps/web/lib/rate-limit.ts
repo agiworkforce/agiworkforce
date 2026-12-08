@@ -895,6 +895,26 @@ export const rateLimitConfigs = {
     // afford and a completion cannot.
     failClosed: false,
   },
+  'ads-decision': {
+    // One decision per finished answer, and a decision that passes every cheap
+    // check spends a model call, so a runaway client must not buy them in bulk.
+    // Refusing one costs one missing card, never an answer.
+    limit: 20,
+    window: '1 m',
+    failClosed: true,
+  },
+  'ads-event': {
+    // Impression, click, hide and report: a handful per card.
+    limit: 60,
+    window: '1 m',
+    failClosed: false,
+  },
+  'ads-controls': {
+    // The Ads controls page reads and edits one person's own rows.
+    limit: 30,
+    window: '1 m',
+    failClosed: false,
+  },
   default: {
     limit: 100,
     window: '1 m', // 100 requests per minute

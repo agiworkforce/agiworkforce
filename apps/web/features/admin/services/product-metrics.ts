@@ -66,7 +66,7 @@ function absolute(metric: ProductMetricKey, numerator: number): ProductMetricVal
  * `provider_cost_events.occurred_at`, each within [from, to), where `from` and
  * `to` name the query parameters that bound the window.
  */
-function activityUserIds(from: string, to: string): string {
+export function activityUserIds(from: string, to: string): string {
   return `select user_id
       from public.product_analytics_events
      where user_id is not null

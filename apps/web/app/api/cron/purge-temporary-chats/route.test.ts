@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const { mockVerifyCronRequest, mockQuery, mockPurgeFiles } = vi.hoisted(() => ({
-  mockVerifyCronRequest: vi.fn(),
-  mockQuery: vi.fn(),
-  mockPurgeFiles: vi.fn(),
-}));
+const { mockVerifyCronRequest, mockQuery, mockPurgeFiles, mockRunAdsRetention } = vi.hoisted(
+  () => ({
+    mockVerifyCronRequest: vi.fn(),
+    mockQuery: vi.fn(),
+    mockPurgeFiles: vi.fn(),
+    mockRunAdsRetention: vi.fn(),
+  }),
+);
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
@@ -15,6 +18,7 @@ vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mockVerifyCronRequ
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({ query: (...args: unknown[]) => mockQuery(...args) }),
 }));
+vi.mock('@/lib/ads/retention', () => ({ runAdsRetention: mockRunAdsRetention }));
 vi.mock('@/lib/server/temporary-files', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
   purgeTemporaryChatFiles: mockPurgeFiles,
@@ -48,6 +52,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockVerifyCronRequest.mockReturnValue(true);
   mockPurgeFiles.mockResolvedValue(purgeResult());
+  mockRunAdsRetention.mockResolvedValue({
+    rolledUpRows: 0,
+    purged: { ad_events: 0, ad_decisions: 0, ad_turn_facts: 0 },
+    remaining: false,
+  });
 });
 
 describe('GET /api/cron/purge-temporary-chats', () => {
@@ -57,6 +66,42 @@ describe('GET /api/cron/purge-temporary-chats', () => {
     expect((await GET(cronRequest())).status).toBe(401);
     expect(mockQuery).not.toHaveBeenCalled();
     expect(mockPurgeFiles).not.toHaveBeenCalled();
+    expect(mockRunAdsRetention).not.toHaveBeenCalled();
+  });
+
+  it('sweeps the 30-day ads rows in the same run, and reports it', async () => {
+    mockQuery.mockResolvedValue([{ count: 0 }]);
+    const ads = {
+      rolledUpRows: 4,
+      purged: { ad_events: 2, ad_decisions: 1, ad_turn_facts: 3 },
+      remaining: false,
+    };
+    mockRunAdsRetention.mockResolvedValue(ads);
+
+    const response = await GET(cronRequest());
+
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { ads: unknown }).ads).toEqual(ads);
+    expect(mockRunAdsRetention).toHaveBeenCalledWith(expect.anything(), { budgetMs: 30_000 });
+  });
+
+  it('still purges temporary chats when the ads sweep throws', async () => {
+    mockQuery.mockResolvedValue([{ count: 2 }]);
+    mockRunAdsRetention.mockRejectedValue(new Error('ads tables unreadable'));
+
+    const response = await GET(cronRequest());
+    const body = (await response.json()) as { purged: number; ads: unknown };
+
+    expect(response.status).toBe(200);
+    expect(body.purged).toBe(2);
+    expect(body.ads).toBeNull();
+  });
+
+  it('still sweeps the ads rows when the temporary-chat purge fails', async () => {
+    mockQuery.mockRejectedValue(new Error('chat purge down'));
+
+    expect((await GET(cronRequest())).status).toBe(500);
+    expect(mockRunAdsRetention).toHaveBeenCalledTimes(1);
   });
 
   it('hard-deletes the files a temporary chat received on the same clock as the chat', async () => {

@@ -241,6 +241,8 @@ describe('the ads data in an export', () => {
             topic: 'software',
             provider: 'house',
             ad_id: 'creative-1',
+            ad_advertiser: 'AGI Workforce',
+            ad_title: 'A card',
             latency_ms: 240,
             created_at: '2026-12-01T10:00:00.000Z',
           },
@@ -267,7 +269,12 @@ describe('the ads data in an export', () => {
     const { sql, data } = await exportedAds();
 
     expect(data['ad_decisions']).toEqual([
-      expect.objectContaining({ outcome: 'ad', topic: 'software', ad_id: 'creative-1' }),
+      expect.objectContaining({
+        outcome: 'ad',
+        topic: 'software',
+        ad_id: 'creative-1',
+        ad_title: 'A card',
+      }),
     ]);
     expect(data['ad_preferences']).toEqual([
       expect.objectContaining({ hidden_ad_ids: ['creative-1'], hidden_topics: ['travel'] }),

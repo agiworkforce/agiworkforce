@@ -128,6 +128,8 @@ create table if not exists public.ad_decisions (
   topic text,
   provider text,
   ad_id text,
+  ad_advertiser text,
+  ad_title text,
   latency_ms integer,
   created_at timestamptz not null default now(),
   constraint ad_decisions_arm_check
@@ -151,7 +153,18 @@ create table if not exists public.ad_decisions (
   constraint ad_decisions_latency_check
     check (latency_ms is null or latency_ms >= 0),
   constraint ad_decisions_ad_is_complete
-    check (outcome <> 'ad' or (arm = 'ads' and ad_id is not null and provider is not null and topic is not null))
+    check (outcome <> 'ad' or (arm = 'ads' and ad_id is not null and provider is not null and topic is not null)),
+  constraint ad_decisions_ad_snapshot_check
+    check (
+      (
+        outcome = 'ad'
+        and ad_advertiser is not null
+        and ad_title is not null
+        and char_length(btrim(ad_advertiser)) between 1 and 80
+        and char_length(btrim(ad_title)) between 1 and 90
+      )
+      or (outcome <> 'ad' and ad_advertiser is null and ad_title is null)
+    )
 );
 
 create unique index if not exists ad_decisions_message_idx
@@ -172,6 +185,10 @@ comment on column public.ad_decisions.message_id is
   'The answer the decision was for. Unique, so a second request for the same answer can never serve a second ad.';
 comment on column public.ad_decisions.arm is
   'control is the holdout and never shows an ad; ads is the exposed arm.';
+comment on column public.ad_decisions.ad_advertiser is
+  'The advertiser name as the person saw it, copied when the ad was decided. Required when outcome is ad, null otherwise, so the history shows what was shown even after the creative is paused or withdrawn.';
+comment on column public.ad_decisions.ad_title is
+  'The ad title as the person saw it, copied when the ad was decided, with the same rules as ad_advertiser.';
 comment on column public.ad_decisions.ad_id is
   'The provider''s id for the ad shown, as the contract''s AdUnit id. Not a foreign key: a provider other than the house catalogue may name it.';
 

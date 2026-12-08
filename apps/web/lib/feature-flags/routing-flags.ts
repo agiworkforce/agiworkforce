@@ -1,3 +1,5 @@
+import { ADS_SERVER_ONLY_FLAG_PREFIXES } from '@/lib/ads/flags';
+
 import { DECISION_FLAG_PREFIX } from './decision-flags';
 import type { FlagEvaluation } from './evaluate-flags';
 import { PROVIDER_FLAG_PREFIX, TENANT_LOCKDOWN_FLAG_KEY } from './kill-switches';
@@ -71,6 +73,10 @@ export function routingFlagInputs(
  *
  * Decision flags are held back for the same reason as the supplier ones: a
  * client that could read the mode could tell a shadow turn from a served one.
+ *
+ * Of the ads switches only the master reaches a client, as the hint that it may
+ * ask for an ad; the surface, region and provider switches and the holdout arm
+ * stay on the server, so a client cannot read which arm a person is in.
  */
 const SERVER_ONLY_FLAG_PREFIXES: readonly string[] = [
   ROUTING_FLAG_PREFIX,
@@ -79,6 +85,7 @@ const SERVER_ONLY_FLAG_PREFIXES: readonly string[] = [
   ROLLOUT_FLAG_PREFIX,
   DECISION_FLAG_PREFIX,
   PLATFORM_LEVER_PREFIX,
+  ...ADS_SERVER_ONLY_FLAG_PREFIXES,
 ];
 
 export function clientVisibleFlags(evaluations: Readonly<Record<string, FlagEvaluation>>): {
