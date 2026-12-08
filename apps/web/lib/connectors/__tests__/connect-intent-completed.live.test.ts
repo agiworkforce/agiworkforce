@@ -33,7 +33,7 @@ vi.mock('@/lib/custom-connector-crypto', () => ({
 }));
 
 import {
-  connectIntentCompleted,
+  spendCompletedConnectIntent,
   consumePendingAuthorization,
   createPendingAuthorization,
   upsertConnectorOAuthGrant,
@@ -97,14 +97,15 @@ function grant() {
 }
 
 // llm-guardrail-allow: requires a local disposable _test database; every case rolls back.
-describe.skipIf(!connectionString)('connectIntentCompleted over the real store', () => {
+describe.skipIf(!connectionString)('spendCompletedConnectIntent over the real store', () => {
   it('is true once the card’s own authorization is consumed and its grant written', async () => {
     await rolledBack(async () => {
       await start(CARD_STATE, `/chat/c1?connect_intent=${NONCE}`);
-      expect(await connectIntentCompleted(USER, CONNECTOR, NONCE)).toBe(false);
+      expect(await spendCompletedConnectIntent(USER, CONNECTOR, NONCE)).toBe(false);
       expect(await consumePendingAuthorization(CARD_STATE, USER)).not.toBeNull();
       await grant();
-      expect(await connectIntentCompleted(USER, CONNECTOR, NONCE)).toBe(true);
+      expect(await spendCompletedConnectIntent(USER, CONNECTOR, NONCE)).toBe(true);
+      expect(await spendCompletedConnectIntent(USER, CONNECTOR, NONCE)).toBe(false);
     });
   });
 
@@ -115,7 +116,7 @@ describe.skipIf(!connectionString)('connectIntentCompleted over the real store',
       expect(await consumePendingAuthorization(CARD_STATE, USER)).toBeNull();
       expect(await consumePendingAuthorization(SETTINGS_STATE, USER)).not.toBeNull();
       await grant();
-      expect(await connectIntentCompleted(USER, CONNECTOR, NONCE)).toBe(false);
+      expect(await spendCompletedConnectIntent(USER, CONNECTOR, NONCE)).toBe(false);
     });
   });
 
@@ -124,7 +125,7 @@ describe.skipIf(!connectionString)('connectIntentCompleted over the real store',
       await start(CARD_STATE, `/chat/c1?connect_intent=${NONCE}`);
       await consumePendingAuthorization(CARD_STATE, USER);
       await grant();
-      expect(await connectIntentCompleted('someone_else', CONNECTOR, NONCE)).toBe(false);
+      expect(await spendCompletedConnectIntent('someone_else', CONNECTOR, NONCE)).toBe(false);
     });
   });
 });

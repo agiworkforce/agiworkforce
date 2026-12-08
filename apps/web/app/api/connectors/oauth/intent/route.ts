@@ -2,30 +2,28 @@ import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  CONNECTOR_CONNECT_INTENT_PARAM,
-  isConnectorConnectIntentNonce,
-  isConnectorOfferConnectorId,
+  ConnectorConnectIntentRequestSchema,
   type ConnectorConnectIntentResponse,
 } from '@agiworkforce/cloud-contracts';
 
 import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-response';
-import { connectIntentCompleted } from '@/lib/connectors/oauth-store';
+import { spendCompletedConnectIntent } from '@/lib/connectors/oauth-store';
 import { replyMayRepeatAChange } from '@/lib/connectors/reply-changes';
+import { requireCsrfToken } from '@/lib/csrf';
 import { logger } from '@/lib/logger';
 import { withPrivateNoStore } from '@/lib/private-cache-policy';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 /**
  * Answers the Connect card's continuation: did this user's own authorization,
- * started from the card that minted `connect_intent`, complete with a grant,
- * and may the reply that card belongs to re-run without asking? It reveals
- * nothing about any other user's flows or messages, and nothing beyond those
- * two answers about this user's own; the nonce is never logged.
+ * started from the card that minted the nonce, complete with a grant, and may
+ * the reply that card belongs to re-run without asking? A yes spends the
+ * nonce, so each press continues at most once whatever the browser does. It
+ * reveals nothing about any other user's flows or messages, and nothing beyond
+ * those two answers about this user's own; the nonce is never logged.
  */
-async function handleGet(request: NextRequest): Promise<NextResponse> {
+async function handlePost(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'default');
   if (rateLimitResponse) return rateLimitResponse;
 
@@ -38,22 +36,19 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   }
   const { db, userId, organizationId } = scope;
 
-  const url = new URL(request.url);
-  const connectorId = url.searchParams.get('connectorId');
-  const nonce = url.searchParams.get(CONNECTOR_CONNECT_INTENT_PARAM);
-  const conversationId = url.searchParams.get('conversationId') ?? '';
-  const messageId = url.searchParams.get('messageId') ?? '';
-  if (
-    !isConnectorOfferConnectorId(connectorId) ||
-    !isConnectorConnectIntentNonce(nonce) ||
-    !UUID_PATTERN.test(conversationId) ||
-    !UUID_PATTERN.test(messageId)
-  ) {
+  const csrfError = await requireCsrfToken(request, userId);
+  if (csrfError) return csrfError as NextResponse;
+
+  const parsed = ConnectorConnectIntentRequestSchema.safeParse(
+    await request.json().catch(() => null),
+  );
+  if (!parsed.success) {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }
+  const { connectorId, nonce, conversationId, messageId } = parsed.data;
 
   try {
-    const completed = await connectIntentCompleted(userId, connectorId, nonce);
+    const completed = await spendCompletedConnectIntent(userId, connectorId, nonce);
     if (!completed) {
       return NextResponse.json({
         completed: false,
@@ -87,4 +82,4 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export const GET = withPrivateNoStore(handleGet);
+export const POST = withPrivateNoStore(handlePost);
