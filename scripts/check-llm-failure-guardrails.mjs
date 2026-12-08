@@ -3,6 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import ts from 'typescript';
+
 import { GIT_MAX_BUFFER } from './lib/git-output.mjs';
 
 const root = process.cwd();
@@ -131,6 +134,217 @@ const SKIP_CENSUS_PATTERNS = [
   },
 ];
 
+/**
+ * Lexical class of every character of a source file, so a census reads code as code: a closed
+ * comment before a call does not hide it, and a string or a comment that spells a call or a
+ * directive is not one. JavaScript and TypeScript are classified from the TypeScript parse tree
+ * (its leaves are the literal and code tokens; what lies between them is scanned for comments);
+ * Rust and CSS by small lexers that know their comment and string forms.
+ */
+export const CODE = 1;
+export const LITERAL = 2;
+export const COMMENT = 3;
+
+const SCRIPT_KINDS = new Map([
+  ['.ts', ts.ScriptKind.TS],
+  ['.mts', ts.ScriptKind.TS],
+  ['.cts', ts.ScriptKind.TS],
+  ['.tsx', ts.ScriptKind.TSX],
+  ['.js', ts.ScriptKind.JS],
+  ['.mjs', ts.ScriptKind.JS],
+  ['.cjs', ts.ScriptKind.JS],
+  ['.jsx', ts.ScriptKind.JSX],
+]);
+
+const LITERAL_KINDS = new Set([
+  ts.SyntaxKind.StringLiteral,
+  ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+  ts.SyntaxKind.TemplateHead,
+  ts.SyntaxKind.TemplateMiddle,
+  ts.SyntaxKind.TemplateTail,
+  ts.SyntaxKind.RegularExpressionLiteral,
+  ts.SyntaxKind.JsxText,
+]);
+
+const COMMENT_TRIVIA = new Set([
+  ts.SyntaxKind.SingleLineCommentTrivia,
+  ts.SyntaxKind.MultiLineCommentTrivia,
+  ts.SyntaxKind.ShebangTrivia,
+]);
+
+const UNCLASSIFIED_TRIVIA = new Set([
+  ts.SyntaxKind.WhitespaceTrivia,
+  ts.SyntaxKind.NewLineTrivia,
+  ts.SyntaxKind.ConflictMarkerTrivia,
+]);
+
+function classifyScript(text, fileName, scriptKind) {
+  const classes = new Uint8Array(text.length);
+  const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, false, scriptKind);
+  const leaves = [];
+  const visit = (node) => {
+    let parent = false;
+    ts.forEachChild(node, (child) => {
+      parent = true;
+      visit(child);
+    });
+    if (!parent) leaves.push(node);
+  };
+  ts.forEachChild(sourceFile, visit);
+  leaves.sort((a, b) => a.pos - b.pos);
+
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard);
+  const scanGap = (from, to) => {
+    if (to <= from) return;
+    scanner.setText(text, from, to - from);
+    for (let kind = scanner.scan(); kind !== ts.SyntaxKind.EndOfFileToken; kind = scanner.scan()) {
+      if (UNCLASSIFIED_TRIVIA.has(kind)) continue;
+      classes.fill(
+        COMMENT_TRIVIA.has(kind) ? COMMENT : CODE,
+        scanner.getTokenStart(),
+        scanner.getTokenEnd(),
+      );
+    }
+  };
+
+  let cursor = 0;
+  for (const leaf of leaves) {
+    // A childless node that is not a token (an empty block, `{}` in JSX) holds only punctuation
+    // and trivia, so it is scanned like the gaps between tokens.
+    if (leaf.kind > ts.SyntaxKind.LastToken) continue;
+    const start = Math.max(cursor, leaf.getStart(sourceFile));
+    scanGap(cursor, start);
+    if (leaf.end > start) {
+      classes.fill(LITERAL_KINDS.has(leaf.kind) ? LITERAL : CODE, start, leaf.end);
+    }
+    cursor = Math.max(cursor, leaf.end);
+  }
+  scanGap(cursor, text.length);
+  return classes;
+}
+
+const RUST_RAW_STRING = /(?:b|c)?r(#*)"/y;
+const RUST_CHAR = /b?'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]{1,6}\}|[^\n])|[^\\'\n])'/y;
+const IDENTIFIER_CHAR = /[A-Za-z0-9_]/;
+
+function classifyRust(text) {
+  const classes = new Uint8Array(text.length);
+  let i = 0;
+  while (i < text.length) {
+    const char = text[i];
+    const following = text[i + 1];
+    const afterIdentifier = IDENTIFIER_CHAR.test(text[i - 1] ?? '');
+    if (char === '/' && following === '/') {
+      const end = text.indexOf('\n', i);
+      const stop = end === -1 ? text.length : end;
+      classes.fill(COMMENT, i, stop);
+      i = stop;
+      continue;
+    }
+    if (char === '/' && following === '*') {
+      let depth = 1;
+      let j = i + 2;
+      while (j < text.length && depth > 0) {
+        if (text.startsWith('/*', j)) {
+          depth += 1;
+          j += 2;
+        } else if (text.startsWith('*/', j)) {
+          depth -= 1;
+          j += 2;
+        } else {
+          j += 1;
+        }
+      }
+      classes.fill(COMMENT, i, j);
+      i = j;
+      continue;
+    }
+    RUST_RAW_STRING.lastIndex = i;
+    const raw = afterIdentifier ? null : RUST_RAW_STRING.exec(text);
+    if (raw) {
+      const close = text.indexOf(`"${raw[1]}`, RUST_RAW_STRING.lastIndex);
+      const stop = close === -1 ? text.length : close + 1 + raw[1].length;
+      classes.fill(LITERAL, i, stop);
+      i = stop;
+      continue;
+    }
+    if (char === '"' || (!afterIdentifier && (char === 'b' || char === 'c') && following === '"')) {
+      let j = text.indexOf('"', i) + 1;
+      while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+      const stop = Math.min(j + 1, text.length);
+      classes.fill(LITERAL, i, stop);
+      i = stop;
+      continue;
+    }
+    RUST_CHAR.lastIndex = i;
+    const literal =
+      !afterIdentifier && (char === "'" || char === 'b') ? RUST_CHAR.exec(text) : null;
+    if (literal) {
+      classes.fill(LITERAL, i, RUST_CHAR.lastIndex);
+      i = RUST_CHAR.lastIndex;
+      continue;
+    }
+    if (!/\s/.test(char)) classes[i] = CODE;
+    i += 1;
+  }
+  return classes;
+}
+
+function classifyCss(text) {
+  const classes = new Uint8Array(text.length);
+  let i = 0;
+  while (i < text.length) {
+    const char = text[i];
+    if (char === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2);
+      const stop = end === -1 ? text.length : end + 2;
+      classes.fill(COMMENT, i, stop);
+      i = stop;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      let j = i + 1;
+      while (j < text.length && text[j] !== char && text[j] !== '\n') {
+        j += text[j] === '\\' ? 2 : 1;
+      }
+      const stop = Math.min(j + 1, text.length);
+      classes.fill(LITERAL, i, stop);
+      i = stop;
+      continue;
+    }
+    if (!/\s/.test(char)) classes[i] = CODE;
+    i += 1;
+  }
+  return classes;
+}
+
+export function classifySource(text, fileName) {
+  const extension = path.extname(fileName).toLowerCase();
+  if (extension === '.rs') return classifyRust(text);
+  if (extension === '.css') return classifyCss(text);
+  return classifyScript(text, fileName, SCRIPT_KINDS.get(extension) ?? ts.ScriptKind.TSX);
+}
+
+/** The text with every comment character blanked; offsets and line breaks are unchanged. */
+export function blankComments(text, fileName, classes = classifySource(text, fileName)) {
+  let out = '';
+  let from = 0;
+  for (let i = 0; i <= text.length; i += 1) {
+    const inComment = i < text.length && classes[i] === COMMENT;
+    const wasComment = i > 0 && classes[i - 1] === COMMENT;
+    if (inComment === wasComment) continue;
+    const run = text.slice(from, i);
+    out += wasComment ? run.replace(/[^\r\n]/g, ' ') : run;
+    from = i;
+  }
+  return out + text.slice(from);
+}
+
+function lazyClasses(text, fileName) {
+  let classes = null;
+  return () => (classes ??= classifySource(text, fileName));
+}
+
 function gitText(args, cwd = root) {
   try {
     return execFileSync('git', args, {
@@ -197,10 +411,27 @@ function lineForOffset(text, offset) {
   return text.slice(0, offset).split('\n').length;
 }
 
-function isAllowedByAnnotation(lines, lineNo) {
-  for (let i = lineNo - 2; i <= lineNo + 2; i++) {
+const ALLOW_DIRECTIVE = /llm-guardrail-allow:/g;
+
+/**
+ * A directive counts only where it is written in a comment, within two lines of the site. A site
+ * inside a string is source the file embeds (a preview document, a generated script), so there a
+ * directive inside the string, which is that embedded source's own comment, also counts.
+ */
+function isAllowedByAnnotation(lines, lineNo, classesOf, siteOffset) {
+  const siteClass = classesOf()[siteOffset];
+  let offset = 0;
+  for (let i = 1; i < lineNo - 2 && i <= lines.length; i++) offset += lines[i - 1].length + 1;
+  for (let i = Math.max(1, lineNo - 2); i <= lineNo + 2 && i <= lines.length; i++) {
     const line = lines[i - 1];
-    if (line !== undefined && /llm-guardrail-allow:/.test(line)) return true;
+    ALLOW_DIRECTIVE.lastIndex = 0;
+    let match;
+    while ((match = ALLOW_DIRECTIVE.exec(line)) !== null) {
+      const directiveClass = classesOf()[offset + match.index];
+      if (directiveClass === COMMENT) return true;
+      if (siteClass === LITERAL && directiveClass === LITERAL) return true;
+    }
+    offset += line.length + 1;
   }
   return false;
 }
@@ -230,12 +461,13 @@ function collectPatternViolations(
     if (productionOnly && !isProductionPath(relativePath)) continue;
     const text = reader.read(file);
     const lines = text.split('\n');
+    const classesOf = lazyClasses(text, relativePath);
     for (const { regex, label } of patterns) {
       regex.lastIndex = 0;
       let match;
       while ((match = regex.exec(text)) !== null) {
         const lineNo = lineForOffset(text, match.index);
-        if (isAllowedByAnnotation(lines, lineNo)) continue;
+        if (isAllowedByAnnotation(lines, lineNo, classesOf, match.index)) continue;
         if (isCommentLine(lines[lineNo - 1] ?? '')) continue;
         violations.push(`${relativePath}:${lineNo} ${label}`);
       }
@@ -244,20 +476,25 @@ function collectPatternViolations(
   return violations;
 }
 
+/**
+ * Skip sites are counted where the skip is code: a skip spelled in a comment or a string is not
+ * one, and a closed comment in front of a real skip does not hide it.
+ */
 export function scanSkipSites(relativePath, text) {
   const sites = [];
   const lines = text.split('\n');
+  const classesOf = lazyClasses(text, relativePath);
   for (const { regex, kind } of SKIP_CENSUS_PATTERNS) {
     regex.lastIndex = 0;
     let match;
     while ((match = regex.exec(text)) !== null) {
+      if (classesOf()[match.index] !== CODE) continue;
       const lineNo = lineForOffset(text, match.index);
-      if (isCommentLine(lines[lineNo - 1] ?? '')) continue;
       const reason = match[1];
       const justification =
         kind === 'rust-ignore' && typeof reason === 'string' && reason.trim() !== ''
           ? 'reason'
-          : isAllowedByAnnotation(lines, lineNo)
+          : isAllowedByAnnotation(lines, lineNo, classesOf, match.index)
             ? 'annotated'
             : 'none';
       sites.push({ path: relativePath, line: lineNo, kind, justification });

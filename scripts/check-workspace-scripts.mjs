@@ -1,44 +1,38 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
-const root = process.cwd();
-const errors = [];
-const packageJsonFiles = [];
-const packageNames = new Set();
-const ignoredDirs = new Set([
-  '.git',
-  '.next',
-  '.turbo',
-  'coverage',
-  'dist',
-  'node_modules',
-  'target',
-]);
+import { GIT_MAX_BUFFER } from './lib/git-output.mjs';
 
-function walk(dir) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (!ignoredDirs.has(entry.name)) {
-        walk(path.join(dir, entry.name));
-      }
-      continue;
-    }
-
-    if (entry.isFile() && entry.name === 'package.json') {
-      packageJsonFiles.push(path.join(dir, entry.name));
-    }
-  }
-}
-
-function readJson(filePath) {
+/**
+ * The manifests of this checkout: tracked plus untracked-but-not-ignored files. Git stops at the
+ * checkout boundary, so an ignored `.worktrees/` copy or a nested repository never lends its
+ * package names to a filter this workspace cannot resolve.
+ */
+export function checkoutManifests(root) {
+  let listing;
   try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    listing = execFileSync('git', ['ls-files', '-z', '-c', '-o', '--exclude-standard'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: GIT_MAX_BUFFER,
+    });
   } catch (error) {
-    errors.push(`${path.relative(root, filePath)} is not valid JSON: ${error.message}`);
-    return null;
+    throw new Error(`git ls-files failed in ${root} (${error.status ?? error.code ?? 'unknown'})`);
   }
+  return [
+    ...new Set(
+      listing
+        .split('\0')
+        .filter((file) => file && path.posix.basename(file) === 'package.json')
+        .map((file) => path.join(root, file))
+        .filter((file) => fs.existsSync(file)),
+    ),
+  ].sort();
 }
 
 function pnpmFilters(script) {
@@ -60,39 +54,49 @@ function shouldValidateFilter(filter) {
   );
 }
 
-walk(root);
-
-for (const filePath of packageJsonFiles) {
-  const json = readJson(filePath);
-  if (json?.name) {
-    packageNames.add(json.name);
+export function checkWorkspaceScripts(root) {
+  const errors = [];
+  const manifests = new Map();
+  for (const filePath of checkoutManifests(root)) {
+    try {
+      manifests.set(filePath, JSON.parse(fs.readFileSync(filePath, 'utf8')));
+    } catch (error) {
+      errors.push(`${path.relative(root, filePath)} is not valid JSON: ${error.message}`);
+    }
   }
-}
 
-for (const filePath of packageJsonFiles) {
-  const relativePath = path.relative(root, filePath);
-  const json = readJson(filePath);
-  if (!json?.scripts) continue;
+  const packageNames = new Set(
+    [...manifests.values()].map((json) => json?.name).filter((name) => typeof name === 'string'),
+  );
 
-  for (const [scriptName, script] of Object.entries(json.scripts)) {
-    if (typeof script !== 'string') continue;
-    for (const rawFilter of pnpmFilters(script)) {
-      const filter = rawFilter.startsWith('!') ? rawFilter.slice(1) : rawFilter;
-      if (shouldValidateFilter(filter) && !packageNames.has(filter)) {
-        errors.push(
-          `${relativePath} script ${scriptName} references missing pnpm filter ${rawFilter}`,
-        );
+  for (const [filePath, json] of manifests) {
+    if (!json?.scripts) continue;
+    const relativePath = path.relative(root, filePath);
+    for (const [scriptName, script] of Object.entries(json.scripts)) {
+      if (typeof script !== 'string') continue;
+      for (const rawFilter of pnpmFilters(script)) {
+        const filter = rawFilter.startsWith('!') ? rawFilter.slice(1) : rawFilter;
+        if (shouldValidateFilter(filter) && !packageNames.has(filter)) {
+          errors.push(
+            `${relativePath} script ${scriptName} references missing pnpm filter ${rawFilter}`,
+          );
+        }
       }
     }
   }
+  return errors;
 }
 
-if (errors.length > 0) {
-  console.error('Workspace script check failed:');
-  for (const error of errors) {
-    console.error(`- ${error}`);
+function main() {
+  const errors = checkWorkspaceScripts(process.cwd());
+  if (errors.length > 0) {
+    console.error('Workspace script check failed:');
+    for (const error of errors) {
+      console.error(`- ${error}`);
+    }
+    process.exit(1);
   }
-  process.exit(1);
+  console.log('Workspace script check passed.');
 }
 
-console.log('Workspace script check passed.');
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
