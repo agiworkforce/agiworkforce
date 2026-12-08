@@ -510,7 +510,31 @@
     "openImage": "새 탭에서 이미지 열기",
     "openImageLabel": "새 탭에서 이미지 열기: {{alt}}",
     "retryImage": "다시 시도",
-    "downloadImage": "이미지 다운로드"
+    "downloadImage": "이미지 다운로드",
+    "diagramTitle": "다이어그램",
+    "copyDiagramSource": "다이어그램 소스 복사",
+    "diagramCopied": "소스를 복사했습니다",
+    "diagramCopyFailed": "복사하지 못했습니다",
+    "showDiagramSource": "소스 보기",
+    "hideDiagramSource": "소스 숨기기",
+    "expandDiagram": "다이어그램 확대",
+    "closeExpandedDiagram": "확대한 다이어그램 닫기",
+    "closeDiagram": "닫기",
+    "diagramActualSize": "실제 크기",
+    "diagramFitWindow": "창에 맞춤"
+  },
+  "answerSurface": {
+    "map": "지도",
+    "mapImage": "나열된 장소의 지도",
+    "openInMaps": "지도에서 열기",
+    "openStopInMaps": "지도에서 {{name}} 열기",
+    "mapAllDays": "모든 날",
+    "mapDays": "일정",
+    "openRoute": "경로 열기",
+    "openRouteFor": "경로 열기, {{part}}",
+    "routeStops": "장소 {{from}}~{{to}}",
+    "highlightStop": "지도에서 {{number}}번 장소 {{name}} 보기",
+    "opensInNewTab": "(새 탭에서 열림)"
   },
   "richBlock": {
     "email": "이메일",

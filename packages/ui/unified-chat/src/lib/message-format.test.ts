@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerFormatCardType, detectCardType } from './message-format';
+import { answerFormatCardType, detectCardType, numericEquationResult } from './message-format';
 
 const COMPARISON = [
   '## Postgres vs MySQL',
@@ -44,6 +44,58 @@ describe('detectCardType', () => {
         ['## Calculation', '', 'The order adds up.', '', '```math', 'a + b = 3', '```'].join('\n'),
       ),
     ).toBe('calculation');
+  });
+
+  describe('the calculation view is for an answer that works out a number', () => {
+    const DERIVATION = [
+      '## Deriving the quadratic formula',
+      '',
+      'Start from $ax^2 + bx + c = 0$ and divide by $a$:',
+      '',
+      '$$x^2 + \\frac{b}{a}x + \\frac{c}{a} = 0$$',
+      '',
+      'Complete the square:',
+      '',
+      '$$\\left(x + \\frac{b}{2a}\\right)^2 = \\frac{b^2 - 4ac}{4a^2}$$',
+      '',
+      '$$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$',
+      '',
+      '## Sum of the roots',
+      '',
+      '$$x_1 + x_2 = -\\frac{b}{a}$$',
+    ].join('\n');
+
+    it('offers nothing on a derivation, whose equations end in a formula', () => {
+      expect(detectCardType(DERIVATION)).toBeNull();
+      expect(
+        detectCardType(`## Formula\n\n\\[ E = mc^2 \\]\n\nThe famous relation of mass and energy.`),
+      ).toBeNull();
+    });
+
+    it('offers it when a display equation ends in a number, with or without a unit', () => {
+      expect(detectCardType('## Calculation\n\n$$ A = 1000(1.05)^{10} = 1628.89 $$')).toBe(
+        'calculation',
+      );
+      expect(
+        detectCardType('## Calculation\n\n\\[ d = vt = 60 \\times 2.5 = 150 \\text{ km} \\]'),
+      ).toBe('calculation');
+      expect(
+        detectCardType(
+          '## Calculation\n\n$$ \\begin{aligned} a &= 1 + 1 \\\\ b &= 3 \\end{aligned} $$',
+        ),
+      ).toBe('calculation');
+    });
+
+    it('still offers it for a stated result on a derivation that also ends in a number', () => {
+      expect(detectCardType(`${DERIVATION}\n\nResult: 42`)).toBe('calculation');
+    });
+
+    it('reads the number the equation ends in, and nothing when it ends in a formula', () => {
+      expect(numericEquationResult('a = 1 + 1 = 2')).toBe('2');
+      expect(numericEquationResult('p &= 12.5 \\% ')).toBe('12.5 \\%');
+      expect(numericEquationResult('x = \\frac{-b}{2a}')).toBeNull();
+      expect(numericEquationResult('a^2 + b^2')).toBeNull();
+    });
   });
 
   it('offers no card for short or plain answers', () => {

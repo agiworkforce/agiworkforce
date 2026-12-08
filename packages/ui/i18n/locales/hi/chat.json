@@ -510,7 +510,31 @@
     "openImage": "छवि को नए टैब में खोलें",
     "openImageLabel": "छवि को नए टैब में खोलें: {{alt}}",
     "retryImage": "फिर से कोशिश करें",
-    "downloadImage": "छवि डाउनलोड करें"
+    "downloadImage": "छवि डाउनलोड करें",
+    "diagramTitle": "आरेख",
+    "copyDiagramSource": "आरेख का स्रोत कॉपी करें",
+    "diagramCopied": "स्रोत कॉपी हो गया",
+    "diagramCopyFailed": "कॉपी नहीं हो सका",
+    "showDiagramSource": "स्रोत दिखाएँ",
+    "hideDiagramSource": "स्रोत छिपाएँ",
+    "expandDiagram": "आरेख बड़ा करें",
+    "closeExpandedDiagram": "बड़ा किया गया आरेख बंद करें",
+    "closeDiagram": "बंद करें",
+    "diagramActualSize": "वास्तविक आकार",
+    "diagramFitWindow": "विंडो में फ़िट करें"
+  },
+  "answerSurface": {
+    "map": "मानचित्र",
+    "mapImage": "सूचीबद्ध स्थानों का मानचित्र",
+    "openInMaps": "Maps में खोलें",
+    "openStopInMaps": "{{name}} को Maps में खोलें",
+    "mapAllDays": "सभी दिन",
+    "mapDays": "दिन",
+    "openRoute": "रूट खोलें",
+    "openRouteFor": "रूट खोलें, {{part}}",
+    "routeStops": "पड़ाव {{from}} से {{to}}",
+    "highlightStop": "मानचित्र पर पड़ाव {{number}}, {{name}} दिखाएँ",
+    "opensInNewTab": "(नए टैब में खुलता है)"
   },
   "richBlock": {
     "email": "ईमेल",

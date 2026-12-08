@@ -11,13 +11,10 @@ import {
 
 import { reportClientFailure } from '../../lib/client-failures';
 import { sanitizeSvg } from '../../lib/sanitize-svg';
-import {
-  MERMAID_CONFIG,
-  bakeDiagramPresentation,
-  renderMermaidInOwnedHost,
-} from './mermaid-render';
+import { MERMAID_CONFIG, bakeDiagramPresentation } from './mermaid-render';
 import { useScrollEdges } from '../ScrollEdgeCue';
 import { mermaidExternalResource } from './mermaidExternalResources';
+import { renderMermaidSource } from './mermaidRenderQueue';
 import { useRichBlockCopy } from './RichBlockCard';
 
 type RenderState =
@@ -93,19 +90,32 @@ function looksComplete(source: string): boolean {
 const SVG_DRAWABLE_ELEMENT =
   /<(?:path|rect|circle|ellipse|line|polyline|polygon|text|image|use)\b/i;
 
+/**
+ * fit: the reading column, as tall as a screen allows, scrolling inside for the rest.
+ * natural: the drawn size, scrolling in both directions; how the expanded view opens.
+ * window: the whole diagram inside the expanded view, scaled down to be seen at once.
+ */
+type DrawingSize = 'fit' | 'window' | 'natural';
+
 function MermaidDrawing({
   svg,
   size,
   interactive,
   label,
+  onClipped,
 }: {
   svg: string;
-  size: 'fit' | 'natural';
+  size: DrawingSize;
   interactive: boolean;
   label: string;
+  onClipped?: (clipped: boolean) => void;
 }) {
   const { ref, edges } = useScrollEdges<HTMLDivElement>();
   const naturalWidth = viewBoxSize(svg)?.width;
+  const clipped = edges.top || edges.bottom;
+  useEffect(() => {
+    onClipped?.(clipped);
+  }, [clipped, onClipped]);
   return (
     <div className="relative">
       <div
@@ -129,6 +139,12 @@ function MermaidDrawing({
       ) : null}
       {edges.end ? (
         <span aria-hidden="true" data-scroll-cue="end" className="mermaid-scroll-cue" />
+      ) : null}
+      {edges.top ? (
+        <span aria-hidden="true" data-scroll-cue="top" className="mermaid-scroll-cue" />
+      ) : null}
+      {edges.bottom ? (
+        <span aria-hidden="true" data-scroll-cue="bottom" className="mermaid-scroll-cue" />
       ) : null}
     </div>
   );
@@ -161,6 +177,8 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
   });
   const [showSource, setShowSource] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [fitWindow, setFitWindow] = useState(false);
+  const [clipped, setClipped] = useState(false);
   const [inlineHeight, setInlineHeight] = useState(0);
   const inlineHostRef = useRef<HTMLDivElement>(null);
   const reactId = useId();
@@ -205,7 +223,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
           setState({ phase: 'failed', reason: externalResource });
           return;
         }
-        const { svg } = await renderMermaidInOwnedHost(mermaid, diagramId, source, renderHost);
+        const { svg } = await renderMermaidSource(mermaid, diagramId, source, renderHost);
         if (cancelled) return;
         const sanitized = sanitizeSvg(bakeDiagramPresentation(svg));
         // A render that succeeds but sanitizes down to nothing (malformed
@@ -261,13 +279,14 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
   ) : null;
 
   if (state.phase === 'ready') {
-    const drawing = (size: 'fit' | 'natural') => (
+    const drawing = (size: DrawingSize) => (
       <MermaidDrawing
         key={source}
         svg={state.svg}
         size={size}
         interactive={interactive}
         label={t('markdown.diagramTitle', 'Diagram')}
+        onClipped={size === 'fit' ? setClipped : undefined}
       />
     );
     return (
@@ -299,6 +318,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
                     type="button"
                     variant="ghost"
                     size="sm"
+                    data-clipped={clipped || undefined}
                     onClick={() =>
                       setInlineHeight(
                         inlineHostRef.current?.getBoundingClientRect().height ||
@@ -321,6 +341,16 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
                       {t('markdown.diagramTitle', 'Diagram')}
                     </DialogTitle>
                     <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setFitWindow((fit) => !fit)}
+                      >
+                        {fitWindow
+                          ? t('markdown.diagramActualSize', 'Actual size')
+                          : t('markdown.diagramFitWindow', 'Fit to window')}
+                      </Button>
                       {copySource}
                       <DialogClose asChild>
                         <Button
@@ -335,7 +365,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
                     </div>
                   </div>
                   <div className="min-h-0 flex-1 overflow-auto overscroll-contain p-4">
-                    {expanded ? drawing('natural') : null}
+                    {expanded ? drawing(fitWindow ? 'window' : 'natural') : null}
                   </div>
                 </DialogContent>
               </Dialog>
