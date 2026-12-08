@@ -1,6 +1,6 @@
 # Ads pilot: built, switched off
 
-Status: Current; built on the unpushed branch `feat/sponsored-cards-off`, every switch off
+Status: Current; built on the unpushed branch `feat/sponsored-cards-off` (head `654fa37c0c`), security review closed, every switch off
 Owner: Founder
 Last updated: 2026-12-08
 
@@ -66,10 +66,20 @@ These were settled while building. The spec has the detail.
   not found, as before.
 - **`sensitive_context` blocks only when true.** The chat route never sets it. Every source it
   stands for blocks through its own fact, and the turn's text is screened separately.
-- **The classifier is admitted under the person's own routing rules.** A route those rules refuse
-  means no ad.
-- **Migration 0469 must be applied before the code ships.** Without it, account erasure stays open
-  for retry and exports are partial.
+- **The classifier is admitted under the person's own routing rules**, and only for an answer
+  served by the classifier's own provider. No text goes to a provider that has not already
+  processed it. Turns served by other providers, or through a gateway, get no ad. Whether to
+  classify across providers is the owner's decision before switch-on.
+- **`ad_preferences` is kept until the person deletes it.** It holds the person's hidden ads and
+  topics. It is their own setting, and purging it after 30 days would undo their choices. It is
+  the one user-level ads table outside the 30-day rule; "Delete ads data" and account deletion
+  remove it.
+- **No user-level record of a topic check outlives 30 days.** The classifier's cost rows are owned
+  by `anonymous`.
+- **Migration 0469 should be applied before the code ships.** If the code ships first, a missing
+  ads table counts as "no data", so account erasure, the export and the controls gate still work.
+- An independent security and privacy review ran on the build. Its findings and how each was
+  closed are in `docs/specs/ads-pilot/build-plan.md`.
 
 Rejected: the ad provider deciding eligibility (it would need chat facts); a header on the chat
 response telling the client to ask (it changes chat responses); keeping the ad in message metadata
