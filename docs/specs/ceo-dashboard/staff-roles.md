@@ -205,6 +205,23 @@ in place, unapplied, so a database that took the earlier text needs the two colu
 routing step-up proof bound to model, provider and stage, and the audit of a cohort account list
 with a rollback that restores it.
 
+CEO run of 2026-12-08 afternoon (local compiled build, local clone with 0469 to 0472, seeded dev
+accounts; record `CEO-CONSOLE-CONTROLS-2026-12-08`): every control below was driven in the console as
+the CEO and checked from the customer's side. Usage reset and reset-all; credit grant; banked resets
+and the customer using one; paid upgrades open and closed and per-account upgrade access; the checkout
+lever; a model kill switch (the customer's chat 200, then 422, then 200); a staff role grant, a staff
+limit enforced at one; the test-account plan override; suspend and restore (`/api/me` 200, 403, 200);
+a support-ticket reply; the analytics retention setting with its purge and roll back; a staff-cohort
+routing override served by the chosen provider while customers stayed on the compiled route; the
+overview numbers against the database. Found and fixed in that run: the usage-promotions master switch
+(`billing.usage_promotions`) had no console control, so banked resets were granted but invisible to
+customers (now on Plans and Free, CEO only, step-up and audited); chat cost rows carried no surface, so
+the overview's usage by surface read `unknown` (the request surface is now recorded); the Accounts
+table showed raw plan ids; the suspend confirmation named the account by id. Not driven: the Free
+program cohort switches (no cohort locally), access codes, the takedown and privacy queues, data-region
+moves, delivery of an announcement (it reaches only phones opted into product updates), a real TOTP
+step-up.
+
 Built:
 
 - Migration `0469_staff_roles.sql` (unapplied, edited in place):
