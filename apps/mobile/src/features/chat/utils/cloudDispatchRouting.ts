@@ -21,6 +21,11 @@ export interface MobileCloudDispatchRequest {
   attachments?: ReadonlyArray<RoutingAttachment>;
   currentModelKey?: string | null;
   preferSlots?: readonly string[];
+  /**
+   * The plan has no image generation, so a picture request is a chat turn: the
+   * reply says where image generation starts. The server routes it the same way.
+   */
+  pictureRequestAsChat?: boolean;
 }
 
 export type MobileCloudDispatchDecision =
@@ -82,6 +87,10 @@ export function resolveMobileCloudDispatch(
       cumulativeTokens,
       recentTaskTypes,
     });
+  }
+
+  if (request.pictureRequestAsChat && classifier.type === 'image_generation') {
+    classifier = { ...classifier, type: 'general' };
   }
 
   const route = resolveAutoRoute({

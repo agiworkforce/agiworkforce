@@ -254,7 +254,7 @@ import {
 } from '@/src/features/tasks/service';
 import { managedCloudChat } from '@/services/managedCloudChat';
 import { ManagedCloudChatHttpError } from '@agiworkforce/cloud-contracts';
-import { getProviderOffering } from '@agiworkforce/types';
+import { canUseBillingPlanCapability, getProviderOffering } from '@agiworkforce/types';
 import {
   PROJECT_FILE_CITATIONS_METADATA_KEY,
   WEB_SEARCH_CITATION_DELTA_KEY,
@@ -2371,10 +2371,12 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         }
         executionModel = requestedModel;
       } else {
+        const planTier = useTierStore.getState().tier;
         const route = resolveMobileCloudDispatch({
           selection: requestedModel,
           message: content,
-          subscriptionTier: useTierStore.getState().tier,
+          subscriptionTier: planTier,
+          pictureRequestAsChat: !canUseBillingPlanCapability(planTier, 'image_generation'),
           history: historyMessagesForConversation(conversationId, executionMode).map((message) => ({
             role: message.role,
             content: message.content,

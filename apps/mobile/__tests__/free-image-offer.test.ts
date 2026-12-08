@@ -51,4 +51,25 @@ describe('mobile bounded free image offer', () => {
     expect(await freeImageOfferFor(withoutPrompt, account)).toEqual({ status: 'not_offered' });
     expect(lookup).not.toHaveBeenCalled();
   });
+
+  describe('a typed picture request on a plan without images', () => {
+    const typed = { ...decision, sendAsChat: true as const };
+
+    it.each(['unknown', 'not_offered'] as const)(
+      'goes out as chat when the lookup says %s',
+      async (status) => {
+        lookup.mockResolvedValue({ status });
+        expect(await freeImageOfferFor(typed, account)).toEqual({ status: 'chat' });
+      },
+    );
+
+    it('still uses the server-selected free offering when there is one', async () => {
+      lookup.mockResolvedValue({ status: 'offered', model: 'server-selected-offering' });
+      expect(await freeImageOfferFor(typed, account)).toEqual({
+        status: 'offered',
+        model: 'server-selected-offering',
+        prompt: 'a lighthouse',
+      });
+    });
+  });
 });
