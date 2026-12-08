@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import type { ItineraryCardBody } from '@agiworkforce/types';
 
 import { ItineraryCard } from './ItineraryCard';
@@ -161,6 +161,79 @@ describe('ItineraryCard', () => {
 
       expect(screen.getByText('Castelo de São Jorge, Lisbon')).toBeInTheDocument();
       expect(screen.queryByText('Castelo de S. Jorge')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('with positions the model gave', () => {
+    const TILE_CONFIG = {
+      tileUrlTemplate: '/api/maps/tile/{z}/{x}/{y}',
+      attribution: 'Map data from OpenStreetMap contributors',
+      darkTileUrlTemplate: '/api/maps/tile/{z}/{x}/{y}?style=dark',
+      darkAttribution: 'Map data from OpenStreetMap contributors',
+      dimLightTiles: false,
+      minZoom: 2,
+      maxZoom: 19,
+    };
+    const AT = [
+      { lat: 38.7139, lng: -9.1334 },
+      { lat: 38.7066, lng: -9.1456 },
+      { lat: 38.6979, lng: -9.2068 },
+    ];
+    const LOCATED: ItineraryCardBody = {
+      ...PLAN,
+      places: PLAN.places.map((place, index) => ({ ...place, approximate: AT[index]! })),
+    };
+
+    it('draws the plan as a map with day buttons from each stop own day, never from its note', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json(TILE_CONFIG)),
+      );
+      const body: ItineraryCardBody = {
+        ...LOCATED,
+        stops: LOCATED.stops.map((stop) => ({ ...stop, note: `Day 9, ${stop.note}` })),
+      };
+      const { container } = render(<ItineraryCard body={body} />);
+
+      await waitFor(() => expect(container.querySelector('[data-map-frame]')).not.toBeNull());
+      const group = within(screen.getByRole('group', { name: 'Days' }));
+      expect(group.getAllByRole('button').map((button) => button.textContent)).toEqual([
+        'All days',
+        'Day 1',
+        'Day 2',
+      ]);
+      expect(
+        [...container.querySelectorAll('[data-map-pin]')].map((pin) => pin.textContent),
+      ).toEqual(['1', '2', '3']);
+      expect(screen.getAllByRole('link', { name: /^Open route/ })).toHaveLength(1);
+      expect(screen.getByTestId('itinerary-map-approximate').textContent).toBe(
+        'Map positions are approximate.',
+      );
+      expect(screen.getByText(/Stops not checked against live place data/)).toBeInTheDocument();
+      expect(container.querySelector('[data-map-attribution]')?.textContent).toContain(
+        'OpenStreetMap',
+      );
+    });
+
+    it('keeps the list when no stop has a position, and never maps a place a provider looked up', () => {
+      vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => undefined)));
+      const resolved: ItineraryCardBody = {
+        ...PLAN,
+        places: PLAN.places.map((place, index) => ({
+          status: 'resolved' as const,
+          provider: 'google-places',
+          providerPlaceId: `p${index}`,
+          query: place.query,
+          displayName: place.query,
+          resolvedAt: '2026-12-07T09:00:00.000Z',
+          attribution: { providerLabel: 'Google Maps' },
+        })),
+      };
+      const { container } = render(<ItineraryCard body={resolved} />);
+
+      expect(container.querySelector('[data-map-frame], [data-map-loading]')).toBeNull();
+      expect(screen.queryByTestId('itinerary-map-approximate')).toBeNull();
+      expect(screen.getAllByTestId('itinerary-day')).toHaveLength(2);
     });
   });
 });

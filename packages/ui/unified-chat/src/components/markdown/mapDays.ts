@@ -22,7 +22,25 @@ export interface MapDay {
  */
 const LEADING_DAY = /^\s*(\p{L}[\p{L}.]*)\s+(\d{1,3})(?=\s*(?:[,:;.)\p{Pd}]|$))/u;
 
+/**
+ * Consecutive stops that name the same day in their own day field, when every stop has one and
+ * there are at least two days. A source with the field is trusted over the words of a note.
+ */
+function declaredDays(stops: readonly MapStop[]): MapDay[] | null {
+  const days: Array<{ label: string; indexes: number[] }> = [];
+  for (const [index, stop] of stops.entries()) {
+    const label = stop.day?.trim();
+    if (!label) return null;
+    const last = days[days.length - 1];
+    if (last && last.label === label) last.indexes.push(index);
+    else if (days.some((day) => day.label === label)) return null;
+    else days.push({ label, indexes: [index] });
+  }
+  return days.length >= 2 ? days : null;
+}
+
 export function mapDays(stops: readonly MapStop[]): MapDay[] | null {
+  if (stops.some((stop) => stop.day !== undefined)) return declaredDays(stops);
   const days = new Map<number, { label: string; indexes: number[] }>();
   let word: string | null = null;
   let previous = -Infinity;
