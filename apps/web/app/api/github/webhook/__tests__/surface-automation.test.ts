@@ -117,7 +117,15 @@ const SYNCHRONIZE = {
   action: 'synchronize',
   installation: { id: 42 },
   repository: { full_name: 'owner/repo' },
-  pull_request: { number: 7, draft: false },
+  pull_request: { number: 7, draft: false, author_association: 'MEMBER' },
+};
+
+const LINKED_INSTALLATION = {
+  user_id: 'user-1',
+  pr_review_enabled: true,
+  review_model: null,
+  verified_repositories: ['owner/repo'],
+  writable_repositories: ['owner/repo'],
 };
 
 /**
@@ -154,7 +162,7 @@ describe('an automatic pull request review asks the workspace policy as automati
     });
     mocks.query.mockImplementation(async (sql: string) => {
       if (sql.includes('from github_installations')) {
-        return [{ user_id: 'user-1', pr_review_enabled: true, review_model: null }];
+        return [LINKED_INSTALLATION];
       }
       if (sql.includes('count(*)')) return [{ cnt: '0' }];
       if (sql.includes('insert into github_pr_review_attempts')) return [{ id: 'attempt-1' }];

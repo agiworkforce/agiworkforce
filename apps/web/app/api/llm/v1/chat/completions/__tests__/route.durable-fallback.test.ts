@@ -20,6 +20,7 @@ type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service')
 type ScanModule6 = typeof import('@/lib/services/provider-adapter-service');
 type ScanModule7 = typeof import('@/lib/server/adult-eligibility');
 type ResearchLoopModule = typeof import('@/app/api/llm/v1/chat/completions/lib/research-loop');
+type DeepResearchCountModule = typeof import('@/lib/server/deep-research-count');
 type LivenessModule = typeof import('@/lib/workflows/durable-stream-liveness');
 type WorkflowApiModule = typeof import('workflow/api');
 
@@ -251,6 +252,19 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/research-loop', async (importOrig
   ...(await importOriginal<ResearchLoopModule>()),
   runResearchLoop: durable.runResearchLoop,
 }));
+// Counting a Deep Research run needs the key-value store; this file tests the
+// durable fallback, and deep-research-count.test.ts tests the count.
+vi.mock('@/lib/server/deep-research-count', async (importOriginal) => {
+  const admitted = async () => ({
+    runId: '00000000-0000-4000-8000-000000000001',
+    release: async () => undefined,
+  });
+  return {
+    ...(await importOriginal<DeepResearchCountModule>()),
+    admitDeepResearchRun: vi.fn(admitted),
+    admitDeepResearchContinuation: vi.fn(admitted),
+  };
+});
 vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule5>()),
   reserveManagedUsageRequest: managedUsageMocks.reserve,
