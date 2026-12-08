@@ -327,7 +327,9 @@ describe('modelAdClassifier', () => {
       customerCanonicalMicrousd: 0,
       billedCents: 0,
       taskOutcome: 'delivered',
-      promptIds: [`${ADS_CLASSIFIER_PROMPT_ID}@1`],
+      promptIds: [
+        `${ADS_CLASSIFIER_PROMPT_ID}@${PROMPT_MANIFEST[ADS_CLASSIFIER_PROMPT_ID].pinnedVersion}`,
+      ],
       usage: expect.objectContaining({
         operation: 'ads_classifier',
         promptTokens: 210,
@@ -545,7 +547,7 @@ describe('the ads.classifier prompt', () => {
   });
 
   it('is registered in the manifest with one pinned version', () => {
-    expect(PROMPT_MANIFEST[ADS_CLASSIFIER_PROMPT_ID].pinnedVersion).toBe(1);
+    expect(PROMPT_MANIFEST[ADS_CLASSIFIER_PROMPT_ID].pinnedVersion).toBe(2);
   });
 });
 
