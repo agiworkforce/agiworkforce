@@ -575,8 +575,11 @@
   },
   "contextWindowFull": {
     "full": "このチャットは上限に達しました。",
+    "almostFull": "このチャットはまもなく上限に達します。",
     "summaryFailed": "このチャットを要約できませんでした。",
-    "localOrOwnKey": "いっぱいです。要約できません。"
+    "localOrOwnKey": "いっぱいです。要約できません。",
+    "newChatWithSummary": "要約付きの新しいチャット",
+    "upgradeToContinue": "アップグレードしてここで続ける"
   },
   "continuedFrom": {
     "withTitle": "{{title}} からの続き",

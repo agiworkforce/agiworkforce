@@ -885,25 +885,65 @@ pub fn format_message_count(count: i64) -> String {
 // Splash / branding
 // ---------------------------------------------------------------------------
 
-/// Print a one-line compact header shown on every interactive launch.
-///
-/// Format: `agiworkforce 0.0.1 · provider: anthropic · credentials: OS keyring`
-pub fn print_compact_header(provider: &str) {
-    let version = env!("CARGO_PKG_VERSION");
-
-    eprintln!(
-        "{}",
-        ts::muted(format!(
-            "agiworkforce {} · provider: {} · credentials: {}",
-            version,
-            sanitize_terminal_text(provider),
-            crate::auth::credential_storage_label(),
-        ))
-    );
+/// What the launch lines name where a provider would go. A plan without Cloud
+/// in the CLI names the plan with Upgrade, never the AGI Cloud route it cannot
+/// run (decision E49).
+fn launch_route_label(provider: &str, plan_without_cloud: Option<&str>) -> String {
+    match plan_without_cloud {
+        Some(plan) => format!(
+            "{} · {}",
+            crate::plans::plan_without_cloud_name(plan),
+            crate::plans::UPGRADE_HINT
+        ),
+        None => sanitize_terminal_text(provider).into_owned(),
+    }
 }
 
-/// Print the CLI welcome banner.
-pub fn print_banner(model: &str, provider: &str) {
+fn compact_header_text(provider: &str, plan_without_cloud: Option<&str>) -> String {
+    let route = match plan_without_cloud {
+        Some(_) => launch_route_label(provider, plan_without_cloud),
+        None => format!("provider: {}", launch_route_label(provider, None)),
+    };
+    format!(
+        "agiworkforce {} · {} · credentials: {}",
+        env!("CARGO_PKG_VERSION"),
+        route,
+        crate::auth::credential_storage_label(),
+    )
+}
+
+fn banner_route_text(model: &str, provider: &str, plan_without_cloud: Option<&str>) -> String {
+    match plan_without_cloud {
+        Some(_) => format!("({})", launch_route_label(provider, plan_without_cloud)),
+        None => format!(
+            "({} via {})",
+            sanitize_terminal_text(model),
+            sanitize_terminal_text(provider)
+        ),
+    }
+}
+
+/// The compact header and the banner's route text for a session on
+/// `provider`. The plan is read here, from the account on this machine, so a
+/// caller has no plan argument to leave out: a plan without Cloud in the CLI
+/// is named in both, never the cloud route it cannot run.
+fn launch_text(model: &str, provider: &crate::models::Provider) -> (String, String) {
+    let provider_name = crate::models::provider_name(provider);
+    let plan_without_cloud =
+        crate::models::provider_dispatch::plan_without_cloud_for_labels(provider);
+    (
+        compact_header_text(provider_name, plan_without_cloud.as_deref()),
+        banner_route_text(model, provider_name, plan_without_cloud.as_deref()),
+    )
+}
+
+/// Print the launch lines of an interactive session: a one-line compact header
+/// and the welcome banner.
+///
+/// Header format: `agiworkforce 0.0.1 · provider: anthropic · credentials: OS keyring`
+pub fn print_session_launch(model: &str, provider: &crate::models::Provider) {
+    let (header, banner_route) = launch_text(model, provider);
+    eprintln!("{}", ts::muted(header));
     let color_info = match detect_color_level() {
         ColorLevel::TrueColor | ColorLevel::Ansi256 => "",
         ColorLevel::Ansi16 => " [basic color]",
@@ -913,11 +953,7 @@ pub fn print_banner(model: &str, provider: &str) {
         "{} {} {}{}",
         ts::brand_header(crate::PRODUCT_NAME),
         ts::muted(format!("v{}", env!("CARGO_PKG_VERSION"))),
-        ts::muted(format!(
-            "({} via {})",
-            sanitize_terminal_text(model),
-            sanitize_terminal_text(provider)
-        )),
+        ts::muted(banner_route),
         ts::muted(color_info)
     );
     eprintln!("{}", ts::muted("Type /help for commands, /exit to quit."));
@@ -1968,13 +2004,81 @@ mod tests {
 }
 
 /// What a model switch says it did, in the names a person knows: the model's
-/// catalog name and the route's label, never the raw ids.
-pub fn model_switched_notice(model_id: &str, provider: &crate::models::Provider) -> String {
+/// catalog name and the route's label, never the raw ids. A plan without Cloud
+/// in the CLI is told that instead, never a cloud model and route it cannot run
+/// (decision E49).
+pub fn model_switched_notice(
+    model_id: &str,
+    provider: &crate::models::Provider,
+    plan_without_cloud: Option<&str>,
+) -> String {
+    if let Some(plan) = plan_without_cloud {
+        return crate::plans::plan_without_cloud_notice(plan);
+    }
     format!(
         "Switched to {} ({})",
         crate::model_catalog::display_name(model_id),
         crate::design_system::provider_label(provider)
     )
+}
+
+#[cfg(test)]
+mod launch_lines_tests {
+    // CLI-FREE-STATUS-NAMES-CLOUD-MODEL-01
+    #[test]
+    fn a_plan_without_cloud_launches_naming_its_plan_not_a_cloud_model_or_route() {
+        let banner = super::banner_route_text("fixture-model", "managed_cloud", Some("Free"));
+        assert_eq!(banner, "(Free plan · Upgrade with /upgrade)");
+        let header = super::compact_header_text("managed_cloud", Some("Free"));
+        assert!(
+            header.contains("Free plan · Upgrade with /upgrade"),
+            "{header}"
+        );
+        for text in [&banner, &header] {
+            for leak in ["fixture-model", "managed_cloud", "provider:", " via "] {
+                assert!(!text.contains(leak), "{text}");
+            }
+        }
+    }
+
+    // CLI-FREE-STATUS-NAMES-CLOUD-MODEL-01
+    /// The REPL launch reads the account itself: a Free account's launch lines
+    /// name its plan, whatever the caller does or does not pass.
+    #[test]
+    fn the_launch_lines_of_a_free_managed_session_name_the_plan_from_the_account() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "output::launch_lines_tests::the_launch_lines_of_a_free_managed_session_name_the_plan_from_the_account",
+        ) {
+            return;
+        }
+        crate::tier_cache::test_fixture::sign_in_with_plan(&crate::tier_cache::UserTier::Free);
+        let cloud = crate::models::Provider::ManagedCloud;
+        let (header, banner) = super::launch_text("fixture-model", &cloud);
+        assert_eq!(banner, "(Free plan · Upgrade with /upgrade)");
+        assert!(
+            header.contains("Free plan · Upgrade with /upgrade"),
+            "{header}"
+        );
+        for text in [&banner, &header] {
+            for leak in ["fixture-model", "provider:", " via "] {
+                assert!(!text.contains(leak), "{text}");
+            }
+        }
+        // The same account on a route of its own keeps naming that route.
+        let (header, banner) =
+            super::launch_text("fixture-model", &crate::models::Provider::Anthropic);
+        assert!(header.contains("provider: "), "{header}");
+        assert!(banner.contains("fixture-model via "), "{banner}");
+    }
+
+    #[test]
+    fn a_paid_or_own_key_launch_keeps_its_model_and_provider() {
+        assert_eq!(
+            super::banner_route_text("fixture-model", "anthropic", None),
+            "(fixture-model via anthropic)"
+        );
+        assert!(super::compact_header_text("anthropic", None).contains("provider: anthropic"));
+    }
 }
 
 #[cfg(test)]
@@ -1984,8 +2088,26 @@ mod model_switched_notice_tests {
         let notice = super::model_switched_notice(
             "fixture-unlisted-model",
             &crate::models::Provider::ManagedCloud,
+            None,
         );
         assert_eq!(notice, "Switched to fixture-unlisted-model (AGI Cloud)");
         assert!(!notice.contains("managed_cloud"));
+    }
+
+    // CLI-FREE-STATUS-NAMES-CLOUD-MODEL-01
+    #[test]
+    fn a_plan_without_cloud_is_told_its_plan_not_a_cloud_model_and_route() {
+        let notice = super::model_switched_notice(
+            "fixture-unlisted-model",
+            &crate::models::Provider::ManagedCloud,
+            Some("Free"),
+        );
+        assert_eq!(
+            notice,
+            "Free plan has no Cloud in the CLI · Upgrade with /upgrade"
+        );
+        for leak in ["fixture-unlisted-model", "AGI Cloud", "Managed", "Switched"] {
+            assert!(!notice.contains(leak), "{notice}");
+        }
     }
 }

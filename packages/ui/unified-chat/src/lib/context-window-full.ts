@@ -3,20 +3,26 @@ import { translateUi } from '@agiworkforce/ui';
 
 /**
  * A chat that reached its plan's context cap (`context_window_full`, spec
- * plan-context-window R2 and R4). Every surface reads this one shape, so the
- * card's copy and its two actions cannot drift between them. The code is not a
- * managed quota block: it offers New chat first and never becomes an
- * Upgrade-only paywall.
+ * plan-context-window R2 and R4), or came close to it. Every surface reads this
+ * one shape, so the card's copy and its actions cannot drift between them. The
+ * code is not a managed quota block: it offers a new chat first and never
+ * becomes an Upgrade-only paywall.
  */
 export interface ContextWindowFullState {
-  /** False for a temporary chat: New chat opens a blank temporary chat, with no summary. */
+  /**
+   * `'almost_full'` when the chat passed the share of its budget at which a
+   * new chat is offered and still takes messages; absent or `'full'` when the
+   * turn was refused.
+   */
+  stage?: 'full' | 'almost_full';
+  /** False for a temporary chat: a new chat opens blank, with no summary to carry. */
   continueWithSummary: boolean;
   /** True only when a self-serve plan above the caller's holds longer chats. */
   showUpgrade: boolean;
   /**
    * The chat holds a Local or own-key message. Its summary would be written on
    * a managed route, so the server refuses it (spec plan-context-window R3) and
-   * New chat is not offered; the card says why instead.
+   * a new chat with a summary is not offered; the card says why instead.
    */
   holdsLocalOrOwnKey?: true;
 }
@@ -65,11 +71,39 @@ export function resolveContextWindowFull(
 }
 
 /**
+ * The card for an answered turn the server marked as close to the cap
+ * (`metadata.contextWindow`, from the `X-AGI-Context-Window` header), or null.
+ * The chat still works, so the card is an offer the person can dismiss.
+ */
+export function resolveContextWindowAlmostFull(input: {
+  notice: unknown;
+  holdsLocalOrOwnKeyMessages?: boolean;
+  isTemporary: boolean;
+}): ContextWindowFullState | null {
+  if (!input.notice || typeof input.notice !== 'object' || Array.isArray(input.notice)) return null;
+  if ((input.notice as Record<string, unknown>)['stage'] !== 'almost_full') return null;
+  const details = readContextWindowFullDetails(input.notice);
+  if (!details) return null;
+  if (input.holdsLocalOrOwnKeyMessages && !input.isTemporary) {
+    return {
+      ...details,
+      stage: 'almost_full',
+      continueWithSummary: false,
+      holdsLocalOrOwnKey: true,
+    };
+  }
+  return { ...details, stage: 'almost_full' };
+}
+
+/**
  * One short clause for every variant: the buttons name what happens next, so
  * the notice stays under one line (experience contract, principle 13). A
  * temporary chat reads the same; its New chat just carries no summary.
  */
 export function contextWindowFullMessage(state?: ContextWindowFullState): string {
+  if (state?.stage === 'almost_full') {
+    return translateUi('chat', 'contextWindowFull.almostFull', 'This chat is almost full.');
+  }
   if (state?.holdsLocalOrOwnKey) {
     return translateUi(
       'chat',
@@ -78,6 +112,19 @@ export function contextWindowFullMessage(state?: ContextWindowFullState): string
     );
   }
   return translateUi('chat', 'contextWindowFull.full', 'This chat is full.');
+}
+
+/** The action that opens a new chat carrying a summary of this one. */
+export function contextWindowNewChatWithSummaryLabel(): string {
+  return translateUi('chat', 'contextWindowFull.newChatWithSummary', 'New chat with summary');
+}
+
+/**
+ * The upgrade action. A paid plan summarises in place, so upgrading is how this
+ * chat goes on; the label says so and names no plan (D-2026-12-07-01).
+ */
+export function contextWindowUpgradeLabel(): string {
+  return translateUi('chat', 'contextWindowFull.upgradeToContinue', 'Upgrade to continue here');
 }
 
 export function contextWindowFullSummaryFailedMessage(): string {

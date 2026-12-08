@@ -29,4 +29,18 @@ describe('the full-chat reason line, every locale', () => {
     expect(reason).toBeTruthy();
     expect([...(reason ?? '')].length).toBeLessThanOrEqual(MAX_REASON_CHARACTERS);
   });
+
+  it.each(locales)('%s keeps the almost-full line within the same bound', (locale) => {
+    const line = read(locale).contextWindowFull['almostFull'];
+    expect(line).toBeTruthy();
+    expect([...(line ?? '')].length).toBeLessThanOrEqual(MAX_REASON_CHARACTERS);
+  });
+
+  it.each(locales)(
+    '%s names the summarized new chat and the upgrade that continues here',
+    (locale) => {
+      expect(read(locale).contextWindowFull['newChatWithSummary']).toBeTruthy();
+      expect(read(locale).contextWindowFull['upgradeToContinue']).toBeTruthy();
+    },
+  );
 });

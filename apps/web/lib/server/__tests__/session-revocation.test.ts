@@ -1,4 +1,4 @@
-import type { IdentitySession } from '@agiworkforce/identity';
+import { IdentityRequestRejectedError, type IdentitySession } from '@agiworkforce/identity';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type MobileIntentTokens = typeof import('@/lib/server/mobile-intent-tokens');
@@ -15,6 +15,7 @@ vi.mock('@/lib/server/mobile-intent-tokens', async (importOriginal) => ({
 import {
   listActiveIdentitySessions,
   revokeEveryOtherSession,
+  revokeInBatches,
   type IdentitySessionOperations,
 } from '../session-revocation';
 
@@ -237,7 +238,11 @@ describe('provider session completion evidence', () => {
       const identity = operations(rows);
       identity.listUserSessions.mockResolvedValue({ sessions: rows, totalCount: 2 });
       if (outcome !== 'fulfilled') {
-        identity.revokeSession.mockRejectedValue({ status: outcome === 'alreadyGone' ? 404 : 500 });
+        identity.revokeSession.mockRejectedValue(
+          outcome === 'alreadyGone'
+            ? new IdentityRequestRejectedError('Resource not found', 'resource_not_found', true)
+            : { status: 500 },
+        );
       }
       const sweep = await revokeEveryOtherSession(
         identity,
@@ -319,5 +324,40 @@ describe('later session page integrity', () => {
     ).resolves.toMatchObject({ ended: ['sess_first'], targetCount: 250, incomplete: false });
     expect(identity.listUserSessions).toHaveBeenCalledTimes(2);
     expect(revokeIntents).toHaveBeenCalledExactlyOnceWith('product-account');
+  });
+});
+
+describe('revokeInBatches absence classification', () => {
+  it('credits a session as already gone only from the adapter typed absence', async () => {
+    const identity = operations([]);
+    identity.revokeSession.mockRejectedValue(
+      new IdentityRequestRejectedError('Resource not found', 'resource_not_found', true),
+    );
+
+    await expect(revokeInBatches(identity, [session('sess_gone')])).resolves.toEqual({
+      ended: [],
+      alreadyGone: ['sess_gone'],
+      failed: [],
+    });
+  });
+
+  it.each([
+    ['a numeric 404 status', Object.assign(new Error('Not Found'), { status: 404 })],
+    ['a numeric 400 status', Object.assign(new Error('Bad Request'), { status: 400 })],
+    ['a 404 message', new Error('Request failed with status 404: session not found')],
+    [
+      'a rejection that is not absence',
+      new IdentityRequestRejectedError('Invalid', 'form_invalid'),
+    ],
+  ])('keeps %s in failed, never in alreadyGone', async (_label, error) => {
+    const identity = operations([]);
+    identity.revokeSession.mockRejectedValue(error);
+
+    await expect(revokeInBatches(identity, [session('sess_unknown')])).resolves.toEqual({
+      ended: [],
+      alreadyGone: [],
+      failed: ['sess_unknown'],
+    });
+    expect(identity.revokeSession).toHaveBeenCalledTimes(1);
   });
 });

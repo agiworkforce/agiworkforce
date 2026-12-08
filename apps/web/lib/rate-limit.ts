@@ -1027,6 +1027,76 @@ export function resolveTierRateLimit(key: RateLimitKey, planTier?: string | null
   return Math.max(base * concurrency, concurrency) * rateLimitScale;
 }
 
+const PLAN_TIER_CACHE_TTL_MS = 60_000;
+const PLAN_TIER_FAILURE_TTL_MS = 5_000;
+const PLAN_TIER_CACHE_LIMIT = 5_000;
+const PLAN_TIER_LOOKUP_TIMEOUT_MS = 500;
+const USER_BUCKET_PREFIX = 'user:';
+
+const planTierCache = new Map<string, { planTier: string | null; expiresAt: number }>();
+const planTierLookups = new Map<string, Promise<string | null>>();
+
+async function lookupBucketPlanTier(subject: string): Promise<string | null> {
+  const now = Date.now();
+  const cached = planTierCache.get(subject);
+  if (cached && cached.expiresAt > now) return cached.planTier;
+
+  const pending = planTierLookups.get(subject);
+  if (pending) return pending;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const lookup = Promise.race([
+    import('./server/entitled-plan-tier').then(({ readEntitledPlanTier }) =>
+      readEntitledPlanTier(subject),
+    ),
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error('rate-limit plan lookup timeout')),
+        PLAN_TIER_LOOKUP_TIMEOUT_MS,
+      );
+    }),
+  ])
+    .then((planTier) => {
+      rememberPlanTier(subject, planTier, PLAN_TIER_CACHE_TTL_MS);
+      return planTier;
+    })
+    .catch((error: unknown) => {
+      // The plan only ever raises a ceiling, so an unreadable one holds the caller at the base
+      // ceiling rather than failing the request, and is retried shortly.
+      logger.warn({ error }, 'Rate limit plan lookup failed; applying the base ceiling');
+      rememberPlanTier(subject, null, PLAN_TIER_FAILURE_TTL_MS);
+      return null;
+    })
+    .finally(() => {
+      if (timer) clearTimeout(timer);
+      planTierLookups.delete(subject);
+    });
+  planTierLookups.set(subject, lookup);
+  return lookup;
+}
+
+function rememberPlanTier(subject: string, planTier: string | null, ttlMs: number): void {
+  if (planTierCache.size >= PLAN_TIER_CACHE_LIMIT) {
+    const oldest = planTierCache.keys().next().value;
+    if (oldest !== undefined) planTierCache.delete(oldest);
+  }
+  planTierCache.set(subject, { planTier, expiresAt: Date.now() + ttlMs });
+}
+
+/**
+ * A caller that names a plan keeps it. Otherwise the plan scales only the keys that advertise a
+ * per-plan ceiling, and only for a signed-in bucket: an IP or guest bucket has no plan.
+ */
+async function resolveCallerPlanTier(
+  key: RateLimitKey,
+  id: string,
+  planTier: string | null | undefined,
+): Promise<string | null | undefined> {
+  if (planTier !== undefined) return planTier;
+  if (!TIER_SCALED_KEYS.has(key) || !id.startsWith(USER_BUCKET_PREFIX)) return undefined;
+  return lookupBucketPlanTier(id.slice(USER_BUCKET_PREFIX.length));
+}
+
 const RATE_LIMIT_KEY_PREFIX = 'agi-rl';
 
 /**
@@ -1198,8 +1268,8 @@ export async function checkRateLimit(
   planTier?: string | null,
 ): Promise<RateLimitInfo> {
   const config = rateLimitConfigs[key];
-  const effectiveLimit = resolveTierRateLimit(key, planTier);
   const id = await resolveRateLimitIdentifier(request, identifier);
+  const effectiveLimit = resolveTierRateLimit(key, await resolveCallerPlanTier(key, id, planTier));
   const rateLimiter = getKeyValueRateLimiter();
 
   if (!rateLimiter) {

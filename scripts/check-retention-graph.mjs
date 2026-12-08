@@ -9,6 +9,14 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { readTableColumns, readForeignKeys } from './check-resource-metadata.mjs';
+import {
+  literalText,
+  parseSource,
+  propertyNameText,
+  topLevelDeclarations,
+  typescript,
+  unwrapExpression,
+} from './lib/comment-scan.mjs';
 
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -76,43 +84,65 @@ export function readDroppedTables(repoRoot = REPO_ROOT) {
   return dropped;
 }
 
-function blockBody(source, name) {
-  const declaration = new RegExp(`export const ${name}\\s*:`).exec(source);
-  if (declaration === null) return null;
-  const arrayOpen = source.indexOf('= [', declaration.index);
-  const objectOpen = source.indexOf('= {', declaration.index);
-  const candidates = [arrayOpen, objectOpen].filter((index) => index !== -1);
-  if (candidates.length === 0) return null;
-  const from = Math.min(...candidates) + 2;
-  let depth = 0;
-  for (let index = from; index < source.length; index += 1) {
-    const character = source[index];
-    if (character === '[' || character === '{') depth += 1;
-    else if (character === ']' || character === '}') {
-      depth -= 1;
-      if (depth === 0) return source.slice(from + 1, index);
-    }
+const TABLE_NAME = /^[a-z_][a-z0-9_]*$/;
+
+/** A string literal, or literals joined with `+`, as the module evaluates it. */
+function constantString(node) {
+  const ts = typescript();
+  const value = literalText(node);
+  if (value !== null) return value;
+  if (node && ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const left = constantString(node.left);
+    const right = constantString(node.right);
+    return left === null || right === null ? null : left + right;
   }
+  if (node && ts.isParenthesizedExpression(node)) return constantString(node.expression);
   return null;
 }
 
-/** The entries of one inventory: `{table, column}` rows or `table: 'reason'` keys. */
+/** The literal-valued properties of one object literal, by name. */
+function literalProperties(objectLiteral) {
+  const ts = typescript();
+  const properties = new Map();
+  for (const property of objectLiteral.properties) {
+    if (!ts.isPropertyAssignment(property)) continue;
+    const name = propertyNameText(property.name);
+    if (name === null) continue;
+    properties.set(name, constantString(property.initializer));
+  }
+  return properties;
+}
+
+/**
+ * The entries of one inventory: `{table, column}` rows or `table: 'reason'` keys.
+ * Read from the exported declaration's syntax tree, so a row inside a comment,
+ * a string or a spread names nothing.
+ */
 export function readInventory(source, inventory) {
-  const body = blockBody(source, inventory.name);
-  if (body === null) return null;
+  const ts = typescript();
+  const declaration = topLevelDeclarations(parseSource(source, inventory.file)).get(inventory.name);
+  if (!declaration || declaration.kind !== 'const' || !declaration.exported) return null;
+  const value = unwrapExpression(declaration.initializer);
+  if (!value) return null;
+
   const entries = [];
   if (inventory.kind === 'retained') {
-    for (const match of body.matchAll(
-      /(?:^|\n)\s{2}([a-z_][a-z0-9_]*):\s*\n?\s*(['"`])([\s\S]*?)\2,/g,
-    )) {
-      entries.push({ table: match[1], reason: match[3].trim() });
+    if (!ts.isObjectLiteralExpression(value)) return null;
+    for (const [table, reason] of literalProperties(value)) {
+      if (!TABLE_NAME.test(table)) continue;
+      entries.push({ table, reason: (reason ?? '').trim() });
     }
     return entries;
   }
-  for (const match of body.matchAll(
-    /table:\s*'([a-z_][a-z0-9_]*)',\s*\n?\s*column:\s*'([a-z_][a-z0-9_]*)'/g,
-  )) {
-    entries.push({ table: match[1], column: match[2] });
+  if (!ts.isArrayLiteralExpression(value)) return null;
+  for (const element of value.elements) {
+    if (!ts.isObjectLiteralExpression(element)) continue;
+    const properties = literalProperties(element);
+    const table = properties.get('table');
+    const column = properties.get('column');
+    if (typeof table !== 'string' || typeof column !== 'string') continue;
+    if (!TABLE_NAME.test(table) || !TABLE_NAME.test(column)) continue;
+    entries.push({ table, column });
   }
   return entries;
 }

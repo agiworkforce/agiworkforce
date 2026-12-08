@@ -1,11 +1,20 @@
 'use client';
 
-import { ContextWindowFullCard, resolveContextWindowFull } from '@agiworkforce/unified-chat';
+import { useState } from 'react';
+import {
+  ContextWindowFullCard,
+  resolveContextWindowAlmostFull,
+  resolveContextWindowFull,
+} from '@agiworkforce/unified-chat';
 import { useConversationContinuation } from '../hooks/use-conversation-continuation';
 import { isContextWindowFullTurn, type TurnMessage } from '../lib/turn-error-notice';
 
 export interface ContextWindowFullNoticeProps {
-  /** The displayed transcript's last message; the card shows only on a turn refused as full. */
+  /**
+   * The displayed transcript's last message. The card shows on a turn refused
+   * as full, and as a dismissible offer on an answered turn the server marked
+   * as close to the cap.
+   */
   lastMessage: TurnMessage | undefined;
   /** The message the full chat refused, carried into the new chat's draft unsent. */
   refusedText: string | null;
@@ -16,9 +25,14 @@ export interface ContextWindowFullNoticeProps {
   planTier: string | null | undefined;
   onUpgrade: () => void;
   onOpenConversation: (conversationId: string) => void;
-  /** A temporary chat keeps nothing derived from it: New chat opens a blank temporary chat. */
-  onStartTemporaryChat: (draft: string | null) => void;
+  /** Opens a blank new chat of the same kind (saved or temporary), with the refused text as its draft. */
+  onStartNewChat: (draft: string | null) => void;
   className?: string;
+}
+
+function almostFullNotice(message: TurnMessage | undefined): unknown {
+  if (message?.role !== 'assistant' || message.isStreaming) return null;
+  return (message.metadata as { contextWindow?: unknown } | undefined)?.contextWindow ?? null;
 }
 
 export function ContextWindowFullNotice({
@@ -30,36 +44,48 @@ export function ContextWindowFullNotice({
   planTier,
   onUpgrade,
   onOpenConversation,
-  onStartTemporaryChat,
+  onStartNewChat,
   className,
 }: ContextWindowFullNoticeProps) {
   const continuation = useConversationContinuation({ onOpenConversation });
-  const state = isContextWindowFullTurn(lastMessage)
+  // Keyed by the chat: once dismissed, later turns of the same chat do not bring
+  // the offer back. A reload or another chat does, and a full chat always shows it.
+  const [dismissedFor, setDismissedFor] = useState<string | null>(null);
+  const full = isContextWindowFullTurn(lastMessage);
+  const state = full
     ? resolveContextWindowFull({
         errorCode: (lastMessage?.metadata as { errorCode?: unknown } | undefined)?.errorCode,
         isTemporary,
         planTier,
         holdsLocalOrOwnKeyMessages,
       })
-    : null;
+    : resolveContextWindowAlmostFull({
+        notice: almostFullNotice(lastMessage),
+        isTemporary,
+        holdsLocalOrOwnKeyMessages,
+      });
   if (!state) return null;
+  const offerId = conversationId ?? lastMessage?.id ?? null;
+  if (!full && offerId !== null && dismissedFor === offerId) return null;
 
-  const draft = refusedText?.trim() ? refusedText : null;
-  const handleNewChat = () => {
-    if (!state.continueWithSummary || !conversationId) {
-      onStartTemporaryChat(draft);
-      return;
-    }
-    void continuation.start({ sourceConversationId: conversationId, draft });
-  };
+  // Only a refused message is carried over; an answered turn left nothing unsent.
+  const draft = full && refusedText?.trim() ? refusedText : null;
+  const canSummarize = state.continueWithSummary && Boolean(conversationId);
 
   return (
     <ContextWindowFullCard
       state={state}
       pending={continuation.pending}
       failed={continuation.summaryFailed}
-      onNewChat={handleNewChat}
+      onNewChat={() => onStartNewChat(draft)}
+      {...(canSummarize && conversationId
+        ? {
+            onContinueWithSummary: () =>
+              void continuation.start({ sourceConversationId: conversationId, draft }),
+          }
+        : {})}
       onUpgrade={onUpgrade}
+      {...(!full && offerId !== null ? { onDismiss: () => setDismissedFor(offerId) } : {})}
       {...(className ? { className } : {})}
     />
   );

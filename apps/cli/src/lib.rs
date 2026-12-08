@@ -2680,7 +2680,7 @@ async fn model_for_unconfigured_session(
     }
     // The bounded read asks the server and caches the answer when the disk
     // cache has expired, so a launch after a long idle still finds the plan.
-    let Some(tier) = tier_cache::tier_for_send().await.tier else {
+    let Some(tier) = tier_cache::tier_for_send().await.read.tier else {
         return selected;
     };
     tier_cache::ensure_plan_models_cached().await;

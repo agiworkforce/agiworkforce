@@ -9,6 +9,7 @@ import {
   REPO_ROOT,
   THEME_SCRIPT_PATH,
   TOKEN_SHEETS,
+  activeStyleText,
   appearanceAttributes,
   checkUiThemeTokens,
   findDarkOnlyTokens,
@@ -121,4 +122,66 @@ test('every custom property the shell reads without a fallback resolves', () => 
     [],
   );
   assert.ok(baseline.entries.every((entry) => entry.reason.length > 0));
+});
+
+// AUDIT-CSS-COMMENTED-RUNTIME-TOKEN-01: a definition that exists only in a comment is not one.
+test('a token defined only inside a comment is still undefined', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'agi-ui-theme-comment-'));
+  roots.push(root);
+  mkdirSync(path.join(root, 'apps/web/app'), { recursive: true });
+  const css = 'apps/web/app/a.css';
+  const tsx = 'apps/web/app/b.tsx';
+  writeFileSync(path.join(root, tsx), 'export const B = () => null;\n');
+  for (const [file, source] of [
+    [css, '/* --ghost: red; */\n.x { color: var(--ghost); }\n'],
+    [
+      tsx,
+      "// const style = { '--ghost': 'red' };\nexport const B = () => <i style={{ color: 'var(--ghost)' }} />;\n",
+    ],
+    [tsx, 'const css = `/* --ghost: red; */ .x { color: var(--ghost); }`;\n'],
+  ]) {
+    if (file === css) writeFileSync(path.join(root, css), source);
+    else writeFileSync(path.join(root, css), '.y { color: red; }\n');
+    if (file === tsx) writeFileSync(path.join(root, tsx), source);
+    assert.deepEqual(
+      findUndefinedReferences(root, [css, tsx]).map((item) => item.key),
+      ['--ghost'],
+      source,
+    );
+    writeFileSync(path.join(root, tsx), 'export const B = () => null;\n');
+  }
+
+  writeFileSync(path.join(root, css), '.x { --ghost: red; color: var(--ghost); }\n');
+  assert.deepEqual(findUndefinedReferences(root, [css, tsx]), []);
+});
+
+test('a reference that exists only inside a comment is not a reference', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'agi-ui-theme-comment-ref-'));
+  roots.push(root);
+  mkdirSync(path.join(root, 'apps/web/app'), { recursive: true });
+  const file = 'apps/web/app/a.css';
+  writeFileSync(path.join(root, file), '/* .x { color: var(--x); } */\n.y { color: red; }\n');
+  assert.deepEqual(findUndefinedReferences(root, [file]), []);
+});
+
+test('activeStyleText keeps offsets and blanks CSS comments only inside one string or template', () => {
+  const source =
+    "const open = '/*'; run(--a); const close = '*/'; const css = `/* gone */ --b: 1;`; /* gone */\n";
+  const active = activeStyleText(source, 'a.ts');
+  assert.equal(active.length, source.length);
+  assert.ok(active.includes("const open = '/*'; run(--a); const close = '*/';"));
+  assert.ok(active.includes('`           --b: 1;`'));
+  assert.ok(!active.includes('gone'));
+});
+
+test('an attribute selector that only a comment names does not honour a preference', () => {
+  const root = fixture({
+    [APPEARANCE_PATH]: (source) =>
+      source.replace(
+        "root.removeAttribute('data-motion')",
+        "root.setAttribute('data-calm', 'on'); root.removeAttribute('data-motion')",
+      ),
+    [TOKEN_SHEETS[2]]: (source) => `${source}\n/* [data-calm] is planned */\n`,
+  });
+  assert.ok(themeSystemFailures(root).some((line) => line.includes('[data-calm')));
 });

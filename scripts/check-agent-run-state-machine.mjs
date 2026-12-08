@@ -12,6 +12,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { codeOnly, literalText, parseSource, topLevelDeclarations } from './lib/comment-scan.mjs';
+
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export const MIGRATIONS_DIR = 'apps/web/db/neon';
@@ -93,24 +95,45 @@ function arrayValues(source, name) {
 }
 
 /**
+ * The value `RUN_HAS_NOT_ENDED` is declared with, when it is the predicate that
+ * refuses an ended run. A token of that name means nothing unless it carries it.
+ */
+const ENDED_RUN_PREDICATE = /^state\s*<>\s*all\(\$\d+::text\[\]\)$/;
+
+export function runHasNotEndedPredicate(source) {
+  const declaration = topLevelDeclarations(parseSource(source)).get('RUN_HAS_NOT_ENDED');
+  if (declaration?.kind !== 'const') return null;
+  const value = literalText(declaration.initializer)?.trim();
+  return value !== undefined && ENDED_RUN_PREDICATE.test(value) ? value : null;
+}
+
+/**
  * Every statement that writes `cloud_agent_runs.state`, with the state it
  * writes and whether it refuses a run that has already ended. Five of them did
  * not, so an executor that lost a race to the stall sweep put a finished run
  * back into live work by recording its own checkpoint.
+ *
+ * `RUN_HAS_NOT_ENDED` counts only as the `${...}` interpolation, in the where
+ * clause, of a constant declared as the ended-run predicate: the quoted name, a
+ * comparison of the name with itself or a SQL comment filters no row.
  */
 export function runStateWrites(source) {
   const writes = [];
-  for (const match of source.matchAll(/update public\.cloud_agent_runs[\s\S]*?`/g)) {
+  const guardDeclared = runHasNotEndedPredicate(source) !== null;
+  for (const match of codeOnly(source).matchAll(/update public\.cloud_agent_runs[\s\S]*?`/g)) {
     const statement = match[0];
     if (!/\bset\b[\s\S]*?\bstate\b\s*=/.test(statement)) continue;
     const literal = statement.match(/set\s+state\s*=\s*'([a-z_]+)'/);
+    // What the database runs: a predicate inside a SQL comment filters nothing.
+    const sql = statement.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
+    const where = /\bwhere\b([\s\S]*)$/i.exec(sql)?.[1] ?? '';
     writes.push({
       target: literal ? literal[1] : null,
       guarded:
-        statement.includes('RUN_HAS_NOT_ENDED') ||
-        /state\s*=\s*any\(\$\d+::text\[\]\)/.test(statement) ||
-        /runs\.state\s*=\s*any\(\$\d+::text\[\]\)/.test(statement) ||
-        /and\s+state\s*=\s*'[a-z_]+'/.test(statement),
+        (guardDeclared && /\$\{\s*RUN_HAS_NOT_ENDED\s*\}/.test(where)) ||
+        /state\s*=\s*any\(\$\d+::text\[\]\)/.test(sql) ||
+        /runs\.state\s*=\s*any\(\$\d+::text\[\]\)/.test(sql) ||
+        /and\s+state\s*=\s*'[a-z_]+'/.test(sql),
       excerpt: statement.split('\n').slice(0, 2).join(' ').replace(/\s+/g, ' ').slice(0, 120),
     });
   }

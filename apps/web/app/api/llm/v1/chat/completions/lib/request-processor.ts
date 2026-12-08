@@ -45,6 +45,7 @@ import {
   ManagedCloudMessageMetadataSchema,
   WEB_DOMAIN_RULE_MESSAGE,
   type ContextWindowFullDetails,
+  type ContextWindowNotice,
 } from '@agiworkforce/cloud-contracts';
 import type {
   ChatContextBound,
@@ -60,6 +61,7 @@ import {
   BILLING_PLAN_PRICING,
   CONTEXT_WINDOW_FULL_CODE,
   chatContextUpgradeAvailable,
+  planRoutingInputBudgets,
   EDIT_IMAGE_TOOL_NAME,
   GENERATE_IMAGE_TOOL_NAME,
   IMAGE_CARD_KIND,
@@ -2373,6 +2375,8 @@ export type ProcessedRequest = {
   indicResult: ReturnType<typeof detectIndicScript>;
   freeTrial?: FreeTrialReservation;
   contextTrim?: ContextTrimResult | null;
+  /** The chat fits and has passed the share of its plan budget at which a new chat is offered. */
+  contextWindowNotice?: ContextWindowNotice;
   /**
    * The route already warm for this conversation's cache, if any. Set once
    * per turn from the affinity store and read back by the dispatch layer to
@@ -5839,11 +5843,15 @@ async function processAdmittedRequest(
       ).family
     : null;
 
+  const routeInputBudgets = planRoutingInputBudgets(subscription.plan_tier);
   const baseRouteUsage = {
     ...(routeBudgetRemainingCents !== undefined
       ? { budgetRemainingCents: routeBudgetRemainingCents }
       : {}),
     estimatedInputTokens: routeEstimatedInputTokens,
+    // On a plan that refuses a full chat each model holds a different amount,
+    // so Auto must not move a long chat to one that would refuse it as full.
+    ...(routeInputBudgets ? { inputBudgetTokensByModel: routeInputBudgets } : {}),
     ...(initialResponseBudget
       ? { estimatedOutputTokens: initialResponseBudget.outputTokenBudget }
       : {}),
@@ -8362,6 +8370,27 @@ async function processAdmittedRequest(
     }
     return messageTooLongResponse(contextTrim.limitedBy);
   }
+  const contextWindowNotice: ContextWindowNotice | undefined = contextTrim?.contextAlmostFull
+    ? {
+        stage: 'almost_full',
+        continue_with_summary: !conversationIsTemporary,
+        show_upgrade_cta: chatContextUpgradeAvailable(subscription.plan_tier),
+      }
+    : undefined;
+  if (contextWindowNotice) {
+    logger.info(
+      {
+        userId,
+        requestId,
+        model: chatRequest.model,
+        planTier: subscription.plan_tier,
+        estimatedTokensBefore: contextTrim?.estimatedTokensBefore,
+        budgetTokens: contextTrim?.budgetTokens,
+        limitedBy: contextTrim?.limitedBy,
+      },
+      'Turn admitted with a new chat offered: the chat is close to its plan context cap',
+    );
+  }
   if (turnTimeContext) {
     llmRequest.turnContext = { text: turnTimeContext, afterMessages: llmRequest.messages.length };
   }
@@ -8632,6 +8661,7 @@ async function processAdmittedRequest(
     indicResult,
     freeTrial,
     contextTrim,
+    ...(contextWindowNotice ? { contextWindowNotice } : {}),
     ...(routeAffinity ? { routeAffinity } : {}),
     llmRequest,
   };

@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-07",
- "built_at_commit": "b293dc291c",
+ "built_at_commit": "91d97bd384",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "pages": 2081,
@@ -9,15 +9,15 @@
  "links_checked": 28013,
  "broken_links": [],
  "broken_link_count": 0,
- "code_references_checked": 37173,
+ "code_references_checked": 37291,
  "code_references_not_found": {
   "00-start": 11,
-  "20-features": 1,
-  "30-surfaces": 24,
-  "40-systems": 42,
-  "50-competitors": 6,
+  "20-features": 96,
+  "30-surfaces": 12,
+  "40-systems": 46,
+  "50-competitors": 14,
   "60-engineering": 1,
-  "70-qa": 8
+  "70-qa": 7
  },
  "graph_nodes": 24993,
  "graph_edges": 87863,
