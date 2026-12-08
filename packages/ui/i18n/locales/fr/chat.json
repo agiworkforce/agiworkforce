@@ -510,7 +510,31 @@
     "openImage": "Ouvrir l'image dans un nouvel onglet",
     "openImageLabel": "Ouvrir l'image dans un nouvel onglet: {{alt}}",
     "retryImage": "Réessayer",
-    "downloadImage": "Télécharger l'image"
+    "downloadImage": "Télécharger l'image",
+    "diagramTitle": "Diagramme",
+    "copyDiagramSource": "Copier la source du diagramme",
+    "diagramCopied": "Source copiée",
+    "diagramCopyFailed": "Échec de la copie",
+    "showDiagramSource": "Afficher la source",
+    "hideDiagramSource": "Masquer la source",
+    "expandDiagram": "Agrandir le diagramme",
+    "closeExpandedDiagram": "Fermer le diagramme agrandi",
+    "closeDiagram": "Fermer",
+    "diagramActualSize": "Taille réelle",
+    "diagramFitWindow": "Ajuster à la fenêtre"
+  },
+  "answerSurface": {
+    "map": "Carte",
+    "mapImage": "Carte des lieux indiqués",
+    "openInMaps": "Ouvrir dans Maps",
+    "openStopInMaps": "Ouvrir {{name}} dans Maps",
+    "mapAllDays": "Tous les jours",
+    "mapDays": "Jours",
+    "openRoute": "Ouvrir l'itinéraire",
+    "openRouteFor": "Ouvrir l'itinéraire, {{part}}",
+    "routeStops": "étapes {{from}} à {{to}}",
+    "highlightStop": "Afficher l'étape {{number}}, {{name}}, sur la carte",
+    "opensInNewTab": "(s'ouvre dans un nouvel onglet)"
   },
   "richBlock": {
     "email": "E-mail",

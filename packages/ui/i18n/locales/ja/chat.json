@@ -510,7 +510,31 @@
     "openImage": "画像を新しいタブで開く",
     "openImageLabel": "画像を新しいタブで開く: {{alt}}",
     "retryImage": "再試行",
-    "downloadImage": "画像をダウンロード"
+    "downloadImage": "画像をダウンロード",
+    "diagramTitle": "図表",
+    "copyDiagramSource": "図表のソースをコピー",
+    "diagramCopied": "ソースをコピーしました",
+    "diagramCopyFailed": "コピーに失敗しました",
+    "showDiagramSource": "ソースを表示",
+    "hideDiagramSource": "ソースを非表示",
+    "expandDiagram": "図表を拡大",
+    "closeExpandedDiagram": "拡大した図表を閉じる",
+    "closeDiagram": "閉じる",
+    "diagramActualSize": "実際のサイズ",
+    "diagramFitWindow": "ウィンドウに合わせる"
+  },
+  "answerSurface": {
+    "map": "地図",
+    "mapImage": "記載した場所の地図",
+    "openInMaps": "マップで開く",
+    "openStopInMaps": "{{name}}をマップで開く",
+    "mapAllDays": "すべての日",
+    "mapDays": "日程",
+    "openRoute": "ルートを開く",
+    "openRouteFor": "ルートを開く、{{part}}",
+    "routeStops": "地点{{from}}から{{to}}",
+    "highlightStop": "地点{{number}}、{{name}}を地図で表示",
+    "opensInNewTab": "（新しいタブで開きます）"
   },
   "richBlock": {
     "email": "メール",

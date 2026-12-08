@@ -654,7 +654,31 @@
     "openImage": "Открыть изображение в новой вкладке",
     "openImageLabel": "Открыть изображение в новой вкладке: {{alt}}",
     "retryImage": "Повторить",
-    "downloadImage": "Скачать изображение"
+    "downloadImage": "Скачать изображение",
+    "diagramTitle": "Диаграмма",
+    "copyDiagramSource": "Скопировать исходный код диаграммы",
+    "diagramCopied": "Код скопирован",
+    "diagramCopyFailed": "Не удалось скопировать",
+    "showDiagramSource": "Показать код",
+    "hideDiagramSource": "Скрыть код",
+    "expandDiagram": "Развернуть диаграмму",
+    "closeExpandedDiagram": "Закрыть развернутую диаграмму",
+    "closeDiagram": "Закрыть",
+    "diagramActualSize": "Реальный размер",
+    "diagramFitWindow": "По размеру окна"
+  },
+  "answerSurface": {
+    "map": "Карта",
+    "mapImage": "Карта перечисленных мест",
+    "openInMaps": "Открыть в Картах",
+    "openStopInMaps": "Открыть «{{name}}» в Картах",
+    "mapAllDays": "Все дни",
+    "mapDays": "Дни",
+    "openRoute": "Открыть маршрут",
+    "openRouteFor": "Открыть маршрут, {{part}}",
+    "routeStops": "остановки с {{from}} по {{to}}",
+    "highlightStop": "Показать остановку {{number}}, {{name}}, на карте",
+    "opensInNewTab": "(откроется в новой вкладке)"
   },
   "richBlock": {
     "email": "Письмо",

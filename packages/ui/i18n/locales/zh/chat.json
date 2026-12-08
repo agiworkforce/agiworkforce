@@ -510,7 +510,31 @@
     "openImage": "在新标签页中打开图片",
     "openImageLabel": "在新标签页中打开图片: {{alt}}",
     "retryImage": "重试",
-    "downloadImage": "下载图片"
+    "downloadImage": "下载图片",
+    "diagramTitle": "图表",
+    "copyDiagramSource": "复制图表源码",
+    "diagramCopied": "已复制源码",
+    "diagramCopyFailed": "复制失败",
+    "showDiagramSource": "显示源码",
+    "hideDiagramSource": "隐藏源码",
+    "expandDiagram": "放大图表",
+    "closeExpandedDiagram": "关闭放大的图表",
+    "closeDiagram": "关闭",
+    "diagramActualSize": "实际大小",
+    "diagramFitWindow": "适应窗口"
+  },
+  "answerSurface": {
+    "map": "地图",
+    "mapImage": "所列地点的地图",
+    "openInMaps": "在地图中打开",
+    "openStopInMaps": "在地图中打开{{name}}",
+    "mapAllDays": "全部天数",
+    "mapDays": "日程",
+    "openRoute": "打开路线",
+    "openRouteFor": "打开路线，{{part}}",
+    "routeStops": "第{{from}}至{{to}}站",
+    "highlightStop": "在地图上显示第{{number}}站：{{name}}",
+    "opensInNewTab": "（在新标签页中打开）"
   },
   "richBlock": {
     "email": "邮件",

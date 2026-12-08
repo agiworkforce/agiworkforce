@@ -12,6 +12,14 @@ import { CardExtraSections } from './CardExtras';
 import { parseCalculation } from '@agiworkforce/unified-chat/message-format-cards';
 import 'katex/dist/katex.min.css';
 
+/**
+ * KaTeX draws a radical, a stretchy arrow or a wide accent as an inline SVG path. The HTML
+ * profile alone drops it, and a formula under it loses its square-root sign: the quadratic
+ * formula read as "-b ± b^2 - 4ac over 2a". The formula's name for screen readers is the
+ * wrapper's aria-label, so the MathML copy stays out.
+ */
+const KATEX_SANITIZE_PROFILES = { html: true, svg: true } as const;
+
 function FormulaDisplay({
   expression,
   isLatex,
@@ -40,7 +48,7 @@ function FormulaDisplay({
         // llm-guardrail-allow: KaTeX emits markup, sanitized below before it reaches the DOM.
         // eslint-disable-next-line no-restricted-syntax -- WEB-37: KaTeX markup passes DOMPurify first
         dangerouslySetInnerHTML={{
-          __html: DOMPurify.sanitize(rendered, { USE_PROFILES: { html: true } }),
+          __html: DOMPurify.sanitize(rendered, { USE_PROFILES: KATEX_SANITIZE_PROFILES }),
         }}
         role="math"
         aria-label={expression}

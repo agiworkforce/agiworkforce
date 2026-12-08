@@ -798,7 +798,31 @@
     "openImage": "فتح الصورة في علامة تبويب جديدة",
     "openImageLabel": "فتح الصورة في علامة تبويب جديدة: {{alt}}",
     "retryImage": "إعادة المحاولة",
-    "downloadImage": "تنزيل الصورة"
+    "downloadImage": "تنزيل الصورة",
+    "diagramTitle": "مخطط",
+    "copyDiagramSource": "نسخ مصدر المخطط",
+    "diagramCopied": "تم نسخ المصدر",
+    "diagramCopyFailed": "فشل النسخ",
+    "showDiagramSource": "إظهار المصدر",
+    "hideDiagramSource": "إخفاء المصدر",
+    "expandDiagram": "تكبير المخطط",
+    "closeExpandedDiagram": "إغلاق المخطط المكبّر",
+    "closeDiagram": "إغلاق",
+    "diagramActualSize": "الحجم الفعلي",
+    "diagramFitWindow": "ملاءمة النافذة"
+  },
+  "answerSurface": {
+    "map": "خريطة",
+    "mapImage": "خريطة الأماكن المدرجة",
+    "openInMaps": "فتح في الخرائط",
+    "openStopInMaps": "فتح {{name}} في الخرائط",
+    "mapAllDays": "كل الأيام",
+    "mapDays": "الأيام",
+    "openRoute": "فتح المسار",
+    "openRouteFor": "فتح المسار، {{part}}",
+    "routeStops": "المحطات من {{from}} إلى {{to}}",
+    "highlightStop": "عرض المحطة {{number}}، {{name}}، على الخريطة",
+    "opensInNewTab": "(يفتح في علامة تبويب جديدة)"
   },
   "richBlock": {
     "email": "بريد إلكتروني",

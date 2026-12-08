@@ -115,6 +115,7 @@ describe('executeItineraryTool', () => {
     expect(outcome.content).toContain('The stops were not looked up');
     expect(outcome.content).toContain('Do not present remembered addresses');
     expect(outcome.content).not.toContain('route link');
+    expect(outcome.content).not.toMatch(/\b(above|below)\b/i);
   });
 
   it('draws the same plan, uncharged, when the usage window cannot cover the lookups', async () => {
@@ -146,6 +147,8 @@ describe('executeItineraryTool', () => {
     expect(body.route.status).toBe('available');
     expect(body.stops[2]?.dayLabel).toBe('Day 2');
     expect(outcome.content).toContain('route link');
+    expect(outcome.content).not.toMatch(/\b(above|below)\b/i);
+    expect(outcome.content).toContain('Do not say where on the screen it sits');
   });
 
   it('builds the route from the stops own words and place ids, with no coordinates', async () => {
