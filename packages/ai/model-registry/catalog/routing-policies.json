@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 65,
+    "policyVersion": 66,
     "records": [
       {
         "version": 1,
@@ -595,6 +595,14 @@
         "channel": "internal",
         "effectiveOn": "2026-12-07",
         "reason": "chat.system@31 (chat.system@26 with the phone plan line named both ways) with five sections changed from the 2026-12-07 blind benchmark and comparison runs against claude.ai and ChatGPT Free on Sonnet 5.5 and Haiku 5.5: a result that takes more than one step to work out (a calculation that chains several quantities, a logic puzzle) follows its working instead of opening the answer, while a one-step question is still answered in its first sentence and no reply says which kind of answer it is giving, in format_and_length and sourcing, since both models opened an arithmetic and a logic answer with a wrong bolded result under 'answer first'; an edit or rewrite gives one version and no word, character or percentage counts of its own text unless asked, in plain_terms; and a possible accidental overdose is compared with the label and prescription limits, with poison control or the emergency number as fits and the emergency signs, naming no amount as fatal, its urgency matched to those facts, in professional_advice, deferring to the wellbeing rules when it may have been on purpose; and on a turn with search, a named product, model, version, paper or event is confirmed by a reliable source, ideally its maker or publisher, before it gets figures, a spec aggregator, store listing, price comparison or rumor page not counting, and a table cell only a weak source supports reads not confirmed, since a comparison filled a column for a phone that does not exist from aggregator pages. The wellbeing, safety limits, refusal and privacy sections render as chat.system@26 and every other section as chat.system@31, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 66,
+        "artifact": "prompt",
+        "id": "chat.system@33",
+        "channel": "internal",
+        "effectiveOn": "2026-12-07",
+        "reason": "chat.system@32 with two rules in the inline fence list for what the shared chat renderer draws from the text alone: a mermaid flowchart keeps to about ten nodes with labels of four words or fewer and no long hyphenated word, draws a yes or no question as a decision node with Yes and No edges, and marks an escalation, exception, error or resolved branch with a class line using those names and no classDef colours, which the sanitiser drops; and a map block for a trip over several days starts each stop's note with its day, in order, the only place a map fence can carry a day, so the map shows one button and one route per day, while an itinerary card keeps its day in its own field. Every other section renders as chat.system@32, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },
