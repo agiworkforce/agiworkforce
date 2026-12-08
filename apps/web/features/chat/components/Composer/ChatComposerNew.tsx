@@ -140,7 +140,10 @@ import { useMediaModelAvailability } from '@features/chat/hooks/use-media-model-
 import { usePromotionalMediaModels } from '@features/chat/hooks/use-promotional-media-models';
 import { useWorkspacePolicy } from '@shared/hooks/use-workspace-policy';
 import { freeMediaAccess, freeMediaOfferNote } from '@/features/models/lib/free-media';
-import { planCapabilityEntitlementHint } from '@/features/billing/lib/plan-capability-release';
+import {
+  planCapabilityEntitlementHint,
+  planCapabilityUpgradeRequest,
+} from '@/features/billing/lib/plan-capability-release';
 import { useSearchAllowance } from '@features/chat/hooks/use-search-allowance';
 import {
   useChatStore,
@@ -2764,7 +2767,8 @@ const ChatComposerNewComponent = ({
       if (reason && reason !== 'requires_upgrade') {
         setLocalNotice(describeCapabilityDenial(reason).message);
       } else {
-        onUpgradeRequest?.();
+        const upgrade = planCapabilityUpgradeRequest('image_generation');
+        onUpgradeRequest?.(upgrade.target, upgrade.context);
       }
       return;
     }
@@ -2839,7 +2843,8 @@ const ChatComposerNewComponent = ({
       if (reason && reason !== 'requires_upgrade') {
         setLocalNotice(describeCapabilityDenial(reason).message);
       } else {
-        onUpgradeRequest?.();
+        const upgrade = planCapabilityUpgradeRequest('video_generation');
+        onUpgradeRequest?.(upgrade.target, upgrade.context);
       }
       return;
     }
@@ -6269,7 +6274,8 @@ const ChatComposerNewComponent = ({
                     ? {
                         onResearchUpgrade: () => {
                           closeMenu();
-                          onUpgradeRequest();
+                          const upgrade = planCapabilityUpgradeRequest('deep_research');
+                          onUpgradeRequest(upgrade.target, upgrade.context);
                         },
                       }
                     : {})}
