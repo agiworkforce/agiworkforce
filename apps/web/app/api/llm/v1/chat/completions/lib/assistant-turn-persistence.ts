@@ -12,6 +12,7 @@ import { CONTINUE_GENERATION_INSTRUCTION } from '@agiworkforce/unified-chat/cont
 import { managedChatIdempotencyPurpose } from '@agiworkforce/utils/managed-chat-idempotency';
 import {
   AGI_WORK_MODE,
+  getModelMetadataById,
   INTERACTIVE_CARDS_METADATA_KEY,
   isEffort,
   PROJECT_FILE_CITATIONS_METADATA_KEY,
@@ -24,6 +25,8 @@ import { withoutStoredCitationMarkupRow } from '@/lib/server/stored-assistant-te
 import { logger } from '@/lib/logger';
 import { registryTransportForDispatchProvider } from '@/lib/services/aggregator-routing';
 import { scheduleAdTurnFacts, type AdTurnFactsInput } from '@/lib/ads';
+import { isProviderWebFetchTool } from '@/lib/url-fetch/url-fetch-tool';
+import { classifyAttachedSearchTool } from '@/lib/web-search/required-search';
 import {
   isRoutingRedirectUrl,
   type RedirectResolutionOverrides,
@@ -421,15 +424,60 @@ export function continuesSavedAnswer(processed: AssistantTurnOrigin): boolean {
 }
 
 /**
- * Which chat-route answer path saved the turn. `stream`: the snapshot holds
- * every source the wire carried, so no source means none was cited. `json`: it
- * holds none of them, so whether sources were cited is unknown. `managed`: the
- * tool loop's turn, settled with nothing pending, or any save of a continued
- * one; the loop marks
- * `toolExecutionObserved` on this same request before any call runs and on any
- * provider-run tool it sees, so its absence shows that no tool ran.
+ * Which chat-route answer path saved the turn. `json`: the snapshot holds no
+ * source and no provider-run tool, so both are unknown once a tool was
+ * offered. `managed`: the tool loop's turn, settled with nothing pending, or
+ * any save of a continued one; the loop marks `toolExecutionObserved` on this
+ * same request before any call runs and on any provider-run tool it sees, so
+ * its absence shows that no tool ran.
  */
-export type AdTurnFactsPath = 'stream' | 'json' | 'managed' | DurableAdTurnFacts;
+export type AdTurnFactsPath = StreamAdTurnFacts | 'json' | 'managed' | DurableAdTurnFacts;
+
+/**
+ * The single-request stream, which the loop never saw: what its provider
+ * stream showed, read where the chunks were consumed, because the snapshot
+ * keeps no trace of a provider-run fetch or of an inline clarify card.
+ */
+export interface StreamAdTurnFacts {
+  path: 'stream';
+  /**
+   * True when the stream carried a tool call, a provider-run tool or a
+   * provider's count of one; undefined when it carried a block it could not
+   * read; false otherwise.
+   */
+  toolActivity: boolean | undefined;
+  /**
+   * The provider's own normal stop arrived with no error, so every signal the
+   * stream sends, its closing usage counts included, was read.
+   */
+  closedNormally: boolean;
+}
+
+/**
+ * A tool whose every run the provider stream announces, and so the stream, the
+ * tool loop and the run journal all see: a function tool's call arrives as a
+ * tool-use chunk, and Anthropic's server search and fetch and OpenAI's hosted
+ * search arrive as a server-tool-use chunk. Google's built-in search is
+ * reported only by its grounding results and a closing usage count that is
+ * itself optional, so a search with neither would be invisible.
+ */
+function announcesEveryRun(tool: unknown): boolean {
+  const fn = (tool as { function?: { name?: unknown } } | null)?.function;
+  if (typeof fn?.name === 'string' && fn.name.length > 0) return true;
+  if (isProviderWebFetchTool(tool)) return true;
+  const searchKind = classifyAttachedSearchTool([tool]);
+  return searchKind === 'anthropic-server' || searchKind === 'openai-hosted';
+}
+
+/**
+ * A search-augmented model searches on every answer with no tool offered, and
+ * Perplexity's adapter hands its sources over as answer text. A model the
+ * catalog does not know cannot be shown not to.
+ */
+function modelMaySearchUnoffered(model: string): boolean {
+  const capabilities = getModelMetadataById(model)?.capabilities;
+  return !capabilities || (capabilities.search === true && capabilities.tools !== true);
+}
 
 /**
  * The durable workflow's first leg, or any continued leg. Its request was
@@ -471,17 +519,34 @@ function adTurnFacts(
   ids: { conversationId: string; messageId: string },
   runContinuation: boolean,
 ): AdTurnFactsInput | null {
-  const durable = typeof path === 'object' ? path : null;
+  const durable = typeof path === 'object' && path.path === 'durable' ? path : null;
+  const stream = typeof path === 'object' && path.path === 'stream' ? path : null;
   if (!processed.chatSurface || !processed.killSwitchSubject) return null;
   if (processed.organizationId === undefined) return null;
   const continuationLeg = runContinuation || continuesSavedAnswer(processed);
   const toolEvidence =
     processed.toolExecutionObserved === true ||
+    stream?.toolActivity === true ||
     evidencedToolKeys(snapshot).length > 0 ||
     TOOL_CALL_FINISH_REASONS.has(snapshot.finishReason ?? '');
-  const toolsOffered = processed.llmRequest
-    ? (processed.llmRequest.tools?.length ?? 0) > 0
-    : undefined;
+  const offeredTools = processed.llmRequest ? (processed.llmRequest.tools ?? []) : undefined;
+  const toolsOffered = offeredTools ? offeredTools.length > 0 : undefined;
+  const searchesUnoffered = modelMaySearchUnoffered(snapshot.model);
+  const unannouncedToolOffered = offeredTools?.some((tool) => !announcesEveryRun(tool)) ?? false;
+  // A continued answer's earlier legs ran in other requests, so this leg's
+  // evidence can show use but never its absence.
+  const toolUsed =
+    toolEvidence || durable?.toolUsed === true
+      ? true
+      : continuationLeg || searchesUnoffered || unannouncedToolOffered
+        ? undefined
+        : durable
+          ? durable.toolUsed
+          : path === 'managed' || toolsOffered === false
+            ? false
+            : stream?.toolActivity === false && stream.closedNormally && toolsOffered === true
+              ? false
+              : undefined;
   const sourceEvidence = Boolean(
     snapshot.sources?.length ||
     snapshot.citations?.length ||
@@ -510,26 +575,17 @@ function adTurnFacts(
         processed.chatRequest?.work_mode === AGI_WORK_MODE ||
         processed.cloudHost !== undefined
       : snapshot.runReference !== undefined,
-    // A continued answer's earlier legs ran in other requests, so this leg's
-    // evidence can show use but never its absence.
-    toolUsed:
-      toolEvidence || durable?.toolUsed === true
-        ? true
-        : continuationLeg
-          ? undefined
-          : durable
-            ? durable.toolUsed
-            : path === 'managed' || toolsOffered === false
-              ? false
-              : undefined,
+    toolUsed,
+    // The stream's snapshot holds every source its wire carried, but only a
+    // stream read to its normal stop shows that none came.
     sourcesCited:
       sourceEvidence || durable?.sourcesCited === true
         ? true
-        : continuationLeg
+        : continuationLeg || searchesUnoffered
           ? undefined
           : durable
             ? durable.sourcesCited
-            : path === 'json'
+            : path === 'json' || (stream !== null && !stream.closedNormally)
               ? undefined
               : false,
     continuationLeg,
@@ -542,8 +598,7 @@ function adTurnFacts(
     // from the snapshot's once the loop rotated to another one.
     servedProvider:
       continuationLeg ||
-      toolEvidence ||
-      (durable !== null && durable.toolUsed !== false) ||
+      toolUsed !== false ||
       (processed.retries ?? 0) > 0 ||
       snapshot.provider !== processed.provider
         ? undefined

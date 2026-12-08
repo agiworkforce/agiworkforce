@@ -2229,6 +2229,11 @@ export interface CollectedProviderLine {
   toolCallDelta?: boolean;
   serverToolStart?: ServerToolStartSignal;
   serverToolResults?: ServerToolResultSignal[];
+  /**
+   * Any tool the provider ran inside its own turn, a page fetch or code run
+   * included; `serverToolStart` names web searches only.
+   */
+  providerToolRan?: boolean;
   /** Pages the provider's own fetch tool read, which the answer's `[n]` markers can name. */
   serverFetchSources?: FetchedSource[];
   serverFetchToolCallId?: string;
@@ -2363,10 +2368,12 @@ export async function collectProviderStream(
         }
 
         let serverToolStart: ServerToolStartSignal | undefined;
+        let providerToolRan = false;
         const toolStatusDelta = event?.choices?.[0]?.delta?.x_tool_status;
         if (toolStatusDelta && typeof toolStatusDelta === 'object') {
           const toolStatusObj = toolStatusDelta as Record<string, unknown>;
           const toolStatusName = toolStatusObj['name'];
+          providerToolRan = toolStatusObj['type'] === 'server_tool_use';
           if (
             toolStatusObj['type'] === 'server_tool_use' &&
             typeof toolStatusName === 'string' &&
@@ -2468,6 +2475,7 @@ export async function collectProviderStream(
             ...(toolCallDrafts.length > 0 ? { toolCallDrafts } : {}),
             serverToolStart,
             serverToolResults,
+            ...(providerToolRan ? { providerToolRan } : {}),
             ...(serverFetchSources && serverFetchSources.length > 0
               ? {
                   serverFetchSources,
@@ -8294,6 +8302,7 @@ export async function* runToolLoop(
             searchInvoked = true;
             processed.toolExecutionObserved = true;
           }
+          if (entry.providerToolRan) processed.toolExecutionObserved = true;
           if (stepNativeSearchTool) {
             const grounded =
               (entry.serverToolStart ? 1 : 0) +

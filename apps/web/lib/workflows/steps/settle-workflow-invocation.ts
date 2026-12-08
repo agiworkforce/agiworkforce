@@ -41,6 +41,7 @@ import type { ProcessedRequest } from '@/app/api/llm/v1/chat/completions/lib/req
 import {
   getCloudAgentExecutionUsage,
   summarizeCloudAgentRunOutcome,
+  type CloudAgentExecutionUsage,
   type CloudAgentOperationOutcome,
 } from '@/lib/services/cloud-agent-execution-service';
 import {
@@ -248,9 +249,11 @@ const OPEN_ACTIVITY_CLOSE_STATUS: Readonly<
  * What the run's journal shows about tools and sources, for the ads facts. Any
  * tool event counts as use, a call the model only drafted (`tool-use-start`,
  * `caller-tools-requested`) included, as do a provider-run tool, a changed or
- * attached file and an approval, input or device request. Absence counts as
- * "none" only when the journal holds the turn's normal closing stop, so a
- * journal that was cut short reads as unknown.
+ * attached file and an approval, input or device request. The journal holds no
+ * event for a page fetch or code run the provider made inside its own turn, so
+ * the provider's billed count of one, from this leg's usage, counts too.
+ * Absence counts as "none" only when the journal holds the turn's normal
+ * closing stop, so a journal that was cut short reads as unknown.
  */
 const AD_TOOL_EVENT_TYPES: ReadonlySet<string> = new Set([
   'tool-use-start',
@@ -274,14 +277,29 @@ const AD_NORMAL_STOP_REASONS: ReadonlySet<string> = new Set([
   'max-tokens',
 ]);
 
+type LegToolUsage = Pick<
+  CloudAgentExecutionUsage,
+  'inputTokens' | 'outputTokens' | 'webSearchRequests' | 'webFetchRequests' | 'hostedCodeExecution'
+>;
+
+function providerRanTool(usage: LegToolUsage): boolean {
+  return (
+    (usage.webSearchRequests ?? 0) > 0 ||
+    (usage.webFetchRequests ?? 0) > 0 ||
+    usage.hostedCodeExecution !== undefined
+  );
+}
+
 function adJournalEvidence(
   envelopes: readonly AgentEventEnvelope[],
   searchResultCount: number,
+  providerToolRan: boolean,
 ): DurableAdTurnFacts {
   const settled = envelopes.some(
     ({ event }) => event.type === 'stop' && AD_NORMAL_STOP_REASONS.has(event.reason),
   );
-  const toolRan = envelopes.some(({ event }) => AD_TOOL_EVENT_TYPES.has(event.type));
+  const toolRan =
+    providerToolRan || envelopes.some(({ event }) => AD_TOOL_EVENT_TYPES.has(event.type));
   const sourced =
     searchResultCount > 0 || envelopes.some(({ event }) => event.type === 'source-list');
   return {
@@ -297,6 +315,7 @@ async function readRunStreamEvidence(
   outcome: WorkflowTerminalOutcome,
   settlementState: AgentTaskState | null,
   answerText: string,
+  providerToolRan: boolean,
 ): Promise<{
   streamEvidence: AssistantTurnSnapshot['streamEvidence'];
   adEvidence: DurableAdTurnFacts | undefined;
@@ -315,7 +334,7 @@ async function readRunStreamEvidence(
       return envelope ? [envelope] : [];
     });
     const folded = foldTurnEvidence(envelopes);
-    const adEvidence = adJournalEvidence(envelopes, folded.searchResults.length);
+    const adEvidence = adJournalEvidence(envelopes, folded.searchResults.length, providerToolRan);
     if (!folded.agentActivity) return { streamEvidence: undefined, adEvidence };
     const close = OPEN_ACTIVITY_CLOSE_STATUS[outcome];
     const agentActivity = close
@@ -345,7 +364,7 @@ async function persistWorkflowAssistantTurn(
   input: CloudAgentWorkflowInput,
   serving: ProcessedRequest,
   outcome: WorkflowTerminalOutcome,
-  usage: { inputTokens: number; outputTokens: number },
+  usage: LegToolUsage,
   settlement: { state: AgentTaskState | null; note: string },
   research: PersistedTurnResearch | null,
 ): Promise<void> {
@@ -364,6 +383,7 @@ async function persistWorkflowAssistantTurn(
     outcome,
     settlement.state,
     journal.text,
+    providerRanTool(usage),
   );
   // The chat route's own first leg is recorded only when it finished whole. A
   // continued or resumed leg is recorded on every save, however it ended, so

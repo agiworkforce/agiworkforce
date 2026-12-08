@@ -80,12 +80,44 @@ import { CONTINUE_GENERATION_INSTRUCTION } from '@agiworkforce/unified-chat/cont
 import { adTurnFactsEligible, type AdTurnFactsRow } from '@/lib/ads/eligibility';
 import { ADS_FLAG_KEYS, adsFlagDefinition } from '@/lib/ads/flags';
 
-import { persistAssistantTurn, type AdTurnFactsPath } from './assistant-turn-persistence';
+import { listCanonicalModels } from '@agiworkforce/types';
+
+import {
+  persistAssistantTurn,
+  type AdTurnFactsPath,
+  type StreamAdTurnFacts,
+} from './assistant-turn-persistence';
 import type { AssistantTurnSnapshot } from './assistant-turn-persistence';
 import { recordFailedTurn } from './failed-turn-record';
+import {
+  appendWebSearchTool,
+  applyClarifyCardCapability,
+  resolveWebFetchTools,
+} from './request-processor';
 import type { ProcessedRequest } from './request-processor';
 
 const USER_ID = 'user_ads_turn';
+/** A catalog model that calls tools and does not search unasked, as the chat route serves. */
+const TOOL_MODEL = listCanonicalModels().find(
+  (model) => model.capabilities?.tools === true && model.capabilities.search !== true,
+)!.id;
+/** A provider stream read to its normal stop that showed no tool. */
+const READ_STREAM: StreamAdTurnFacts = {
+  path: 'stream',
+  toolActivity: false,
+  closedNormally: true,
+};
+/** A search-augmented model: it searches on every answer and takes no tools. */
+const SEARCHING_MODEL = listCanonicalModels().find(
+  (model) => model.capabilities?.search === true && model.capabilities.tools !== true,
+)!.id;
+const FUNCTION_TOOL = { type: 'function', function: { name: 'get_weather', parameters: {} } };
+// The provider-run shapes the request processor attaches; each run of the first
+// three arrives as a server-tool-use chunk, Google's search as results only.
+const ANTHROPIC_SEARCH = { type: 'web_search_20260209', name: 'web_search' };
+const ANTHROPIC_FETCH = { type: 'web_fetch_20260209', name: 'web_fetch' };
+const OPENAI_SEARCH = { type: 'web_search' };
+const GOOGLE_SEARCH = { google_search: {} };
 const CONVERSATION_ID = '22222222-2222-4222-8222-222222222222';
 const MESSAGE_ID = '33333333-3333-4333-8333-333333333333';
 const WORKSPACE_ID = '44444444-4444-4444-8444-444444444444';
@@ -140,18 +172,22 @@ function processed(overrides: Partial<ProcessedRequest> = {}): ProcessedRequest 
     turnAttachments: [],
     memoryInContext: false,
     zeroDataRetentionOnly: false,
-    requestedModel: 'fixture-model',
+    requestedModel: TOOL_MODEL,
     usedFallback: false,
     fallbackReason: undefined,
-    chatRequest: { model: 'fixture-model', messages: [{ role: 'user', content: 'Hi' }] },
-    llmRequest: { model: 'fixture-model', messages: [], max_tokens: 256 },
+    chatRequest: { model: TOOL_MODEL, messages: [{ role: 'user', content: 'Hi' }] },
+    llmRequest: { model: TOOL_MODEL, messages: [], max_tokens: 256 },
     ...overrides,
   } as ProcessedRequest;
 }
 
+function offering(...tools: unknown[]): ProcessedRequest {
+  return processed({ llmRequest: { ...processed().llmRequest, tools } as never });
+}
+
 const SNAPSHOT: AssistantTurnSnapshot = {
   content: 'Hello.',
-  model: 'fixture-model',
+  model: TOOL_MODEL,
   provider: 'fixture-provider',
   inputTokens: 5,
   outputTokens: 2,
@@ -182,7 +218,7 @@ async function flushAfter(): Promise<void> {
 
 async function save(
   origin: ProcessedRequest,
-  path: AdTurnFactsPath | 'none' = 'stream',
+  path: AdTurnFactsPath | 'none' = READ_STREAM,
   snapshot: AssistantTurnSnapshot = SNAPSHOT,
 ): Promise<void> {
   await persistAssistantTurn({
@@ -240,15 +276,15 @@ beforeEach(() => {
 });
 
 describe('ads turn facts with the switch absent', () => {
-  it.each(['stream', 'json'] as const)(
-    'the %s path saves the answer and writes no facts row',
-    async (path) => {
-      await save(processed(), path);
+  it.each([
+    { name: 'stream', path: READ_STREAM },
+    { name: 'json', path: 'json' as const },
+  ])('the $name path saves the answer and writes no facts row', async ({ path }) => {
+    await save(processed(), path);
 
-      expect(mocks.calls.some((call) => /insert into web_messages/.test(call.sql))).toBe(true);
-      expect(factsCalls()).toHaveLength(0);
-    },
-  );
+    expect(mocks.calls.some((call) => /insert into web_messages/.test(call.sql))).toBe(true);
+    expect(factsCalls()).toHaveLength(0);
+  });
 });
 
 describe('ads turn facts with the switch on', () => {
@@ -264,7 +300,7 @@ describe('ads turn facts with the switch on', () => {
   });
 
   it('records a settled tool-loop turn: no tool marked means none ran, a marked one means one did', async () => {
-    const offered = { llmRequest: { ...processed().llmRequest, tools: [{}] } };
+    const offered = { llmRequest: { ...processed().llmRequest, tools: [FUNCTION_TOOL] } };
     await save(processed(offered), 'managed');
     expect(factsRows()).toEqual([PLAIN_FACTS]);
 
@@ -274,7 +310,7 @@ describe('ads turn facts with the switch on', () => {
   });
 
   it('records a turn whose wire carried a search as having used a tool and cited sources', async () => {
-    await save(processed(), 'stream', {
+    await save(processed(), READ_STREAM, {
       ...SNAPSHOT,
       sources: [{ url: 'https://example.com/a', title: 'A' } as never],
       citations: [{ url: 'https://example.com/a', title: 'A' } as never],
@@ -284,18 +320,112 @@ describe('ads turn facts with the switch on', () => {
   });
 
   it('records a turn that ended on a tool call as having used a tool', async () => {
-    await save(processed({ llmRequest: { ...processed().llmRequest, tools: [{}] } }), 'stream', {
-      ...SNAPSHOT,
-      finishReason: 'tool_calls',
-    });
+    await save(offering(FUNCTION_TOOL), READ_STREAM, { ...SNAPSHOT, finishReason: 'tool_calls' });
 
     expect(factsRows()).toEqual([{ ...PLAIN_FACTS, tool_used: true }]);
   });
 
-  it('leaves tool use unestablished when a tool was offered and nothing shows whether it ran', async () => {
-    await save(processed({ llmRequest: { ...processed().llmRequest, tools: [{}] } }));
+  it('records a single request offered tools whose stream was read to its stop with none run as using none', async () => {
+    await save(offering(FUNCTION_TOOL, ANTHROPIC_SEARCH, ANTHROPIC_FETCH, OPENAI_SEARCH));
 
-    expect(factsRows()).toEqual([{ ...PLAIN_FACTS, tool_used: null }]);
+    expect(factsRows()).toEqual([PLAIN_FACTS]);
+  });
+
+  it('records a provider-run tool the stream showed, with nothing of it in the snapshot, as a tool used', async () => {
+    await save(offering(ANTHROPIC_FETCH), { ...READ_STREAM, toolActivity: true });
+
+    expect(factsRows()).toEqual([{ ...PLAIN_FACTS, tool_used: true }]);
+  });
+
+  it.each([
+    {
+      stream: 'was cut short',
+      path: { ...READ_STREAM, closedNormally: false },
+      sourcesCited: null,
+    },
+    {
+      stream: 'carried a block it could not read',
+      path: { ...READ_STREAM, toolActivity: undefined },
+      sourcesCited: false,
+    },
+  ])('leaves tool use unestablished when the stream $stream', async ({ path, sourcesCited }) => {
+    await save(offering(FUNCTION_TOOL), path);
+
+    expect(factsRows()).toEqual([{ ...PLAIN_FACTS, tool_used: null, sources_cited: sourcesCited }]);
+  });
+
+  it('leaves tool use unestablished on every path when a tool that can run unannounced was offered', async () => {
+    const paths: AdTurnFactsPath[] = [
+      READ_STREAM,
+      'managed',
+      'json',
+      { path: 'durable', toolUsed: false, sourcesCited: false },
+    ];
+    for (const path of paths) {
+      mocks.calls.length = 0;
+      await save(offering(FUNCTION_TOOL, GOOGLE_SEARCH), path);
+      expect(factsRows()[0]).toMatchObject({ tool_used: null });
+    }
+  });
+
+  it.each([
+    { provider: 'anthropic', toolUsed: false },
+    { provider: 'openai', toolUsed: false },
+    { provider: 'google', toolUsed: null },
+  ])(
+    'reads the $provider search and fetch tools the processor attaches as announced or not',
+    async ({ provider, toolUsed }) => {
+      const model = listCanonicalModels().find(
+        (entry) => entry.provider === provider && entry.capabilities?.tools === true,
+      )!.id;
+      const tools = resolveWebFetchTools({
+        providerLower: provider,
+        model,
+        tools: appendWebSearchTool(provider, [FUNCTION_TOOL], { search: true }),
+        toolsCapable: true,
+        stream: true,
+      });
+      const clarify = {
+        tools: [],
+        stream: true,
+        x_interactive_cards: { supported: ['clarify.v1'] },
+      } as unknown as Parameters<typeof applyClarifyCardCapability>[0];
+      applyClarifyCardCapability(clarify, {
+        surface: 'web',
+        toolsCapable: true,
+        userMessage: 'Which editor should I pick?',
+        hasAttachment: false,
+        stableTools: true,
+      });
+      expect(tools!.length).toBeGreaterThan(1);
+      expect(clarify.tools).toHaveLength(1);
+
+      await save(offering(...tools!, ...(clarify.tools ?? [])));
+
+      expect(factsRows()[0]).toMatchObject({ tool_used: toolUsed });
+    },
+  );
+
+  it('leaves tool use unestablished on the JSON path when a tool was offered', async () => {
+    await save(offering(FUNCTION_TOOL), 'json');
+
+    expect(factsRows()).toEqual([{ ...PLAIN_FACTS, tool_used: null, sources_cited: null }]);
+  });
+
+  it.each([
+    { model: 'a search-augmented model', id: SEARCHING_MODEL },
+    { model: 'a model the catalog does not know', id: 'uncatalogued-model' },
+  ])('leaves tool use and sources unestablished for $model offered no tool', async ({ id }) => {
+    await save(
+      processed({
+        chatRequest: { model: id, messages: [{ role: 'user', content: 'Hi' }] },
+        llmRequest: { model: id, messages: [], max_tokens: 256 },
+      }),
+      READ_STREAM,
+      { ...SNAPSHOT, model: id },
+    );
+
+    expect(factsRows()).toEqual([{ ...PLAIN_FACTS, tool_used: null, sources_cited: null }]);
   });
 
   it('leaves cited sources unestablished on the JSON path, whose snapshot carries none', async () => {
@@ -311,7 +441,7 @@ describe('ads turn facts with the switch on', () => {
     await save(
       processed({
         chatRequest: {
-          model: 'fixture-model',
+          model: TOOL_MODEL,
           messages: [
             {
               role: 'user',
@@ -440,7 +570,7 @@ describe('a Continue on the stream and JSON paths (M4)', () => {
   const CONTINUED = {
     requestId: 'agi.chat.web.continue.operation-2',
     chatRequest: {
-      model: 'fixture-model',
+      model: TOOL_MODEL,
       messages: [
         { role: 'user', content: 'Hi' },
         { role: 'assistant', content: 'Hello' },
@@ -458,10 +588,13 @@ describe('a Continue on the stream and JSON paths (M4)', () => {
     mocks.factsTable = new Map();
   });
 
-  it.each(['stream', 'json'] as const)(
-    'a clean first leg followed by a clean Continue on the %s path is ineligible',
-    async (path) => {
-      await save(processed(), 'stream');
+  it.each([
+    { name: 'stream', path: READ_STREAM },
+    { name: 'json', path: 'json' as const },
+  ])(
+    'a clean first leg followed by a clean Continue on the $name path is ineligible',
+    async ({ path }) => {
+      await save(processed(), READ_STREAM);
       expect(adTurnFactsEligible(storedRow())).toBe(true);
 
       await save(processed(CONTINUED), path);
@@ -470,10 +603,13 @@ describe('a Continue on the stream and JSON paths (M4)', () => {
     },
   );
 
-  it.each(['stream', 'json'] as const)(
-    'a Continue on the %s path after the ads data was deleted writes an ineligible row',
-    async (path) => {
-      await save(processed(), 'stream');
+  it.each([
+    { name: 'stream', path: READ_STREAM },
+    { name: 'json', path: 'json' as const },
+  ])(
+    'a Continue on the $name path after the ads data was deleted writes an ineligible row',
+    async ({ path }) => {
+      await save(processed(), READ_STREAM);
       mocks.factsTable!.clear();
 
       await save(processed(CONTINUED), path);
@@ -486,7 +622,7 @@ describe('a Continue on the stream and JSON paths (M4)', () => {
   it('writes nothing for a Continue with the switch absent', async () => {
     mocks.definitions.mockImplementation(async () => []);
 
-    await save(processed(CONTINUED), 'stream');
+    await save(processed(CONTINUED), READ_STREAM);
     await save(processed(CONTINUED), 'json');
 
     expect(mocks.calls.some((call) => /ad_turn_facts/.test(call.sql))).toBe(false);
@@ -503,7 +639,7 @@ describe('ads turn facts never touch the turn', () => {
       processed: processed(),
       userId: USER_ID,
       snapshot: SNAPSHOT,
-      recordAdTurnFacts: 'stream',
+      recordAdTurnFacts: READ_STREAM,
     });
 
     expect(mocks.afterTasks).toHaveLength(1);
@@ -542,7 +678,7 @@ describe('ads turn facts never touch the turn', () => {
         processed: processed(),
         userId: USER_ID,
         snapshot: SNAPSHOT,
-        recordAdTurnFacts: 'stream',
+        recordAdTurnFacts: READ_STREAM,
       }),
     ).resolves.toBeUndefined();
 
