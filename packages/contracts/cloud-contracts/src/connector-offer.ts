@@ -55,9 +55,10 @@ export function readConnectorOfferHeader(value: string | null | undefined): Conn
 /**
  * The continuation intent. Pressing Connect on a card mints a random nonce
  * that rides the OAuth return path in {@link CONNECTOR_CONNECT_INTENT_PARAM};
- * the server confirms at {@link CONNECTOR_CONNECT_INTENT_PATH} that this
- * user's own authorization carrying that nonce completed. A URL alone never
- * re-sends a turn: the nonce has to match one the same tab or window minted.
+ * a POST to {@link CONNECTOR_CONNECT_INTENT_PATH} confirms that this user's
+ * own authorization carrying that nonce completed, and spends it: a nonce
+ * answers completed once. A URL alone never re-sends a turn: the nonce has
+ * to match one the same tab or window minted.
  */
 export const CONNECTOR_CONNECT_INTENT_PARAM = 'connect_intent';
 export const CONNECTOR_CONNECT_INTENT_PATH = '/api/connectors/oauth/intent';
@@ -69,9 +70,15 @@ export function isConnectorConnectIntentNonce(value: unknown): value is string {
   return typeof value === 'string' && CONNECTOR_CONNECT_INTENT_PATTERN.test(value);
 }
 
-export function isConnectorOfferConnectorId(value: unknown): value is string {
-  return typeof value === 'string' && CONNECTOR_ID_PATTERN.test(value);
-}
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export const ConnectorConnectIntentRequestSchema = z.strictObject({
+  connectorId: z.string().regex(CONNECTOR_ID_PATTERN),
+  nonce: z.string().regex(CONNECTOR_CONNECT_INTENT_PATTERN),
+  conversationId: z.string().regex(UUID_PATTERN),
+  messageId: z.string().regex(UUID_PATTERN),
+});
+export type ConnectorConnectIntentRequest = z.infer<typeof ConnectorConnectIntentRequestSchema>;
 
 export const ConnectorConnectIntentResponseSchema = z.strictObject({
   completed: z.boolean(),
@@ -82,21 +89,6 @@ export const ConnectorConnectIntentResponseSchema = z.strictObject({
   continueAutomatically: z.boolean(),
 });
 export type ConnectorConnectIntentResponse = z.infer<typeof ConnectorConnectIntentResponseSchema>;
-
-export function connectorConnectIntentPath(intent: {
-  connectorId: string;
-  nonce: string;
-  conversationId: string;
-  messageId: string;
-}): string {
-  const query = new URLSearchParams({
-    connectorId: intent.connectorId,
-    [CONNECTOR_CONNECT_INTENT_PARAM]: intent.nonce,
-    conversationId: intent.conversationId,
-    messageId: intent.messageId,
-  });
-  return `${CONNECTOR_CONNECT_INTENT_PATH}?${query.toString()}`;
-}
 
 /** The nonce a stored return path carries, or null. */
 export function connectIntentOfReturnPath(returnPath: string): string | null {

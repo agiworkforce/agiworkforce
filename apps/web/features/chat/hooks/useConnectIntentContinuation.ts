@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  CONNECTOR_CONNECT_INTENT_PATH,
   ConnectorConnectIntentResponseSchema,
-  connectorConnectIntentPath,
+  type ConnectorConnectIntentRequest,
   type ConnectorConnectIntentResponse,
 } from '@agiworkforce/cloud-contracts';
 
@@ -19,6 +20,7 @@ import {
   type ConnectIntentReturn,
 } from '@/features/connectors/lib/connect-intent';
 import { clearConnectorOfferDismissals } from '@/features/connectors/lib/connector-offer-dismissals';
+import { addCsrfHeaders } from '@/lib/client/csrf';
 import { useCurrentUser } from '@/lib/identity/client';
 
 const CONNECTED_STATUS = 'connected';
@@ -31,9 +33,18 @@ export async function readConnectIntentCompleted(
   intent: ConnectIntent,
 ): Promise<ConnectorConnectIntentResponse> {
   try {
-    const response = await fetch(connectorConnectIntentPath(intent), {
+    const body: ConnectorConnectIntentRequest = {
+      connectorId: intent.connectorId,
+      nonce: intent.nonce,
+      conversationId: intent.conversationId,
+      messageId: intent.messageId,
+    };
+    const response = await fetch(CONNECTOR_CONNECT_INTENT_PATH, {
+      method: 'POST',
       credentials: 'include',
       cache: 'no-store',
+      headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body),
     });
     if (!response.ok) return NOT_COMPLETED;
     const parsed = ConnectorConnectIntentResponseSchema.safeParse(await response.json());

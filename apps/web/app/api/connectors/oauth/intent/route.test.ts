@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   scopedDb: vi.fn(),
   dbQuery: vi.fn(),
   completed: vi.fn(),
+  csrf: vi.fn(async (): Promise<Response | null> => null),
   rateLimited: vi.fn(async (): Promise<Response | null> => null),
 }));
 
@@ -14,17 +15,29 @@ vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.rateLimited }));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/connectors/oauth-store', () => ({ connectIntentCompleted: mocks.completed }));
+vi.mock('@/lib/connectors/oauth-store', () => ({ spendCompletedConnectIntent: mocks.completed }));
+vi.mock('@/lib/csrf', () => ({ requireCsrfToken: mocks.csrf }));
 
-import { GET } from './route';
+import { POST } from './route';
 
 const NONCE = '3c'.repeat(16);
 const CONVERSATION = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed';
 const MESSAGE = '6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b';
-const QUERY = `connectorId=notion&connect_intent=${NONCE}&conversationId=${CONVERSATION}&messageId=${MESSAGE}`;
+const BODY = {
+  connectorId: 'notion',
+  nonce: NONCE,
+  conversationId: CONVERSATION,
+  messageId: MESSAGE,
+};
 
-function get(query: string): Promise<Response> {
-  return GET(new NextRequest(`https://app.test/api/connectors/oauth/intent?${query}`));
+function post(body: unknown): Promise<Response> {
+  return POST(
+    new NextRequest('https://app.test/api/connectors/oauth/intent', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  );
 }
 
 beforeEach(() => {
@@ -35,12 +48,19 @@ beforeEach(() => {
     organizationId: null,
   });
   mocks.completed.mockReset().mockResolvedValue(true);
+  mocks.csrf.mockReset().mockResolvedValue(null);
   mocks.rateLimited.mockReset().mockResolvedValue(null);
 });
 
-describe('GET /api/connectors/oauth/intent', () => {
-  it('answers for the signed-in user only, never a user named in the request', async () => {
-    const response = await get(`${QUERY}&userId=user-2`);
+describe('POST /api/connectors/oauth/intent', () => {
+  it('refuses a body that names a user', async () => {
+    const response = await post({ ...BODY, userId: 'user-2' });
+    expect(response.status).toBe(400);
+    expect(mocks.completed).not.toHaveBeenCalled();
+  });
+
+  it('spends the nonce of the signed-in user only and reads only that user’s reply', async () => {
+    const response = await post(BODY);
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
@@ -58,7 +78,7 @@ describe('GET /api/connectors/oauth/intent', () => {
     mocks.dbQuery.mockResolvedValue([
       { metadata: { tools: [{ name: 'mcp__gmail__send_draft', status: 'completed' }] } },
     ]);
-    const response = await get(QUERY);
+    const response = await post(BODY);
     await expect(response.json()).resolves.toEqual({
       completed: true,
       continueAutomatically: false,
@@ -67,7 +87,7 @@ describe('GET /api/connectors/oauth/intent', () => {
 
   it('holds the re-run when the reply is not this user’s or cannot be found', async () => {
     mocks.dbQuery.mockResolvedValue([]);
-    const response = await get(QUERY);
+    const response = await post(BODY);
     await expect(response.json()).resolves.toEqual({
       completed: true,
       continueAutomatically: false,
@@ -76,7 +96,7 @@ describe('GET /api/connectors/oauth/intent', () => {
 
   it('reads no message when the authorization did not complete', async () => {
     mocks.completed.mockResolvedValue(false);
-    const response = await get(QUERY);
+    const response = await post(BODY);
     await expect(response.json()).resolves.toEqual({
       completed: false,
       continueAutomatically: false,
@@ -86,34 +106,41 @@ describe('GET /api/connectors/oauth/intent', () => {
 
   it('refuses a request without a session', async () => {
     mocks.scopedDb.mockRejectedValue(new Error('no session'));
-    const response = await get(QUERY);
+    const response = await post(BODY);
     expect(response.status).toBe(401);
     expect(mocks.completed).not.toHaveBeenCalled();
   });
 
   it.each([
-    `connectorId=notion&conversationId=${CONVERSATION}&messageId=${MESSAGE}`,
-    `connect_intent=${NONCE}&conversationId=${CONVERSATION}&messageId=${MESSAGE}`,
-    QUERY.replace('connectorId=notion', 'connectorId=../notion'),
-    QUERY.replace(NONCE, NONCE.toUpperCase()),
-    QUERY.replace(NONCE, 'short'),
-    QUERY.replace(CONVERSATION, 'not-a-uuid'),
-    QUERY.replace(`&messageId=${MESSAGE}`, ''),
-  ])('refuses a malformed request (%s)', async (query) => {
-    const response = await get(query);
+    { ...BODY, nonce: undefined },
+    { ...BODY, connectorId: '../notion' },
+    { ...BODY, nonce: NONCE.toUpperCase() },
+    { ...BODY, nonce: 'short' },
+    { ...BODY, conversationId: 'not-a-uuid' },
+    { ...BODY, messageId: undefined },
+    null,
+  ])('refuses a malformed request (%j)', async (body) => {
+    const response = await post(body);
     expect(response.status).toBe(400);
     expect(mocks.completed).not.toHaveBeenCalled();
   });
 
   it('answers 503 rather than guessing when the store is unreadable', async () => {
     mocks.completed.mockRejectedValue(new Error('db down'));
-    const response = await get(QUERY);
+    const response = await post(BODY);
     expect(response.status).toBe(503);
+  });
+
+  it('refuses a request without a valid CSRF token before spending anything', async () => {
+    mocks.csrf.mockResolvedValue(new Response(null, { status: 403 }));
+    const response = await post(BODY);
+    expect(response.status).toBe(403);
+    expect(mocks.completed).not.toHaveBeenCalled();
   });
 
   it('is rate limited', async () => {
     mocks.rateLimited.mockResolvedValue(new Response(null, { status: 429 }));
-    const response = await get(QUERY);
+    const response = await post(BODY);
     expect(response.status).toBe(429);
     expect(mocks.completed).not.toHaveBeenCalled();
   });

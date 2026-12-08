@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CONNECTOR_CONNECT_INTENT_PATH,
   connectIntentOfReturnPath,
-  connectorConnectIntentPath,
+  ConnectorConnectIntentRequestSchema,
   encodeConnectorOfferHeader,
   isConnectorConnectIntentNonce,
   readConnectorOffer,
@@ -57,16 +57,22 @@ describe('connect intent', () => {
     expect(connectIntentOfReturnPath('/chat/abc?connect_intent=zz')).toBeNull();
   });
 
-  it('builds the confirmation path', () => {
-    expect(
-      connectorConnectIntentPath({
-        connectorId: 'notion',
-        nonce: NONCE,
-        conversationId: 'c1',
-        messageId: 'm1',
-      }),
-    ).toBe(
-      `${CONNECTOR_CONNECT_INTENT_PATH}?connectorId=notion&connect_intent=${NONCE}&conversationId=c1&messageId=m1`,
-    );
+  it('accepts only a well-formed confirmation request', () => {
+    const request = {
+      connectorId: 'notion',
+      nonce: NONCE,
+      conversationId: '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed',
+      messageId: '6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b',
+    };
+    expect(ConnectorConnectIntentRequestSchema.safeParse(request).success).toBe(true);
+    for (const broken of [
+      { ...request, connectorId: '../notion' },
+      { ...request, nonce: NONCE.toUpperCase() },
+      { ...request, conversationId: 'c1' },
+      { ...request, userId: 'user-2' },
+    ]) {
+      expect(ConnectorConnectIntentRequestSchema.safeParse(broken).success).toBe(false);
+    }
+    expect(CONNECTOR_CONNECT_INTENT_PATH).toBe('/api/connectors/oauth/intent');
   });
 });
