@@ -105,6 +105,33 @@ describe('GET /api/ads/controls', () => {
     expect(mocks.withRateLimit).toHaveBeenCalledWith(expect.anything(), 'ads-controls');
   });
 
+  describe('before the ads migration is applied', () => {
+    const undefinedTable = Object.assign(new Error('relation "ad_turn_facts" does not exist'), {
+      code: '42P01',
+    });
+
+    it('is not found, not a server error, when the ads tables are not on the database yet', async () => {
+      const actual =
+        await vi.importActual<typeof import('@/lib/ads/controls')>('@/lib/ads/controls');
+      mocks.hasAdsData.mockImplementation(actual.hasAdsData);
+      scoped.db.query.mockRejectedValueOnce(undefinedTable);
+
+      const response = await GET(get());
+
+      expect(response.status).toBe(404);
+      expect(mocks.readAdControls).not.toHaveBeenCalled();
+    });
+
+    it('still fails for any other database error, which is not "no data"', async () => {
+      const actual =
+        await vi.importActual<typeof import('@/lib/ads/controls')>('@/lib/ads/controls');
+      mocks.hasAdsData.mockImplementation(actual.hasAdsData);
+      scoped.db.query.mockRejectedValueOnce(new Error('deadlock detected'));
+
+      expect((await GET(get())).status).toBe(500);
+    });
+  });
+
   it('is not found when the master is killed and the person holds no rows', async () => {
     mocks.definitions = openAdsDefinitions({ 'ads.serving': { killSwitch: true } });
 

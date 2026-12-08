@@ -1765,6 +1765,39 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     validate: isPositiveNumber,
     description: 'how many characters of the question and of the answer the ad topic check reads',
   }),
+  published('ADS_CLASSIFIER_MAX_PER_USER_PER_DAY', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '25',
+    requiredIn: [],
+    validate: isNonNegativeNumber,
+    description: 'how many ad topic checks one person may cause in any rolling 24 hours',
+  }),
+  published('ADS_CLASSIFIER_MAX_PER_DAY', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '10000',
+    requiredIn: [],
+    validate: isNonNegativeNumber,
+    description: 'how many ad topic checks the whole platform may start in any rolling 24 hours',
+  }),
+  published('ADS_SENSITIVE_SCREEN_MESSAGES', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '12',
+    requiredIn: [],
+    validate: isPositiveNumber,
+    description:
+      'how many of the most recent messages of a conversation the ad sensitive-word screen reads',
+  }),
+  published('ADS_SENSITIVE_SCREEN_CHARS', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '2000',
+    requiredIn: [],
+    validate: isPositiveNumber,
+    description: 'how many characters of each of those messages the ad sensitive-word screen reads',
+  }),
 ];
 
 const CONFIG_KEY_REGISTRY = defineConfigKeys(CONFIG_KEY_DESCRIPTORS);

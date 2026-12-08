@@ -7,6 +7,7 @@ import {
   AD_REPORT_REASONS,
   AD_TOPICS,
 } from '@agiworkforce/cloud-contracts';
+import { AD_CLASSIFIER_CALL_REASONS } from '../../lib/ads/constants';
 
 const name = '0469_ads_pilot';
 const sql = readFileSync(join(__dirname, `${name}.sql`), 'utf8');
@@ -120,6 +121,35 @@ describe('0469 row security and privileges', () => {
     }
   });
 
+  it('lets the application finish a claim, and only that: columns, not rows, and a trigger on top', () => {
+    expect(executable).toContain(
+      'grant update (outcome, reason, topic, provider, ad_id, ad_advertiser, ad_title, latency_ms)\n  on public.ad_decisions to app_rls;',
+    );
+    for (const identity of [
+      'user_id',
+      'conversation_id',
+      'message_id',
+      'arm',
+      'created_at',
+      'id',
+    ]) {
+      const update = /grant update \(([^)]*)\)/.exec(executable)?.[1] ?? '';
+      expect(update.split(',').map((column) => column.trim())).not.toContain(identity);
+    }
+    const trigger =
+      /create or replace function public\.ad_decisions_finish_claim_only\(\)[\s\S]*?\$\$;/.exec(
+        executable,
+      )?.[0];
+    expect(trigger).toContain("old.reason <> 'classifying' or new.reason = 'classifying'");
+    expect(trigger).toContain('raise exception');
+    expect(executable).toMatch(
+      /create trigger ad_decisions_finish_claim_only\s+before update on public\.ad_decisions\s+for each row execute function public\.ad_decisions_finish_claim_only\(\);/,
+    );
+    for (const table of ['ad_turn_facts', 'ad_events']) {
+      expect(executable).not.toMatch(new RegExp(`grant update[^;]*on public\\.${table}`));
+    }
+  });
+
   it('lets a user-scoped connection read approved, reviewed creatives and never write them', () => {
     expect(executable).toMatch(
       /create policy ad_house_creatives_serve_approved\s+on public\.ad_house_creatives for select to app_rls\s+using \(status = 'approved' and reviewed_at is not null\)/,
@@ -134,6 +164,73 @@ describe('0469 row security and privileges', () => {
     expect(executable).not.toMatch(/on public\.ad_metrics_daily to app_rls/);
     expect(executable).not.toMatch(/create policy \w+\s+on public\.ad_metrics_daily/);
     expect(executable).toContain('alter table public.ad_metrics_daily force row level security;');
+  });
+});
+
+describe('0469 serving provider and the daily limits on topic checks', () => {
+  it('records which provider served an answer, in the shape the recorder keeps', () => {
+    expect(tableBody('ad_turn_facts')).toContain('served_provider text,');
+    expect(executable).toContain(
+      "check (served_provider is null or served_provider ~ '^[a-z][a-z0-9_.-]{0,63}$')",
+    );
+  });
+
+  it('names the same reasons in the partial index and the platform count as the application', () => {
+    const list = AD_CLASSIFIER_CALL_REASONS.map((reason) => `'${reason}'`).join(', ');
+    const squeeze = (text: string) => text.replace(/\s+/g, ' ');
+    const index = /create index if not exists ad_decisions_classifier_calls_idx([\s\S]*?);/.exec(
+      executable,
+    )?.[1];
+    const fn =
+      /create or replace function public\.ads_classifier_calls_last_day\(\)([\s\S]*?)\$\$;/.exec(
+        executable,
+      )?.[1];
+    expect(squeeze(index ?? '')).toContain(
+      `on public.ad_decisions (created_at) where reason in ( ${list} )`,
+    );
+    expect(squeeze(fn ?? '')).toContain(`and reason in ( ${list} )`);
+  });
+
+  it('reads the platform count through a definer function that returns a number and nothing else', () => {
+    const fn =
+      /create or replace function public\.ads_classifier_calls_last_day\(\)([\s\S]*?)\$\$;/.exec(
+        executable,
+      )?.[1];
+    expect(fn).toContain('returns bigint');
+    expect(fn).toContain('security definer');
+    expect(fn).toContain('set search_path = public, pg_temp');
+    expect(fn).toContain("created_at > now() - interval '24 hours'");
+    expect(fn).not.toMatch(/user_id|message_id|conversation_id/);
+    expect(executable).toContain(
+      'revoke all on function public.ads_classifier_calls_last_day() from public;',
+    );
+    expect(executable).toContain(
+      'grant execute on function public.ads_classifier_calls_last_day() to app_rls;',
+    );
+  });
+
+  it('lets the totals table hold a total that belongs to no arm', () => {
+    expect(executable).toContain("check (arm in ('control', 'ads', 'all'))");
+  });
+});
+
+describe('0469 nulls: what a missing fact means', () => {
+  it('does not say that every null fact is ineligible, because sensitive_context is not', () => {
+    const comments = sql
+      .split('\n')
+      .filter((line) => line.trimStart().startsWith('--'))
+      .join('\n');
+    const column = /comment on column public\.ad_turn_facts\.temporary_chat is\s+'([^']|'')*'/.exec(
+      sql,
+    )?.[0];
+    expect(column).toContain('sensitive_context blocks only when true');
+    expect(column).not.toContain(
+      'Null is ineligible, and so is true, except the two provider limits',
+    );
+    expect(comments).not.toContain(
+      'Every fact is nullable and null means ineligible, so a fact the',
+    );
+    expect(comments).toContain('sensitive_context blocks');
   });
 });
 
@@ -187,6 +284,15 @@ describe('0469 checks mirror the ads contract', () => {
     );
   });
 
+  it.each(['href', 'image_path'])(
+    'refuses a %s that reaches this origin’s API, by the same three rules as the contract',
+    (column) => {
+      expect(executable).toContain(`${column} !~* '^/api([/?#]|%2f|$)'`);
+      expect(executable).toContain(`${column} !~* '^/[^/?#]*%(41|49|50|61|69|70)'`);
+      expect(executable).toContain(`${column} !~* '(^|/)(\\.|%2e){1,2}($|[/?#]|%2f)'`);
+    },
+  );
+
   it('keeps reviewed_by plain text with no foreign key, so removing an operator account never touches the catalogue', () => {
     expect(tableBody('ad_house_creatives')).toMatch(/reviewed_by text,/);
     expect(tableBody('ad_house_creatives')).not.toContain('references');
@@ -205,5 +311,18 @@ describe('0469 reversal', () => {
       expect(down).toContain(`drop policy if exists ${match[1]} on public.`);
     }
     expect(down).toContain("filename = '0469_ads_pilot.sql'");
+  });
+
+  it('drops the claim trigger, its function and the platform count', () => {
+    expect(down).toContain('drop function if exists public.ads_classifier_calls_last_day();');
+    expect(down).toContain(
+      'drop trigger if exists ad_decisions_finish_claim_only on public.ad_decisions;',
+    );
+    expect(down).toContain('drop function if exists public.ad_decisions_finish_claim_only();');
+  });
+
+  it('no longer says a rollback needs a deploy first: erasure, export and the controls gate tolerate the tables going', () => {
+    expect(down).not.toContain('Deploy a build that does not name these tables first');
+    expect(down).toContain('read a missing ads table as no data');
   });
 });

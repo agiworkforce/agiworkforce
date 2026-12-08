@@ -9,6 +9,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import { isMissingRelation } from './missing-relation';
 import { readAdPreferences } from './preferences';
 import { matchSignalsFor } from './signals';
 
@@ -99,18 +100,29 @@ export async function readAdControls(
   });
 }
 
-/** Whether the person still holds any row in the four per-user ads tables. */
+const PER_USER_TABLES = ['ad_turn_facts', 'ad_decisions', 'ad_events', 'ad_preferences'] as const;
+
+/**
+ * Whether the person still holds any row in the four per-user ads tables. A table that is not
+ * there yet (the code shipped before migration 0469) holds nothing, so the answer is no; any other
+ * error is the caller's.
+ */
 export async function hasAdsData(db: DatabaseAdapter, userId: string): Promise<boolean> {
-  const [row] = await db.query<{ present: boolean }>(
-    `select (
-         exists (select 1 from public.ad_turn_facts where user_id = $1)
-         or exists (select 1 from public.ad_decisions where user_id = $1)
-         or exists (select 1 from public.ad_events where user_id = $1)
-         or exists (select 1 from public.ad_preferences where user_id = $1)
-       ) as present`,
-    [userId],
-  );
-  return row?.present === true;
+  try {
+    const [row] = await db.query<{ present: boolean }>(
+      `select (
+           exists (select 1 from public.ad_turn_facts where user_id = $1)
+           or exists (select 1 from public.ad_decisions where user_id = $1)
+           or exists (select 1 from public.ad_events where user_id = $1)
+           or exists (select 1 from public.ad_preferences where user_id = $1)
+         ) as present`,
+      [userId],
+    );
+    return row?.present === true;
+  } catch (error) {
+    if (PER_USER_TABLES.some((table) => isMissingRelation(error, table))) return false;
+    throw error;
+  }
 }
 
 /**

@@ -515,6 +515,23 @@ describe('summariseAdMetrics', () => {
     ]);
   });
 
+  it('reports the purge backlog from the total that belongs to no arm, and keeps it out of the arms', () => {
+    const withBacklog = summariseAdMetrics(
+      [
+        ...rows,
+        { day: '2026-12-06', arm: 'all', metric: 'purge_backlog_rows', value: 120_000 },
+        { day: '2026-12-07', arm: 'all', metric: 'purge_backlog_rows', value: 4_000 },
+        { day: '2026-12-07', arm: 'all', metric: 'exposed_turns', value: 9_999 },
+      ],
+      { from: '2026-12-01', to: '2026-12-08' },
+    );
+
+    expect(withBacklog.purgeBacklog).toEqual({ day: '2026-12-07', rows: 4_000 });
+    expect(withBacklog.totals.ads.exposedTurns).toBe(400);
+    expect(withBacklog.totals.control.exposedTurns).toBe(400);
+    expect(report.purgeBacklog).toBeNull();
+  });
+
   it('reports an empty range as empty totals with no division by zero', () => {
     const empty = summariseAdMetrics([], { from: '2026-12-01', to: '2026-12-08' });
 

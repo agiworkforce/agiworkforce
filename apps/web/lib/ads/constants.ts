@@ -50,11 +50,22 @@ export const AD_DECISION_REASONS = [
   'no_match',
   'deadline',
   'error',
+  /** The answer's claim: the topic check is running, or the request died while it ran. */
+  'classifying',
+  /** An earlier message of the conversation, or an earlier decision, was sensitive. */
+  'sensitive_conversation',
+  'cap_classifier_user',
+  'cap_classifier_global',
 ] as const;
 export type AdDecisionReason = (typeof AD_DECISION_REASONS)[number];
 
-/** The reasons a decision row can only have after the classifier was called. */
+/**
+ * The reasons a decision row can only have once the classifier was started: the claim and every way
+ * a started check ends. The daily call limits and the roll-up count these rows. Migration 0469's
+ * partial index and `ads_classifier_calls_last_day()` name the same list, which its test holds equal.
+ */
 export const AD_CLASSIFIER_CALL_REASONS: readonly AdDecisionReason[] = [
+  'classifying',
   'ad_shown',
   'classifier_failed',
   'classifier_sensitive',
@@ -63,6 +74,22 @@ export const AD_CLASSIFIER_CALL_REASONS: readonly AdDecisionReason[] = [
   'classifier_timeout',
   'no_match',
 ];
+
+/**
+ * The reasons that make a conversation sensitive for good: any later answer in it gets no ad
+ * without a model call. The reason of the row that first found the sensitivity is one of these.
+ */
+export const AD_SENSITIVE_DECISION_REASONS: readonly AdDecisionReason[] = [
+  'sensitive_terms',
+  'sensitive_conversation',
+  'classifier_sensitive',
+];
+
+/** `ad_metrics_daily.arm` for a total that belongs to no arm. */
+export const AD_METRIC_ARM_ALL = 'all';
+
+/** Rows past the retention window that the nightly purge had not yet deleted when it stopped. */
+export const AD_PURGE_BACKLOG_METRIC = 'purge_backlog_rows';
 
 /**
  * Why a request was answered with no ad before the holdout gate. These are

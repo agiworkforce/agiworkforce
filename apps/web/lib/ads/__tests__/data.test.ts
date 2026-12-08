@@ -211,6 +211,35 @@ describe('controls', () => {
     }
   });
 
+  it('reads a missing ads table as no data, and only that error', async () => {
+    const failing = (error: unknown) =>
+      fakeDb([
+        [
+          /exists/,
+          () => {
+            throw error;
+          },
+        ],
+      ]);
+    const undefinedTable = Object.assign(new Error('relation "ad_decisions" does not exist'), {
+      code: '42P01',
+    });
+
+    expect(await hasAdsData(failing(undefinedTable), USER_ID)).toBe(false);
+    await expect(hasAdsData(failing(new Error('deadlock detected')), USER_ID)).rejects.toThrow(
+      'deadlock',
+    );
+    await expect(
+      hasAdsData(
+        failing(Object.assign(new Error('relation "profiles" does not exist'), { code: '42P01' })),
+        USER_ID,
+      ),
+    ).rejects.toThrow('profiles');
+    await expect(
+      hasAdsData(failing(Object.assign(new Error('syntax error'), { code: '42601' })), USER_ID),
+    ).rejects.toThrow('syntax');
+  });
+
   it('deletes the four per-user tables in one statement, with no transaction', async () => {
     const db = fakeDb([[/with events as/, [{ deleted: 7 }]]]);
 

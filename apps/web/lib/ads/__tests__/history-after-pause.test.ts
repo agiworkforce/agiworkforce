@@ -24,6 +24,7 @@ import {
   CREATIVE_ID,
   DECISION_ID,
   QUESTION_ID,
+  SERVED_PROVIDER,
   USER_ID,
   fakeDb,
   pathRows,
@@ -48,7 +49,11 @@ function world() {
   const db = fakeDb([
     [/from public\.ad_decisions\s+where message_id/, () => []],
     [/from public\.web_conversations/, [{ active_leaf_message_id: null }]],
+    [/select left\(m\.content/, []],
     [/with recursive chain/, pathRows()],
+    [/select exists \(\s*select 1\s+from public\.ad_decisions/, [{ sensitive: false }]],
+    [/as calls\s+from public\.ad_decisions/, [{ calls: 0 }]],
+    [/ads_classifier_calls_last_day/, [{ calls: 0 }]],
     [
       /with last_ad as/,
       [{ ads_today: 0, ads_in_conversation: 0, last_ad_at: null, answers_since: 0 }],
@@ -61,17 +66,19 @@ function world() {
         { id: QUESTION_ID, text: 'Plan a trip to Lisbon and find a hotel.' },
       ],
     ],
+    // The claim is the decision's first row, and finishing it writes what the person saw.
+    [/insert into public\.ad_decisions/, () => [{ id: DECISION_ID }]],
     [
-      /insert into public\.ad_decisions/,
+      /update public\.ad_decisions/,
       (_sql, p) => {
         stored.push({
           decision_id: DECISION_ID,
           shown_at: '2026-12-08T10:00:00.000Z',
-          topic: p[6],
-          provider: p[7],
-          ad_id: p[8],
-          advertiser: p[9],
-          title: p[10],
+          topic: p[4],
+          provider: p[5],
+          ad_id: p[6],
+          advertiser: p[7],
+          title: p[8],
         });
         return [{ id: DECISION_ID }];
       },
@@ -117,6 +124,7 @@ describe('the ads history after a creative is paused', () => {
         topic: 'travel',
         language: 'en',
       })) as unknown as AdDecisionDeps['classifier'],
+      classifierProvider: () => SERVED_PROVIDER,
       resolveArm: async () => 'ads',
       readAdultEligibility: async () => 'confirmed',
       config: ADS_CONFIG_DEFAULTS,

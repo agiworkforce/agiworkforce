@@ -103,7 +103,8 @@ describe('rollUpAdCohorts', () => {
     expect(sql).toContain('from public.product_analytics_events');
     expect(sql).toContain('from public.provider_cost_events');
     expect(sql).toContain("m.role = 'user'");
-    expect(sql).toContain("subscription.plan_tier <> 'free'");
+    expect(sql).toContain("s.plan_tier <> 'free'");
+    expect(sql).toContain('from public.subscriptions s');
     expect(select(db.calls)[0]!.params[4]).toEqual(expect.arrayContaining(['active']));
   });
 

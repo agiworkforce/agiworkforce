@@ -22,6 +22,10 @@ const NONE = {
   decisionFreshnessMs: undefined,
   decisionDeadlineMs: undefined,
   classifierInputChars: undefined,
+  maxClassifierCallsPerUserPerDay: undefined,
+  maxClassifierCallsPerDay: undefined,
+  sensitiveScreenMessages: undefined,
+  sensitiveScreenChars: undefined,
 };
 
 describe('readAdsConfig', () => {
@@ -80,6 +84,39 @@ describe('readAdsConfig', () => {
       readAdsConfig({ ...NONE, decisionDeadlineMs: String(AD_CLIENT_BUDGET_MS) })
         .decisionDeadlineMs,
     ).toBe(ADS_CONFIG_DEFAULTS.decisionDeadlineMs);
+  });
+
+  it('starts the model-call limits and the sensitive screen at safe, bounded defaults', () => {
+    expect(ADS_CONFIG_DEFAULTS).toMatchObject({
+      maxClassifierCallsPerUserPerDay: 25,
+      maxClassifierCallsPerDay: 10_000,
+      sensitiveScreenMessages: 12,
+      sensitiveScreenChars: 2_000,
+    });
+    expect(ADS_CONFIG_ENV_KEYS).toMatchObject({
+      maxClassifierCallsPerUserPerDay: 'ADS_CLASSIFIER_MAX_PER_USER_PER_DAY',
+      maxClassifierCallsPerDay: 'ADS_CLASSIFIER_MAX_PER_DAY',
+      sensitiveScreenMessages: 'ADS_SENSITIVE_SCREEN_MESSAGES',
+      sensitiveScreenChars: 'ADS_SENSITIVE_SCREEN_CHARS',
+    });
+  });
+
+  it('lets an operator set a limit to zero to stop the check, and refuses a negative or huge one', () => {
+    expect(readAdsConfig({ ...NONE, maxClassifierCallsPerDay: '0' }).maxClassifierCallsPerDay).toBe(
+      0,
+    );
+    expect(
+      readAdsConfig({ ...NONE, maxClassifierCallsPerUserPerDay: '0' })
+        .maxClassifierCallsPerUserPerDay,
+    ).toBe(0);
+    for (const value of ['-1', '1000001', 'lots']) {
+      expect(
+        readAdsConfig({ ...NONE, maxClassifierCallsPerDay: value }).maxClassifierCallsPerDay,
+      ).toBe(ADS_CONFIG_DEFAULTS.maxClassifierCallsPerDay);
+    }
+    expect(readAdsConfig({ ...NONE, sensitiveScreenMessages: '0' }).sensitiveScreenMessages).toBe(
+      ADS_CONFIG_DEFAULTS.sensitiveScreenMessages,
+    );
   });
 
   it('has no setting for the browser wait: it is fixed in code', () => {

@@ -5,7 +5,12 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { logger } from '@/lib/logger';
 
 import { rollUpAdCohorts } from './cohorts';
-import { AD_CLASSIFIER_CALL_REASONS, ADS_RETENTION_DAYS } from './constants';
+import {
+  AD_CLASSIFIER_CALL_REASONS,
+  AD_METRIC_ARM_ALL,
+  AD_PURGE_BACKLOG_METRIC,
+  ADS_RETENTION_DAYS,
+} from './constants';
 
 /**
  * The 30-day sweep of the per-user ads tables, and the totals rolled up before
@@ -14,8 +19,10 @@ import { AD_CLASSIFIER_CALL_REASONS, ADS_RETENTION_DAYS } from './constants';
  * an ads switch, so data still ages out after a kill.
  */
 
-const PURGE_BATCH = 500;
-const MAX_BATCHES_PER_TABLE = 100;
+const PURGE_BATCH = 5_000;
+
+/** The backlog is counted up to this many rows per table, so counting one never costs a scan of millions. */
+const BACKLOG_COUNT_LIMIT = 1_000_000;
 
 /** A fixed list, never built from input: the table and its key are named in SQL text. */
 const PURGE_TABLES = [
@@ -29,8 +36,13 @@ export interface AdsRetentionResult {
   /** Cohort retention and upgrade rows added, per arm and window. */
   cohortRows: number;
   purged: Readonly<Record<(typeof PURGE_TABLES)[number]['table'], number>>;
-  /** Rows past the window remain because the time budget ran out first. */
+  /** Rows past the window remain, because the time budget ran out or a purge failed. */
   remaining: boolean;
+  /**
+   * How many rows past the window were left when the run ended, counted up to a million per table:
+   * zero when the purge finished. It is also written as the day's `purge_backlog_rows` total.
+   */
+  backlog: number;
 }
 
 /** Days are closed two days after they end, so a late event still lands in its decision's day. */
@@ -139,6 +151,55 @@ async function purgeBatch(
   return row?.count ?? 0;
 }
 
+/**
+ * Rows past the window across the three tables, each counted up to a limit. A count that cannot be
+ * read is reported as the limit: an unknown backlog is not a clean one.
+ */
+async function countBacklog(db: DatabaseAdapter): Promise<number> {
+  let total = 0;
+  for (const target of PURGE_TABLES) {
+    try {
+      const [row] = await db.query<{ count: number }>(
+        `select count(*)::int as count
+           from (
+             select 1
+               from public.${target.table}
+              where created_at < now() - make_interval(days => $1)
+              limit $2
+           ) due`,
+        [ADS_RETENTION_DAYS, BACKLOG_COUNT_LIMIT],
+      );
+      total += Number(row?.count ?? 0);
+    } catch {
+      total += BACKLOG_COUNT_LIMIT;
+    }
+  }
+  return total;
+}
+
+/**
+ * The day's backlog as a total, for the admin panel. The last run of the day wins. It belongs to no
+ * arm and holds no user: a failure to write it is logged and never changes the purge.
+ */
+async function recordBacklog(db: DatabaseAdapter, backlog: number): Promise<void> {
+  try {
+    await db.query(
+      `insert into public.ad_metrics_daily (day, arm, metric, value)
+       values ((now() at time zone 'utc')::date, $1, $2, $3::double precision)
+       on conflict (day, arm, metric) do update set value = excluded.value`,
+      [AD_METRIC_ARM_ALL, AD_PURGE_BACKLOG_METRIC, backlog],
+    );
+  } catch (error) {
+    logger.error(
+      {
+        event: 'ads_backlog_unrecorded',
+        errorKind: error instanceof Error ? error.name : 'unknown',
+      },
+      '[ads] the purge backlog total could not be written',
+    );
+  }
+}
+
 /** Postgres's "relation does not exist": the ads migration is not applied on this database yet. */
 function tablesAreAbsent(error: unknown): boolean {
   return (
@@ -172,7 +233,7 @@ export async function runAdsRetention(
         { event: 'ads_retention_skipped' },
         '[ads] ads tables are not present; nothing to age out',
       );
-      return { rolledUpRows, cohortRows, purged, remaining };
+      return { rolledUpRows, cohortRows, purged, remaining, backlog: 0 };
     }
     logger.error(
       { event: 'ads_rollup_failed', errorKind: error instanceof Error ? error.name : 'unknown' },
@@ -190,29 +251,39 @@ export async function runAdsRetention(
     );
   }
 
-  for (const target of PURGE_TABLES) {
-    try {
-      for (let batch = 0; batch < MAX_BATCHES_PER_TABLE; batch += 1) {
-        if (now() > deadline) {
-          remaining = true;
-          break;
-        }
+  // One batch per table per round, so a long backlog in one table cannot use the whole budget
+  // and leave the others unpurged. A table leaves the rotation when a batch comes back short.
+  let rotation: Array<(typeof PURGE_TABLES)[number]> = [...PURGE_TABLES];
+  while (rotation.length > 0) {
+    const next: typeof rotation = [];
+    for (const target of rotation) {
+      if (now() > deadline) {
+        remaining = true;
+        next.push(target);
+        continue;
+      }
+      try {
         const count = await purgeBatch(db, target);
         purged[target.table] += count;
-        if (count < PURGE_BATCH) break;
-        if (batch === MAX_BATCHES_PER_TABLE - 1) remaining = true;
+        if (count >= PURGE_BATCH) next.push(target);
+      } catch (error) {
+        remaining = true;
+        logger.error(
+          {
+            event: 'ads_purge_failed',
+            table: target.table,
+            errorKind: error instanceof Error ? error.name : 'unknown',
+          },
+          '[ads] expired ads rows could not be purged',
+        );
       }
-    } catch (error) {
-      remaining = true;
-      logger.error(
-        {
-          event: 'ads_purge_failed',
-          table: target.table,
-          errorKind: error instanceof Error ? error.name : 'unknown',
-        },
-        '[ads] expired ads rows could not be purged',
-      );
     }
+    if (now() > deadline) break;
+    rotation = next;
   }
-  return { rolledUpRows, cohortRows, purged, remaining };
+
+  const backlog = remaining || rotation.length > 0 ? await countBacklog(db) : 0;
+  if (backlog > 0) remaining = true;
+  await recordBacklog(db, backlog);
+  return { rolledUpRows, cohortRows, purged, remaining, backlog };
 }

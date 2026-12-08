@@ -120,12 +120,16 @@ async function drain(stream: ReadableStream<Uint8Array>): Promise<void> {
 
 async function persistedWith(
   generator: AsyncGenerator<Uint8Array>,
-  overrides: { persistsRunContinuation?: boolean; journal?: boolean } = {},
+  overrides: {
+    persistsRunContinuation?: boolean;
+    journal?: boolean;
+    processed?: ProcessedRequest;
+  } = {},
 ): Promise<Record<string, unknown>> {
   await drain(
     buildManagedAgentStream({
       generator,
-      processed,
+      processed: overrides.processed ?? processed,
       usage: createObservedProviderUsage(),
       userId: 'user-1',
       completionReason: 'tool_loop_completed',
@@ -153,6 +157,7 @@ describe('the managed agent stream and the ads turn facts', () => {
     const params = await persistedWith(answered());
 
     expect(params['recordAdTurnFacts']).toBe('managed');
+    expect(params['continuationLeg']).toBe(false);
   });
 
   it.each(['awaiting_approval', 'awaiting_input'] as const)(
@@ -164,10 +169,27 @@ describe('the managed agent stream and the ads turn facts', () => {
     },
   );
 
-  it('asks for none on a resumed leg, whose earlier legs ran in another request', async () => {
-    const params = await persistedWith(answered(), { persistsRunContinuation: true });
+  it.each([
+    ['settled', answered],
+    ['paused', () => pausedFor('awaiting_approval')],
+  ] as const)(
+    'asks for a row marked as a continuation on a resumed leg that %s',
+    async (_label, generator) => {
+      const params = await persistedWith(generator(), { persistsRunContinuation: true });
 
-    expect(params).not.toHaveProperty('recordAdTurnFacts');
+      expect(params).toMatchObject({ recordAdTurnFacts: 'managed', continuationLeg: true });
+    },
+  );
+
+  it('asks for a row marked as a continuation when the person pressed Continue, even if it paused', async () => {
+    const continued = {
+      ...processed,
+      requestId: 'agi.chat.web.continue.operation-2',
+    } as ProcessedRequest;
+
+    const params = await persistedWith(pausedFor('awaiting_input'), { processed: continued });
+
+    expect(params).toMatchObject({ recordAdTurnFacts: 'managed', continuationLeg: true });
   });
 
   it('asks for none when no run journal shows the turn settled', async () => {

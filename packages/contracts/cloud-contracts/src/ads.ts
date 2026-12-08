@@ -93,10 +93,36 @@ export const AD_PATH_MAX_CHARS = 2048;
  */
 const SAME_ORIGIN_PATH = /^\/(?![/\\])[^\s\\\p{Cc}]*$/u;
 
+/**
+ * A creative's link or image never points at this origin's API: a click or an image fetch is a
+ * plain GET, and `/api/` holds routes that act on the signed-in person's own session. The rules
+ * are plain regexes with no decoding and no path resolution, so the database check in
+ * migration 0469 repeats them exactly and a case table can hold both to the same answers.
+ *   1. the first segment is not `api` (case-insensitive), whether the slash after it is raw or
+ *      percent-encoded;
+ *   2. the first segment spells none of the letters of `api` in percent-encoding, so the name
+ *      cannot be assembled from encoded characters;
+ *   3. no dot segment, raw or percent-encoded, which a browser resolves before it asks, so
+ *      `/x/../api/me` would otherwise reach `/api/me`.
+ */
+const API_FIRST_SEGMENT = /^\/api(?:[/?#]|%2f|$)/i;
+const ENCODED_API_LETTER_IN_FIRST_SEGMENT = /^\/[^/?#]*%(?:41|49|50|61|69|70)/i;
+const DOT_SEGMENT = /(?:^|\/)(?:\.|%2e){1,2}(?:$|[/?#]|%2f)/i;
+
+/** Whether a path that satisfies the same-origin rule would still reach this origin's API. */
+export function adPathReachesApi(value: string): boolean {
+  return (
+    API_FIRST_SEGMENT.test(value) ||
+    ENCODED_API_LETTER_IN_FIRST_SEGMENT.test(value) ||
+    DOT_SEGMENT.test(value)
+  );
+}
+
 export const AdSameOriginPathSchema = z
   .string()
   .max(AD_PATH_MAX_CHARS)
-  .regex(SAME_ORIGIN_PATH, 'must be a same-origin relative path');
+  .regex(SAME_ORIGIN_PATH, 'must be a same-origin relative path')
+  .refine((value) => !adPathReachesApi(value), 'must not point at this origin\u2019s API');
 
 const AdIdSchema = z
   .string()

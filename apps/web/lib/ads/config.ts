@@ -28,6 +28,14 @@ export const ADS_CONFIG_DEFAULTS = {
    * Its default and its upper bound stay under the classifier's own hard ceiling.
    */
   classifierInputChars: 3_000,
+  /** Topic checks one person may cause in any rolling 24 hours; 0 stops the check for everyone. */
+  maxClassifierCallsPerUserPerDay: 25,
+  /** Topic checks the whole platform may start in any rolling 24 hours; 0 stops them all. */
+  maxClassifierCallsPerDay: 10_000,
+  /** How many of the person's most recent messages on the active path the sensitive-word screen reads. */
+  sensitiveScreenMessages: 12,
+  /** Characters of each of those messages the screen reads. */
+  sensitiveScreenChars: 2_000,
 } as const;
 
 export const AdsConfigSchema = z
@@ -63,6 +71,30 @@ export const AdsConfigSchema = z
       .min(200)
       .max(ADS_CLASSIFIER_HARD_INPUT_CHARS)
       .default(ADS_CONFIG_DEFAULTS.classifierInputChars),
+    maxClassifierCallsPerUserPerDay: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(500)
+      .default(ADS_CONFIG_DEFAULTS.maxClassifierCallsPerUserPerDay),
+    maxClassifierCallsPerDay: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(1_000_000)
+      .default(ADS_CONFIG_DEFAULTS.maxClassifierCallsPerDay),
+    sensitiveScreenMessages: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(50)
+      .default(ADS_CONFIG_DEFAULTS.sensitiveScreenMessages),
+    sensitiveScreenChars: z.coerce
+      .number()
+      .int()
+      .min(200)
+      .max(10_000)
+      .default(ADS_CONFIG_DEFAULTS.sensitiveScreenChars),
   })
   .strict();
 
@@ -78,6 +110,10 @@ export const ADS_CONFIG_ENV_KEYS = {
   decisionFreshnessMs: 'ADS_DECISION_FRESHNESS_MS',
   decisionDeadlineMs: 'ADS_DECISION_DEADLINE_MS',
   classifierInputChars: 'ADS_CLASSIFIER_INPUT_CHARS',
+  maxClassifierCallsPerUserPerDay: 'ADS_CLASSIFIER_MAX_PER_USER_PER_DAY',
+  maxClassifierCallsPerDay: 'ADS_CLASSIFIER_MAX_PER_DAY',
+  sensitiveScreenMessages: 'ADS_SENSITIVE_SCREEN_MESSAGES',
+  sensitiveScreenChars: 'ADS_SENSITIVE_SCREEN_CHARS',
 } as const satisfies Readonly<Record<keyof AdsConfig, string>>;
 
 /** The one place the environment is read. The literal reads are what the config-key guard sees. */
@@ -89,6 +125,10 @@ function adsConfigFromProcessEnv(): AdsConfigSource {
     decisionFreshnessMs: process.env['ADS_DECISION_FRESHNESS_MS'],
     decisionDeadlineMs: process.env['ADS_DECISION_DEADLINE_MS'],
     classifierInputChars: process.env['ADS_CLASSIFIER_INPUT_CHARS'],
+    maxClassifierCallsPerUserPerDay: process.env['ADS_CLASSIFIER_MAX_PER_USER_PER_DAY'],
+    maxClassifierCallsPerDay: process.env['ADS_CLASSIFIER_MAX_PER_DAY'],
+    sensitiveScreenMessages: process.env['ADS_SENSITIVE_SCREEN_MESSAGES'],
+    sensitiveScreenChars: process.env['ADS_SENSITIVE_SCREEN_CHARS'],
   };
 }
 

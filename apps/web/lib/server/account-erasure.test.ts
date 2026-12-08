@@ -233,6 +233,8 @@ interface ErasureFixture {
   avatarUrl?: string | null;
   feedbackScreenshotKeys?: Array<string | null>;
   failStatementMatching?: string;
+  /** Statements that throw this exact error, as the database driver would. */
+  failStatements?: Array<{ matching: string; error: Error }>;
   activeVideoJobs?: boolean;
   activeImageJobs?: boolean;
   pendingVideoIncident?: boolean;
@@ -344,6 +346,9 @@ function primeDb(fixture: ErasureFixture = {}): void {
     if (fixture.failStatementMatching && sql.includes(fixture.failStatementMatching)) {
       throw new Error('deadlock detected');
     }
+    for (const failure of fixture.failStatements ?? []) {
+      if (sql.includes(failure.matching)) throw failure.error;
+    }
     return 1;
   });
 }
@@ -452,6 +457,10 @@ describe('account erasure inventory', () => {
       expect(retained.has(table), `${table} must not survive account erasure`).toBe(false);
       expect(anonymized.has(table), `${table} holds no one else's data`).toBe(false);
     }
+    // Only these four tables may be read as disposed when they do not exist yet.
+    expect(
+      USER_SCOPED_TABLES.filter((entry) => entry.absentUntilMigrated).map((entry) => entry.table),
+    ).toEqual(['ad_events', 'ad_decisions', 'ad_turn_facts', 'ad_preferences']);
     // The catalogue and the daily totals hold no user data, so erasure never names them.
     expect(deleted.has('ad_house_creatives')).toBe(false);
     expect(deleted.has('ad_metrics_daily')).toBe(false);
@@ -1475,6 +1484,67 @@ describe('eraseUserAccountData', () => {
     expect(executedStatements().some((sql) => sql.includes('delete from public.profiles'))).toBe(
       false,
     );
+  });
+
+  describe('before the ads migration is applied', () => {
+    const ADS_TABLES = ['ad_events', 'ad_decisions', 'ad_turn_facts', 'ad_preferences'];
+    const undefinedTable = (table: string) =>
+      Object.assign(new Error(`relation "${table}" does not exist`), { code: '42P01' });
+
+    it('erases the account when the four ads tables do not exist yet', async () => {
+      primeDb({
+        failStatements: ADS_TABLES.map((table) => ({
+          matching: `delete from public.${table} `,
+          error: undefinedTable(table),
+        })),
+      });
+
+      const report = await eraseUserAccountData('user-1');
+
+      expect(report.complete).toBe(true);
+      expect(report.profileRetained).toBe(false);
+      for (const table of ADS_TABLES) expect(report.tables[table]).toEqual({ deleted: true });
+      expect(executedStatements().at(-1)).toContain('delete from public.profiles');
+    });
+
+    it('still keeps the account open when an ads table fails for any other reason', async () => {
+      primeDb({ failStatementMatching: 'delete from public.ad_decisions ' });
+
+      const report = await eraseUserAccountData('user-1');
+
+      expect(report.complete).toBe(false);
+      expect(report.tables['ad_decisions']?.deleted).toBe(false);
+      expect(report.profileRetained).toBe(true);
+    });
+
+    it('still keeps the account open when another table is the one that is missing', async () => {
+      primeDb({
+        failStatements: [
+          {
+            matching: 'delete from public.usage_events ',
+            error: undefinedTable('usage_events'),
+          },
+        ],
+      });
+
+      const report = await eraseUserAccountData('user-1');
+
+      expect(report.complete).toBe(false);
+      expect(report.tables['usage_events']?.deleted).toBe(false);
+    });
+
+    it('does not read a missing-table error from another relation as an ads table going missing', async () => {
+      primeDb({
+        failStatements: [
+          { matching: 'delete from public.ad_events ', error: undefinedTable('profiles') },
+        ],
+      });
+
+      const report = await eraseUserAccountData('user-1');
+
+      expect(report.complete).toBe(false);
+      expect(report.tables['ad_events']?.deleted).toBe(false);
+    });
   });
 
   it('keeps the profiles retry pointer when stored bytes survive', async () => {
