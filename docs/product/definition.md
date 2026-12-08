@@ -447,7 +447,7 @@ Pro to Premium, Max 5x to Max and Max 20x to Ultra, with the internal ids `pro`,
 
 | Plan       | Public price                     | Public usage position              | Projects | Custom MCP | Managed developer surfaces | Image generation | Video generation | Shared controls |
 | ---------- | -------------------------------- | ---------------------------------- | -------- | ---------- | -------------------------- | ---------------- | ---------------- | --------------- |
-| Free       | Free                             | More than Basic until 2027-01-01   | 5        | None       | Chrome (Cloud chat)        | No               | No               | No              |
+| Free       | Free                             | More than Basic until 2027-01-01   | 5        | 1          | Chrome (Cloud chat)        | No               | No               | No              |
 | Basic      | $8/month                         | Base paid usage                    | 5        | 5          | No                         | Yes              | No               | No              |
 | Premium    | $20/month                        | More usage than Basic              | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | No              |
 | Max        | $100/month                       | 5x Premium                         | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | No               | No              |
@@ -470,9 +470,10 @@ every paid plan no set project limit and Basic Chrome Cloud chat; which is
 intended is an open owner question (the project count is also asked in
 `knowledge-base/10-requirements/open-product-choices.md`, Projects).
 
-Entitlements (owner decision 2026-10-22): Remote Control and connectors,
-custom MCP servers included, come with paid plans only (Remote Control ships as
-Coming soon until the founder turns it on, decision E31); past-chat reference
+Entitlements (owner decision 2026-10-22, connectors superseded by D-2026-12-07-04):
+Remote Control comes with paid plans only (it ships as Coming soon until the
+founder turns it on, decision E31); connectors, custom MCP servers included, come
+with every cloud plan, Free included, with Free's own lower counts; past-chat reference
 stays on every plan; single sign-on stays on Enterprise. Published copy never
 says "unlimited": a limit the catalog leaves open is shown as "No set limit".
 The owner is `BILLING_PLAN_CAPABILITY_TIERS` in

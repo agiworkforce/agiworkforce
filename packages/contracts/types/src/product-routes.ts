@@ -16,6 +16,9 @@
 
 const SLASH_CODE = 47;
 
+/** The in-app page that lists the plans above the account's own. */
+export const UPGRADE_ROUTE = '/upgrade';
+
 export const PRODUCT_ROUTE_PREFIXES = [
   '/chat',
   '/code',
@@ -28,7 +31,7 @@ export const PRODUCT_ROUTE_PREFIXES = [
   '/tasks',
   '/settings',
   '/billing',
-  '/upgrade',
+  UPGRADE_ROUTE,
   '/admin',
   '/workspace',
   '/operator',

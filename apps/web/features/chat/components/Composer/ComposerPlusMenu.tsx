@@ -61,7 +61,7 @@ import {
 import { Portal as TooltipPortal } from '@radix-ui/react-tooltip';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@shared/lib/utils';
-import { useActiveStyleName } from './StyleSelector';
+import { useActiveStyleName } from './StyleMenu';
 import {
   CONNECTORS_COMING_SOON_LABEL,
   CONNECTORS_COMING_SOON_MESSAGE,

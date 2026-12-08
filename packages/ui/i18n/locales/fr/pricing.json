@@ -258,5 +258,14 @@
   "scheduledTasksAndSandboxes_many": "{{count}} tâches planifiées et bacs à sable gérés de {{minutes}} minutes",
   "scheduledTasksAndSandboxesHours_many": "{{count}} tâches planifiées et bacs à sable gérés de {{hours}} heures",
   "scheduledTasksAndSandboxes_other": "{{count}} tâches planifiées et bacs à sable gérés de {{minutes}} minutes",
-  "scheduledTasksAndSandboxesHours_other": "{{count}} tâches planifiées et bacs à sable gérés de {{hours}} heures"
+  "scheduledTasksAndSandboxesHours_other": "{{count}} tâches planifiées et bacs à sable gérés de {{hours}} heures",
+  "cardFreeMemory": "Une mémoire qui vous suit d'une conversation à l'autre",
+  "cardFreeVoice": "Conversations vocales, {{minutes}} minutes par mois",
+  "cardFreeSkillsAndFiles": "Skills et fichiers Word, Excel, PowerPoint, PDF et texte",
+  "cardFreeConnectors": "Connecteurs pour les apps disponibles dès maintenant",
+  "cardFreeSandbox": "Du code exécuté dans un sandbox",
+  "compareRowOfficeFiles": "Fichiers Word, Excel, PowerPoint, PDF et texte",
+  "compareRowVoice": "Conversations vocales",
+  "compareVoiceMinutes": "{{minutes}} min par mois",
+  "compareConnectorsSomeApps": "Pour les apps disponibles dès maintenant"
 }

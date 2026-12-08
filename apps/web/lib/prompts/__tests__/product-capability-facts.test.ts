@@ -67,13 +67,13 @@ describe('the product capabilities the chat prompt describes', () => {
     }
   });
 
-  it('describes selective ordinary-chat connectors only on an eligible plan', () => {
+  it('describes selective ordinary-chat connectors on every cloud plan, Free included', () => {
     expect(connectorsReleased()).toBe(false);
     expect(hasReleasedConnectors()).toBe(true);
-    expect(facts('free')).not.toContain('canUseConnectors');
-    for (const tier of ['pro', 'max']) {
+    for (const tier of ['free', 'basic', 'pro', 'max']) {
       expect(facts(tier)).toContain('canUseConnectors');
     }
+    expect(facts('byok')).not.toContain('canUseConnectors');
   });
 
   it('keeps artifact connector guidance on the full-release gate', () => {
@@ -191,7 +191,6 @@ function planLocked(
     allowSelectiveConnectors: true,
     exclusions: NO_EXCLUSIONS,
     schedulesOffered: true,
-    textFilesOnly: tier === 'free',
     ...overrides,
   });
 }
@@ -201,11 +200,11 @@ describe('the features a plan leaves out, for the chat prompt', () => {
     expect(planLocked(tier)).toEqual(evalPlanLocked[tier]);
   });
 
-  it('tells a Free turn that connected apps, schedules and Office files need another plan', () => {
-    expect(planLocked('free')).toEqual(
-      expect.arrayContaining(['canUseConnectors', SCHEDULES_PLAN_FEATURE, 'officeFiles']),
-    );
-    expect(planLocked('free', { textFilesOnly: false })).not.toContain('officeFiles');
+  it('tells a Free turn that schedules need another plan, and not connected apps or Office files (D-2026-12-07-04)', () => {
+    expect(planLocked('free')).toContain(SCHEDULES_PLAN_FEATURE);
+    expect(planLocked('free')).not.toContain('canUseConnectors');
+    expect(planLocked('free')).not.toContain('officeFiles');
+    expect(facts('free')).toContain('canUseConnectors');
   });
 
   it('lists nothing the plan already includes', () => {
@@ -223,7 +222,7 @@ describe('the features a plan leaves out, for the chat prompt', () => {
       ['basic', 'pro', 'max', 'max_15x', 'team'].flatMap((tier) => facts(tier)),
     );
     for (const feature of planLocked('free')) {
-      if (feature === SCHEDULES_PLAN_FEATURE || feature === 'officeFiles') continue;
+      if (feature === SCHEDULES_PLAN_FEATURE) continue;
       expect(paid.has(feature), feature).toBe(true);
     }
   });
@@ -241,12 +240,13 @@ describe('the features a plan leaves out, for the chat prompt', () => {
   it('leaves out what an operator, the account or its workspace switched off', () => {
     const narrowed = planLocked('free', {
       exclusions: {
-        closedCapabilities: ['canUseConnectors'],
+        closedCapabilities: ['canUseImages'],
         userDisabledCapabilities: [],
         workspaceDisabledCapabilities: ['canUseDeepResearch'],
       },
     });
-    expect(narrowed).not.toContain('canUseConnectors');
+    expect(planLocked('free')).toContain('canUseImages');
+    expect(narrowed).not.toContain('canUseImages');
     expect(narrowed).not.toContain('canUseDeepResearch');
   });
 });

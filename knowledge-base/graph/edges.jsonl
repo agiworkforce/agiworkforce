@@ -11685,7 +11685,8 @@
 {"from": "F012-02", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/startSuggestions.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/startSuggestions.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F012-02", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/ChatEmptyState.tsx", "evidence": ["apps/mobile/src/features/chat/components/ChatEmptyState.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F012-02", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/NewChatConnectorSuggestions.tsx", "evidence": ["apps/mobile/src/features/chat/components/NewChatConnectorSuggestions.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F012-02", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx", "evidence": ["apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F012-02", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/HomeStarters/HomeStarters.tsx", "evidence": ["apps/web/features/chat/components/HomeStarters/HomeStarters.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F012-02", "rel": "implemented_by", "to": "file:apps/web/features/chat/hooks/use-home-starter-eligibility.ts", "evidence": ["apps/web/features/chat/hooks/use-home-starter-eligibility.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "implemented_by", "to": "file:apps/web/features/connectors/hooks/use-connectors.ts", "evidence": ["apps/web/features/connectors/hooks/use-connectors.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "implemented_by", "to": "file:apps/web/features/connectors/data/connectors.ts", "evidence": ["apps/web/features/connectors/data/connectors.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "implemented_by", "to": "file:apps/web/features/chat/pages/WebChatPage.tsx", "evidence": ["apps/web/features/chat/pages/WebChatPage.tsx"], "basis": "code", "source": "feature page"}
@@ -11700,7 +11701,8 @@
 {"from": "F012-02", "rel": "implemented_by", "to": "file:packages/ui/i18n/locales/en/common.json", "evidence": ["packages/ui/i18n/locales/en/common.json"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "implemented_by", "to": "file:apps/extension/src/side_panel.ts", "evidence": ["apps/extension/src/side_panel.ts"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "implemented_by", "to": "file:apps/extension/src/features/content/in-page-panel/pageActions.ts", "evidence": ["apps/extension/src/features/content/in-page-panel/pageActions.ts"], "basis": "code", "source": "feature page"}
-{"from": "F012-02", "rel": "tested_by", "to": "test:apps/web/features/chat/components/NewChat/__tests__/NewChatConnectorSuggestions.test.tsx", "evidence": ["apps/web/features/chat/components/NewChat/__tests__/NewChatConnectorSuggestions.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F012-02", "rel": "tested_by", "to": "test:apps/web/features/chat/hooks/__tests__/useHomeStarterEligibility.test.tsx", "evidence": ["apps/web/features/chat/hooks/__tests__/useHomeStarterEligibility.test.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F012-02", "rel": "tested_by", "to": "test:apps/web/features/chat/components/HomeStarters/__tests__/HomeStarters.test.tsx", "evidence": ["apps/web/features/chat/components/HomeStarters/__tests__/HomeStarters.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "tested_by", "to": "test:apps/web/features/chat/pages/__tests__/WebChatPage.emptyStateOrder.test.tsx", "evidence": ["apps/web/features/chat/pages/__tests__/WebChatPage.emptyStateOrder.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "tested_by", "to": "test:apps/mobile/__tests__/ChatEmptyStateConnectorDiscovery.test.tsx", "evidence": ["apps/mobile/__tests__/ChatEmptyStateConnectorDiscovery.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/recentConversations.webview.test.ts", "evidence": ["apps/extension-vscode/src/__tests__/recentConversations.webview.test.ts"], "basis": "code", "source": "feature page"}
@@ -11716,7 +11718,7 @@
 {"from": "F012-02", "rel": "depends_on", "to": "mode:cloud", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "depends_on", "to": "F012-03", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/NewChatConnectorSuggestions.tsx", "evidence": ["NewChatConnectorSuggestions.tsx:39"], "basis": "code", "source": "feature page"}
-{"from": "F012-02", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx", "evidence": ["web file:40"], "basis": "code", "source": "feature page"}
+{"from": "F012-02", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/HomeStarters/HomeStarters.tsx", "evidence": ["web file:40"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/startSuggestions.ts", "evidence": ["startSuggestions.ts:49"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "available_on", "to": "surface:mobile", "evidence": ["ChatEmptyState.tsx:34"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "available_on", "to": "surface:vscode", "evidence": ["webviewContent.ts:9342"], "basis": "code", "source": "feature page"}
@@ -11725,7 +11727,7 @@
 {"from": "F012-02", "rel": "depends_on", "to": "mode:cloud", "evidence": ["ChatEmptyState.tsx:34-35"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "stores_data_in", "to": "store:mmkv", "evidence": ["NewChatConnectorSuggestions.tsx (mobile):20,62"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "stores_data_in", "to": "store:browser-localStorage", "evidence": ["NewChatConnectorSuggestions.tsx (web):15-33"], "basis": "code", "source": "feature page"}
-{"from": "F012-02", "rel": "tested_by", "to": "test:apps/web/features/chat/components/NewChat/__tests__/NewChatConnectorSuggestions.test.tsx", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
+{"from": "F012-02", "rel": "tested_by", "to": "test:apps/web/features/chat/components/HomeStarters/__tests__/HomeStarters.test.tsx", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
 {"from": "F012-02", "rel": "configured_by", "to": "file:packages/ui/i18n/locales/en/common.json", "evidence": ["common.json:203-209"], "basis": "code", "source": "feature page"}
 {"from": "F012-03", "rel": "part_of", "to": "AREA-012", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F012-03", "rel": "available_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "built", "ledger_status": "built", "verification": "not seen by a person"}

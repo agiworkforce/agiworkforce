@@ -44,6 +44,8 @@ import {
   getMinimumRequiredTier,
   getModelMetadataById,
   getPlanContextWindowTokens,
+  getTierPolicy,
+  hasReleasedConnectors,
   isPlanSelectableOnSurface,
   isPerSeatBillingPlan,
   isFreeBillingPlanTier,
@@ -207,6 +209,32 @@ function connectorLimitCell(
   const cell = countCell(limit, t);
   if (connectorsReleased() || cell.kind !== 'text') return cell;
   return textCell(...cell.lines, comingSoon);
+}
+
+/**
+ * Released connectors work on every plan that includes them even while others
+ * are Coming soon, so the cell says what the Free card says rather than
+ * reading as unavailable.
+ */
+function connectorsCell(
+  plan: BillingPlanTier,
+  t: TFunction<'pricing'>,
+  comingSoon: string,
+): PlanComparisonCell {
+  if (!canUseBillingPlanCapability(plan, 'connectors')) return EXCLUDED_CELL;
+  if (connectorsReleased()) return INCLUDED_CELL;
+  return hasReleasedConnectors() ? textCell(t('compareConnectorsSomeApps')) : textCell(comingSoon);
+}
+
+function voiceCell(plan: BillingPlanTier, t: TFunction<'pricing'>): PlanComparisonCell {
+  const policy = getTierPolicy(plan);
+  if (!policy.allowVoice || !canUseBillingPlanCapability(plan, 'managed_chat')) {
+    return EXCLUDED_CELL;
+  }
+  const minutes = policy.voiceMinutesPerMonth;
+  return typeof minutes === 'number'
+    ? textCell(t('compareVoiceMinutes', { minutes }))
+    : INCLUDED_CELL;
 }
 
 function mediaCapabilityCell(
@@ -841,6 +869,11 @@ export default function PricingPage() {
             formatBytes(bytes, 0),
           ),
         ),
+        comparisonRow('officeFiles', t('compareRowOfficeFiles'), (plan) =>
+          capabilityCell(plan, 'chat_tools', comingSoon),
+        ),
+        capabilityRow('memory_personalization'),
+        comparisonRow('voice', t('compareRowVoice'), (plan) => voiceCell(plan, t)),
       ],
     },
     {
@@ -848,7 +881,12 @@ export default function PricingPage() {
       label: t('compareGroupTools'),
       rows: [
         capabilityRow('skills'),
-        capabilityRow('connectors', connectorFeatureNote()),
+        comparisonRow(
+          'connectors',
+          planCapabilityLabel('connectors'),
+          (plan) => connectorsCell(plan, t, comingSoon),
+          connectorFeatureNote(),
+        ),
         comparisonRow(
           'customMcp',
           t('compareRowCustomMcp'),
