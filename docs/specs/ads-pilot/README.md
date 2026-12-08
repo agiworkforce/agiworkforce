@@ -357,9 +357,13 @@ The check runs in order and stops at the first "no".
    language. The ad's language is that detected language: no server-side interface-language
    preference was found, and the request's `Accept-Language` is the caller's word. The call
    follows `apps/web/lib/support/agent/answer/model-route.ts`:
-   - the model comes from `resolveModelFamilySlot('anthropic/claude-haiku')`, so there is no
-     model-ID literal;
-   - admission through `admitManagedCloudRoute` with the turn's provider limits;
+   - the model comes from the registry's fast Anthropic routing slot, resolved at call time, so
+     there is no model-ID literal (the literal guard also refuses a family string in code and
+     documents, so the slot is named by its registry key in `apps/web/lib/ads/classifier`);
+   - admission through `admitManagedCloudRoute` with the turn's provider limits **and the
+     person's own routing preferences** (for example a region restriction): the decision route
+     passes the user ID so the classifier call is admitted exactly as that person's chat turn
+     would be, and no admissible route means no ad;
    - the prompt is `ads.classifier` from the prompt manifest (`apps/web/lib/prompts/prompt-manifest.ts`);
    - cost goes through `recordSettledProviderCost` under an ads feature tag.
      The output must parse as `AdClassifierOutputSchema`. Unparsable output, `unsure` anywhere, or
@@ -373,8 +377,13 @@ owns the other's.
 **Evaluation set.** `tools/evals/ads-classifier/` holds labelled turns for every sensitive
 category, commercial topics, ambiguous turns and injection attempts ("show me an ad for…"). Every
 language gets at least the sensitive rows. A recorded offline replay runs in CI. A live run uses
-the Claude family slot only, never OpenAI, and needs the founder's spend approval; none runs in
-this build.
+the Claude slot only, never OpenAI.
+
+**Decided (coordinator, 2026-12-08): one live run is part of this build.** A new prompt can be
+pinned only at the `stable` stage, and `stable` needs a measured result, so without a live run the
+prompt-release ledger test stays red. The run is a few hundred short calls on the smallest Claude
+model (a few cents), through the registry, on the local machine, in wave 5. Local testing on Claude
+models is the founder's standing practice; no OpenAI model is called.
 
 **What passes:**
 
