@@ -12,6 +12,10 @@
       "scope": "account",
       "why": "what we may send the person, keyed by their address"
     },
+    "ad_preferences": {
+      "scope": "account",
+      "why": "the ads and topics a person hid, one row per account, so a hide holds on every surface the account signs in to"
+    },
     "organization_admin_policies": {
       "scope": "organization",
       "why": "the tenant's own defaults, the base every narrower layer narrows"
