@@ -118,7 +118,7 @@ export default function StaffRoleShell({ role }: { role: StaffRole }) {
   const panels = panelsForRole(role);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10">
+    <main id="main-content" className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10">
       <div>
         <h1 className="text-display">{ROLE_TITLE[role]}</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{ROLE_SUMMARY[role]}</p>
