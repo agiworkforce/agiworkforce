@@ -584,7 +584,11 @@ import {
 import { getSkillInstallOverrides } from '@/lib/services/skill-install-service';
 import { listEnabledPluginIds } from '@/lib/services/plugin-installation-service';
 import type { CloudChatSurface } from '@/lib/free-chat-surface-policy';
-import { CHAT_OUTPUT_FORMATS, chatOutputFormatInstruction } from '@/lib/chat-output-format';
+import {
+  CHAT_OUTPUT_FORMATS,
+  chatOutputFormatInstruction,
+  officeFormatsNeedPaidPlan,
+} from '@/lib/chat-output-format';
 import {
   forcedFunctionToolChoice,
   hasGenericFunctionTool,
@@ -6068,7 +6072,7 @@ async function processAdmittedRequest(
 
   const freeLanePlan = freeLaneOutcome.kind === 'dispatch' ? freeLaneOutcome.plan : null;
   const textFilesOnlyTurn =
-    freeTrialEnabled || freeLanePlan !== null || isFreePlanTier(subscription.plan_tier);
+    freeTrialEnabled || freeLanePlan !== null || officeFormatsNeedPaidPlan(subscription.plan_tier);
   const routeDecision: AutoRouteDecision =
     freeLaneOutcome.kind === 'dispatch' ? freeLaneOutcome.routeDecision : baseRouteDecision;
   const routingTrace = buildRoutingDecisionTrace(

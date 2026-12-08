@@ -36,6 +36,7 @@ import type {
   AvailableChatSlashCommand,
   ChatSlashCommandId,
 } from '@features/chat/lib/chat-slash-commands';
+import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import {
   loadInstalledPlugins,
@@ -43,6 +44,8 @@ import {
 } from '@features/chat/services/installed-plugins';
 import {
   BUILT_IN_SLASH_COMMANDS,
+  SUGGESTED_SLASH_SKILL_LIMIT,
+  SUGGESTED_SLASH_SKILL_NAMES,
   SlashCommandList,
   filterSlashCommandsByCapability,
   useCapabilities,
@@ -91,6 +94,8 @@ const BUNDLED_GROUP_LABEL = 'Skills';
 const COMMANDS_GROUP_LABEL = 'Commands';
 const OWN_SKILLS_GROUP_LABEL = 'Your skills';
 const PLUGIN_SOURCE_SUFFIX = 'plugin';
+const ALL_SKILLS_ROW_ID = 'all-skills';
+const NO_TOOLS: readonly string[] = [];
 
 function skillRequirementNote(tools: readonly string[] | undefined): string {
   return tools?.length ? `Needs ${tools.join(', ')}` : '';
@@ -139,6 +144,8 @@ interface SlashCommandMenuProps {
   codeCommandAvailable: boolean;
   /** Conversation commands whose actions the host supplied; none by default. */
   chatCommands?: readonly AvailableChatSlashCommand[];
+  /** Tools the account's turns cannot run; a skill that needs one is left out of Suggested. */
+  unavailableSkillTools?: readonly string[];
 }
 
 const NO_CHAT_COMMANDS: readonly AvailableChatSlashCommand[] = [];
@@ -155,9 +162,13 @@ export const SlashCommandMenu = forwardRef<SlashCommandMenuHandle, SlashCommandM
       imageCommandAvailable,
       codeCommandAvailable,
       chatCommands = NO_CHAT_COMMANDS,
+      unavailableSkillTools = NO_TOOLS,
     },
     ref,
   ) {
+    const { t } = useTranslation('chat');
+    const [allSkillsOpen, setAllSkillsOpen] = useState(false);
+    const focusFirstSkillRef = useRef(false);
     const customCommands = useSettingsStore((state) => state.customCommands);
     const capabilities = useCapabilities();
     const [activeIndex, setActiveIndex] = useState(0);
@@ -258,11 +269,37 @@ export const SlashCommandMenu = forwardRef<SlashCommandMenuHandle, SlashCommandM
         .map((skill) => toSuggestion(skill))
         .sort(byCommand);
 
+      const bundledByName = new Map(bundled.map((suggestion) => [suggestion.id, suggestion]));
+      const suggested = SUGGESTED_SLASH_SKILL_NAMES.flatMap((name) => {
+        const skill = byName.get(name);
+        const suggestion = bundledByName.get(`skill:${name}`);
+        if (!skill || !suggestion) return [];
+        const blocked = skill.requiredTools?.some((tool) => unavailableSkillTools.includes(tool));
+        return blocked ? [] : [suggestion];
+      }).slice(0, SUGGESTED_SLASH_SKILL_LIMIT);
+
+      const suggestedLabel = t('composer.suggestedSkills', { defaultValue: 'Suggested skills' });
+      const showSuggested = query === '' && !allSkillsOpen && suggested.length > 0;
+      const skillGroup: SuggestionGroup = showSuggested
+        ? {
+            label: suggestedLabel,
+            suggestions: [
+              ...suggested,
+              {
+                id: ALL_SKILLS_ROW_ID,
+                command: t('composer.allSkills', { defaultValue: 'All skills' }),
+                description: '',
+                expandsList: true,
+              },
+            ],
+          }
+        : { label: BUNDLED_GROUP_LABEL, suggestions: bundled };
+
       const groups: SuggestionGroup[] = [
         { label: COMMANDS_GROUP_LABEL, suggestions: [...builtIns, ...chat, ...custom] },
         { label: OWN_SKILLS_GROUP_LABEL, suggestions: own.sort(byCommand) },
         ...pluginGroups,
-        { label: BUNDLED_GROUP_LABEL, suggestions: bundled },
+        skillGroup,
       ];
 
       const normalizedQuery = query.toLowerCase();
@@ -274,6 +311,7 @@ export const SlashCommandMenu = forwardRef<SlashCommandMenuHandle, SlashCommandM
           : matches;
       });
     }, [
+      allSkillsOpen,
       chatCommands,
       codeCommandAvailable,
       customCommands,
@@ -282,7 +320,16 @@ export const SlashCommandMenu = forwardRef<SlashCommandMenuHandle, SlashCommandM
       capabilities,
       query,
       skills,
+      t,
+      unavailableSkillTools,
     ]);
+
+    useEffect(() => {
+      if (!focusFirstSkillRef.current || !allSkillsOpen) return;
+      focusFirstSkillRef.current = false;
+      const first = suggestions.findIndex((entry) => entry.groupLabel === BUNDLED_GROUP_LABEL);
+      if (first >= 0) setActiveIndex(first);
+    }, [allSkillsOpen, suggestions]);
 
     useEffect(() => {
       if (previousQueryRef.current === query) return;
@@ -298,6 +345,11 @@ export const SlashCommandMenu = forwardRef<SlashCommandMenuHandle, SlashCommandM
     const handleSelect = useCallback(
       (suggestion: CommandSuggestion) => {
         const id = suggestion.id ?? suggestion.command.slice(1);
+        if (id === ALL_SKILLS_ROW_ID) {
+          focusFirstSkillRef.current = true;
+          setAllSkillsOpen(true);
+          return;
+        }
         if (id.startsWith('skill:')) {
           onSkillSelect?.(id.slice('skill:'.length));
         } else {

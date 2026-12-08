@@ -44,6 +44,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Feature | Declared maturity | web | desktop | mobile | cli | vscode | chrome | api |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Chat | general_availability | Unverified | Present | Present | Present | Present | Present | Present |
+| Starters on the empty chat home, from the shared registry | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Absent |
 | History | general_availability | Present | Present | Present | Present | Present | Present | Present |
 | Projects | general_availability | Present | Present | Present | Present | Present | Present | Present |
 | Files and artifacts | general_availability | Present | Present | Present | Present | Present | Present | Present |
@@ -125,11 +126,12 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 ## Features with no declared maturity
 
-22 of 54 rows name no feature in
+23 of 55 rows name no feature in
 `packages/contracts/types/src/feature-registry.json`, so nothing in the tree declares how finished they are, who owns
 them, or what would take them out of an unfinished state. That is a gap in the registry, not in
 this document.
 
+- Starters on the empty chat home, from the shared registry
 - Memory
 - Settings
 - Media model preference
@@ -164,6 +166,16 @@ this document.
 - **vscode**: present. `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts`, reached by `apps/extension-vscode/src/providers/chatEditorPanel.ts` (import). Ledger: 184 mapped (94 done, 72 missing, 16 n/a, 2 unverified). Verified: no record.
 - **chrome**: present. `apps/extension/src/features/side-panel/chat-state.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 184 mapped (86 done, 3 partial, 85 missing, 10 n/a). Verified: pass on 2026-12-05 at 2a321c7b5f.
 - **api**: present. `apps/web/app/api/llm/v1/chat/completions/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 184 mapped (20 done, 164 n/a). Verified: no record.
+
+### Starters on the empty chat home, from the shared registry
+
+- **web**: present. `apps/web/features/chat/components/HomeStarters/HomeStarters.tsx`, reached by `apps/web/features/chat/pages/WebChatPage.tsx` (import). Ledger: 1 mapped (1 unverified). Verified: no record.
+- **desktop**: present. `apps/web/features/chat/components/HomeStarters/HomeStarters.tsx`, reached by `apps/web/features/chat/pages/WebChatPage.tsx` (import). Ledger: 1 mapped (1 unverified). Verified: no record.
+- **mobile**: absent. The mobile empty chat shows no prompt starters (MOBILE-HOME-NO-STARTERS-01); apps/mobile/src/features/chat/components/ChatEmptyState.tsx shows connector suggestions only. The registry in packages/ui/unified-chat/src/lib/homeStarterDefinitions.ts and the homeStarters keys in the shared catalog are ready to reuse. Ledger: 1 mapped (1 missing). Verified: no record.
+- **cli**: absent. The CLI has no chat home screen; a session opens straight at its prompt. Ledger: 1 mapped (1 missing). Verified: no record.
+- **vscode**: absent. The VS Code chat panel has its own empty state and does not read the shared starter registry. Ledger: 1 mapped (1 missing). Verified: no record.
+- **chrome**: absent. The Chrome side panel offers its own page prompts in apps/extension/src/side_panel.ts and does not read the shared starter registry. Ledger: 1 mapped (1 done). Verified: no record.
+- **api**: absent. A screen on the chat home; no API behaviour reads the starters. Ledger: 1 mapped (1 n/a). Verified: no record.
 
 ### History
 

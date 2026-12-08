@@ -185,6 +185,7 @@
     "stopCurrentResponse": "停止当前回复",
     "stopGeneration": "停止生成",
     "suggestedSkills": "推荐技能",
+    "allSkills": "全部技能",
     "voiceAwaitingApproval": "语音操作等待批准",
     "voiceExecuting": "正在执行语音操作",
     "voiceIdle": "语音输入",
@@ -582,5 +583,26 @@
     "withTitle": "接续自 {{title}}",
     "earlier": "接续自之前的对话",
     "summary": "摘要"
+  },
+  "homeStarters": {
+    "label": "建议",
+    "image": {
+      "label": "创建图片"
+    },
+    "write": {
+      "label": "帮我写作",
+      "prompt": "帮我写"
+    },
+    "connect": {
+      "label": "连接你的应用"
+    },
+    "summarize": {
+      "label": "总结文件",
+      "prompt": "请总结这个文件。"
+    },
+    "explain": {
+      "label": "讲解一个主题",
+      "prompt": "请解释一下"
+    }
   }
 }

@@ -47,7 +47,30 @@ const FIELD_LABEL_CLASS = 'block text-xs font-medium text-muted-foreground';
 const FIELD_CLASS =
   'w-full rounded-md border border-border/60 bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-focus-ring/30';
 
-export function StyleSelector() {
+interface StyleMenuProps {
+  open: boolean;
+  anchorRef: React.RefObject<HTMLElement | null>;
+  onClose: () => void;
+  /** An element whose own clicks must not count as outside, such as the trigger that toggles the menu. */
+  outsideIgnoreRef?: React.RefObject<HTMLElement | null>;
+}
+
+/** The label of a non-default style, or null while the saved default applies. */
+export function useActiveStyleName(): string | null {
+  const style = useStyleStore((state) => state.style);
+  const activeCustomStyleId = useStyleStore((state) => state.activeCustomStyleId);
+  const customStyles = useStyleStore((state) => state.customStyles);
+  const { t } = useTranslation('chat');
+  if (style === DEFAULT_PRESET_STYLE) return null;
+  if (style === 'custom') {
+    const found = customStyles.find((entry) => entry.id === activeCustomStyleId);
+    return found?.name ?? t('composer.styleCustom', { defaultValue: 'Custom' });
+  }
+  const preset = STYLES.find((entry) => entry.id === style);
+  return preset ? t(`composer.styles.${preset.id}`, { defaultValue: preset.label }) : null;
+}
+
+export function StyleMenu({ open, anchorRef, onClose, outsideIgnoreRef }: StyleMenuProps) {
   const {
     style,
     length,
@@ -61,28 +84,31 @@ export function StyleSelector() {
     deleteCustomStyle,
   } = useStyleStore();
   const { confirm, dialog: confirmDialog } = useConfirmAction();
-  const [open, setOpen] = React.useState(false);
   const [showCreateForm, setShowCreateForm] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [form, setForm] = React.useState<CreateFormState>(EMPTY_FORM);
-  const ref = React.useRef<HTMLDivElement>(null);
-  const triggerRef = React.useRef<HTMLButtonElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
   const formRef = React.useRef<HTMLDivElement>(null);
   const fieldId = React.useId();
+  const { t } = useTranslation('chat');
+
+  const closeMenu = React.useCallback(() => {
+    onClose();
+    setShowCreateForm(false);
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+  }, [onClose]);
 
   React.useEffect(() => {
+    if (!open) return undefined;
     function handleClickOutside(e: MouseEvent) {
       const target = e.target as Node;
-      if (ref.current?.contains(target) || panelRef.current?.contains(target)) return;
-      setOpen(false);
-      setShowCreateForm(false);
-      setEditingId(null);
-      setForm(EMPTY_FORM);
+      if (outsideIgnoreRef?.current?.contains(target) || panelRef.current?.contains(target)) return;
+      closeMenu();
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [closeMenu, open, outsideIgnoreRef]);
 
   // The menu is height-clamped to the space above the composer and scrolls, so
   // opening the form at the bottom of a full list leaves its fields out of
@@ -92,30 +118,14 @@ export function StyleSelector() {
     formRef.current?.scrollIntoView({ block: 'nearest' });
   }, [showCreateForm, editingId]);
 
-  const isActive = style !== DEFAULT_PRESET_STYLE || length !== DEFAULT_RESPONSE_LENGTH;
-
-  const { t } = useTranslation('chat');
-  const activeLabel = React.useMemo<string>(() => {
-    if (style === 'custom') {
-      const found = customStyles.find((s) => s.id === activeCustomStyleId);
-      return found?.name ?? t('composer.styleCustom', { defaultValue: 'Custom' });
-    }
-    const preset = STYLES.find((s) => s.id === (style as PresetStyle));
-    return preset
-      ? t(`composer.styles.${preset.id}`, { defaultValue: preset.label })
-      : t('composer.style', { defaultValue: 'Style' });
-  }, [style, activeCustomStyleId, customStyles, t]);
-
   function handleSelectPreset(id: PresetStyle) {
     setStyle(id);
-    setOpen(false);
-    setShowCreateForm(false);
+    closeMenu();
   }
 
   function handleSelectCustom(custom: CustomStyle) {
     setActiveCustomStyle(custom.id);
-    setOpen(false);
-    setShowCreateForm(false);
+    closeMenu();
   }
 
   function handleDelete(e: React.MouseEvent, custom: CustomStyle) {
@@ -171,8 +181,7 @@ export function StyleSelector() {
     }
     setShowCreateForm(false);
     setEditingId(null);
-    setForm(EMPTY_FORM);
-    setOpen(false);
+    closeMenu();
   }
 
   function handleCancelCreate() {
@@ -182,38 +191,19 @@ export function StyleSelector() {
   }
 
   return (
-    <div className="relative" ref={ref}>
-      <button
-        ref={triggerRef}
-        onClick={() => setOpen(!open)}
-        className={cn(
-          'flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-all sm:text-sm',
-          isActive
-            ? 'bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)] ring-1 ring-[var(--chat-accent-primary)]/30'
-            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-        )}
-        aria-label="Response style"
-        title={isActive ? `Response style: ${activeLabel}` : 'Response style'}
-        aria-expanded={open}
-      >
-        <Palette className="h-4 w-4" />
-        <span className="@max-md/composer:hidden">
-          {!isActive ? t('composer.style', { defaultValue: 'Style' }) : activeLabel}
-        </span>
-      </button>
-
+    <>
       {/* Portaled + viewport-clamped: as an `absolute bottom-full` panel this
           468px menu opened at y=-64 on the empty-chat screen (the composer is
           centred INSIDE the shell's overflow-hidden column there), which put
           "Default" and "Concise" outside the clip rect and made them
           unclickable. See AnchoredComposerMenu. */}
       <AnchoredComposerMenu
-        anchorRef={triggerRef}
+        anchorRef={anchorRef}
         open={open}
         align="start"
         contentRef={panelRef}
         label="Response style"
-        onRequestClose={() => setOpen(false)}
+        onRequestClose={closeMenu}
         className="w-72 p-2"
       >
         <div>
@@ -423,6 +413,42 @@ export function StyleSelector() {
         </div>
       </AnchoredComposerMenu>
       {confirmDialog}
+    </>
+  );
+}
+
+export function StyleSelector() {
+  const length = useStyleStore((state) => state.length);
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const activeName = useActiveStyleName();
+  const { t } = useTranslation('chat');
+  const isActive = activeName !== null || length !== DEFAULT_RESPONSE_LENGTH;
+  const activeLabel = !isActive
+    ? t('composer.style', { defaultValue: 'Style' })
+    : (activeName ?? t('composer.styles.default', { defaultValue: 'Default' }));
+  const closeMenu = React.useCallback(() => setOpen(false), []);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        ref={triggerRef}
+        onClick={() => setOpen(!open)}
+        className={cn(
+          'flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-all sm:text-sm',
+          isActive
+            ? 'bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)] ring-1 ring-[var(--chat-accent-primary)]/30'
+            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+        )}
+        aria-label="Response style"
+        title={isActive ? `Response style: ${activeLabel}` : 'Response style'}
+        aria-expanded={open}
+      >
+        <Palette className="h-4 w-4" />
+        <span className="@max-md/composer:hidden">{activeLabel}</span>
+      </button>
+      <StyleMenu open={open} anchorRef={triggerRef} onClose={closeMenu} outsideIgnoreRef={ref} />
     </div>
   );
 }
