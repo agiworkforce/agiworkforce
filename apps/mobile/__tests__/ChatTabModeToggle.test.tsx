@@ -1053,7 +1053,7 @@ describe('Chat tab new chat', () => {
     expect(mockSendMessage).not.toHaveBeenCalled();
   });
 
-  it('does not fall back to ordinary chat for an ineligible natural-language image request', async () => {
+  it('sends a natural-language image request on a plan without images as a chat turn, never as an image', async () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useWaitlistStore.setState({ cloudUnlocked: true });
     useTierStore.setState({ tier: 'free' });
@@ -1061,10 +1061,16 @@ describe('Chat tab new chat', () => {
     render(<ChatTabScreen />);
     await mockChatInputOnSend?.('Create an image of a secure enterprise architecture');
 
-    expect(mockCreateConversation).not.toHaveBeenCalled();
     expect(mockBeginImageGeneration).not.toHaveBeenCalled();
     expect(mockGenerateImage).not.toHaveBeenCalled();
-    expect(mockSendMessage).not.toHaveBeenCalled();
+    expect(mockCreateConversation).toHaveBeenCalledTimes(1);
+    expect(mockSendMessage).toHaveBeenCalledWith(
+      expect.any(String),
+      'Create an image of a secure enterprise architecture',
+      expect.any(String),
+      undefined,
+      expect.anything(),
+    );
   });
 
   describe('new-chat usage limit', () => {
