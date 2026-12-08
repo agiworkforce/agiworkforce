@@ -136,6 +136,20 @@ describe('Mobile Managed Cloud dispatch routing', () => {
     });
   });
 
+  it('serves a picture request as chat when the plan has no image generation', () => {
+    const request = {
+      selection: autoSelection,
+      message: 'Generate an image of a red bicycle',
+      subscriptionTier: 'free',
+    };
+
+    expect(resolveMobileCloudDispatch({ ...request, pictureRequestAsChat: true })).toMatchObject({
+      status: 'selected',
+      dispatch: 'chat',
+    });
+    expect(resolveMobileCloudDispatch(request)).not.toMatchObject({ dispatch: 'chat' });
+  });
+
   it('routes Mobile research through the verified server-side search harness', () => {
     const decision = resolveMobileCloudDispatch({
       selection: autoSelection,
