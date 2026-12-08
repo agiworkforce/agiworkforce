@@ -508,6 +508,17 @@ async fn agi_cloud_sign_in(provider: &'static str) -> (AuthChoice, bool) {
     after_agi_cloud_sign_in()
 }
 
+/// What setup says after any sign-in. It is a sign-in to the account, not to
+/// Cloud: the plan may not include Cloud in the CLI, or may not have been read
+/// yet, and the line must not say otherwise above the plan notice.
+const SIGNED_IN_TO_ACCOUNT: &str = "Signed in to your account.";
+
+/// The sign-in line and the plan rows under it, as setup prints them for a plan
+/// without Cloud in the CLI.
+fn sign_in_without_cloud_report(notice: &str, columns: usize) -> (&'static str, Vec<String>) {
+    (SIGNED_IN_TO_ACCOUNT, plan_notice_rows(notice, columns))
+}
+
 /// The plan notice as setup prints it: every line word-wrapped to the terminal
 /// and indented under the sign-in line. The Upgrade URL is its own word on its
 /// own line, so a narrow terminal moves it whole instead of cutting it.
@@ -531,8 +542,9 @@ fn after_agi_cloud_sign_in() -> (AuthChoice, bool) {
     else {
         return (AuthChoice::SignedIn, false);
     };
-    eprintln!("\n  {} Signed in to AGI Cloud.", ts::success_header("✓"));
-    for row in plan_notice_rows(&notice, terminal_columns()) {
+    let (heading, rows) = sign_in_without_cloud_report(&notice, terminal_columns());
+    eprintln!("\n  {} {heading}", ts::success_header("✓"));
+    for row in rows {
         eprintln!("{}", ts::muted(row));
     }
     eprintln!(
@@ -1059,7 +1071,7 @@ pub async fn run_onboarding() -> Result<bool> {
             }
         },
         AuthChoice::SignedIn => {
-            eprintln!("\n  {} Signed in to AGI Cloud.", ts::success_header("✓"));
+            eprintln!("\n  {} {SIGNED_IN_TO_ACCOUNT}", ts::success_header("✓"));
             eprintln!(
                 "  {}",
                 ts::muted("`agi logout` signs out; /login connects another provider.")
@@ -1450,6 +1462,23 @@ mod local_first_run_tests {
                 "{columns}: {rows:?}"
             );
         }
+    }
+
+    // CLI-FREE-SIGNED-IN-TO-CLOUD-COPY-01
+    #[test]
+    fn a_free_sign_in_does_not_say_signed_in_to_cloud_above_the_notice_that_says_it_has_none() {
+        use crate::models::AccountRoute;
+        use crate::tier_cache::UserTier;
+        let notice =
+            crate::plans::cloud_in_cli_notice(&AccountRoute::with(true, Some(UserTier::Free)))
+                .expect("Free has no Cloud in the CLI");
+        let (heading, rows) = super::sign_in_without_cloud_report(&notice, 80);
+        assert_eq!(heading, "Signed in to your account.");
+        assert!(!heading.contains("Cloud"), "{heading}");
+        assert!(
+            rows[0].contains("does not include Cloud in the CLI"),
+            "{rows:?}"
+        );
     }
 
     #[test]
