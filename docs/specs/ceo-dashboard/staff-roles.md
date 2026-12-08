@@ -222,9 +222,13 @@ rest the same way: an access code redeemed by a free account, the Free features 
 with "Cloud chat is paused on the Free plan for now", then back), a public share taken down (link 200
 then 404), the data-rights queue and erasure of a subject with no account, a data-region move marked
 complete, feedback triage, support presence (needs `AGI_SUPPORT_LIVE_HANDOFF_ENABLED`), a feature flag
-reaching only the Free plan through `/api/me`, and a content report decided. Not driven: rights-notice
-intake (its unpublish is the takedown path), delivery of an announcement (it reaches only phones opted
-into product updates), a real TOTP step-up (the Clerk development instance has multi-factor off).
+reaching only the Free plan through `/api/me`, and a content report decided. A third pass drove a
+rights notice filed anonymously and unpublished from the queue (link 200, then 404), the Free provider
+switch (chat on a paused provider answered 429, then 200), and the early-access cohort switch (an
+enrolled member's turns funded `public_free` while paused and `early_access` while on; paused members
+fall back to the provisional Free allowance rather than being refused). Not driven, blocked on the
+owner: delivery of an announcement (it goes only to phones opted into product updates, through Expo's
+push service) and a real TOTP step-up (the Clerk development instance has multi-factor off).
 
 Built:
 
