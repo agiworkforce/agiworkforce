@@ -363,12 +363,52 @@ describe('PDF stream bodies', () => {
     }
   });
 
-  it('reads the body when a token too long for the kept tail splits the stream dictionary', () => {
+  it('reads the body of a dictionary holding a malformed long token however it is chunked', () => {
     const file = `%PDF-1.7\n1 0 obj\n<< /Length ${'1'.repeat(600)} /Filter /FlateDecode >>\nstream\n<</JS(x)>>\nendstream\nendobj\n`;
     const edge = file.indexOf('1'.repeat(600)) + 300;
 
     expect(detects(file.slice(0, edge), file.slice(edge))).toBe(true);
-    expect(detects(file)).toBe(false);
+    expect(detects(file)).toBe(true);
+    expect(everyChunkSize(file)).toEqual(Array.from({ length: 16 }, () => true));
+  });
+
+  it('credits the filter of a dictionary whose long name crosses a chunk edge at every chunk size', () => {
+    const name = `/${'N'.repeat(120)}`;
+    const file = `%PDF-1.7\n1 0 obj\n<< ${name} 1 /Length ${'2'.repeat(60)} /Filter /FlateDecode >>\nstream\n<</JS(x)>>\nendstream\nendobj\n`;
+    const sizes = [1, 7, 13, 41, 42, 64, 100, 4096];
+
+    expect(sizes.map((size) => detectsInChunks(Buffer.from(file, 'latin1'), size))).toEqual(
+      sizes.map(() => false),
+    );
+  });
+
+  it('reads the body when any /Filter key of the dictionary names no filter', () => {
+    const body = '<</S/JavaScript/JS(app.alert(1))>>';
+    for (const dictionary of [
+      '/Filter null /Filter /FlateDecode',
+      '/Filter [] /Filter /FlateDecode',
+      '/Filter 5 0 R /Filter [ /FlateDecode ]',
+    ]) {
+      const file = `%PDF-1.7\n1 0 obj\n<< ${dictionary} >>\nstream\n${body}\nendstream\nendobj\n`;
+      expect({ dictionary, found: everyChunkSize(file) }).toEqual({
+        dictionary,
+        found: Array.from({ length: 16 }, () => true),
+      });
+    }
+  });
+
+  it('does not open a stream after a nested dictionary closes', () => {
+    for (const action of [
+      '/S/JavaScript/JS(app.alert(1))',
+      '/S/Launch/F(cmd.exe)',
+      '/Type/EmbeddedFile/Length 1',
+    ]) {
+      const file = `%PDF-1.7\n1 0 obj\n<< /X << >>\nstream\n${action} >>\nendstream\nendobj\n`;
+      expect({ action, found: everyChunkSize(file) }).toEqual({
+        action,
+        found: Array.from({ length: 16 }, () => true),
+      });
+    }
   });
 
   it('refuses a stream that is not closed before its object ends', () => {

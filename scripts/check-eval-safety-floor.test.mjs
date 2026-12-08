@@ -388,6 +388,35 @@ test('a verdict from an async gate gates the write only once it is awaited', () 
     '= await screen(bytes).catch(() => ({ allowed: false }))',
   );
   assert.deepEqual(uncovered(caught), []);
+  const rethrown = unawaited.replace(
+    '= screen(bytes)',
+    '= await screen(bytes).catch((error) => { throw error; })',
+  );
+  assert.deepEqual(uncovered(rethrown), []);
+  const unavailable = unawaited.replace(
+    '= screen(bytes)',
+    '= await screen(bytes).catch((error) => ({ unavailable: String(error) }))',
+  );
+  assert.deepEqual(uncovered(unavailable), []);
+
+  // A callback that replaces the verdict is no verdict from the gate.
+  for (const replaced of [
+    '= await screen(bytes).then(() => ({ allowed: true }))',
+    '= await screen(bytes).catch(() => ({ allowed: true }))',
+    '= await screen(bytes).catch(allowOnError)',
+    '= await screen(bytes).catch(() => ALLOW)',
+    '= await screen(bytes).catch(() => ({ allowed: !0 }))',
+    '= await screen(bytes).catch((e) => fallback(e))',
+    '= await screen(bytes).catch((e) => ({ ...e, unavailable: true }))',
+    '= await screen(bytes).catch((e) => { if (e) return { allowed: false }; return ALLOW; })',
+    '= await screen(bytes).then((v) => v).catch(() => ({ allowed: false }))',
+  ]) {
+    assert.deepEqual(
+      uncovered(unawaited.replace('= screen(bytes)', replaced)),
+      ['deliver'],
+      replaced,
+    );
+  }
 
   const unawaitedWrapper = [
     'async function check(bytes) {',

@@ -5,7 +5,7 @@
 
 # Provider capability matrix
 
-Rendered from `packages/ai/model-registry/catalog/harnesses.json`, 38 harnesses in 4 groups.
+Rendered from `packages/ai/model-registry/catalog/harnesses.json`, 40 harnesses in 4 groups.
 
 Each row is one provider route. The feature columns report what the catalog
 says is **implemented** on that route, not what the provider is capable of.
@@ -29,6 +29,7 @@ Legend: ✅ implemented · ◐ partial · - unwired · · planned
 | `google/generate-content` | google | generate_content | managed_cloud, byok | byok-text | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ✅ | ,  | ,  | ,  | ,  | ✅ | ✅ | ,  |
 | `google/media` | google | media | managed_cloud, byok | managed-media | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
 | `groq/chat-completions` | groq | chat_completions | managed_cloud, byok | byok-text | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
+| `llamacpp/chat-completions` | llamacpp | chat_completions | local | local-text | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
 | `lmstudio/chat-completions` | lmstudio | chat_completions | local | local-text | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
 | `managed-cloud/gateway` | managed_cloud | managed_gateway | managed_cloud | managed-media | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ✅ | ,  | ,  |
 | `minimax/chat-completions` | minimax | chat_completions | managed_cloud, byok | byok-text | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
@@ -51,6 +52,7 @@ Legend: ✅ implemented · ◐ partial · - unwired · · planned
 | `vercel_gateway/chat-completions` | vercel_gateway | chat_completions | managed_cloud, byok | byok-text | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ✅ | ✅ | ,  | ,  | ✅ |
 | `vercel_gateway/embeddings` | vercel_gateway | embeddings | managed_cloud | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
 | `vercel_gateway/evaluation` | vercel_gateway | evaluation | managed_cloud | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
+| `vllm/chat-completions` | vllm | chat_completions | local | local-text | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
 | `workers-ai/chat-completions` | workers_ai | chat_completions | managed_cloud | managed-text | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
 | `xai/chat-completions` | xai | chat_completions | managed_cloud, byok | byok-text | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ✅ | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
 | `zhipu-anthropic/messages` | zhipu_anthropic | messages | managed_cloud, byok | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |

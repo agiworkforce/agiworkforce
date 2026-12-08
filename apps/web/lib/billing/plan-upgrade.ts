@@ -28,13 +28,27 @@ export function carriesUsageIntoPlanChange(
   const nextTier = next.tier ?? '';
   if (!(previousTier in TIER_ORDER) || !(nextTier in TIER_ORDER)) return false;
   if (!isUpgrade(previousTier, nextTier)) return false;
+  return usageCarryFitsAllowance(previous, next);
+}
+
+/**
+ * Whether SubscriptionService.carryCreditsForUpgradePeriod accepts moving the
+ * usage spent on `previous` onto `next`: a paid previous plan and a next
+ * monthly allowance at least as large. Callers pass exactly the tiers and
+ * catalog versions they then hand the carry, so a change this answers yes for
+ * is never refused there (a refusal fails the webhook on every redelivery).
+ */
+export function usageCarryFitsAllowance(
+  previous: PlanAtCatalogVersion,
+  next: PlanAtCatalogVersion,
+): boolean {
   const previousBudgetCents = getPlanUsageBudgetCents(
-    { tier: previousTier, catalogVersion: previous.catalogVersion },
+    { tier: previous.tier ?? '', catalogVersion: previous.catalogVersion },
     'monthly',
   );
   if (previousBudgetCents <= 0) return false;
   const nextBudgetCents = getPlanUsageBudgetCents(
-    { tier: nextTier, catalogVersion: next.catalogVersion },
+    { tier: next.tier ?? '', catalogVersion: next.catalogVersion },
     'monthly',
   );
   return nextBudgetCents >= previousBudgetCents;

@@ -27,6 +27,20 @@
       "trustModes": ["local"],
       "features": {}
     },
+    "llamacpp/chat-completions": {
+      "provider": "llamacpp",
+      "apiFamily": "chat_completions",
+      "adapter": "apps/desktop/src-tauri/src/core/llm/provider_adapter.rs",
+      "trustModes": ["local"],
+      "features": {}
+    },
+    "vllm/chat-completions": {
+      "provider": "vllm",
+      "apiFamily": "chat_completions",
+      "adapter": "apps/desktop/src-tauri/src/core/llm/provider_adapter.rs",
+      "trustModes": ["local"],
+      "features": {}
+    },
     "openai/responses": {
       "provider": "openai",
       "apiFamily": "responses",
@@ -589,7 +603,12 @@
       "runway/media",
       "open_router/media"
     ],
-    "local-text": ["ollama/chat", "lmstudio/chat-completions"]
+    "local-text": [
+      "ollama/chat",
+      "lmstudio/chat-completions",
+      "llamacpp/chat-completions",
+      "vllm/chat-completions"
+    ]
   },
   "runtimeProfiles": {
     "web/cloud-chat": {

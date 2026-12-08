@@ -23,6 +23,8 @@ import {
   claimCloudAgentInputCheckpoint,
   completeCloudAgentApprovalCheckpoint,
   saveCloudAgentInputCheckpoint,
+  saveCloudAgentPauseCheckpoint,
+  checkpointMessagesForStorage,
   createCloudAgentRun,
   findActiveCloudAgentRunForConversation,
   getCloudAgentRun,
@@ -1155,6 +1157,133 @@ describe('cloud agent run service', () => {
     );
   });
 
+  describe('Places content in checkpoint messages', () => {
+    // WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01: Maps Platform terms let a store keep a place ID and
+    // nothing else Places returns, and a checkpoint is a store the run is resumed from.
+    const PLACES_TEXT = '1. Blue Bottle Coffee (4.5 stars)\n   66 Mint St\n   +1 415 555 0100';
+    const NOTE = 'Place details are not saved; search again to see them.';
+
+    function callTo(id: string, name: string) {
+      return { id, type: 'function', function: { name, arguments: '{}' } };
+    }
+
+    const MESSAGES = [
+      { role: 'user', content: 'find coffee and read the readme' },
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [
+          callTo('call-places', 'search_places'),
+          callTo('call-trip', 'plan_itinerary'),
+          callTo('call-file', 'read_file'),
+        ],
+      },
+      { role: 'tool', tool_call_id: 'call-places', content: PLACES_TEXT },
+      { role: 'tool', tool_call_id: 'call-trip', content: PLACES_TEXT },
+      { role: 'tool', tool_call_id: 'call-file', content: 'README text' },
+    ];
+
+    it('keeps a note in place of a Places tool result and every other message as it came', () => {
+      const stored = checkpointMessagesForStorage(MESSAGES);
+
+      expect(stored.map((message) => message.content)).toEqual([
+        'find coffee and read the readme',
+        '',
+        NOTE,
+        NOTE,
+        'README text',
+      ]);
+      expect(stored[1]).toMatchObject({ tool_calls: MESSAGES[1]!.tool_calls });
+      expect(stored[2]).toMatchObject({ role: 'tool', tool_call_id: 'call-places' });
+    });
+
+    it('returns the messages untouched when no Places tool was called', () => {
+      const plain = [MESSAGES[0]!, { ...MESSAGES[1]!, tool_calls: [callTo('c', 'read_file')] }];
+      expect(checkpointMessagesForStorage(plain)).toEqual(plain);
+    });
+
+    it('stores an approval checkpoint without the Places text', async () => {
+      const messages = [
+        MESSAGES[0]!,
+        {
+          role: 'assistant',
+          content: '',
+          tool_calls: [
+            callTo('call-places', 'search_places'),
+            callTo('call-1', 'mcp__github__read_file'),
+          ],
+        },
+        MESSAGES[2]!,
+      ];
+      vi.mocked(db.query)
+        .mockResolvedValueOnce([{ id: RUN_ROW.id }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ next_version: 1 }])
+        .mockResolvedValueOnce([CHECKPOINT_ROW])
+        .mockResolvedValueOnce(APPROVAL_EVENTS.map(({ sequence }) => ({ sequence })))
+        .mockResolvedValueOnce([{ ...RUN_ROW, state: 'awaiting_input', last_event_sequence: 5 }])
+        .mockResolvedValueOnce([{ ...RUN_ROW, state: 'awaiting_input' }]);
+
+      await saveCloudAgentApprovalCheckpoint(db, {
+        userId: 'user-1',
+        runId: RUN_ROW.id,
+        sessionId: RUN_ROW.conversation_id!,
+        turnId: RUN_ROW.request_id,
+        nextEventSequence: 6,
+        completedSteps: 1,
+        request: CHECKPOINT_ROW.request,
+        messages,
+        pendingToolCalls: CHECKPOINT_ROW.pending_tool_calls,
+        events: APPROVAL_EVENTS,
+      });
+
+      const written = String(vi.mocked(db.query).mock.calls[3]?.[1]?.[8]);
+      expect(written).not.toMatch(/Blue Bottle|66 Mint|555 0100/u);
+      expect(written).toContain(NOTE);
+    });
+
+    it('stores a pause checkpoint without the Places text', async () => {
+      const pauseEvents: AgentEventEnvelope[] = [
+        {
+          ...envelope,
+          sequence: 3,
+          event: {
+            type: 'task-state-changed',
+            taskId: RUN_ROW.request_id,
+            state: 'paused',
+            previousState: 'running',
+            summary: 'Agent work is paused.',
+          },
+        },
+        { ...envelope, sequence: 4, event: { type: 'lifecycle', phase: 'paused' } },
+      ];
+      vi.mocked(db.query)
+        .mockResolvedValueOnce([{ id: RUN_ROW.id }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ next_version: 1 }])
+        .mockResolvedValueOnce([CHECKPOINT_ROW])
+        .mockResolvedValueOnce(pauseEvents.map(({ sequence }) => ({ sequence })))
+        .mockResolvedValueOnce([{ ...RUN_ROW, state: 'paused' }])
+        .mockResolvedValueOnce([{ ...RUN_ROW, state: 'paused' }]);
+
+      await saveCloudAgentPauseCheckpoint(db, {
+        userId: 'user-1',
+        runId: RUN_ROW.id,
+        sessionId: RUN_ROW.conversation_id!,
+        turnId: RUN_ROW.request_id,
+        nextEventSequence: 5,
+        completedSteps: 1,
+        request: CHECKPOINT_ROW.request,
+        messages: MESSAGES,
+        events: pauseEvents,
+      });
+
+      const written = String(vi.mocked(db.query).mock.calls[3]?.[1]?.[8]);
+      expect(written).not.toMatch(/Blue Bottle|66 Mint|555 0100/u);
+      expect(written).toContain('README text');
+    });
+  });
+
   describe('MRTR input checkpoints', () => {
     const INPUT_EVENTS: AgentEventEnvelope[] = [
       {
@@ -1243,6 +1372,47 @@ describe('cloud agent run service', () => {
         expect.stringMatching(/state = 'awaiting_input'/i),
         [RUN_ROW.id, 'user-1', TERMINAL_STATE_VALUES],
       );
+    });
+
+    it('stores an input checkpoint without the Places text', async () => {
+      vi.mocked(db.query)
+        .mockResolvedValueOnce([{ id: RUN_ROW.id }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ next_version: 1 }])
+        .mockResolvedValueOnce([INPUT_CHECKPOINT_ROW])
+        .mockResolvedValueOnce(INPUT_EVENTS.map(({ sequence }) => ({ sequence })))
+        .mockResolvedValueOnce([{ ...RUN_ROW, state: 'awaiting_input', last_event_sequence: 5 }])
+        .mockResolvedValueOnce([{ ...RUN_ROW, state: 'awaiting_input' }]);
+
+      await saveCloudAgentInputCheckpoint(
+        db,
+        saveArgs({
+          messages: [
+            ...CHECKPOINT_ROW.messages.slice(0, 1),
+            {
+              role: 'assistant',
+              content: '',
+              tool_calls: [
+                {
+                  id: 'call-places',
+                  type: 'function',
+                  function: { name: 'search_places', arguments: '{}' },
+                },
+                ...CHECKPOINT_ROW.messages[1]!.tool_calls!,
+              ],
+            },
+            {
+              role: 'tool',
+              tool_call_id: 'call-places',
+              content: '1. Blue Bottle Coffee, 66 Mint St',
+            },
+          ],
+        }),
+      );
+
+      const written = JSON.stringify(vi.mocked(db.query).mock.calls[3]?.[1]);
+      expect(written).not.toMatch(/Blue Bottle|66 Mint/u);
+      expect(written).toContain('Place details are not saved');
     });
 
     it('rejects an incomplete input boundary before opening a transaction', async () => {

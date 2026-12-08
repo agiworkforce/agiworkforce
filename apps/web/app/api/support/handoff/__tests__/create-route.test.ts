@@ -17,6 +17,7 @@ const routeMocks = vi.hoisted(() => ({
   after: vi.fn(),
   getSessionForOwner: vi.fn(),
   claimExpiredWaitingSession: vi.fn(),
+  recordEmailSend: vi.fn(),
 }));
 
 vi.mock('next/server', async (importOriginal) => ({
@@ -77,6 +78,15 @@ vi.mock('@/lib/services/subscription-service', () => ({
 vi.mock('@/lib/services/managed-usage-summary-service', () => ({
   getManagedUsageSummary: routeMocks.getManagedUsageSummary,
 }));
+// A sent email is accrued to the cost ledger in the background, behind a lazy
+// import, and the database driver sends that insert through the global fetch
+// this file stubs. Left real, it lands in whichever test is running when the
+// import settles and is counted as a second email
+// (SUPPORT-HANDOFF-CREATE-ROUTE-FETCH-FLAKE-01).
+vi.mock('@/lib/services/infrastructure-cost', async (importOriginal) => ({
+  ...(await importOriginal<InfrastructureCostModule>()),
+  recordEmailSend: routeMocks.recordEmailSend,
+}));
 vi.mock('@/lib/security/bot-challenge', async () => ({
   ...(await vi.importActual<BotChallengeModule>('@/lib/security/bot-challenge')),
 
@@ -101,6 +111,7 @@ type LoggerModule = typeof import('@/lib/logger');
 type StoreModule = typeof import('@/lib/support/handoff/store');
 type BotChallengeModule = typeof import('@/lib/security/bot-challenge');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
+type InfrastructureCostModule = typeof import('@/lib/services/infrastructure-cost');
 
 const fetchMock = vi.fn();
 
@@ -265,7 +276,15 @@ describe('POST /api/support/handoff', () => {
     expect(payload.headline).toBe('No one is available right now');
     expect(JSON.stringify(payload).toLowerCase()).not.toContain('connecting');
     expect(payload.sessionId).toBeUndefined();
+    // Whatever the request left running in the background has finished before
+    // the count, so the count is the request's and not the timing's.
+    await vi.dynamicImportSettled();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(routeMocks.recordEmailSend).toHaveBeenCalledOnce();
+    expect(routeMocks.recordEmailSend).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: 'resend', providerMessageId: 'resend-1' }),
+    );
   });
 
   it('takes the owner key from the session, never from the body', async () => {

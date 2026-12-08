@@ -188,6 +188,7 @@ async function settleUnknownOutcome<TResult extends object>(
     operationKind: CloudAgentOperationKind;
     resultSchema: ZodType<TResult>;
     reconcile?: () => Promise<CloudAgentOperationProbe<TResult>>;
+    toolName?: string;
   },
 ): Promise<TResult> {
   if (!input.reconcile) throw new FatalError(OPERATION_UNRECONCILED_MESSAGE);
@@ -221,6 +222,7 @@ async function settleUnknownOutcome<TResult extends object>(
     runId: input.runId,
     operationKey: input.operationKey,
     observed: { outcome: 'completed', result: result as Record<string, unknown> },
+    ...(input.toolName !== undefined ? { toolName: input.toolName } : {}),
   });
   return result;
 }
@@ -241,6 +243,12 @@ export async function executeCloudAgentOperation<TResult extends object>(
     failureUsage?: (error: unknown) => Record<string, unknown> | null;
     /** Reads the external system to settle an outcome that was never observed. */
     reconcile?: () => Promise<CloudAgentOperationProbe<TResult>>;
+    /**
+     * The tool a `tool` operation runs. The receipt store reduces what it keeps of a Places tool's
+     * result by tool name, because a Places result can arrive with no card to recognise it by
+     * (WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01).
+     */
+    toolName?: string;
   },
 ): Promise<TResult> {
   const inputHash = fingerprintCloudAgentOperation({
@@ -333,6 +341,7 @@ export async function executeCloudAgentOperation<TResult extends object>(
       billingIdempotencyKey: input.billingIdempotencyKey,
       ...(input.usage?.(result) ?? {}),
     },
+    ...(input.toolName !== undefined ? { toolName: input.toolName } : {}),
   });
   return result;
 }

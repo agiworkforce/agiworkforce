@@ -39,6 +39,7 @@ import {
 import { dbLowPowerEnabled } from '@/lib/server/cron-low-power';
 import type { AutoFallbackRoute } from '@agiworkforce/routing';
 import type { ManagedCloudPolicySnapshot } from '@/lib/server/managed-cloud-routing/admission';
+import type { InferenceSwitchedOff } from '@/lib/feature-flags/inference-kill-switches';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
   createClaimedUserScopedDb,
@@ -201,9 +202,10 @@ export interface ScheduledRunRoute {
   modelKey: string;
   routeId: string;
   /**
-   * The routes admission ranked behind this one and the account rules it
-   * admitted them under, for the run it was admitted for. A checkpoint never
-   * stores it: a stale policy must not admit a hop days later.
+   * The routes admission ranked behind this one and the account rules and
+   * switches it admitted them under, for the run it was admitted for. A
+   * checkpoint never stores it: a stale policy must not admit a hop days later,
+   * so a run resumed from an approval continues on its stored route alone.
    */
   failover?: ScheduledRunFailover;
 }
@@ -212,6 +214,8 @@ export interface ScheduledRunFailover {
   routes: readonly AutoFallbackRoute[];
   policy: ManagedCloudPolicySnapshot;
   harnessId: string;
+  /** What was switched off for this account when the run was admitted. */
+  switchedOff?: InferenceSwitchedOff;
 }
 
 export type ScheduledRunApprovalCheckpoint = Pick<

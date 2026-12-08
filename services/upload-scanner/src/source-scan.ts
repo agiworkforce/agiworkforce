@@ -105,9 +105,16 @@ const PDF_OBJECT_END = 'endobj';
 // stream opener in the next chunk.
 const PDF_DICT_CLOSE = `>>(?![\\0\\t\\n\\f\\r ]{0,${PDF_STREAM_GAP_MAX}}(?:s(?:t(?:r(?:e(?:a(?:m)?)?)?)?)?)?$)`;
 const PDF_STREAM_TOKENS = new RegExp(PDF_TOKEN);
+// Readers cap a name at 127 bytes and numbers are shorter still, so a token of
+// a dictionary longer than this is malformed. It is kept whole across a chunk
+// edge up to this length, and past it the dictionary's filter is not credited
+// however the file is chunked, so the verdict never depends on the chunking.
+const PDF_DICT_TOKEN_MAX = 256;
 // Before a `<<` opens a dictionary in a body, a token counts only where a PDF
 // token can start (after white space or a bracket) and when no `/` follows, so
-// a URL such as `example.com/JS/app.js` or `.../Launch<` is prose.
+// a URL such as `example.com/JS/app.js` or `.../Launch<` is prose. A body is
+// opened only after the object's own dictionary closes, so names in it before
+// a `<<` belong to no dictionary a reader could take for an action.
 const PDF_BODY_BARE_TOKEN = new RegExp(
   `(?<=[\\0\\t\\n\\f\\r <>\\[\\](){}])(?:${PDF_TOKEN_ALTERNATION})(?=[^A-Za-z0-9_/])`,
 );
@@ -167,6 +174,10 @@ export function createPdfActiveContentDetector(): {
   let expectKey = false;
   let filterValue: 'none' | 'pending' | 'array' = 'none';
   let filtered = false;
+  // A `/Filter` key whose value names no filter withdraws the filter for the
+  // whole dictionary: a reader that takes the first of two keys may read
+  // `/Filter null /Filter /FlateDecode` as unfiltered, so the body is read.
+  let filterWithdrawn = false;
   // A token longer than the kept tail crossed a chunk edge, so key and value
   // positions in this dictionary can no longer be told apart.
   let desynced = false;
@@ -190,13 +201,21 @@ export function createPdfActiveContentDetector(): {
     expectKey = false;
     filterValue = 'none';
     filtered = false;
+    filterWithdrawn = false;
     desynced = false;
+  };
+  const withdrawFilter = () => {
+    filterWithdrawn = true;
+    filtered = false;
   };
   // A value at depth 1 completes the pending key. A token where a key is due
   // is the rest of an indirect reference (`5 0 R`) and changes nothing.
   const topValue = (isName: boolean) => {
     if (expectKey) return;
-    if (filterValue === 'pending' && isName && !desynced) filtered = true;
+    if (filterValue === 'pending') {
+      if (isName && !desynced && !filterWithdrawn) filtered = true;
+      else if (!isName) withdrawFilter();
+    }
     filterValue = 'none';
     expectKey = true;
   };
@@ -281,12 +300,18 @@ export function createPdfActiveContentDetector(): {
         ) {
           // From `at`, not the token: a `>>` skipped before it may still open a
           // stream once the keyword after it arrives.
-          const keep = Math.max(at, text.length - PDF_OUTSIDE_TAIL);
-          if (keep > match.index && atTop()) desynced = true;
+          let keep = Math.max(at, text.length - PDF_OUTSIDE_TAIL);
+          if (keep > match.index) {
+            if (text.length - match.index <= PDF_DICT_TOKEN_MAX) keep = match.index;
+            else if (nesting > 0) desynced = true;
+          }
           tail = text.slice(keep);
           return;
         }
         at = pattern.lastIndex;
+        if (state === 'normal' && nesting > 0 && event.length > PDF_DICT_TOKEN_MAX) {
+          desynced = true;
+        }
         // Every lexer state tries the tokens first, so a name equal to one is one.
         if (PDF_ACTIVE_TOKENS.includes(event)) {
           found = true;
@@ -310,16 +335,22 @@ export function createPdfActiveContentDetector(): {
           } else if (event === '[') {
             if (atTop() && !expectKey && filterValue === 'pending') filterValue = 'array';
             open('array');
-          } else if (event === ']' || event === '>>') {
+          } else if (event === ']' || event === '>>' || (event.startsWith('>>') && !atTop())) {
+            // A stream follows only the object's own dictionary. After a
+            // nested `>>` the keyword is a plain token and what follows is
+            // read as the dictionary a lenient reader would continue.
+            if (event !== ']' && event !== '>>') at = match.index + 2;
             close();
             if (atTop()) {
-              if (filterValue === 'array') filterValue = 'none';
+              if (filterValue === 'array') {
+                filterValue = 'none';
+                if (!filtered) withdrawFilter();
+              }
               topValue(false);
             }
           } else if (event.startsWith('>>')) {
-            const closesTop = atTop();
             close();
-            streamFiltered = closesTop && filtered && !desynced;
+            streamFiltered = filtered && !desynced;
             bodyDictionary = false;
             bodyStart = true;
             state = 'stream';
@@ -339,7 +370,8 @@ export function createPdfActiveContentDetector(): {
               outer[0] === 'dict' &&
               outer[1] === 'array' &&
               filterValue === 'array' &&
-              !desynced
+              !desynced &&
+              !filterWithdrawn
             ) {
               filtered = true;
             }

@@ -93,11 +93,13 @@ stream whose own dictionary names a filter: compressed stream data is close to
 random, and a three-byte `/JS` turns up by chance about once in every 22 MiB of
 it. A filter counts only as a key of that dictionary whose value is a name or an
 array holding one, so `/Filter []`, `/Filter null`, a nested `/Filter` or
-`/Type /Filter` leave the body read. In an unfiltered body a token counts
+`/Type /Filter` leave the body read, and one such key withdraws the filter even
+when another `/Filter` key names one. A dictionary token longer than 256 bytes
+also leaves the body read, however the file is chunked. In an unfiltered body a token counts
 where a PDF token can start (after white space or a bracket) with no `/` after
 it, and anywhere once a `<<` opens a dictionary, so prose holding a URL such as
-`example.com/JS/app.js` or a `/JS/` folder is not refused. A `>> stream` inside a comment, a string or a hex string does not open a
-stream, a filtered stream whose object ends before its `endstream` is refused,
+`example.com/JS/app.js` or a `/JS/` folder is not refused. A `>> stream` inside a comment, a string or a hex string, or after a nested
+dictionary closes, does not open a stream, a filtered stream whose object ends before its `endstream` is refused,
 and so is a file that ends inside a stream, as `active_pdf`. The scan is a
 heuristic, not a parser: an object inside a compressed stream is invisible to
 it, and so is a token written with `#` name

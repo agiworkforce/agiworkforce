@@ -47,6 +47,8 @@ import {
   CLOUD_COMPUTER_ACTION_CLASSES,
   MAX_DEVICE_STEP_IMAGE_BASE64_LENGTH,
   MAX_DEVICE_STEPS_PER_PAUSE,
+  PLACES_RESULT_NOT_SAVED_TEXT,
+  isPlacesContentTool,
 } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope, AgentTaskState } from '@agiworkforce/types/protocol';
 import { z } from 'zod';
@@ -285,6 +287,36 @@ const CheckpointMessageSchema = z
     __retainedToolResultReference: z.string().uuid().optional(),
   })
   .passthrough();
+
+/**
+ * What of a run's messages a checkpoint may keep. A checkpoint is replayed to the model on resume
+ * and held until the run settles, and a Places tool's result in it is the words the model read,
+ * which hold names, addresses and ratings; Maps Platform terms let a store keep the place ID and
+ * nothing else Places returns (WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01). A `tool` message that
+ * answers a Places tool call keeps the note in place of its text, and the model that resumes can
+ * search again. The tool is found from the assistant message that made the call, the only place the
+ * checkpoint records the name.
+ */
+export function checkpointMessagesForStorage(raw: unknown[]): CloudAgentCheckpointMessage[] {
+  const messages = z.array(CheckpointMessageSchema).parse(raw);
+  const placesCallIds = new Set<string>();
+  for (const message of messages) {
+    if (message.role !== 'assistant') continue;
+    for (const call of message.tool_calls ?? []) {
+      if (!call || typeof call !== 'object') continue;
+      const { id, function: fn } = call as { id?: unknown; function?: { name?: unknown } };
+      if (typeof id === 'string' && typeof fn?.name === 'string' && isPlacesContentTool(fn.name)) {
+        placesCallIds.add(id);
+      }
+    }
+  }
+  if (placesCallIds.size === 0) return messages;
+  return messages.map((message) =>
+    message.role === 'tool' && message.tool_call_id && placesCallIds.has(message.tool_call_id)
+      ? { ...message, content: PLACES_RESULT_NOT_SAVED_TEXT }
+      : message,
+  );
+}
 
 const PendingToolCallSchema = z.object({
   id: z.string().min(1).max(256),
@@ -1704,7 +1736,7 @@ export async function saveCloudAgentApprovalCheckpoint(
   input: CloudAgentCheckpointWrite,
 ): Promise<CloudAgentApprovalCheckpoint> {
   const request = z.record(z.string(), z.unknown()).parse(input.request);
-  const messages = z.array(CheckpointMessageSchema).parse(input.messages);
+  const messages = checkpointMessagesForStorage(input.messages);
   const pendingToolCalls = z
     .array(PendingToolCallSchema)
     .min(1)
@@ -1936,7 +1968,7 @@ export async function saveCloudAgentCallerCheckpoint(
   if (request['caller_tool_handoff_version'] !== AGENT_EVENT_SCHEMA_VERSION) {
     throw new CloudAgentCallerResultError('The caller did not offer this continuation protocol');
   }
-  const messages = z.array(CheckpointMessageSchema).parse(input.messages);
+  const messages = checkpointMessagesForStorage(input.messages);
   const pending = z
     .array(
       PendingToolCallSchema.extend({ argsMalformed: z.literal(true).optional() }).refine(
@@ -2394,7 +2426,7 @@ export async function saveCloudAgentInputCheckpoint(
   },
 ): Promise<CloudAgentInputCheckpoint> {
   const request = z.record(z.string(), z.unknown()).parse(input.request);
-  const messages = z.array(CheckpointMessageSchema).parse(input.messages);
+  const messages = checkpointMessagesForStorage(input.messages);
   const pendingToolCalls = z
     .array(PendingToolCallSchema)
     .min(1)
@@ -2737,7 +2769,7 @@ async function persistCloudAgentDeviceCheckpoint(
   input: SaveCloudAgentDeviceCheckpointInput,
 ): Promise<CloudAgentDeviceCheckpoint> {
   const request = z.record(z.string(), z.unknown()).parse(input.request);
-  const messages = z.array(CheckpointMessageSchema).parse(input.messages);
+  const messages = checkpointMessagesForStorage(input.messages);
   const pendingToolCalls = z
     .array(PendingToolCallSchema)
     .min(1)
@@ -3231,7 +3263,7 @@ export async function saveCloudAgentPauseCheckpoint(
   },
 ): Promise<CloudAgentApprovalCheckpoint> {
   const request = z.record(z.string(), z.unknown()).parse(input.request);
-  const messages = z.array(CheckpointMessageSchema).parse(input.messages);
+  const messages = checkpointMessagesForStorage(input.messages);
   const nextEventSequence = z.number().int().nonnegative().parse(input.nextEventSequence);
   const completedSteps = z.number().int().nonnegative().parse(input.completedSteps);
   const events = z.array(AgentEventEnvelopeSchema).min(2).max(8).parse(input.events);

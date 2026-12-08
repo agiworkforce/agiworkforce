@@ -298,7 +298,7 @@ const INERT_INSPECTIONS = {
   'a comment': `
 export async function POST(request) {
   const form = await request.formData();
-  // await refuseUnsafeUpload(bytes, 'application/zip', { filename: 'f' });
+  // await scanUploadBytes(bytes, 'application/zip', { filename: 'f' });
   return store(form);
 }
 `,
@@ -332,7 +332,7 @@ export async function POST(request) {
   const form = await request.formData();
   return store(form);
 }
-function refuseUnsafeUpload(bytes) { return bytes; }
+function scanUploadBytes(bytes) { return bytes; }
 `,
 };
 
@@ -387,11 +387,11 @@ test('a scanner whose parts exist only in comments or unexported text inspects n
 test('a read inspected through a same-file helper the handler calls is inspected', () => {
   const tree = baseTree();
   tree[SINGLE_REQUEST_ROUTES[0]] = `
-import { refuseUnsafeUpload } from '@/lib/security/upload-scan';
+import { scanUploadBytes } from '@/lib/security/upload-scan';
 async function readDraft(request) {
   const form = await request.formData();
   const bytes = new Uint8Array(await form.get('file').arrayBuffer());
-  await refuseUnsafeUpload(bytes, 'application/zip', { filename: 'f' });
+  await scanUploadBytes(bytes, 'application/zip', { filename: 'f' });
   return bytes;
 }
 export async function POST(request) {
@@ -400,6 +400,22 @@ export async function POST(request) {
 `;
   const result = run(fixture(tree));
   assert.equal(result.code, 0, result.output);
+});
+
+// AUDIT-UPLOAD-REFUSE-UNSAFE-STALE-REFS-01: `refuseUnsafeUpload` was deleted from the product, so a
+// call to that name inspects nothing and earns no credit.
+test('a call to the deleted refuseUnsafeUpload is not an inspection', () => {
+  const tree = baseTree();
+  tree[SINGLE_REQUEST_ROUTES[0]] = `
+export async function POST(request) {
+  const form = await request.formData();
+  await refuseUnsafeUpload(await form.get('file').arrayBuffer(), 'application/zip', { filename: 'f' });
+  return store(form);
+}
+`;
+  const result = run(fixture(tree));
+  assert.equal(result.code, 1);
+  assert.match(result.output, /reads caller bytes \(formData\) and inspects none of them/);
 });
 
 test('a byte read that is only commented out does not keep a deferral entry alive', () => {

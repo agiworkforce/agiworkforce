@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   recordEmailOutcome: vi.fn(),
   appendHandoffMessage: vi.fn(),
   listFreshOnlineAgents: vi.fn(),
+  recordEmailSend: vi.fn(),
 }));
 
 vi.mock('@clerk/nextjs/server', () => ({ auth: mocks.auth }));
@@ -26,6 +27,14 @@ vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.withRateLimit }));
 vi.mock('@/lib/auth-guards', () => ({ requirePlatformAdmin: mocks.requirePlatformAdmin }));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+}));
+// A sent email is accrued to the cost ledger in the background, behind a lazy
+// import, and the database driver sends that insert through the global fetch
+// this file stubs, where it would count as a second email
+// (SUPPORT-HANDOFF-CREATE-ROUTE-FETCH-FLAKE-01).
+vi.mock('@/lib/services/infrastructure-cost', async (importOriginal) => ({
+  ...(await importOriginal<InfrastructureCostModule>()),
+  recordEmailSend: mocks.recordEmailSend,
 }));
 vi.mock('@/lib/support/handoff/store', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
@@ -100,6 +109,12 @@ function req(url: string, method = 'GET') {
 
 const ctx = { params: Promise.resolve({ sessionId: 'session-1' }) };
 
+/** Lets whatever a request left running in the background finish, so a count is the request's own. */
+async function settleBackgroundWork(): Promise<void> {
+  await vi.dynamicImportSettled();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal('fetch', fetchMock);
@@ -167,7 +182,9 @@ describe('GET /api/support/handoff/[sessionId]', () => {
     expect(payload.status).toBe('timed_out_emailed');
     expect(payload.waitExpiresAt).toBeUndefined();
     expect(payload.nextStep.kind).toBe('email_sent');
+    await settleBackgroundWork();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mocks.recordEmailSend).toHaveBeenCalledOnce();
   });
 
   it('sends no second email when another poll already won the transition', async () => {
@@ -180,6 +197,7 @@ describe('GET /api/support/handoff/[sessionId]', () => {
     const response = await GET(req('http://localhost/api/support/handoff/session-1'), ctx);
 
     expect((await response.json()).status).toBe('timed_out_emailed');
+    await settleBackgroundWork();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
@@ -285,3 +303,4 @@ describe('agent surface', () => {
 });
 
 type ImportedModule0 = typeof import('@/lib/support/handoff/store');
+type InfrastructureCostModule = typeof import('@/lib/services/infrastructure-cost');

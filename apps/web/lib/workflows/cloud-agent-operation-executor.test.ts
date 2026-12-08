@@ -498,6 +498,76 @@ describe('durable cloud agent operation executor', () => {
     expect(receiptMocks.reconcile).not.toHaveBeenCalled();
   });
 
+  describe('naming the tool to the receipt store', () => {
+    // WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01: the store reduces a Places tool's result by tool
+    // name, because a result can arrive with no card to recognise it by.
+    const toolOperation = {
+      userId: 'user-1',
+      runId: '0190a000-0000-7000-8000-000000000001',
+      billingIdempotencyKey: 'agi.chat.web.request-1',
+      operationKey: 'tool:call-1',
+      operationKind: 'tool' as const,
+      retrySafety: 'unsafe' as const,
+      payload: {},
+      resultSchema: ResultSchema,
+    };
+
+    it('passes the tool name when it completes the operation', async () => {
+      receiptMocks.claim.mockResolvedValue({
+        disposition: 'acquired',
+        operationId: '0190a000-0000-7000-8000-000000000002',
+        leaseToken: '0190a000-0000-7000-8000-000000000003',
+        attempt: 1,
+      });
+      receiptMocks.complete.mockResolvedValue({ status: 'completed' });
+
+      await executeCloudAgentOperation(db, {
+        ...toolOperation,
+        toolName: 'search_places',
+        execute: vi.fn().mockResolvedValue({ answer: 1 }),
+      });
+
+      expect(receiptMocks.complete).toHaveBeenCalledWith(
+        db,
+        expect.objectContaining({ toolName: 'search_places' }),
+      );
+    });
+
+    it('passes the tool name when it settles an outcome that was never observed', async () => {
+      receiptMocks.claim.mockResolvedValue({ disposition: 'outcome_unknown' });
+
+      await executeCloudAgentOperation(db, {
+        ...toolOperation,
+        toolName: 'plan_itinerary',
+        execute: vi.fn(),
+        reconcile: vi.fn().mockResolvedValue({ outcome: 'completed', result: { answer: 7 } }),
+      });
+
+      expect(receiptMocks.reconcile).toHaveBeenCalledWith(
+        db,
+        expect.objectContaining({ toolName: 'plan_itinerary' }),
+      );
+    });
+
+    it('names no tool for an operation that is not a named tool call', async () => {
+      receiptMocks.claim.mockResolvedValue({
+        disposition: 'acquired',
+        operationId: '0190a000-0000-7000-8000-000000000002',
+        leaseToken: '0190a000-0000-7000-8000-000000000003',
+        attempt: 1,
+      });
+      receiptMocks.complete.mockResolvedValue({ status: 'completed' });
+
+      await executeCloudAgentOperation(db, {
+        ...toolOperation,
+        operationKind: 'provider',
+        execute: vi.fn().mockResolvedValue({ answer: 1 }),
+      });
+
+      expect(receiptMocks.complete.mock.calls[0]?.[1]).not.toHaveProperty('toolName');
+    });
+  });
+
   describe('reconciling an outcome that was never observed', () => {
     const unknownOperation = {
       userId: 'user-1',
