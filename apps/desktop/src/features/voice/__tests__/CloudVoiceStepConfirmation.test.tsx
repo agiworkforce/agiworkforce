@@ -1,8 +1,14 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ToolApprovalRequest } from '@agiworkforce/types';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CloudVoiceActionDialog } from '../CloudVoiceActionDialog';
+import { APPROVAL_ARMING_DELAY_MS, CloudVoiceActionDialog } from '../CloudVoiceActionDialog';
+
+function waitOutArmingDelay(): void {
+  act(() => {
+    vi.advanceTimersByTime(APPROVAL_ARMING_DELAY_MS);
+  });
+}
 
 const PAUSED_ACTION = 'Close the unsaved document.';
 
@@ -57,7 +63,14 @@ function renderPaused(
 }
 
 describe('CloudVoiceActionDialog paused step', () => {
-  afterEach(cleanup);
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it('asks about the paused step with the harness verdict and both answers', () => {
     renderPaused();
@@ -78,6 +91,7 @@ describe('CloudVoiceActionDialog paused step', () => {
   it('answers with no standing grant unless the user asks for one', () => {
     const { onApproveStep } = renderPaused();
 
+    waitOutArmingDelay();
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
 
     expect(onApproveStep).toHaveBeenCalledWith(false);
@@ -87,6 +101,7 @@ describe('CloudVoiceActionDialog paused step', () => {
     const { onApproveStep } = renderPaused();
 
     fireEvent.click(screen.getByRole('checkbox'));
+    waitOutArmingDelay();
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
 
     expect(onApproveStep).toHaveBeenCalledWith(true);
@@ -97,6 +112,7 @@ describe('CloudVoiceActionDialog paused step', () => {
 
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
 
+    waitOutArmingDelay();
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     expect(onApproveStep).toHaveBeenCalledWith(false);
   });
@@ -136,5 +152,50 @@ describe('CloudVoiceActionDialog paused step', () => {
     );
 
     expect(screen.getByRole('dialog', { name: 'Confirm this step' })).toBeInTheDocument();
+  });
+
+  it('does not approve a step answered before the delay has passed, and still lets a denial through', () => {
+    const { onApproveStep, onDenyStep } = renderPaused();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(onApproveStep).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deny' }));
+    expect(onDenyStep).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps keyboard focus on Deny while a step waits, never on Approve', () => {
+    renderPaused();
+
+    expect(screen.getByRole('button', { name: 'Deny' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Approve' })).not.toHaveFocus();
+  });
+
+  it('waits again when a second step arrives in the dialog that is already open', () => {
+    const onApproveStep = vi.fn();
+    const props = {
+      action: PAUSED_ACTION,
+      isPaused: true,
+      error: null,
+      isExecuting: true,
+      isStopping: false,
+      isRecovery: false,
+      requiresComputerUseConsent: false,
+      onApprove: vi.fn(),
+      onUseAsText: vi.fn(),
+      onCancel: vi.fn(),
+      onApproveStep,
+      onDenyStep: vi.fn(),
+    };
+    const { rerender } = render(<CloudVoiceActionDialog approval={approval()} {...props} />);
+    waitOutArmingDelay();
+
+    rerender(<CloudVoiceActionDialog approval={approval({ requestId: 'req-10' })} {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(onApproveStep).not.toHaveBeenCalled();
+
+    waitOutArmingDelay();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(onApproveStep).toHaveBeenCalledTimes(1);
   });
 });

@@ -28,6 +28,11 @@ export function disconnectConfirmation(login: string): { title: string; message:
   };
 }
 
+interface Notice {
+  text: string;
+  tone: 'error' | 'info';
+}
+
 type Load =
   | { status: 'loading' }
   | { status: 'error' }
@@ -59,7 +64,7 @@ export function GitHubConnections() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [adding, setAdding] = useState(false);
   const [disconnecting, setDisconnecting] = useState<number | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const request = useRef(0);
   const mounted = useRef(true);
 
@@ -104,10 +109,12 @@ export function GitHubConnections() {
       if (started.kind === 'returned') {
         router.push({ pathname: '/(app)/github/installed', params: started.result });
       } else if (started.kind === 'failed') {
-        setNotice(GITHUB_CONNECT_FAILED);
+        setNotice({ text: GITHUB_CONNECT_FAILED, tone: 'error' });
       }
     } catch (error: unknown) {
-      if (mounted.current) setNotice(describeCloudCodeError(error, GITHUB_CONNECT_FAILED));
+      if (mounted.current) {
+        setNotice({ text: describeCloudCodeError(error, GITHUB_CONNECT_FAILED), tone: 'error' });
+      }
     } finally {
       if (mounted.current) setAdding(false);
     }
@@ -117,8 +124,9 @@ export function GitHubConnections() {
     setDisconnecting(installation.installation_id);
     setNotice(null);
     try {
-      await disconnectGitHubInstallation(installation.installation_id);
+      const unlinkedNotice = await disconnectGitHubInstallation(installation.installation_id);
       if (mounted.current) {
+        if (unlinkedNotice) setNotice({ text: unlinkedNotice, tone: 'info' });
         setLoad((previous) =>
           previous.status === 'ready'
             ? {
@@ -131,7 +139,9 @@ export function GitHubConnections() {
         );
       }
     } catch (error: unknown) {
-      if (mounted.current) setNotice(describeCloudCodeError(error, GITHUB_DISCONNECT_FAILED));
+      if (mounted.current) {
+        setNotice({ text: describeCloudCodeError(error, GITHUB_DISCONNECT_FAILED), tone: 'error' });
+      }
     } finally {
       if (mounted.current) setDisconnecting(null);
     }
@@ -232,10 +242,15 @@ export function GitHubConnections() {
       {notice ? (
         <RowFrame>
           <Text
-            accessibilityRole="alert"
-            style={{ flex: 1, color: colors.agentError, fontSize: typeScale.footnote }}
+            accessibilityRole={notice.tone === 'error' ? 'alert' : 'text'}
+            accessibilityLiveRegion="polite"
+            style={{
+              flex: 1,
+              color: notice.tone === 'error' ? colors.agentError : colors.textSecondary,
+              fontSize: typeScale.footnote,
+            }}
           >
-            {notice}
+            {notice.text}
           </Text>
         </RowFrame>
       ) : null}

@@ -1547,12 +1547,14 @@ async fn run_user_hook_sandboxed(
         program,
         args,
         scratch,
+        held,
     }) = wrapped
     else {
         return run_hook_on_host(hook, stdin, timeout).await;
     };
     let mut cmd = tokio::process::Command::new(program);
     cmd.args(args);
+    held.pass_to(cmd.as_std_mut());
     // ENVIRONMENT POLICY CALL SITE: this is the one sandboxed child hooks.rs
     // spawns itself. The sandbox lane's function that applies the resolved
     // environment policy to a child takes `cmd` here, before it is spawned.

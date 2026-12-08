@@ -7,6 +7,7 @@ import {
   type RouteDependentCapabilityName,
 } from '@agiworkforce/model-registry';
 import {
+  canAccessModelForSubscriptionTier,
   evaluateCapabilityAdmission,
   requireBillingPlanTier,
   type BillingPlanTier,
@@ -760,9 +761,23 @@ const tierGatedSlotsByModelKey = ((): Map<string, string[]> => {
   return slotsByModelKey;
 })();
 
-function tierAdmissionRejection(modelKey: string, tier: string): string | null {
+/**
+ * A model no tier's slot list carries gets no grant from the slot table. On
+ * managed cloud the catalog's plan tables decide it instead, so a model kept
+ * out of every slot (a Max-only pick, say) is not open to every plan. Other
+ * trust modes spend the caller's own key or hardware and keep no plan gate.
+ */
+function tierAdmissionRejection(
+  modelKey: string,
+  tier: RoutingTier,
+  trustMode: RoutingTrustMode,
+): string | null {
   const gatedSlots = tierGatedSlotsByModelKey.get(modelKey);
-  if (!gatedSlots) return null;
+  if (!gatedSlots) {
+    if (trustMode !== MANAGED_TRUST_MODE) return null;
+    if (canAccessModelForSubscriptionTier(modelKey, tier)) return null;
+    return `model ${modelKey} is not included in plan ${tier} on managed cloud`;
+  }
   const policy = registry.policies.auto;
   const allowedSlots = policy.tierAllowedSlots[tier] ?? [policy.fallbackSlot];
   if (gatedSlots.some((slotId) => allowedSlots.includes(slotId))) return null;
@@ -1750,7 +1765,9 @@ function evaluateEligibility(
     reasons.push(`model ${modelKey} passed its deprecation date`);
   }
   const tier = normalizeTier(request.subscriptionTier);
-  const tierRejection = tierGranted ? null : tierAdmissionRejection(modelKey, tier);
+  const tierRejection = tierGranted
+    ? null
+    : tierAdmissionRejection(modelKey, tier, request.trustMode);
   if (tierRejection) reasons.push(tierRejection);
   const usOnlyPolicy = registry.policies.auto.providerPolicies.usOnly;
   if (

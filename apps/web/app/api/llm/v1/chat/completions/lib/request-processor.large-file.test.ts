@@ -28,7 +28,8 @@ const mocks = vi.hoisted(() => ({
 
 // A research turn is counted against the plan's runs in the key-value store,
 // which these tests do not run; the count itself is tested on its own.
-vi.mock('@/lib/server/deep-research-count', () => ({
+vi.mock('@/lib/server/deep-research-count', async (importOriginal) => ({
+  ...(await importOriginal<DeepResearchCountModule>()),
   admitDeepResearchRun: async () => ({ release: async () => undefined }),
 }));
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
@@ -99,6 +100,7 @@ import {
   restoreCheckpointedTurn,
 } from './approval-checkpoint-request';
 import { processRequest } from './request-processor';
+type DeepResearchCountModule = typeof import('@/lib/server/deep-research-count');
 
 const LARGE_ID = '11111111-1111-4111-8111-111111111111';
 const SMALL_ID = '33333333-3333-4333-8333-333333333333';

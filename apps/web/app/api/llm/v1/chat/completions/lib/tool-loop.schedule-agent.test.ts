@@ -34,6 +34,7 @@ vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
 
 import { CREATE_SCHEDULE_TOOL_NAME } from '@/lib/server/tools/schedule-tool';
 import { executeOfferedToolCall } from './tool-loop';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
 
@@ -58,6 +59,7 @@ function createSchedule(agentId?: string | null) {
     requestId: 'request-1',
     planTier: 'pro',
     surface: 'web',
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   });
 }
 

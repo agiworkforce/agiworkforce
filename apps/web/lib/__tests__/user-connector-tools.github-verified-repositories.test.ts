@@ -155,6 +155,72 @@ describe('GitHub connector tools stay inside the repositories the linking accoun
   });
 });
 
+describe('GitHub connector writes need the linking account to push there', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('does not comment or review where the account can only read', async () => {
+    linkInstallations([{ ...ACME_INSTALLATION, writable_repositories: [] }]);
+    const execute = makeUserConnectorExecutor('user-1');
+
+    const comment = await execute('github', 'post_issue_comment', {
+      owner: 'acme',
+      repo: 'docs',
+      issue_number: 3,
+      body: 'hello',
+    });
+    const review = await execute('github', 'post_pull_request_review', {
+      owner: 'acme',
+      repo: 'docs',
+      pull_number: 4,
+      body: 'looks good',
+    });
+
+    expect(comment.isError).toBe(true);
+    expect(comment.content).toMatch(/cannot push/);
+    expect(review.isError).toBe(true);
+    expect(mocks.getInstallationAccessToken).not.toHaveBeenCalled();
+    expect(mocks.postIssueComment).not.toHaveBeenCalled();
+    expect(mocks.postPrReview).not.toHaveBeenCalled();
+  });
+
+  it('refuses a write on a link that never recorded what it can push to', async () => {
+    linkInstallations([ACME_INSTALLATION]);
+
+    const comment = await makeUserConnectorExecutor('user-1')('github', 'post_issue_comment', {
+      owner: 'acme',
+      repo: 'docs',
+      issue_number: 3,
+      body: 'hello',
+    });
+
+    expect(comment.isError).toBe(true);
+    expect(mocks.postIssueComment).not.toHaveBeenCalled();
+  });
+
+  it('comments where the account can push', async () => {
+    linkInstallations([{ ...ACME_INSTALLATION, writable_repositories: ['acme/docs'] }]);
+
+    const comment = await makeUserConnectorExecutor('user-1')('github', 'post_issue_comment', {
+      owner: 'acme',
+      repo: 'docs',
+      issue_number: 3,
+      body: 'hello',
+    });
+
+    expect(comment.isError).toBe(false);
+    expect(mocks.getInstallationAccessToken).toHaveBeenCalledWith(41);
+    expect(mocks.postIssueComment).toHaveBeenCalledWith(
+      'installation-token',
+      'acme',
+      'docs',
+      3,
+      'hello',
+    );
+  });
+});
+
 describe('GitHub installations carry the set the linking account can push to', () => {
   beforeEach(() => {
     vi.clearAllMocks();

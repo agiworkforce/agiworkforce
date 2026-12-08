@@ -163,7 +163,7 @@ describe('pair credential rotation', () => {
     }
   });
 
-  it('blocks registration while a recovery rotation awaits its acknowledgement', async () => {
+  it('refuses the superseded token while a recovery rotation awaits its acknowledgement', async () => {
     const { code } = await pairing();
     const original = (await (await claim(code)).json()).pairToken;
     const pause = pauseRotationReply();
@@ -172,7 +172,7 @@ describe('pair credential rotation', () => {
     const old = await RelayClient.connect(relay.ws);
     try {
       old.send({ type: 'register', code, role: 'mobile', pairToken: original });
-      expect(await old.frame('error')).toMatchObject({ error: 'service_unavailable' });
+      expect(await old.frame('error')).toMatchObject({ error: 'pairing_not_found' });
       pause.release();
       const recovered = await recovering;
       expect(recovered.status).toBe(200);
@@ -284,5 +284,28 @@ describe('pair credential rotation', () => {
       body: JSON.stringify({ role: 'mobile', accountId: ACCOUNT }),
     });
     expect(missing.status).toBe(409);
+  });
+
+  it('a tokenless register never blocks a claim', async () => {
+    const { code } = await pairing();
+    store.stalled = true;
+    const lookups = vi.mocked(db.getSessionByCode).mock.calls.length;
+    const stranger = await RelayClient.connect(relay.ws);
+    try {
+      stranger.send({ type: 'register', code, role: 'mobile' });
+      const deadline = Date.now() + 3_000;
+      while (vi.mocked(db.getSessionByCode).mock.calls.length === lookups) {
+        if (Date.now() > deadline) throw new Error('the register never reached the store');
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      store.stalled = false;
+
+      const claimed = await claim(code);
+      expect(claimed.status).toBe(200);
+      expect((await claimed.json()).pairToken).toEqual(expect.any(String));
+    } finally {
+      store.stalled = false;
+      stranger.close();
+    }
   });
 });

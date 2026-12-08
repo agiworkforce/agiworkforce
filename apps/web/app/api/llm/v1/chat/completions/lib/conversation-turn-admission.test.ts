@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
-import { requireProviderDefaultModel } from '@agiworkforce/types';
+import { getPlanMaxConcurrentTurns, requireProviderDefaultModel } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/server/terms');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
 type ScanModule2 = typeof import('@/lib/services/cloud-agent-run-service');
@@ -61,7 +61,10 @@ vi.mock('@/lib/error-handler', async (importOriginal) => ({
   ...(await importOriginal<RetainedMockModule1>()),
   withErrorHandler: <T extends (...args: never[]) => unknown>(handler: T) => handler,
 }));
-vi.mock('@/lib/model-tiers', () => ({ canAccessModel: () => true }));
+vi.mock('@/lib/model-tiers', async (importOriginal) => ({
+  ...(await importOriginal<ModelTiersModule>()),
+  canAccessModel: () => true,
+}));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => {
   const { createDatabaseAdapterFake } = await import('@/test/database-adapter-fake');
   return {
@@ -225,6 +228,8 @@ vi.mock('@/lib/services/llm-cost-calculator', () => ({
 }));
 
 import { POST } from '@/app/api/llm/v1/chat/completions/route';
+import { conversationTurnLockKey, userTurnsLockKey } from './conversation-turn-admission';
+type ModelTiersModule = typeof import('@/lib/model-tiers');
 
 interface StoredRun {
   id: string;
@@ -281,11 +286,13 @@ function makeSubscription() {
  * one session, and `pg_advisory_xact_lock` queues callers on the same key until
  * the holding transaction commits or rolls back.
  */
-function makeLockingDb(advisoryKeys: string[]) {
+function makeLockingDb(advisoryKeys: string[], liveChatRuns = 0) {
   const lockTails = new Map<string, Promise<void>>();
 
-  const baseQuery = async (sql: string): Promise<Record<string, unknown>[]> =>
-    /web_conversations/i.test(sql) ? [{ id: CONVERSATION_ID, user_id: USER_ID }] : [];
+  const baseQuery = async (sql: string): Promise<Record<string, unknown>[]> => {
+    if (/from public\.cloud_agent_runs runs/i.test(sql)) return [{ active: liveChatRuns }];
+    return /web_conversations/i.test(sql) ? [{ id: CONVERSATION_ID, user_id: USER_ID }] : [];
+  };
 
   const makeAdapter = (
     query: (sql: string, params?: unknown[]) => Promise<Record<string, unknown>[]>,
@@ -296,7 +303,7 @@ function makeLockingDb(advisoryKeys: string[]) {
     withOrg: () => makeAdapter(query),
     dispose: async () => undefined,
     transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
-      const lockHold: { release: () => void } = { release: () => {} };
+      const heldLocks: Array<() => void> = [];
       const txQuery = async (
         sql: string,
         params?: unknown[],
@@ -314,13 +321,13 @@ function makeLockingDb(advisoryKeys: string[]) {
           ahead.then(() => held),
         );
         await ahead;
-        lockHold.release = release;
+        heldLocks.push(release);
         return [];
       };
       try {
         return await fn(makeAdapter(txQuery));
       } finally {
-        lockHold.release();
+        for (const release of heldLocks) release();
       }
     },
   });
@@ -497,9 +504,58 @@ describe('WEB-ROUTE-NEAR-SIMULTANEOUS-TURNS-SAME-01', () => {
     const response = await POST(makeAgiWorkRequest('solo-turn'));
 
     expect(response.status).toBe(SUCCESS_STATUS);
-    expect(advisoryKeys).toHaveLength(1);
-    expect(advisoryKeys[0]).toContain(USER_ID);
-    expect(advisoryKeys[0]).toContain(CONVERSATION_ID);
+    expect(advisoryKeys).toEqual([
+      userTurnsLockKey(USER_ID),
+      conversationTurnLockKey(USER_ID, CONVERSATION_ID),
+    ]);
+  });
+
+  it('refuses a turn while detached runs hold every turn the plan allows', async () => {
+    vi.clearAllMocks();
+    const ceiling = getPlanMaxConcurrentTurns(makeSubscription().plan_tier);
+    if (ceiling === null) throw new Error('the test plan has no finite concurrent-turn ceiling');
+
+    mockGetClerkAuthUser.mockResolvedValue({
+      userId: USER_ID,
+      email: 'u@example.com',
+      boundSurface: 'web',
+    });
+    mockGetSubscription.mockResolvedValue(makeSubscription());
+    rlsMocks.getUserScopedDb.mockResolvedValue({
+      db: makeLockingDb([], ceiling),
+      userId: USER_ID,
+      organizationId: null,
+    });
+    mockCheckAvailable.mockResolvedValue(true);
+    mockGetBalance.mockResolvedValue({
+      account_id: 'acct-1',
+      credits_remaining_cents: 10000,
+      credits_allocated_cents: 20000,
+    });
+    managedUsageMocks.reserve.mockImplementation(async (input) => ({
+      db: input.db,
+      userId: input.userId,
+      idempotencyKey: input.idempotencyKey,
+      requestHash: input.requestHash,
+      leaseToken: 'lease-test',
+      estimatedCostMicrousd: input.estimatedCostMicrousd,
+      estimatedCostCents: input.estimatedCostCents,
+    }));
+    mockGetProviderFromModel.mockReturnValue('zhipu');
+    workflowMocks.loadMcpTools.mockResolvedValue([]);
+    workflowMocks.loadConnectorTools.mockResolvedValue({ tools: [], dropped: [], limit: 32 });
+    runServiceMocks.findActive.mockResolvedValue(null);
+
+    const response = await POST(makeAgiWorkRequest('over-ceiling-turn'));
+
+    expect(response.status).toBe(429);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: 'concurrent_turn_limit_reached', concurrent_turn_limit: ceiling },
+    });
+    expect(runServiceMocks.createRun).not.toHaveBeenCalled();
+    expect(managedUsageMocks.finalize).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: 'failed' }),
+    );
   });
 });
 

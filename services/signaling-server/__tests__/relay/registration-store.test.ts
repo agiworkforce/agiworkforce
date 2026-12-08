@@ -219,7 +219,9 @@ describe('HTTP pairing lookups while the store is unavailable', () => {
     const { code } = await pairing();
     store.failing = true;
 
-    const lookup = await fetch(`${relay.http}/pairings/${code}`);
+    const lookup = await fetch(`${relay.http}/pairings/${code}`, {
+      headers: { authorization: `Bearer ${INTERNAL_SECRET}` },
+    });
     expect(lookup.status).toBe(503);
     expect(await lookup.json()).toEqual({ error: 'persistence_unavailable' });
 

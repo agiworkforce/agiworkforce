@@ -53,7 +53,9 @@ pub struct StdioTransport {
     shutdown_signal: Arc<tokio::sync::Notify>,
     negotiated: NegotiatedServer,
     notifications: Notifications,
-    _scratch: Option<tempfile::TempDir>,
+    /// The running start's private folder, kept until the next start or
+    /// until this transport is dropped.
+    _scratch: Option<Arc<std::sync::Mutex<Option<tempfile::TempDir>>>>,
 }
 
 enum EngineCommand {
@@ -606,49 +608,58 @@ impl StdioTransport {
             .collect();
         engine_env.insert("PATH".to_string(), final_path);
 
-        let (spawn_command, spawn_args, scratch) =
-            if super::sandbox::launch_runs_unsandboxed(&server_name, command, args) {
-                tracing::warn!(
-                    "[MCP Transport] Server '{}' runs outside the OS sandbox by user choice",
-                    server_name
-                );
-                (resolved, args.to_vec(), None)
-            } else {
-                match super::sandbox::mcp_server_sandbox_program(
-                    &resolved,
-                    args,
-                    allow_local_network,
-                    &|name| engine_env.get(name).cloned(),
-                )
-                .map_err(|e| {
-                    McpError::InvalidConfig(format!(
-                        "MCP server '{server_name}' must run sandboxed: {e}"
-                    ))
-                })? {
-                    Some(wrapped) => (wrapped.program, wrapped.args, wrapped.scratch),
-                    None => (resolved, args.to_vec(), None),
-                }
-            };
+        let sandboxed = if super::sandbox::launch_runs_unsandboxed(&server_name, command, args) {
+            tracing::warn!(
+                "[MCP Transport] Server '{}' runs outside the OS sandbox by user choice",
+                server_name
+            );
+            None
+        } else {
+            super::sandbox::mcp_server_sandbox_launches(
+                resolved.clone(),
+                args.to_vec(),
+                allow_local_network,
+                engine_env.clone(),
+            )
+            .map_err(|e| {
+                McpError::InvalidConfig(format!(
+                    "MCP server '{server_name}' must run sandboxed: {e}"
+                ))
+            })?
+        };
 
         let engine_config = agiworkforce_mcp::TransportConfig::Stdio {
-            command: spawn_command,
-            args: spawn_args,
+            command: resolved,
+            args: args.to_vec(),
             env: engine_env,
             cwd: None,
         };
-        let mut client = agiworkforce_mcp::McpClient::connect(
+        let hooks = engine_hooks(
             &server_name,
-            engine_config,
-            agiworkforce_mcp::McpTimeouts::default(),
-            engine_hooks(
-                &server_name,
-                Arc::new(AtomicBool::new(false)),
-                elicitation,
-                logged_respawn_check(&server_name, before_respawn),
+            Arc::new(AtomicBool::new(false)),
+            elicitation,
+            logged_respawn_check(&server_name, before_respawn),
+        );
+        let timeouts = agiworkforce_mcp::McpTimeouts::default();
+        let (connected, scratch) = match sandboxed {
+            Some(server) => (
+                agiworkforce_mcp::McpClient::connect_preparing(
+                    &server_name,
+                    engine_config,
+                    timeouts,
+                    hooks,
+                    server.prepare,
+                )
+                .await,
+                Some(server.scratch),
             ),
-        )
-        .await
-        .map_err(map_engine_error)?;
+            None => (
+                agiworkforce_mcp::McpClient::connect(&server_name, engine_config, timeouts, hooks)
+                    .await,
+                None,
+            ),
+        };
+        let mut client = connected.map_err(map_engine_error)?;
         let negotiated = client.server().clone();
         let notifications = parking_lot::Mutex::new(client.notifications());
 

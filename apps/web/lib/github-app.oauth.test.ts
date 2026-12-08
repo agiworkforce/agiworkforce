@@ -118,27 +118,6 @@ describe('GitHub App user authorization ownership proof', () => {
     expect(without.searchParams.has('code_challenge_method')).toBe(false);
   });
 
-  it("names an installation's account from the app's own view of it", async () => {
-    mockFetch.mockResolvedValue(
-      new Response(
-        JSON.stringify({ id: 987654, account: { login: 'acme', type: 'Organization' } }),
-        { status: 200, headers: { 'content-type': 'application/json' } },
-      ),
-    );
-    const github = await loadConfiguredGitHubApp(Buffer.from(TEST_PRIVATE_KEY).toString('base64'));
-
-    await expect(github.getGitHubInstallationAccount(987654)).resolves.toEqual({
-      accountLogin: 'acme',
-      accountType: 'Organization',
-    });
-    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit];
-    expect(url).toContain('/app/installations/987654');
-    expect((init.headers as Record<string, string>)['Authorization']).toMatch(/^Bearer /);
-
-    mockFetch.mockResolvedValue(new Response('{}', { status: 404 }));
-    await expect(github.getGitHubInstallationAccount(987654)).resolves.toBeNull();
-  });
-
   it('checks every page of user-accessible installations and returns GitHub metadata', async () => {
     const firstPage = Array.from({ length: 100 }, (_, index) => ({
       id: index + 1,
@@ -184,14 +163,127 @@ describe('GitHub App user authorization ownership proof', () => {
       accountType: 'Organization',
       verifiedRepositories: ['verified-org/app'],
       writableRepositories: [],
+      installationAuthority: 'none',
     });
-    expect(mockFetch).toHaveBeenCalledTimes(3);
+    expect(mockFetch).toHaveBeenCalledTimes(4);
     expect(mockFetch.mock.calls[0]?.[0]).toBe(
       'https://api.github.com/user/installations?per_page=100&page=1',
     );
     expect(mockFetch.mock.calls[1]?.[0]).toBe(
       'https://api.github.com/user/installations?per_page=100&page=2',
     );
+  });
+
+  function installationsPage(account: Record<string, unknown>): Response {
+    return new Response(JSON.stringify({ total_count: 1, installations: [{ id: 42, account }] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }
+
+  function repositoriesPage(): Response {
+    return new Response(
+      JSON.stringify({ total_count: 1, repositories: [{ full_name: 'acme/app' }] }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  }
+
+  function json(body: unknown, status = 200): Response {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    });
+  }
+
+  it('gives installation authority to the owner of a user-account installation', async () => {
+    mockFetch
+      .mockResolvedValueOnce(installationsPage({ id: 7, login: 'octo', type: 'User' }))
+      .mockResolvedValueOnce(repositoriesPage())
+      .mockResolvedValueOnce(json({ id: 7, login: 'octo' }));
+    const github = await loadConfiguredGitHubApp();
+
+    const installation = await github.findGitHubInstallationForUser('ghu_ephemeral', 42);
+
+    expect(installation?.installationAuthority).toBe('account_owner');
+    expect(mockFetch.mock.calls[2]?.[0]).toBe('https://api.github.com/user');
+  });
+
+  it('gives no installation authority to someone else who can see a user-account repository', async () => {
+    mockFetch
+      .mockResolvedValueOnce(installationsPage({ id: 7, login: 'octo', type: 'User' }))
+      .mockResolvedValueOnce(repositoriesPage())
+      .mockResolvedValueOnce(json({ id: 8, login: 'collaborator' }));
+    const github = await loadConfiguredGitHubApp();
+
+    const installation = await github.findGitHubInstallationForUser('ghu_ephemeral', 42);
+
+    expect(installation?.installationAuthority).toBe('none');
+  });
+
+  it('gives installation authority to an active organization admin only', async () => {
+    mockFetch
+      .mockResolvedValueOnce(installationsPage({ id: 9, login: 'acme', type: 'Organization' }))
+      .mockResolvedValueOnce(repositoriesPage())
+      .mockResolvedValueOnce(json({ state: 'active', role: 'admin' }));
+    const github = await loadConfiguredGitHubApp();
+
+    const admin = await github.findGitHubInstallationForUser('ghu_ephemeral', 42);
+    expect(admin?.installationAuthority).toBe('org_admin');
+    expect(mockFetch.mock.calls[2]?.[0]).toBe('https://api.github.com/user/memberships/orgs/acme');
+
+    mockFetch
+      .mockResolvedValueOnce(installationsPage({ id: 9, login: 'acme', type: 'Organization' }))
+      .mockResolvedValueOnce(repositoriesPage())
+      .mockResolvedValueOnce(json({ state: 'active', role: 'member' }));
+    const member = await github.findGitHubInstallationForUser('ghu_ephemeral', 42);
+    expect(member?.installationAuthority).toBe('none');
+
+    mockFetch
+      .mockResolvedValueOnce(installationsPage({ id: 9, login: 'acme', type: 'Organization' }))
+      .mockResolvedValueOnce(repositoriesPage())
+      .mockResolvedValueOnce(json({ state: 'pending', role: 'admin' }));
+    const invited = await github.findGitHubInstallationForUser('ghu_ephemeral', 42);
+    expect(invited?.installationAuthority).toBe('none');
+  });
+
+  it('gives no installation authority when GitHub will not say who administers the organization', async () => {
+    mockFetch
+      .mockResolvedValueOnce(installationsPage({ id: 9, login: 'acme', type: 'Organization' }))
+      .mockResolvedValueOnce(repositoriesPage())
+      .mockResolvedValueOnce(json({ message: 'Resource not accessible by integration' }, 403));
+    const github = await loadConfiguredGitHubApp();
+
+    const installation = await github.findGitHubInstallationForUser('ghu_ephemeral', 42);
+
+    expect(installation).not.toBeNull();
+    expect(installation?.installationAuthority).toBe('none');
+  });
+
+  it('counts only admin and write as push rights for a commenter, and anything else as none', async () => {
+    const github = await loadConfiguredGitHubApp();
+    const cases: Array<[Response, boolean]> = [
+      [json({ permission: 'admin', role_name: 'admin' }), true],
+      [json({ permission: 'write', role_name: 'maintain' }), true],
+      [json({ permission: 'write', role_name: 'write' }), true],
+      [json({ permission: 'read', role_name: 'triage' }), false],
+      [json({ permission: 'read', role_name: 'read' }), false],
+      [json({ permission: 'none', role_name: 'none' }), false],
+      [json({ message: 'Not Found' }, 404), false],
+      [json({ message: 'Forbidden' }, 403), false],
+    ];
+    for (const [response, expected] of cases) {
+      mockFetch.mockResolvedValueOnce(response);
+      expect(await github.githubActorCanWrite('ghs_token', 'acme', 'api', 'someone')).toBe(
+        expected,
+      );
+    }
+    expect(mockFetch.mock.calls[0]?.[0]).toBe(
+      'https://api.github.com/repos/acme/api/collaborators/someone/permission',
+    );
+
+    mockFetch.mockRejectedValueOnce(new Error('network down'));
+    expect(await github.githubActorCanWrite('ghs_token', 'acme', 'api', 'someone')).toBe(false);
+    expect(await github.githubActorCanWrite('ghs_token', 'acme', 'api', 'bot[bot]')).toBe(false);
   });
 
   it('narrows the proof to the repositories the account itself reaches', async () => {

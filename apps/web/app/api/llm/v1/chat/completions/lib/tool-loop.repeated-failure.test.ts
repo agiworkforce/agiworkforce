@@ -29,6 +29,7 @@ vi.mock('@/lib/server/generated-file-persist', async (importOriginal) => ({
 import { runToolLoop, type ConnectorToolExecutor } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const ATTACH_FAILURE = 'The Office file could not be attached.';
 const REPEATED_FAILURE = 'Repeated failure: create_office_file was already tried';
@@ -90,6 +91,7 @@ function finalStream(): ReadableStream<Uint8Array> {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-repeated-failure',
     chatRequest: {

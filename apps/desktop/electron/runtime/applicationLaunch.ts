@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { readdir } from 'node:fs/promises';
+import { readdir, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
@@ -11,6 +11,8 @@ const BUNDLE_ID_CHARACTERS = /^[A-Za-z0-9.-]+$/;
 const APP_SUFFIX = '.app';
 const CORE_SERVICES = '/System/Library/CoreServices';
 const FINDER_PATH = path.join(CORE_SERVICES, 'Finder.app');
+/** Where `/Applications/Safari.app` and its link siblings really live. */
+const SYSTEM_CRYPTEX_APPLICATIONS = '/System/Cryptexes/App/System/Applications';
 const LISTING_CONCURRENCY = 8;
 
 export interface InstalledApplication {
@@ -79,16 +81,68 @@ async function pathByName(name: string): Promise<string | null> {
   return null;
 }
 
-async function pathByBundleId(bundleId: string): Promise<string | null> {
+async function bundlesIn(folder: string): Promise<string[]> {
   try {
-    const found = (await run('/usr/bin/mdfind', [`kMDItemCFBundleIdentifier == "${bundleId}"`]))
-      .split('\n')
-      .map((line) => line.trim())
-      .find((line) => line.endsWith(APP_SUFFIX));
-    return found ?? null;
+    return (await readdir(folder))
+      .filter((entry) => entry.endsWith(APP_SUFFIX))
+      .map((entry) => path.join(folder, entry));
   } catch {
-    return null;
+    return [];
   }
+}
+
+async function inBatches<T, R>(
+  items: readonly T[],
+  size: number,
+  work: (item: T) => Promise<R>,
+  done: (results: readonly R[]) => boolean = () => false,
+): Promise<R[]> {
+  const results: R[] = [];
+  for (let start = 0; start < items.length; start += size) {
+    results.push(...(await Promise.all(items.slice(start, start + size).map(work))));
+    if (done(results)) break;
+  }
+  return results;
+}
+
+/**
+ * Every bundle in the application folders, and Finder. CoreServices holds
+ * system helpers nobody picks by name, so only Finder is read from it.
+ */
+async function installedBundlePaths(): Promise<string[]> {
+  const folders = applicationFolders().filter((folder) => folder !== CORE_SERVICES);
+  return [...(await Promise.all(folders.map(bundlesIn))).flat(), FINDER_PATH];
+}
+
+/**
+ * The first bundle in the application folders that carries `bundleId`. A
+ * search of the whole disk would accept a bundle in a cloned repository or
+ * any other folder a program can write, and launch it outside every sandbox.
+ */
+async function pathByBundleId(bundleId: string): Promise<string | null> {
+  const paths = await installedBundlePaths();
+  const ids = await inBatches(paths, LISTING_CONCURRENCY, bundleIdAt, (found) =>
+    found.includes(bundleId),
+  );
+  const index = ids.indexOf(bundleId);
+  return index === -1 ? null : (paths[index] ?? null);
+}
+
+/**
+ * Whether the bundle at `appPath`, with every link on the way followed, sits
+ * directly in an application folder or in the system cryptex
+ * `/Applications/Safari.app` links into. A link in Applications that leads
+ * into a project folder is not an installed app.
+ */
+async function isInstalledBundle(appPath: string): Promise<boolean> {
+  const real = await realpath(appPath).catch(() => null);
+  if (real === null) return false;
+  const locations = await Promise.all(
+    [...applicationFolders(), SYSTEM_CRYPTEX_APPLICATIONS].map((folder) =>
+      realpath(folder).catch(() => folder),
+    ),
+  );
+  return locations.includes(path.dirname(real));
 }
 
 function ownBundlePath(): string {
@@ -103,7 +157,7 @@ export async function findInstalledApplication(application: string): Promise<Ins
   requireAvailable();
   const byBundleId = BUNDLE_ID_PATTERN.test(application) ? await pathByBundleId(application) : null;
   const appPath = byBundleId ?? (await pathByName(application));
-  if (!appPath) throw notInstalled(application);
+  if (!appPath || !(await isInstalledBundle(appPath))) throw notInstalled(application);
   const bundleId = await bundleIdAt(appPath);
   if (!bundleId) throw notInstalled(application);
   const own = ownBundlePath();
@@ -126,37 +180,10 @@ export async function launchApplication(target: InstalledApplication): Promise<t
   return true;
 }
 
-async function bundlesIn(folder: string): Promise<string[]> {
-  try {
-    return (await readdir(folder))
-      .filter((entry) => entry.endsWith(APP_SUFFIX))
-      .map((entry) => path.join(folder, entry));
-  } catch {
-    return [];
-  }
-}
-
-async function inBatches<T, R>(
-  items: readonly T[],
-  size: number,
-  work: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results: R[] = [];
-  for (let start = 0; start < items.length; start += size) {
-    results.push(...(await Promise.all(items.slice(start, start + size).map(work))));
-  }
-  return results;
-}
-
-/**
- * CoreServices holds system helpers nobody picks by name, so only Finder is
- * read from it.
- */
 export async function listInstalledApplications(): Promise<InstalledApplication[]> {
   const support = computerUseSupport();
   if (!support.supported) throw new ComputerUseRefused('unsupported', support.reason);
-  const folders = applicationFolders().filter((folder) => folder !== CORE_SERVICES);
-  const paths = [...(await Promise.all(folders.map(bundlesIn))).flat(), FINDER_PATH];
+  const paths = await installedBundlePaths();
   const ownPath = ownBundlePath();
   const ownBundleId = await bundleIdAt(ownPath);
   const found = await inBatches(paths, LISTING_CONCURRENCY, async (appPath) => {

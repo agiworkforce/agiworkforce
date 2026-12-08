@@ -484,7 +484,7 @@ export function buildUpstreamErrorResponse(
   userId: string,
   requestId: string,
   context: 'streaming' | 'non-streaming',
-  served: { isolatedCredential?: boolean } = {},
+  served: { isolatedCredential?: boolean; zeroDataRetentionOnly?: boolean } = {},
 ): NextResponse {
   const errorMessage = error instanceof Error ? error.message : `${context} request failed`;
   const classified = classifyError(error);
@@ -514,7 +514,9 @@ export function buildUpstreamErrorResponse(
   });
 
   try {
-    const outcomeClass = routeOutcomeClassForError(error, classified);
+    const outcomeClass = routeOutcomeClassForError(error, classified, {
+      zeroDataRetentionOnly: served.zeroDataRetentionOnly,
+    });
     if (outcomeClass && served.isolatedCredential !== true) {
       void recordRouteOutcome(
         buildServingRouteId(provider, model),

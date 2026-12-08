@@ -14,7 +14,7 @@ import {
 import type { LocalModelSummary, ThreadSummary } from '@agiworkforce/types';
 import { type LocalRuntimePool } from '../../integrations/localRuntimePool';
 import { getActiveWorkspaceFolder } from '../../platform/workspaceFolders';
-import { getContextPanelProvider } from '../trees/contextPanelProvider';
+import { contextFilesForWorkspace } from '../trees/contextPanelProvider';
 import { classifyDeveloperTurn, isAutoRoutingModel } from '../../integrations/routingTask';
 import { buildMemoryContextInput } from '../../memory/memoryStore';
 import { getAccountMemoryStore } from '../../memory/accountMemoryStore';
@@ -599,7 +599,7 @@ export function createChatHandler(
         ],
         agentMode: planOnly ? 'plan' : Config.agentMode() === 'plan' ? 'auto' : Config.agentMode(),
         reasoningEffort: Config.agentEffort(),
-        ...contextFilesParam(cwd),
+        ...(await contextFilesParam(cwd)),
         ...(activeProject === undefined ? {} : { cloudProjectId: activeProject.id }),
         ...(isAutoRoutingModel(model)
           ? {
@@ -640,12 +640,8 @@ export function createChatHandler(
   };
 }
 
-function contextFilesParam(cwd: string): { contextFiles?: string[] } {
-  const separator = process.platform === 'win32' ? '\\' : '/';
-  const prefix = cwd.endsWith('/') || cwd.endsWith('\\') ? cwd : `${cwd}${separator}`;
-  const contextFiles = (getContextPanelProvider()?.getContextFiles() ?? []).filter(
-    (filePath) => filePath === cwd || filePath.startsWith(prefix),
-  );
+async function contextFilesParam(cwd: string): Promise<{ contextFiles?: string[] }> {
+  const contextFiles = await contextFilesForWorkspace(cwd);
   return contextFiles.length === 0 ? {} : { contextFiles };
 }
 

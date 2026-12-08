@@ -50,6 +50,13 @@ import { runToolLoop } from './tool-loop';
 
 const SANDBOX_OWNER = 'user-sandbox-owner';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 import { webSearchToolDef, WEB_SEARCH_TOOL } from '@/lib/web-search/web-search-tool';
 import {
   e2bExecutionToolDefs,
@@ -65,6 +72,7 @@ import {
   CHAT_SYSTEM_PROMPT_PINNED_VERSION,
   chatSystemPromptSections,
 } from '@/lib/prompts/chat-system-prompt';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
 
 const REPEATED_QUERY = 'best crm 2026';
 const NEAR_IDENTICAL_QUERY = 'Best CRM, 2026?';
@@ -133,6 +141,7 @@ function makeProcessed(tools: unknown[]): ProcessedRequest {
       stream: true,
       tools,
     },
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   } as unknown as ProcessedRequest;
 }
 

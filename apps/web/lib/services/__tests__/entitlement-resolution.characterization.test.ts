@@ -59,6 +59,7 @@ function ownRow(overrides: Record<string, unknown> = {}) {
 
 function seatCandidate(overrides: Record<string, unknown> = {}) {
   return {
+    funding_plan_tier: overrides['billing_plan_tier'] ?? 'team',
     organization_id: 'org-1',
     owner_user_id: 'owner-1',
     billing_plan_tier: 'team',
@@ -167,6 +168,57 @@ describe('entitlement resolution characterization', () => {
       plan: 'free',
       source: 'none',
     });
+  });
+
+  it('a seat whose funding subscription moved to an individual plan does not entitle', async () => {
+    mocks.getSubscription.mockResolvedValue(null);
+    mocks.privilegedQuery.mockResolvedValue([seatCandidate({ funding_plan_tier: 'basic' })]);
+
+    await expect(resolveEntitlementBundle(scopedDb, 'member-1')).resolves.toMatchObject({
+      plan: 'free',
+      source: 'none',
+      entitled: false,
+    });
+    expect(mocks.getOrCreateAccount).not.toHaveBeenCalled();
+  });
+
+  it('a seat whose funding subscription was cancelled to Free does not entitle', async () => {
+    mocks.getSubscription.mockResolvedValue(null);
+    mocks.privilegedQuery.mockResolvedValue([
+      seatCandidate({ funding_plan_tier: 'free', status: 'canceled' }),
+    ]);
+
+    await expect(resolveEntitlementBundle(scopedDb, 'member-1')).resolves.toMatchObject({
+      plan: 'free',
+      source: 'none',
+    });
+  });
+
+  it('a seat funded by a seat plan of another family does not entitle', async () => {
+    mocks.getSubscription.mockResolvedValue(null);
+    mocks.privilegedQuery.mockResolvedValue([
+      seatCandidate({ billing_plan_tier: 'enterprise', funding_plan_tier: 'team' }),
+    ]);
+
+    await expect(resolveEntitlementBundle(scopedDb, 'member-1')).resolves.toMatchObject({
+      plan: 'free',
+      source: 'none',
+    });
+  });
+
+  it('finds the funding subscription through the shared anchor-then-unclaimed-owner rule', async () => {
+    mocks.getSubscription.mockResolvedValue(null);
+
+    await resolveEntitlementBundle(scopedDb, 'member-1');
+
+    const sql = String(mocks.privilegedQuery.mock.calls[0]?.[0]);
+    expect(sql).toMatch(
+      /owner_subscription\.stripe_subscription_id = organization\.stripe_subscription_id/,
+    );
+    expect(sql).toMatch(
+      /claimed\.stripe_subscription_id = owner_subscription\.stripe_subscription_id/,
+    );
+    expect(sql).toMatch(/owner_subscription\.plan_tier as funding_plan_tier/);
   });
 
   it('seats a contracted organization through the same resolver as a self-serve one', async () => {

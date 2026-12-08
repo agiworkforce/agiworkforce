@@ -37,7 +37,12 @@ vi.mock('../src/features/computer-use/cdpDriver', async (importOriginal) => ({
   screenshot: vi.fn(async () => 'test-png'),
   getPageContent: vi.fn(async () => 'URL: https://example.com/page'),
   getTargetSignature: vi.fn(async () => 'a||||Quarterly report'),
-  peekActivation: vi.fn(async () => ({ kind: harness.kind, submitsForm: harness.submitsForm })),
+  inspectActivation: vi.fn(async () => ({
+    url: null,
+    kind: harness.kind,
+    method: null,
+    submitsForm: harness.submitsForm,
+  })),
   readInteractionState: vi.fn(async () => ({})),
   click: vi.fn(async () => {
     harness.clicked();

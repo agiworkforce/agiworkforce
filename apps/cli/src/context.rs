@@ -97,9 +97,9 @@ pub fn gather_system_context_in(dir: &Path) -> SystemContext {
 /// Run `git rev-parse --abbrev-ref HEAD` in `dir` to get the branch name.
 fn detect_git_branch(dir: &Path) -> Option<String> {
     let mut command = agiworkforce_worktree::host_git();
-    command
-        .current_dir(dir)
-        .args(["rev-parse", "--abbrev-ref", "HEAD"]);
+    command.current_dir(dir);
+    agiworkforce_worktree::name_bare_git_dir(&mut command, dir);
+    command.args(["rev-parse", "--abbrev-ref", "HEAD"]);
     let output = crate::platform::runtime::git::host_git_output(command).ok()?;
 
     if !output.status.success() {
@@ -525,7 +525,9 @@ const MAX_VERSION_LINE_CHARS: usize = 120;
 
 fn git_output(dir: &Path, args: &[&str]) -> Option<String> {
     let mut command = agiworkforce_worktree::host_git();
-    command.current_dir(dir).args(args);
+    command.current_dir(dir);
+    agiworkforce_worktree::name_bare_git_dir(&mut command, dir);
+    command.args(args);
     let output = crate::platform::runtime::git::host_git_output(command).ok()?;
     if !output.status.success() {
         return None;
