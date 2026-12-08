@@ -26,6 +26,7 @@ vi.mock('@/lib/server/neon-db', () => {
       mocks.calls.push({ sql, params });
       if (/ad_turn_facts/.test(sql) && mocks.failFactsInsert) throw new Error('insert refused');
       if (/select active_leaf_message_id/.test(sql)) return [{ active_leaf_message_id: null }];
+      if (/insert into public\.ad_turn_facts/.test(sql)) return [{ message_id: params[0] }];
       return [];
     }),
     execute: vi.fn(async (sql: string, params: unknown[] = []) => {
@@ -238,7 +239,7 @@ async function run(path: keyof typeof PATHS, mode: Mode): Promise<Captured> {
 }
 
 function factsCalls() {
-  return mocks.calls.filter((call) => /ad_turn_facts/.test(call.sql));
+  return mocks.calls.filter((call) => /insert into public\.ad_turn_facts/.test(call.sql));
 }
 
 beforeEach(() => {
@@ -291,7 +292,10 @@ describe('chat responses are byte for byte unchanged by the ads switch', () => {
     mocks.calls.length = 0;
     const hostile = await run(path, mode);
 
-    expect(factsCalls()).toHaveLength(mode === 'on, the write throws' ? 1 : 0);
+    expect(mocks.calls.some((call) => /ad_turn_facts/.test(call.sql))).toBe(
+      mode === 'on, the write throws',
+    );
+    expect(factsCalls()).toHaveLength(0);
     expect(hostile.status).toBe(absent.status);
     expect(hostile.headers).toEqual(absent.headers);
     expect(Buffer.from(hostile.body).equals(Buffer.from(absent.body))).toBe(true);

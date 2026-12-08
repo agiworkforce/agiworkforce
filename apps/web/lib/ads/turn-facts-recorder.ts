@@ -78,6 +78,9 @@ const FACT_COLUMNS = [
   ['no_training_only', 'noTrainingOnly'],
 ] as const satisfies readonly (readonly [string, keyof AdTurnFactsInput])[];
 
+/** Booleans that a later save of the same answer can only move towards ineligible. */
+const MERGED_FACTS = ['workspace_turn', ...FACT_COLUMNS.map(([column]) => column)] as const;
+
 const COLUMNS = [
   'message_id',
   'user_id',
@@ -85,13 +88,74 @@ const COLUMNS = [
   'surface',
   'plan_tier',
   'task_type',
-  'workspace_turn',
-  ...FACT_COLUMNS.map(([column]) => column),
+  ...MERGED_FACTS,
+  'created_at',
 ];
 
+type FactsRow = Record<string, unknown>;
+
+/*
+ * A Continue saves the same answer again under the same message id. The table
+ * grants this role no UPDATE, so the earlier row is taken out and written back
+ * merged: true beats false, unknown beats false, a changed plan or task type
+ * becomes unknown, and the first save's time is kept so a Continue cannot
+ * extend the thirty days.
+ */
+const TAKE_PRIOR_SQL = `delete from public.ad_turn_facts
+  where message_id = $1 and user_id = $2 and conversation_id = $3
+  returning plan_tier, task_type, created_at, ${MERGED_FACTS.join(', ')}`;
+
 const INSERT_SQL = `insert into public.ad_turn_facts (${COLUMNS.join(', ')})
-  values (${COLUMNS.map((_, index) => `$${index + 1}`).join(', ')})
-  on conflict (message_id) do nothing`;
+  values (${COLUMNS.map((column, index) =>
+    column === 'created_at' ? `coalesce($${index + 1}::timestamptz, now())` : `$${index + 1}`,
+  ).join(', ')})
+  on conflict (message_id) do nothing
+  returning message_id`;
+
+const DROP_SQL = `delete from public.ad_turn_facts
+  where message_id = $1 and user_id = $2 and conversation_id = $3`;
+
+/** Concurrent saves of one answer are rare; past this many the row is dropped, which is no ad. */
+const MERGE_ATTEMPTS = 3;
+
+function towardIneligible(earlier: unknown, later: unknown): boolean | null {
+  if (earlier === true || later === true) return true;
+  if (earlier === false && later === false) return false;
+  return null;
+}
+
+function earliest(left: unknown, right: unknown): unknown {
+  if (left === null || left === undefined) return right ?? null;
+  if (right === null || right === undefined) return left;
+  return new Date(String(left)).getTime() <= new Date(String(right)).getTime() ? left : right;
+}
+
+/** Exported for its test: the merge of an earlier row into a later save. */
+export function mergeAdTurnFacts(later: FactsRow, earlier: FactsRow): FactsRow {
+  const merged: FactsRow = { ...later };
+  for (const column of MERGED_FACTS) {
+    merged[column] = towardIneligible(earlier[column], later[column]);
+  }
+  for (const column of ['plan_tier', 'task_type']) {
+    merged[column] = earlier[column] === later[column] ? later[column] : null;
+  }
+  merged['created_at'] = earliest(earlier['created_at'], later['created_at']);
+  return merged;
+}
+
+function rowFor(input: AdTurnFactsInput): FactsRow {
+  return {
+    message_id: input.messageId,
+    user_id: input.userId,
+    conversation_id: input.conversationId,
+    surface: input.surface,
+    plan_tier: input.planTier,
+    task_type: input.taskType,
+    workspace_turn: input.organizationId !== null,
+    ...Object.fromEntries(FACT_COLUMNS.map(([column, key]) => [column, input[key] ?? null])),
+    created_at: null,
+  };
+}
 
 export interface AdTurnFactsDeps {
   servingOn: (subject: FlagSubject) => Promise<boolean>;
@@ -122,16 +186,23 @@ export async function recordAdTurnFacts(
     if (!(ADS_SURFACES as readonly string[]).includes(input.surface)) return;
     if (!(await deps.servingOn(input.flagSubject))) return;
     const db = deps.databaseFor({ userId: input.userId, organizationId: input.organizationId });
-    await db.query(INSERT_SQL, [
-      input.messageId,
-      input.userId,
-      input.conversationId,
-      input.surface,
-      input.planTier,
-      input.taskType,
-      input.organizationId !== null,
-      ...FACT_COLUMNS.map(([, key]) => input[key] ?? null),
-    ]);
+    const key = [input.messageId, input.userId, input.conversationId];
+    let row = rowFor(input);
+    for (let attempt = 0; attempt < MERGE_ATTEMPTS; attempt += 1) {
+      for (const earlier of await db.query<FactsRow>(TAKE_PRIOR_SQL, key)) {
+        row = mergeAdTurnFacts(row, earlier);
+      }
+      const written = await db.query(
+        INSERT_SQL,
+        COLUMNS.map((column) => row[column] ?? null),
+      );
+      if (written.length > 0) return;
+    }
+    await db.query(DROP_SQL, key);
+    logger.warn(
+      { event: 'ads_turn_facts_contended' },
+      '[ads] concurrent saves of one answer; its facts row was dropped, so it stays ineligible',
+    );
   } catch (error) {
     logger.error(
       {
@@ -145,13 +216,20 @@ export async function recordAdTurnFacts(
 
 /**
  * Not awaited: scheduled with `after()` where a request scope exists, and as a
- * detached promise otherwise. A throw, `after()` itself included, is logged and
- * leaves no row.
+ * detached promise otherwise. A throw from `after()` is logged and the write runs
+ * detached; a throw from the write is logged and leaves no row.
  */
 export function scheduleAdTurnFacts(input: AdTurnFactsInput): void {
   try {
     after(() => recordAdTurnFacts(input));
-  } catch {
+  } catch (error) {
+    logger.info(
+      {
+        event: 'ads_turn_facts_detached',
+        errorKind: error instanceof Error ? error.name : 'unknown',
+      },
+      '[ads] no request scope to defer the turn facts into; recording them detached',
+    );
     void recordAdTurnFacts(input);
   }
 }
