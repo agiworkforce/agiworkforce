@@ -14,7 +14,11 @@ import { EXPERIMENT_DEFINITIONS, experimentBlockers } from '@agiworkforce/types'
 import { z } from 'zod';
 
 import type { FlagDefinition, FlagRule } from '@/lib/feature-flags/flag-definition';
-import { ensureFlagDefinition, getFlagDefinition } from '@/lib/feature-flags/flag-store';
+import {
+  ensureFlagDefinition,
+  getFlagDefinition,
+  listFlagOverrides,
+} from '@/lib/feature-flags/flag-store';
 
 import {
   ADS_FLAG_KEYS,
@@ -64,9 +68,21 @@ export interface AdsSwitchState {
   updatedAt: string | null;
 }
 
+/** How many accounts and workspaces something opens a switch for. Only counts: the console never names who. */
+export interface AdsAudienceCount {
+  accounts: number;
+  workspaces: number;
+}
+
 export interface AdsSwitchesReport {
   switches: AdsSwitchState[];
   holdout: { registered: boolean; runningNow: boolean };
+  /**
+   * The accounts and workspaces that standing overrides open ads for while the
+   * switches' defaults and rules do not: each is opened on every switch that
+   * would otherwise stay closed. Zero while any of the switches is killed or expired.
+   */
+  overrideServed: AdsAudienceCount;
 }
 
 function summariseRule(rule: FlagRule): AdsRuleSummary {
@@ -94,24 +110,67 @@ function activeDefinition(definition: FlagDefinition | null): FlagDefinition | n
   return definition !== null && definition.archivedAt === null ? definition : null;
 }
 
+/** The switch lets somebody in by its own default or rules, with no override. */
+function admitsWithoutOverride(definition: FlagDefinition | null): boolean {
+  return (
+    definition !== null &&
+    !definition.killSwitch &&
+    (definition.defaultVariant === 'on' || definition.rules.length > 0)
+  );
+}
+
+function intersection(sets: ReadonlyArray<ReadonlySet<string>>): number {
+  const [first, ...rest] = sets;
+  if (!first) return 0;
+  return [...first].filter((id) => rest.every((other) => other.has(id))).length;
+}
+
 export async function readAdsSwitchState(
   db: DatabaseAdapter,
   nowMs: number = Date.now(),
 ): Promise<AdsSwitchesReport> {
-  const switches = await Promise.all(
-    (Object.values(ADS_FLAG_KEYS) as AdsFlagKey[]).map(async (key): Promise<AdsSwitchState> => {
+  const read = await Promise.all(
+    (Object.values(ADS_FLAG_KEYS) as AdsFlagKey[]).map(async (key) => {
       const definition = activeDefinition(await getFlagDefinition(key, db));
-      return {
-        key,
-        present: definition !== null,
-        killSwitch: definition?.killSwitch ?? false,
-        defaultVariant: definition?.defaultVariant ?? null,
-        ruleCount: definition?.rules.length ?? 0,
-        rules: (definition?.rules ?? []).map(summariseRule),
-        updatedAt: definition?.updatedAt ?? null,
-      };
+      const overrides =
+        definition === null
+          ? []
+          : (await listFlagOverrides(key, db)).filter(
+              (override) =>
+                override.variant !== 'off' &&
+                (override.expiresAt === null || Date.parse(override.expiresAt) > nowMs),
+            );
+      return { key, definition, overrides };
     }),
   );
+  const switches = read.map(({ key, definition }): AdsSwitchState => ({
+    key,
+    present: definition !== null,
+    killSwitch: definition?.killSwitch ?? false,
+    defaultVariant: definition?.defaultVariant ?? null,
+    ruleCount: definition?.rules.length ?? 0,
+    rules: (definition?.rules ?? []).map(summariseRule),
+    updatedAt: definition?.updatedAt ?? null,
+  }));
+  // The evaluator turns a switch off for everyone, overrides included, once its kill switch is
+  // engaged or its definition has expired, so a standing override then serves nobody.
+  const stoppedForEveryone = read.some(
+    ({ definition }) =>
+      definition !== null &&
+      (definition.killSwitch ||
+        (definition.expiresAt !== null && Date.parse(definition.expiresAt) <= nowMs)),
+  );
+  const gated = read.filter((entry) => !admitsWithoutOverride(entry.definition));
+  const idsOf = (entry: (typeof read)[number], subject: 'user' | 'workspace') =>
+    new Set(
+      entry.overrides.filter((override) => override.subject === subject).map((o) => o.subjectId),
+    );
+  const overrideServed: AdsAudienceCount = stoppedForEveryone
+    ? { accounts: 0, workspaces: 0 }
+    : {
+        accounts: intersection(gated.map((entry) => idsOf(entry, 'user'))),
+        workspaces: intersection(gated.map((entry) => idsOf(entry, 'workspace'))),
+      };
   const experiment = EXPERIMENT_DEFINITIONS[ADS_HOLDOUT_EXPERIMENT_ID];
   return {
     switches,
@@ -122,6 +181,7 @@ export async function readAdsSwitchState(
         experimentBlockers(ADS_HOLDOUT_EXPERIMENT_ID, experiment, { policyAllows: true, nowMs })
           .length === 0,
     },
+    overrideServed,
   };
 }
 

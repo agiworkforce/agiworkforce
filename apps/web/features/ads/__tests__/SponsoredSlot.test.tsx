@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildNewChatHref } from '@/features/chat/lib/new-chat-entry';
-import { useChatStore } from '@shared/stores/web-chat-store';
+import { assistantErrorContent } from '@/features/chat/lib/turn-error-notice';
+import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { sponsoredAskDraft } from '@agiworkforce/unified-chat';
 
 import { AD_CLIENT_BUDGET_MS } from '../ads-client';
@@ -93,6 +94,32 @@ describe('SponsoredSlot with the switch on: when it asks', () => {
     await act(async () => {});
 
     expect(routes.spy).not.toHaveBeenCalled();
+    expect(card()).toBeNull();
+  });
+
+  it.each([
+    ['failed on a thrown error', { error: true }],
+    ['failed with a saved error code', { metadata: { errorCode: 'provider_unavailable' } }],
+    ['cut off by a stream error', { metadata: { streamError: { message: 'upstream closed' } } }],
+    ['finished with the error reason', { metadata: { finishReason: 'error' } }],
+    ['stopped by the person', { metadata: { finishReason: 'stopped' } }],
+    ['refused by the provider', { metadata: { finishReason: 'refusal' } }],
+    ['filtered by the provider', { metadata: { finishReason: 'content_filter' } }],
+    ['cut at the length limit', { metadata: { finishReason: 'length' } }],
+    ['held back by a plan limit', { metadata: { paywall: { kind: 'free_limit' } } }],
+    ['left empty', { content: '\u200B' }],
+    [
+      'written as the failure text the chat saves',
+      { content: `Here is a start.\n\n${assistantErrorContent('The model is unavailable.')}` },
+    ],
+  ])('never asks for an answer that %s', async (_label, patch) => {
+    const routes = installRoutes();
+    render(<Thread />);
+    patchMessage(MESSAGE_ID, { isStreaming: false, ...patch } as Partial<Message>);
+    await act(async () => {});
+
+    expect(routes.spy).not.toHaveBeenCalled();
+    expect(useAdsStore.getState().byMessage).toEqual({});
     expect(card()).toBeNull();
   });
 

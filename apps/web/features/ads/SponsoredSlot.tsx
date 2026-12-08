@@ -13,6 +13,7 @@ import { buildNewChatHref } from '@/features/chat/lib/new-chat-entry';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 
+import { answerFinishedCleanly } from './answer-finished';
 import { useAdsStore, type AdSlotEntry } from './ads-store';
 import {
   AD_CLIENT_BUDGET_MS,
@@ -26,6 +27,7 @@ import { useVisibleImpression } from './use-visible-impression';
 export interface SponsoredSlotMessage {
   id: string;
   role: string;
+  content?: string;
   isStreaming?: boolean;
   error?: boolean;
   sessionId?: string;
@@ -39,14 +41,6 @@ export interface SponsoredSlotProps {
 }
 
 const ADS_CONTROLS_HREF: typeof ADS_CONTROLS_PAGE_PATH = '/settings/ads';
-
-function hasErrorCode(metadata: unknown): boolean {
-  return (
-    typeof metadata === 'object' &&
-    metadata !== null &&
-    typeof (metadata as { errorCode?: unknown }).errorCode === 'string'
-  );
-}
 
 /**
  * One sponsored card under a freshly finished answer, when the server says so
@@ -82,11 +76,15 @@ function LatestSlot({ message }: { message: SponsoredSlotMessage }) {
 
   const mayAsk =
     watchedStreaming &&
-    message.isStreaming !== true &&
     !temporary &&
-    message.error !== true &&
-    !hasErrorCode(message.metadata) &&
-    conversationId !== null;
+    conversationId !== null &&
+    answerFinishedCleanly({
+      role: message.role,
+      content: message.content,
+      isStreaming: message.isStreaming,
+      error: message.error,
+      metadata: message.metadata,
+    });
   const messageId = message.id;
 
   useEffect(() => {
