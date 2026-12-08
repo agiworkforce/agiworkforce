@@ -87,7 +87,7 @@ describe('the settings definitions', () => {
     expect(days).toMatchObject({ ...TEST_ACCOUNT_OVERRIDE_DAYS_RANGE, type: 'integer' });
     const migration = join(
       process.cwd().endsWith('apps/web') ? '.' : 'apps/web',
-      'db/neon/0470_staff_roles.sql',
+      'db/neon/0469_staff_roles.sql',
     );
     if (existsSync(migration)) {
       expect(readFileSync(migration, 'utf8')).toContain(
