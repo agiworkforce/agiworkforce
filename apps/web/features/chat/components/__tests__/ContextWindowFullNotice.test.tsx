@@ -78,7 +78,7 @@ function renderNotice(overrides: Partial<Parameters<typeof ContextWindowFullNoti
     planTier: 'free',
     onUpgrade: vi.fn(),
     onOpenConversation: vi.fn(),
-    onStartTemporaryChat: vi.fn(),
+    onStartNewChat: vi.fn(),
     ...overrides,
   };
   render(<ContextWindowFullNotice {...props} />);
@@ -125,22 +125,41 @@ describe('ContextWindowFullNotice', () => {
 
   it('offers New chat and Upgrade on Free, and Upgrade opens the dialog', () => {
     const props = renderNotice();
-    fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade to continue here' }));
     expect(props.onUpgrade).toHaveBeenCalledOnce();
   });
 
-  it('offers no New chat on a chat holding own-key messages, says why, and never calls the route', () => {
-    renderNotice({ holdsLocalOrOwnKeyMessages: true });
+  it('offers the three choices on Free, in reading order', () => {
+    renderNotice();
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'New chat with summary',
+      'New chat',
+      'Upgrade to continue here',
+    ]);
+  });
+
+  it('offers no summarized new chat on a chat holding own-key messages, says why, and never calls the route', () => {
+    const props = renderNotice({ holdsLocalOrOwnKeyMessages: true });
     expect(screen.getByRole('status').textContent).toBe("Full. This chat can't be summarized.");
-    expect(screen.queryByRole('button', { name: 'New chat' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Upgrade' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'New chat with summary' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Upgrade to continue here' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    expect(props.onStartNewChat).toHaveBeenCalledWith('And what about day three?');
+    expect(boundary.fetch).not.toHaveBeenCalled();
+  });
+
+  it('opens a blank new chat with the refused text and never calls the route', () => {
+    const props = renderNotice();
+    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    expect(props.onStartNewChat).toHaveBeenCalledWith('And what about day three?');
+    expect(props.onOpenConversation).not.toHaveBeenCalled();
     expect(boundary.fetch).not.toHaveBeenCalled();
   });
 
   it('creates the continuation with the refused text as its draft and opens it', async () => {
     boundary.fetch.mockResolvedValueOnce(json(201, createdBody(CREATED)));
     const props = renderNotice();
-    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New chat with summary' }));
 
     await waitFor(() => expect(props.onOpenConversation).toHaveBeenCalledWith(CREATED));
     const [url, init] = boundary.fetch.mock.calls[0]!;
@@ -163,7 +182,7 @@ describe('ContextWindowFullNotice', () => {
       }),
     );
     const props = renderNotice();
-    const newChat = screen.getByRole('button', { name: 'New chat' });
+    const newChat = screen.getByRole('button', { name: 'New chat with summary' });
     fireEvent.click(newChat);
     fireEvent.click(newChat);
     await waitFor(() => expect(boundary.fetch).toHaveBeenCalledTimes(1));
@@ -183,7 +202,7 @@ describe('ContextWindowFullNotice', () => {
     );
     boundary.fetch.mockResolvedValueOnce(json(201, createdBody(CREATED)));
     const props = renderNotice();
-    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New chat with summary' }));
     const retry = await screen.findByRole('button', { name: 'Try again' });
     fireEvent.click(retry);
     await waitFor(() => expect(props.onOpenConversation).toHaveBeenCalledWith(CREATED));
@@ -194,9 +213,9 @@ describe('ContextWindowFullNotice', () => {
     boundary.fetch.mockResolvedValueOnce(json(201, { conversation: { id: CREATED } }));
     boundary.fetch.mockResolvedValueOnce(json(200, createdBody(CREATED)));
     const props = renderNotice();
-    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New chat with summary' }));
     await waitFor(() => expect(boundary.toastError).toHaveBeenCalledOnce());
-    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New chat with summary' }));
     await waitFor(() => expect(props.onOpenConversation).toHaveBeenCalledWith(CREATED));
     expect(requestBody(1).id).toBe(requestBody(0).id);
   });
@@ -205,9 +224,9 @@ describe('ContextWindowFullNotice', () => {
     boundary.fetch.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     boundary.fetch.mockResolvedValueOnce(json(201, createdBody(CREATED)));
     const props = renderNotice();
-    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New chat with summary' }));
     await waitFor(() => expect(boundary.toastError).toHaveBeenCalledOnce());
-    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New chat with summary' }));
     await waitFor(() => expect(props.onOpenConversation).toHaveBeenCalledWith(CREATED));
     expect(requestBody(1).id).toBe(requestBody(0).id);
   });
@@ -223,7 +242,7 @@ describe('ContextWindowFullNotice', () => {
       }),
     );
     renderNotice();
-    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New chat with summary' }));
     await waitFor(() => expect(boundary.fetch).toHaveBeenCalledOnce());
     await waitFor(() => expect(useChatStore.getState().accountUsageBlock).not.toBeNull());
     expect(boundary.toastError).not.toHaveBeenCalled();
@@ -234,7 +253,91 @@ describe('ContextWindowFullNotice', () => {
     const props = renderNotice({ isTemporary: true });
     expect(screen.getByText('This chat is full.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
-    expect(props.onStartTemporaryChat).toHaveBeenCalledWith('And what about day three?');
+    expect(props.onStartNewChat).toHaveBeenCalledWith('And what about day three?');
+    expect(screen.queryByRole('button', { name: 'New chat with summary' })).toBeNull();
     expect(boundary.fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('ContextWindowFullNotice on a chat close to its cap', () => {
+  const ALMOST_FULL_TURN: TurnMessage = {
+    id: 'assistant-2',
+    role: 'assistant',
+    content: 'Day three is free until the evening.',
+    metadata: {
+      contextWindow: { stage: 'almost_full', continue_with_summary: true, show_upgrade_cta: true },
+    },
+  };
+
+  it('offers the same choices on an answered turn, with a dismiss control', () => {
+    renderNotice({ lastMessage: ALMOST_FULL_TURN });
+    expect(screen.getByRole('status').textContent).toBe('This chat is almost full.');
+    expect(
+      screen
+        .getAllByRole('button')
+        .map((button) => button.textContent || button.getAttribute('aria-label')),
+    ).toEqual(['New chat with summary', 'New chat', 'Upgrade to continue here', 'Dismiss']);
+  });
+
+  it('shows nothing while that turn is still streaming, or without the notice', () => {
+    renderNotice({ lastMessage: { ...ALMOST_FULL_TURN, isStreaming: true } });
+    expect(screen.queryByTestId('context-window-full-card')).toBeNull();
+    cleanup();
+    renderNotice({ lastMessage: { ...ALMOST_FULL_TURN, metadata: {} } });
+    expect(screen.queryByTestId('context-window-full-card')).toBeNull();
+  });
+
+  it('carries no draft, since the turn was answered', async () => {
+    boundary.fetch.mockResolvedValueOnce(json(201, createdBody(CREATED)));
+    const props = renderNotice({ lastMessage: ALMOST_FULL_TURN });
+    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    expect(props.onStartNewChat).toHaveBeenCalledWith(null);
+    fireEvent.click(screen.getByRole('button', { name: 'New chat with summary' }));
+    await waitFor(() => expect(props.onOpenConversation).toHaveBeenCalledWith(CREATED));
+    expect(requestBody(0).draft).toBeUndefined();
+  });
+
+  it('stays hidden for the rest of the chat once dismissed, and offers again in another chat', () => {
+    const props = {
+      refusedText: null,
+      isTemporary: false,
+      holdsLocalOrOwnKeyMessages: false,
+      planTier: 'free',
+      onUpgrade: vi.fn(),
+      onOpenConversation: vi.fn(),
+      onStartNewChat: vi.fn(),
+    };
+    const { rerender } = render(
+      <ContextWindowFullNotice {...props} conversationId={SOURCE} lastMessage={ALMOST_FULL_TURN} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByTestId('context-window-full-card')).toBeNull();
+    // A later answered turn of the same chat carries the notice again.
+    rerender(
+      <ContextWindowFullNotice
+        {...props}
+        conversationId={SOURCE}
+        lastMessage={{ ...ALMOST_FULL_TURN, id: 'assistant-3' }}
+      />,
+    );
+    expect(screen.queryByTestId('context-window-full-card')).toBeNull();
+    // Once the chat is full the card is back, and it cannot be dismissed.
+    rerender(
+      <ContextWindowFullNotice {...props} conversationId={SOURCE} lastMessage={FULL_TURN} />,
+    );
+    expect(screen.getByRole('status').textContent).toBe('This chat is full.');
+    rerender(
+      <ContextWindowFullNotice
+        {...props}
+        conversationId={CREATED}
+        lastMessage={ALMOST_FULL_TURN}
+      />,
+    );
+    expect(screen.getByRole('status').textContent).toBe('This chat is almost full.');
+  });
+
+  it('cannot be dismissed once the chat is full', () => {
+    renderNotice();
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
   });
 });

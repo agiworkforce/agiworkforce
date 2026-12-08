@@ -48,6 +48,7 @@ const cloudModules = [
   'managed-upload',
   'project-knowledge',
   'secret-redaction-notice',
+  'context-window-notice',
   'route-lane',
   'managed-cloud-project-knowledge-client',
   'resumable-uploads',
