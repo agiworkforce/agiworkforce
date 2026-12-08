@@ -1,5 +1,18 @@
 import { contextPolicySnapshotFixture } from '@/lib/services/__tests__/fixtures/context-policy-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+type TurnAdmissionModule =
+  typeof import('@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission');
+const turnAdmission = vi.hoisted(() => ({
+  resumedTurnLimitResponse: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
+}));
+vi.mock(
+  '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission',
+  async (importOriginal) => ({
+    ...(await importOriginal<TurnAdmissionModule>()),
+    resumedTurnLimitResponse: turnAdmission.resumedTurnLimitResponse,
+  }),
+);
 import { NextRequest, NextResponse } from 'next/server';
 import { getDefaultAutoRoutingProfile } from '@agiworkforce/types';
 type ScanModule0 = typeof import('../../../lib/request-processor');
@@ -442,6 +455,29 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
     const [synthetic, , options] = mockProcessRequest.mock.calls[0]!;
     expect(options).toMatchObject({ turnToolProhibition: refusedCode });
     expect(await (synthetic as NextRequest).json()).not.toHaveProperty('x_turn_tool_prohibition');
+  });
+
+  it('refuses a resume over the plan ceiling with 429 and returns the pause, before any turn work (S-F80)', async () => {
+    turnAdmission.resumedTurnLimitResponse.mockResolvedValueOnce(
+      NextResponse.json({ error: { code: 'concurrent_turn_limit_reached' } }, { status: 429 }),
+    );
+
+    const response = await POST(makeRequest({}), context);
+
+    expect(response.status).toBe(429);
+    expect(turnAdmission.resumedTurnLimitResponse).toHaveBeenCalledWith(db, {
+      userId: 'user-1',
+      runId: RUN_ID,
+      planTier: expect.any(String),
+    });
+    expect(runMocks.release).toHaveBeenCalledWith(db, {
+      userId: 'user-1',
+      runId: RUN_ID,
+      checkpointId: CHECKPOINT_ID,
+      leaseToken: LEASE_TOKEN,
+    });
+    expect(mockProcessRequest).not.toHaveBeenCalled();
+    expect(workflowMocks.start).not.toHaveBeenCalled();
   });
 
   it('returns the pause to the user when the turn cannot be validated', async () => {

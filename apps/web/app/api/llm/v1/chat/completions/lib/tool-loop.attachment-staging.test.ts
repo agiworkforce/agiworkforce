@@ -64,11 +64,19 @@ import { runToolLoop } from './tool-loop';
 
 const SANDBOX_OWNER = 'user-sandbox-owner';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 import type { E2BExecutor, SandboxFileEntry } from '@/lib/e2b/types';
 import { EXECUTE_CODE_TOOL, e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
 import { SANDBOX_WORKSPACE_ROOT, type TurnAttachment } from '@/lib/e2b/attachment-staging';
 import { MAX_CHAT_ATTACHMENT_BYTES } from '@/lib/chat-attachment-policy';
 import { FUNCTION_TEARDOWN_RESERVE_MS } from '@/lib/deadline-policy';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
 
 const MODEL = 'fixture-model';
 const CSV = Buffer.from('region,total\nEMEA,12\nAPAC,30\n', 'utf8');
@@ -152,6 +160,7 @@ function makeProcessed(turnAttachments: TurnAttachment[]): ProcessedRequest {
       stream: true,
       tools: e2bExecutionToolDefs(),
     },
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   } as unknown as ProcessedRequest;
 }
 

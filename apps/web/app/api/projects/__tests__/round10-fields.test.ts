@@ -729,6 +729,7 @@ describe('POST /api/projects · round-10 fields', () => {
         licensed_seats: 2,
         seat_rank: 2,
         subscription_id: 'owner-subscription',
+        funding_plan_tier: 'team',
         status: 'active',
         current_period_start: new Date(),
         current_period_end: new Date(Date.now() + 86400000),

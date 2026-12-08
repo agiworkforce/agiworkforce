@@ -4,12 +4,17 @@ import type { IdentitySession } from '@agiworkforce/identity';
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
+const grants = vi.hoisted(() => ({ readInheritedSessionStart: vi.fn() }));
+vi.mock('@/lib/server/desktop-sign-in', () => grants);
+
 import { SESSION_HEARTBEAT_INTERVAL_MS } from '@agiworkforce/cloud-contracts/account-security';
 import { IDLE_ENFORCEMENT_GRACE_MS, sessionAbsoluteLifetimeMs } from '../session-policy';
 import {
+  effectiveSessionStart,
   endSessionPastIdleLimit,
   isSessionPastAbsoluteLifetime,
   isSessionPastPickedIdleLimit,
+  readSessionStarts,
   recordSessionHeartbeat,
   resetSessionStartCache,
   sessionStartedAt,
@@ -46,6 +51,8 @@ function createIdentity() {
 describe('session start lookup', () => {
   beforeEach(() => {
     resetSessionStartCache();
+    grants.readInheritedSessionStart.mockReset();
+    grants.readInheritedSessionStart.mockResolvedValue(null);
     vi.stubEnv('SESSION_ABSOLUTE_LIFETIME_HOURS', '1');
   });
 
@@ -176,6 +183,78 @@ describe('session start lookup', () => {
     await expect(sessionStartedAt(identity, 'b:c', 'a')).resolves.toBe(NOW);
     await expect(sessionStartedAt(identity, 'c', 'a:b')).resolves.toBe(0);
     expect(identity.getSession).toHaveBeenCalledTimes(2);
+  });
+
+  it('ends a session minted from a desktop grant when the session that made the grant reaches its lifetime', async () => {
+    const identity = createIdentity();
+    const mintedAt = NOW - 60_000;
+    identity.getSession.mockResolvedValue(session({ createdAt: mintedAt }));
+    grants.readInheritedSessionStart.mockResolvedValue(NOW - HOUR_MS);
+
+    await expect(isSessionPastAbsoluteLifetime(identity, SESSION, SUBJECT, NOW)).resolves.toBe(
+      true,
+    );
+    expect(grants.readInheritedSessionStart).toHaveBeenCalledExactlyOnceWith(SUBJECT, mintedAt);
+    await expect(sessionStartedAt(identity, SESSION, SUBJECT)).resolves.toBe(mintedAt);
+    await expect(readSessionStarts(identity, SESSION, SUBJECT)).resolves.toEqual({
+      startedAt: mintedAt,
+      effectiveStartedAt: NOW - HOUR_MS,
+    });
+  });
+
+  it('keeps the first origin through a chain of desktop grants', async () => {
+    const identity = createIdentity();
+    const firstOrigin = NOW - 50 * 60_000;
+    identity.getSession
+      .mockResolvedValueOnce(session({ id: 'sess-a', createdAt: NOW - 40 * 60_000 }))
+      .mockResolvedValueOnce(session({ id: 'sess-b', createdAt: NOW - 60_000 }));
+    grants.readInheritedSessionStart.mockResolvedValueOnce(firstOrigin);
+
+    const carried = await effectiveSessionStart(identity, 'sess-a', SUBJECT);
+    expect(carried).toBe(firstOrigin);
+
+    grants.readInheritedSessionStart.mockResolvedValueOnce(carried);
+    await expect(effectiveSessionStart(identity, 'sess-b', SUBJECT)).resolves.toBe(firstOrigin);
+    await expect(
+      isSessionPastAbsoluteLifetime(identity, 'sess-b', SUBJECT, firstOrigin + HOUR_MS),
+    ).resolves.toBe(true);
+  });
+
+  it('never lets an inherited start make a session younger than its provider start', async () => {
+    const identity = createIdentity();
+    identity.getSession.mockResolvedValue(session({ createdAt: NOW - HOUR_MS }));
+    grants.readInheritedSessionStart.mockResolvedValue(NOW);
+
+    await expect(effectiveSessionStart(identity, SESSION, SUBJECT)).resolves.toBe(NOW - HOUR_MS);
+  });
+
+  it('measures from the provider start and looks again when the grant record is unreadable', async () => {
+    const identity = createIdentity();
+    identity.getSession.mockResolvedValue(session({ createdAt: NOW - 60_000 }));
+    grants.readInheritedSessionStart
+      .mockRejectedValueOnce(new Error('database unavailable'))
+      .mockResolvedValue(NOW - HOUR_MS);
+
+    await expect(isSessionPastAbsoluteLifetime(identity, SESSION, SUBJECT, NOW)).resolves.toBe(
+      false,
+    );
+    await expect(readSessionStarts(identity, SESSION, SUBJECT)).resolves.toEqual({
+      startedAt: NOW - 60_000,
+      effectiveStartedAt: NOW - HOUR_MS,
+    });
+    await expect(isSessionPastAbsoluteLifetime(identity, SESSION, SUBJECT, NOW)).resolves.toBe(
+      true,
+    );
+    expect(grants.readInheritedSessionStart).toHaveBeenCalledTimes(2);
+    expect(identity.getSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports no starts to a fail-closed caller while the grant record is unreadable', async () => {
+    const identity = createIdentity();
+    identity.getSession.mockResolvedValue(session());
+    grants.readInheritedSessionStart.mockRejectedValue(new Error('database unavailable'));
+
+    await expect(readSessionStarts(identity, SESSION, SUBJECT)).resolves.toBeNull();
   });
 });
 

@@ -33,8 +33,8 @@ async function handleUninstallSkill(
   if (rateLimit) return rateLimit;
 
   const name = requireSkillName((await context.params).name);
-  const { db, userId } = await getUserScopedDb(request);
-  const enabledPluginIds = await listPermittedPluginIds(db, userId);
+  const { db, userId, organizationId } = await getUserScopedDb(request);
+  const enabledPluginIds = await listPermittedPluginIds(db, { userId, organizationId });
   const directory = await getManagedSkillDirectoryForPlugins(enabledPluginIds);
   const skill = directory.find((candidate) => candidate.name === name);
   if (!skill) {

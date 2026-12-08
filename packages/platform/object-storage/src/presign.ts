@@ -37,15 +37,6 @@ function boundLifetime(expiresInSeconds: number): number {
   return expiresInSeconds;
 }
 
-export function bindPresignedUpload(input: PresignPutInput): BoundPresignUpload {
-  const contentLength = boundContentLength(input.contentLength);
-  const contentType = input.contentType.trim();
-  if (!contentType) {
-    throw new Error('A presigned upload must bind a content type.');
-  }
-  return { contentType, contentLength, expiresInSeconds: boundLifetime(input.expiresInSeconds) };
-}
-
 export interface BoundPresignDownload {
   expiresInSeconds: number;
   contentDisposition: string | undefined;
@@ -54,6 +45,18 @@ export interface BoundPresignDownload {
 
 const MEDIA_TYPE_PATTERN =
   /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*(?:[ \t]*;[ \t]*[a-z0-9!#$&^_.+-]+=[a-z0-9!#$&^_.+-]+)*$/i;
+
+export function bindPresignedUpload(input: PresignPutInput): BoundPresignUpload {
+  const contentLength = boundContentLength(input.contentLength);
+  const contentType = input.contentType.trim();
+  if (!contentType) {
+    throw new Error('A presigned upload must bind a content type.');
+  }
+  if (!MEDIA_TYPE_PATTERN.test(contentType)) {
+    throw new Error('A presigned upload must bind a single valid content type.');
+  }
+  return { contentType, contentLength, expiresInSeconds: boundLifetime(input.expiresInSeconds) };
+}
 
 function downloadContentType(contentType: string | undefined): string | undefined {
   if (contentType === undefined) return undefined;

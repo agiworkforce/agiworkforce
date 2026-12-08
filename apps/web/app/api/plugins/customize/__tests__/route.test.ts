@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   recordAuditEvent: vi.fn(),
   customizePlugin: vi.fn(),
   refusePluginInstall: vi.fn(),
+  resolvePluginUse: vi.fn(),
 }));
 
 vi.mock('@/lib/rate-limit', () => ({
@@ -105,6 +106,10 @@ vi.mock('@/lib/services/plugin-marketplace-service', () => ({
 vi.mock('@/features/plugins/server/directory/customize', () => ({
   customizePlugin: mocks.customizePlugin,
 }));
+vi.mock('@/lib/services/workspace-plugin-access', async (importOriginal) => ({
+  ...(await importOriginal<WorkspacePluginAccessModule>()),
+  resolvePluginUse: mocks.resolvePluginUse,
+}));
 vi.mock('@/features/plugins/server/directory/install-gate', () => ({
   pluginDependencyRefusal: vi.fn(),
   refusePluginDependencyInstall: vi.fn(),
@@ -112,10 +117,12 @@ vi.mock('@/features/plugins/server/directory/install-gate', () => ({
 }));
 
 import { POST } from '../route';
+type WorkspacePluginAccessModule = typeof import('@/lib/services/workspace-plugin-access');
 
 const ENTRY = '55555555-5555-4555-8555-555555555555';
 const db = { query: vi.fn() };
 const scope = { db, userId: 'user-1', organizationId: 'org-1' };
+const pluginUse = { userId: 'user-1', organizationId: 'org-1', pluginsAllowed: true };
 
 function post(body: unknown) {
   return POST(
@@ -134,6 +141,7 @@ describe('POST /api/plugins/customize', () => {
     mocks.requireCsrfToken.mockResolvedValue(null);
     mocks.getUserScopedDb.mockResolvedValue(scope);
     mocks.refusePluginInstall.mockResolvedValue(null);
+    mocks.resolvePluginUse.mockResolvedValue(pluginUse);
   });
 
   it('returns the csrf refusal before authenticating', async () => {
@@ -183,6 +191,19 @@ describe('POST /api/plugins/customize', () => {
     expect((await response.json()).error.code).toBe('PLUGIN_NOT_CUSTOMIZABLE');
   });
 
+  it('refuses with 403 a plugin the selected workspace does not permit', async () => {
+    mocks.customizePlugin.mockResolvedValue({
+      status: 'not-permitted',
+      message: 'Your workspace administrator has blocked the "research-pack" plugin.',
+    });
+
+    const response = await post({ pluginId: 'research-pack' });
+
+    expect(response.status).toBe(403);
+    expect((await response.json()).error.code).toBe('PLUGIN_NOT_PERMITTED');
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
   it('returns 422 with the service message when the plugin cannot be customized', async () => {
     mocks.customizePlugin.mockResolvedValue({ status: 'invalid', message: 'Too many skills.' });
 
@@ -209,7 +230,11 @@ describe('POST /api/plugins/customize', () => {
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ entryId: ENTRY, created: true });
-    expect(mocks.customizePlugin).toHaveBeenCalledWith(db, 'user-1', { pluginId: 'acme.tools' });
+    expect(mocks.resolvePluginUse).toHaveBeenCalledWith(db, {
+      userId: 'user-1',
+      organizationId: 'org-1',
+    });
+    expect(mocks.customizePlugin).toHaveBeenCalledWith(db, pluginUse, { pluginId: 'acme.tools' });
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'user-1',

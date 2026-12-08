@@ -55,6 +55,21 @@ describe('withErrorHandler error monitoring', () => {
     expect(hint.tags['http.method']).toBe('POST');
   });
 
+  it('reports a token-bearing route with the token replaced', async () => {
+    const handler = withErrorHandler(async (_request: Request) => {
+      throw new Error('database connection dropped');
+    });
+
+    await handler(
+      new Request('https://app.example.com/api/artifacts/publish/pub_tok_9xKq2/versions'),
+    );
+    await settleCapture();
+
+    const [, hint] = captureException.mock.calls[0] as [unknown, { tags: Record<string, string> }];
+    expect(hint.tags['http.route']).toBe('/api/artifacts/publish/[redacted]/versions');
+    expect(JSON.stringify(hint)).not.toContain('pub_tok_9xKq2');
+  });
+
   it('reports an AppError that is a server fault', async () => {
     const handler = withErrorHandler(async (_request: Request) => {
       throw createError.internal('ledger write failed');

@@ -41,7 +41,7 @@ import {
   type E2BSession,
 } from './session-store';
 import { clearAgentHomeControl } from './agent-home-control';
-import { applyAgentHomeLockdown } from './agent-home-lockdown';
+import { applyAgentHomeLockdown, type AgentHomeSiteRules } from './agent-home-lockdown';
 
 export const AGENT_HOME_DISPLAY = ':0';
 export const AGENT_HOME_SCREEN = { width: 1280, height: 800 } as const;
@@ -156,6 +156,8 @@ export interface AgentHomeOwner {
   agentId: string;
   planTier: string;
   conversationId?: string;
+  /** The turn's workspace site rules for the home's browser; omitted keeps the ones it holds. */
+  siteRules?: AgentHomeSiteRules;
 }
 
 const UNAVAILABLE_MESSAGES: Readonly<Record<AgentHomeUnavailable, string>> = {
@@ -301,8 +303,11 @@ async function reserveWake(
   return { ok: true, reservation: reserved.reservation, ttlMs: reserved.ttlMs };
 }
 
-async function bringDesktopUp(sandbox: AgentHomeSandbox): Promise<boolean> {
-  return (await applyAgentHomeLockdown(sandbox)).ok;
+async function bringDesktopUp(
+  sandbox: AgentHomeSandbox,
+  siteRules: AgentHomeSiteRules,
+): Promise<boolean> {
+  return (await applyAgentHomeLockdown(sandbox, siteRules)).ok;
 }
 
 async function findUnmappedHome(
@@ -443,7 +448,7 @@ export async function wakeAgentHome(
       return unavailable('provider-error');
     }
 
-    if (!(await bringDesktopUp(sandbox))) {
+    if (!(await bringDesktopUp(sandbox, owner.siteRules))) {
       await Sandbox.pause(sandbox.sandboxId).catch(() => undefined);
       await abandon('agent_home_desktop_failed');
       if (created) await Sandbox.kill(sandbox.sandboxId).catch(() => undefined);

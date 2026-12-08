@@ -15,3 +15,22 @@ describe('attachment text classification', () => {
     expect(isTextAttachmentMeta('document.txt', 'application/pdf')).toBe(false);
   });
 });
+
+describe('attachment media type parsing', () => {
+  it('refuses a declared type that is a comma list, whatever its first member', () => {
+    for (const mimeType of ['text/plain,text/html', 'image/png;a=b,text/html', 'text/plain, ']) {
+      expect(validateAttachmentMeta('notes.txt', mimeType, 10)).toMatchObject({
+        ok: false,
+        reason: 'unsupported-type',
+      });
+      expect(isTextAttachmentMeta('notes.txt', mimeType)).toBe(false);
+    }
+  });
+
+  it('still accepts a well-formed type with parameters and an empty type with a known extension', () => {
+    expect(validateAttachmentMeta('notes.txt', 'text/plain; charset=utf-8', 10)).toEqual({
+      ok: true,
+    });
+    expect(validateAttachmentMeta('notes.md', '', 10)).toEqual({ ok: true });
+  });
+});

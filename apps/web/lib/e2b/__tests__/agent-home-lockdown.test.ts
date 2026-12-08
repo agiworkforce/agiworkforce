@@ -9,6 +9,7 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
 import {
   AGENT_HOME_CHROME_POLICY,
   agentHomeAddressDenied,
+  agentHomeChromePolicy,
   agentHomeUpScript,
   applyAgentHomeLockdown,
   parseLockdownChecks,
@@ -99,6 +100,103 @@ describe('the agent home lockdown', () => {
       files: { write: vi.fn(async () => undefined) },
     };
     expect(await applyAgentHomeLockdown(sandbox as never)).toEqual({
+      ok: false,
+      failed: ['lockdown_not_applied'],
+    });
+  });
+});
+
+describe("the workspace's site rules in the home's browser", () => {
+  const BASE_BLOCKS = AGENT_HOME_CHROME_POLICY.URLBlocklist;
+
+  it('a denied site under an allowed parent stays blocked', () => {
+    const policy = agentHomeChromePolicy({
+      allow: ['example.com', 'docs.example.com', 'files.example.com'],
+      deny: ['files.example.com'],
+    });
+    expect(policy.URLBlocklist).toEqual([...BASE_BLOCKS, '*', 'files.example.com']);
+    expect(policy.URLAllowlist).toEqual([
+      ...AGENT_HOME_CHROME_POLICY.URLAllowlist,
+      'example.com',
+      'docs.example.com',
+    ]);
+  });
+
+  it('blocks only the denied sites when there is no allow list', () => {
+    const policy = agentHomeChromePolicy({ allow: [], deny: ['blocked.example'] });
+    expect(policy.URLBlocklist).toEqual([...BASE_BLOCKS, 'blocked.example']);
+    expect(policy.URLAllowlist).toEqual(AGENT_HOME_CHROME_POLICY.URLAllowlist);
+    expect(policy.PasswordManagerEnabled).toBe(false);
+  });
+
+  it('never lets an allow entry reopen a local host or address, and blocks everything when none survives', () => {
+    const policy = agentHomeChromePolicy({
+      allow: ['localhost', '127.0.0.1', '10.0.0.5', 'not a domain'],
+      deny: [],
+    });
+    expect(policy.URLBlocklist).toContain('*');
+    expect(policy.URLAllowlist).toEqual(AGENT_HOME_CHROME_POLICY.URLAllowlist);
+  });
+
+  it('leaves the base policy alone without rules', () => {
+    expect(agentHomeChromePolicy(null)).toEqual(AGENT_HOME_CHROME_POLICY);
+  });
+});
+
+describe('applying the site rules on a wake', () => {
+  function sandbox(appliedRules: string | null) {
+    const written = new Map<string, string>();
+    const run = vi.fn(async (cmd: string) => {
+      if (cmd.includes('site-rules.json; else echo null')) {
+        return { exitCode: 0, stdout: appliedRules ?? 'null', stderr: '' };
+      }
+      return { exitCode: 0, stdout: ALL_OK, stderr: '' };
+    });
+    return {
+      written,
+      run,
+      home: {
+        sandboxId: 'sbx',
+        commands: { run },
+        files: {
+          write: vi.fn(async (path: string, data: string) => {
+            written.set(path, data);
+          }),
+        },
+      },
+    };
+  }
+  const policyOf = (written: Map<string, string>) =>
+    JSON.parse(
+      [...written.entries()].find(([path]) => path.endsWith('agi-agent-home.json'))![1],
+    ) as { URLBlocklist: string[]; URLAllowlist: string[] };
+
+  it("writes the turn's rules into Chrome's policy and keeps them for a wake that does not know them", async () => {
+    const first = sandbox(null);
+    const rules = { allow: ['allowed.example'], deny: ['blocked.allowed.example'] };
+    expect((await applyAgentHomeLockdown(first.home as never, rules)).ok).toBe(true);
+    expect(policyOf(first.written).URLBlocklist).toEqual(
+      expect.arrayContaining(['*', 'blocked.allowed.example']),
+    );
+    const kept = [...first.written.entries()].find(([path]) =>
+      path.endsWith('site-rules.json'),
+    )![1];
+    expect(JSON.parse(kept)).toEqual(rules);
+
+    const later = sandbox(kept);
+    expect((await applyAgentHomeLockdown(later.home as never)).ok).toBe(true);
+    expect(policyOf(later.written)).toEqual(policyOf(first.written));
+  });
+
+  it('lifts the rules when a turn without any wakes the home', async () => {
+    const home = sandbox(JSON.stringify({ allow: ['allowed.example'], deny: [] }));
+    expect((await applyAgentHomeLockdown(home.home as never, null)).ok).toBe(true);
+    expect(policyOf(home.written).URLBlocklist).not.toContain('*');
+  });
+
+  it('refuses the home when the rules it holds cannot be read', async () => {
+    const home = sandbox('{"allow": "everything"}');
+    expect(await applyAgentHomeLockdown(home.home as never)).toEqual({
       ok: false,
       failed: ['lockdown_not_applied'],
     });

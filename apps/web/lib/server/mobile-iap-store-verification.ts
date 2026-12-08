@@ -130,6 +130,18 @@ function readAppleRootCertificates(): Buffer[] {
   }
 }
 
+/**
+ * Whether the deployment names the app and Apple's roots, read from the
+ * environment alone, so a notification route can refuse before it reads a
+ * request body. The verifier still checks the values themselves.
+ */
+export function appleStoreNotificationsConfigured(): boolean {
+  const bundleId = process.env['APPLE_APP_STORE_BUNDLE_ID']?.trim();
+  const appAppleId = Number(process.env['APPLE_APP_STORE_APP_ID']);
+  const roots = process.env['APPLE_APP_STORE_ROOT_CA_CERTS_BASE64_JSON']?.trim();
+  return Boolean(bundleId) && Number.isSafeInteger(appAppleId) && appAppleId > 0 && Boolean(roots);
+}
+
 function createAppleVerifier(environment: Environment): SignedDataVerifier {
   const bundleId = process.env['APPLE_APP_STORE_BUNDLE_ID']?.trim();
   const appAppleId = Number(process.env['APPLE_APP_STORE_APP_ID']);

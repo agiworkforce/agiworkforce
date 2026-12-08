@@ -25,6 +25,7 @@ import {
   LIFECYCLE_STAGES,
   formatStageCensus,
   isLifecycleStage,
+  stageAtOrAfter,
   stageAtOrBefore,
 } from './lifecycle-stages.mjs';
 import { mergeOpenRouterSyncedCatalog } from './openrouter-synced-catalog.mjs';
@@ -3317,6 +3318,137 @@ function normalizeRetiredModels(retired) {
   return Object.fromEntries(entries.sort(([left], [right]) => left.localeCompare(right)));
 }
 
+/*
+ * Plan floors: the lowest plan that may use each model, so a resolver that cannot
+ * read the catalog (the Rust crate) answers "may this plan use this model" as
+ * canAccessModelForSubscriptionTier and getMinimumRequiredTier in
+ * packages/contracts/types/src/model-catalog.ts do. This mirrors that rule:
+ * the named tier tables first, then for an unnamed chat model with a
+ * managed-traffic route, the cheapest plan whose named models' blended price
+ * covers it. The rule reads prices that change on a date, so one table is
+ * written per pricing period. tier-table-coverage.test.ts in packages/ai/routing
+ * fails when this and the TypeScript rule disagree on any model.
+ */
+const PLAN_FLOOR_CHAT_MODEL_TYPES = new Set(['chat', 'code', 'reasoning', 'multimodal', 'search']);
+const PLAN_FLOOR_MANAGED_COMMERCIAL_STATUSES = new Set([
+  'agi_direct',
+  'authorized_marketplace',
+  'free_commercial',
+]);
+const PLAN_FLOOR_NAMED_TABLES = [
+  { table: 'economy', plan: 'basic' },
+  { table: 'pro_additions', plan: 'pro' },
+  { table: 'flagship_additions', plan: 'max' },
+];
+
+function planFloorInstant(time) {
+  return new Date(time).toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
+function planFloorEffectivePrice(model, asOfMs) {
+  const day = new Date(asOfMs).toISOString().slice(0, 10);
+  let inputCost = model.inputCost;
+  let outputCost = model.outputCost;
+  const window = Array.isArray(model.pricingSchedule)
+    ? model.pricingSchedule.find(
+        (entry) =>
+          (entry.effectiveFrom === undefined || entry.effectiveFrom <= day) &&
+          (entry.effectiveUntil === undefined || day <= entry.effectiveUntil),
+      )
+    : undefined;
+  if (window) {
+    inputCost = window.inputCost ?? inputCost;
+    outputCost = window.outputCost ?? outputCost;
+  }
+  const promoCutoff = model.promo_expires_at ? Date.parse(model.promo_expires_at) : NaN;
+  if (model.post_promo_prices && !Number.isNaN(promoCutoff) && asOfMs >= promoCutoff) {
+    inputCost = model.post_promo_prices.input ?? inputCost;
+    outputCost = model.post_promo_prices.output ?? outputCost;
+  }
+  if (!Number.isFinite(inputCost) || !Number.isFinite(outputCost)) return null;
+  return inputCost + outputCost;
+}
+
+function planFloorChangeInstants(catalogModels) {
+  const instants = new Set();
+  for (const model of Object.values(catalogModels)) {
+    if (model.post_promo_prices && model.promo_expires_at) {
+      const cutoff = Date.parse(model.promo_expires_at);
+      if (!Number.isNaN(cutoff)) instants.add(cutoff);
+    }
+    for (const entry of Array.isArray(model.pricingSchedule) ? model.pricingSchedule : []) {
+      if (entry.effectiveFrom !== undefined) {
+        instants.add(Date.parse(`${entry.effectiveFrom}T00:00:00Z`));
+      }
+      if (entry.effectiveUntil !== undefined) {
+        instants.add(Date.parse(`${entry.effectiveUntil}T00:00:00Z`) + 86_400_000);
+      }
+    }
+  }
+  return [...instants].filter((instant) => !Number.isNaN(instant)).sort((a, b) => a - b);
+}
+
+function planFloorsAt(catalog, managedModelKeys, asOfMs) {
+  const tables = catalog.tierAllowedModels ?? {};
+  const named = (table) => new Set(tables[table] ?? []);
+  const flagship = named('flagship_additions');
+  const pro = named('pro_additions');
+  const economy = named('economy');
+  let running = 0;
+  const ceilings = PLAN_FLOOR_NAMED_TABLES.map(({ table, plan }) => {
+    for (const modelKey of tables[table] ?? []) {
+      const model = catalog.models[modelKey];
+      const price = model ? planFloorEffectivePrice(model, asOfMs) : null;
+      if (price !== null && price > running) running = price;
+    }
+    return { plan, ceiling: running };
+  });
+  const floors = {};
+  for (const [modelKey, model] of Object.entries(catalog.models)) {
+    let floor = null;
+    if (flagship.has(modelKey)) floor = 'max';
+    else if (pro.has(modelKey)) floor = 'pro';
+    else if (economy.has(modelKey)) floor = model.tierPolicy?.minTier === 'free' ? 'free' : 'basic';
+    else if (managedModelKeys.has(modelKey) && PLAN_FLOOR_CHAT_MODEL_TYPES.has(model.modelType)) {
+      const price = planFloorEffectivePrice(model, asOfMs);
+      if (price !== null) {
+        floor = (ceilings.find((entry) => price <= entry.ceiling) ?? ceilings.at(-1)).plan;
+      }
+    }
+    if (floor !== null) floors[modelKey] = floor;
+  }
+  return floors;
+}
+
+export function buildPlanFloors(catalog, models, routes) {
+  const managedModelKeys = new Set(
+    Object.values(routes)
+      .filter(
+        (route) =>
+          route.selectable &&
+          route.trustModes.includes('managed_cloud') &&
+          PLAN_FLOOR_MANAGED_COMMERCIAL_STATUSES.has(route.commercialStatus) &&
+          (route.qualification?.status ?? 'qualified') === 'qualified',
+      )
+      .map((route) => route.modelKey)
+      .filter((modelKey) => {
+        const stage = models[modelKey]?.lifecycle?.stage;
+        return isLifecycleStage(stage) && stageAtOrAfter(stage, LIFECYCLE_STAGE.registered);
+      }),
+  );
+  const instants = planFloorChangeInstants(catalog.models);
+  const periods = [];
+  const starts = [null, ...instants];
+  for (const start of starts) {
+    const asOfMs = start === null ? (instants[0] ?? 0) - 1000 : start;
+    const floors = planFloorsAt(catalog, managedModelKeys, asOfMs);
+    const previous = periods.at(-1);
+    if (previous && JSON.stringify(previous.floors) === JSON.stringify(floors)) continue;
+    periods.push({ from: start === null ? null : planFloorInstant(start), floors });
+  }
+  return periods;
+}
+
 function buildNormalizedRegistry(
   catalog,
   harnessCatalog,
@@ -3527,6 +3659,7 @@ function buildNormalizedRegistry(
     policies: {
       auto: autoPolicy,
       legacyTiers: catalog.tierAllowedModels,
+      planFloors: buildPlanFloors(catalog, models, routes),
       release: { policyVersion: routingPolicies.release.policyVersion },
     },
   };

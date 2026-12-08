@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { e2bProvisioningReady } from '@/lib/e2b/gate';
+import { isManagedComputePrivateBetaEnabled } from '@/lib/managed-compute-gate';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { readCloudCodeNotebookFile } from '@/lib/services/cloud-code-session-service';
@@ -27,6 +28,11 @@ async function handleDownload(request: NextRequest, context: RouteContext) {
   if (limited) return limited;
   if (!e2bProvisioningReady()) {
     throw createError.capabilityUnavailable('Managed Code is not enabled for this deployment');
+  }
+  if (!isManagedComputePrivateBetaEnabled()) {
+    throw createError.capabilityUnavailable(
+      'Managed compute is temporarily unavailable. Use Local or BYOK in the meantime, or try again shortly.',
+    );
   }
   const { sessionId, path } = await context.params;
   const entitlement = await resolveEntitlementBundle(db, userId);

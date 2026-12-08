@@ -1,5 +1,6 @@
 import { retargetMessagesToModel } from '@/app/api/llm/v1/chat/completions/lib/managed-failover';
 import type { ProcessedRequest } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
+import type { TurnTrustSnapshot } from '@/app/api/llm/v1/chat/completions/lib/turn-trust-context';
 import {
   parseCloudAgentWorkflowInput,
   type CloudAgentWorkflowInput,
@@ -18,6 +19,7 @@ export function workflowContinuation(
   serving: ProcessedRequest,
   checkpoint: {
     toolSchemaState?: ProcessedRequest['toolSchemaState'];
+    turnTrust?: TurnTrustSnapshot;
     sessionId: string;
     turnId: string;
     nextEventSequence: number;
@@ -26,6 +28,15 @@ export function workflowContinuation(
   },
 ): CloudAgentWorkflowInput {
   const processed = continuationRequest(serving);
+  // `serving` can be a failover's copy taken before the loop marked outside
+  // content on the request it started with; the checkpoint's snapshot is the
+  // loop's own state at the pause.
+  const trust = checkpoint.turnTrust
+    ? {
+        turnTrust: checkpoint.turnTrust,
+        ...(checkpoint.turnTrust.untrusted ? { untrustedContextPresent: true } : {}),
+      }
+    : {};
   return parseCloudAgentWorkflowInput(
     JSON.parse(
       JSON.stringify({
@@ -33,6 +44,7 @@ export function workflowContinuation(
         processed: {
           ...processed,
           toolSchemaState: checkpoint.toolSchemaState,
+          ...trust,
           llmRequest: {
             ...processed.llmRequest,
             messages: retargetMessagesToModel(

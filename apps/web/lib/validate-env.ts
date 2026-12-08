@@ -1494,20 +1494,6 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     },
     LOCAL_ONLY,
   ),
-  published(
-    'CRON_DEV_BYPASS',
-    {
-      type: 'boolean',
-      owner: 'apps/web/lib/server',
-      defaultValue: null,
-      requiredIn: [],
-      validate: isBooleanish,
-      description:
-        'accepts an unauthenticated scheduled request from a loopback host while ' +
-        'CRON_SECRET is unset',
-    },
-    LOCAL_ONLY,
-  ),
   published('UPLOAD_SCAN_REQUIRED', {
     type: 'boolean',
     owner: 'apps/web/lib/security',

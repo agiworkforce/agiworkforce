@@ -51,7 +51,7 @@ function traversalFree(key: string): boolean {
  * rewrite for the rest of its ttl never share a key with the bytes that passed
  * inspection.
  */
-function validKnowledgeUploadKey(key: string): boolean {
+export function isProjectKnowledgeUploadKey(key: string): boolean {
   return (
     /^knowledge-files\/projects\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(key) && traversalFree(key)
   );
@@ -66,13 +66,13 @@ export function isSealedProjectKnowledgeKey(key: string): boolean {
 }
 
 export function sealedProjectKnowledgeKey(key: string): string | null {
-  if (!validKnowledgeUploadKey(key)) return null;
+  if (!isProjectKnowledgeUploadKey(key)) return null;
   const lastSlash = key.lastIndexOf('/');
   return `${key.slice(0, lastSlash)}/${SEALED_KNOWLEDGE_SEGMENT}${key.slice(lastSlash)}`;
 }
 
 function validKnowledgeKey(key: string): boolean {
-  return validKnowledgeUploadKey(key) || isSealedProjectKnowledgeKey(key);
+  return isProjectKnowledgeUploadKey(key) || isSealedProjectKnowledgeKey(key);
 }
 
 function localPathForKey(
@@ -99,7 +99,7 @@ function parseClaims(value: unknown): ProjectKnowledgeUploadClaims | null {
     typeof claims['userId'] !== 'string' ||
     !claims['userId'] ||
     typeof claims['key'] !== 'string' ||
-    !validKnowledgeUploadKey(claims['key']) ||
+    !isProjectKnowledgeUploadKey(claims['key']) ||
     typeof claims['contentType'] !== 'string' ||
     !claims['contentType'] ||
     typeof claims['byteCount'] !== 'number' ||
@@ -130,7 +130,7 @@ export async function createProjectKnowledgeUploadAuthorization(input: {
   byteCount: number;
   checksumSha256: string;
 }): Promise<string> {
-  if (!validKnowledgeUploadKey(input.key)) {
+  if (!isProjectKnowledgeUploadKey(input.key)) {
     throw new Error('The project knowledge upload destination is invalid.');
   }
   const claims: ProjectKnowledgeUploadClaims = {

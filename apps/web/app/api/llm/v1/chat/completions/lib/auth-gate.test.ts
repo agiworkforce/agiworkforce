@@ -470,6 +470,7 @@ describe('runAuthGate organization seats', () => {
         licensed_seats: 5,
         seat_rank: 2,
         subscription_id: 'sub-owner-1',
+        funding_plan_tier: 'team',
         status: 'active',
         current_period_start: '2026-09-01T00:00:00.000Z',
         current_period_end: '2026-10-01T00:00:00.000Z',

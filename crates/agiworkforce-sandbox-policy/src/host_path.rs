@@ -520,6 +520,40 @@ fn bubblewrap_on(path: &OsStr, roots: &[PathBuf]) -> Option<PathBuf> {
     found
 }
 
+/// Whether the bubblewrap [`sandbox_launcher`] finds takes `--bind-fd` and
+/// `--ro-bind-fd`, which bind what the host opened rather than a path
+/// bubblewrap resolves again when it starts; bubblewrap 0.10.0 added them. Read from the
+/// launcher's own help text, once per launcher path.
+#[cfg(target_os = "linux")]
+pub fn bubblewrap_binds_descriptors() -> bool {
+    static PROBED: Mutex<Vec<(PathBuf, bool)>> = Mutex::new(Vec::new());
+    let Some(launcher) = sandbox_launcher(SandboxBackend::LinuxBubblewrap) else {
+        return false;
+    };
+    let mut probed = PROBED.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((_, binds)) = probed.iter().find(|(probed, _)| *probed == launcher) {
+        return *binds;
+    }
+    let binds = std::process::Command::new(&launcher)
+        .arg("--help")
+        .stdin(std::process::Stdio::null())
+        .output()
+        .is_ok_and(|output| {
+            help_offers_bind_fd(&String::from_utf8_lossy(&output.stdout))
+                || help_offers_bind_fd(&String::from_utf8_lossy(&output.stderr))
+        });
+    probed.push((launcher, binds));
+    binds
+}
+
+/// Whether bubblewrap's `help` text lists both `--bind-fd` and
+/// `--ro-bind-fd` as options.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn help_offers_bind_fd(help: &str) -> bool {
+    let offers = |option: &str| help.split_whitespace().any(|word| word == option);
+    offers("--bind-fd") && offers("--ro-bind-fd")
+}
+
 /// [`sandbox_launcher`] as the command a wrapped argv starts with, or why
 /// there is none.
 pub(crate) fn launcher_command(backend: SandboxBackend) -> Result<String, String> {
@@ -538,6 +572,24 @@ pub(crate) fn launcher_command(backend: SandboxBackend) -> Result<String, String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_bind_fd_probe_reads_the_option_from_the_help_text() {
+        let help =
+            "    --ro-bind-fd FD DEST         Bind open directory or path fd read-only on DEST\n\
+                    \x20   --bind-fd FD DEST            Bind open directory or path fd on DEST\n";
+        assert!(help_offers_bind_fd(help));
+        assert!(!help_offers_bind_fd(
+            "    --ro-bind-fd FD DEST         Bind open directory or path fd read-only on DEST\n"
+        ));
+        assert!(!help_offers_bind_fd(
+            "    --bind SRC DEST              Bind mount\n"
+        ));
+        assert!(!help_offers_bind_fd(
+            "    --bind-fd FD DEST            Bind open directory or path fd on DEST\n"
+        ));
+        assert!(!help_offers_bind_fd(""));
+    }
 
     fn plant(dir: &Path, name: &str) -> PathBuf {
         std::fs::create_dir_all(dir).unwrap();

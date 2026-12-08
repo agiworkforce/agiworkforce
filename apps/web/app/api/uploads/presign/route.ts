@@ -26,6 +26,7 @@ import {
 import {
   IMAGE_ATTACHMENT_MIME_TYPES,
   MAX_AVATAR_BYTES,
+  parseMediaType,
   validateAttachmentMeta,
 } from '@agiworkforce/types';
 import { randomUUID } from 'node:crypto';
@@ -74,7 +75,7 @@ async function handlePresign(request: NextRequest): Promise<NextResponse> {
   if (!parsed.success) {
     throw createError.validation(parsed.error.issues[0]?.message ?? 'Invalid request body');
   }
-  const { kind, fileName, mimeType, byteCount, projectId } = parsed.data;
+  const { kind, fileName, byteCount, projectId } = parsed.data;
   const checksumSha256 = parsed.data.checksumSha256?.toLowerCase();
   if (kind === 'knowledge-file' && !checksumSha256) {
     return knowledgeUploadProtocolUpgradeRequired();
@@ -93,10 +94,17 @@ async function handlePresign(request: NextRequest): Promise<NextResponse> {
     throw createError.internal('Object storage is not configured');
   }
 
-  const validation = validateAttachmentMeta(fileName, mimeType, byteCount);
+  const validation = validateAttachmentMeta(fileName, parsed.data.mimeType, byteCount);
   if (!validation.ok) {
     throw createError.validation(validation.message);
   }
+  const declaredType = parseMediaType(parsed.data.mimeType);
+  if (!declaredType) {
+    throw createError.validation('The file type must be a single media type.');
+  }
+  // A public-bucket object is served with the type signed here, so an avatar
+  // binds only its essence and carries no caller-chosen parameter.
+  const mimeType = kind === 'avatar' ? declaredType.essence : declaredType.value;
   if (kind === 'chat-attachment') {
     if (!isSupportedChatAttachment(fileName, mimeType)) {
       throw createError.validation(
@@ -109,8 +117,7 @@ async function handlePresign(request: NextRequest): Promise<NextResponse> {
         `Avatars are limited to ${MAX_AVATAR_BYTES / (1024 * 1024)} MiB.`,
       );
     }
-    const avatarMime = mimeType.split(';', 1)[0]!.trim().toLowerCase();
-    if (!IMAGE_ATTACHMENT_MIME_TYPES.includes(avatarMime)) {
+    if (!IMAGE_ATTACHMENT_MIME_TYPES.includes(mimeType)) {
       throw createError.validation('Avatars must be a PNG, JPEG, GIF, WebP, or HEIC image.');
     }
   }

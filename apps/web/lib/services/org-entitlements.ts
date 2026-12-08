@@ -10,7 +10,10 @@ import {
   type BillingPlanTier,
 } from '@agiworkforce/types';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
+import {
+  organizationFundingSubscriptionSql,
+  resolveEntitledPlanTier,
+} from '@/lib/services/entitlement-resolution';
 
 export interface OrganizationEntitlements {
   organizationId: string;
@@ -66,6 +69,8 @@ export async function resolveUserPersonalPlanTier(
  * branch also opens when the anchor joins to nothing. Status is still
  * re-evaluated on every read, so a dead subscription stays dead either way, and
  * the claim guards still stop one subscription entitling two organizations.
+ * That rule is `organizationFundingSubscriptionSql`, which seat entitlement and
+ * seat billing share.
  */
 export async function resolveOrganizationEntitlementPlan(
   organizationId: string,
@@ -75,38 +80,7 @@ export async function resolveOrganizationEntitlementPlan(
     `select s.user_id
        from public.organizations o
        left join public.subscriptions s
-         on (
-           o.stripe_subscription_id is not null
-           and s.stripe_subscription_id = o.stripe_subscription_id
-         ) or (
-           (
-             o.stripe_subscription_id is null
-             or not exists (
-               select 1
-                 from public.subscriptions anchored
-                where anchored.stripe_subscription_id = o.stripe_subscription_id
-             )
-           )
-           and s.user_id = o.owner_user_id
-           and (
-             s.stripe_subscription_id is null
-             or not exists (
-               select 1
-                 from public.organizations claimed
-               where claimed.stripe_subscription_id = s.stripe_subscription_id
-             )
-           )
-           and (
-             s.stripe_subscription_id is not null
-             or not exists (
-               select 1
-                 from public.organizations claimed_owner
-                where claimed_owner.id <> o.id
-                  and claimed_owner.stripe_subscription_id is null
-                  and claimed_owner.owner_user_id = o.owner_user_id
-             )
-           )
-         )
+         on ${organizationFundingSubscriptionSql('o', 's')}
       where o.id = $1
       limit 1`,
     [organizationId],

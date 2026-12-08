@@ -19,7 +19,9 @@ const {
   mockNeonExecute,
   mockNeonQuery,
   mockEmitIdentitySecurityEvent,
+  mockInheritedStart,
 } = vi.hoisted(() => ({
+  mockInheritedStart: vi.fn(async (..._args: unknown[]) => null as number | null),
   mockAuth: vi.fn(),
   mockGetSessionList: vi.fn(),
   mockRevokeSession: vi.fn(),
@@ -31,6 +33,11 @@ const {
     level: 'none',
     signals: [] as string[],
   })),
+}));
+
+vi.mock('@/lib/server/desktop-sign-in', async (importOriginal) => ({
+  ...(await importOriginal<DesktopSignInModule>()),
+  readInheritedSessionStart: (...args: unknown[]) => mockInheritedStart(...args),
 }));
 
 vi.mock('@/lib/services/identity-events', () => ({
@@ -69,9 +76,11 @@ vi.mock('@/lib/logger', () => ({
 
 process.env['CSRF_SECRET'] = 'sessions-revoke-all-step-up-secret-long-enough';
 
+import { sessionAbsoluteDeadline } from '@/lib/auth/session-policy';
 import { STEP_UP_TOKEN_HEADER } from '@/lib/server/step-up-auth';
 import { createStepUpGrant } from '@/lib/server/step-up/grant-token';
 import { DELETE, GET } from './route';
+type DesktopSignInModule = typeof import('@/lib/server/desktop-sign-in');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -164,6 +173,7 @@ describe('/api/settings/sessions', () => {
     });
     mockRevokeSession.mockResolvedValue({ status: 'revoked' });
     mockNeonQuery.mockResolvedValue([]);
+    mockInheritedStart.mockReset().mockResolvedValue(null);
     process.env['CLERK_SECRET_KEY'] = 'sk_test_clerk_secret';
   });
 
@@ -518,6 +528,72 @@ describe('/api/settings/sessions', () => {
       expect(body.sessions[0]?.absoluteExpiresAt).toBe(
         new Date(Date.parse(String(body.sessions[0]?.absoluteExpiresAt))).toISOString(),
       );
+    });
+
+    it('counts a desktop session handed on from a browser sign-in from that sign-in', async () => {
+      const handedOnAt = Date.now() - DAY_MS;
+      const browserStartedAt = Date.now() - 10 * DAY_MS;
+      mockInheritedStart.mockImplementation(async (_userId, startedAt) =>
+        startedAt === handedOnAt ? browserStartedAt : null,
+      );
+      mockGetSessionList.mockResolvedValue({
+        data: [session('sess_desktop', { createdAt: handedOnAt })],
+        totalCount: 1,
+      });
+
+      const response = await GET(
+        new Request('http://localhost:3000/api/settings/sessions') as never,
+      );
+      const body = (await response.json()) as {
+        sessions: Array<{ id: string; createdAt: string; absoluteExpiresAt: string }>;
+      };
+
+      expect(response.status).toBe(200);
+      expect(mockInheritedStart).toHaveBeenCalledWith('user-1', handedOnAt);
+      const [row] = body.sessions;
+      expect(row?.createdAt).toBe(new Date(handedOnAt).toISOString());
+      expect(row?.absoluteExpiresAt).toBe(
+        new Date(sessionAbsoluteDeadline(browserStartedAt)!).toISOString(),
+      );
+    });
+
+    it('ends a handed-on desktop session whose browser sign-in has outlived the absolute lifetime', async () => {
+      const handedOnAt = Date.now() - 2 * DAY_MS;
+      mockInheritedStart.mockImplementation(async (_userId, startedAt) =>
+        startedAt === handedOnAt ? Date.now() - 400 * DAY_MS : null,
+      );
+      mockGetSessionList.mockResolvedValue({
+        data: [session('sess_current'), session('sess_desktop', { createdAt: handedOnAt })],
+        totalCount: 2,
+      });
+
+      const response = await GET(
+        new Request('http://localhost:3000/api/settings/sessions') as never,
+      );
+      const body = (await response.json()) as {
+        sessions: Array<{ id: string }>;
+        endedByLifetimeBounds: string[];
+      };
+
+      expect(response.status).toBe(200);
+      expect(mockRevokeSession).toHaveBeenCalledWith('sess_desktop');
+      expect(body.sessions.map((row) => row.id)).toEqual(['sess_current']);
+      expect(body.endedByLifetimeBounds).toEqual(['absolute']);
+    });
+
+    it('falls back to the provider start when the grant record cannot be read', async () => {
+      mockInheritedStart.mockRejectedValue(new Error('database unavailable'));
+      mockGetSessionList.mockResolvedValue({ data: [session('sess_current')], totalCount: 1 });
+
+      const response = await GET(
+        new Request('http://localhost:3000/api/settings/sessions') as never,
+      );
+      const body = (await response.json()) as {
+        sessions: Array<{ id: string; absoluteExpiresAt: string | null }>;
+      };
+
+      expect(response.status).toBe(200);
+      expect(body.sessions[0]?.absoluteExpiresAt).not.toBeNull();
     });
 
     it('ends a session the provider still lists but whose own expiry has passed', async () => {
