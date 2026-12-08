@@ -4691,6 +4691,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           (getProviderModeForModel(targetModelId) === 'ManagedGateway' ||
             getProviderModeForModel(targetModelId) === 'ManagedNative') &&
           !freeQuotaSelection(targetModelId) &&
+          // A plan without image generation sends the turn as chat, where the
+          // reply says where it starts and offers what the plan can do.
+          canUseBillingPlanCapability(subscriptionTier, 'image_generation') &&
           IMAGE_MODELS.length > 0
         ) {
           // No model is named: the server runs the account's Settings choice,
@@ -4843,15 +4846,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           (isCurrent && !isCurrent())
         )
           return false;
-        if (lookup.status === 'unknown') {
-          toast.error(
-            'Free image availability could not be checked. Your draft is unchanged; please retry.',
-          );
-          return false;
-        }
-        if (lookup.status === 'not_offered') {
-          handleOpenUpgradeDialog();
-          return false;
+        // No free image model for this turn: it is sent as an ordinary chat
+        // turn, and the server's reply says where image generation starts and
+        // offers what this plan can do, as ChatGPT and Claude answer it.
+        if (lookup.status !== 'offered') {
+          return currentHandleSendRef.current(content, attachments, skillId, meta);
         }
         return currentHandleSendRef.current(content, attachments, skillId, {
           ...meta,
@@ -4871,7 +4870,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       localModelSelection,
       subscriptionTier,
       handleSend,
-      handleOpenUpgradeDialog,
       captureSessionSnapshot,
       userId,
     ],

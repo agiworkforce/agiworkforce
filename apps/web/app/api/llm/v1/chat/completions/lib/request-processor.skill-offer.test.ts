@@ -104,6 +104,7 @@ import {
   type ChatCompletionRequest,
   type ProcessedRequest,
 } from './request-processor';
+import { imageGenerationPlanLine } from './plan-locked-request';
 import { modelNeedsPreloadedFormatSkill, skillIndexRidesOnTurn } from './skill-offer';
 import type { AuthGateSuccess } from './auth-gate';
 
@@ -857,6 +858,33 @@ describe('format skills by plan', () => {
     if (!result.ok) return;
     const index = skillIndexOf(result.llmRequest.messages) ?? '';
     for (const name of OFFICE_SKILL_NAMES) expect(index).toContain(`- ${name}: `);
+  });
+});
+
+describe('a picture request on a plan without image generation', () => {
+  const PICTURE = 'Generate an image of a red bicycle leaning against a white wall.';
+
+  it('answers a Free turn, which opens with the one-line plan notice and Upgrade', async () => {
+    const result = await processRequest(
+      chatRequestFor('image-free', PICTURE, { model: FREE_CHAT_MODEL }),
+      auth({ subscription: { ...proSubscription, plan_tier: 'free' } }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(JSON.stringify(result.llmRequest.messages)).toContain(
+      JSON.stringify(imageGenerationPlanLine()).slice(1, -1),
+    );
+  });
+
+  it('adds no plan notice to a paid turn', async () => {
+    const result = await processRequest(chatRequestFor('image-paid', PICTURE), auth());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(JSON.stringify(result.llmRequest.messages)).not.toContain(
+      JSON.stringify(imageGenerationPlanLine()).slice(1, -1),
+    );
   });
 });
 

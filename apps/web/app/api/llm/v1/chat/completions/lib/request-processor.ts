@@ -706,6 +706,7 @@ import {
   type TurnToolProhibition,
 } from './turn-tool-prohibition';
 import { type TurnToolOffer, withheldToolNames, withheldToolsTurnNotice } from './turn-tool-offer';
+import { planLockedImageRequestNotice } from './plan-locked-request';
 import { offeredForConversation, stableTurnToolsEnabled } from './stable-turn-tools';
 
 const ResearchDomainRulesSchema = z
@@ -8126,6 +8127,12 @@ async function processAdmittedRequest(
   }
   const withheldToolsNotice = resolvedTools ? withheldToolsTurnNotice(turnWithheldTools) : null;
   if (withheldToolsNotice) turnSystemNotices.push(withheldToolsNotice);
+  const imagePlanNotice = planLockedImageRequestNotice({
+    planTier: subscription.plan_tier,
+    userMessage: lastUserText,
+    turnOffersImageTool: hasGenericFunctionTool(resolvedTools, GENERATE_IMAGE_TOOL_NAME),
+  });
+  if (imagePlanNotice) turnSystemNotices.push(imagePlanNotice);
   placeTurnSystemNotices(internalMessages, turnSystemNotices);
   const responseFormat = requestedResponseFormat(chatRequest.response_format);
   const llmRequest: ProcessedRequest['llmRequest'] = {
