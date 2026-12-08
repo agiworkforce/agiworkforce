@@ -9,6 +9,10 @@
 begin;
 
 alter table public.test_accounts
+  drop constraint if exists test_accounts_override_has_expiry;
+
+alter table public.test_accounts
+  drop column if exists override_expires_at,
   drop column if exists override_updated_by,
   drop column if exists override_updated_at,
   drop column if exists plan_override;

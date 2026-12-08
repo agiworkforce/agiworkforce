@@ -32,6 +32,11 @@ vi.mock('@/lib/auth-guards', async () => {
   const { createError } = await import('@/lib/errors');
   const { roleHasCapability } = await import('@/features/admin/lib/staff-capabilities');
   return {
+    requirePlatformAdmin: vi.fn(async () => {
+      state.order.push('platform-admin');
+      if (state.who?.kind !== 'platform_admin') throw createError.notFound('Not found.');
+      return { userId: 'actor_1' };
+    }),
     requireStaffCapability: vi.fn(async (_request: unknown, capability: string) => {
       state.order.push('capability');
       const who = state.who;
@@ -116,6 +121,7 @@ describe('GET /api/admin/test-accounts', () => {
     expect(await res.json()).toEqual({
       testAccounts: [],
       planOptions: [{ tier: 'pro', label: 'Premium' }],
+      canSetPlan: who?.kind === 'platform_admin',
     });
   });
 
@@ -211,23 +217,28 @@ describe('DELETE /api/admin/test-accounts', () => {
 describe('PATCH /api/admin/test-accounts', () => {
   const setPlan = { userId: 'user_t', planOverride: 'pro', confirm: true };
 
-  it.each(allowed)(
-    'sets the plan for %j after a step-up bound to the account and plan',
-    async (who) => {
-      state.who = who;
-      const res = await PATCH(req('PATCH', setPlan));
-      expect(res.status).toBe(200);
-      expect(state.order).toEqual(['capability', 'step-up', 'write']);
-      expect(state.stepUpCalls[0]).toMatchObject({
-        action: 'admin.test_account_change',
-        resourceId: 'user_t:plan:pro',
-      });
-      expect(service.setTestAccountPlanOverride).toHaveBeenCalledWith(
-        expect.objectContaining({ userId: 'actor_1' }),
-        { targetUserId: 'user_t', planOverride: 'pro' },
-      );
-    },
-  );
+  it('sets the plan for the CEO after a step-up bound to the account and plan', async () => {
+    const res = await PATCH(req('PATCH', setPlan));
+    expect(res.status).toBe(200);
+    expect(state.order).toEqual(['platform-admin', 'step-up', 'write']);
+    expect(state.stepUpCalls[0]).toMatchObject({
+      action: 'admin.test_account_change',
+      resourceId: 'user_t:plan:pro',
+    });
+    expect(service.setTestAccountPlanOverride).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'actor_1', staff: { kind: 'platform_admin' } }),
+      { targetUserId: 'user_t', planOverride: 'pro' },
+    );
+    expect((await res.json()).canSetPlan).toBe(true);
+  });
+
+  it('answers 404 to Engineering, which may register test accounts but not set a plan', async () => {
+    state.who = { kind: 'staff', role: 'engineering' };
+    expect((await PATCH(req('PATCH', setPlan))).status).toBe(404);
+    expect((await PATCH(req('PATCH', { ...setPlan, planOverride: null }))).status).toBe(404);
+    expect(state.stepUpCalls).toHaveLength(0);
+    expect(service.setTestAccountPlanOverride).not.toHaveBeenCalled();
+  });
 
   it('binds a clearing proof to clearing, not to any plan', async () => {
     await PATCH(req('PATCH', { userId: 'user_t', planOverride: null, confirm: true }));
@@ -244,12 +255,15 @@ describe('PATCH /api/admin/test-accounts', () => {
     expect(service.setTestAccountPlanOverride).not.toHaveBeenCalled();
   });
 
-  it.each(denied)('answers 404 to the %s role before any step-up', async (role) => {
-    state.who = { kind: 'staff', role };
-    expect((await PATCH(req('PATCH', setPlan))).status).toBe(404);
-    expect(state.stepUpCalls).toHaveLength(0);
-    expect(service.setTestAccountPlanOverride).not.toHaveBeenCalled();
-  });
+  it.each([...denied, 'engineering'])(
+    'answers 404 to the %s role before any step-up',
+    async (role) => {
+      state.who = { kind: 'staff', role };
+      expect((await PATCH(req('PATCH', setPlan))).status).toBe(404);
+      expect(state.stepUpCalls).toHaveLength(0);
+      expect(service.setTestAccountPlanOverride).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ['a plan outside the self-serve individual plans', { ...setPlan, planOverride: 'enterprise' }],

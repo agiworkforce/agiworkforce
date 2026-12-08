@@ -23,7 +23,10 @@ const ENTRY = {
   removedAt: null,
   removedBy: null,
   planOverride: null as string | null,
+  overrideExpiresAt: null as string | null,
 };
+
+const FUTURE = '2099-01-01T00:00:00.000Z';
 
 const PLAN_OPTIONS = [
   { tier: 'basic', label: 'Basic' },
@@ -54,8 +57,9 @@ function writes() {
 function serve(write?: Response) {
   mocks.fetch.mockImplementation(async (_path: string, init: RequestInit = {}) =>
     init.method
-      ? (write ?? jsonResponse({ testAccounts: [ENTRY], planOptions: PLAN_OPTIONS }))
-      : jsonResponse({ testAccounts: [ENTRY], planOptions: PLAN_OPTIONS }),
+      ? (write ??
+        jsonResponse({ testAccounts: [ENTRY], planOptions: PLAN_OPTIONS, canSetPlan: true }))
+      : jsonResponse({ testAccounts: [ENTRY], planOptions: PLAN_OPTIONS, canSetPlan: true }),
   );
 }
 
@@ -163,8 +167,9 @@ describe('TestAccountsPanel', () => {
   it('sets a plan only after a confirmation that names the consequence, with a step-up for that plan', async () => {
     serve(
       jsonResponse({
-        testAccounts: [{ ...ENTRY, planOverride: 'pro' }],
+        testAccounts: [{ ...ENTRY, planOverride: 'pro', overrideExpiresAt: FUTURE }],
         planOptions: PLAN_OPTIONS,
+        canSetPlan: true,
       }),
     );
     render(<TestAccountsPanel />);
@@ -179,6 +184,7 @@ describe('TestAccountsPanel', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Serve qa@example.test as Premium?');
     expect(dialog).toHaveTextContent('with no payment and no Stripe record');
+    expect(dialog).toHaveTextContent('until the override expires');
     expect(writes()).toEqual([]);
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Serve as Premium' }));
@@ -192,11 +198,59 @@ describe('TestAccountsPanel', () => {
     expect(await screen.findByText('Test account plan set.')).toBeInTheDocument();
   });
 
+  it('shows when a plan override ends, and reads an ended one as the own plan', async () => {
+    mocks.fetch.mockImplementation(async () =>
+      jsonResponse({
+        testAccounts: [
+          { ...ENTRY, planOverride: 'pro', overrideExpiresAt: FUTURE },
+          {
+            ...ENTRY,
+            id: 't2',
+            userId: 'user_qa_2',
+            email: 'old@example.test',
+            planOverride: 'basic',
+            overrideExpiresAt: '2020-01-01T00:00:00.000Z',
+          },
+        ],
+        planOptions: PLAN_OPTIONS,
+        canSetPlan: true,
+      }),
+    );
+    render(<TestAccountsPanel />);
+    expect(await screen.findByText(/Plan override ends /)).toBeInTheDocument();
+    expect(screen.getByText(/Plan override ended /)).toBeInTheDocument();
+    expect(screen.getByLabelText('Plan for qa@example.test')).toHaveValue('pro');
+    expect(screen.getByLabelText('Plan for old@example.test')).toHaveValue('');
+  });
+
+  it('offers no plan control to a viewer who may not set one, and still shows the plan', async () => {
+    mocks.fetch.mockImplementation(async () =>
+      jsonResponse({
+        testAccounts: [{ ...ENTRY, planOverride: 'pro', overrideExpiresAt: FUTURE }],
+        planOptions: PLAN_OPTIONS,
+        canSetPlan: false,
+      }),
+    );
+    render(<TestAccountsPanel />);
+    expect(await screen.findByText('Premium')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Plan for qa@example.test')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Remove qa@example.test from the test accounts' }),
+    ).toBeEnabled();
+  });
+
   it('clears a plan after a confirmation that says the account goes back to Free', async () => {
     mocks.fetch.mockImplementation(async (_path: string, init: RequestInit = {}) =>
       jsonResponse({
-        testAccounts: [{ ...ENTRY, planOverride: init.method ? null : 'pro' }],
+        testAccounts: [
+          {
+            ...ENTRY,
+            planOverride: init.method ? null : 'pro',
+            overrideExpiresAt: init.method ? null : FUTURE,
+          },
+        ],
         planOptions: PLAN_OPTIONS,
+        canSetPlan: true,
       }),
     );
     render(<TestAccountsPanel />);

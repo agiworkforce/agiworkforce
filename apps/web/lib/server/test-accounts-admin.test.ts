@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Mod0 = typeof import('@/lib/logger');
 type Mod1 = typeof import('@/lib/server/neon-db');
@@ -25,6 +25,7 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import { STAFF_LIMIT_KEYS } from '@/features/admin/lib/staff-limit-definitions';
 import { recordAuditEvent, sanitizeAuditDetail } from '@/lib/security-audit';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import {
@@ -58,6 +59,11 @@ interface FakeOptions {
   targetHoldsRole?: boolean;
   /** The active registry entry's current override; undefined means no active entry. */
   activeOverride?: string | null;
+  /** When that override expires. */
+  activeExpiry?: string | null;
+  /** The stored `test_account_override_days`; the table default when absent. */
+  overrideDays?: number;
+  limitsFail?: boolean;
 }
 
 const FREE_BUNDLE = {
@@ -92,10 +98,25 @@ function fakeDb(options: FakeOptions = {}) {
       if (sql.includes('insert into public.test_accounts')) {
         return options.insertReturns === false ? [] : [{ id: 'row_1' }];
       }
+      if (sql.includes('from public.staff_limits')) {
+        if (options.limitsFail) throw new Error('limits down');
+        return [
+          {
+            ...Object.fromEntries(STAFF_LIMIT_KEYS.map((key) => [key, 5])),
+            test_account_override_days: options.overrideDays ?? 30,
+          },
+        ];
+      }
       if (sql.includes('select id, plan_override')) {
         return options.activeOverride === undefined
           ? []
-          : [{ id: 'row_1', plan_override: options.activeOverride }];
+          : [
+              {
+                id: 'row_1',
+                plan_override: options.activeOverride,
+                override_expires_at: options.activeExpiry ?? null,
+              },
+            ];
       }
       if (sql.includes('set plan_override')) return [];
       if (sql.includes('update public.test_accounts')) {
@@ -312,6 +333,7 @@ describe('listTestAccounts', () => {
           plan_override: 'pro',
           override_updated_at: '2026-12-08T01:00:00.000Z',
           override_updated_by: 'user_eng',
+          override_expires_at: '2027-01-07T01:00:00.000Z',
           email: 'q@example.test',
         },
         {
@@ -325,6 +347,7 @@ describe('listTestAccounts', () => {
           plan_override: 'max',
           override_updated_at: null,
           override_updated_by: null,
+          override_expires_at: '2027-01-07T01:00:00.000Z',
           email: null,
         },
       ]),
@@ -342,8 +365,9 @@ describe('listTestAccounts', () => {
         planOverride: 'pro',
         overrideUpdatedAt: '2026-12-08T01:00:00.000Z',
         overrideUpdatedBy: 'user_eng',
+        overrideExpiresAt: '2027-01-07T01:00:00.000Z',
       },
-      expect.objectContaining({ id: '2', planOverride: null }),
+      expect.objectContaining({ id: '2', planOverride: null, overrideExpiresAt: null }),
     ]);
   });
 
@@ -358,20 +382,28 @@ describe('setTestAccountPlanOverride', () => {
   const set = (actor: TestAccountActor, planOverride: string | null, db: DatabaseAdapter) =>
     setTestAccountPlanOverride(actor, { targetUserId: 'user_t', planOverride }, db);
 
-  it.each([
-    ['the CEO', ceo],
-    ['Engineering', engineering],
-  ])(
-    'sets the plan for %s and audits before and after in the same transaction',
-    async (_l, actor) => {
-      const { db, calls } = fakeDb({ activeOverride: null });
-      await set(actor, 'pro', db);
+  describe('with a fixed clock', () => {
+    const NOW = new Date('2026-12-08T10:00:00.000Z');
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(NOW);
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('sets the plan for the CEO, with an expiry from the stored limit, and audits before and after in the same transaction', async () => {
+      const { db, calls } = fakeDb({ activeOverride: null, overrideDays: 7 });
+      await set(ceo, 'pro', db);
 
       const select = calls.find((call) => call.sql.includes('select id, plan_override'));
       expect(select?.sql).toContain('removed_at is null');
       expect(select?.sql).toContain('for update');
+      const limitsRead = calls.find((call) => call.sql.includes('from public.staff_limits'));
+      expect(limitsRead).toBeDefined();
       const update = calls.find((call) => call.sql.includes('set plan_override'));
-      expect(update?.params).toEqual(['row_1', 'pro', actor.userId, 'user_t']);
+      const expiresAt = new Date('2026-12-15T10:00:00.000Z');
+      expect(update?.params).toEqual(['row_1', 'pro', 'user_ceo', 'user_t', expiresAt]);
       expect(recordAuditEvent).toHaveBeenCalledWith(
         expect.objectContaining({ db, required: true }),
       );
@@ -379,28 +411,72 @@ describe('setTestAccountPlanOverride', () => {
       expect(stored).toMatchObject({
         resourceType: 'test_account',
         resourceId: 'user_t',
-        actorRole: actor.staff.kind === 'staff' ? 'engineering' : 'platform_admin',
+        actorRole: 'platform_admin',
         status: 'plan_override_set',
-        changesBefore: ['plan_override=none'],
-        changesAfter: ['plan_override=pro'],
+        changesBefore: ['plan_override=none', 'plan_override_expires_at=none'],
+        changesAfter: ['plan_override=pro', `plan_override_expires_at=${expiresAt.toISOString()}`],
       });
-    },
-  );
+    });
 
-  it('clears the plan and records what it was', async () => {
-    const { db } = fakeDb({ activeOverride: 'max' });
-    await set(ceo, null, db);
-    const stored = sanitizeAuditDetail(vi.mocked(recordAuditEvent).mock.calls[0]?.[0].detail);
-    expect(stored).toMatchObject({
-      status: 'plan_override_cleared',
-      changesBefore: ['plan_override=max'],
-      changesAfter: ['plan_override=none'],
+    it('uses the default thirty days the table declares when the limit has not been changed', async () => {
+      const { db, calls } = fakeDb({ activeOverride: null });
+      await set(ceo, 'pro', db);
+      const update = calls.find((call) => call.sql.includes('set plan_override'));
+      expect(update?.params?.[4]).toEqual(new Date('2027-01-07T10:00:00.000Z'));
+    });
+
+    it('renews the expiry when the same plan is set again, recording the old expiry', async () => {
+      const { db, calls } = fakeDb({
+        activeOverride: 'pro',
+        activeExpiry: '2026-12-09T00:00:00.000Z',
+        overrideDays: 2,
+      });
+      await set(ceo, 'pro', db);
+      const update = calls.find((call) => call.sql.includes('set plan_override'));
+      expect(update?.params?.[4]).toEqual(new Date('2026-12-10T10:00:00.000Z'));
+      const stored = sanitizeAuditDetail(vi.mocked(recordAuditEvent).mock.calls[0]?.[0].detail);
+      expect(stored).toMatchObject({
+        changesBefore: ['plan_override=pro', 'plan_override_expires_at=2026-12-09T00:00:00.000Z'],
+        changesAfter: ['plan_override=pro', 'plan_override_expires_at=2026-12-10T10:00:00.000Z'],
+      });
+    });
+
+    it('clears the plan and its expiry, and records what they were', async () => {
+      const { db, calls } = fakeDb({
+        activeOverride: 'max',
+        activeExpiry: '2026-12-20T00:00:00.000Z',
+      });
+      await set(ceo, null, db);
+      const update = calls.find((call) => call.sql.includes('set plan_override'));
+      expect(update?.params).toEqual(['row_1', null, 'user_ceo', 'user_t', null]);
+      expect(calls.some((call) => call.sql.includes('from public.staff_limits'))).toBe(false);
+      const stored = sanitizeAuditDetail(vi.mocked(recordAuditEvent).mock.calls[0]?.[0].detail);
+      expect(stored).toMatchObject({
+        status: 'plan_override_cleared',
+        changesBefore: ['plan_override=max', 'plan_override_expires_at=2026-12-20T00:00:00.000Z'],
+        changesAfter: ['plan_override=none', 'plan_override_expires_at=none'],
+      });
     });
   });
 
-  it('writes nothing and records nothing when the plan is already the one asked for', async () => {
-    const { db, calls } = fakeDb({ activeOverride: 'pro' });
-    await set(ceo, 'pro', db);
+  it('writes nothing and records nothing when clearing an account that has no override', async () => {
+    const { db, calls } = fakeDb({ activeOverride: null });
+    await set(ceo, null, db);
+    expect(calls.some((call) => call.sql.includes('set plan_override'))).toBe(false);
+    expect(recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('refuses Engineering, which may register and remove test accounts but never set a plan', async () => {
+    const { db, calls } = fakeDb({ activeOverride: null });
+    await expect(set(engineering, 'pro', db)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(set(engineering, null, db)).rejects.toMatchObject({ statusCode: 403 });
+    expect(calls).toHaveLength(0);
+    expect(recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('refuses, and writes nothing, when the stored expiry length cannot be read', async () => {
+    const { db, calls } = fakeDb({ activeOverride: null, limitsFail: true });
+    await expect(set(ceo, 'pro', db)).rejects.toMatchObject({ statusCode: 503 });
     expect(calls.some((call) => call.sql.includes('set plan_override'))).toBe(false);
     expect(recordAuditEvent).not.toHaveBeenCalled();
   });
@@ -433,17 +509,11 @@ describe('setTestAccountPlanOverride', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("refuses the actor's own account and a staff member's account", async () => {
+  it("refuses the actor's own account", async () => {
     const own = fakeDb({ activeOverride: null });
     await expect(
-      setTestAccountPlanOverride(
-        engineering,
-        { targetUserId: 'user_eng', planOverride: 'pro' },
-        own.db,
-      ),
+      setTestAccountPlanOverride(ceo, { targetUserId: 'user_ceo', planOverride: 'pro' }, own.db),
     ).rejects.toMatchObject({ statusCode: 403 });
-    const colleague = fakeDb({ activeOverride: null, targetHoldsRole: true });
-    await expect(set(engineering, 'pro', colleague.db)).rejects.toMatchObject({ statusCode: 403 });
     expect(recordAuditEvent).not.toHaveBeenCalled();
   });
 

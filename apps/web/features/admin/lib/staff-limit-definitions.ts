@@ -6,7 +6,8 @@ import type { StaffRole } from './staff-capabilities';
  * file names the limits and what each one measures, and holds no number.
  */
 
-export type StaffLimitedAction = 'credit_grant' | 'usage_reset' | 'refund' | 'plan_change';
+export type StaffLimitedAction =
+  'credit_grant' | 'usage_reset' | 'refund' | 'plan_change' | 'test_account_override';
 
 /** The actions whose amounts are money, and so count against a role's daily money total. */
 export const STAFF_MONEY_ACTIONS = [
@@ -20,7 +21,9 @@ export type StaffLimitMeasure =
   /** The number of actions in one UTC day may not pass it. */
   | 'count_per_day'
   /** The sum of every money action's amount in one UTC day, in micro-dollars, may not pass it. */
-  | 'microusd_per_day_total';
+  | 'microusd_per_day_total'
+  /** The days a granted plan override on a test account lasts; a setting, not a rate. */
+  | 'days_per_override';
 
 export interface StaffLimitDefinition {
   /** The column in `staff_limits`, which is also the key in audit records. */
@@ -74,7 +77,18 @@ export const STAFF_LIMIT_DEFINITIONS = [
     action: 'plan_change',
     measure: 'count_per_day',
   },
+  {
+    // The CEO alone sets an override; Engineering is the role whose test-account
+    // work it bounds, which the capability test checks.
+    key: 'test_account_override_days',
+    role: 'engineering',
+    action: 'test_account_override',
+    measure: 'days_per_override',
+  },
 ] as const satisfies readonly StaffLimitDefinition[];
+
+/** The bounds the table's own check enforces on `test_account_override_days`. */
+export const TEST_ACCOUNT_OVERRIDE_DAYS_RANGE = { min: 1, max: 365 } as const;
 
 export type StaffLimitKey = (typeof STAFF_LIMIT_DEFINITIONS)[number]['key'];
 
@@ -93,7 +107,8 @@ export function staffLimitMeasure(key: StaffLimitKey): StaffLimitMeasure {
 
 /** Whether a limit's value is an amount of money (shown and typed in dollars). */
 export function staffLimitIsMoney(key: StaffLimitKey): boolean {
-  return staffLimitMeasure(key) !== 'count_per_day';
+  const measure = staffLimitMeasure(key);
+  return measure === 'microusd_per_action' || measure === 'microusd_per_day_total';
 }
 
 /** The limit a role has on an action, or null when the role has no authority over it. */

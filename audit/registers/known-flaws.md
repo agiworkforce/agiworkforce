@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform + security
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 
 Every defect this repository knows about and has not fixed, one section per surface,
 open rows only. Check it before reporting a bug as new.
@@ -380,6 +380,7 @@ restating it.
 | CHAT-CONTINUATION-UNKNOWN-ORIGIN-01 | Low | A chat whose messages carry no recognised Local, BYOK or managed signal is summarized as managed; the artifact publish rule treats unknown as not managed. | `apps/web/app/api/chat/conversations/[id]/continuations/route.ts:182` | 2026-12-05 | Web chat harness | Failing closed needs proof that every Auto and managed route id resolves to managed, or older chats would lose New chat. |
 | CHAT-CONTINUATION-FOREIGN-ID-SPEND-01 | Low | A continuation id already held by another account makes the server write a summary and absorb its cost before the insert conflicts. | `apps/web/app/api/chat/conversations/[id]/continuations/route.ts:396` | 2026-12-05 | Web chat harness | Exploiting it needs another account's unguessable id, and the route is rate limited. |
 | CHAT-MODEL-PICKER-SELECTED-HIDDEN-01 | Medium | The Premium model picker opens scrolled with its top row clipped by the menu edge and the Free models group still first on a paid plan, with a blue outlined NEW pill and signal bars on rows; Auto and All models are now visible (desktop/VQ-3 residual, with VQ-34). | `apps/web/features/chat/components/Composer/ComposerFooter.tsx`; `apps/web/features/chat/components/Composer/FreeQuotaModelSection.tsx`; `apps/web/features/models/lib/free-quota-types.ts:19` | 2026-12-05 | Web chat | Seen 2026-12-06, frame `final/premium/model-picker/open-1440x848-light.png`. The hidden-Auto defect (was High) is fixed and seen. The grouping waits on the Auto and Fast picker instruction, which has no decision record. |
+| STAFF-AUDIT-OWNER-MUTABLE-01 | Medium | The service database connection (the table owner) can UPDATE and DELETE rows of `security_audit_logs`, so the staff console's audit trail is append-only only against the customer-session role (`app_rls`). Seen 2026-12-08 on a local clone: as the owner an UPDATE and a DELETE each affected one row inside a rolled-back transaction; as `app_rls` both were refused, as were reads of `staff_roles` and `staff_limits`. | `apps/web/db/neon/0123_audit_log_immutability_trigger.sql` (`security_audit_logs_forbid_mutation` admits the table owner so the two purge functions keep working), `apps/web/lib/server/staff-access.ts`, `apps/web/app/api/admin/**` | 2026-12-08 | Web platform (admin) with database-engineer | Pre-existing, not introduced by the staff roles; the staff console's role, limit and refund audit records live in that table and rely on it (`docs/decisions/2026-12-08-staff-console-roles.md`, D-2026-12-08-05). Fix direction: run the two purges under a dedicated owner-side role and make the app's service role a non-owner the trigger refuses, or ship audit rows to a write-once sink. Evidence: `agiworkforce-archive/2026-12-08-staff-console-qa/audit-immutability.txt`. |
 
 ## Desktop
 

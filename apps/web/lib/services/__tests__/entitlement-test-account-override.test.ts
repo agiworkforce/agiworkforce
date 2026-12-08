@@ -7,6 +7,7 @@ interface RegistryEntry {
   user_id: string;
   removed_at: string | null;
   plan_override: string | null;
+  override_expires_at: string | null;
 }
 
 const state = vi.hoisted(() => ({
@@ -41,7 +42,11 @@ vi.mock('@/lib/server/neon-db', () => ({
         return state.entries
           .filter(
             (entry) =>
-              entry.user_id === userId && entry.removed_at === null && entry.plan_override !== null,
+              entry.user_id === userId &&
+              entry.removed_at === null &&
+              entry.plan_override !== null &&
+              entry.override_expires_at !== null &&
+              Date.parse(entry.override_expires_at) > Date.now(),
           )
           .map(({ id, plan_override }) => ({ id, plan_override }))
           .slice(0, 1);
@@ -88,12 +93,17 @@ function ownRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function register(planOverride: string | null, userId = 'user_t') {
+function register(
+  planOverride: string | null,
+  userId = 'user_t',
+  expiresAt: string | null = '2099-01-01T00:00:00.000Z',
+) {
   state.entries.push({
     id: '22222222-2222-4222-8222-222222222222',
     user_id: userId,
     removed_at: null,
     plan_override: planOverride,
+    override_expires_at: expiresAt,
   });
 }
 
@@ -161,6 +171,7 @@ describe('a plan override on a registered test account', () => {
     const sql = state.registrySql[0] ?? '';
     expect(sql).toContain('removed_at is null');
     expect(sql).toContain('plan_override is not null');
+    expect(sql).toContain('override_expires_at > now()');
     expect(sql).toContain("transaction_type = 'purchase'");
     expect(sql).toContain('expiring_credit_purchases');
   });
@@ -173,6 +184,29 @@ describe('a plan override on a registered test account', () => {
 
     const bundle = await resolveEntitlementBundle(scopedDb, 'user_t');
     expect(bundle).toMatchObject({ plan: 'free', source: 'none', entitled: false });
+  });
+
+  it('is ignored once its expiry has passed, and again served while it has not', async () => {
+    register('pro', 'user_t', '2026-12-08T12:00:00.000Z');
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-08T11:59:59.000Z'));
+      expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('pro');
+
+      vi.setSystemTime(new Date('2026-12-08T12:00:01.000Z'));
+      expect(await resolveEntitlementBundle(scopedDb, 'user_t')).toMatchObject({
+        plan: 'free',
+        source: 'none',
+        entitled: false,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('is ignored when it carries no expiry at all', async () => {
+    register('pro', 'user_t', null);
+    expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('free');
   });
 
   it('is gone on the next resolution once the override is cleared', async () => {
@@ -294,6 +328,15 @@ describe('the monthly ledger exemption, re-checked through the owner at the call
     await expect(
       servesTestAccountWithoutMonthlyLedger(scopedDb, 'user_t', bundle.subscription!),
     ).resolves.toBe(true);
+  });
+
+  it('does not hold once the override has expired, even for the subscription it issued', async () => {
+    register('pro');
+    const issued = (await resolveEntitlementBundle(scopedDb, 'user_t')).subscription!;
+    state.entries[0]!.override_expires_at = '2020-01-01T00:00:00.000Z';
+    await expect(servesTestAccountWithoutMonthlyLedger(scopedDb, 'user_t', issued)).resolves.toBe(
+      false,
+    );
   });
 
   it('does not hold once the entry is removed, even for the subscription it issued', async () => {

@@ -8,7 +8,7 @@ import {
   testAccountPlanOverrideStepUpScope,
 } from '@agiworkforce/cloud-contracts/staff-console';
 
-import { requireStaffCapability } from '@/lib/auth-guards';
+import { requirePlatformAdmin, requireStaffCapability } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -32,16 +32,22 @@ export const dynamic = 'force-dynamic';
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 const ROUTE = '/api/admin/test-accounts';
 
-function view(testAccounts: TestAccountEntry[]): NextResponse {
-  const body: TestAccountsView = { testAccounts, planOptions: testAccountPlanOptions() };
+function view(testAccounts: TestAccountEntry[], canSetPlan: boolean): NextResponse {
+  const body: TestAccountsView = {
+    testAccounts,
+    planOptions: testAccountPlanOptions(),
+    canSetPlan,
+  };
   return NextResponse.json(body, { headers: NO_STORE });
 }
 
 async function handleList(request: NextRequest): Promise<NextResponse> {
-  await guardFirst(request, () => requireStaffCapability(request, 'test_account.manage'));
+  const { staff } = await guardFirst(request, () =>
+    requireStaffCapability(request, 'test_account.manage'),
+  );
   const rateLimited = await withRateLimit(request, 'admin-operator');
   if (rateLimited) return rateLimited;
-  return view(await listTestAccounts());
+  return view(await listTestAccounts(), staff.kind === 'platform_admin');
 }
 
 async function handleRegister(request: NextRequest): Promise<NextResponse> {
@@ -69,7 +75,7 @@ async function handleRegister(request: NextRequest): Promise<NextResponse> {
     { userId, staff, request },
     { targetUserId: body.userId, reason: body.reason },
   );
-  return view(testAccounts);
+  return view(testAccounts, staff.kind === 'platform_admin');
 }
 
 async function handleRemove(request: NextRequest): Promise<NextResponse> {
@@ -97,14 +103,17 @@ async function handleRemove(request: NextRequest): Promise<NextResponse> {
     { userId, staff, request },
     { targetUserId: body.userId },
   );
-  return view(testAccounts);
+  return view(testAccounts, staff.kind === 'platform_admin');
 }
 
-/** Set or clear the plan a test account is served as. The proof names the account and the plan. */
+/**
+ * Set or clear the plan a test account is served as, for the length of the stored
+ * `test_account_override_days` limit. The proof names the account and the plan.
+ */
 async function handlePlanOverride(request: NextRequest): Promise<NextResponse> {
-  const { userId, staff } = await guardFirst(request, () =>
-    requireStaffCapability(request, 'test_account.manage'),
-  );
+  // The CEO alone: an override serves a paid plan with no payment behind it.
+  const { userId } = await guardFirst(request, () => requirePlatformAdmin(request));
+  const staff = { kind: 'platform_admin' } as const;
   const csrfResponse = await requireCsrfToken(request);
   if (csrfResponse) return csrfResponse as NextResponse;
   const rateLimited = await withRateLimit(request, 'admin-operator');
@@ -127,6 +136,7 @@ async function handlePlanOverride(request: NextRequest): Promise<NextResponse> {
       { userId, staff, request },
       { targetUserId: body.userId, planOverride: body.planOverride },
     ),
+    true,
   );
 }
 

@@ -44,6 +44,7 @@ const LIMIT_LABEL: Record<StaffLimitKey, string> = {
   finance_refund_max_microusd: 'Finance, per refund',
   finance_money_total_microusd_per_day: 'Finance, all credits and refunds per day',
   finance_plan_changes_per_day: 'Finance, plan and promotion changes per day',
+  test_account_override_days: 'Test accounts, days a plan override lasts',
 };
 
 interface RoleEntry {

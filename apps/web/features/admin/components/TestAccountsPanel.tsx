@@ -34,6 +34,7 @@ interface TestAccount {
   removedAt: string | null;
   removedBy: string | null;
   planOverride: string | null;
+  overrideExpiresAt: string | null;
 }
 
 interface PlanOption {
@@ -44,6 +45,7 @@ interface PlanOption {
 interface TestAccountsView {
   testAccounts: TestAccount[];
   planOptions: PlanOption[];
+  canSetPlan: boolean;
 }
 
 const OWN_BILLING = '';
@@ -59,6 +61,7 @@ export default function TestAccountsPanel() {
   const reasonId = useId();
   const [accounts, setAccounts] = useState<TestAccount[] | null>(null);
   const [planOptions, setPlanOptions] = useState<PlanOption[]>([]);
+  const [canSetPlan, setCanSetPlan] = useState(false);
   const [account, setAccount] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +74,7 @@ export default function TestAccountsPanel() {
       const view = await readJson<TestAccountsView>(PATH, 'Could not load the test accounts.');
       setAccounts(view.testAccounts);
       setPlanOptions(view.planOptions);
+      setCanSetPlan(view.canSetPlan);
     } catch (loadError) {
       setError(toUserMessage(loadError, 'Could not load the test accounts.'));
     }
@@ -140,20 +144,36 @@ export default function TestAccountsPanel() {
       );
       setAccounts(view.testAccounts);
       setPlanOptions(view.planOptions);
+      setCanSetPlan(view.canSetPlan);
       setNotice(planOverride ? 'Test account plan set.' : 'Test account plan cleared.');
     }, 'The plan was not changed.');
+
+  // An override past its expiry is no longer served, so it reads as the own plan.
+  const activePlan = (entry: TestAccount): string | null =>
+    entry.planOverride &&
+    entry.overrideExpiresAt &&
+    Date.parse(entry.overrideExpiresAt) > Date.now()
+      ? entry.planOverride
+      : null;
+
+  const expiry = (entry: TestAccount): string | null => {
+    if (!entry.planOverride || !entry.overrideExpiresAt) return null;
+    return Date.parse(entry.overrideExpiresAt) > Date.now()
+      ? `Plan override ends ${formatDateTime(entry.overrideExpiresAt)}`
+      : `Plan override ended ${formatDateTime(entry.overrideExpiresAt)}`;
+  };
 
   const planLabel = (tier: string) =>
     planOptions.find((option) => option.tier === tier)?.label ?? tier;
 
   const onPlanChange = (entry: TestAccount, value: string) => {
     const planOverride = value === OWN_BILLING ? null : value;
-    if (planOverride === entry.planOverride) return;
+    if (planOverride === activePlan(entry) && planOverride === null) return;
     confirm(
       planOverride
         ? {
             title: `Serve ${who(entry)} as ${planLabel(planOverride)}?`,
-            description: `On every app, this account gets the ${planLabel(planOverride)} plan, its models and its usage limits, with no payment and no Stripe record, until you clear the plan or remove the test account. Its usage is real and is not billed.`,
+            description: `On every app, this account gets the ${planLabel(planOverride)} plan, its models and its usage limits, with no payment and no Stripe record, until the override expires, you clear it or you remove the test account. Its usage is real and is not billed. Setting the plan again renews the expiry.`,
             confirmLabel: `Serve as ${planLabel(planOverride)}`,
             destructive: false,
             onConfirm: () => setPlan(entry, planOverride),
@@ -215,8 +235,8 @@ export default function TestAccountsPanel() {
           Test accounts
         </h2>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Flag an existing account as a test account, then choose the plan it is served as. Its
-          models follow that plan. Real customers cannot be added.
+          Flag an existing account as a test account. The CEO chooses the plan it is served as, for
+          a limited time; its models follow that plan. Real customers cannot be added.
         </p>
       </div>
 
@@ -283,22 +303,31 @@ export default function TestAccountsPanel() {
                   <p className="text-muted-foreground">
                     {entry.reason}, registered {formatDateTime(entry.createdAt)}
                   </p>
+                  {expiry(entry) ? <p className="text-muted-foreground">{expiry(entry)}</p> : null}
                 </div>
                 <div className="flex items-center gap-2">
-                  <select
-                    className={`${FIELD_CLASS} w-auto`}
-                    aria-label={`Plan for ${who(entry)}`}
-                    value={entry.planOverride ?? OWN_BILLING}
-                    disabled={busy}
-                    onChange={(event) => onPlanChange(entry, event.target.value)}
-                  >
-                    <option value={OWN_BILLING}>Own plan (Free)</option>
-                    {planOptions.map((option) => (
-                      <option key={option.tier} value={option.tier}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
+                  {canSetPlan ? (
+                    <select
+                      className={`${FIELD_CLASS} w-auto`}
+                      aria-label={`Plan for ${who(entry)}`}
+                      value={activePlan(entry) ?? OWN_BILLING}
+                      disabled={busy}
+                      onChange={(event) => onPlanChange(entry, event.target.value)}
+                    >
+                      <option value={OWN_BILLING}>Own plan (Free)</option>
+                      {planOptions.map((option) => (
+                        <option key={option.tier} value={option.tier}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">
+                      {activePlan(entry)
+                        ? planLabel(activePlan(entry) as string)
+                        : 'Own plan (Free)'}
+                    </span>
+                  )}
                   <button
                     type="button"
                     className={QUIET_BUTTON_CLASS}

@@ -121,6 +121,8 @@ create table if not exists public.staff_limits (
     check (finance_money_total_microusd_per_day >= 0),
   finance_plan_changes_per_day integer not null default 20
     check (finance_plan_changes_per_day >= 0),
+  test_account_override_days integer not null default 30
+    check (test_account_override_days between 1 and 365),
   updated_at timestamptz not null default now()
 );
 

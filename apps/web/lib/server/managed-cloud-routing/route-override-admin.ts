@@ -44,7 +44,8 @@ import {
 } from '@/lib/server/audit-last-change';
 import { managedCloudDataRegion } from '@/lib/server/data-region';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { recordAuditEvent } from '@/lib/security-audit';
+import { AUDIT_DETAIL_ARRAY_LIMIT } from '@/lib/audit-detail-limits';
+import { recordAuditEvent, sanitizeAuditDetail } from '@/lib/security-audit';
 import { getRouteHealthSnapshot } from '@/lib/services/free-lane/runtime-state-service';
 
 import {
@@ -247,15 +248,78 @@ async function readLatestProposals(
   return proposals;
 }
 
+// A change that edits the cohort's account list records the list, before and after,
+// in the audit entries that follow the label (`entry[0]`), so a rollback can restore
+// it. The audit detail keeps at most AUDIT_DETAIL_ARRAY_LIMIT entries of
+// MAX_DETAIL_STRING characters, so the list is packed into entries of that width and
+// a list that does not fit is refused before anything is written, never recorded cut.
+const COHORT_ENTRY_PREFIX = 'cohort_accounts=';
+const AUDIT_ENTRY_WIDTH = 256;
+
+function cohortAuditEntries(accountIds: readonly string[]): string[] {
+  const entries: string[] = [];
+  let current = '';
+  for (const id of accountIds) {
+    const next = current === '' ? id : `${current},${id}`;
+    if (COHORT_ENTRY_PREFIX.length + next.length > AUDIT_ENTRY_WIDTH && current !== '') {
+      entries.push(`${COHORT_ENTRY_PREFIX}${current}`);
+      current = id;
+    } else {
+      current = next;
+    }
+  }
+  entries.push(`${COHORT_ENTRY_PREFIX}${current}`);
+  // What the audit store would keep of these entries (it cuts, caps and redacts) must be
+  // all of them, with the label's own entry in front.
+  const kept = sanitizeAuditDetail({ changesBefore: ['label', ...entries] })['changesBefore'];
+  if (
+    entries.length > AUDIT_DETAIL_ARRAY_LIMIT - 1 ||
+    JSON.stringify(kept) !== JSON.stringify(['label', ...entries])
+  ) {
+    throw createError.validation(
+      'The cohort is too large to record for a rollback. Use fewer accounts, so the change can be undone.',
+    );
+  }
+  return entries;
+}
+
+/** The account list a change recorded, or null when the change did not touch the cohort. */
+function cohortFromAuditEntries(entries: readonly string[]): string[] | null {
+  const parts = entries
+    .slice(1)
+    .filter((entry) => entry.startsWith(COHORT_ENTRY_PREFIX))
+    .map((entry) => entry.slice(COHORT_ENTRY_PREFIX.length));
+  if (parts.length === 0) return null;
+  return parts.join(',').split(',').filter(Boolean);
+}
+
+function sameAccounts(left: readonly string[], right: readonly string[]): boolean {
+  return JSON.stringify([...left]) === JSON.stringify([...right]);
+}
+
 function rollbackTarget(
   lastChange: LastAuditedChange | null,
   currentLabel: string,
-): { provider: string | null; stage: RouteOverrideStage; label: string } | null {
+  currentCohort: readonly string[],
+): {
+  provider: string | null;
+  stage: RouteOverrideStage;
+  label: string;
+  cohortAccountIds?: string[];
+} | null {
   const before = lastChange?.before[0];
   const after = lastChange?.after[0];
-  if (!before || after !== currentLabel || before === currentLabel) return null;
+  if (!lastChange || !before || after !== currentLabel) return null;
+  const cohortBefore = cohortFromAuditEntries(lastChange.before);
+  const cohortAfter = cohortFromAuditEntries(lastChange.after);
+  // The override must still hold what the change wrote, its account list included.
+  if (cohortAfter && !sameAccounts(cohortAfter, currentCohort)) return null;
+  // A change that moved neither the stage nor the list has nothing to undo.
+  if (before === currentLabel && !cohortBefore) return null;
   const parsed = parseRouteOverrideLabel(before);
-  return parsed ? { ...parsed, label: before } : null;
+  return parsed
+    ? { ...parsed, label: before, ...(cohortBefore ? { cohortAccountIds: cohortBefore } : {}) }
+    : null;
 }
 
 export async function listRouteOverrides(nowMs: number = Date.now()): Promise<RouteOverrideView[]> {
@@ -286,7 +350,7 @@ export async function listRouteOverrides(nowMs: number = Date.now()): Promise<Ro
     const label = routeOverrideLabel(state.provider, state.stage);
     const compiled = compiledRouteId(modelKey);
     const lastChange = lastChanges.get(flagKey) ?? null;
-    const rollback = rollbackTarget(lastChange, label);
+    const rollback = rollbackTarget(lastChange, label, state.cohortAccountIds);
     const proposal = proposals.get(flagKey);
     return {
       modelKey,
@@ -408,6 +472,13 @@ export async function setRouteOverride(
   if (before === after && !accountsChanged && !existing?.killSwitch) {
     return { before, after, changed: false };
   }
+  // Refused here, before any write, when the list cannot be recorded for a rollback.
+  const cohortRecord = accountsChanged
+    ? {
+        before: cohortAuditEntries(current.cohortAccountIds),
+        after: cohortAuditEntries(cohortAccountIds),
+      }
+    : null;
 
   const currentWidth = current.provider === provider ? stageWidth(current.stage) : 0;
   if (stageNeedsHealthGate(stage) && stageWidth(stage) > currentWidth) {
@@ -449,9 +520,10 @@ export async function setRouteOverride(
         'defaultVariant',
         'rules',
         ...(existing?.killSwitch ? ['killSwitch'] : []),
+        ...(cohortRecord ? ['cohort_accounts'] : []),
       ],
-      changesBefore: [before],
-      changesAfter: [after],
+      changesBefore: [before, ...(cohortRecord?.before ?? [])],
+      changesAfter: [after, ...(cohortRecord?.after ?? [])],
       enabled: stage !== ROUTE_OVERRIDE_STAGE_OFF,
       version: String(written.version),
       provider,
@@ -474,7 +546,7 @@ export async function rollBackRouteOverride(
   const current = readRouteOverrideState(existing);
   const currentLabel = routeOverrideLabel(current.provider, current.stage);
   const lastChange = lastChanges.get(flagKey) ?? null;
-  const restore = rollbackTarget(lastChange, currentLabel);
+  const restore = rollbackTarget(lastChange, currentLabel, current.cohortAccountIds);
   if (!restore) {
     throw createError.validation(
       lastChange
@@ -486,7 +558,13 @@ export async function rollBackRouteOverride(
   if (!provider) throw createError.validation('There is no provider to roll back to.');
   return setRouteOverride(
     actor,
-    { modelKey, provider, stage: restore.stage, confirm },
+    {
+      modelKey,
+      provider,
+      stage: restore.stage,
+      confirm,
+      ...(restore.cohortAccountIds ? { cohortAccountIds: restore.cohortAccountIds } : {}),
+    },
     'rolled_back',
   );
 }

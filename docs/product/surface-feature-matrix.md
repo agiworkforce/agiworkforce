@@ -70,6 +70,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Voice | general_availability | Present | Present | Present | Present | Absent | Present | Present |
 | Camera | not in the feature registry | Unverified | Unverified | Present | Absent | Absent | Absent | Absent |
 | Screen sharing | not in the feature registry | Absent | Present | Absent | Absent | Absent | Unverified | Absent |
+| Operator route override (staff routing control) | not in the feature registry | Present | Absent | Absent | Absent | Absent | Absent | Present |
 
 ## Integrations
 
@@ -125,7 +126,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 ## Features with no declared maturity
 
-22 of 54 rows name no feature in
+23 of 55 rows name no feature in
 `packages/contracts/types/src/feature-registry.json`, so nothing in the tree declares how finished they are, who owns
 them, or what would take them out of an unfinished state. That is a gap in the registry, not in
 this document.
@@ -152,6 +153,7 @@ this document.
 - Audit visibility
 - Managed-compute restrictions
 - Administration
+- Operator route override (staff routing control)
 
 ## Evidence
 
@@ -694,6 +696,16 @@ this document.
 - **vscode**: absent. Administration is a web surface; nothing under apps/extension-vscode/src reaches an administrative route. Ledger: 40 mapped (3 missing, 37 n/a). Verified: no record.
 - **chrome**: absent. Administration is a web surface; nothing under apps/extension/src reaches an administrative route. Ledger: 40 mapped (1 done, 39 n/a). Verified: no record.
 - **api**: present. `apps/web/app/api/admin/observability/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 40 mapped (8 done, 32 n/a). Verified: no record.
+
+### Operator route override (staff routing control)
+
+- **web**: present. `apps/web/lib/server/managed-cloud-routing/route-overrides.ts`, reached by `apps/web/lib/server/managed-cloud-routing/routing-request.ts` (import). Ledger: 1 mapped (1 done). Verified: no record.
+- **desktop**: absent. The Electron window loads the hosted web app, whose managed turns the server routes, so an override applies. The Rust resolver behind the internal Tauri build has no operatorRouteOrder (AutoRoutingRequest in crates/agiworkforce-model-registry/src/lib.rs has no such field), so a route override never reaches a Rust-side routing decision. D-2026-12-08-09 keeps the server canonical for managed routing. Ledger: 1 mapped (1 done). Verified: no record.
+- **mobile**: absent. Mobile has no routing code of its own; managed turns go to the server, which applies the override. Ledger: 1 mapped (1 done). Verified: no record.
+- **cli**: absent. CLI managed turns go to /api/llm/v1/chat/completions, where the server applies the override, but the CLI chooses the model key on the client (apps/cli/src/lib.rs, resolve_auto_model in the Rust registry, which has no operatorRouteOrder). A route override is not affected; a generation override that changes which model Auto picks would not reach the CLI's own choice. Ledger: 1 mapped (1 done). Verified: no record.
+- **vscode**: absent. The extension sends managed turns to the server, which applies the override; it holds no routing code of its own. Ledger: 1 mapped (1 done). Verified: no record.
+- **chrome**: absent. The extension sends managed turns to the server, which applies the override; it holds no routing code of its own. Ledger: 1 mapped (1 done). Verified: no record.
+- **api**: present. `apps/web/app/api/admin/routing/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 1 mapped (1 done). Verified: no record.
 
 ## How cells are derived
 

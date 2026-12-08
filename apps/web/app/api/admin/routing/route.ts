@@ -17,6 +17,8 @@ import {
 import {
   RouteOverrideRollbackSchema,
   RouteOverrideSetSchema,
+  routeOverrideStepUpScope,
+  routeRollbackStepUpScope,
 } from '@agiworkforce/cloud-contracts/staff-console';
 
 import {
@@ -70,7 +72,12 @@ async function handleSet(request: NextRequest): Promise<NextResponse> {
   if (rateLimited) return rateLimited;
 
   const body = await readValidatedJsonBody(request, RouteOverrideSetSchema, 'Invalid route change');
-  await requireAdminStepUp(auth, request, 'admin.routing_change', body.modelKey);
+  await requireAdminStepUp(
+    auth,
+    request,
+    'admin.routing_change',
+    routeOverrideStepUpScope(body.modelKey, body.provider, body.stage),
+  );
   const result = await setRouteOverride(
     { userId: auth.userId, actorRole: actorRoleOf(auth), request },
     body,
@@ -102,7 +109,12 @@ async function handleRollback(request: NextRequest): Promise<NextResponse> {
     RouteOverrideRollbackSchema,
     'Invalid route rollback',
   );
-  await requireAdminStepUp(auth, request, 'admin.routing_change', body.modelKey);
+  await requireAdminStepUp(
+    auth,
+    request,
+    'admin.routing_change',
+    routeRollbackStepUpScope(body.modelKey),
+  );
   const result = await rollBackRouteOverride(
     { userId: auth.userId, actorRole: actorRoleOf(auth), request },
     body.modelKey,

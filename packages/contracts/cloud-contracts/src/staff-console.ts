@@ -118,6 +118,23 @@ export const RouteOverrideSetSchema = z
   })
   .strict();
 
+/**
+ * The step-up scope of a route change: the proof names the model, the provider and the
+ * stage, so a proof for one change cannot be spent on another. Each part is encoded, so
+ * no two different changes share a scope. A rollback names only the model it stops.
+ */
+export function routeOverrideStepUpScope(
+  modelKey: string,
+  provider: string,
+  stage: string,
+): string {
+  return `route:${encodeURIComponent(modelKey)}:${encodeURIComponent(provider)}:${stage}`;
+}
+
+export function routeRollbackStepUpScope(modelKey: string): string {
+  return `route:${encodeURIComponent(modelKey)}:rollback`;
+}
+
 export const RouteOverrideRollbackSchema = z
   .object({ modelKey: RouteModelKeySchema, confirm: z.string().max(200) })
   .strict();

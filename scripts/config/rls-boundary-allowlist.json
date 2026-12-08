@@ -271,7 +271,7 @@
     },
     {
       "path": "apps/web/lib/services/entitlement-resolution.ts",
-      "reason": "a seat member's entitlement resolves from the OWNER subscription row, which a member scoped connection cannot see, the same precedent as org-entitlements.ts; both statements bind explicit user ids and read no row the caller's own membership does not already reach"
+      "reason": "the one entitlement owner, so every read of another account's billing state sits here. A seat member's entitlement resolves from the OWNER subscription row, which a member scoped connection cannot see (the precedent of org-entitlements.ts). The test-account plan override is read from test_accounts, which a customer connection cannot read, together with that account's purchase markers (credit_transactions, expiring_credit_purchases), so an account that has bought anything is never served an override. REAL_CUSTOMER_PURCHASE_MARKERS_SQL is the same purchase read for the staff console, which test-accounts-admin.ts runs behind requireStaffCapability('test_account.manage') to refuse registering a paying customer as a test account; that read is cross-user by design. Every statement binds an explicit user id and returns flags or a plan name, never a row of another account's content"
     },
     {
       "path": "apps/web/lib/services/free-trial-service.ts",
