@@ -104,7 +104,7 @@ describe('web-HIGH-3 route: processReview spend-cap branches', () => {
       /from github_pr_review_attempts where installation_id = \$\d+ and pr_number = \$\d+/,
     );
     expect(routeSource).toMatch(
-      /count\(\*\)[\s\S]{0,80}from github_pr_review_attempts where installation_id = \$\d+ and status = any/,
+      /count\(\*\)[\s\S]{0,80}from github_pr_review_attempts\s+where installation_id = \$\d+\s+and[\s\S]{0,120}status = any/,
     );
   });
 

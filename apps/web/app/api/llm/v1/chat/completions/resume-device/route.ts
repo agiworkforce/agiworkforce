@@ -7,6 +7,7 @@ import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { runAuthGate, type AuthGateSuccess } from '../lib/auth-gate';
 import { applySecretHandlingToTexts } from '../lib/secret-handling-gate';
+import { resumedTurnLimitResponse } from '../lib/conversation-turn-admission';
 import {
   claimCloudAgentDeviceCheckpoint,
   releaseCloudAgentDeviceCheckpoint,
@@ -111,6 +112,15 @@ async function handleDeviceStepResume(request: NextRequest, authResult: AuthGate
     const response = checkpointError(error);
     if (response) return response;
     throw error;
+  }
+  const overTurnLimit = await resumedTurnLimitResponse(db, {
+    userId,
+    runId: claim.checkpoint.runId,
+    planTier: authResult.subscription.plan_tier,
+  });
+  if (overTurnLimit) {
+    await releaseClaim(db, userId, claim);
+    return overTurnLimit;
   }
 
   return continueToolResultResume({

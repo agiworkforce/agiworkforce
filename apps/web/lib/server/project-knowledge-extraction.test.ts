@@ -201,6 +201,25 @@ describe('extractProjectKnowledgeFile', () => {
     expect(storageMocks.getBoundedPrivateObject).not.toHaveBeenCalled();
   });
 
+  it('rejects a sealed key, which no upload can name, without fetching it', async () => {
+    storageMocks.objectKeyFromStorageUri.mockReturnValue(
+      'knowledge-files/projects/project-1/sealed/object.txt',
+    );
+
+    await expect(
+      extractProjectKnowledgeFile({
+        projectId: 'project-1',
+        storageUri: 'knowledge-files/projects/project-1/sealed/object.txt',
+        fileName: 'notes.txt',
+        mimeType: 'text/plain',
+        byteCount: 5,
+        checksumSha256: checksum(Buffer.from('hello')),
+      }),
+    ).rejects.toMatchObject({ code: 'invalid_storage_uri' });
+    expect(storageMocks.getBoundedPrivateObject).not.toHaveBeenCalled();
+    expect(storageMocks.getBoundedObject).not.toHaveBeenCalled();
+  });
+
   it('rejects an object whose bytes do not match the registered checksum', async () => {
     const data = Buffer.from('tampered');
     storageMocks.getBoundedPrivateObject.mockResolvedValue({ data, contentType: 'text/plain' });

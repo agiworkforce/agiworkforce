@@ -42,13 +42,6 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: mockUserScopedDb,
 }));
-vi.mock('@/lib/services/workspace-plugin-access', async () => {
-  const { listEnabledPluginIds } = await import('@/lib/services/plugin-installation-service');
-  return {
-    workspaceAllowsPlugins: vi.fn(async () => true),
-    listPermittedPluginIds: listEnabledPluginIds,
-  };
-});
 vi.mock('@/lib/csrf', async (importOriginal) => ({
   ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: vi.fn().mockResolvedValue(null),

@@ -4,10 +4,8 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
-import {
-  buildWorkspaceAccessGateResponse,
-  buildWorkspaceFeatureGateResponse,
-} from '@/lib/managed-compute-gate';
+import { buildWorkspaceAccessGateResponse } from '@/lib/managed-compute-gate';
+import { refuseProjectCreation } from '@/app/api/projects/project-creation-gate';
 import { DEFAULT_PROJECT_COLOR, mapProjectRow } from '@/lib/projects';
 import { parseProjectRequest } from '@/lib/project-request-validation';
 import { getUserScopedDb } from '@/lib/server/rls-db';
@@ -144,12 +142,7 @@ async function handleCreateProject(request: NextRequest) {
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const featureGate = await buildWorkspaceFeatureGateResponse(
-    userId,
-    request,
-    'projects',
-    surface ?? 'unknown',
-  );
+  const featureGate = await refuseProjectCreation(userId, request, surface);
   if (featureGate) return featureGate;
 
   let rawBody: unknown;

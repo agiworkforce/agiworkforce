@@ -1,7 +1,8 @@
+use agiworkforce_sandbox_policy::shell_line::{plain_commands, Connector, PlainCommand};
 use anyhow::Result;
 use regex::Regex;
 use std::borrow::Cow;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock, RwLock};
 use std::time::Duration;
@@ -79,7 +80,142 @@ struct AppliedSnapshot {
     kind: ShellKind,
     file: PathBuf,
     names: HashSet<String>,
+    shell_names: ShellNames,
     path: Option<String>,
+}
+
+/// What the user's shell does with the command names it defines, read from
+/// the snapshot it replays before every command.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct ShellNames {
+    /// Aliases whose value the strict reader reads as one plain command,
+    /// with those words.
+    aliases: HashMap<String, Vec<String>>,
+    /// Names that run something no reading of the line shows: functions,
+    /// aliases whose value cannot be read, and a name that is both.
+    opaque: HashSet<String>,
+    /// zsh global aliases, expanded in any word position.
+    global: HashSet<String>,
+    /// zsh suffix aliases: a command word ending `.<suffix>` runs their value.
+    suffixes: HashSet<String>,
+    /// A global or suffix alias whose name could not be read.
+    unread_anywhere: bool,
+}
+
+/// How the user's shell reads a word in command position.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CommandName<'a> {
+    /// Not an alias or function: the program of that name runs.
+    Undefined,
+    /// An alias for these words.
+    Alias(&'a [String]),
+    /// A function, or an alias that runs what no reading shows.
+    Opaque,
+}
+
+/// The single plain command `text` reads as, if it is one.
+fn one_plain_command(text: &str) -> Option<PlainCommand> {
+    let mut commands = plain_commands(text)?;
+    (commands.len() == 1).then(|| commands.pop()).flatten()
+}
+
+impl ShellNames {
+    /// Reads the `alias` lines of a captured snapshot (`alias -L` in zsh,
+    /// `alias -p` in bash) and the list of defined names (functions, then
+    /// aliases). A name listed but not read as a plain alias is opaque.
+    pub(crate) fn from_capture(script: &str, names: &str) -> Self {
+        let mut read = Self::default();
+        let mut candidates = HashMap::new();
+        for line in script.lines().filter(|line| line.starts_with("alias ")) {
+            read.read_alias_line(line, &mut candidates);
+        }
+        let mut listed: HashMap<&str, usize> = HashMap::new();
+        for name in names.lines().map(str::trim).filter(|name| !name.is_empty()) {
+            *listed.entry(name).or_default() += 1;
+        }
+        for (name, count) in listed {
+            match candidates.remove(name) {
+                Some(argv) if count == 1 => {
+                    read.aliases.insert(name.to_string(), argv);
+                }
+                _ => {
+                    read.opaque.insert(name.to_string());
+                }
+            }
+        }
+        read
+    }
+
+    fn read_alias_line(&mut self, line: &str, candidates: &mut HashMap<String, Vec<String>>) {
+        let Some((head, _)) = line.split_once('=') else {
+            return;
+        };
+        let Some(head) = one_plain_command(head) else {
+            self.unread_anywhere |= head
+                .split_whitespace()
+                .any(|word| matches!(word, "-g" | "-s"));
+            return;
+        };
+        let Some((name, flags)) = head.args().split_last() else {
+            return;
+        };
+        if flags.iter().any(|flag| flag == "-g") {
+            self.global.insert(name.clone());
+            return;
+        }
+        if flags.iter().any(|flag| flag == "-s") {
+            self.suffixes.insert(name.clone());
+            return;
+        }
+        if flags.iter().any(|flag| flag != "--") {
+            return;
+        }
+        let Some(value) = one_plain_command(line)
+            .and_then(|whole| whole.argv.last().cloned())
+            .and_then(|definition| {
+                definition
+                    .strip_prefix(name.as_str())
+                    .and_then(|rest| rest.strip_prefix('='))
+                    .map(str::to_string)
+            })
+        else {
+            return;
+        };
+        // A value ending in a blank makes the shell expand the next word too.
+        if value.ends_with([' ', '\t']) {
+            return;
+        }
+        if let Some(command) = one_plain_command(&value).filter(|command| {
+            command.redirections.is_empty()
+                && !command.expands()
+                && command.then == Connector::Sequence
+        }) {
+            candidates.insert(name.clone(), command.argv);
+        }
+    }
+
+    pub(crate) fn command_name(&self, word: &str) -> CommandName<'_> {
+        if let Some(argv) = self.aliases.get(word) {
+            CommandName::Alias(argv)
+        } else if self.opaque.contains(word) {
+            CommandName::Opaque
+        } else {
+            CommandName::Undefined
+        }
+    }
+
+    /// True when the shell may replace `word` wherever it stands.
+    pub(crate) fn expands_anywhere(&self, word: &str) -> bool {
+        self.unread_anywhere || self.global.contains(word)
+    }
+
+    /// True when a suffix alias runs a command word with this file name.
+    pub(crate) fn runs_by_suffix(&self, program: &str) -> bool {
+        self.unread_anywhere
+            || program
+                .rsplit_once('.')
+                .is_some_and(|(_, suffix)| self.suffixes.contains(suffix))
+    }
 }
 
 static CAPTURE_STARTED: OnceLock<()> = OnceLock::new();
@@ -139,6 +275,12 @@ pub(crate) fn program_invocation(program: String, args: Vec<String>) -> (String,
 
 pub(crate) fn defines(program: &str) -> bool {
     active().is_some_and(|snapshot| snapshot.names.contains(program))
+}
+
+/// The command names the active snapshot defines, or `None` when commands
+/// run without one.
+pub(crate) fn shell_names() -> Option<ShellNames> {
+    active().map(|snapshot| snapshot.shell_names.clone())
 }
 
 pub(crate) fn applied_file() -> Option<PathBuf> {
@@ -253,8 +395,11 @@ impl ShellSnapshot {
             .duration_since(std::time::UNIX_EPOCH)?
             .as_secs();
         let file = snapshot_dir.join(format!("{session_id}.{timestamp}.{}.sh", kind.name()));
-        Self::write_private(&file, Self::redact_script(&captured).as_bytes())?;
-        let names = std::fs::read_to_string(names.path())?
+        let applied = Self::redact_script(&captured);
+        Self::write_private(&file, applied.as_bytes())?;
+        let listed = std::fs::read_to_string(names.path())?;
+        let shell_names = ShellNames::from_capture(&applied, &listed);
+        let names = listed
             .lines()
             .map(str::trim)
             .filter(|name| !name.is_empty())
@@ -268,6 +413,7 @@ impl ShellSnapshot {
             kind,
             file,
             names,
+            shell_names,
             path,
         }))
     }
@@ -562,5 +708,48 @@ mod tests {
     fn keeps_benign_assignments_in_order() {
         let body = render(&[("B_VAR", "2"), ("A_VAR", "1")]);
         assert_eq!(body, "B_VAR=2\nA_VAR=1\n");
+    }
+
+    #[test]
+    fn alias_lines_are_read_into_their_words() {
+        let script = "unalias -m \"*\" 2>/dev/null\n\
+            ls () {\n\tcommand ls -G\n}\n\
+            alias grep='grep --color=auto'\n\
+            alias ll='ls -l'\n\
+            alias cat=bat\n\
+            alias sudo='sudo '\n\
+            alias weird=$'a\\nb'\n\
+            alias -g G='| grep'\n\
+            alias -s txt=vim\n\
+            export PATH=/usr/bin\n";
+        let listed = "ls\ngrep\nll\ncat\nsudo\nweird\n";
+        let names = ShellNames::from_capture(script, listed);
+        let words = |list: &[&str]| list.iter().map(|word| word.to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            names.command_name("grep"),
+            CommandName::Alias(&words(&["grep", "--color=auto"]))
+        );
+        assert_eq!(
+            names.command_name("ll"),
+            CommandName::Alias(&words(&["ls", "-l"]))
+        );
+        assert_eq!(
+            names.command_name("cat"),
+            CommandName::Alias(&words(&["bat"]))
+        );
+        for opaque in ["ls", "sudo", "weird"] {
+            assert_eq!(names.command_name(opaque), CommandName::Opaque, "{opaque}");
+        }
+        assert_eq!(names.command_name("tail"), CommandName::Undefined);
+        assert!(names.expands_anywhere("G"));
+        assert!(!names.expands_anywhere("grep"));
+        assert!(names.runs_by_suffix("notes.txt"));
+        assert!(!names.runs_by_suffix("notes.md"));
+    }
+
+    #[test]
+    fn a_name_that_is_both_a_function_and_an_alias_is_opaque() {
+        let names = ShellNames::from_capture("alias ls='ls -G'\n", "ls\nls\n");
+        assert_eq!(names.command_name("ls"), CommandName::Opaque);
     }
 }

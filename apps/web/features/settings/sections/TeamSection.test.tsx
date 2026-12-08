@@ -689,6 +689,58 @@ describe('TeamSection', () => {
     expect(screen.queryByText('Private link for pending@example.com')).not.toBeInTheDocument();
   });
 
+  it('says in one line when fewer seats are paid for than are in use', () => {
+    state.organization = {
+      id: 'org-1',
+      name: 'Demo Team',
+      slug: 'demo-team',
+      plan: 'team',
+      memberCount: 30,
+      maxMembers: 2,
+      currentUserRole: 'owner',
+    };
+    state.access = {
+      plan: 'team',
+      canManageTeam: true,
+      maxMembers: 2,
+      seatsConsumed: 30,
+      seatsAvailable: 0,
+      seatSource: 'billing',
+    };
+
+    render(<TeamSection />);
+
+    expect(screen.getByTestId('team-seats-over-capacity')).toHaveTextContent(
+      '30 of 2 seats in use. Members past 2 have no seat until you free seats or buy more.',
+    );
+    expect(screen.getByText('Available').nextSibling).toHaveTextContent('0');
+  });
+
+  it('shows no over-capacity notice while seats in use fit the licence', () => {
+    state.organization = {
+      id: 'org-1',
+      name: 'Demo Team',
+      slug: 'demo-team',
+      plan: 'team',
+      memberCount: 3,
+      maxMembers: 5,
+      currentUserRole: 'owner',
+    };
+    state.access = {
+      plan: 'team',
+      canManageTeam: true,
+      maxMembers: 5,
+      seatsConsumed: 3,
+      seatsAvailable: 2,
+      seatSource: 'billing',
+    };
+
+    render(<TeamSection />);
+
+    expect(screen.getByText('In use').nextSibling).toHaveTextContent('3');
+    expect(screen.queryByTestId('team-seats-over-capacity')).toBeNull();
+  });
+
   it('uses wrapping form layouts that stay usable in a narrow settings dialog', () => {
     state.organization = {
       id: 'org-1',

@@ -46,8 +46,11 @@ function main() {
     }
   })();
   if (inMerge) return;
+  // A reflow of the register's aligned tables rewrites every row, which is past
+  // execFileSync's 1 MB default and would crash the hook instead of checking it.
   const diff = execFileSync('git', ['diff', '--cached', '-U0', '--', REGISTER], {
     encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
   });
   const missing = idsMissingFromMessage(closedFlawIds(diff), fs.readFileSync(messageFile, 'utf8'));
   if (missing.length === 0) return;

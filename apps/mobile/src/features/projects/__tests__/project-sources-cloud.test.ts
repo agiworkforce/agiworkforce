@@ -486,7 +486,10 @@ describe('the document picker filter', () => {
   it.each([...PROJECT_SOURCE_MIME_TYPES])(
     'advertises only types the shared validator accepts: %s',
     (mimeType) => {
-      expect(validateAttachmentMeta('picked', mimeType, 1024).ok).toBe(true);
+      // A wildcard filter such as text/* is not itself a media type; a file the
+      // picker returns under it carries a concrete subtype, which must validate.
+      const picked = mimeType.endsWith('/*') ? `${mimeType.slice(0, -1)}example` : mimeType;
+      expect(validateAttachmentMeta('picked', picked, 1024).ok).toBe(true);
     },
   );
 

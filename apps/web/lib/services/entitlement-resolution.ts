@@ -5,11 +5,13 @@ import {
   BILLING_PLAN_UNRECOGNIZED_CODE,
   isContractPricedPlan,
   isEntitledSubscriptionStatus,
+  isBillingPlanTier,
   isEntitledSubscriptionStatusForTier,
   isFreeBillingPlanTier,
   isPerSeatBillingPlan,
   isUnrecognizedBillingPlanError,
   requireBillingPlanTier,
+  subscriptionPlanTierOf,
   type BillingPlanTier,
   type CapabilityDenialReason,
 } from '@agiworkforce/types';
@@ -36,6 +38,60 @@ export function isSeatBearingBillingPlan(planTier: string | null | undefined): b
   return isPerSeatBillingPlan(tier) || isContractPricedPlan(tier);
 }
 
+/**
+ * The one rule for which subscription funds an organization, shared by every
+ * query that asks (organization entitlement, seat entitlement, seat billing).
+ * The organization's Stripe anchor wins when a subscriptions row carries it.
+ * Otherwise the owner's own subscription funds it, unless another organization
+ * has claimed that subscription, so one subscription never funds two
+ * organizations. The anchor alone is not enough: an owner who resubscribed
+ * under a new Stripe id leaves the old id on the organization.
+ *
+ * `organization` and `subscription` are table aliases in the calling query,
+ * never input.
+ */
+export function organizationFundingSubscriptionSql(
+  organization: string,
+  subscription: string,
+): string {
+  const o = organization;
+  const s = subscription;
+  return `(
+           (
+             ${o}.stripe_subscription_id is not null
+             and ${s}.stripe_subscription_id = ${o}.stripe_subscription_id
+           ) or (
+             (
+               ${o}.stripe_subscription_id is null
+               or not exists (
+                 select 1
+                   from public.subscriptions anchored
+                  where anchored.stripe_subscription_id = ${o}.stripe_subscription_id
+               )
+             )
+             and ${s}.user_id = ${o}.owner_user_id
+             and (
+               ${s}.stripe_subscription_id is null
+               or not exists (
+                 select 1
+                   from public.organizations claimed
+                 where claimed.stripe_subscription_id = ${s}.stripe_subscription_id
+               )
+             )
+             and (
+               ${s}.stripe_subscription_id is not null
+               or not exists (
+                 select 1
+                   from public.organizations claimed_owner
+                  where claimed_owner.id <> ${o}.id
+                    and claimed_owner.stripe_subscription_id is null
+                    and claimed_owner.owner_user_id = ${o}.owner_user_id
+               )
+             )
+           )
+         )`;
+}
+
 interface SeatCandidateRow extends SeatAssignmentColumns {
   organization_id: string;
   owner_user_id: string;
@@ -43,6 +99,7 @@ interface SeatCandidateRow extends SeatAssignmentColumns {
   licensed_seats: number | string | null;
   seat_rank: number | string | null;
   subscription_id: string;
+  funding_plan_tier: string | null;
   status: string;
   current_period_start: string | Date;
   current_period_end: string | Date;
@@ -59,19 +116,37 @@ interface SeatCandidateRow extends SeatAssignmentColumns {
 // entitlement is an organization-level fact about someone else's subscription:
 // it resolves on the privileged connection, scoped explicitly by the membership
 // predicate below, exactly as `resolveOrganizationEntitlementPlan` does.
+//
+/**
+ * A member's place in the organization's seat order: the owner first, then
+ * members by join time and user id. A member holds a seat while this is at most
+ * `licensed_seats`, so an organization whose purchased seats fall below the
+ * seats in use keeps the owner and its earliest members seated and no one else.
+ * Seat entitlement and the monthly seat ledger sweep both rank with it.
+ *
+ * `organization` and `membership` are table aliases in the calling query.
+ */
+export function seatRankSql(organization: string, membership: string): string {
+  return `(
+      select count(*)
+        from public.organization_members peer
+       where peer.organization_id = ${organization}.id
+         and (
+           peer.user_id = ${organization}.owner_user_id
+           or (peer.joined_at, peer.user_id) <= (${membership}.joined_at, ${membership}.user_id)
+         )
+    )`;
+}
+
 const SEAT_CANDIDATES_SQL = `
   select
     organization.id as organization_id,
     organization.owner_user_id as owner_user_id,
     organization.billing_plan_tier as billing_plan_tier,
     organization.licensed_seats as licensed_seats,
-    (
-      select count(*)
-        from public.organization_members peer
-       where peer.organization_id = organization.id
-         and (peer.joined_at, peer.user_id) <= (membership.joined_at, membership.user_id)
-    ) as seat_rank,${SEAT_ASSIGNMENT_COLUMNS_SQL},
+    ${seatRankSql('organization', 'membership')} as seat_rank,${SEAT_ASSIGNMENT_COLUMNS_SQL},
     owner_subscription.id as subscription_id,
+    owner_subscription.plan_tier as funding_plan_tier,
     owner_subscription.status as status,
     owner_subscription.current_period_start as current_period_start,
     owner_subscription.current_period_end as current_period_end,
@@ -85,7 +160,7 @@ const SEAT_CANDIDATES_SQL = `
   join public.organizations organization
     on organization.id = membership.organization_id
   join public.subscriptions owner_subscription
-    on owner_subscription.user_id = organization.owner_user_id
+    on ${organizationFundingSubscriptionSql('organization', 'owner_subscription')}
   where membership.user_id = $1
     and membership.status = 'active'
     and organization.owner_user_id is not null
@@ -101,7 +176,22 @@ function toCount(value: number | string | null | undefined, fallback: number): n
   return fallback;
 }
 
-async function isSeatEntitled(row: SeatCandidateRow, orgTier: string): Promise<boolean> {
+/**
+ * The organization's stored seat tier is what was bought, not what is paid for
+ * now: it is never cleared when the funding subscription is cancelled or moves
+ * to a plan without seats. Seats hold only while the funding subscription is
+ * itself a seat plan of the same family.
+ */
+export function fundingPlanBearsSeats(
+  fundingTier: string | null | undefined,
+  orgTier: BillingPlanTier,
+): boolean {
+  if (!isBillingPlanTier(fundingTier) || !isSeatBearingBillingPlan(fundingTier)) return false;
+  return subscriptionPlanTierOf(fundingTier) === subscriptionPlanTierOf(orgTier);
+}
+
+async function isSeatEntitled(row: SeatCandidateRow, orgTier: BillingPlanTier): Promise<boolean> {
+  if (!fundingPlanBearsSeats(row.funding_plan_tier, orgTier)) return false;
   if (toCount(row.seat_rank, Number.MAX_SAFE_INTEGER) > toCount(row.licensed_seats, 0)) {
     return false;
   }
@@ -164,6 +254,49 @@ async function resolveSeatSubscription(
   }
 
   return null;
+}
+
+// The members whose usage ledgers a subscription funds: members of every
+// organization it funds under the funding rule, holding a seat in the order
+// seat entitlement uses, under a funding plan that bears that organization's
+// seats. The monthly ledger sweep opens a ledger for exactly these.
+const SEATED_MEMBERS_FUNDED_BY_SQL = `
+  select
+    organization.id as organization_id,
+    organization.billing_plan_tier as billing_plan_tier,
+    funding.plan_tier as funding_plan_tier,
+    membership.user_id as user_id,${SEAT_ASSIGNMENT_COLUMNS_SQL}
+  from public.subscriptions funding
+  join public.organizations organization
+    on ${organizationFundingSubscriptionSql('organization', 'funding')}
+  join public.organization_members membership
+    on membership.organization_id = organization.id
+  where funding.id = $1
+    and membership.user_id <> organization.owner_user_id
+    and ${seatRankSql('organization', 'membership')} <= organization.licensed_seats
+    and not exists (
+      select 1
+        from public.subscriptions member_subscription
+       where member_subscription.user_id = membership.user_id
+    )`;
+
+export interface SeatedMemberRow extends SeatAssignmentColumns {
+  organization_id: string;
+  billing_plan_tier: string | null;
+  funding_plan_tier: string | null;
+  user_id: string;
+}
+
+export async function listSeatedMembersFundedBy(
+  db: DatabaseAdapter,
+  subscriptionId: string,
+): Promise<SeatedMemberRow[]> {
+  const rows = await db.query<SeatedMemberRow>(SEATED_MEMBERS_FUNDED_BY_SQL, [subscriptionId]);
+  return rows.filter(
+    (row) =>
+      isBillingPlanTier(row.billing_plan_tier) &&
+      fundingPlanBearsSeats(row.funding_plan_tier, row.billing_plan_tier),
+  );
 }
 
 export async function ensureSeatMemberCreditAccount(

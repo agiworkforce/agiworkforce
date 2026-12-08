@@ -59,7 +59,12 @@ beforeEach(() => {
   mockCsrf.mockResolvedValue(null);
   mockGetUserScopedDb.mockResolvedValue({ db: {}, userId: 'user-1', organizationId: null });
   mockInstallations.mockResolvedValue([
-    { installationId: 5, login: 'acme', verifiedRepositories: ['acme/widgets'] },
+    {
+      installationId: 5,
+      login: 'acme',
+      verifiedRepositories: ['acme/widgets'],
+      writableRepositories: ['acme/widgets'],
+    },
   ]);
   mockInstallationToken.mockResolvedValue('installation-token');
   mockListIssues.mockResolvedValue([
@@ -133,6 +138,48 @@ describe('POST /api/github/issues', () => {
       42,
       'on it',
     );
+    expect(mockInstallationToken).toHaveBeenCalledWith(5, {
+      repositories: ['widgets'],
+      permissions: { issues: 'write', pull_requests: 'write' },
+    });
+  });
+
+  it('does not comment where the account cannot push, though it can read', async () => {
+    mockInstallations.mockResolvedValue([
+      {
+        installationId: 5,
+        login: 'acme',
+        verifiedRepositories: ['acme/widgets'],
+        writableRepositories: [],
+      },
+    ]);
+
+    const response = await POST(
+      commentRequest({ owner: 'acme', repo: 'widgets', issueNumber: 42, body: 'on it' }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(mockInstallationToken).not.toHaveBeenCalled();
+    expect(mockPostIssueComment).not.toHaveBeenCalled();
+  });
+
+  it('still lists issues on a repository the account can only read, with a read-only token', async () => {
+    mockInstallations.mockResolvedValue([
+      {
+        installationId: 5,
+        login: 'acme',
+        verifiedRepositories: ['acme/widgets'],
+        writableRepositories: [],
+      },
+    ]);
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(200);
+    expect(mockInstallationToken).toHaveBeenCalledWith(5, {
+      repositories: ['widgets'],
+      permissions: { contents: 'read', issues: 'read', pull_requests: 'read' },
+    });
   });
 
   it('refuses an issue number that is not a positive integer', async () => {

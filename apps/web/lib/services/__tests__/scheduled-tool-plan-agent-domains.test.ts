@@ -4,6 +4,19 @@ type ConnectorPolicyServiceModule = typeof import('@/lib/services/connector-poli
 
 vi.mock('server-only', () => ({}));
 
+// The operator switches are open here; their effect on the plan has its own suite.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  readKillSwitchGate: vi.fn(async () => ({
+    capabilityAllowed: () => true,
+    modelAllowed: () => true,
+    providerAllowed: () => true,
+    routeAllowed: () => true,
+    tenantLockedDown: false,
+    closedCapabilities: [],
+  })),
+}));
+
 const mocks = vi.hoisted(() => ({
   connectorsAllowed: vi.fn(async () => false),
   workspacePolicy: vi.fn(async () => null as { allow: string[]; deny: string[] } | null),
@@ -30,7 +43,8 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 import { requireProviderDefaultModel } from '@agiworkforce/types';
-import { buildScheduledToolPlan } from '../scheduled-agent-executor';
+import { buildScheduledToolPlan, unattendedKillSwitchSubject } from '../scheduled-agent-executor';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
 
 const MODEL = requireProviderDefaultModel('openai');
 
@@ -45,6 +59,11 @@ function plan(agentWebDomains?: { name: string; allow: string[]; deny: string[] 
     webAllowed: true,
     connectors: null,
     ...(agentWebDomains !== undefined ? { agentWebDomains } : {}),
+    killSwitchSubject: unattendedKillSwitchSubject({
+      userId: 'user-owner',
+      organizationId: null,
+      plan: 'pro',
+    }),
   });
 }
 

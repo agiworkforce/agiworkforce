@@ -12,8 +12,7 @@ import {
   type SkillFileEntry,
 } from '@/lib/services/skill-catalog-service';
 import { hashSkillContent } from '@agiworkforce/skills';
-import { listEnabledPluginIds } from '@/lib/services/plugin-installation-service';
-import { workspaceAllowsPlugins } from '@/lib/services/workspace-plugin-access';
+import { listPermittedPluginIds, resolvePluginUse } from '@/lib/services/workspace-plugin-access';
 import { requireSkillName } from '../../skill-name-param';
 
 export const runtime = 'nodejs';
@@ -26,18 +25,18 @@ async function handleListFiles(
 ) {
   const rateLimit = await withRateLimit(request, 'skills-catalog-read');
   if (rateLimit) return rateLimit;
-  const { db, userId } = await getUserScopedDb(request, { resolveOrganization: false });
+  const { db, userId, organizationId } = await getUserScopedDb(request);
   const name = requireSkillName((await context.params).name);
 
-  const pluginsAllowed = await workspaceAllowsPlugins(db, userId);
+  const pluginUse = await resolvePluginUse(db, { userId, organizationId });
 
   const found = await findSelectableSkillWithFiles({
     db,
     userId,
+    organizationId,
     name,
-    loadEnabledPluginIds: () =>
-      pluginsAllowed ? listEnabledPluginIds(db, userId) : Promise.resolve(new Set<string>()),
-    pluginsAllowed,
+    loadEnabledPluginIds: () => listPermittedPluginIds(db, pluginUse),
+    pluginsAllowed: pluginUse.pluginsAllowed,
   });
   if (!found) {
     throw createError.notFound(`Skill "${name}" not found`);

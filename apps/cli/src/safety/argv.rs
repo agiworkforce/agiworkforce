@@ -8,18 +8,15 @@
 //! the program directly; anything that would behave differently without a shell
 //! returns `None` and keeps the `sh -c` path.
 //!
-//! The parser is deliberately refusing: it recognises quoting only, and any
-//! character a shell would act on outside quotes disqualifies the string. A
-//! false `None` costs nothing but the old path; a false `Some` would change
-//! what the command means, so the metacharacter set is closed, not open.
+//! The words come from the strict reader
+//! [`agiworkforce_sandbox_policy::shell_line::plain_commands`], which refuses
+//! any character a shell would act on that it cannot model. This path then
+//! refuses whatever a launch without a shell would change: a second command,
+//! a redirection, a background `&` and a word the shell expands. A false
+//! `None` costs nothing but the old path; a false `Some` would change what the
+//! command means.
 
-/// Characters a POSIX shell acts on outside quotes. `\` is included because
-/// escaping is shell syntax; `~`, `*`, `?` and `[` because the shell expands
-/// them before the program ever sees the word.
-const SHELL_METACHARACTERS: &[char] = &[
-    '|', '&', ';', '<', '>', '(', ')', '$', '`', '\\', '"', '\'', '*', '?', '[', ']', '{', '}',
-    '~', '!', '#', '\n', '\r', '\t',
-];
+use agiworkforce_sandbox_policy::shell_line::{plain_commands, Connector};
 
 /// Names the shell answers itself, or answers differently from the binary of
 /// the same name. `cd` and `export` have no binary to exec at all; `echo -e`
@@ -91,15 +88,30 @@ const SHELL_BUILTINS: &[&str] = &[
 /// Split a command string into `(program, args)` when a shell would add
 /// nothing, otherwise `None`.
 pub(crate) fn parse_simple_command(command: &str) -> Option<(String, Vec<String>)> {
-    let words = tokenize(command)?;
-    let (program, args) = words.split_first()?;
-    if program.is_empty() || is_env_assignment(program) {
+    // A line the command classifier does not trust is not launched without a
+    // shell either: whitespace the shells and word splitting read differently
+    // (also after a backslash and in a comment), and a parenthesis glued to a
+    // word, which zsh reads as a glob qualifier.
+    if super::has_ambiguous_whitespace(command)
+        || !super::segments_with_unreadable_parenthesis(command).is_empty()
+    {
         return None;
     }
-    if SHELL_BUILTINS.contains(&super::approval::strip_path(program)) {
+    let mut commands = plain_commands(command)?;
+    if commands.len() != 1 {
         return None;
     }
-    Some((program.clone(), args.to_vec()))
+    let command = commands.remove(0);
+    if command.expands() || !command.redirections.is_empty() || command.then != Connector::Sequence
+    {
+        return None;
+    }
+    if SHELL_BUILTINS.contains(&super::approval::strip_path(command.program())) {
+        return None;
+    }
+    let mut argv = command.argv;
+    let args = argv.split_off(1);
+    Some((argv.remove(0), args))
 }
 
 /// A leading `NAME=value` word is an environment assignment the shell applies
@@ -122,60 +134,6 @@ pub(crate) fn is_env_assignment(word: &str) -> bool {
         Some((name, subscript)) => subscript.ends_with(']') && is_name(name),
         None => is_name(target),
     }
-}
-
-fn tokenize(command: &str) -> Option<Vec<String>> {
-    let mut words: Vec<String> = Vec::new();
-    let mut current = String::new();
-    let mut started = false;
-    let mut chars = command.chars().peekable();
-
-    while let Some(ch) = chars.next() {
-        match ch {
-            ' ' => {
-                if started {
-                    words.push(std::mem::take(&mut current));
-                    started = false;
-                }
-            }
-            '\'' => {
-                started = true;
-                loop {
-                    match chars.next() {
-                        Some('\'') => break,
-                        // An unterminated quote is a syntax error, not a word.
-                        None => return None,
-                        Some(c) => current.push(c),
-                    }
-                }
-            }
-            '"' => {
-                started = true;
-                loop {
-                    match chars.next() {
-                        Some('"') => break,
-                        None => return None,
-                        // Inside double quotes a shell still expands these.
-                        Some('$') | Some('`') | Some('\\') => return None,
-                        Some(c) => current.push(c),
-                    }
-                }
-            }
-            c if SHELL_METACHARACTERS.contains(&c) => return None,
-            c => {
-                started = true;
-                current.push(c);
-            }
-        }
-    }
-
-    if started {
-        words.push(current);
-    }
-    if words.is_empty() {
-        return None;
-    }
-    Some(words)
 }
 
 #[cfg(test)]
@@ -255,6 +213,13 @@ mod tests {
             "echo 'unterminated",
             "",
             "   ",
+            "# only a comment",
+            "make &",
+            "make 2>&1",
+            "make >/dev/null",
+            "make\r",
+            "find . {-delete,-print}",
+            "rg $'--pre=sh' x",
         ] {
             assert_eq!(argv(command), None, "should not be argv: {command:?}");
         }
@@ -265,5 +230,50 @@ mod tests {
         assert_eq!(argv(r#"grep "$SECRET" .env"#), None);
         assert_eq!(argv(r#"grep "a\"b" file"#), None);
         assert_eq!(argv("grep `id` file"), None);
+    }
+
+    #[test]
+    fn what_the_shell_would_strip_without_changing_the_command_is_read_like_the_shell() {
+        assert_eq!(
+            argv("cat a\\ b # the file"),
+            Some(("cat".to_string(), vec!["a b".to_string()]))
+        );
+        assert_eq!(
+            argv("find . -name x -exec true {} \\;"),
+            Some((
+                "find".to_string(),
+                [".", "-name", "x", "-exec", "true", "{}", ";"]
+                    .iter()
+                    .map(|word| word.to_string())
+                    .collect()
+            ))
+        );
+    }
+
+    /// The strict reader behind a direct launch fails closed at the same
+    /// lines the command classifier rates Dangerous: whitespace the shells and
+    /// the word splitting read differently, and a parenthesis glued to a word
+    /// (a zsh glob qualifier), where the program that runs is not the one the
+    /// words show.
+    #[test]
+    fn a_line_the_shells_read_differently_is_never_launched_directly() {
+        for command in [
+            "ls\u{a0}x",
+            "ls\u{b}x",
+            "ls\u{c}x",
+            "ls\u{2028}x",
+            "ls\u{3000}x",
+            "ls x\r",
+            "ls\rx",
+            "git status\r(N)",
+            "git log HEAD(N)",
+            "git log *(e:id:)",
+            "ls =(id)",
+            "ls \\\u{a0}x",
+            "ls # \u{a0}",
+            "ls #\r",
+        ] {
+            assert_eq!(argv(command), None, "should not be argv: {command:?}");
+        }
     }
 }

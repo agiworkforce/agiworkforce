@@ -25,6 +25,7 @@ import {
   SKILL_COMPANION_MAX_FILES,
 } from './constants';
 import { fetchRepositoryTree, rawFileUrl } from './inspection';
+import { admitSkillCompanion } from './skill-files';
 import type { DirectoryFetch } from './official-marketplace';
 import {
   readSkillCompanions,
@@ -191,7 +192,15 @@ async function readRepositoryCompanion(
     });
     if (!response.ok) return NOT_FOUND;
     const decoded = decodeText(new Uint8Array(await response.arrayBuffer()));
-    return typeof decoded === 'string' ? { ok: true, path: file.path, content: decoded } : decoded;
+    if (typeof decoded !== 'string') return decoded;
+    if (!admitSkillCompanion(file.path, decoded)) {
+      logger.warn(
+        { repository: location.repositoryUrl, path: `${directory}/${file.path}` },
+        '[plugin-skills] the content scanner refused a skill companion file; it is not served',
+      );
+      return NOT_FOUND;
+    }
+    return { ok: true, path: file.path, content: decoded };
   } catch {
     return NOT_FOUND;
   }

@@ -64,7 +64,7 @@ Released by tag, independently of web, and cannot be rolled back (only a new ver
 ### F. Merge queue, agent-context indexes and the remote runner
 
 `main` merges through GitHub's merge queue: `ci.yml` runs on the queue's `merge_group` branch, only `push` runs on `main` count as baselines or deploy triggers, and docs-only pull requests (which start no `CI` run) merge through the break-glass window. [requirement] (docs/development/ci-and-deploys.md, Merge queue); [code] (.github/workflows/ci.yml; ruleset `main-protection` has a `merge_queue` rule, read with `gh api` on 2026-12-05).
-Decision E39: `docs/agent-context/generated/` is gitignored and rendered on demand, so no deploy or merge needs a regenerated copy. [requirement] (docs/decisions/2026-12-04-engineering-decisions.md)
+Decision E39: docs/agent-context/generated/ (not found) is gitignored and rendered on demand, so no deploy or merge needs a regenerated copy. [requirement] (docs/decisions/2026-12-04-engineering-decisions.md)
 `pnpm remote:verify` and `scripts/dev/remote-job.sh` run Linux CI lanes or one heavy command in E2B sandboxes; they mirror CI and gate nothing. [requirement] (docs/development/remote-jobs.md)
 
 ### G. CLI release

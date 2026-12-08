@@ -11,6 +11,13 @@ import {
 import { useComputerUseStore } from '../../stores/computerUseStore';
 import { ComputerUseControlStatus } from './ComputerUseControlStatus';
 
+/**
+ * Input the person was already giving when the dialog appears must not answer
+ * it, so the approving buttons wait this long before they act. Denying and
+ * stopping never wait.
+ */
+export const APPROVAL_ARMING_DELAY_MS = 600;
+
 export interface CloudVoiceActionDialogProps {
   action: string | null;
   approval?: ToolApprovalRequest | null;
@@ -47,7 +54,6 @@ export function CloudVoiceActionDialog({
 }: CloudVoiceActionDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
-  const approveButtonRef = useRef<HTMLButtonElement>(null);
   const onCancelRef = useRef(onCancel);
   const isStoppingRef = useRef(isStopping);
   const [rememberForSession, setRememberForSession] = useState(false);
@@ -60,14 +66,26 @@ export function CloudVoiceActionDialog({
   const refusedByHarness = approval !== null && !isApprovalAnswerable(approval);
   const stepApproval = isPaused && approval !== null ? approval : null;
   const canRememberStep = stepApproval?.rememberable === true;
+  const decisionKey = !isOpen
+    ? null
+    : stepApproval
+      ? `step:${stepApproval.requestId}`
+      : `action:${action ?? ''}`;
+  const [armedKey, setArmedKey] = useState<string | null>(null);
+  const armed = decisionKey !== null && armedKey === decisionKey;
+
+  useEffect(() => {
+    if (decisionKey === null) return;
+    const timer = setTimeout(() => setArmedKey(decisionKey), APPROVAL_ARMING_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [decisionKey]);
 
   useEffect(() => {
     if (!isOpen) return;
 
     const previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const initialButton =
-      isRecovery || isExecuting ? cancelButtonRef.current : approveButtonRef.current;
+    const initialButton = isRecovery || isExecuting ? cancelButtonRef.current : null;
     if (initialButton && !initialButton.disabled) {
       initialButton.focus();
     } else {
@@ -114,11 +132,12 @@ export function CloudVoiceActionDialog({
       window.removeEventListener('keydown', handleKeyDown);
       if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
-  }, [isExecuting, isOpen, isRecovery]);
+  }, [decisionKey, isExecuting, isOpen, isRecovery]);
 
   if (!isOpen) return <ComputerUseControlStatus />;
 
   const runAction = async () => {
+    if (!armed) return;
     if (takenOver) {
       await handBack();
       if (useComputerUseStore.getState().takenOver) return;
@@ -236,9 +255,10 @@ export function CloudVoiceActionDialog({
                 Deny
               </button>
               <button
-                ref={approveButtonRef}
                 type="button"
-                onClick={() => onApproveStep?.(canRememberStep && rememberForSession)}
+                onClick={() => {
+                  if (armed) onApproveStep?.(canRememberStep && rememberForSession);
+                }}
                 disabled={isResolvingConfirmation}
                 className="inline-flex items-center gap-2 rounded-lg bg-[var(--chat-accent-primary)] px-3 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
               >
@@ -296,7 +316,6 @@ export function CloudVoiceActionDialog({
                   Use as text
                 </button>
                 <button
-                  ref={approveButtonRef}
                   type="button"
                   onClick={() => void runAction()}
                   disabled={isExecuting || isStopping || refusedByHarness}

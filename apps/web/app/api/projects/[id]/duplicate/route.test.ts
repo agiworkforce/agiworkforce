@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   rateLimit: vi.fn(async (): Promise<Response | null> => null),
   getSubscription: vi.fn(async () => ({ plan_tier: 'pro', status: 'active' })),
   resolveActiveOrganizationId: vi.fn(async (): Promise<string | null> => null),
+  featureGate: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -26,6 +27,10 @@ vi.mock('@/lib/server/rls-db', () => ({
     userId: (await mocks.authUser()).userId,
     organizationId: await mocks.resolveActiveOrganizationId(),
   }),
+}));
+vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  buildWorkspaceFeatureGateResponse: (...args: unknown[]) => mocks.featureGate(...args),
 }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: () => mocks.getSubscription() },
@@ -71,6 +76,28 @@ describe('POST /api/projects/[id]/duplicate', () => {
     mocks.rateLimit.mockResolvedValue(null);
     mocks.getSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
     mocks.resolveActiveOrganizationId.mockResolvedValue(null);
+    mocks.featureGate.mockResolvedValue(null);
+  });
+
+  it('refuses to duplicate when the workspace has Projects turned off, inserting nothing', async () => {
+    mocks.featureGate.mockResolvedValueOnce(
+      Response.json(
+        { error: { type: 'organization_policy', code: 'feature_disabled', feature: 'projects' } },
+        { status: 403 },
+      ),
+    );
+
+    const res = await call();
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: { code: 'feature_disabled' } });
+    expect(mocks.featureGate).toHaveBeenCalledWith(
+      'user-1',
+      expect.anything(),
+      'projects',
+      'unknown',
+    );
+    expect(mocks.query).not.toHaveBeenCalled();
   });
 
   it('copies settings and knowledge files, and names the copy distinctly', async () => {

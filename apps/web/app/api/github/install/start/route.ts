@@ -10,6 +10,13 @@ import {
   isGitHubInstallationLinkingAvailable,
 } from '@/lib/github-app';
 import { GITHUB_CONNECT_RETURN_COOKIE, githubConnectReturnPath } from '@/lib/github-connect-return';
+import {
+  GITHUB_INSTALL_STATE_COOKIE,
+  GITHUB_OAUTH_STATE_COOKIE,
+  GITHUB_PENDING_INSTALLATION_COOKIE,
+  GITHUB_STATE_COOKIE_MAX_AGE_SECONDS,
+} from '@/lib/github-install-app-return';
+import { setHostStateCookie } from '@/lib/security/host-state-cookie';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-response';
@@ -115,36 +122,22 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
       logger.error({ error, userId }, 'Failed to resume GitHub ownership proof');
       return NextResponse.redirect(new URL('/connectors?github=oauth_failed', request.url));
     }
-    const pendingCookieOptions = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax' as const,
-      maxAge: 600,
-      path: '/api/github/oauth/callback',
-    };
-    cookieStore.set({
-      name: 'github_pending_installation_id',
-      value: String(installationId),
-      ...pendingCookieOptions,
-    });
-    cookieStore.set({
-      name: 'github_oauth_state',
-      value: oauthState,
-      ...pendingCookieOptions,
-    });
+    const lifetime = { maxAgeSeconds: GITHUB_STATE_COOKIE_MAX_AGE_SECONDS };
+    setHostStateCookie(
+      cookieStore,
+      GITHUB_PENDING_INSTALLATION_COOKIE,
+      String(installationId),
+      userId,
+      lifetime,
+    );
+    setHostStateCookie(cookieStore, GITHUB_OAUTH_STATE_COOKIE, oauthState, userId, lifetime);
     rememberReturnPath(cookieStore, request);
     return NextResponse.redirect(authorizationUrl);
   }
 
   const state = generateGitHubInstallState();
-  cookieStore.set({
-    name: 'github_install_state',
-    value: state,
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 600,
-    path: '/',
+  setHostStateCookie(cookieStore, GITHUB_INSTALL_STATE_COOKIE, state, userId, {
+    maxAgeSeconds: GITHUB_STATE_COOKIE_MAX_AGE_SECONDS,
   });
   rememberReturnPath(cookieStore, request);
 

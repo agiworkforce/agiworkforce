@@ -9,7 +9,7 @@ import {
 } from '@sentry/nextjs';
 import { createSentryDataCollectionOptions } from '@agiworkforce/observability';
 
-import { maskSecretText, redactDeepValue } from '@/lib/observability/redact';
+import { maskSecretText, redactDeepValue, redactPathTokens } from '@/lib/observability/redact';
 
 export type SpanJSON = ReturnType<typeof spanToStaticSpanJSON>;
 export type TransactionEvent = Event & { type: 'transaction' };
@@ -191,7 +191,7 @@ function scrubFrame(frame: StackFrame): StackFrame {
 
 function scrubUrlLike(value: string): string {
   const cut = value.search(/[?#]/u);
-  return maskSecretText(cut === -1 ? value : value.slice(0, cut));
+  return maskSecretText(redactPathTokens(cut === -1 ? value : value.slice(0, cut)));
 }
 
 function scrubException(exception: ExceptionValue): ExceptionValue {
@@ -310,7 +310,11 @@ function scrubSharedEventFields(event: Event): void {
   if (event.tags) {
     for (const [k, v] of Object.entries(event.tags)) {
       if (SENSITIVE_KEY.test(k)) event.tags[k] = REDACTED;
-      else if (typeof v === 'string') event.tags[k] = maskSecretText(v);
+      else if (typeof v === 'string') {
+        event.tags[k] = URL_LIKE_CONTEXT_KEY.test(k)
+          ? scrubUrlLike(v)
+          : maskSecretText(redactPathTokens(v));
+      }
     }
   }
 }

@@ -558,12 +558,6 @@
       "why": "The read answers whether a conversation sits in the Health space so its turns stay out of memory; a withdrawn chat must still count as Health, or its content would reach general memory."
     },
     {
-      "file": "apps/web/lib/services/managed-auto-memory-service.ts",
-      "table": "web_conversations",
-      "class": "ownership-check",
-      "why": "The read resolves which project a conversation belongs to so a memory is written into the right scope; it returns no conversation content."
-    },
-    {
       "file": "apps/web/lib/services/product-link-resolver.ts",
       "table": "media_assets",
       "class": "tombstone-check",

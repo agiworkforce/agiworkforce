@@ -32,8 +32,16 @@ vi.mock('@/lib/server/code-execution-policy', async (importOriginal) => ({
   resolveCloudCodeExecutionPolicy: (...args: unknown[]) => mockCodeExecutionPolicy(...args),
 }));
 
-vi.mock('@/lib/services/workspace-plugin-access', () => ({
-  workspaceAllowsPlugins: vi.fn(async () => true),
+vi.mock('@/lib/services/workspace-plugin-access', async (importOriginal) => ({
+  ...(await importOriginal<WorkspacePluginAccessModule>()),
+  resolvePluginUse: vi.fn(
+    async (_db: unknown, scope: { userId: string; organizationId: string | null }) => ({
+      ...scope,
+      pluginsAllowed: true,
+      decide: () => ({ allowed: true, code: 'ungoverned', reason: '' }),
+      permits: () => true,
+    }),
+  ),
   listPermittedPluginIds: vi.fn(async () => new Set<string>()),
 }));
 
@@ -60,8 +68,17 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => {
 import { resetManagedSkillCatalogCacheForTests } from '@/lib/services/skill-catalog-service';
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 import type { E2BExecutor } from '@/lib/e2b/types';
 import { e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
+type WorkspacePluginAccessModule = typeof import('@/lib/services/workspace-plugin-access');
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
 
 const MODEL = listCanonicalModels().find(
   (model) =>
@@ -213,6 +230,7 @@ function turn(options: TurnOptions): {
         stream: true,
         tools,
       },
+      killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     } as unknown as ProcessedRequest,
     runOptions: {
       approvalMode: 'auto',
