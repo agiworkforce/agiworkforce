@@ -26,6 +26,8 @@ import { AuditLogPanel } from '@features/settings/components/AuditLogPanel';
 import { DeviceSignInToggle } from '@features/settings/components/DeviceSignInToggle';
 import { useMfaStatus } from '@features/settings/hooks/use-mfa-readers';
 import { useCurrentUser, useSignOut } from '@/lib/identity/client';
+import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
+import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -58,17 +60,40 @@ function SessionsPanel() {
   const signedOutPath = useEmbeddedSignInPath() ?? '/login';
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  const captureSession = useSessionSnapshot();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const handleLogOutAll = useCallback(async () => {
     setLoggingOut(true);
     setLogoutError(null);
+    // The step-up proof belongs to the session that confirmed this action, so
+    // the replay is not started once that session is gone. The request itself
+    // carries the cookie of whichever session is current when it leaves; the
+    // server binds the proof to the user, action and resource, and refuses the
+    // proofless first send, so another account's cookie cannot complete it.
+    const session = captureSession();
+    if (!session) {
+      setLogoutError('You are signed out. Sign in again to continue.');
+      setLoggingOut(false);
+      return;
+    }
+    const authority = createRequestAuthority(session, () => mounted.current);
     let sessionsRevoked = false;
     try {
-      const response = await withStepUp(async (stepUpHeaders) =>
-        fetch('/api/settings/sessions', {
-          method: 'DELETE',
-          headers: { ...(await addCsrfHeaders()), ...stepUpHeaders },
-        }),
+      const response = await withStepUp(
+        async (stepUpHeaders) =>
+          fetch('/api/settings/sessions', {
+            method: 'DELETE',
+            headers: { ...(await addCsrfHeaders()), ...stepUpHeaders },
+          }),
+        null,
+        { authority },
       );
       const data: unknown = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(readApiError(data, 'Unable to log out every device.'));
@@ -82,8 +107,10 @@ function SessionsPanel() {
       }
       if (!isStepUpCancelled(err)) setLogoutError(toUserMessage(err, 'Sign out failed.'));
       setLoggingOut(false);
+    } finally {
+      authority.retire();
     }
-  }, [identitySignOut, logout, router, signedOutPath, withStepUp]);
+  }, [captureSession, identitySignOut, logout, router, signedOutPath, withStepUp]);
 
   return (
     <section

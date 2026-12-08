@@ -82,6 +82,16 @@ export function sessionTimeoutSettingsPatch(minutes: number): {
     : { session_timeout: minutes, session_timeout_off: false };
 }
 
+/**
+ * A page whose person picked a sign-out limit reports on real input that it is being used, so the
+ * server's idle check can tell a closed tab from an open page that sends no other request. The page
+ * sends at most one per interval; the server allows for that lag before it ends a session.
+ */
+export const SESSION_HEARTBEAT_PATH = '/api/me/session-heartbeat';
+export const SESSION_HEARTBEAT_INTERVAL_MS = 60_000;
+export const SessionHeartbeatResponseSchema = z.object({ recorded: z.boolean() });
+export type SessionHeartbeatResponse = z.infer<typeof SessionHeartbeatResponseSchema>;
+
 export function formatSessionTimeout(minutes: number): string {
   if (minutes === SESSION_TIMEOUT_OFF) return 'Never';
   const hours = Math.floor(minutes / 60);

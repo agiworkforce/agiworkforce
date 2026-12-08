@@ -6,6 +6,11 @@ import path from 'node:path';
 import test from 'node:test';
 
 import {
+  CODE,
+  COMMENT,
+  LITERAL,
+  blankComments,
+  classifySource,
   diffSkipRatchet,
   gitFiles,
   scanSkipSites,
@@ -318,3 +323,99 @@ for (const badIndex of [true, false]) {
     });
   });
 }
+
+// AUDIT-FAILURE-SKIP-LEXICAL-CREDIT-01: sites and directives are read with their lexical context.
+test('a closed comment before a real skip does not hide it', () => {
+  const sites = scanSkipSites('apps/web/a.test.ts', `/* note */ ${skipCall}('x', () => {});`);
+  assert.equal(sites.length, 1);
+  assert.equal(sites[0].justification, 'none');
+});
+
+test('a skip spelled in a string or a block comment interior is not a census site', () => {
+  const text = [
+    `const label = "${skipCall}(";`,
+    '/*',
+    `  ${skipCall}('x', () => {});`,
+    '*/',
+    `const template = \`${skipCall}('y')\`;`,
+  ].join('\n');
+  assert.deepEqual(scanSkipSites('apps/web/a.test.ts', text), []);
+});
+
+test('only a directive written in a comment justifies a skip', () => {
+  const inString = scanSkipSites(
+    'apps/web/a.test.ts',
+    ["const unused = 'llm-guardrail-allow: not a directive';", `${skipCall}('x', () => {});`].join(
+      '\n',
+    ),
+  );
+  assert.equal(inString[0].justification, 'none');
+
+  for (const directive of [
+    '// llm-guardrail-allow: covered by the live suite',
+    '/* llm-guardrail-allow: covered by the live suite */',
+  ]) {
+    const sites = scanSkipSites(
+      'apps/web/a.test.ts',
+      [directive, `${skipCall}('x', () => {});`].join('\n'),
+    );
+    assert.equal(sites[0].justification, 'annotated', directive);
+  }
+});
+
+test('rust ignores are read with comments, nested comments and strings', () => {
+  const text = [
+    `/* outer /* inner */ still a comment ${ignoreAttr} */`,
+    `// ${ignoreAttr}`,
+    `const S: &str = "${ignoreAttr}";`,
+    `const R: &str = r#"${ignoreAttr} "quoted""#;`,
+    `/* note */ ${ignoreAttr}`,
+    'fn t() {}',
+  ].join('\n');
+  const sites = scanSkipSites('crates/x/src/lib.rs', text);
+  assert.deepEqual(
+    sites.map((site) => site.line),
+    [5],
+  );
+});
+
+test('blankComments keeps offsets and line breaks and leaves strings alone', () => {
+  const text = "const a = '// kept'; /* gone\nstill gone */ const b = 1; // gone\n";
+  const blanked = blankComments(text, 'a.ts');
+  assert.equal(blanked.length, text.length);
+  assert.equal(blanked, "const a = '// kept';        \n              const b = 1;        \n");
+  assert.equal(classifySource(text, 'a.ts')[text.indexOf('const b')], CODE);
+  assert.equal(classifySource('a { --x: "/*"; }', 'a.css')[11], LITERAL);
+  assert.equal(classifySource('<a>{/* c */}</a>;', 'a.tsx')[5], COMMENT);
+});
+
+test('a string that spells the directive does not justify an execution sink in code', () => {
+  stagedFixture(({ git, write, check }) => {
+    write(
+      'src/__tests__/sink.test.ts',
+      `const note = 'llm-guardrail-allow: not a directive';\n${unsafeFixture}`,
+    );
+    git('add', 'src/__tests__/sink.test.ts');
+    const result = check();
+    assert.equal(result.status, 1, result.output);
+    assert.match(result.output, /sink\.test\.ts:\d+ dynamic code execution sink/);
+  });
+});
+
+test('source embedded in a template keeps its own directive comment', () => {
+  stagedFixture(({ git, write, check }) => {
+    write(
+      'src/preview.ts',
+      [
+        'export const previewScript = `',
+        '  /* llm-guardrail-allow: runs the preview source inside its sandboxed document */',
+        `  ${unsafeFixture.trim()}`,
+        '`;',
+        '',
+      ].join('\n'),
+    );
+    git('add', 'src/preview.ts');
+    const result = check();
+    assert.equal(result.status, 0, result.output);
+  });
+});

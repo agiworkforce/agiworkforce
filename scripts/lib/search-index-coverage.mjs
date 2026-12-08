@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import ts from 'typescript';
+
 export function readMigrations(dir) {
   return fs
     .readdirSync(dir)
@@ -70,26 +72,57 @@ export function cascadingColumns(sql) {
   ].map((match) => match[1]);
 }
 
+/**
+ * The clauses of the switch statement `marker` names (`switch (<discriminant>)`), read from the
+ * syntax tree: only that statement's own `case '<kind>':` clauses, never text from a later switch.
+ * A clause that falls through takes the body of the next clause that has statements.
+ */
+function switchClauses(source, marker) {
+  const discriminant = /^switch\s*\(([\s\S]+)\)$/.exec(marker.trim())?.[1].replace(/\s+/g, '');
+  if (!discriminant || !source.includes(marker)) return null;
+  const sourceFile = ts.createSourceFile('loader.ts', source, ts.ScriptTarget.Latest, true);
+  let statement = null;
+  const visit = (node) => {
+    if (statement) return;
+    if (
+      ts.isSwitchStatement(node) &&
+      node.expression.getText(sourceFile).replace(/\s+/g, '') === discriminant
+    ) {
+      statement = node;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  if (!statement) return null;
+
+  const clauses = statement.caseBlock.clauses;
+  const arms = [];
+  for (let index = 0; index < clauses.length; index += 1) {
+    const clause = clauses[index];
+    if (!ts.isCaseClause(clause)) continue;
+    const label = clause.expression;
+    if (!ts.isStringLiteral(label) && !ts.isNoSubstitutionTemplateLiteral(label)) continue;
+    let owner = index;
+    while (owner < clauses.length - 1 && clauses[owner].statements.length === 0) owner += 1;
+    const body = clauses[owner].statements.map((node) => node.getFullText(sourceFile)).join('');
+    arms.push({ kind: label.text, body });
+  }
+  return arms;
+}
+
 export function switchCaseArms(source, marker) {
-  const at = source.indexOf(marker);
-  if (at === -1) return null;
-  const region = source.slice(at, at + 12_000);
-  return [...new Set([...region.matchAll(/case '([a-z_]+)':/g)].map((match) => match[1]))];
+  const arms = switchClauses(source, marker);
+  return arms === null ? null : [...new Set(arms.map((arm) => arm.kind))];
 }
 
 /** Each `case 'kind':` arm's body, so what a loader admits can be read per kind. */
 export function switchArmBodies(source, marker) {
-  const at = source.indexOf(marker);
-  if (at === -1) return null;
-  const region = source.slice(at, at + 12_000);
-  const arms = {};
-  const starts = [...region.matchAll(/case '([a-z_]+)':/g)];
-  for (let index = 0; index < starts.length; index += 1) {
-    const from = starts[index].index + starts[index][0].length;
-    const to = index + 1 < starts.length ? starts[index + 1].index : region.length;
-    arms[starts[index][1]] = region.slice(from, to);
-  }
-  return arms;
+  const arms = switchClauses(source, marker);
+  if (arms === null) return null;
+  const bodies = {};
+  for (const { kind, body } of arms) if (!(kind in bodies)) bodies[kind] = body;
+  return bodies;
 }
 
 export function quotedArgumentsTo(text, fn) {

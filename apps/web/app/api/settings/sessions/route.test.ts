@@ -110,6 +110,24 @@ function session(
   };
 }
 
+/**
+ * What the provider answers for a session it no longer holds: a 404 carrying the typed
+ * `resource_not_found` code. The provider's own type guard recognises its API errors by the
+ * class's static `kind` (so errors survive crossing bundles), which lets this test build one
+ * without importing the provider SDK into the web app.
+ */
+class ProviderSessionGoneError extends Error {
+  static kind = 'ClerkAPIResponseError';
+  readonly status = 404;
+  readonly errors = [
+    { code: 'resource_not_found', message: 'not found', longMessage: 'Session not found' },
+  ];
+}
+
+function providerSessionGone(): Error {
+  return new ProviderSessionGoneError('Not Found');
+}
+
 function providerError(status: number, retryAfter?: number): Error {
   return Object.assign(new Error(`provider responded ${status}`), {
     status,
@@ -807,7 +825,7 @@ describe('/api/settings/sessions', () => {
         })
         .mockResolvedValue({ data: [session('sess_current')], totalCount: 1 });
       mockRevokeSession.mockImplementation(async (id: string) => {
-        if (id === 'sess_gone') throw providerError(404);
+        if (id === 'sess_gone') throw providerSessionGone();
         return { status: 'revoked' };
       });
 

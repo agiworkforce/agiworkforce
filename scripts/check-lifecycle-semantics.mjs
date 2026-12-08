@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 import { readForeignKeys, readTableColumns } from './check-resource-metadata.mjs';
 import { expandProjectReadScope } from './lib/project-scope-sql.mjs';
 
@@ -51,10 +52,6 @@ function isNonProductionPath(relativePath) {
       relativePath,
     )
   );
-}
-
-function stripComments(source) {
-  return source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1 ');
 }
 
 export function loadContract(repoRoot = REPO_ROOT) {
@@ -192,288 +189,6 @@ const ALIAS_STOP_WORDS = new Set([
   'with',
 ]);
 
-const REGEX_KEYWORDS =
-  /\b(?:return|typeof|case|in|of|delete|void|instanceof|new|yield|await|do|else)$/;
-
-function canStartRegex(tail) {
-  const trimmed = tail.replace(/\s+$/, '');
-  if (trimmed.length === 0) return true;
-  if (/[A-Za-z0-9_$)\]]$/.test(trimmed)) return REGEX_KEYWORDS.test(trimmed);
-  return true;
-}
-
-function skipRegex(source, start) {
-  let index = start + 1;
-  let inClass = false;
-  while (index < source.length) {
-    const char = source[index];
-    if (char === '\\') {
-      index += 2;
-      continue;
-    }
-    if (char === '\n') return index;
-    if (char === '[') inClass = true;
-    else if (char === ']') inClass = false;
-    else if (char === '/' && !inClass) {
-      index += 1;
-      break;
-    }
-    index += 1;
-  }
-  while (index < source.length && /[a-z]/.test(source[index])) index += 1;
-  return index;
-}
-
-function readQuoted(source, start) {
-  const quote = source[start];
-  let index = start + 1;
-  let value = '';
-  while (index < source.length) {
-    const char = source[index];
-    if (char === '\\') {
-      value += source[index + 1] ?? '';
-      index += 2;
-      continue;
-    }
-    if (char === quote) {
-      index += 1;
-      break;
-    }
-    if (char === '\n') break;
-    value += char;
-    index += 1;
-  }
-  return { parts: [{ type: 'text', value }], next: index };
-}
-
-function readExpression(source, start) {
-  let index = start;
-  let depth = 1;
-  let value = '';
-  while (index < source.length) {
-    const char = source[index];
-    if (char === '{') {
-      depth += 1;
-      value += char;
-      index += 1;
-      continue;
-    }
-    if (char === '}') {
-      depth -= 1;
-      if (depth === 0) {
-        index += 1;
-        break;
-      }
-      value += char;
-      index += 1;
-      continue;
-    }
-    if (char === '`' || char === "'" || char === '"') {
-      const nested = char === '`' ? readTemplate(source, index) : readQuoted(source, index);
-      value += source.slice(index, nested.next);
-      index = nested.next;
-      continue;
-    }
-    value += char;
-    index += 1;
-  }
-  return { value, next: index };
-}
-
-function readTemplate(source, start) {
-  let index = start + 1;
-  const parts = [];
-  let text = '';
-  while (index < source.length) {
-    const char = source[index];
-    if (char === '\\') {
-      text += source[index + 1] ?? '';
-      index += 2;
-      continue;
-    }
-    if (char === '`') {
-      index += 1;
-      break;
-    }
-    if (char === '$' && source[index + 1] === '{') {
-      parts.push({ type: 'text', value: text });
-      text = '';
-      const expression = readExpression(source, index + 2);
-      parts.push({ type: 'expression', value: expression.value });
-      index = expression.next;
-      continue;
-    }
-    text += char;
-    index += 1;
-  }
-  parts.push({ type: 'text', value: text });
-  return { parts, next: index };
-}
-
-function scanLiterals(source) {
-  const literals = [];
-  let index = 0;
-  while (index < source.length) {
-    const char = source[index];
-    if (char === '/' && canStartRegex(source.slice(Math.max(0, index - 24), index))) {
-      index = skipRegex(source, index);
-      continue;
-    }
-    if (char === '`' || char === "'" || char === '"') {
-      const literal = char === '`' ? readTemplate(source, index) : readQuoted(source, index);
-      literals.push({ start: index, end: literal.next, parts: literal.parts });
-      index = literal.next;
-      continue;
-    }
-    index += 1;
-  }
-  return literals;
-}
-
-const DECLARATION = /(export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]*)?=[ \t]*/g;
-
-function literalBindings(code, literals) {
-  const byStart = new Map(literals.map((literal) => [literal.start, literal]));
-  const bindings = new Map();
-  const exported = new Set();
-  for (const match of code.matchAll(DECLARATION)) {
-    const literal = byStart.get(match.index + match[0].length);
-    if (literal === undefined) continue;
-    bindings.set(match[2], literal);
-    if (match[1] !== undefined) exported.add(match[2]);
-  }
-  return { bindings, exported };
-}
-
-function groupEnd(code, openIndex, literalEnds) {
-  const open = code[openIndex];
-  const close = open === '[' ? ']' : ')';
-  let depth = 0;
-  let index = openIndex;
-  while (index < code.length) {
-    const skipTo = literalEnds.get(index);
-    if (skipTo !== undefined) {
-      index = skipTo;
-      continue;
-    }
-    const char = code[index];
-    if (char === open) depth += 1;
-    else if (char === close) {
-      depth -= 1;
-      if (depth === 0) return index;
-    }
-    index += 1;
-  }
-  return code.length;
-}
-
-const FRAGMENT_LIST = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]*)?=\s*\[/g;
-const FRAGMENT_PUSH = /\b([A-Za-z_$][\w$]*)\s*\.\s*push\s*\(/g;
-const BRANCH_KEYWORD = /\b(?:if|else|for|while|switch|case|catch)\b|&&|\|\|/;
-
-/** The nesting a position sits at, counting only braces outside every literal. */
-function braceDepths(code, literalEnds, offsets) {
-  const wanted = [...offsets].sort((left, right) => left - right);
-  const depths = new Map();
-  let depth = 0;
-  let next = 0;
-  let index = 0;
-  while (index < code.length && next < wanted.length) {
-    while (next < wanted.length && wanted[next] <= index) {
-      depths.set(wanted[next], depth);
-      next += 1;
-    }
-    const skipTo = literalEnds.get(index);
-    if (skipTo !== undefined) {
-      index = skipTo;
-      continue;
-    }
-    if (code[index] === '{') depth += 1;
-    else if (code[index] === '}') depth -= 1;
-    index += 1;
-  }
-  for (; next < wanted.length; next += 1) depths.set(wanted[next], depth);
-  return depths;
-}
-
-/**
- * A predicate list assembled at runtime says what it always contains, which is
- * not the same as what it can contain. A literal in the array's own initialiser
- * is in every query built from it; one pushed under a condition is not, so it
- * cannot stand in for the marker a reader owes.
- */
-function fragmentSources(code, literals) {
-  const literalEnds = new Map(literals.map((literal) => [literal.start, literal.end]));
-  const lists = [...code.matchAll(FRAGMENT_LIST)];
-  const pushes = [...code.matchAll(FRAGMENT_PUSH)];
-  const depths = braceDepths(
-    code,
-    literalEnds,
-    [...lists, ...pushes].map((match) => match.index),
-  );
-  const declaredAt = new Map();
-  for (const match of lists) declaredAt.set(match[1], depths.get(match.index) ?? 0);
-
-  const fragments = new Map();
-  const collect = (match) => {
-    const openIndex = match.index + match[0].length - 1;
-    const closeIndex = groupEnd(code, openIndex, literalEnds);
-    const entries = fragments.get(match[1]) ?? [];
-    for (const literal of literals) {
-      if (literal.start > openIndex && literal.end <= closeIndex) entries.push(literal);
-    }
-    fragments.set(match[1], entries);
-  };
-
-  for (const match of lists) collect(match);
-  for (const match of pushes) {
-    if ((depths.get(match.index) ?? 0) > (declaredAt.get(match[1]) ?? 0)) continue;
-    const statement = code.slice(0, match.index);
-    const start = Math.max(
-      statement.lastIndexOf(';'),
-      statement.lastIndexOf('{'),
-      statement.lastIndexOf('}'),
-    );
-    if (BRANCH_KEYWORD.test(statement.slice(start + 1))) continue;
-    collect(match);
-  }
-  return fragments;
-}
-
-function interpolatedNames(literals) {
-  const names = new Set();
-  for (const literal of literals) {
-    for (const part of literal.parts) {
-      if (part.type !== 'expression') continue;
-      for (const match of part.value.matchAll(/[A-Za-z_$][\w$]*/g)) names.add(match[0]);
-    }
-  }
-  return names;
-}
-
-function renderExpression(expression, context, seen) {
-  let rendered = '';
-  for (const name of new Set(expression.match(/[A-Za-z_$][\w$]*/g) ?? [])) {
-    if (seen.has(name)) continue;
-    const next = new Set([...seen, name]);
-    const bound = context.bindings.get(name);
-    if (bound !== undefined) rendered += ` ${renderLiteral(bound, context, next)} `;
-    for (const fragment of context.fragments.get(name) ?? []) {
-      rendered += ` ${renderLiteral(fragment, context, next)} `;
-    }
-  }
-  return rendered === '' ? `\${${expression}}` : rendered;
-}
-
-function renderLiteral(literal, context, seen) {
-  let rendered = '';
-  for (const part of literal.parts) {
-    if (part.type === 'text') rendered += part.value;
-    else rendered += renderExpression(part.value, context, seen);
-  }
-  return rendered;
-}
-
 // Prose names tables too. Only text that issues a statement is judged as one.
 const SQL_VERB = /\b(?:select|insert\s+into|update|delete\s+from|with)\b/i;
 
@@ -503,32 +218,412 @@ function splitStatements(sql) {
   return statements;
 }
 
-/**
- * Every SQL statement a module can issue, with the fragments it splices in
- * resolved. A fragment consumed by another literal in the same file is judged
- * in the statement that uses it, never on its own.
- */
-export function sqlStatements(source) {
-  const code = stripComments(source);
-  const literals = scanLiterals(code);
-  const { bindings, exported } = literalBindings(code, literals);
-  const context = { bindings, fragments: fragmentSources(code, literals) };
-  const interpolated = interpolatedNames(literals);
-  const spliced = new Set();
-  for (const [name, literal] of bindings) {
-    if (interpolated.has(name) && !exported.has(name)) spliced.add(literal);
-  }
+// The statements a module issues are read from its parsed program, so a comment
+// is not SQL, a fragment is the one its own scope declares, and a fragment
+// chosen at runtime is judged in every form it can take.
+const parsedModules = new Map();
 
-  const statements = [];
-  for (const literal of literals) {
-    if (spliced.has(literal)) continue;
-    const rendered = renderLiteral(literal, context, new Set()).replace(/(^|\s)--[^\n]*/g, '$1 ');
-    for (const statement of splitStatements(rendered)) {
-      const trimmed = statement.trim();
-      if (trimmed.length > 0 && SQL_VERB.test(trimmed)) statements.push(trimmed);
+function parseModule(source, relativePath = 'module.ts') {
+  const key = `${relativePath}\0${source}`;
+  let tree = parsedModules.get(key);
+  if (tree === undefined) {
+    tree = ts.createSourceFile(
+      relativePath,
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      relativePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    );
+    parsedModules.set(key, tree);
+  }
+  return tree;
+}
+
+function visitTree(node, visit) {
+  if (visit(node) === false) return;
+  ts.forEachChild(node, (child) => visitTree(child, visit));
+}
+
+function unwrap(node) {
+  let current = node;
+  while (
+    ts.isParenthesizedExpression(current) ||
+    ts.isAsExpression(current) ||
+    ts.isSatisfiesExpression(current) ||
+    ts.isNonNullExpression(current) ||
+    ts.isTypeAssertionExpression(current)
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function bindingNames(name, out = []) {
+  if (ts.isIdentifier(name)) out.push(name.text);
+  else
+    for (const element of name.elements ?? [])
+      if (!ts.isOmittedExpression(element)) bindingNames(element.name, out);
+  return out;
+}
+
+function scopeStatements(scope) {
+  if (
+    ts.isSourceFile(scope) ||
+    ts.isBlock(scope) ||
+    ts.isModuleBlock(scope) ||
+    ts.isCaseClause(scope) ||
+    ts.isDefaultClause(scope)
+  ) {
+    return scope.statements;
+  }
+  return [];
+}
+
+/**
+ * The declaration an identifier refers to where it is used: the innermost
+ * scope that declares the name wins, and a parameter, loop variable or import
+ * shadows every outer binding of it.
+ */
+function bindingOf(identifier) {
+  const name = identifier.text;
+  for (let scope = identifier.parent; scope !== undefined; scope = scope.parent) {
+    for (const statement of scopeStatements(scope)) {
+      if (ts.isVariableStatement(statement)) {
+        for (const declaration of statement.declarationList.declarations) {
+          if (bindingNames(declaration.name).includes(name)) return declaration;
+        }
+      } else if (
+        (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) &&
+        statement.name?.text === name
+      ) {
+        return statement;
+      } else if (ts.isImportDeclaration(statement)) {
+        const clause = statement.importClause;
+        if (clause?.name?.text === name) return clause;
+        const named = clause?.namedBindings;
+        if (named !== undefined && ts.isNamespaceImport(named) && named.name.text === name) {
+          return named;
+        }
+        if (named !== undefined && ts.isNamedImports(named)) {
+          const element = named.elements.find((entry) => entry.name.text === name);
+          if (element !== undefined) return element;
+        }
+      }
+    }
+    if (ts.isFunctionLike(scope)) {
+      for (const parameter of scope.parameters ?? []) {
+        if (bindingNames(parameter.name).includes(name)) return parameter;
+      }
+    }
+    if (
+      (ts.isForOfStatement(scope) || ts.isForInStatement(scope) || ts.isForStatement(scope)) &&
+      scope.initializer !== undefined &&
+      ts.isVariableDeclarationList(scope.initializer)
+    ) {
+      for (const declaration of scope.initializer.declarations) {
+        if (bindingNames(declaration.name).includes(name)) return declaration;
+      }
+    }
+    if (ts.isCatchClause(scope) && scope.variableDeclaration !== undefined) {
+      if (bindingNames(scope.variableDeclaration.name).includes(name)) {
+        return scope.variableDeclaration;
+      }
     }
   }
-  return statements;
+  return null;
+}
+
+function isStringLiteralNode(node) {
+  return (
+    ts.isStringLiteral(node) ||
+    ts.isNoSubstitutionTemplateLiteral(node) ||
+    ts.isTemplateExpression(node)
+  );
+}
+
+function isExported(declaration) {
+  const statement = declaration.parent?.parent;
+  return (
+    statement !== undefined &&
+    ts.isVariableStatement(statement) &&
+    (statement.modifiers ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
+  );
+}
+
+// A statement whose fragments can each take several forms is judged in every
+// combination. Past this many, the forms counted so far are judged together with
+// the literal's own text, every fragment left unresolved, which can only
+// withhold credit.
+const MAX_FORMS = 256;
+
+function form(text, helpers = new Set()) {
+  return { text, helpers };
+}
+
+function combine(left, right) {
+  const out = [];
+  for (const a of left) {
+    for (const b of right) {
+      if (out.length >= MAX_FORMS) return out;
+      out.push(form(a.text + b.text, new Set([...a.helpers, ...b.helpers])));
+    }
+  }
+  return out;
+}
+
+function union(...lists) {
+  const out = [];
+  for (const list of lists) for (const entry of list) if (out.length < MAX_FORMS) out.push(entry);
+  return out;
+}
+
+/**
+ * Every value a binding can hold: its initialiser and each plain assignment to
+ * it. A binding updated in place (`+=`, `++`) holds a value no single
+ * expression gives, so it resolves to nothing.
+ */
+function assignedValues(declaration, tree) {
+  const values = [declaration.initializer];
+  const constant = (declaration.parent.flags & ts.NodeFlags.Const) !== 0;
+  if (constant) return values;
+  let rewritten = false;
+  visitTree(tree, (node) => {
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+      node.operatorToken.kind <= ts.SyntaxKind.LastAssignment &&
+      ts.isIdentifier(unwrap(node.left)) &&
+      bindingOf(unwrap(node.left)) === declaration
+    ) {
+      if (node.operatorToken.kind === ts.SyntaxKind.EqualsToken) values.push(node.right);
+      else rewritten = true;
+    } else if (
+      (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
+      ts.isIdentifier(unwrap(node.operand)) &&
+      bindingOf(unwrap(node.operand)) === declaration
+    ) {
+      rewritten = true;
+    }
+    return true;
+  });
+  return rewritten ? null : values;
+}
+
+/** The fragment list a name is declared as, with the pushes it always receives. */
+function fragmentList(declaration) {
+  const initializer =
+    declaration.initializer === undefined ? null : unwrap(declaration.initializer);
+  if (initializer === null || !ts.isArrayLiteralExpression(initializer)) return null;
+  const entries = [...initializer.elements];
+  const statement = declaration.parent?.parent;
+  const scope = statement?.parent;
+  for (const sibling of scope === undefined ? [] : scopeStatements(scope)) {
+    if (!ts.isExpressionStatement(sibling)) continue;
+    const call = unwrap(sibling.expression);
+    if (
+      !ts.isCallExpression(call) ||
+      !ts.isPropertyAccessExpression(call.expression) ||
+      call.expression.name.text !== 'push'
+    ) {
+      continue;
+    }
+    const target = unwrap(call.expression.expression);
+    if (ts.isIdentifier(target) && bindingOf(target) === declaration)
+      entries.push(...call.arguments);
+  }
+  return entries;
+}
+
+function opaque(node, context) {
+  const value = unwrap(node);
+  const helpers = new Set();
+  if (ts.isIdentifier(value)) helpers.add(value.text);
+  else if (ts.isCallExpression(value) && ts.isIdentifier(unwrap(value.expression))) {
+    helpers.add(unwrap(value.expression).text);
+  }
+  return [form(` \${${value.getText(context.tree)}} `, helpers)];
+}
+
+function renderFragments(entries, separator, context, seen) {
+  let out = [form('')];
+  entries.forEach((entry, index) => {
+    if (index > 0) out = combine(out, [form(separator)]);
+    out = combine(out, renderValue(entry, context, seen));
+  });
+  return out;
+}
+
+/** Every text an interpolated expression can contribute to the statement. */
+function renderValue(node, context, seen) {
+  const value = unwrap(node);
+  if (isStringLiteralNode(value)) return renderLiteral(value, context, seen);
+  if (ts.isConditionalExpression(value)) {
+    return union(
+      renderValue(value.whenTrue, context, seen),
+      renderValue(value.whenFalse, context, seen),
+    );
+  }
+  if (ts.isBinaryExpression(value)) {
+    const operator = value.operatorToken.kind;
+    if (
+      operator === ts.SyntaxKind.QuestionQuestionToken ||
+      operator === ts.SyntaxKind.BarBarToken
+    ) {
+      return union(renderValue(value.left, context, seen), renderValue(value.right, context, seen));
+    }
+    if (operator === ts.SyntaxKind.AmpersandAmpersandToken) {
+      return union(renderValue(value.right, context, seen), [form('')]);
+    }
+    if (operator === ts.SyntaxKind.PlusToken) {
+      return combine(
+        renderValue(value.left, context, seen),
+        renderValue(value.right, context, seen),
+      );
+    }
+  }
+  if (
+    ts.isCallExpression(value) &&
+    ts.isPropertyAccessExpression(value.expression) &&
+    value.expression.name.text === 'join' &&
+    ts.isIdentifier(unwrap(value.expression.expression))
+  ) {
+    const declaration = bindingOf(unwrap(value.expression.expression));
+    const entries =
+      declaration !== null && ts.isVariableDeclaration(declaration)
+        ? fragmentList(declaration)
+        : null;
+    if (entries !== null && !seen.has(declaration)) {
+      const separatorNode = value.arguments[0] === undefined ? null : unwrap(value.arguments[0]);
+      const separator =
+        separatorNode !== null && ts.isStringLiteralLike(separatorNode) ? separatorNode.text : ',';
+      context.used.add(declaration);
+      return renderFragments(entries, ` ${separator} `, context, new Set([...seen, declaration]));
+    }
+  }
+  if (ts.isIdentifier(value)) {
+    const declaration = bindingOf(value);
+    if (
+      declaration !== null &&
+      ts.isVariableDeclaration(declaration) &&
+      ts.isIdentifier(declaration.name) &&
+      declaration.initializer !== undefined &&
+      !seen.has(declaration)
+    ) {
+      const next = new Set([...seen, declaration]);
+      const entries = fragmentList(declaration);
+      if (entries !== null) {
+        context.used.add(declaration);
+        return renderFragments(entries, ' , ', context, next);
+      }
+      const values = assignedValues(declaration, context.tree);
+      if (values === null)
+        return opaque(value, context).map((entry) => ({ ...entry, unresolved: true }));
+      const rendered = union(...values.map((assigned) => renderValue(assigned, context, next)));
+      if (!rendered.every((entry) => entry.unresolved)) {
+        context.used.add(declaration);
+        return rendered.map((entry) => form(` ${entry.text} `, entry.helpers));
+      }
+    }
+  }
+  return opaque(value, context).map((entry) => ({ ...entry, unresolved: true }));
+}
+
+function renderLiteral(literal, context, seen) {
+  if (!ts.isTemplateExpression(literal)) return [form(literal.text)];
+  let out = [form(literal.head.text)];
+  for (const span of literal.templateSpans) {
+    out = combine(out, renderValue(span.expression, context, seen));
+    out = combine(out, [form(span.literal.text)]);
+  }
+  return out;
+}
+
+function withinLimit(forms, literal, tree) {
+  if (forms.length < MAX_FORMS || !ts.isTemplateExpression(literal)) return forms;
+  let text = literal.head.text;
+  for (const span of literal.templateSpans) {
+    text += ` \${${span.expression.getText(tree)}} ${span.literal.text}`;
+  }
+  return [...forms, form(text)];
+}
+
+/** The string literals of a module that are not part of an enclosing template. */
+function topLevelLiterals(tree) {
+  const literals = [];
+  visitTree(tree, (node) => {
+    if (
+      ts.isImportDeclaration(node) ||
+      ts.isExportDeclaration(node) ||
+      ts.isLiteralTypeNode(node)
+    ) {
+      return false;
+    }
+    if (isStringLiteralNode(node)) {
+      literals.push(node);
+      return false;
+    }
+    return true;
+  });
+  return literals;
+}
+
+/** A literal is spliced when it initialises a binding another literal renders. */
+function bindingOfLiteral(literal) {
+  let node = literal;
+  while (
+    node.parent !== undefined &&
+    (ts.isParenthesizedExpression(node.parent) ||
+      ts.isAsExpression(node.parent) ||
+      ts.isSatisfiesExpression(node.parent) ||
+      ts.isConditionalExpression(node.parent) ||
+      ts.isBinaryExpression(node.parent))
+  ) {
+    node = node.parent;
+  }
+  const parent = node.parent;
+  return parent !== undefined && ts.isVariableDeclaration(parent) && parent.initializer === node
+    ? parent
+    : null;
+}
+
+/**
+ * Every SQL statement a module can issue, in every form its fragments can give
+ * it, with the helpers each form invokes. A fragment consumed by another literal
+ * in the same file is judged in the statement that uses it, never on its own.
+ */
+export function sqlStatementRecords(source, relativePath = 'module.ts') {
+  const tree = parseModule(source, relativePath);
+  const literals = topLevelLiterals(tree);
+  const context = { tree, used: new Set() };
+  const rendered = literals.map((literal) => ({
+    literal,
+    forms: withinLimit(renderLiteral(literal, context, new Set()), literal, tree),
+  }));
+
+  const records = [];
+  for (const { literal, forms } of rendered) {
+    const binding = bindingOfLiteral(literal);
+    if (binding !== null && context.used.has(binding) && !isExported(binding)) continue;
+    for (const entry of forms) {
+      const text = entry.text.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)--[^\n]*/g, '$1 ');
+      for (const statement of splitStatements(text)) {
+        const trimmed = statement.trim();
+        if (trimmed.length > 0 && SQL_VERB.test(trimmed)) {
+          records.push({
+            sql: trimmed,
+            helpers: entry.helpers,
+            start: literal.getStart(tree),
+            end: literal.getEnd(),
+          });
+        }
+      }
+    }
+  }
+  return records;
+}
+
+export function sqlStatements(source) {
+  return sqlStatementRecords(source).map((record) => record.sql);
 }
 
 const referencePatterns = new Map();
@@ -557,6 +652,57 @@ function tableReferences(statement, table) {
     references.push({ alias, name: alias ?? table });
   }
   return references;
+}
+
+/**
+ * The statement as its predicates read it: quoted SQL data is emptied, and each
+ * select list is blanked apart from the subqueries it holds. A marker that is a
+ * value, or that is only projected, filters nothing.
+ */
+export function predicateText(statement) {
+  const text = statement.replace(/'(?:[^']|'')*'/g, "''").split('');
+  // Blank a select list, keeping each parenthesised subquery it holds.
+  const blankProjection = (start, end) => {
+    let level = 0;
+    let kept = false;
+    for (let index = start; index < end; index += 1) {
+      const character = text[index];
+      if (character === '(') {
+        if (level === 0) {
+          kept = /^\(\s*(?:select|with)\b/.test(text.slice(index, end).join(''));
+        }
+        level += 1;
+      } else if (character === ')') {
+        level -= 1;
+        if (level === 0 && kept) {
+          kept = false;
+          continue;
+        }
+      }
+      if (!kept && character !== '\n') text[index] = ' ';
+    }
+  };
+  const source = text.join('');
+  const open = new Map();
+  let depth = 0;
+  for (const match of source.matchAll(/\b(?:select|from)\b|[()]/g)) {
+    const token = match[0];
+    if (token === '(') {
+      depth += 1;
+    } else if (token === ')') {
+      if (open.has(depth)) blankProjection(open.get(depth), match.index);
+      open.delete(depth);
+      depth = Math.max(0, depth - 1);
+    } else if (token === 'select') {
+      open.set(depth, match.index + token.length);
+    } else if (open.has(depth) && !/\bdistinct\s+$/.test(source.slice(0, match.index))) {
+      // `is distinct from` compares; only a clause-level from ends the select list.
+      blankProjection(open.get(depth), match.index);
+      open.delete(depth);
+    }
+  }
+  for (const start of open.values()) blankProjection(start, text.length);
+  return text.join('');
 }
 
 /**
@@ -620,12 +766,13 @@ function helperStatesMarker(repoRoot, helper, marker) {
 
 /**
  * A helper stands in for the marker only as the symbol of the module the contract
- * names (defined there or imported from there) and only while that declaration
- * still states the marker. A same-named local helper earns nothing.
+ * names (defined there or imported from there), only where the statement
+ * interpolates or calls it, and only while that declaration still states the
+ * marker. A same-named local helper, or the name spelled in SQL text, earns nothing.
  */
-function statementUsesCreditedHelper({ repoRoot, statement, raw, relativePath, helpers, marker }) {
+function statementUsesCreditedHelper({ repoRoot, invoked, raw, relativePath, helpers, marker }) {
   return helpers.some((helper) => {
-    if (!statement.includes(helper.symbol)) return false;
+    if (!invoked.has(helper.symbol)) return false;
     const reachable =
       relativePath === helper.module ||
       importsSymbolFrom(raw, helper.symbol, importSpecifiers(relativePath, helper.module));
@@ -659,9 +806,10 @@ export function findUnfilteredReads({ repoRoot = REPO_ROOT, files, contract, mar
     if (candidates.length === 0) continue;
 
     const seen = new Set();
-    for (const sourceSql of sqlStatements(raw)) {
-      const statement = expandProjectReadScope(sourceSql, raw, relativePath, repoRoot);
+    for (const record of sqlStatementRecords(raw, relativePath)) {
+      const statement = expandProjectReadScope(record.sql, raw, relativePath, repoRoot);
       const lower = statement.toLowerCase();
+      const predicates = predicateText(lower);
       for (const [table, markers] of candidates) {
         if (!lower.includes(table)) continue;
         // Soft delete is withdrawn consent, so it is the marker a reader owes.
@@ -671,11 +819,20 @@ export function findUnfilteredReads({ repoRoot = REPO_ROOT, files, contract, mar
         if (references.length === 0) continue;
         const helpers = helpersFor.get(table) ?? [];
         if (
-          statementUsesCreditedHelper({ repoRoot, statement, raw, relativePath, helpers, marker })
+          statementUsesCreditedHelper({
+            repoRoot,
+            invoked: record.helpers,
+            raw,
+            relativePath,
+            helpers,
+            marker,
+          })
         )
           continue;
         if (
-          references.every((reference) => markerSatisfied({ statement: lower, reference, marker }))
+          references.every((reference) =>
+            markerSatisfied({ statement: predicates, reference, marker }),
+          )
         )
           continue;
         const key = `${relativePath}#${table}`;
@@ -730,6 +887,142 @@ function checkResourceCoverage({ contract, tables, marked, errors }) {
       }
     }
   }
+}
+
+function resolveModule(repoRoot, fromFile, specifier) {
+  let base = null;
+  if (specifier.startsWith('@/')) base = `apps/web/${specifier.slice(2)}`;
+  else if (specifier.startsWith('.'))
+    base = path.posix.join(path.posix.dirname(fromFile), specifier);
+  if (base === null) return null;
+  for (const candidate of [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    `${base}/index.ts`,
+    `${base}/index.tsx`,
+  ]) {
+    if (/\.tsx?$/.test(candidate) && exists(repoRoot, candidate)) return candidate;
+  }
+  return null;
+}
+
+function topLevelDeclaration(tree, name) {
+  for (const statement of tree.statements) {
+    if (ts.isFunctionDeclaration(statement) && statement.name?.text === name) return statement;
+    if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (ts.isIdentifier(declaration.name) && declaration.name.text === name) return declaration;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * The SQL an owner executes: its own statements, and those of each function it
+ * imports from a module in the app and calls. A comment, an unused string or a
+ * helper it imports and never calls writes nothing.
+ */
+function siteStatements(repoRoot, site) {
+  const source = readSource(repoRoot, site);
+  if (source === null) return [];
+  const statements = sqlStatementRecords(source, site).map((record) => record.sql.toLowerCase());
+  const tree = parseModule(source, site);
+  const called = new Set();
+  visitTree(tree, (node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) called.add(node.expression);
+    return true;
+  });
+  for (const statement of tree.statements) {
+    if (
+      !ts.isImportDeclaration(statement) ||
+      statement.importClause?.isTypeOnly ||
+      statement.importClause?.namedBindings === undefined ||
+      !ts.isNamedImports(statement.importClause.namedBindings) ||
+      !ts.isStringLiteralLike(statement.moduleSpecifier)
+    ) {
+      continue;
+    }
+    const target = resolveModule(repoRoot, site, statement.moduleSpecifier.text);
+    if (target === null) continue;
+    for (const element of statement.importClause.namedBindings.elements) {
+      if (element.isTypeOnly) continue;
+      const invoked = [...called].some((callee) => bindingOf(callee) === element);
+      if (!invoked) continue;
+      const targetSource = readSource(repoRoot, target);
+      if (targetSource === null) continue;
+      const declaration = topLevelDeclaration(
+        parseModule(targetSource, target),
+        (element.propertyName ?? element.name).text,
+      );
+      if (declaration === null) continue;
+      for (const record of sqlStatementRecords(targetSource, target)) {
+        if (record.start >= declaration.pos && record.end <= declaration.end) {
+          statements.push(record.sql.toLowerCase());
+        }
+      }
+    }
+  }
+  return statements;
+}
+
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Whether a statement deletes from (or, for 'any', updates or deletes) a table. */
+function mutatesTable(statement, table, kind) {
+  const name = `(?:only\\s+)?(?:public\\s*\\.\\s*)?${escapeRegExp(table)}\\b`;
+  const verb = kind === 'delete' ? `delete\\s+from\\s+` : `(?:delete\\s+from|update)\\s+`;
+  return new RegExp(`\\b${verb}${name}`).test(statement);
+}
+
+/** The assignments of an UPDATE's SET clause, split at top-level commas. */
+function setAssignments(statement, table) {
+  const update = new RegExp(
+    `\\bupdate\\s+(?:only\\s+)?(?:public\\s*\\.\\s*)?${escapeRegExp(table)}\\b[^;]*?\\bset\\b`,
+  ).exec(statement);
+  if (update === null) return [];
+  const rest = statement.slice(update.index + update[0].length);
+  const assignments = [];
+  let depth = 0;
+  let current = '';
+  for (let index = 0; index < rest.length; index += 1) {
+    const character = rest[index];
+    if (depth === 0 && /^\s(?:where|returning|from)\b/.test(rest.slice(index))) break;
+    if (character === '(') depth += 1;
+    else if (character === ')') {
+      if (depth === 0) break;
+      depth -= 1;
+    } else if (character === ',' && depth === 0) {
+      assignments.push(current);
+      current = '';
+      continue;
+    }
+    current += character;
+  }
+  assignments.push(current);
+  return assignments;
+}
+
+/**
+ * Whether a statement puts a withdrawn row back: an assignment in its SET clause
+ * gives the marker the live value (null or false), or a value the caller binds,
+ * directly or as an arm of a CASE. Writing now() or true withdraws; naming the
+ * column in a predicate writes nothing.
+ */
+function restoresMarker(statement, table, column) {
+  const live = '(?:null|false|\\$\\d+)(?![\\w])';
+  const target = new RegExp(
+    `^\\s*(?:[a-z_][a-z0-9_]*\\s*\\.\\s*)?${escapeRegExp(column)}\\s*=([\\s\\S]*)$`,
+  );
+  return setAssignments(statement, table).some((assignment) => {
+    const value = target.exec(assignment)?.[1];
+    if (value === undefined) return false;
+    return (
+      new RegExp(`^\\s*${live}`).test(value) ||
+      new RegExp(`\\b(?:then|else)\\s+${live}`).test(value)
+    );
+  });
 }
 
 function checkRecovery({ repoRoot, contract, errors }) {
@@ -791,11 +1084,11 @@ function checkRecovery({ repoRoot, contract, errors }) {
           `${CONTRACT_PATH}: ${table} names restore site ${entry.restoredBy}, which does not exist.`,
         );
       } else {
-        const source = readSource(repoRoot, entry.restoredBy) ?? '';
-        if (!source.includes(entry.column)) {
+        const statements = siteStatements(repoRoot, entry.restoredBy);
+        if (!statements.some((statement) => restoresMarker(statement, table, entry.column))) {
           errors.push(
             `${CONTRACT_PATH}: ${entry.restoredBy} is named as the restore site for ${table} and ` +
-              `never writes ${entry.column}.`,
+              `never writes ${entry.column} back.`,
           );
         }
       }
@@ -813,8 +1106,8 @@ function checkRecovery({ repoRoot, contract, errors }) {
           `${CONTRACT_PATH}: ${table} names purge site ${entry.purgedBy}, which does not exist.`,
         );
       } else {
-        const source = (readSource(repoRoot, entry.purgedBy) ?? '').toLowerCase();
-        if (!new RegExp(`delete\\s+from\\s+(?:public\\s*\\.\\s*)?${table}\\b`).test(source)) {
+        const statements = siteStatements(repoRoot, entry.purgedBy);
+        if (!statements.some((statement) => mutatesTable(statement, table, 'delete'))) {
           errors.push(
             `${CONTRACT_PATH}: ${entry.purgedBy} is named as the purge site for ${table} and never ` +
               'deletes from it.',
@@ -882,11 +1175,13 @@ function checkSharing({ repoRoot, contract, shareSurfaces, errors }) {
             `${CONTRACT_PATH}: ${table} claims ${kind} revokes its share links and names no site that does it.`,
           );
         } else if (
-          !surfaces.some((surface) => (readSource(repoRoot, site) ?? '').includes(surface))
+          !siteStatements(repoRoot, site).some((statement) =>
+            surfaces.some((surface) => mutatesTable(statement, surface, 'any')),
+          )
         ) {
           errors.push(
             `${CONTRACT_PATH}: ${site} is named as the ${kind} revocation site for ${table} and ` +
-              `mentions none of ${surfaces.join(', ')}.`,
+              `changes none of ${surfaces.join(', ')}.`,
           );
         }
       }
@@ -960,21 +1255,114 @@ function checkArchiveAgreement({ repoRoot, contract, errors }) {
   }
 }
 
-/** Tables a module deletes, whether it spells the name or holds it in a list. */
+const DELETE_TARGET = /delete\s+from\s+(?:only\s+)?(?:public\s*\.\s*)?([a-z_][a-z0-9_]*)/gi;
+
+function stringValue(node) {
+  const value = unwrap(node);
+  if (ts.isStringLiteralLike(value)) return value.text;
+  if (ts.isIdentifier(value)) {
+    const declaration = bindingOf(value);
+    if (
+      declaration !== null &&
+      ts.isVariableDeclaration(declaration) &&
+      declaration.initializer !== undefined &&
+      ts.isStringLiteralLike(unwrap(declaration.initializer))
+    ) {
+      return unwrap(declaration.initializer).text;
+    }
+  }
+  return null;
+}
+
+/**
+ * The table names a `delete from ${name}` can receive when `name` is a loop
+ * variable over a list the module declares, or a parameter its callers in the
+ * module fill with a literal. A table name the module merely spells deletes nothing.
+ */
+function namesBoundTo(identifier, tree) {
+  const declaration = bindingOf(identifier);
+  if (declaration === null) return [];
+  if (ts.isParameter(declaration)) {
+    const owner = declaration.parent;
+    const position = owner.parameters.indexOf(declaration);
+    if (!ts.isFunctionDeclaration(owner) || owner.name === undefined || position === -1) return [];
+    const names = [];
+    visitTree(tree, (node) => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        bindingOf(node.expression) === owner &&
+        node.arguments[position] !== undefined
+      ) {
+        const name = stringValue(node.arguments[position]);
+        if (name !== null) names.push(name);
+      }
+    });
+    return names;
+  }
+  const loop = declaration.parent?.parent;
+  if (!ts.isVariableDeclaration(declaration) || loop === undefined || !ts.isForOfStatement(loop)) {
+    return [];
+  }
+  let key = null;
+  if (ts.isObjectBindingPattern(declaration.name)) {
+    const element = declaration.name.elements.find(
+      (entry) => ts.isIdentifier(entry.name) && entry.name.text === identifier.text,
+    );
+    if (element === undefined) return [];
+    key = (element.propertyName ?? element.name).text;
+  } else if (!ts.isIdentifier(declaration.name)) {
+    return [];
+  }
+  const iterated = unwrap(loop.expression);
+  const list = ts.isIdentifier(iterated) ? bindingOf(iterated) : null;
+  const initializer =
+    list !== null && ts.isVariableDeclaration(list) && list.initializer !== undefined
+      ? unwrap(list.initializer)
+      : null;
+  if (initializer === null || !ts.isArrayLiteralExpression(initializer)) return [];
+  const names = [];
+  for (const element of initializer.elements) {
+    const entry = unwrap(element);
+    if (key === null) {
+      const name = stringValue(entry);
+      if (name !== null) names.push(name);
+      continue;
+    }
+    if (!ts.isObjectLiteralExpression(entry)) continue;
+    const property = entry.properties.find(
+      (candidate) =>
+        ts.isPropertyAssignment(candidate) &&
+        (ts.isIdentifier(candidate.name) || ts.isStringLiteralLike(candidate.name)) &&
+        candidate.name.text === key,
+    );
+    const name = property === undefined ? null : stringValue(property.initializer);
+    if (name !== null) names.push(name);
+  }
+  return names;
+}
+
+/** Tables a module deletes, whether it spells the name or iterates a list of them. */
 export function tablesClearedBy({ repoRoot, files, tables }) {
   const cleared = new Set();
   for (const relativePath of files) {
     const source = readSource(repoRoot, relativePath);
     if (source === null) continue;
-    const code = stripComments(source);
-    for (const match of code.matchAll(
-      /delete\s+from\s+(?:only\s+)?(?:public\s*\.\s*)?([a-z_][a-z0-9_]*)/gi,
-    )) {
-      cleared.add(match[1].toLowerCase());
+    for (const record of sqlStatementRecords(source, relativePath)) {
+      for (const match of record.sql.matchAll(DELETE_TARGET)) cleared.add(match[1].toLowerCase());
     }
-    for (const match of code.matchAll(/['"`]([a-z_][a-z0-9_]*)['"`]/g)) {
-      if (tables.has(match[1])) cleared.add(match[1]);
-    }
+    const tree = parseModule(source, relativePath);
+    visitTree(tree, (node) => {
+      if (!ts.isTemplateExpression(node)) return true;
+      node.templateSpans.forEach((span, index) => {
+        const before = index === 0 ? node.head.text : node.templateSpans[index - 1].literal.text;
+        const target = unwrap(span.expression);
+        if (!/delete\s+from\s+(?:only\s+)?(?:public\s*\.\s*)?$/i.test(before)) return;
+        if (!ts.isIdentifier(target)) return;
+        for (const name of namesBoundTo(target, tree)) if (tables.has(name)) cleared.add(name);
+      });
+      return true;
+    });
   }
   return cleared;
 }

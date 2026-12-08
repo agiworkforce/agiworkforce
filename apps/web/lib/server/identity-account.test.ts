@@ -23,7 +23,7 @@ vi.mock('@/lib/security-audit', () => ({
   recordAuditEvent: (...args: unknown[]) => mocks.audit(...args),
 }));
 
-import { resolveAuthenticatedAccount } from './identity-account';
+import { readMappedAccountId, resolveAuthenticatedAccount } from './identity-account';
 
 const SUBJECT = 'user_2abc';
 const OTHER_PROVIDER_SUBJECT = 'okta|00u123';
@@ -138,5 +138,26 @@ describe('resolving an authenticated subject to an account', () => {
     );
 
     await expect(resolveAuthenticatedAccount(SUBJECT)).rejects.toThrow('connection refused');
+  });
+});
+
+describe('reading the account a subject is mapped to', () => {
+  it('names the mapped account by provider and subject and writes nothing', async () => {
+    mocks.query.mockResolvedValue([{ user_id: 'account-kept' }]);
+
+    await expect(readMappedAccountId(SUBJECT)).resolves.toBe('account-kept');
+    const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(/^\s*select user_id from public\.identities/);
+    expect(params).toEqual(['clerk', SUBJECT]);
+    expect(mocks.execute).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  it('answers null for a subject with no mapping instead of linking one', async () => {
+    mocks.query.mockResolvedValue([]);
+
+    await expect(readMappedAccountId(OTHER_PROVIDER_SUBJECT)).resolves.toBeNull();
+    expect(mocks.query).toHaveBeenCalledTimes(1);
+    expect(mocks.execute).not.toHaveBeenCalled();
   });
 });

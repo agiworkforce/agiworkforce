@@ -9,6 +9,7 @@ import {
   CONTRACT_PATH,
   REPO_ROOT,
   checkRegistryReferences,
+  exportsFunction,
   findUncheckedCasts,
   loadContract,
   readMembers,
@@ -180,4 +181,102 @@ test('a recorded cast with no fix fails', () => {
     errors.some((error) => error.includes('cast defect carries no fix')),
     errors.join('\n'),
   );
+});
+
+const commentedOut = (source) =>
+  source
+    .split('\n')
+    .map((line) => (line ? `// ${line}` : line))
+    .join('\n');
+
+test('a commented-out vocabulary and predicate declare nothing (AUDIT-REGISTRY-SOURCE-KIND-CREDIT-01)', () => {
+  const root = fixture(contractFor(), {
+    'packages/contracts/types/src/probe.ts': commentedOut(VOCABULARY_SOURCE),
+  });
+  const [vocabulary] = contractFor().vocabularies;
+  assert.equal(readMembers({ repoRoot: root, vocabulary }), null);
+  const { errors } = checkRegistryReferences(root);
+  assert.ok(
+    errors.some((error) => /vocabulary is no longer readable/.test(error)),
+    errors.join('\n'),
+  );
+  const predicate = commentedOut(VOCABULARY_SOURCE);
+  assert.equal(exportsFunction(predicate, 'probe.ts', 'isProbeMode'), false);
+  assert.equal(exportsFunction(VOCABULARY_SOURCE, 'probe.ts', 'isProbeMode'), true);
+
+  const keepMembers = fixture(contractFor(), {
+    'packages/contracts/types/src/probe.ts': VOCABULARY_SOURCE.replace(
+      'export function isProbeMode',
+      '// export function isProbeMode(value: unknown): value is ProbeMode;\nfunction isProbeMode',
+    ),
+  });
+  const predicateErrors = checkRegistryReferences(keepMembers).errors;
+  assert.ok(
+    predicateErrors.some((error) => /no longer exports isProbeMode/.test(error)),
+    predicateErrors.join('\n'),
+  );
+});
+
+test('a cast written in a comment or a string is not a cast', () => {
+  const root = fixture(contractFor(), {
+    'apps/web/lib/probe-form.ts':
+      '// const mode = input as ProbeMode;\n' +
+      "export const note = 'value as ProbeMode';\n" +
+      '/* return raw as unknown as ProbeMode; */\n' +
+      'export const fine = 1;\n',
+  });
+  assert.deepEqual(
+    findUncheckedCasts({
+      repoRoot: root,
+      files: ['apps/web/lib/probe-form.ts'],
+      roots: ['apps/web/lib'],
+      types: ['ProbeMode'],
+    }),
+    [],
+  );
+  assert.deepEqual(checkRegistryReferences(root).errors, []);
+});
+
+test('a real cast, including through unknown, is still found', () => {
+  const root = fixture(contractFor(), {
+    'apps/web/lib/probe-form.ts':
+      'export function a(input: string) {\n  return input as ProbeMode;\n}\n' +
+      'export function b(raw: object) {\n  return raw as unknown as ProbeMode[];\n}\n',
+  });
+  const casts = findUncheckedCasts({
+    repoRoot: root,
+    files: ['apps/web/lib/probe-form.ts'],
+    roots: ['apps/web/lib'],
+    types: ['ProbeMode'],
+  });
+  assert.deepEqual(
+    casts.map((cast) => [cast.type, cast.line]),
+    [
+      ['ProbeMode', 2],
+      ['ProbeMode', 5],
+    ],
+  );
+});
+
+test('a union vocabulary is read from the type, not from quoted text near it', () => {
+  const contract = contractFor({
+    vocabularies: [
+      {
+        name: 'probe mode',
+        file: 'packages/contracts/types/src/probe.ts',
+        symbol: 'ProbeMode',
+        type: 'ProbeMode',
+        predicate: null,
+        predicateGap: { why: 'no predicate yet', fix: 'add isProbeMode' },
+      },
+    ],
+  });
+  const root = fixture(contract, {
+    'packages/contracts/types/src/probe.ts':
+      "// export type ProbeMode = 'ghost';\nexport type ProbeMode =\n  | 'fast'\n  // | 'commented'\n  | 'slow';\n",
+  });
+  assert.deepEqual(readMembers({ repoRoot: root, vocabulary: contract.vocabularies[0] }), [
+    'fast',
+    'slow',
+  ]);
 });

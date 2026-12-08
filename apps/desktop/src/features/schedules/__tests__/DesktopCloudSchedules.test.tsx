@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PLAN_LABEL,
+  TOOL_APPROVAL_ACTION_LABELS,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   getAutoRoutingProfiles,
   getModelsForTierAndSurface,
@@ -494,5 +495,49 @@ describe('DesktopCloudSchedules', () => {
 
     expect(screen.queryByText('Late account A brief')).toBeNull();
     expect(screen.getByText('Current account B brief')).toBeTruthy();
+  });
+
+  it('sends the action hash the run showed when approving a waiting step', async () => {
+    const hash = 'b'.repeat(64);
+    const waiting: ManagedCloudScheduleRun = {
+      ...run,
+      status: 'awaiting_approval',
+      completedAt: null,
+      durationMs: null,
+      result: null,
+      pendingApproval: {
+        requestedAt: '2026-08-01T14:00:00.000Z',
+        expiresAt: '2099-08-01T14:00:00.000Z',
+        toolCalls: [
+          {
+            id: 'call-1',
+            name: 'send_email',
+            summary: 'Send the digest',
+            input: null,
+            actionHash: hash,
+          },
+        ],
+      },
+    };
+    const api = makeApi({
+      listRuns: vi.fn(async () => runsPage([waiting])),
+      resolveRunApproval: vi.fn(async () => run),
+    });
+    render(<DesktopCloudSchedules api={api} loadModels={loadModels()} />);
+
+    await screen.findByText('Morning brief');
+    fireEvent.click(screen.getByRole('button', { name: /History/i }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: TOOL_APPROVAL_ACTION_LABELS.approve }),
+    );
+
+    await waitFor(() => {
+      expect(api.resolveRunApproval).toHaveBeenCalledWith(
+        'schedule-1',
+        'run-1',
+        { decision: 'approved', toolCallIds: ['call-1'], actionHashes: { 'call-1': hash } },
+        expect.any(AbortSignal),
+      );
+    });
   });
 });

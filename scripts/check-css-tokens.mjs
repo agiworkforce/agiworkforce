@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
+import { CODE, LITERAL, classifySource } from './check-llm-failure-guardrails.mjs';
+import { activeStyleText } from './check-ui-theme-tokens.mjs';
+
 const root = process.cwd();
 
 const SURFACES = [
@@ -143,7 +146,7 @@ function declaredTokens(files) {
   for (const file of files) {
     const abs = path.join(root, file);
     if (!fs.existsSync(abs)) continue;
-    const css = fs.readFileSync(abs, 'utf8');
+    const css = activeStyleText(fs.readFileSync(abs, 'utf8'), file);
     for (const m of css.matchAll(/(--[a-zA-Z0-9-]+)["'`]?\s*:\s*([^;}\n]+)/g)) {
       declared.add(m[1]);
       if (HSL_TRIPLET_RE.test(m[2])) hslTriplets.add(m[1]);
@@ -274,6 +277,31 @@ function checkUnusedWebThemeColours() {
   }
 }
 
+const runtimeDefinitionsByFile = new Map();
+
+/**
+ * Custom properties a script defines when it runs: `setProperty('--x', ...)` called in code, and a
+ * quoted `'--x':` key of an object literal or style prop. Each site is read with its lexical
+ * context, so a commented-out call or a key spelled inside a string defines nothing.
+ */
+function runtimeDefinitions(file) {
+  if (runtimeDefinitionsByFile.has(file)) return runtimeDefinitionsByFile.get(file);
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  const found = new Set();
+  const calls = [...source.matchAll(/setProperty\(\s*["'`](--[a-zA-Z0-9-]+)/g)];
+  const keys = [...source.matchAll(/["'`](--[a-zA-Z0-9-]+)["'`]\s*:/g)];
+  if (calls.length > 0 || keys.length > 0) {
+    const classes = classifySource(source, file);
+    for (const m of calls) if (classes[m.index] === CODE) found.add(m[1]);
+    for (const m of keys) {
+      const colon = m.index + m[0].length - 1;
+      if (classes[m.index] === LITERAL && classes[colon] === CODE) found.add(m[1]);
+    }
+  }
+  runtimeDefinitionsByFile.set(file, found);
+  return found;
+}
+
 const errors = [];
 let referenced = 0;
 
@@ -381,10 +409,7 @@ for (const surface of SURFACES) {
   const runtimeProvided = new Set();
   for (const file of surfaceFiles) {
     if (!/\.tsx?$/.test(file)) continue;
-    const source = fs.readFileSync(path.join(root, file), 'utf8');
-    for (const m of source.matchAll(/setProperty\(\s*["'`](--[a-zA-Z0-9-]+)/g))
-      runtimeProvided.add(m[1]);
-    for (const m of source.matchAll(/["'`](--[a-zA-Z0-9-]+)["'`]\s*:/g)) runtimeProvided.add(m[1]);
+    for (const token of runtimeDefinitions(file)) runtimeProvided.add(token);
   }
 
   for (const file of surfaceFiles) {
