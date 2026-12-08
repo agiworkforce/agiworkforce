@@ -1,5 +1,5 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -1008,19 +1008,31 @@ describe('WebChatPage typed image request by plan', () => {
       expect(mocks.toastError).not.toHaveBeenCalled();
     },
   );
-  it('does not dispatch a typed free image when catalogue authority is unknown', async () => {
-    useBillingStore.setState({ subscription: subscription('free') });
-    stubFetch();
-    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
-    await waitFor(() => expect(mocks.composerOnSend).not.toBeNull());
-    let outcome: Awaited<ReturnType<ComposerOnSend>>;
-    await act(async () => {
-      outcome = await mocks.composerOnSend!(PROMPT);
-    });
-    expect(outcome!).toBe(false);
-    expect(mocks.createConversation).not.toHaveBeenCalled();
-    expect(mocks.sendMessage).not.toHaveBeenCalled();
-  });
+  it.each([
+    ['unknown', {}],
+    ['not offered', { models: [] }],
+  ])(
+    'sends a typed image request on Free as a chat turn when a free image model is %s, opening no dialog',
+    async (_label, catalogue) => {
+      useBillingStore.setState({ subscription: subscription('free') });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json(catalogue)),
+      );
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      await waitFor(() => expect(mocks.composerOnSend).not.toBeNull());
+      let outcome: Awaited<ReturnType<ComposerOnSend>>;
+      await act(async () => {
+        outcome = await mocks.composerOnSend!(PROMPT);
+      });
+      expect(outcome!).not.toBe(false);
+      await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalled());
+      expect(conversationTitles()).not.toContain(IMAGE_TITLE);
+      expect(JSON.stringify(mocks.sendMessage.mock.calls[0])).toContain(PROMPT);
+      expect(screen.queryByText('Upgrade your plan')).toBeNull();
+      expect(mocks.toastError).not.toHaveBeenCalled();
+    },
+  );
 
   it('refuses an old prompt after the live SDK switches before React renders', async () => {
     useBillingStore.setState({ subscription: subscription('free') });
