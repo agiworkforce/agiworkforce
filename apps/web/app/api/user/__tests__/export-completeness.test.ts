@@ -245,6 +245,7 @@ describe('the ads data in an export', () => {
             ad_title: 'A card',
             latency_ms: 240,
             created_at: '2026-12-01T10:00:00.000Z',
+            updated_at: '2026-12-01T10:00:01.000Z',
           },
         ];
       }

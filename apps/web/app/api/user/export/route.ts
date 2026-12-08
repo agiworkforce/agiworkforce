@@ -1624,6 +1624,7 @@ const adDecisionExportSchema = z.object({
   ad_title: z.string().nullable(),
   latency_ms: z.number().int().nullable(),
   created_at: timestampSchema,
+  updated_at: timestampSchema,
 });
 
 const adEventExportSchema = z.object({
@@ -2470,7 +2471,7 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
     section: 'ad_decisions',
     table: 'ad_decisions',
     sql: `select id, conversation_id, message_id, arm, outcome, reason, topic, provider, ad_id,
-                 ad_advertiser, ad_title, latency_ms, created_at
+                 ad_advertiser, ad_title, latency_ms, created_at, updated_at
           from ad_decisions
           where user_id = $1
           order by created_at desc

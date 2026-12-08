@@ -146,6 +146,7 @@ create table if not exists public.ad_decisions (
   ad_title text,
   latency_ms integer,
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
   constraint ad_decisions_arm_check
     check (arm in ('control', 'ads')),
   constraint ad_decisions_outcome_check
@@ -195,6 +196,8 @@ create index if not exists ad_decisions_created_idx
 
 comment on table public.ad_decisions is
   'One decision per answer: the ad that was chosen, or the closed reason there was none. The reason stays here and is never sent to the client. Frequency caps are counted from the rows with outcome ad. A row with reason classifying is a claim: the answer is being classified or the request died while doing it, so the answer gets no ad, and the claim counts as a topic-check call toward the daily limits. Kept 30 days.';
+comment on column public.ad_decisions.updated_at is
+  'When the claim was finished, set by the trigger; equal to created_at for a row that was never a claim. A decision is edited only by that one finish.';
 comment on column public.ad_decisions.message_id is
   'The answer the decision was for. Unique, so a second request for the same answer can never serve a second ad.';
 comment on column public.ad_decisions.arm is
@@ -248,6 +251,12 @@ drop trigger if exists ad_decisions_finish_claim_only on public.ad_decisions;
 create trigger ad_decisions_finish_claim_only
   before update on public.ad_decisions
   for each row execute function public.ad_decisions_finish_claim_only();
+
+-- Not a column the application sets: it is not in the update grant above, and the trigger writes it.
+drop trigger if exists set_ad_decisions_updated_at on public.ad_decisions;
+create trigger set_ad_decisions_updated_at
+  before update on public.ad_decisions
+  for each row execute function public.set_row_updated_at();
 
 -- The reasons a decision row only carries once the topic check was started: the claim itself and
 -- every way a started check ends. The partial index and the count below name the same list, so the
