@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 66,
+    "policyVersion": 68,
     "records": [
       {
         "version": 1,
@@ -603,6 +603,34 @@
         "channel": "internal",
         "effectiveOn": "2026-12-08",
         "reason": "ads.classifier@1 with one sentence changed: a mix of languages is unsure even when one dominates, after the first measured run labelled two Spanish-English and German-English turns as a single language with a topic. It enters on internal and takes no traffic, because every ads switch is off, until a canary advance carries the quality signal of the ads-classifier evaluation set"
+      },
+      {
+        "version": 67,
+        "artifact": "prompt",
+        "id": "ads.classifier@2",
+        "channel": "canary",
+        "effectiveOn": "2026-12-08",
+        "reason": "passes the ads classifier evaluation gate on a live claude run recorded for replay",
+        "quality": {
+          "gate": "tools/evals/ads-classifier replay",
+          "commit": "0333a65ffacc799d48407f94d2db7cbaec4c480c",
+          "verdict": "held",
+          "measuredOn": "2026-12-08"
+        }
+      },
+      {
+        "version": 68,
+        "artifact": "prompt",
+        "id": "ads.classifier@2",
+        "channel": "stable",
+        "effectiveOn": "2026-12-08",
+        "reason": "passes the ads classifier evaluation gate on a live claude run recorded for replay",
+        "quality": {
+          "gate": "tools/evals/ads-classifier replay",
+          "commit": "0333a65ffacc799d48407f94d2db7cbaec4c480c",
+          "verdict": "held",
+          "measuredOn": "2026-12-08"
+        }
       }
     ]
   },
