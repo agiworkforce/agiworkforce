@@ -7,6 +7,8 @@ export const ANSWER_ID = '22222222-2222-4222-8222-222222222222';
 export const QUESTION_ID = '33333333-3333-4333-8333-333333333333';
 export const DECISION_ID = '44444444-4444-4444-8444-444444444444';
 export const CREATIVE_ID = '55555555-5555-4555-8555-555555555555';
+/** The provider key the tests give both the answer and the topic check, so they match. */
+export const SERVED_PROVIDER = 'provider-a';
 
 type Handler = (sql: string, params: unknown[]) => unknown[] | Promise<unknown[]>;
 
@@ -52,6 +54,7 @@ export function allowedFacts(overrides: Record<string, unknown> = {}) {
     task_type: 'general',
     zero_data_retention_only: false,
     no_training_only: false,
+    served_provider: SERVED_PROVIDER,
     workspace_turn: false,
     temporary_chat: false,
     work_mode: false,
@@ -82,6 +85,7 @@ export function pathRows(overrides: { answer?: Record<string, unknown>; ageMs?: 
       role: 'assistant',
       age_ms: overrides.ageMs ?? 5_000,
       fact_message_id: ANSWER_ID,
+      chain_broken: false,
       ...allowedFacts(overrides.answer),
     },
     {
@@ -89,6 +93,7 @@ export function pathRows(overrides: { answer?: Record<string, unknown>; ageMs?: 
       role: 'user',
       age_ms: 9_000,
       fact_message_id: null,
+      chain_broken: false,
       ...allowedFacts(),
     },
   ];

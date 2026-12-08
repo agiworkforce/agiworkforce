@@ -56,6 +56,7 @@ import type {
   WorkspaceFeature,
 } from '@agiworkforce/types';
 import { managedChatIdempotencyPurpose } from '@agiworkforce/utils/managed-chat-idempotency';
+import { readGlobalPrivacyControlHeader } from '@/lib/consent-signals';
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
   BILLING_PLAN_PRICING,
@@ -2184,6 +2185,8 @@ export type ProcessedRequest = {
   memoryCitations?: readonly ManagedMemoryCitation[];
   /** Account memory or recalled chats were put in the prompt, whether or not they were cited. */
   memoryInContext?: boolean;
+  /** The request carried `Sec-GPC: 1`. */
+  globalPrivacyControl?: boolean;
   assistantMessageId?: string | undefined;
   assistantContinuationSeed?: string;
   assistantContentEditRevision?: string;
@@ -8558,6 +8561,7 @@ async function processAdmittedRequest(
       ? { memoryCitations: sentCitations.memoryCitations }
       : {}),
     memoryInContext,
+    globalPrivacyControl: readGlobalPrivacyControlHeader(request.headers),
     assistantMessageId: chatRequest.assistant_message_id,
     ...(ownership.assistantContinuationSeed !== undefined
       ? { assistantContinuationSeed: ownership.assistantContinuationSeed }

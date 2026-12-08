@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { ADS_SURFACES } from '@agiworkforce/cloud-contracts';
+import { ADS_CANDIDATE_PLAN_TIERS, ADS_SURFACES } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { after } from 'next/server';
 
@@ -10,7 +10,7 @@ import { logger } from '@/lib/logger';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { getNeonDb } from '@/lib/server/neon-db';
 
-import { ADS_FLAG_KEYS, adsFlagOn } from './flags';
+import { ADS_FLAG_KEYS, ADS_FLAG_PREFIX, adsFlagOn } from './flags';
 
 /**
  * Records what the server knew about one saved chat-route answer, for the
@@ -21,6 +21,13 @@ import { ADS_FLAG_KEYS, adsFlagOn } from './flags';
  * Every fact is true when the thing was present, false when it was not, and
  * absent when the server did not record it. Absent is stored as null, and null
  * is ineligible, so a fact nobody wrote can only ever mean no ad.
+ *
+ * Nothing is written for a turn whose person positively cannot be shown an ad:
+ * the opt-out signal is on, the house provider's switch is off, or the plan is
+ * known and is not one the pilot targets. An unknown still records, because
+ * unknown is not a refusal. (The holdout's control arm is deliberately not on
+ * this list: its `holdout` decision row is the exposure count both arms share,
+ * and that row only exists for a turn that has facts.)
  */
 export interface AdTurnFactsInput {
   messageId: string;
@@ -33,6 +40,23 @@ export interface AdTurnFactsInput {
   taskType: string | null;
   /** The subject the master switch is evaluated for: the turn's plan and surface. */
   flagSubject: FlagSubject;
+  /**
+   * The provider key (as the routing registry names it: the serving route's provider) that served the
+   * final answer; absent when it is unknown or when more than one provider took part. The topic check
+   * runs only for an answer served by the provider it would call itself, so absent is no ad.
+   */
+  servedProvider?: string | null;
+  /**
+   * `Sec-GPC: 1` on the request that produced the turn. True means no ad can ever be shown for it, so
+   * nothing is recorded; absent means the request was not built from one and still records.
+   */
+  globalPrivacyControl?: boolean | null;
+  /**
+   * This save continues an answer an earlier save already stored under the same message id. A
+   * continued answer is never read from the first save's row: when the person cannot be shown an ad
+   * the first save's row is taken out instead of left standing, so it cannot be mistaken for clean.
+   */
+  continuationLeg?: boolean | null;
   temporaryChat?: boolean | null;
   workMode?: boolean | null;
   agentTurn?: boolean | null;
@@ -81,6 +105,9 @@ const FACT_COLUMNS = [
 /** Booleans that a later save of the same answer can only move towards ineligible. */
 const MERGED_FACTS = ['workspace_turn', ...FACT_COLUMNS.map(([column]) => column)] as const;
 
+/** Single values a later save of the same answer keeps only when it agrees with the first. */
+const AGREED_VALUES = ['plan_tier', 'task_type', 'served_provider'] as const;
+
 const COLUMNS = [
   'message_id',
   'user_id',
@@ -88,22 +115,26 @@ const COLUMNS = [
   'surface',
   'plan_tier',
   'task_type',
+  'served_provider',
   ...MERGED_FACTS,
   'created_at',
 ];
+
+/** The same shape the table's check holds, so a malformed key is dropped rather than refused. */
+const PROVIDER_KEY = /^[a-z][a-z0-9_.-]{0,63}$/;
 
 type FactsRow = Record<string, unknown>;
 
 /*
  * A Continue saves the same answer again under the same message id. The table
  * grants this role no UPDATE, so the earlier row is taken out and written back
- * merged: true beats false, unknown beats false, a changed plan or task type
- * becomes unknown, and the first save's time is kept so a Continue cannot
+ * merged: true beats false, unknown beats false, a changed plan, task type or
+ * serving provider becomes unknown, and the first save's time is kept so a Continue cannot
  * extend the thirty days.
  */
 const TAKE_PRIOR_SQL = `delete from public.ad_turn_facts
   where message_id = $1 and user_id = $2 and conversation_id = $3
-  returning plan_tier, task_type, created_at, ${MERGED_FACTS.join(', ')}`;
+  returning ${AGREED_VALUES.join(', ')}, created_at, ${MERGED_FACTS.join(', ')}`;
 
 const INSERT_SQL = `insert into public.ad_turn_facts (${COLUMNS.join(', ')})
   values (${COLUMNS.map((column, index) =>
@@ -136,7 +167,7 @@ export function mergeAdTurnFacts(later: FactsRow, earlier: FactsRow): FactsRow {
   for (const column of MERGED_FACTS) {
     merged[column] = towardIneligible(earlier[column], later[column]);
   }
-  for (const column of ['plan_tier', 'task_type']) {
+  for (const column of AGREED_VALUES) {
     merged[column] = earlier[column] === later[column] ? later[column] : null;
   }
   merged['created_at'] = earliest(earlier['created_at'], later['created_at']);
@@ -151,32 +182,45 @@ function rowFor(input: AdTurnFactsInput): FactsRow {
     surface: input.surface,
     plan_tier: input.planTier,
     task_type: input.taskType,
+    served_provider:
+      typeof input.servedProvider === 'string' && PROVIDER_KEY.test(input.servedProvider)
+        ? input.servedProvider
+        : null,
     workspace_turn: input.organizationId !== null,
     ...Object.fromEntries(FACT_COLUMNS.map(([column, key]) => [column, input[key] ?? null])),
     created_at: null,
   };
 }
 
+export interface AdTurnFactsSwitches {
+  /** The master switch. */
+  serving: boolean;
+  /** The house provider's own switch: off, no creative can be served. */
+  providerHouse: boolean;
+}
+
 export interface AdTurnFactsDeps {
-  servingOn: (subject: FlagSubject) => Promise<boolean>;
+  switches: (subject: FlagSubject) => Promise<AdTurnFactsSwitches>;
   databaseFor: (scope: { userId: string; organizationId: string | null }) => DatabaseAdapter;
 }
 
 const defaultDeps: AdTurnFactsDeps = {
-  servingOn: async (subject) =>
-    adsFlagOn(
-      await evaluateFlagsForSubject(subject, {
-        keyPrefix: ADS_FLAG_KEYS.serving,
-        failClosed: true,
-      }),
-      ADS_FLAG_KEYS.serving,
-    ),
+  switches: async (subject) => {
+    const evaluations = await evaluateFlagsForSubject(subject, {
+      keyPrefix: ADS_FLAG_PREFIX,
+      failClosed: true,
+    });
+    return {
+      serving: adsFlagOn(evaluations, ADS_FLAG_KEYS.serving),
+      providerHouse: adsFlagOn(evaluations, ADS_FLAG_KEYS.providerHouse),
+    };
+  },
   databaseFor: (scope) => createClaimedUserScopedDb(getNeonDb(), scope),
 };
 
 /**
- * Returns before any query unless the master switch reads on, and never throws:
- * a failure is logged and leaves no row, which means no ad.
+ * Returns before any query unless the master switch reads on and nothing shows the person cannot be
+ * shown an ad, and never throws: a failure is logged and leaves no row, which means no ad.
  */
 export async function recordAdTurnFacts(
   input: AdTurnFactsInput,
@@ -184,9 +228,27 @@ export async function recordAdTurnFacts(
 ): Promise<void> {
   try {
     if (!(ADS_SURFACES as readonly string[]).includes(input.surface)) return;
-    if (!(await deps.servingOn(input.flagSubject))) return;
+    // Known facts about the person that rule an ad out cost nothing to check and keep a row of
+    // sensitive-turn facts from being stored for someone who can never see an ad.
+    const continuation = input.continuationLeg === true;
+    const personExcluded =
+      input.globalPrivacyControl === true ||
+      (input.planTier !== null &&
+        !(ADS_CANDIDATE_PLAN_TIERS as readonly string[]).includes(input.planTier));
+    if (personExcluded && !continuation) return;
+    const switches = await deps.switches(input.flagSubject);
+    // With the master switch off nothing is read or written, a Continue included.
+    if (!switches.serving) return;
+    const excluded = personExcluded || !switches.providerHouse;
+    if (excluded && !continuation) return;
     const db = deps.databaseFor({ userId: input.userId, organizationId: input.organizationId });
     const key = [input.messageId, input.userId, input.conversationId];
+    if (excluded) {
+      // The first save may have stored this answer as clean. This save writes nothing, so that row
+      // must not outlive it: taking it out leaves the answer with no facts, which is no ad.
+      await db.query(DROP_SQL, key);
+      return;
+    }
     let row = rowFor(input);
     for (let attempt = 0; attempt < MERGE_ATTEMPTS; attempt += 1) {
       for (const earlier of await db.query<FactsRow>(TAKE_PRIOR_SQL, key)) {

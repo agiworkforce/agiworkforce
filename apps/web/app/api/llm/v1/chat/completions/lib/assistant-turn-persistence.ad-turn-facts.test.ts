@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   afterTasks: [] as Array<() => unknown>,
   afterThrows: false,
   logError: vi.fn(),
+  /** When set, the facts table as plain storage keyed by message id; the recorder's SQL drives it. */
+  factsTable: null as Map<string, Record<string, unknown>> | null,
 }));
 
 vi.mock('@/lib/server/neon-db', () => {
@@ -23,7 +25,27 @@ vi.mock('@/lib/server/neon-db', () => {
       mocks.calls.push({ sql, params });
       if (/ad_turn_facts/.test(sql) && mocks.failFactsInsert) throw new Error('insert refused');
       if (/select active_leaf_message_id/.test(sql)) return [{ active_leaf_message_id: null }];
-      if (/insert into public\.ad_turn_facts/.test(sql)) return [{ message_id: params[0] }];
+      const table = mocks.factsTable;
+      if (table && /^delete from public\.ad_turn_facts/.test(sql)) {
+        const prior = table.get(params[0] as string);
+        table.delete(params[0] as string);
+        return prior && /returning/.test(sql) ? [prior] : [];
+      }
+      if (/insert into public\.ad_turn_facts/.test(sql)) {
+        if (table) {
+          if (table.has(params[0] as string)) return [];
+          const columns =
+            /\(([^)]+)\)\s+values/
+              .exec(sql)?.[1]
+              ?.split(',')
+              .map((name) => name.trim()) ?? [];
+          table.set(
+            params[0] as string,
+            Object.fromEntries(columns.map((name, index) => [name, params[index]])),
+          );
+        }
+        return [{ message_id: params[0] }];
+      }
       return [];
     }),
     execute: vi.fn(async (sql: string, params: unknown[] = []) => {
@@ -53,6 +75,9 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: mocks.logError, debug: vi.fn() },
 }));
 
+import { CONTINUE_GENERATION_INSTRUCTION } from '@agiworkforce/unified-chat/continue-generation';
+
+import { adTurnFactsEligible, type AdTurnFactsRow } from '@/lib/ads/eligibility';
 import { ADS_FLAG_KEYS, adsFlagDefinition } from '@/lib/ads/flags';
 
 import { persistAssistantTurn, type AdTurnFactsPath } from './assistant-turn-persistence';
@@ -83,6 +108,12 @@ const SERVING_ON: FlagDefinition = {
   archivedAt: null,
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-01T00:00:00.000Z',
+};
+/** The house provider's own switch, which the recorder also requires before it writes. */
+const PROVIDER_HOUSE_ON: FlagDefinition = {
+  ...SERVING_ON,
+  ...adsFlagDefinition(ADS_FLAG_KEYS.providerHouse),
+  defaultVariant: 'on',
 };
 
 /** A plain web turn as the processor's return literal shapes it. */
@@ -170,6 +201,8 @@ const PLAIN_FACTS = {
   surface: 'web',
   plan_tier: 'free',
   task_type: 'general',
+  // The fixture names no provider on the request; the signals test holds the served provider.
+  served_provider: null,
   workspace_turn: false,
   temporary_chat: false,
   work_mode: false,
@@ -202,6 +235,7 @@ beforeEach(() => {
   mocks.afterThrows = false;
   mocks.failFactsInsert = false;
   mocks.messageInsertRows = 1;
+  mocks.factsTable = null;
   mocks.definitions.mockImplementation(async () => []);
 });
 
@@ -219,7 +253,7 @@ describe('ads turn facts with the switch absent', () => {
 
 describe('ads turn facts with the switch on', () => {
   beforeEach(() => {
-    mocks.definitions.mockImplementation(async () => [SERVING_ON]);
+    mocks.definitions.mockImplementation(async () => [SERVING_ON, PROVIDER_HOUSE_ON]);
   });
 
   it('records one row for a plain web turn, every fact established', async () => {
@@ -402,9 +436,66 @@ describe('ads turn facts with the switch on', () => {
   });
 });
 
+describe('a Continue on the stream and JSON paths (M4)', () => {
+  const CONTINUED = {
+    requestId: 'agi.chat.web.continue.operation-2',
+    chatRequest: {
+      model: 'fixture-model',
+      messages: [
+        { role: 'user', content: 'Hi' },
+        { role: 'assistant', content: 'Hello' },
+        { role: 'user', content: CONTINUE_GENERATION_INSTRUCTION },
+      ],
+    },
+  } as Partial<ProcessedRequest>;
+
+  function storedRow(): AdTurnFactsRow {
+    return mocks.factsTable!.get(MESSAGE_ID) as unknown as AdTurnFactsRow;
+  }
+
+  beforeEach(() => {
+    mocks.definitions.mockImplementation(async () => [SERVING_ON, PROVIDER_HOUSE_ON]);
+    mocks.factsTable = new Map();
+  });
+
+  it.each(['stream', 'json'] as const)(
+    'a clean first leg followed by a clean Continue on the %s path is ineligible',
+    async (path) => {
+      await save(processed(), 'stream');
+      expect(adTurnFactsEligible(storedRow())).toBe(true);
+
+      await save(processed(CONTINUED), path);
+
+      expect(adTurnFactsEligible(storedRow())).toBe(false);
+    },
+  );
+
+  it.each(['stream', 'json'] as const)(
+    'a Continue on the %s path after the ads data was deleted writes an ineligible row',
+    async (path) => {
+      await save(processed(), 'stream');
+      mocks.factsTable!.clear();
+
+      await save(processed(CONTINUED), path);
+
+      expect(storedRow()).toMatchObject({ tool_used: null, sources_cited: null });
+      expect(adTurnFactsEligible(storedRow())).toBe(false);
+    },
+  );
+
+  it('writes nothing for a Continue with the switch absent', async () => {
+    mocks.definitions.mockImplementation(async () => []);
+
+    await save(processed(CONTINUED), 'stream');
+    await save(processed(CONTINUED), 'json');
+
+    expect(mocks.calls.some((call) => /ad_turn_facts/.test(call.sql))).toBe(false);
+  });
+});
+
 describe('ads turn facts never touch the turn', () => {
   beforeEach(() => {
-    mocks.definitions.mockImplementation(async () => [SERVING_ON]);
+    mocks.definitions.mockImplementation(async () => [SERVING_ON, PROVIDER_HOUSE_ON]);
   });
 
   it('defers the recorder with after(): nothing is read or written before the turn returns', async () => {
@@ -509,8 +600,8 @@ describe('only the chat answer paths ask for a facts row', () => {
         'lib/workflows/steps/settle-workflow-invocation.ts',
       ].sort(),
     );
-    // The managed stream and the durable settle step ask only for a settled
-    // first leg; the durable step's own test holds that rule.
+    // The managed stream and the durable settle step ask for a settled first
+    // leg and for every save of a continued one; their own tests hold that rule.
     expect(asking).toEqual([
       'app/api/llm/v1/chat/completions/lib/managed-agent-stream.ts',
       'app/api/llm/v1/chat/completions/lib/response-builder.ts',

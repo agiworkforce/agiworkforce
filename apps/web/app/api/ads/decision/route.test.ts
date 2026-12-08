@@ -199,6 +199,16 @@ describe('POST /api/ads/decision with the switches on', () => {
     expect(deps['classifier']).toBe(mocks.classifier);
   });
 
+  it('tells the decision which provider the topic check will call, from the registry', async () => {
+    await POST(request());
+
+    const [deps] = mocks.decide.mock.calls[0] as [{ classifierProvider: () => string | null }];
+    const { adsClassifierProvider } =
+      await vi.importActual<typeof import('@/lib/ads/classifier')>('@/lib/ads/classifier');
+    expect(deps.classifierProvider).toBe(adsClassifierProvider);
+    expect(typeof deps.classifierProvider()).toBe('string');
+  });
+
   it('returns an approved house ad in the contract shape', async () => {
     mocks.decide.mockResolvedValue({
       outcome: 'ad',

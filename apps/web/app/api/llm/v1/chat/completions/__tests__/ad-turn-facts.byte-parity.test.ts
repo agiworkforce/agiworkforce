@@ -124,6 +124,12 @@ const SERVING_ON: FlagDefinition = {
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-01T00:00:00.000Z',
 };
+/** The house provider's own switch, which the recorder also requires before it writes. */
+const PROVIDER_HOUSE_ON: FlagDefinition = {
+  ...SERVING_ON,
+  ...adsFlagDefinition(ADS_FLAG_KEYS.providerHouse),
+  defaultVariant: 'on',
+};
 
 function processed(stream: boolean): ProcessedRequest {
   return {
@@ -235,7 +241,9 @@ const PATHS = {
 type Mode = 'absent' | 'on' | 'on, the write throws' | 'on, detached and never resolving';
 
 function arrange(mode: Mode): void {
-  mocks.definitions.mockImplementation(async () => (mode === 'absent' ? [] : [SERVING_ON]));
+  mocks.definitions.mockImplementation(async () =>
+    mode === 'absent' ? [] : [SERVING_ON, PROVIDER_HOUSE_ON],
+  );
   mocks.failFactsInsert = mode === 'on, the write throws';
   mocks.afterThrows = mode === 'on, detached and never resolving';
   if (mode === 'on, detached and never resolving') {

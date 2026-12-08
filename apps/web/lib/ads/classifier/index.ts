@@ -43,11 +43,17 @@ import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-serv
 
 export type AdClassifierInput = {
   /**
-   * Whose turn this is, used only to admit the call under that person's own routing rules
-   * (US-only, zero retention, training opt-out) and to attribute the platform cost row. It is
-   * never sent to the provider or placed in the prompt.
+   * Whose turn this is, used only in memory to admit the call under that person's own routing
+   * rules (US-only, zero retention, training opt-out). It is never sent to the provider, placed in
+   * the prompt, logged or written: the cost row the call settles carries no person.
    */
   userId: string;
+  /**
+   * The provider that already served the answer these texts come from. The call is made only when
+   * the route the classifier is admitted on is that provider, so no text reaches a provider that
+   * has not already processed it.
+   */
+  servedProvider: string;
   userText: string;
   answerText: string;
   providerLimits: { zeroDataRetentionOnly: boolean; noTrainingOnly: boolean };
@@ -59,6 +65,17 @@ export type AdClassifier = (
 ) => Promise<AdClassifierOutput | null>;
 
 export const ADS_CLASSIFIER_PROMPT_ID = 'ads.classifier';
+
+/**
+ * The provider the classifier's slot model is made by, read from the registry, or null when the slot
+ * holds no known model. The decision's eligibility compares the provider that served an answer with
+ * this one before any text is read; the admission below repeats the comparison on the route it
+ * actually dispatches to.
+ */
+export function adsClassifierProvider(): string | null {
+  const provider = getModelMetadataById(getRoutingSlotModel(ADS_CLASSIFIER_ROUTING_SLOT))?.provider;
+  return provider === undefined ? null : String(provider);
+}
 
 /**
  * The registry's routing slot for the Anthropic fast family slot, so the model is whatever
@@ -84,6 +101,13 @@ const MAX_REPLY_CHARS = 2_048;
 const ROUTING_TIER = BILLING_PLAN_PRICING.free.id;
 
 const COST_OPERATION = 'ads_classifier';
+
+/**
+ * The cost row's owner. The row is a platform cost, never a person's: a financial record is kept
+ * past the 30 days the ads data lives, so it must not say whose turn caused it. This is the same
+ * owner the support assistant's platform-borne answers settle under.
+ */
+const PLATFORM_COST_OWNER = 'anonymous';
 
 export const AD_CLASSIFIER_OUTCOMES = [
   'classified',
@@ -208,7 +232,24 @@ async function admitClassifier(
     ...call,
     need: { ...call.need, turnPolicy: policy },
   });
-  return dispatchable(admission, modelKey) && !breaksUsOnly(admission) ? admission : null;
+  return dispatchable(admission, modelKey) &&
+    !breaksUsOnly(admission) &&
+    servedByTheSameProvider(admission, input.servedProvider)
+    ? admission
+    : null;
+}
+
+/**
+ * The text goes to the route's provider and to the transport that serves it. Both must be the
+ * provider that already served the answer: a gateway or a second developer would be a processor the
+ * person's own turn never used.
+ */
+function servedByTheSameProvider(admission: ManagedCloudAdmitted, servedProvider: string): boolean {
+  return (
+    servedProvider !== '' &&
+    String(admission.route.provider) === servedProvider &&
+    admission.dispatchProvider === servedProvider
+  );
 }
 
 /**
@@ -296,7 +337,6 @@ async function readReply(
 }
 
 async function settleCost(
-  userId: string,
   route: { provider: string; modelKey: string; routeId: string },
   usage: Usage,
   promptStamp: string,
@@ -312,9 +352,7 @@ async function settleCost(
       cacheCreationInputTokens: usage.cacheWriteTokens,
     };
     await recordSettledProviderCost({
-      // Attributed to the person, as the support route attributes a signed-in caller's
-      // platform-borne answer; it is never charged to them.
-      userId,
+      userId: PLATFORM_COST_OWNER,
       organizationId: null,
       provider: route.provider,
       model: route.modelKey,
@@ -418,8 +456,8 @@ async function classify(
     controller.abort();
     const outcome = error instanceof ClassifierStop ? error.outcome : 'provider_error';
     // An aborted caller has stopped waiting: the cost row is written without holding it.
-    if (signal.aborted) void settleCost(input.userId, route, usage, prompt.stamp, false);
-    else await settleCost(input.userId, route, usage, prompt.stamp, false);
+    if (signal.aborted) void settleCost(route, usage, prompt.stamp, false);
+    else await settleCost(route, usage, prompt.stamp, false);
     report(signal.aborted ? abortOutcome(signal) : outcome, startedAt, usage);
     return null;
   } finally {
@@ -429,11 +467,11 @@ async function classify(
   const parsed = parseClassifierReply(reply);
   const output = 'output' in parsed ? parsed.output : null;
   if (signal.aborted) {
-    void settleCost(input.userId, route, usage, prompt.stamp, false);
+    void settleCost(route, usage, prompt.stamp, false);
     report(abortOutcome(signal), startedAt, usage);
     return null;
   }
-  await settleCost(input.userId, route, usage, prompt.stamp, output !== null);
+  await settleCost(route, usage, prompt.stamp, output !== null);
   report('output' in parsed ? 'classified' : parsed.outcome, startedAt, usage);
   return output;
 }

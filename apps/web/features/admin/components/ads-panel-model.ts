@@ -169,6 +169,10 @@ export const CAP_LABEL: Readonly<Record<AdsConfigEntry['key'], { label: string; 
   decisionFreshnessMs: { label: 'How long an answer can still get an ad', unit: 'ms' },
   decisionDeadlineMs: { label: 'Server deadline for one decision', unit: 'ms' },
   classifierInputChars: { label: 'Characters the classifier reads', unit: '' },
+  maxClassifierCallsPerUserPerDay: { label: 'Topic checks per person per day', unit: '' },
+  maxClassifierCallsPerDay: { label: 'Topic checks per day, everyone', unit: '' },
+  sensitiveScreenMessages: { label: 'Earlier messages screened for sensitive topics', unit: '' },
+  sensitiveScreenChars: { label: 'Characters screened per earlier message', unit: '' },
 };
 
 export function capSource(entry: AdsConfigEntry): string {

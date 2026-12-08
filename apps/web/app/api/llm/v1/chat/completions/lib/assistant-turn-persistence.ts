@@ -8,6 +8,8 @@ import type { AgentActivityState } from '@agiworkforce/client-runtime';
 import type { TurnEvidenceSource } from '@agiworkforce/unified-chat/turn-evidence';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { repairContinuationSeam } from '@agiworkforce/unified-chat/continuation-seam';
+import { CONTINUE_GENERATION_INSTRUCTION } from '@agiworkforce/unified-chat/continue-generation';
+import { managedChatIdempotencyPurpose } from '@agiworkforce/utils/managed-chat-idempotency';
 import {
   AGI_WORK_MODE,
   INTERACTIVE_CARDS_METADATA_KEY,
@@ -20,6 +22,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { withoutStoredCitationMarkupRow } from '@/lib/server/stored-assistant-text';
 import { logger } from '@/lib/logger';
+import { registryTransportForDispatchProvider } from '@/lib/services/aggregator-routing';
 import { scheduleAdTurnFacts, type AdTurnFactsInput } from '@/lib/ads';
 import {
   isRoutingRedirectUrl,
@@ -180,6 +183,7 @@ export type AssistantTurnOrigin = Pick<
     Pick<
       ProcessedRequest,
       | 'organizationId'
+      | 'provider'
       | 'conversationIsTemporary'
       | 'assistantMessageId'
       | 'assistantParentId'
@@ -217,6 +221,7 @@ export type AssistantTurnOrigin = Pick<
       | 'sensitiveContextPresent'
       | 'zeroDataRetentionOnly'
       | 'noTrainingOnly'
+      | 'globalPrivacyControl'
     >
   >;
 
@@ -374,20 +379,63 @@ export function canPersistAssistantTurn(processed: AssistantTurnOrigin): boolean
   );
 }
 
+function messageText(content: unknown): string {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content
+    .map((part) => {
+      const typed = part as { type?: unknown; text?: unknown } | null;
+      return typed?.type === 'text' && typeof typed.text === 'string' ? typed.text : '';
+    })
+    .join('');
+}
+
+/**
+ * Whether the request continues an answer already saved under its message id,
+ * read from the request alone: a Continue or tool-resume key, an edited
+ * answer's seed, a history that ends after its last user message, or the
+ * Continue instruction every client sends. Any one is enough, and none of them
+ * proves the opposite, so false only means the request showed no sign of it.
+ * It never throws: a request it cannot read counts as a continuation.
+ */
+export function continuesSavedAnswer(processed: AssistantTurnOrigin): boolean {
+  try {
+    const purpose = managedChatIdempotencyPurpose(processed.requestId);
+    if (purpose === 'continue' || purpose === 'tool-resume') return true;
+    if (processed.assistantContinuationSeed !== undefined) return true;
+    const messages = (processed.chatRequest?.messages ?? []) as readonly unknown[];
+    const roleOf = (message: unknown) => (message as { role?: unknown } | null)?.role;
+    const lastUser = messages.findLastIndex((message) => roleOf(message) === 'user');
+    if (
+      messages
+        .slice(lastUser + 1)
+        .some((message) => roleOf(message) === 'assistant' || roleOf(message) === 'tool')
+    ) {
+      return true;
+    }
+    const lastUserContent = (messages[lastUser] as { content?: unknown } | undefined)?.content;
+    return lastUser >= 0 && messageText(lastUserContent).trim() === CONTINUE_GENERATION_INSTRUCTION;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Which chat-route answer path saved the turn. `stream`: the snapshot holds
  * every source the wire carried, so no source means none was cited. `json`: it
  * holds none of them, so whether sources were cited is unknown. `managed`: the
- * tool loop's turn, settled with nothing pending; the loop marks
+ * tool loop's turn, settled with nothing pending, or any save of a continued
+ * one; the loop marks
  * `toolExecutionObserved` on this same request before any call runs and on any
  * provider-run tool it sees, so its absence shows that no tool ran.
  */
 export type AdTurnFactsPath = 'stream' | 'json' | 'managed' | DurableAdTurnFacts;
 
 /**
- * The durable workflow's first leg. Its request was serialized before the loop
- * ran, so tools and sources come from the run journal, read by the settle step:
- * false only when the journal holds the turn's normal close and no use.
+ * The durable workflow's first leg, or any continued leg. Its request was
+ * serialized before the loop ran, so tools and sources come from the run
+ * journal, read by the settle step: false only when the journal holds the
+ * turn's normal close and no use.
  */
 export interface DurableAdTurnFacts {
   path: 'durable';
@@ -412,7 +460,8 @@ function carriesNonTextPart(messages: readonly { content?: unknown }[]): boolean
  * only when true (`agentTurn`, `untrustedContextPresent`, the citation lists)
  * read false when absent because its return literal is their only producer.
  * `sensitiveContextPresent` is set only by Slack and scheduled runs, never on
- * this route, so it is passed only when true.
+ * this route, so it is passed only when true. `globalPrivacyControl` is
+ * undefined for a request the processor did not build.
  */
 function adTurnFacts(
   processed: AssistantTurnOrigin,
@@ -420,10 +469,12 @@ function adTurnFacts(
   snapshot: AssistantTurnSnapshot,
   path: AdTurnFactsPath,
   ids: { conversationId: string; messageId: string },
+  runContinuation: boolean,
 ): AdTurnFactsInput | null {
   const durable = typeof path === 'object' ? path : null;
   if (!processed.chatSurface || !processed.killSwitchSubject) return null;
   if (processed.organizationId === undefined) return null;
+  const continuationLeg = runContinuation || continuesSavedAnswer(processed);
   const toolEvidence =
     processed.toolExecutionObserved === true ||
     evidencedToolKeys(snapshot).length > 0 ||
@@ -459,20 +510,45 @@ function adTurnFacts(
         processed.chatRequest?.work_mode === AGI_WORK_MODE ||
         processed.cloudHost !== undefined
       : snapshot.runReference !== undefined,
-    toolUsed: toolEvidence
-      ? true
-      : durable
-        ? durable.toolUsed
-        : path === 'managed' || toolsOffered === false
-          ? false
-          : undefined,
-    sourcesCited: sourceEvidence
-      ? true
-      : durable
-        ? durable.sourcesCited
-        : path === 'json'
+    // A continued answer's earlier legs ran in other requests, so this leg's
+    // evidence can show use but never its absence.
+    toolUsed:
+      toolEvidence || durable?.toolUsed === true
+        ? true
+        : continuationLeg
           ? undefined
-          : false,
+          : durable
+            ? durable.toolUsed
+            : path === 'managed' || toolsOffered === false
+              ? false
+              : undefined,
+    sourcesCited:
+      sourceEvidence || durable?.sourcesCited === true
+        ? true
+        : continuationLeg
+          ? undefined
+          : durable
+            ? durable.sourcesCited
+            : path === 'json'
+              ? undefined
+              : false,
+    continuationLeg,
+    // The registry's provider id of the route that served, the form the ads
+    // classifier names its own provider in (the processor dispatches OpenRouter
+    // under another key). Known only for a single leg that no failover moved
+    // and no tool ran in: a tool may call another provider. Stream and JSON
+    // pass the attempt the failover plan built, which counts its retries;
+    // managed and durable pass the opening request, whose provider differs
+    // from the snapshot's once the loop rotated to another one.
+    servedProvider:
+      continuationLeg ||
+      toolEvidence ||
+      (durable !== null && durable.toolUsed !== false) ||
+      (processed.retries ?? 0) > 0 ||
+      snapshot.provider !== processed.provider
+        ? undefined
+        : registryTransportForDispatchProvider(snapshot.provider),
+    globalPrivacyControl: processed.globalPrivacyControl,
     googleUserData: processed.googleUserData,
     untrustedContext: processed.untrustedContextPresent === true,
     attachmentsPresent:
@@ -516,6 +592,8 @@ export async function persistAssistantTurn(params: {
   snapshot: AssistantTurnSnapshot;
   /** Passed only by the chat route's answer paths; see `AdTurnFactsPath`. */
   recordAdTurnFacts?: AdTurnFactsPath;
+  /** The caller knows this save resumes an earlier leg of the same run. */
+  continuationLeg?: boolean;
 }): Promise<void> {
   const { processed, userId, snapshot } = params;
   const conversationId = processed.conversationId;
@@ -734,10 +812,14 @@ export async function persistAssistantTurn(params: {
     }
 
     if (affected > 0 && params.recordAdTurnFacts) {
-      scheduleTurnAdFacts(processed, userId, snapshot, params.recordAdTurnFacts, {
-        conversationId,
-        messageId,
-      });
+      scheduleTurnAdFacts(
+        processed,
+        userId,
+        snapshot,
+        params.recordAdTurnFacts,
+        { conversationId, messageId },
+        params.continuationLeg === true,
+      );
     }
 
     if (affected > 0 && snapshot.sources?.length) {

@@ -22,7 +22,7 @@ import {
   adsFlagDefinition,
   type AdsFlagKey,
 } from './flags';
-import { AD_ARMS, type AdArm } from './constants';
+import { AD_ARMS, AD_METRIC_ARM_ALL, AD_PURGE_BACKLOG_METRIC, type AdArm } from './constants';
 
 /**
  * What an operator can do with the ads pilot, as plain server functions. Each
@@ -580,6 +580,11 @@ export interface AdMetricsReport {
   to: string;
   days: Array<{ day: string; arms: Record<AdArm, AdArmDay> }>;
   totals: Record<AdArm, AdArmTotals>;
+  /**
+   * Rows past the 30-day window the nightly purge had left when it last ran in the range, or null
+   * when no run wrote one. Zero is a clean purge; more means the purge is not keeping up.
+   */
+  purgeBacklog: { day: string; rows: number } | null;
 }
 
 const ratio = (numerator: number, denominator: number): number | null =>
@@ -617,7 +622,17 @@ export function summariseAdMetrics(
   const add = (arm: AdArm, metric: string, value: number) =>
     sums.set(`${arm}:${metric}`, (sums.get(`${arm}:${metric}`) ?? 0) + value);
 
+  let purgeBacklog: AdMetricsReport['purgeBacklog'] = null;
   for (const row of rows) {
+    if (row.arm === AD_METRIC_ARM_ALL) {
+      if (
+        row.metric === AD_PURGE_BACKLOG_METRIC &&
+        (purgeBacklog === null || row.day >= purgeBacklog.day)
+      ) {
+        purgeBacklog = { day: row.day, rows: row.value };
+      }
+      continue;
+    }
     if (!(AD_ARMS as readonly string[]).includes(row.arm)) continue;
     const arm = row.arm as AdArm;
     const day = byDay.get(row.day) ?? { control: emptyDay(), ads: emptyDay() };
@@ -680,6 +695,7 @@ export function summariseAdMetrics(
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([day, arms]) => ({ day, arms })),
     totals,
+    purgeBacklog,
   };
 }
 

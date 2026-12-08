@@ -6,10 +6,11 @@
 -- its reviewed creatives and their review records must be copied out first if they are wanted
 -- again. Nobody sees a difference while the master switch is off.
 --
--- ROLLBACK ORDER matters. Deploy a build that does not name these tables first. Account erasure
--- deletes from ad_events, ad_decisions, ad_turn_facts and ad_preferences, and the data export
--- reads them; once the tables are gone both fail on them. The ads routes and the recorder are
--- already inert with the switch off, but they must not run against a missing table either.
+-- ROLLBACK ORDER: turn every ads switch off first, so the decision route, the recorder and the
+-- admin console stop naming these tables. Account erasure, the data export and the ads controls
+-- gate read a missing ads table as no data (the Postgres undefined-table error for these six
+-- tables only), so they keep working once the tables are gone; every other error behaves as it
+-- always did. The nightly retention step also returns early when the tables are absent.
 
 begin;
 
@@ -19,7 +20,11 @@ drop index if exists public.ad_events_user_idx;
 alter table public.ad_events disable row level security;
 drop table if exists public.ad_events;
 
+drop function if exists public.ads_classifier_calls_last_day();
+drop trigger if exists ad_decisions_finish_claim_only on public.ad_decisions;
+drop function if exists public.ad_decisions_finish_claim_only();
 drop policy if exists ad_decisions_owner on public.ad_decisions;
+drop index if exists public.ad_decisions_classifier_calls_idx;
 drop index if exists public.ad_decisions_created_idx;
 drop index if exists public.ad_decisions_conversation_idx;
 drop index if exists public.ad_decisions_user_idx;

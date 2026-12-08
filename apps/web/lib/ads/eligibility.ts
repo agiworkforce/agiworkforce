@@ -3,7 +3,7 @@ import 'server-only';
 import { ADS_CANDIDATE_PLAN_TIERS, ADS_SURFACES } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
-import { ADS_MAX_PATH_MESSAGES } from './constants';
+import { ADS_MAX_PATH_MESSAGES, AD_SENSITIVE_DECISION_REASONS } from './constants';
 
 /**
  * Eligibility from facts the server recorded when it saved each answer
@@ -11,9 +11,13 @@ import { ADS_MAX_PATH_MESSAGES } from './constants';
  *
  * A decision may show an ad only if the conversation passes, the answer asked
  * about is the newest message on the conversation's active path and was saved
- * moments ago, and every assistant answer on that path has a facts row that
- * passes. Whatever writes answers without going through the chat route leaves
- * no row, so it fails closed without an exclusion of its own.
+ * moments ago, the path is whole (it reaches the conversation's first message
+ * without a missing or deleted ancestor and fits the length limit), every
+ * assistant answer on that path has a facts row that passes, and the newest
+ * answer was served by the provider the topic check will call, so no text
+ * reaches a provider that has not already processed it. Whatever writes
+ * answers without going through the chat route leaves no row, so it fails
+ * closed without an exclusion of its own.
  */
 
 /** Facts that must be recorded and false. Null is ineligible: the server did not record it. */
@@ -56,6 +60,7 @@ export interface AdTurnFactsRow {
   task_type: string | null;
   zero_data_retention_only: boolean | null;
   no_training_only: boolean | null;
+  served_provider: string | null;
   workspace_turn: boolean | null;
   temporary_chat: boolean | null;
   work_mode: boolean | null;
@@ -98,10 +103,15 @@ export function adTurnFactsEligible(row: AdTurnFactsRow): boolean {
 export const AD_ELIGIBILITY_DENIALS = [
   'conversation',
   'path_too_long',
+  /** The walk up the path met a missing or deleted ancestor before the first message. */
+  'path_broken',
   'not_newest',
   'stale',
   'facts_missing',
   'facts_block',
+  /** The server did not record which provider served the answer, or the check's provider is unknown. */
+  'provider_unknown',
+  'provider_different',
 ] as const;
 export type AdEligibilityDenial = (typeof AD_ELIGIBILITY_DENIALS)[number];
 
@@ -109,6 +119,8 @@ export interface AdEligibleTurn {
   /** The user message the answer replied to, when the path names one. */
   userMessageId: string | null;
   taskType: string;
+  /** The provider that served the answer, equal to the check's provider. */
+  servedProvider: string;
   /** Provider limits are inputs to the classifier's route admission. Unrecorded reads as strictest. */
   providerLimits: { zeroDataRetentionOnly: boolean; noTrainingOnly: boolean };
 }
@@ -125,6 +137,8 @@ interface PathRow extends AdTurnFactsRow {
   role: string;
   age_ms: string | number;
   fact_message_id: string | null;
+  /** True when a message on the chain names a parent the chain did not reach. */
+  chain_broken: boolean | null;
 }
 
 const CONVERSATION_SQL = `
@@ -152,7 +166,14 @@ const PATH_SQL = `
       join chain on p.id = chain.parent_id
      where p.conversation_id = $1::uuid
        and p.deleted_at is null
-       and chain.depth < $3
+       and chain.depth < $3 + 1
+  ), broken as (
+    select exists (
+      select 1
+        from chain c
+       where c.parent_id is not null
+         and not exists (select 1 from chain p where p.id = c.parent_id)
+    ) as chain_broken
   ), path as (
     select id, role, created_at from chain
     union all
@@ -165,9 +186,10 @@ const PATH_SQL = `
   select path.id,
          path.role,
          floor(extract(epoch from (now() - path.created_at)) * 1000)::bigint as age_ms,
+         (select chain_broken from broken) as chain_broken,
          f.message_id as fact_message_id,
          f.surface, f.plan_tier, f.task_type,
-         f.zero_data_retention_only, f.no_training_only,
+         f.zero_data_retention_only, f.no_training_only, f.served_provider,
          f.workspace_turn, f.temporary_chat, f.work_mode, f.agent_turn, f.cloud_host,
          f.research_mode, f.cloud_run, f.tool_used, f.sources_cited, f.google_user_data,
          f.untrusted_context, f.attachments_present, f.large_file_turn,
@@ -186,6 +208,8 @@ export interface AdEligibilityInput {
   messageId: string;
   /** The longest an answer may have been saved before a decision is no longer asked for. */
   freshnessMs: number;
+  /** The provider the topic check will call, from the registry, or null when it cannot be read. */
+  classifierProvider: string | null;
 }
 
 /**
@@ -208,7 +232,11 @@ export async function evaluateAdEligibility(
     ADS_MAX_PATH_MESSAGES,
     input.userId,
   ]);
+  // The walk is allowed one row more than the limit, so a path over it is seen as over it.
   if (rows.length > ADS_MAX_PATH_MESSAGES) return { eligible: false, reason: 'path_too_long' };
+  if (rows.some((row) => row.chain_broken === true)) {
+    return { eligible: false, reason: 'path_broken' };
+  }
 
   const newest = rows[0];
   if (!newest || newest.id !== input.messageId || newest.role !== 'assistant') {
@@ -222,12 +250,19 @@ export async function evaluateAdEligibility(
     if (!adTurnFactsEligible(row)) return { eligible: false, reason: 'facts_block' };
   }
 
+  const served = newest.served_provider;
+  if (served === null || served === undefined || input.classifierProvider === null) {
+    return { eligible: false, reason: 'provider_unknown' };
+  }
+  if (served !== input.classifierProvider) return { eligible: false, reason: 'provider_different' };
+
   const reply = rows[1];
   return {
     eligible: true,
     turn: {
       userMessageId: reply?.role === 'user' ? reply.id : null,
       taskType: newest.task_type as string,
+      servedProvider: served,
       providerLimits: {
         zeroDataRetentionOnly: newest.zero_data_retention_only !== false,
         noTrainingOnly: newest.no_training_only !== false,
@@ -263,4 +298,63 @@ export async function readAdTurnTexts(
   const answer = rows.find((row) => row.id === input.messageId);
   const user = rows.find((row) => row.id === input.userMessageId);
   return answer && user ? { userText: user.text, answerText: answer.text } : null;
+}
+
+/**
+ * The person's own most recent messages on the conversation's active path, newest first, each cut
+ * to `chars`. The conversation's sensitive-word screen reads these, so a sensitive topic raised
+ * several turns ago still keeps the later turns of that conversation free of an ad. The walk starts
+ * at the answer being decided and goes up its parents, so only the active path is read, never a
+ * branch the person left. Read under the person's own handle.
+ */
+export async function readEarlierUserMessages(
+  db: DatabaseAdapter,
+  input: { conversationId: string; leafMessageId: string; messages: number; chars: number },
+): Promise<string[]> {
+  const rows = await db.query<{ text: string }>(
+    `with recursive chain as (
+       select m.id, m.parent_id, m.role, 1 as depth
+         from public.web_messages m
+        where m.id = $2::uuid
+          and m.conversation_id = $1::uuid
+          and m.deleted_at is null
+       union all
+       select p.id, p.parent_id, p.role, chain.depth + 1
+         from public.web_messages p
+         join chain on p.id = chain.parent_id
+        where p.conversation_id = $1::uuid
+          and p.deleted_at is null
+          and chain.depth < $5
+     )
+     select left(m.content, $4::int) as text
+       from chain
+       join public.web_messages m on m.id = chain.id
+      where chain.role = 'user'
+      order by chain.depth asc
+      limit $3`,
+    [input.conversationId, input.leafMessageId, input.messages, input.chars, ADS_MAX_PATH_MESSAGES],
+  );
+  return rows.map((row) => row.text);
+}
+
+/**
+ * Whether an earlier decision in this conversation ended because the conversation was sensitive.
+ * Once it did, no later answer in the conversation is classified: sensitivity is kept, not
+ * re-derived from whatever the last turn happens to say.
+ */
+export async function conversationHeldSensitive(
+  db: DatabaseAdapter,
+  input: { userId: string; conversationId: string },
+): Promise<boolean> {
+  const [row] = await db.query<{ sensitive: boolean }>(
+    `select exists (
+         select 1
+           from public.ad_decisions
+          where conversation_id = $1::uuid
+            and user_id = $2
+            and reason = any($3::text[])
+       ) as sensitive`,
+    [input.conversationId, input.userId, [...AD_SENSITIVE_DECISION_REASONS]],
+  );
+  return row?.sensitive !== false;
 }

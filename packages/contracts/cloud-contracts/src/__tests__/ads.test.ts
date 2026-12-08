@@ -22,6 +22,7 @@ import {
   AdDecisionResponseSchema,
   AdEventRequestSchema,
   AdSameOriginPathSchema,
+  adPathReachesApi,
   AdUnitSchema,
 } from '../ads';
 
@@ -121,6 +122,29 @@ describe('same-origin paths', () => {
     ['an overlong path', `/${'a'.repeat(2048)}`],
   ])('rejects %s', (_label, value) => {
     expect(AdSameOriginPathSchema.safeParse(value).success).toBe(false);
+  });
+});
+
+/**
+ * One table for every layer that holds the rule: the contract here, the operator's write
+ * validation (it parses with the same schema) and the checks of migration 0469, which the live
+ * ads SQL test runs over this same file against a real database.
+ */
+const AD_PATH_CASES = JSON.parse(
+  readFileSync(fileURLToPath(new URL('./ads-path-cases.json', import.meta.url)), 'utf8'),
+) as ReadonlyArray<readonly [string, boolean]>;
+
+describe('same-origin paths that reach the API', () => {
+  it.each(AD_PATH_CASES)('%s is accepted: %s', (value, accepted) => {
+    expect(AdSameOriginPathSchema.safeParse(value).success).toBe(accepted);
+    expect(adPathReachesApi(value)).toBe(!accepted);
+  });
+
+  it('refuses an API link in an ad unit’s link and in its image', () => {
+    for (const bad of ['/api/auth/signout', '/x/../api/me']) {
+      expect(AdUnitSchema.safeParse({ ...AD, href: bad }).success).toBe(false);
+      expect(AdUnitSchema.safeParse({ ...AD, imageUrl: bad }).success).toBe(false);
+    }
   });
 });
 

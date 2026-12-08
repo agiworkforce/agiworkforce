@@ -19,6 +19,7 @@ import { logger } from '@/lib/logger';
 
 import {
   canPersistAssistantTurn,
+  continuesSavedAnswer,
   persistAssistantTurn,
   type AssistantTurnSnapshot,
   type DurableAdTurnFacts,
@@ -244,10 +245,11 @@ const OPEN_ACTIVITY_CLOSE_STATUS: Readonly<
 };
 
 /*
- * What the run's journal shows about tools and sources, for the ads facts. A
- * call the model only drafted is not use; an executed one, a provider-run tool,
- * an attached file or an approval, input or device request is. Absence counts
- * as "none" only when the journal holds the turn's normal closing stop, so a
+ * What the run's journal shows about tools and sources, for the ads facts. Any
+ * tool event counts as use, a call the model only drafted (`tool-use-start`,
+ * `caller-tools-requested`) included, as do a provider-run tool, a changed or
+ * attached file and an approval, input or device request. Absence counts as
+ * "none" only when the journal holds the turn's normal closing stop, so a
  * journal that was cut short reads as unknown.
  */
 const AD_TOOL_EVENT_TYPES: ReadonlySet<string> = new Set([
@@ -363,18 +365,27 @@ async function persistWorkflowAssistantTurn(
     settlement.state,
     journal.text,
   );
-  // Only the chat route's own first leg, finished whole: a resumed leg ran its
-  // earlier legs in other requests, and a paused, failed or partial run did not finish.
+  // The chat route's own first leg is recorded only when it finished whole. A
+  // continued or resumed leg is recorded on every save, however it ended, so
+  // the row an earlier leg left can only move towards ineligible.
+  const continuationLeg =
+    Boolean(input.continuation) ||
+    Boolean(input.predecessorApproval) ||
+    continuesSavedAnswer(processed);
   const plainFirstLeg =
     outcome === 'completed' &&
     settlement.state === 'ready_for_review' &&
-    !input.continuation &&
-    !input.predecessorApproval &&
+    !continuationLeg &&
     !input.research;
+  const adFacts: DurableAdTurnFacts | undefined = continuationLeg
+    ? (adEvidence ?? { path: 'durable', toolUsed: undefined, sourcesCited: undefined })
+    : plainFirstLeg
+      ? adEvidence
+      : undefined;
   await persistAssistantTurn({
     processed,
     userId: input.userId,
-    ...(plainFirstLeg && adEvidence ? { recordAdTurnFacts: adEvidence } : {}),
+    ...(adFacts ? { recordAdTurnFacts: adFacts, continuationLeg } : {}),
     snapshot: {
       content: `${journal.text}${settlement.note}`,
       model: serving.chatRequest.model,

@@ -6,14 +6,17 @@ import {
   AD_BLOCKING_FACTS,
   AD_BLOCKING_WHEN_TRUE_FACTS,
   adTurnFactsEligible,
+  conversationHeldSensitive,
   evaluateAdEligibility,
   readAdTurnTexts,
+  readEarlierUserMessages,
   type AdTurnFactsRow,
 } from '../eligibility';
 import {
   ANSWER_ID,
   CONVERSATION_ID,
   QUESTION_ID,
+  SERVED_PROVIDER,
   USER_ID,
   allowedFacts,
   fakeDb,
@@ -25,6 +28,7 @@ const INPUT = {
   conversationId: CONVERSATION_ID,
   messageId: ANSWER_ID,
   freshnessMs: 120_000,
+  classifierProvider: SERVED_PROVIDER as string | null,
 };
 
 const routes = (path: unknown[], conversation: unknown[] = [{ active_leaf_message_id: null }]) =>
@@ -91,6 +95,7 @@ describe('evaluateAdEligibility', () => {
       turn: {
         userMessageId: QUESTION_ID,
         taskType: 'general',
+        servedProvider: SERVED_PROVIDER,
         providerLimits: { zeroDataRetentionOnly: true, noTrainingOnly: false },
       },
     });
@@ -218,6 +223,116 @@ describe('evaluateAdEligibility', () => {
       eligible: false,
       reason: 'path_too_long',
     });
+  });
+
+  it('refuses a path whose walk met a missing or deleted ancestor before the first message', async () => {
+    const broken = pathRows().map((row) => ({ ...row, chain_broken: true }));
+    const db = fakeDb(routes(broken));
+
+    expect(await evaluateAdEligibility(db, INPUT)).toEqual({
+      eligible: false,
+      reason: 'path_broken',
+    });
+  });
+
+  it('lets the walk read one row more than the limit, so a path over it is seen as over it', async () => {
+    const db = fakeDb(routes(pathRows()));
+
+    await evaluateAdEligibility(db, INPUT);
+
+    const sql = db.calls[1]?.sql.replace(/\s+/g, ' ') ?? '';
+    expect(sql).toContain('chain.depth < $3 + 1');
+    expect(sql).toContain('limit $3 + 1');
+    expect(db.calls[1]?.params[2]).toBe(1000);
+    expect(sql).toContain('c.parent_id is not null');
+    expect(sql).toContain('not exists (select 1 from chain p where p.id = c.parent_id)');
+  });
+
+  it.each([
+    [
+      'an answer served by another provider',
+      { served_provider: 'provider-b' },
+      'provider_different',
+    ],
+    ['an answer whose provider was not recorded', { served_provider: null }, 'provider_unknown'],
+  ])('refuses %s', async (_label, answer, reason) => {
+    const db = fakeDb(routes(pathRows({ answer })));
+
+    expect(await evaluateAdEligibility(db, INPUT)).toEqual({ eligible: false, reason });
+  });
+
+  it('refuses when the topic check’s own provider cannot be read', async () => {
+    const db = fakeDb(routes(pathRows()));
+
+    expect(await evaluateAdEligibility(db, { ...INPUT, classifierProvider: null })).toEqual({
+      eligible: false,
+      reason: 'provider_unknown',
+    });
+  });
+
+  it('judges the provider on the newest answer only, not on earlier ones', async () => {
+    const earlier = {
+      id: 'e',
+      role: 'assistant',
+      age_ms: 5e6,
+      fact_message_id: 'e',
+      chain_broken: false,
+      ...allowedFacts({ served_provider: 'provider-b' }),
+    };
+    const db = fakeDb(routes([...pathRows(), earlier]));
+
+    expect((await evaluateAdEligibility(db, INPUT)).eligible).toBe(true);
+  });
+});
+
+describe('readEarlierUserMessages', () => {
+  it('reads the most recent user messages of the active path, cut and counted as configured', async () => {
+    const db = fakeDb([[/select left\(m\.content/, [{ text: 'newest' }, { text: 'older' }]]]);
+
+    const texts = await readEarlierUserMessages(db, {
+      conversationId: CONVERSATION_ID,
+      leafMessageId: ANSWER_ID,
+      messages: 12,
+      chars: 2_000,
+    });
+
+    expect(texts).toEqual(['newest', 'older']);
+    const call = db.calls[0];
+    expect(call?.params).toEqual([CONVERSATION_ID, ANSWER_ID, 12, 2_000, 1_000]);
+    const sql = call?.sql.replace(/\s+/g, ' ') ?? '';
+    expect(sql).toContain("where chain.role = 'user'");
+    expect(sql).toContain('order by chain.depth asc limit $3');
+    expect(sql).toContain('p.deleted_at is null');
+  });
+});
+
+describe('conversationHeldSensitive', () => {
+  it('asks about this person’s decisions in this conversation, with the sensitive reasons', async () => {
+    const db = fakeDb([[/select exists/, [{ sensitive: true }]]]);
+
+    expect(
+      await conversationHeldSensitive(db, { userId: USER_ID, conversationId: CONVERSATION_ID }),
+    ).toBe(true);
+    expect(db.calls[0]?.params).toEqual([
+      CONVERSATION_ID,
+      USER_ID,
+      ['sensitive_terms', 'sensitive_conversation', 'classifier_sensitive'],
+    ]);
+  });
+
+  it('answers no when nothing earlier was sensitive, and yes when the answer cannot be read', async () => {
+    expect(
+      await conversationHeldSensitive(fakeDb([[/select exists/, [{ sensitive: false }]]]), {
+        userId: USER_ID,
+        conversationId: CONVERSATION_ID,
+      }),
+    ).toBe(false);
+    expect(
+      await conversationHeldSensitive(fakeDb([[/select exists/, []]]), {
+        userId: USER_ID,
+        conversationId: CONVERSATION_ID,
+      }),
+    ).toBe(true);
   });
 });
 

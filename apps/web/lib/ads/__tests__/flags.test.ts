@@ -51,6 +51,23 @@ describe('the ads switches', () => {
     expect([...ADS_STANDING_OVERRIDE_KEYS].sort()).toEqual(Object.values(ADS_FLAG_KEYS).sort());
   });
 
+  it.each([
+    ['off for this person', evaluation('ads.serving', 'off')],
+    ['absent', undefined],
+  ])('omits the master switch from a client’s flags when it is %s', (_label, serving) => {
+    const evaluations = {
+      ...(serving ? { [ADS_FLAG_KEYS.serving]: serving } : {}),
+      other: evaluation('other', 'on'),
+    };
+
+    const visible = clientVisibleFlags(evaluations);
+
+    expect(visible.enabled).toEqual({ other: true });
+    expect(visible.variants).toEqual({ other: 'on' });
+    expect(ADS_FLAG_KEYS.serving in visible.enabled).toBe(false);
+    expect(ADS_FLAG_KEYS.serving in visible.variants).toBe(false);
+  });
+
   it('shows a client the master switch and nothing else', () => {
     const everything = Object.fromEntries(
       [...Object.values(ADS_FLAG_KEYS), ADS_HOLDOUT_FLAG_KEY].map((key) => [

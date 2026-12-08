@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
+import { isMissingRelation } from '@/lib/ads/missing-relation';
 import {
   getSecurityHeaders,
   getCorsHeaders,
@@ -839,8 +840,15 @@ async function queryExportRows<T>(params: {
   userId: string;
   ledger: ExportCompletenessLedger;
   rowLimit?: number;
+  /**
+   * The section's table arrives with a migration that may not be applied where this code runs: a
+   * missing table holds nothing of the person, so the section is empty, not unavailable. Only the
+   * sections that set this are read that way; any other error is still an unavailable section.
+   */
+  absentUntilMigrated?: boolean;
 }): Promise<T[]> {
-  const { db, sql, values, schema, section, userId, ledger, rowLimit } = params;
+  const { db, sql, values, schema, section, userId, ledger, rowLimit, absentUntilMigrated } =
+    params;
   try {
     const rows = await db.query<unknown>(sql, values);
     if (rowLimit !== undefined && rows.length >= rowLimit) {
@@ -858,6 +866,9 @@ async function queryExportRows<T>(params: {
     }
     return parsedRows;
   } catch (error) {
+    // An ads table that is not there yet (the code shipped before migration 0469) holds none of
+    // this person's data: the section is empty, not unavailable. Any other error still is.
+    if (absentUntilMigrated && isMissingRelation(error, section)) return [];
     ledger.sectionUnavailable(section);
     logger.warn({ error, userId, section }, 'User data export section unavailable');
     return [];
@@ -882,6 +893,7 @@ async function queryExportRowsAcrossWorkspaces<T>(params: {
   userId: string;
   ledger: ExportCompletenessLedger;
   rowLimit?: number;
+  absentUntilMigrated?: boolean;
 }): Promise<T[]> {
   const { scopedDbFor, workspaces, ...query } = params;
   const collected: T[] = [];
@@ -1594,6 +1606,7 @@ const adTurnFactExportSchema = z.object({
   sensitive_context: z.boolean().nullable(),
   zero_data_retention_only: z.boolean().nullable(),
   no_training_only: z.boolean().nullable(),
+  served_provider: z.string().nullable(),
   created_at: timestampSchema,
 });
 
@@ -1758,6 +1771,8 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
   rowLimit?: number;
   acrossWorkspaces?: boolean;
   requiresChatFileSchema?: boolean;
+  /** See `queryExportRows`: set on the ads sections only. */
+  absentUntilMigrated?: true;
 }> = [
   // Two roles, two sections. Each one carries what this person supplied or was
   // given, and never the other party's account id.
@@ -2442,12 +2457,13 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
                  tool_used, sources_cited, google_user_data, untrusted_context,
                  attachments_present, large_file_turn, project_sources_present, health_space,
                  memory_in_context, memory_cited, past_chats_cited, sensitive_context,
-                 zero_data_retention_only, no_training_only, created_at
+                 zero_data_retention_only, no_training_only, served_provider, created_at
           from ad_turn_facts
           where user_id = $1
           order by created_at desc
           limit 1000`,
     schema: adTurnFactExportSchema,
+    absentUntilMigrated: true,
     rowLimit: EXPORT_ROW_LIMIT,
   },
   {
@@ -2460,6 +2476,7 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
           order by created_at desc
           limit 1000`,
     schema: adDecisionExportSchema,
+    absentUntilMigrated: true,
     rowLimit: EXPORT_ROW_LIMIT,
   },
   {
@@ -2471,6 +2488,7 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
           order by created_at desc
           limit 1000`,
     schema: adEventExportSchema,
+    absentUntilMigrated: true,
     rowLimit: EXPORT_ROW_LIMIT,
   },
   {
@@ -2480,6 +2498,7 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
           from ad_preferences
           where user_id = $1`,
     schema: adPreferenceExportSchema,
+    absentUntilMigrated: true,
   },
   {
     section: 'developer_prompts',
@@ -3474,6 +3493,7 @@ async function collectUserData(
     rowLimit,
     acrossWorkspaces,
     requiresChatFileSchema,
+    absentUntilMigrated,
   } of ADDITIONAL_EXPORT_SECTIONS) {
     if (requiresChatFileSchema) {
       try {
@@ -3493,6 +3513,7 @@ async function collectUserData(
       userId: user.id,
       ledger,
       ...(rowLimit === undefined ? {} : { rowLimit }),
+      ...(absentUntilMigrated ? { absentUntilMigrated } : {}),
     };
     const rows = acrossWorkspaces
       ? await queryExportRowsAcrossWorkspaces({ scopedDbFor, workspaces, ...query })

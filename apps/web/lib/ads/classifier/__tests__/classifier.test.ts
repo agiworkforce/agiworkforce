@@ -125,6 +125,7 @@ vi.mock('@/lib/logger', async (importOriginal) => {
 });
 
 const {
+  adsClassifierProvider,
   ADS_CLASSIFIER_HARD_INPUT_CHARS,
   ADS_CLASSIFIER_ROUTING_SLOT,
   ADS_CLASSIFIER_PROMPT_ID,
@@ -153,6 +154,7 @@ const MARKER = 'private-turn-text-7f3a';
 const USER_ID = 'user-ads-41c9';
 const INPUT = {
   userId: USER_ID,
+  servedProvider: CLASSIFIER_PROVIDER,
   userText: `which laptop should I buy for coding ${MARKER}`,
   answerText: `Here are three laptops that suit development work ${MARKER}`,
   providerLimits: { zeroDataRetentionOnly: false, noTrainingOnly: false },
@@ -225,6 +227,23 @@ describe('modelAdClassifier', () => {
     expect(translated['max_tokens']).toBe(lastRequest().maxOutputTokens);
     expect(translated['metadata']).toBeUndefined();
     expect(translated['tools']).toBeUndefined();
+  });
+
+  it('names the provider the slot’s model is made by, from the registry', () => {
+    expect(adsClassifierProvider()).toBe(CLASSIFIER_PROVIDER);
+  });
+
+  it.each([
+    ['another provider', 'another-provider'],
+    ['no provider', ''],
+  ])('makes no call when the answer was served by %s', async (_label, servedProvider) => {
+    await expect(
+      modelAdClassifier({ ...INPUT, servedProvider }, new AbortController().signal),
+    ).resolves.toBeNull();
+
+    expect(buildServerProviderAdapter).not.toHaveBeenCalled();
+    expect(recordSettledProviderCost).not.toHaveBeenCalled();
+    expect(outcomes()).toEqual(['no_route']);
   });
 
   it('admits under a no-training limit only on providers that keep inputs out of training', async () => {
@@ -327,7 +346,7 @@ describe('modelAdClassifier', () => {
     expect(recordSettledProviderCost).toHaveBeenCalledTimes(1);
     const settled = recordSettledProviderCost.mock.calls[0]![0];
     expect(settled).toMatchObject({
-      userId: USER_ID,
+      userId: 'anonymous',
       organizationId: null,
       model: CLASSIFIER_MODEL,
       customerCanonicalMicrousd: 0,
@@ -344,6 +363,24 @@ describe('modelAdClassifier', () => {
     });
     expect(String(settled['sourceRef'])).toMatch(/^ads_classifier:/);
     expect(JSON.stringify(settled)).not.toContain(MARKER);
+  });
+
+  it('settles a cost row that carries no identifier of the person, on every way the call ends', async () => {
+    await modelAdClassifier(INPUT, new AbortController().signal);
+    state.stream = () => replying('not json')();
+    await modelAdClassifier(INPUT, new AbortController().signal);
+    state.stream = () =>
+      (async function* (): AsyncIterable<StreamChunk> {
+        yield { type: 'usage', inputTokens: 5, outputTokens: 1 };
+        throw new Error('upstream 500');
+      })();
+    await modelAdClassifier(INPUT, new AbortController().signal);
+
+    expect(recordSettledProviderCost).toHaveBeenCalledTimes(3);
+    for (const [settled] of recordSettledProviderCost.mock.calls) {
+      expect(JSON.stringify(settled)).not.toContain(USER_ID);
+      expect(settled['userId']).toBe('anonymous');
+    }
   });
 
   it('passes a zero-retention limit to the provider request', async () => {

@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import { readAdsConfig } from '@/lib/ads/config';
 import { decideAd } from '@/lib/ads/decision-service';
-import { modelAdClassifier } from '@/lib/ads/classifier';
+import { adsClassifierProvider, modelAdClassifier } from '@/lib/ads/classifier';
 import { resolveAdsHoldoutArm } from '@/lib/ads/holdout';
 import { createHouseProvider } from '@/lib/ads/house-provider';
 import { openAdsRoute } from '@/lib/ads/route-gate';
@@ -36,6 +36,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
       db: scoped.db,
       provider: createHouseProvider(scoped.db),
       classifier: modelAdClassifier,
+      classifierProvider: adsClassifierProvider,
       resolveArm: (subject) => resolveAdsHoldoutArm(subject),
       readAdultEligibility: (userId) => adultEligibilityForGate(userId, 'ads'),
       config: readAdsConfig(),

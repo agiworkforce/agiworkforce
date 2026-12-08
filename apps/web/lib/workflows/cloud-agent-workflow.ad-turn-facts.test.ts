@@ -9,6 +9,8 @@ type NextServerModule = typeof import('next/server');
  */
 const mocks = vi.hoisted(() => ({
   journal: [] as unknown[],
+  /** The facts table as plain storage, keyed by message id; the recorder's own SQL drives it. */
+  factsTable: new Map<string, Record<string, unknown>>(),
   calls: [] as Array<{ sql: string; params: unknown[] }>,
   definitions: vi.fn(async (): Promise<unknown[]> => []),
   afterTasks: [] as Array<() => unknown>,
@@ -28,7 +30,22 @@ const db = {
     if (/select envelope\s+from public\.cloud_agent_events/.test(sql)) return mocks.journal;
     if (/cloud_agent_events/.test(sql)) return [];
     if (/select active_leaf_message_id/.test(sql)) return [{ active_leaf_message_id: null }];
-    if (/insert into public\.ad_turn_facts/.test(sql)) return [{ message_id: params[0] }];
+    if (/^delete from public\.ad_turn_facts/.test(sql)) {
+      const prior = mocks.factsTable.get(params[0] as string);
+      mocks.factsTable.delete(params[0] as string);
+      return prior && /returning/.test(sql) ? [prior] : [];
+    }
+    if (/insert into public\.ad_turn_facts/.test(sql)) {
+      const columns =
+        /\(([^)]+)\)\s+values/
+          .exec(sql)?.[1]
+          ?.split(',')
+          .map((c) => c.trim()) ?? [];
+      const row = Object.fromEntries(columns.map((name, index) => [name, params[index]]));
+      if (mocks.factsTable.has(params[0] as string)) return [];
+      mocks.factsTable.set(params[0] as string, row);
+      return [{ message_id: params[0] }];
+    }
     return [];
   }),
   execute: vi.fn(async (sql: string, params: unknown[] = []) => {
@@ -124,11 +141,19 @@ vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
 
 import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/cloud-contracts';
 
-import { adTurnFactsEligible, type AdTurnFactsRow } from '@/lib/ads/eligibility';
+import { adsClassifierProvider } from '@/lib/ads/classifier';
+import {
+  adTurnFactsEligible,
+  evaluateAdEligibility,
+  type AdTurnFactsRow,
+} from '@/lib/ads/eligibility';
 import { ADS_FLAG_KEYS, adsFlagDefinition } from '@/lib/ads/flags';
 import type { FlagDefinition } from '@/lib/feature-flags/flag-definition';
 
-import type { CloudAgentWorkflowInput } from './cloud-agent-workflow-input';
+import {
+  parseCloudAgentWorkflowInput,
+  type CloudAgentWorkflowInput,
+} from './cloud-agent-workflow-input';
 import {
   settleWorkflowInvocation,
   type WorkflowTerminalOutcome,
@@ -146,6 +171,12 @@ const SERVING_ON: FlagDefinition = {
   archivedAt: null,
   createdAt: '2026-12-01T00:00:00.000Z',
   updatedAt: '2026-12-01T00:00:00.000Z',
+};
+/** The house provider's own switch, which the recorder also requires before it writes. */
+const PROVIDER_HOUSE_ON: FlagDefinition = {
+  ...SERVING_ON,
+  ...adsFlagDefinition(ADS_FLAG_KEYS.providerHouse),
+  defaultVariant: 'on',
 };
 
 function journalled(sequence: number, event: Record<string, unknown>) {
@@ -280,7 +311,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.calls.length = 0;
   mocks.afterTasks.length = 0;
-  mocks.definitions.mockImplementation(async () => [SERVING_ON]);
+  mocks.factsTable.clear();
+  mocks.definitions.mockImplementation(async () => [SERVING_ON, PROVIDER_HOUSE_ON]);
   mocks.summarize.mockResolvedValue({
     status: 'completed',
     outcomes: [],
@@ -363,21 +395,7 @@ describe('ads turn facts from the durable workflow', () => {
     }
   });
 
-  it('writes no row for a resumed leg, a research run, or a run that failed, paused or finished partly', async () => {
-    await settle(
-      input(
-        {},
-        {
-          continuation: {
-            eventSessionId: CONVERSATION_ID,
-            eventTurnId: 'turn-1',
-            initialEventSequence: 5,
-            initialCompletedSteps: 1,
-            invocationContinuation: true,
-          },
-        },
-      ),
-    );
+  it('writes no row for a first leg that was a research run, or failed, paused or finished partly', async () => {
     await settle(input({}, { research: { connectorIds: [], fileSources: [] } }));
     await settle(input(), [TEXT, STOP], 'failed');
     await settle(input(), [TEXT], 'awaiting_input');
@@ -390,5 +408,199 @@ describe('ads turn facts from the durable workflow', () => {
     await settle(input());
 
     expect(mocks.calls.some((call) => /ad_turn_facts/.test(call.sql))).toBe(false);
+  });
+});
+
+const RESUMED_LEG: Partial<CloudAgentWorkflowInput> = {
+  continuation: {
+    eventSessionId: CONVERSATION_ID,
+    eventTurnId: 'turn-1',
+    initialEventSequence: 5,
+    initialCompletedSteps: 1,
+    invocationContinuation: true,
+  },
+};
+const CONTINUE_TURN = { requestId: 'agi.chat.web.continue.operation-2' };
+
+/** The row the eligibility rule reads for the answer once every save has landed. */
+function storedRow(): AdTurnFactsRow | undefined {
+  return mocks.factsTable.get(MESSAGE_ID) as AdTurnFactsRow | undefined;
+}
+
+describe('a continued answer never keeps a clean row (M4)', () => {
+  it("a Continue that used a tool turns the first leg's eligible row ineligible", async () => {
+    await settle(input());
+    expect(adTurnFactsEligible(storedRow()!)).toBe(true);
+
+    await settle(input(CONTINUE_TURN), [TEXT, ...MEMORY_CALL, STOP]);
+
+    expect(storedRow()).toMatchObject({ tool_used: true });
+    expect(adTurnFactsEligible(storedRow()!)).toBe(false);
+  });
+
+  it('a Continue whose own leg is clean still leaves the answer ineligible', async () => {
+    await settle(input());
+    await settle(input(CONTINUE_TURN));
+
+    expect(storedRow()).toMatchObject({ tool_used: null, sources_cited: null });
+    expect(adTurnFactsEligible(storedRow()!)).toBe(false);
+  });
+
+  it('after the ads data was deleted, a Continue writes an ineligible row rather than none', async () => {
+    await settle(input());
+    mocks.factsTable.clear();
+
+    await settle(input(CONTINUE_TURN));
+
+    expect(storedRow()).toBeDefined();
+    expect(adTurnFactsEligible(storedRow()!)).toBe(false);
+  });
+
+  it('records a resumed run leg however it ended, each time ineligible', async () => {
+    for (const [journal, outcome] of [
+      [[TEXT, STOP], 'completed'],
+      [[TEXT, STOP], 'failed'],
+      [[TEXT], 'awaiting_input'],
+      [[TEXT], 'cancelled'],
+    ] as const) {
+      await settle(input(), [TEXT, STOP]);
+      expect(adTurnFactsEligible(storedRow()!)).toBe(true);
+
+      await settle(input({}, RESUMED_LEG), [...journal], outcome);
+
+      expect(adTurnFactsEligible(storedRow()!), outcome).toBe(false);
+      mocks.factsTable.clear();
+    }
+  });
+
+  it('records an approval resume as a continuation', async () => {
+    await settle(input());
+    await settle(
+      input({}, { predecessorApproval: { checkpointId: 'checkpoint-1', leaseToken: 'lease-1' } }),
+    );
+
+    expect(adTurnFactsEligible(storedRow()!)).toBe(false);
+  });
+
+  it('writes nothing for a Continue with the switch absent', async () => {
+    mocks.definitions.mockImplementation(async () => []);
+
+    await settle(input(CONTINUE_TURN), [TEXT, ...MEMORY_CALL, STOP]);
+    await settle(input({}, RESUMED_LEG), [TEXT], 'failed');
+
+    expect(mocks.calls.some((call) => /ad_turn_facts/.test(call.sql))).toBe(false);
+  });
+});
+
+describe('a Continue the recorder would not record for the person (M4)', () => {
+  it.each([
+    ['the opt-out signal', { globalPrivacyControl: true }, [SERVING_ON, PROVIDER_HOUSE_ON]],
+    [
+      'a plan the pilot does not target',
+      {
+        subscriptionTier: 'max',
+        killSwitchSubject: { ...input().processed.killSwitchSubject, plan: 'max' },
+      },
+      [SERVING_ON, PROVIDER_HOUSE_ON],
+    ],
+    ['the house provider switch off', {}, [SERVING_ON]],
+  ] as const)(
+    "takes the first leg's clean row out under %s",
+    async (_label, later, definitions) => {
+      await settle(input());
+      expect(adTurnFactsEligible(storedRow()!)).toBe(true);
+
+      mocks.definitions.mockImplementation(async () => [...definitions]);
+      await settle(input({ ...CONTINUE_TURN, ...later }));
+
+      expect(storedRow()).toBeUndefined();
+    },
+  );
+});
+
+/**
+ * The eligibility rule's own read, fed from the facts table the recorder wrote:
+ * the answer and the question before it, the answer joined to its row.
+ */
+async function eligibilityOf(classifierProvider: string | null) {
+  const db = {
+    query: vi.fn(async (sql: string) => {
+      if (/from public\.web_conversations/.test(sql)) {
+        return [{ active_leaf_message_id: MESSAGE_ID }];
+      }
+      const facts = storedRow();
+      return [
+        {
+          ...facts,
+          id: MESSAGE_ID,
+          role: 'assistant',
+          age_ms: 0,
+          chain_broken: false,
+          fact_message_id: facts ? MESSAGE_ID : null,
+        },
+        {
+          id: 'user-message-1',
+          role: 'user',
+          age_ms: 10,
+          chain_broken: false,
+          fact_message_id: null,
+        },
+      ];
+    }),
+  };
+  return evaluateAdEligibility(db as never, {
+    userId: USER_ID,
+    conversationId: CONVERSATION_ID,
+    messageId: MESSAGE_ID,
+    freshnessMs: 120_000,
+    classifierProvider,
+  });
+}
+
+describe('the provider that served the answer, as the eligibility rule reads it', () => {
+  it("accepts an answer served by the classifier's own provider", async () => {
+    const classifier = adsClassifierProvider();
+    expect(classifier).not.toBeNull();
+
+    await settle(input({ provider: classifier }));
+
+    expect(storedRow()).toMatchObject({ served_provider: classifier });
+    expect(await eligibilityOf(classifier)).toMatchObject({ eligible: true });
+  });
+
+  it('refuses an answer another provider served', async () => {
+    const classifier = adsClassifierProvider();
+    const other = classifier === 'openai' ? 'google' : 'openai';
+
+    await settle(input({ provider: other }));
+
+    expect(storedRow()).toMatchObject({ served_provider: other });
+    expect(await eligibilityOf(classifier)).toEqual({
+      eligible: false,
+      reason: 'provider_different',
+    });
+  });
+});
+
+describe('the opt-out signal on the durable path', () => {
+  it("survives the workflow input's own parse", () => {
+    const turn = input({
+      globalPrivacyControl: true,
+      estimatedCostCents: 1,
+      estimatedPromptTokens: 10,
+      maxTokens: 1024,
+      usedFallback: false,
+      originalModel: 'claude-test',
+      classifierConfidence: 1,
+      resolvedSlot: null,
+      quotaFeature: 'chat',
+      quotaWarningHeader: null,
+      isFlagshipRequest: false,
+      indicResult: {},
+    });
+
+    const parsed = parseCloudAgentWorkflowInput(turn).processed as Record<string, unknown>;
+
+    expect(parsed['globalPrivacyControl']).toBe(true);
   });
 });

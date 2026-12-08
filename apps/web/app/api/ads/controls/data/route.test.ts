@@ -67,6 +67,21 @@ beforeEach(() => {
   mocks.deleteAdsData.mockResolvedValue(4);
 });
 
+describe('DELETE /api/ads/controls/data before the ads migration is applied', () => {
+  it('is not found, with nothing deleted, when the ads tables are not on the database yet', async () => {
+    const actual = await vi.importActual<typeof import('@/lib/ads/controls')>('@/lib/ads/controls');
+    mocks.hasAdsData.mockImplementation(actual.hasAdsData);
+    scoped.db.query.mockRejectedValueOnce(
+      Object.assign(new Error('relation "ad_turn_facts" does not exist'), { code: '42P01' }),
+    );
+
+    const response = await DELETE(del());
+
+    expect(response.status).toBe(404);
+    expect(mocks.deleteAdsData).not.toHaveBeenCalled();
+  });
+});
+
 describe('DELETE /api/ads/controls/data', () => {
   it('is not found with every switch absent and no ads rows, before CSRF or the rate limit', async () => {
     const response = await DELETE(del());

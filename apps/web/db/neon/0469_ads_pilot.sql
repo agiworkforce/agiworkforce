@@ -13,15 +13,24 @@
 --          references profiles, revoke from public and app_rls, grant, enable and force, an owner
 --          policy):
 --            ad_turn_facts   one row per saved chat-route answer, keyed by the answer's message.
---                            Every fact is nullable and null means ineligible, so a fact the
---                            server did not record can only ever mean no ad.
+--                            Every fact is nullable. Null means ineligible for each blocking
+--                            fact, so a fact the server did not record can only ever mean no ad.
+--                            Three columns are the exceptions: sensitive_context blocks only
+--                            when true, the two provider limits read as strictest when null,
+--                            and served_provider is the provider that served the answer, which
+--                            must equal the topic check's provider (null means no ad).
 --            ad_decisions    one row per decision, the ad or the reason there was none.
 --            ad_events       impression, click, hide and report, once each per decision.
 --            ad_preferences  the ads the person hid and the topics they turned off.
 --          The first three are append-only for the application (select, insert, delete): nothing
---          edits a fact, a decision or an event, and delete is for "Delete ads data", erasure and
---          the 30-day purge. ad_preferences also updates. The three event tables hold nothing
---          past 30 days, kept by a purge that is not part of this migration.
+--          edits a fact or an event, and delete is for "Delete ads data", erasure and the 30-day
+--          purge. A decision has one narrow exception: the decision service claims the answer
+--          with a row whose reason is 'classifying' before it spends a model call and finishes
+--          that claim once; a trigger refuses every other update. ad_preferences also updates.
+--          The three event tables hold nothing past 30 days, kept by the application's nightly
+--          retention step.
+--          The topic check's daily spend is bounded from these rows: a person counts their own,
+--          and the platform-wide count is a count-only function that reads no row out.
 --          Two tables hold no user data. ad_house_creatives is the operator-managed catalogue:
 --          user-scoped connections can read approved, reviewed rows and can never write, so a
 --          person's own request cannot change what is served. ad_metrics_daily holds totals per
@@ -69,13 +78,16 @@ create table if not exists public.ad_turn_facts (
   sensitive_context boolean,
   zero_data_retention_only boolean,
   no_training_only boolean,
+  served_provider text,
   created_at timestamptz not null default now(),
   constraint ad_turn_facts_surface_check
     check (surface in ('web', 'desktop')),
   constraint ad_turn_facts_plan_tier_check
     check (plan_tier is null or plan_tier ~ '^[a-z][a-z0-9_-]{0,39}$'),
   constraint ad_turn_facts_task_type_check
-    check (task_type is null or task_type ~ '^[a-z][a-z0-9_-]{0,63}$')
+    check (task_type is null or task_type ~ '^[a-z][a-z0-9_-]{0,63}$'),
+  constraint ad_turn_facts_served_provider_check
+    check (served_provider is null or served_provider ~ '^[a-z][a-z0-9_.-]{0,63}$')
 );
 
 create index if not exists ad_turn_facts_conversation_idx
@@ -96,7 +108,9 @@ comment on column public.ad_turn_facts.workspace_turn is
 comment on column public.ad_turn_facts.surface is
   'web or desktop. A turn from any other surface gets no row.';
 comment on column public.ad_turn_facts.temporary_chat is
-  'Every boolean fact is true when the thing was present and null when the server did not record it. Null is ineligible, and so is true, except the two provider limits, which are inputs to route admission and not eligibility.';
+  'Every boolean fact is true when the thing was present, false when it was not and null when the server did not record it. For every blocking fact, null and true are both ineligible. The exceptions: sensitive_context blocks only when true (the chat route never sets it, and every source it would stand for is a blocking fact of its own), and the two provider limits are inputs to route admission, where null reads as the strictest.';
+comment on column public.ad_turn_facts.served_provider is
+  'The provider key that served the final answer, or null when it is unknown or more than one provider was involved. A turn may carry an ad only when this equals the provider the topic check will call, so no text reaches a provider that did not already process it.';
 
 revoke all on public.ad_turn_facts from public, app_rls;
 grant select, insert, delete on public.ad_turn_facts to app_rls;
@@ -180,7 +194,7 @@ create index if not exists ad_decisions_created_idx
   on public.ad_decisions (created_at);
 
 comment on table public.ad_decisions is
-  'One decision per answer: the ad that was chosen, or the closed reason there was none. The reason stays here and is never sent to the client. Frequency caps are counted from the rows with outcome ad. Kept 30 days.';
+  'One decision per answer: the ad that was chosen, or the closed reason there was none. The reason stays here and is never sent to the client. Frequency caps are counted from the rows with outcome ad. A row with reason classifying is a claim: the answer is being classified or the request died while doing it, so the answer gets no ad, and the claim counts as a topic-check call toward the daily limits. Kept 30 days.';
 comment on column public.ad_decisions.message_id is
   'The answer the decision was for. Unique, so a second request for the same answer can never serve a second ad.';
 comment on column public.ad_decisions.arm is
@@ -194,6 +208,9 @@ comment on column public.ad_decisions.ad_id is
 
 revoke all on public.ad_decisions from public, app_rls;
 grant select, insert, delete on public.ad_decisions to app_rls;
+-- Only the columns a finished claim sets, so identity, conversation, arm and time cannot change.
+grant update (outcome, reason, topic, provider, ad_id, ad_advertiser, ad_title, latency_ms)
+  on public.ad_decisions to app_rls;
 alter table public.ad_decisions enable row level security;
 alter table public.ad_decisions force row level security;
 
@@ -210,6 +227,59 @@ create policy ad_decisions_owner
          and conversation.user_id = (select public.current_app_user_id())
     )
   );
+
+-- A decision is never edited, with one exception: a claim in progress is finished once, into the
+-- ad or the reason there was none. Anything else (a finished decision, a second finish) is refused.
+create or replace function public.ad_decisions_finish_claim_only()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  if old.reason <> 'classifying' or new.reason = 'classifying' then
+    raise exception 'ad_decisions rows are append-only; only a claim in progress may be finished, once'
+      using errcode = '55000';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists ad_decisions_finish_claim_only on public.ad_decisions;
+create trigger ad_decisions_finish_claim_only
+  before update on public.ad_decisions
+  for each row execute function public.ad_decisions_finish_claim_only();
+
+-- The reasons a decision row only carries once the topic check was started: the claim itself and
+-- every way a started check ends. The partial index and the count below name the same list, so the
+-- count reads only the index. The application's AD_CLASSIFIER_CALL_REASONS is the same list.
+create index if not exists ad_decisions_classifier_calls_idx
+  on public.ad_decisions (created_at)
+  where reason in (
+    'classifying', 'ad_shown', 'classifier_failed', 'classifier_sensitive', 'classifier_unsure',
+    'classifier_no_topic', 'classifier_timeout', 'no_match'
+  );
+
+-- How many topic checks were started in the last 24 hours, across every person. Row security hides
+-- other people's decisions from a person's own connection, so the platform-wide daily limit reads
+-- the count through this function, which returns one number and no row.
+create or replace function public.ads_classifier_calls_last_day()
+returns bigint
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select count(*)
+    from public.ad_decisions
+   where created_at > now() - interval '24 hours'
+     and reason in (
+       'classifying', 'ad_shown', 'classifier_failed', 'classifier_sensitive', 'classifier_unsure',
+       'classifier_no_topic', 'classifier_timeout', 'no_match'
+     );
+$$;
+
+revoke all on function public.ads_classifier_calls_last_day() from public;
+grant execute on function public.ads_classifier_calls_last_day() to app_rls;
 
 create table if not exists public.ad_events (
   id uuid primary key default gen_random_uuid(),
@@ -333,11 +403,23 @@ create table if not exists public.ad_house_creatives (
   constraint ad_house_creatives_cta_label_check
     check (char_length(btrim(cta_label)) between 1 and 40),
   constraint ad_house_creatives_href_check
-    check (char_length(href) <= 2048 and href ~ '^/([^/\\[:space:][:cntrl:]][^\\[:space:][:cntrl:]]*)?$'),
+    check (
+      char_length(href) <= 2048
+      and href ~ '^/([^/\\[:space:][:cntrl:]][^\\[:space:][:cntrl:]]*)?$'
+      and href !~* '^/api([/?#]|%2f|$)'
+      and href !~* '^/[^/?#]*%(41|49|50|61|69|70)'
+      and href !~* '(^|/)(\.|%2e){1,2}($|[/?#]|%2f)'
+    ),
   constraint ad_house_creatives_image_path_check
     check (
       image_path is null
-      or (char_length(image_path) <= 2048 and image_path ~ '^/([^/\\[:space:][:cntrl:]][^\\[:space:][:cntrl:]]*)?$')
+      or (
+        char_length(image_path) <= 2048
+        and image_path ~ '^/([^/\\[:space:][:cntrl:]][^\\[:space:][:cntrl:]]*)?$'
+        and image_path !~* '^/api([/?#]|%2f|$)'
+        and image_path !~* '^/[^/?#]*%(41|49|50|61|69|70)'
+        and image_path !~* '(^|/)(\.|%2e){1,2}($|[/?#]|%2f)'
+      )
     ),
   constraint ad_house_creatives_window_check
     check (starts_at is null or ends_at is null or ends_at > starts_at),
@@ -362,7 +444,7 @@ comment on table public.ad_house_creatives is
 comment on column public.ad_house_creatives.reviewed_by is
   'The account id of the platform admin who reviewed the ad, as plain text with no foreign key, so removing that account never removes or blocks a catalogue row. It names an operator, never a customer.';
 comment on column public.ad_house_creatives.href is
-  'A path on this origin, as the contract''s same-origin rule.';
+  'A path on this origin, as the contract''s same-origin rule, and never one that reaches this origin''s API: not under /api, no percent-encoded letters of api in the first segment, no dot segment. The same three rules as adPathReachesApi in the ads contract.';
 
 revoke all on public.ad_house_creatives from public, app_rls;
 grant select on public.ad_house_creatives to app_rls;
@@ -382,7 +464,7 @@ create table if not exists public.ad_metrics_daily (
   created_at timestamptz not null default now(),
   primary key (day, arm, metric),
   constraint ad_metrics_daily_arm_check
-    check (arm in ('control', 'ads')),
+    check (arm in ('control', 'ads', 'all')),
   constraint ad_metrics_daily_metric_check
     check (metric ~ '^[a-z][a-z0-9_]{0,63}$'),
   constraint ad_metrics_daily_value_check
@@ -390,7 +472,7 @@ create table if not exists public.ad_metrics_daily (
 );
 
 comment on table public.ad_metrics_daily is
-  'Daily totals per arm, with no user id, rolled up from the 30-day tables before they are purged. Written and read on the owner connection only: no user-scoped connection can reach it.';
+  'Daily totals per arm (all for a total that belongs to no arm, such as the purge backlog), with no user id, rolled up from the 30-day tables before they are purged. Written and read on the owner connection only: no user-scoped connection can reach it.';
 
 revoke all on public.ad_metrics_daily from public, app_rls;
 alter table public.ad_metrics_daily enable row level security;

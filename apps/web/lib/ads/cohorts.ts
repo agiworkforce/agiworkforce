@@ -2,7 +2,10 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
-import { activityUserIds } from '@/features/admin/services/product-metrics';
+import {
+  activityUserIds,
+  paidSubscriptionUserIds,
+} from '@/features/admin/services/product-metrics';
 import { ACTIVE_SUBSCRIPTION_STATUSES } from '@/lib/constants';
 
 import { AD_ARMS, ADS_RETENTION_DAYS } from './constants';
@@ -14,7 +17,7 @@ import { AD_ARMS, ADS_RETENTION_DAYS } from './constants';
  * Ads defines neither measure itself. Activity is `activityUserIds` from
  * `features/admin/services/product-metrics.ts`, the same set that module's
  * retention uses, and a paid plan is the same entitled, non-free subscription
- * its conversion counts (`ACTIVE_SUBSCRIPTION_STATUSES`, `plan_tier <> 'free'`).
+ * its conversion counts (`paidSubscriptionUserIds`, from the same module).
  * Upgrade figures mean nothing until upgrades open.
  *
  * It has to run before the 30-day purge: a cohort of day X is measured on
@@ -46,11 +49,11 @@ const COHORT_SQL = `
       ) active
       join cohort on cohort.user_id = active.user_id
   ), paid as (
-    select distinct subscription.user_id
-      from public.subscriptions subscription
-      join cohort on cohort.user_id = subscription.user_id
-     where subscription.status = any($5::text[])
-       and subscription.plan_tier <> 'free'
+    select distinct holder.user_id
+      from (
+        ${paidSubscriptionUserIds('$5::text[]')}
+      ) holder
+      join cohort on cohort.user_id = holder.user_id
   )
   select cohort.arm,
          count(*)::int as cohort_size,

@@ -34,6 +34,7 @@ import type {
 import type { ProcessedRequest } from './request-processor';
 import {
   canPersistAssistantTurn,
+  continuesSavedAnswer,
   extractAssistantFinishReason,
   extractAssistantTextDelta,
   patchAssistantTurnSourceUrls,
@@ -253,13 +254,17 @@ export function buildManagedAgentStream(
     const research: PersistedTurnResearch | null = researchReport
       ? buildPersistedTurnResearch(researchReport)
       : null;
+    // A continued answer is recorded on every save, however the leg ended, so
+    // a row an earlier leg left is never kept as it was.
+    const continuationLeg =
+      input.persistsRunContinuation === true || continuesSavedAnswer(input.processed);
     await persistAssistantTurn({
       processed: input.processed,
       userId: input.userId,
-      ...(outcome === 'completed' &&
-      !input.persistsRunContinuation &&
-      (lastTaskState === 'ready_for_review' || lastTaskState === 'completed')
-        ? { recordAdTurnFacts: 'managed' as const }
+      ...(continuationLeg ||
+      (outcome === 'completed' &&
+        (lastTaskState === 'ready_for_review' || lastTaskState === 'completed'))
+        ? { recordAdTurnFacts: 'managed' as const, continuationLeg }
         : {}),
       snapshot: {
         content,
