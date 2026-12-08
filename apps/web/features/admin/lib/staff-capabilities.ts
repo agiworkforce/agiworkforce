@@ -278,6 +278,7 @@ export const ROUTE_CAPABILITIES: Readonly<Record<string, RouteRequirement>> = {
   'DELETE /api/admin/upgrade-access/codes': 'upgrade_codes.manage',
   'GET /api/admin/usage-promotions': 'plans.read',
   'PUT /api/admin/usage-promotions': 'plans.manage',
+  'POST /api/admin/usage-promotions': 'plans.manage',
   'GET /api/admin/waitlist': PLATFORM_ADMIN_ONLY,
   'GET /api/admin/waitlist/export': PLATFORM_ADMIN_ONLY,
 
