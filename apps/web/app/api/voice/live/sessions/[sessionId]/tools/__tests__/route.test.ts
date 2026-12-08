@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   touchVoiceSession: vi.fn(),
   handleLiveVoiceToolCall: vi.fn(),
   recordAuditEvent: vi.fn(),
+  resolveEntitlementBundle: vi.fn(),
 }));
 
 vi.mock('@/lib/api-auth', async () => ({
@@ -92,6 +93,10 @@ vi.mock('@/lib/security-audit', () => ({
   sanitizeAuditDetail: vi.fn(),
   recordAuditEvent: mocks.recordAuditEvent,
 }));
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<EntitlementResolutionModule>()),
+  resolveEntitlementBundle: mocks.resolveEntitlementBundle,
+}));
 vi.mock('@/lib/voice/live-voice-tool-runner', () => ({
   handleLiveVoiceToolCall: mocks.handleLiveVoiceToolCall,
 }));
@@ -118,6 +123,7 @@ import { POST } from '../route';
 type VoiceSessionStoreModule = typeof import('../../../lib/voice-session-store');
 type ApiAuthModule = typeof import('@/lib/api-auth');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
+type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
 
 const SESSION_ID = 'sess_provider_1';
 const db = { query: vi.fn() };
@@ -148,6 +154,7 @@ describe('POST /api/voice/live/sessions/[sessionId]/tools', () => {
     mocks.getUserScopedDb.mockResolvedValue({ db, userId: 'user-1' });
     mocks.touchVoiceSession.mockResolvedValue(session);
     mocks.handleLiveVoiceToolCall.mockResolvedValue({ status: 'completed', output: 'sunny' });
+    mocks.resolveEntitlementBundle.mockResolvedValue({ plan: 'pro' });
   });
 
   it('refuses a request without a session', async () => {
@@ -231,10 +238,46 @@ describe('POST /api/voice/live/sessions/[sessionId]/tools', () => {
         conversationId: 'conv-1',
         modelId: 'gpt-realtime',
         offeredTools: ['web_search'],
+        textFilesOnly: false,
         call,
       }),
     );
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('reads the operator switches for this caller, their workspace and their plan (S-F57)', async () => {
+    const response = await POST(
+      new NextRequest(`http://localhost/api/voice/live/sessions/${SESSION_ID}/tools`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-vercel-ip-country': 'de',
+        },
+        body: JSON.stringify(call),
+      }),
+      context,
+    );
+
+    expect(response.status).toBe(200);
+    const [input] = mocks.handleLiveVoiceToolCall.mock.calls[0]! as [Record<string, unknown>];
+    expect(input['killSwitchSubject']).toMatchObject({
+      userId: 'user-1',
+      workspaceId: 'org-1',
+      plan: 'pro',
+      country: 'DE',
+    });
+  });
+
+  it('holds a Free caller to text files, from the plan resolved for this call', async () => {
+    mocks.resolveEntitlementBundle.mockResolvedValue({ plan: 'free' });
+
+    const response = await POST(request(call), context);
+
+    expect(response.status).toBe(200);
+    expect(mocks.resolveEntitlementBundle).toHaveBeenCalledWith(db, 'user-1');
+    expect(mocks.handleLiveVoiceToolCall).toHaveBeenCalledWith(
+      expect.objectContaining({ textFilesOnly: true }),
+    );
   });
 
   it('audits an approval decision once the tool has run', async () => {

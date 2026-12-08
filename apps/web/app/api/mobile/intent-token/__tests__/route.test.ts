@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { canAccessModelForSubscriptionTier, getSelectableModels } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/security-audit');
 type ScanModule1 = typeof import('@/lib/server/mobile-intent-tokens');
 
-const { mockQuery, mockIssue, mockRevoke, mockRevokeById } = vi.hoisted(() => ({
+const { mockQuery, mockIssue, mockRevoke, mockRevokeById, mockEntitlement } = vi.hoisted(() => ({
+  mockEntitlement: vi.fn(),
   mockQuery: vi.fn(),
   mockIssue: vi.fn(),
   mockRevoke: vi.fn(),
@@ -38,7 +40,23 @@ vi.mock('@/lib/server/mobile-intent-tokens', async (importOriginal) => ({
   revokeMobileIntentTokenById: (...args: unknown[]) => mockRevokeById(...args),
 }));
 
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<EntitlementResolutionModule>()),
+  resolveEntitlementBundle: (...args: unknown[]) => mockEntitlement(...args),
+}));
+
 import { DELETE, POST } from '../route';
+type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
+
+function modelOnPlanOnly(included: string, excluded: string): string {
+  const model = getSelectableModels().find(
+    (candidate) =>
+      canAccessModelForSubscriptionTier(candidate.id, included) &&
+      !canAccessModelForSubscriptionTier(candidate.id, excluded),
+  );
+  if (!model) throw new Error(`The catalog has no ${included} model outside ${excluded}`);
+  return model.id;
+}
 
 const INSTALL_ID = '11111111-1111-4111-8111-111111111111';
 const TOKEN_ID = '22222222-2222-4222-8222-222222222222';
@@ -73,6 +91,32 @@ describe('/api/mobile/intent-token', () => {
       installId: INSTALL_ID,
       defaultModelId: null,
     });
+  });
+
+  it('stores Auto for a default model the plan does not include', async () => {
+    const maxOnly = modelOnPlanOnly('max', 'pro');
+    mockEntitlement.mockResolvedValueOnce({ plan: 'basic' });
+    mockQuery.mockResolvedValueOnce([{ id: 'device-row' }]);
+    mockIssue.mockResolvedValueOnce({ token: `agi_it_${'a'.repeat(43)}`, tokenId: TOKEN_ID });
+    const res = await POST(request('POST', { installId: INSTALL_ID, defaultModelId: maxOnly }));
+    expect(res.status).toBe(201);
+    expect(mockIssue).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ defaultModelId: 'auto' }),
+    );
+  });
+
+  it('keeps a default model the plan includes', async () => {
+    const maxOnly = modelOnPlanOnly('max', 'pro');
+    mockEntitlement.mockResolvedValueOnce({ plan: 'max' });
+    mockQuery.mockResolvedValueOnce([{ id: 'device-row' }]);
+    mockIssue.mockResolvedValueOnce({ token: `agi_it_${'a'.repeat(43)}`, tokenId: TOKEN_ID });
+    const res = await POST(request('POST', { installId: INSTALL_ID, defaultModelId: maxOnly }));
+    expect(res.status).toBe(201);
+    expect(mockIssue).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ defaultModelId: maxOnly }),
+    );
   });
 
   it('refuses an install the caller has not registered', async () => {

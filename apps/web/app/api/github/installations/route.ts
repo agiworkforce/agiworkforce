@@ -8,8 +8,11 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { withRateLimit } from '@/lib/rate-limit';
 import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-response';
 import {
+  GITHUB_UNLINKED_NOTICE,
   deleteGitHubAppInstallation,
   isGitHubInstallationLinkingAvailable,
+  mayUninstallGitHubApp,
+  type InstallationAuthorityRow,
 } from '@/lib/github-app';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { withPrivateNoStore } from '@/lib/private-cache-policy';
@@ -191,10 +194,13 @@ async function handleDelete(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
-  let owned: Pick<GitHubInstallationRow, 'id' | 'account_login'> | undefined;
+  let owned: InstallationAuthorityRow | undefined;
   try {
-    [owned] = await db.query<Pick<GitHubInstallationRow, 'id' | 'account_login'>>(
-      `select id, account_login
+    [owned] = await db.query<InstallationAuthorityRow>(
+      `select id,
+              account_login,
+              ownership_verified_at is not null as ownership_verified,
+              installation_authority
          from github_installations
         where installation_id = $1
           and user_id = $2
@@ -208,6 +214,37 @@ async function handleDelete(request: NextRequest): Promise<NextResponse> {
 
   if (!owned) {
     return NextResponse.json({ error: 'Installation not found' }, { status: 404 });
+  }
+
+  if (!mayUninstallGitHubApp(owned)) {
+    try {
+      await db.execute(
+        'delete from github_installations where installation_id = $1 and user_id = $2',
+        [installationId, userId],
+      );
+    } catch (err) {
+      logger.error({ err, userId, installationId }, 'Failed to unlink GitHub installation');
+      return NextResponse.json({ error: 'Failed to disconnect' }, { status: 500 });
+    }
+    await recordAuditEvent({
+      userId,
+      eventType: 'connector_removed',
+      request,
+      outcome: 'success',
+      severity: 'warning',
+      detail: {
+        resourceType: 'github_installation',
+        resourceId: String(installationId),
+        resourceName: owned.account_login,
+        source: 'github',
+        status: 'unlinked',
+      },
+    });
+    return NextResponse.json({
+      success: true,
+      revoked: 'unlinked',
+      notice: GITHUB_UNLINKED_NOTICE,
+    });
   }
 
   const revocation = await deleteGitHubAppInstallation(installationId);

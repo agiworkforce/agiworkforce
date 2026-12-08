@@ -1,7 +1,14 @@
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync, mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { app, desktopCapturer, screen, systemPreferences } from 'electron';
+import {
+  app,
+  clipboard,
+  ClipboardItem,
+  desktopCapturer,
+  screen,
+  systemPreferences,
+} from 'electron';
 import {
   readDeviceFrontWindow,
   type DeviceFrontWindow,
@@ -18,6 +25,7 @@ import {
   readHelperReply,
 } from './computerUseProtocol';
 import { FRAME_SAMPLE_WIDTH, frameDiffers, frameLuma } from './computerUseLoop';
+import { readImagePng } from './clipboardService';
 
 /**
  * Desktop computer use: what is on the screen, and the mouse and keyboard.
@@ -69,6 +77,7 @@ const MAX_FRAME_WIDTH = 1_280;
 const MAX_PNG_BASE64_LENGTH = 900_000;
 const JPEG_QUALITY = 82;
 const HELPER_REPLY_TIMEOUT_MS = 15_000;
+const HELPER_EXIT_WAIT_MS = 2_000;
 
 interface CaptureFrame {
   displayId: number;
@@ -145,6 +154,19 @@ let pending: Array<{
 }> = [];
 let buffer = '';
 
+interface ClipboardFallback {
+  text: string;
+  png: Buffer | null;
+}
+
+/** Whether the clipboard is set aside, or a request to set it aside is on its way. */
+let clipboardAside = false;
+/** The helper holding the clipboard, with the text and image kept in case it dies holding it. */
+let clipboardHolder: { child: ChildProcessWithoutNullStreams; fallback: ClipboardFallback } | null =
+  null;
+/** Settles once a stopped helper has exited, and so has put the clipboard back. */
+let helperRetired: Promise<void> = Promise.resolve();
+
 function settleAllPending(error: Error): void {
   const waiting = pending;
   pending = [];
@@ -175,11 +197,21 @@ function startHelper(): ChildProcessWithoutNullStreams | ComputerUseUnsupported 
     buffer = framed.rest;
     for (const line of framed.lines) readHelperLine(line);
   });
-  child.on('exit', () => {
-    if (helper !== child) return;
-    helper = null;
-    buffer = '';
-    settleAllPending(new ComputerUseRefused('failed', 'The input helper stopped unexpectedly.'));
+  child.on('exit', (code, signal) => {
+    if (helper === child) {
+      helper = null;
+      buffer = '';
+      clipboardAside = false;
+      settleAllPending(new ComputerUseRefused('failed', 'The input helper stopped unexpectedly.'));
+    }
+    // A replaced helper may still hold the user's clipboard, so this runs
+    // whichever helper is current.
+    if (clipboardHolder?.child === child) {
+      const { fallback } = clipboardHolder;
+      clipboardHolder = null;
+      // The helper exits 0 only after putting the clipboard back.
+      if (code !== 0 || signal !== null) void putBackFallback(fallback);
+    }
   });
   child.on('error', (error) => {
     if (helper !== child) return;
@@ -194,15 +226,87 @@ export function forgetLastFrame(): void {
   lastFrame = null;
 }
 
-function discardHelper(message: string): void {
-  helper?.kill('SIGKILL');
+/**
+ * Retires the current helper and rejects every request waiting on it. A stop
+ * sends SIGTERM so the helper puts the clipboard back itself; a helper that
+ * stopped answering gets SIGKILL, and the exit handler puts back the copy
+ * kept here.
+ */
+function discardHelper(message: string, signal: NodeJS.Signals = 'SIGTERM'): void {
+  const stopping = helper;
+  if (stopping && stopping.exitCode === null && stopping.signalCode === null) {
+    helperRetired = new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, HELPER_EXIT_WAIT_MS);
+      timer.unref?.();
+      stopping.once('exit', () => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+  }
+  stopping?.kill(signal);
   helper = null;
   buffer = '';
+  clipboardAside = false;
   settleAllPending(new ComputerUseRefused('failed', message));
 }
 
 export function stopComputerUseHelper(): void {
   discardHelper('The input helper was stopped.');
+}
+
+async function putBackFallback(fallback: ClipboardFallback): Promise<void> {
+  const entries: Record<string, string | Blob> = {};
+  if (fallback.text !== '') entries['text/plain'] = fallback.text;
+  if (fallback.png && fallback.png.length > 0) {
+    entries['image/png'] = new Blob([new Uint8Array(fallback.png)], { type: 'image/png' });
+  }
+  try {
+    if (Object.keys(entries).length === 0) clipboard.clear();
+    else await clipboard.write([new ClipboardItem(entries)]);
+  } catch (error) {
+    console.warn('[computer-use] the clipboard could not be put back:', error);
+  }
+}
+
+/**
+ * Sets the clipboard aside for a run without the clipboard grant: the helper
+ * copies every type of every item into its memory and empties the clipboard,
+ * so a click on Paste in a menu or a context menu pastes nothing. The helper
+ * puts it back when asked (`restoreClipboard`) and whenever it stops. The
+ * text and image are also kept here, to put back if the helper dies holding
+ * it. Refuses when the clipboard cannot be set aside, rather than run with it
+ * in reach.
+ */
+export async function setClipboardAside(): Promise<void> {
+  if (clipboardAside) return;
+  clipboardAside = true;
+  try {
+    await helperRetired;
+    const [text, png] = await Promise.all([clipboard.readText(), readImagePng()]);
+    if (!clipboardAside) return;
+    await sendToHelper({ action: 'clipboardAside' });
+    // A restore asked for while this was on its way may have found no helper to ask.
+    if (!clipboardAside) await sendToHelper({ action: 'clipboardRestore' });
+    else if (helper) clipboardHolder = { child: helper, fallback: { text, png } };
+  } catch (error) {
+    clipboardAside = false;
+    const cause = error instanceof Error ? ` ${error.message}` : '';
+    throw new ComputerUseRefused(
+      'failed',
+      `The user's clipboard could not be set aside, so this step did not run. Without clipboard access the clipboard is kept empty while you use the computer; ask the user to allow clipboard access, or try again.${cause}`,
+    );
+  }
+}
+
+/** Puts back a clipboard `setClipboardAside` set aside. */
+export async function restoreClipboard(): Promise<void> {
+  if (!clipboardAside) return;
+  clipboardAside = false;
+  const holder = clipboardHolder;
+  if (!helper || helper.exitCode !== null) return;
+  await sendToHelper({ action: 'clipboardRestore' });
+  if (clipboardHolder === holder) clipboardHolder = null;
 }
 
 function sendToHelper(request: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -218,6 +322,7 @@ function sendToHelper(request: Record<string, unknown>): Promise<Record<string, 
     const timer = setTimeout(() => {
       discardHelper(
         'The input helper did not answer, so it was stopped. Anything it was typing may be partly entered. Take a new screenshot before the next step.',
+        'SIGKILL',
       );
     }, HELPER_REPLY_TIMEOUT_MS);
     pending.push({

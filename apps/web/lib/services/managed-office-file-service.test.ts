@@ -34,12 +34,15 @@ describe('managed Office file service', () => {
 
   it('rejects host paths and oversized document content', async () => {
     await expect(
-      generateManagedOfficeFile({
-        format: 'docx',
-        filename: '/tmp/report.docx',
-        title: 'Quarterly report',
-        content: 'Safe content',
-      }),
+      generateManagedOfficeFile(
+        {
+          format: 'docx',
+          filename: '/tmp/report.docx',
+          title: 'Quarterly report',
+          content: 'Safe content',
+        },
+        { textFilesOnly: false },
+      ),
     ).resolves.toEqual({
       ok: false,
       code: 'invalid_office_file_request',
@@ -48,12 +51,15 @@ describe('managed Office file service', () => {
     });
 
     await expect(
-      generateManagedOfficeFile({
-        format: 'docx',
-        filename: 'report.docx',
-        title: 'Quarterly report',
-        content: 'x'.repeat(100_001),
-      }),
+      generateManagedOfficeFile(
+        {
+          format: 'docx',
+          filename: 'report.docx',
+          title: 'Quarterly report',
+          content: 'x'.repeat(100_001),
+        },
+        { textFilesOnly: false },
+      ),
     ).resolves.toEqual({
       ok: false,
       code: 'invalid_office_file_request',
@@ -63,12 +69,15 @@ describe('managed Office file service', () => {
   });
 
   it('creates a real DOCX package with the requested content', async () => {
-    const result = await generateManagedOfficeFile({
-      format: 'docx',
-      filename: 'launch-brief',
-      title: 'Launch brief',
-      content: '# Priorities\n\n- Website\n- Mobile\n\nShip the real behavior.',
-    });
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'docx',
+        filename: 'launch-brief',
+        title: 'Launch brief',
+        content: '# Priorities\n\n- Website\n- Mobile\n\nShip the real behavior.',
+      },
+      { textFilesOnly: false },
+    );
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -97,14 +106,17 @@ describe('managed Office file service', () => {
   });
 
   it('writes the document title once when the content repeats it as its first heading', async () => {
-    const result = await generateManagedOfficeFile({
-      format: 'docx',
-      filename: 'inventory',
-      title: 'Inventory Summary',
-      content: ['# **Inventory Summary**', '', 'Red units: 2', '', '## Inventory Summary'].join(
-        '\n',
-      ),
-    });
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'docx',
+        filename: 'inventory',
+        title: 'Inventory Summary',
+        content: ['# **Inventory Summary**', '', 'Red units: 2', '', '## Inventory Summary'].join(
+          '\n',
+        ),
+      },
+      { textFilesOnly: false },
+    );
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -117,12 +129,15 @@ describe('managed Office file service', () => {
 
   describe('a contents section in DOCX content', () => {
     async function documentXml(content: string): Promise<string> {
-      const result = await generateManagedOfficeFile({
-        format: 'docx',
-        filename: 'guide',
-        title: 'Onboarding guide',
-        content,
-      });
+      const result = await generateManagedOfficeFile(
+        {
+          format: 'docx',
+          filename: 'guide',
+          title: 'Onboarding guide',
+          content,
+        },
+        { textFilesOnly: false },
+      );
       expect(result.ok).toBe(true);
       if (!result.ok) return '';
       const archive = await JSZip.loadAsync(result.data);
@@ -202,21 +217,24 @@ describe('managed Office file service', () => {
   });
 
   it('turns a pipe table in DOCX content into a real Word table', async () => {
-    const result = await generateManagedOfficeFile({
-      format: 'docx',
-      filename: 'cost-report',
-      title: 'Cost report',
-      content: [
-        '# Vendors',
-        '',
-        '| Vendor | Region | Annual cost |',
-        '| --- | --- | --- |',
-        '| Halcyon Supply | EMEA | 88400 |',
-        '| Ridgeway Labs | APAC | 13975 |',
-        '',
-        'Totals exclude tax.',
-      ].join('\n'),
-    });
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'docx',
+        filename: 'cost-report',
+        title: 'Cost report',
+        content: [
+          '# Vendors',
+          '',
+          '| Vendor | Region | Annual cost |',
+          '| --- | --- | --- |',
+          '| Halcyon Supply | EMEA | 88400 |',
+          '| Ridgeway Labs | APAC | 13975 |',
+          '',
+          'Totals exclude tax.',
+        ].join('\n'),
+      },
+      { textFilesOnly: false },
+    );
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -303,12 +321,15 @@ describe('managed Office file service', () => {
   });
 
   it('creates a real PDF and a real CSV', async () => {
-    const pdf = await generateManagedOfficeFile({
-      format: 'pdf',
-      filename: 'summary',
-      title: 'Q3 summary',
-      content: '# Results\n\nRevenue grew.\n\n- Retention held\n',
-    });
+    const pdf = await generateManagedOfficeFile(
+      {
+        format: 'pdf',
+        filename: 'summary',
+        title: 'Q3 summary',
+        content: '# Results\n\nRevenue grew.\n\n- Retention held\n',
+      },
+      { textFilesOnly: false },
+    );
 
     expect(pdf.ok).toBe(true);
     if (!pdf.ok) return;
@@ -316,15 +337,18 @@ describe('managed Office file service', () => {
     expect(pdf.mimeType).toBe('application/pdf');
     expect(pdf.data.subarray(0, 5).toString()).toBe('%PDF-');
 
-    const csv = await generateManagedOfficeFile({
-      format: 'csv',
-      filename: 'regions',
-      title: 'Regions',
-      rows: [
-        ['region', 'revenue'],
-        ['north, upper', 4100],
-      ],
-    });
+    const csv = await generateManagedOfficeFile(
+      {
+        format: 'csv',
+        filename: 'regions',
+        title: 'Regions',
+        rows: [
+          ['region', 'revenue'],
+          ['north, upper', 4100],
+        ],
+      },
+      { textFilesOnly: false },
+    );
 
     expect(csv.ok).toBe(true);
     if (!csv.ok) return;
@@ -334,22 +358,25 @@ describe('managed Office file service', () => {
   });
 
   it('creates a real PPTX package with editable slide text', async () => {
-    const result = await generateManagedOfficeFile({
-      format: 'pptx',
-      filename: 'release-plan.pptx',
-      title: 'Release plan',
-      slides: [
-        {
-          title: 'Release order',
-          bullets: ['Website first', 'Mobile second', 'Desktop third'],
-          speaker_notes: 'Keep lower-priority surfaces out of this release.',
-        },
-        {
-          title: 'Definition of done',
-          bullets: ['Real behavior', 'Focused tests', 'Verified build'],
-        },
-      ],
-    });
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'pptx',
+        filename: 'release-plan.pptx',
+        title: 'Release plan',
+        slides: [
+          {
+            title: 'Release order',
+            bullets: ['Website first', 'Mobile second', 'Desktop third'],
+            speaker_notes: 'Keep lower-priority surfaces out of this release.',
+          },
+          {
+            title: 'Definition of done',
+            bullets: ['Real behavior', 'Focused tests', 'Verified build'],
+          },
+        ],
+      },
+      { textFilesOnly: false },
+    );
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -463,12 +490,15 @@ describe('attached Office source offers', () => {
 
 describe('bounded existing Word document editing', () => {
   async function source(content = 'Replace this exact phrase.') {
-    const file = await generateManagedOfficeFile({
-      format: 'docx',
-      filename: 'original.docx',
-      title: 'Original',
-      content,
-    });
+    const file = await generateManagedOfficeFile(
+      {
+        format: 'docx',
+        filename: 'original.docx',
+        title: 'Original',
+        content,
+      },
+      { textFilesOnly: false },
+    );
     if (!file.ok) throw new Error(file.message);
     const zip = await JSZip.loadAsync(file.data);
     zip.file('customXml/preserved.xml', '<preserved>original bytes</preserved>');
@@ -583,13 +613,16 @@ describe('bounded existing Word document editing', () => {
   }, 30_000);
 
   it('rejects existing-input operations on formats that do not support them', async () => {
-    const result = await generateManagedOfficeFile({
-      format: 'xlsx',
-      filename: 'edited.xlsx',
-      title: 'Edited',
-      sheets: [{ name: 'Sheet1', rows: [[1]] }],
-      source: { filename: 'original.xlsx', sha256: '0'.repeat(64) },
-    });
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'xlsx',
+        filename: 'edited.xlsx',
+        title: 'Edited',
+        sheets: [{ name: 'Sheet1', rows: [[1]] }],
+        source: { filename: 'original.xlsx', sha256: '0'.repeat(64) },
+      },
+      { textFilesOnly: false },
+    );
     expect(result).toMatchObject({ ok: false, code: 'invalid_office_file_request' });
   });
 
@@ -628,12 +661,15 @@ describe('bounded existing Word document editing', () => {
   });
 
   it('refuses formulas without an evaluator instead of returning unevaluated success', async () => {
-    const result = await generateManagedOfficeFile({
-      format: 'xlsx',
-      filename: 'formula.xlsx',
-      title: 'Formula',
-      sheets: [{ name: 'Sheet1', rows: [[1, '=A1+1']] }],
-    });
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'xlsx',
+        filename: 'formula.xlsx',
+        title: 'Formula',
+        sheets: [{ name: 'Sheet1', rows: [[1, '=A1+1']] }],
+      },
+      { textFilesOnly: false },
+    );
     expect(result).toMatchObject({ ok: false, message: expect.stringMatching(/recalculation/i) });
   });
 
@@ -672,15 +708,18 @@ describe('bounded existing Word document editing', () => {
     ['a case-only variant', 'Budget', 'BUDGET'],
     ['a name that matches after trimming', 'Budget', ' Budget '],
   ])('refuses two worksheets named alike: %s', async (_label, first, second) => {
-    const result = await generateManagedOfficeFile({
-      format: 'xlsx',
-      filename: 'budget.xlsx',
-      title: 'Budget',
-      sheets: [
-        { name: first, rows: [[10]] },
-        { name: second, rows: [[20]] },
-      ],
-    });
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'xlsx',
+        filename: 'budget.xlsx',
+        title: 'Budget',
+        sheets: [
+          { name: first, rows: [[10]] },
+          { name: second, rows: [[20]] },
+        ],
+      },
+      { textFilesOnly: false },
+    );
     expect(result).toEqual({
       ok: false,
       code: 'invalid_office_file_request',
@@ -690,15 +729,18 @@ describe('bounded existing Word document editing', () => {
   });
 
   it('keeps the rows and names of distinct worksheets', async () => {
-    const result = await generateManagedOfficeFile({
-      format: 'xlsx',
-      filename: 'budget.xlsx',
-      title: 'Budget',
-      sheets: [
-        { name: 'Budget', rows: [[10]] },
-        { name: 'Forecast', rows: [[20]] },
-      ],
-    });
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'xlsx',
+        filename: 'budget.xlsx',
+        title: 'Budget',
+        sheets: [
+          { name: 'Budget', rows: [[10]] },
+          { name: 'Forecast', rows: [[20]] },
+        ],
+      },
+      { textFilesOnly: false },
+    );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const zip = await JSZip.loadAsync(result.data);
@@ -739,20 +781,23 @@ describe('bounded existing Word document editing', () => {
 
 describe('existing workbook preservation', () => {
   async function workbook() {
-    const generated = await generateManagedOfficeFile({
-      format: 'xlsx',
-      filename: 'input.xlsx',
-      title: 'Owned',
-      sheets: [
-        {
-          name: 'Budget',
-          rows: [
-            ['Item', 'Amount'],
-            ['Tools', 25],
-          ],
-        },
-      ],
-    });
+    const generated = await generateManagedOfficeFile(
+      {
+        format: 'xlsx',
+        filename: 'input.xlsx',
+        title: 'Owned',
+        sheets: [
+          {
+            name: 'Budget',
+            rows: [
+              ['Item', 'Amount'],
+              ['Tools', 25],
+            ],
+          },
+        ],
+      },
+      { textFilesOnly: false },
+    );
     if (!generated.ok) throw new Error(generated.message);
     const zip = await JSZip.loadAsync(generated.data);
     zip.file('customXml/owned.xml', '<owned>keep exact bytes</owned>');
@@ -980,7 +1025,7 @@ describe('existing workbook preservation', () => {
       ],
     };
 
-    const result = await generateManagedOfficeFile(sent);
+    const result = await generateManagedOfficeFile(sent, { textFilesOnly: false });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.filename).toBe('fruits.csv');
@@ -996,11 +1041,14 @@ describe('existing workbook preservation', () => {
   });
 
   it('names the missing or malformed field in an invalid request', async () => {
-    const missingRows = await generateManagedOfficeFile({
-      format: 'csv',
-      filename: 'fruits.csv',
-      title: 'Fruit',
-    });
+    const missingRows = await generateManagedOfficeFile(
+      {
+        format: 'csv',
+        filename: 'fruits.csv',
+        title: 'Fruit',
+      },
+      { textFilesOnly: false },
+    );
     expect(missingRows).toEqual({
       ok: false,
       code: 'invalid_office_file_request',
@@ -1008,21 +1056,27 @@ describe('existing workbook preservation', () => {
         'The Office file request is invalid. rows is required for a csv file. A csv file takes format, filename, title and rows.',
     });
 
-    const csvAsContent = await generateManagedOfficeFile({
-      format: 'csv',
-      filename: 'fruits.csv',
-      title: 'Fruit',
-      content: 'Fruit\nApple',
-    });
+    const csvAsContent = await generateManagedOfficeFile(
+      {
+        format: 'csv',
+        filename: 'fruits.csv',
+        title: 'Fruit',
+        content: 'Fruit\nApple',
+      },
+      { textFilesOnly: false },
+    );
     expect(!csvAsContent.ok && csvAsContent.message).toBe(
       'The Office file request is invalid. rows is required for a csv file. A csv file takes format, filename, title and rows.',
     );
 
-    const unknownFormat = await generateManagedOfficeFile({
-      format: 'rtf',
-      filename: 'notes.rtf',
-      title: 'Notes',
-    });
+    const unknownFormat = await generateManagedOfficeFile(
+      {
+        format: 'rtf',
+        filename: 'notes.rtf',
+        title: 'Notes',
+      },
+      { textFilesOnly: false },
+    );
     expect(unknownFormat).toEqual({
       ok: false,
       code: 'invalid_office_file_request',
@@ -1030,12 +1084,15 @@ describe('existing workbook preservation', () => {
         'The Office file request is invalid. format must be one of docx, pptx, xlsx, pdf, csv, txt and md.',
     });
 
-    const wrongExtension = await generateManagedOfficeFile({
-      format: 'csv',
-      filename: 'fruits.txt',
-      title: 'Fruit',
-      rows: [['Fruit']],
-    });
+    const wrongExtension = await generateManagedOfficeFile(
+      {
+        format: 'csv',
+        filename: 'fruits.txt',
+        title: 'Fruit',
+        rows: [['Fruit']],
+      },
+      { textFilesOnly: false },
+    );
     expect(wrongExtension).toEqual({
       ok: false,
       code: 'invalid_office_file_request',
@@ -1045,13 +1102,16 @@ describe('existing workbook preservation', () => {
   });
 
   it('still rejects fields no format takes, and bounds and places the keys it reports', async () => {
-    const unknownKey = await generateManagedOfficeFile({
-      format: 'csv',
-      filename: 'fruits.csv',
-      title: 'Fruit',
-      rows: [['Fruit']],
-      delimiter: ';',
-    });
+    const unknownKey = await generateManagedOfficeFile(
+      {
+        format: 'csv',
+        filename: 'fruits.csv',
+        title: 'Fruit',
+        rows: [['Fruit']],
+        delimiter: ';',
+      },
+      { textFilesOnly: false },
+    );
     expect(unknownKey).toEqual({
       ok: false,
       code: 'invalid_office_file_request',
@@ -1059,30 +1119,36 @@ describe('existing workbook preservation', () => {
         'The Office file request is invalid. delimiter does not apply to a csv file: leave it out. A csv file takes format, filename, title and rows.',
     });
 
-    const manyKeys = await generateManagedOfficeFile({
-      format: 'csv',
-      filename: 'fruits.csv',
-      title: 'Fruit',
-      rows: [['Fruit']],
-      ...Object.fromEntries(
-        ['a', 'b', 'c', 'd', `e${'x'.repeat(80)}`, 'f', 'g'].map((key) => [key, 1]),
-      ),
-    });
+    const manyKeys = await generateManagedOfficeFile(
+      {
+        format: 'csv',
+        filename: 'fruits.csv',
+        title: 'Fruit',
+        rows: [['Fruit']],
+        ...Object.fromEntries(
+          ['a', 'b', 'c', 'd', `e${'x'.repeat(80)}`, 'f', 'g'].map((key) => [key, 1]),
+        ),
+      },
+      { textFilesOnly: false },
+    );
     expect(!manyKeys.ok && manyKeys.message).toBe(
       `The Office file request is invalid. a, b, c, d, e${'x'.repeat(39)}... and 2 more do not apply to a csv file: leave them out. A csv file takes format, filename, title and rows.`,
     );
 
-    const nestedKey = await generateManagedOfficeFile({
-      format: 'docx',
-      filename: 'notes.docx',
-      title: 'Notes',
-      source: {
+    const nestedKey = await generateManagedOfficeFile(
+      {
+        format: 'docx',
         filename: 'notes.docx',
-        sha256: 'a'.repeat(64),
-        replacements: [{ find: 'old', replace: 'new', expectedMatches: 1 }],
-        edits: [{ sheet: 'Sheet1', cell: 'A1', expected: '', value: '' }],
+        title: 'Notes',
+        source: {
+          filename: 'notes.docx',
+          sha256: 'a'.repeat(64),
+          replacements: [{ find: 'old', replace: 'new', expectedMatches: 1 }],
+          edits: [{ sheet: 'Sheet1', cell: 'A1', expected: '', value: '' }],
+        },
       },
-    });
+      { textFilesOnly: false },
+    );
     expect(!nestedKey.ok && nestedKey.message).toBe(
       'The Office file request is invalid. source: edits does not belong there: leave it out.',
     );
@@ -1122,13 +1188,16 @@ describe('existing workbook preservation', () => {
   });
 
   it('requires a real rendering executor when rendering was requested', async () => {
-    const result = await generateManagedOfficeFile({
-      format: 'docx',
-      filename: 'render.docx',
-      title: 'Render',
-      content: 'Owned fixture',
-      verify_render: true,
-    });
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'docx',
+        filename: 'render.docx',
+        title: 'Render',
+        content: 'Owned fixture',
+        verify_render: true,
+      },
+      { textFilesOnly: false },
+    );
     expect(result).toMatchObject({
       ok: false,
       message: expect.stringMatching(/Rendering verification requires/),

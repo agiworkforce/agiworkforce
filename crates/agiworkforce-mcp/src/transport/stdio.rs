@@ -100,6 +100,36 @@ const UNCANCELLABLE_METHODS: &[&str] = &["initialize", "server/discover"];
 type Pending = Arc<Mutex<HashMap<String, oneshot::Sender<Value>>>>;
 type Writer = Arc<tokio::sync::Mutex<Option<ChildStdin>>>;
 
+/// One start of a stdio server, made fresh by a [`PrepareStdioLaunch`] for
+/// each start: the first and every restart after the server stopped.
+pub struct StdioLaunch {
+    /// The program to start, in place of the transport's `command`.
+    pub command: String,
+    /// Its arguments, in place of the transport's `args`.
+    pub args: Vec<String>,
+    /// Run on the command after its folder, pipes and environment are set
+    /// and before it is spawned, as a host that hands the child open
+    /// descriptors does. It must not change the environment.
+    pub configure: Option<ConfigureStdioCommand>,
+}
+
+/// What [`StdioLaunch::configure`] runs on the command before it is spawned.
+pub type ConfigureStdioCommand = Box<dyn FnOnce(&mut std::process::Command) + Send>;
+
+impl std::fmt::Debug for StdioLaunch {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StdioLaunch")
+            .field("command", &self.command)
+            .field("args", &self.args)
+            .field("configure", &self.configure.is_some())
+            .finish()
+    }
+}
+
+/// Makes a stdio server's launch each time it starts, or says why it may
+/// not start. A restart calls it after [`crate::RespawnCheck`] allowed it.
+pub type PrepareStdioLaunch = Arc<dyn Fn() -> Result<StdioLaunch, String> + Send + Sync>;
+
 pub(crate) struct StdioConn {
     server_name: String,
     child: Child,
@@ -119,6 +149,7 @@ impl StdioConn {
         stderr_buf: &Arc<StderrBuffer>,
         events: Arc<Events>,
         hooks: ClientHooks,
+        prepare: Option<&PrepareStdioLaunch>,
     ) -> Result<Self> {
         let TransportConfig::Stdio {
             command,
@@ -129,7 +160,17 @@ impl StdioConn {
         else {
             return Err(anyhow!("MCP stdio transport configuration required"));
         };
-        let mut child = spawn_child(server_name, command, args, env, cwd.as_deref())?;
+        let launch = match prepare {
+            Some(prepare) => prepare().map_err(|reason| {
+                anyhow!("[{server_name}] MCP server could not be prepared to start: {reason}")
+            })?,
+            None => StdioLaunch {
+                command: command.clone(),
+                args: args.clone(),
+                configure: None,
+            },
+        };
+        let mut child = spawn_child(server_name, launch, env, cwd.as_deref())?;
         let stdin = child
             .stdin
             .take()
@@ -437,11 +478,16 @@ async fn read_loop(stdout: ChildStdout, router: Router, max_frame: usize) {
 
 fn spawn_child(
     name: &str,
-    command: &str,
-    args: &[String],
+    launch: StdioLaunch,
     env: &HashMap<String, String>,
     cwd: Option<&Path>,
 ) -> Result<Child> {
+    let StdioLaunch {
+        command,
+        args,
+        configure,
+    } = launch;
+    let (command, args) = (command.as_str(), args.as_slice());
     let folder =
         cwd.map(|folder| std::path::absolute(folder).unwrap_or_else(|_| folder.to_path_buf()));
     let mut cmd = Command::new(program_started_in(command, folder.as_deref()));
@@ -474,6 +520,9 @@ fn spawn_child(
             continue;
         }
         cmd.env(key, val);
+    }
+    if let Some(configure) = configure {
+        configure(cmd.as_std_mut());
     }
 
     cmd.spawn().with_context(|| {
@@ -1112,7 +1161,16 @@ mod spawn_tests {
     #[tokio::test]
     async fn a_server_is_not_started_in_a_folder_that_is_not_there() {
         let gone = tempfile::tempdir().expect("tempdir").path().join("gone");
-        let error = match spawn_child("nowhere", "server", &[], &HashMap::new(), Some(&gone)) {
+        let error = match spawn_child(
+            "nowhere",
+            StdioLaunch {
+                command: "server".to_string(),
+                args: Vec::new(),
+                configure: None,
+            },
+            &HashMap::new(),
+            Some(&gone),
+        ) {
             Ok(_) => panic!("a server started in a folder that does not exist"),
             Err(error) => error.to_string(),
         };

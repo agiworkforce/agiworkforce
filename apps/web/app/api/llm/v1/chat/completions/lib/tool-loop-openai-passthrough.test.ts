@@ -52,6 +52,7 @@ import { runToolLoop } from './tool-loop';
 import { requireProviderDefaultModel } from '@agiworkforce/types';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const OPENAI_MODEL = requireProviderDefaultModel('openai');
 
@@ -74,6 +75,7 @@ function fakeAdapterStream(chunks: unknown[]) {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-openai-1',
     chatRequest: { model: OPENAI_MODEL, messages: [], stream: true } as never,

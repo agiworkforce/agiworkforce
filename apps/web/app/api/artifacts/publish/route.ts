@@ -46,6 +46,8 @@ async function handlePublish(request: NextRequest): Promise<Response> {
   const rateLimitResponse = await withRateLimit(request, 'share-create');
   if (rateLimitResponse) return rateLimitResponse;
 
+  const { db, userId, organizationId } = await getUserScopedDb(request);
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -57,8 +59,6 @@ async function handlePublish(request: NextRequest): Promise<Response> {
   if (!parsed.success) {
     throw createError.validation('Invalid publish request', parsed.error.flatten());
   }
-
-  const { db, userId, organizationId } = await getUserScopedDb(request);
 
   const preparation = await preparePublishedArtifactPublication(db, {
     request,

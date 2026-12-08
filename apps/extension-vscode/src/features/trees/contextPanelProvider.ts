@@ -1,10 +1,12 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
+import { realpath } from 'node:fs/promises';
 import * as path from 'path';
+import { resolveContained } from '@agiworkforce/utils/path-containment';
 import { describeRejection, safeResolveWorkspacePath } from '../../utils/pathSafety';
 import { buildInstructionContextSnapshot, type InstructionContextSnapshot } from '../instructions';
 import { projectInstructionFolder } from '../../data/projectInstructions';
-import { resolvedContextWithholdReason } from '../../data/contextExclusion';
+import { resolvedContextWithholdReason, settingsWithholdReason } from '../../data/contextExclusion';
 import { inferLanguageFromUri } from '../../data/contextBuilder';
 
 const GROUP_INSTRUCTIONS = 'instructions';
@@ -52,6 +54,40 @@ export async function validateWorkspaceContextFile(
     return { ok: false, message: 'The selected workspace file could not be read.' };
   }
   return { ok: true, uri: resolved.uri };
+}
+
+/**
+ * The Context panel's files and the given editor files that may go to a turn
+ * in `cwd`: inside it, and passing the workspace context policy. Every turn
+ * reads context files through here; the panel's own list is unvalidated.
+ */
+export async function contextFilesForWorkspace(
+  cwd: string,
+  editorFiles: readonly string[] = [],
+): Promise<string[]> {
+  let root: string;
+  try {
+    root = await realpath(cwd);
+  } catch {
+    return [];
+  }
+  const selected = new Set([
+    ...(getContextPanelProvider()?.getContextFiles() ?? []),
+    ...editorFiles,
+  ]);
+  const allowed = new Set<string>();
+  for (const filePath of selected) {
+    if (
+      !resolveContained(cwd, filePath, { allowAbsolute: true }).ok &&
+      !resolveContained(root, filePath, { allowAbsolute: true }).ok
+    )
+      continue;
+    const resolved = await validateWorkspaceContextFile(vscode.Uri.file(filePath));
+    if (resolved.ok && resolveContained(root, resolved.uri.fsPath, { allowAbsolute: true }).ok) {
+      allowed.add(resolved.uri.fsPath);
+    }
+  }
+  return [...allowed];
 }
 
 export class ContextItem extends vscode.TreeItem {
@@ -321,7 +357,7 @@ export class ContextPanelProvider
       for (const tab of group.tabs) {
         if (!(tab.input instanceof vscode.TabInputText)) continue;
         const uri = tab.input.uri;
-        if (uri.scheme !== 'file') continue;
+        if (uri.scheme !== 'file' || settingsWithholdReason(uri.fsPath) !== undefined) continue;
         next.set(uri.fsPath, {
           languageId: inferLang(uri),
           isActive: uri.toString() === activeUri,

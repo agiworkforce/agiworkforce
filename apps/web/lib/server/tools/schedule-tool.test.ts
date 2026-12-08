@@ -7,6 +7,10 @@ vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementResolutionModule>()),
   resolveEntitledPlanTier: vi.fn(),
 }));
+vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+  ...(await importOriginal<OrganizationPolicyGateModule>()),
+  evaluateWorkspacePolicyFor: vi.fn(),
+}));
 vi.mock('@/lib/services/schedule-service', async (importOriginal) => ({
   ...(await importOriginal<MockedModule0>()),
   assertScheduleQuota: vi.fn(),
@@ -14,11 +18,13 @@ vi.mock('@/lib/services/schedule-service', async (importOriginal) => ({
 }));
 
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
+import { evaluateWorkspacePolicyFor } from '@/lib/services/organization-policy-gate';
 import {
   assertScheduleQuota,
   createSchedule,
   ScheduleLimitError,
 } from '@/lib/services/schedule-service';
+type OrganizationPolicyGateModule = typeof import('@/lib/services/organization-policy-gate');
 
 type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
 
@@ -45,6 +51,9 @@ function harness() {
   const context = {
     db,
     userId: 'user-1',
+    organizationId: 'org-1',
+    surface: 'web',
+    outsideContent: false,
     temporaryChat: false,
     signal: controller.signal,
   };
@@ -54,6 +63,13 @@ function harness() {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(resolveEntitledPlanTier).mockResolvedValue('max');
+  vi.mocked(evaluateWorkspacePolicyFor).mockResolvedValue({
+    allowed: true,
+    code: 'allowed',
+    reason: 'Allowed.',
+    obligations: [],
+    organizationId: 'org-1',
+  });
   vi.mocked(assertScheduleQuota).mockResolvedValue(undefined);
   vi.mocked(createSchedule).mockResolvedValue({
     id: 'schedule-1',
@@ -113,6 +129,50 @@ describe('native schedule cancellation admission', () => {
     expect(createSchedule).toHaveBeenCalledWith(expect.anything(), 'user-1', expect.anything(), {
       planTier: 'max',
       signal: controller.signal,
+      promptOrigin: { author: 'assistant', outsideContent: false },
+    });
+  });
+});
+
+describe('the workspace Schedules switch, read again when the tool runs', () => {
+  it('refuses when schedules are off, even if the call reached the tool (S-F57)', async () => {
+    const { transaction, context } = harness();
+    vi.mocked(evaluateWorkspacePolicyFor).mockResolvedValueOnce({
+      allowed: false,
+      code: 'feature_disabled',
+      reason: 'Your workspace admin turned off Schedules.',
+      obligations: [],
+      organizationId: 'org-1',
+    });
+    const result = await executeScheduleTool(args, context);
+    expect(JSON.parse(result.content)).toEqual({
+      created: false,
+      reason: 'Your workspace admin turned off Schedules.',
+    });
+    expect(evaluateWorkspacePolicyFor).toHaveBeenCalledWith(expect.anything(), 'user-1', 'org-1', {
+      resource: 'feature',
+      feature: 'schedules',
+      surface: 'web',
+    });
+    expect(transaction).not.toHaveBeenCalled();
+    expect(createSchedule).not.toHaveBeenCalled();
+  });
+
+  it('reads an unrecognised surface as unknown rather than trusting it', async () => {
+    const { context } = harness();
+    await executeScheduleTool(args, { ...context, surface: 'not-a-surface' });
+    expect(vi.mocked(evaluateWorkspacePolicyFor).mock.calls[0]?.[3]).toMatchObject({
+      surface: 'unknown',
+    });
+  });
+});
+
+describe('who wrote a task the assistant created (S-F22)', () => {
+  it('records the assistant as the author and that outside content was in the chat', async () => {
+    const { context } = harness();
+    await executeScheduleTool(args, { ...context, outsideContent: true });
+    expect(vi.mocked(createSchedule).mock.calls[0]?.[3]).toMatchObject({
+      promptOrigin: { author: 'assistant', outsideContent: true },
     });
   });
 });

@@ -263,9 +263,11 @@ pub(crate) fn internal_destination(command: &str) -> Option<String> {
                         let lists_proxy_exclusions = index < command_word
                             && command_word < words.len()
                             && !no_proxy_read_back;
-                        internal_destination_in(&word, names_an_owner).or_else(|| {
-                            assigned_destination(&word, names_an_owner, lists_proxy_exclusions)
-                        })
+                        internal_destination_in(&word, names_an_owner)
+                            .or_else(|| {
+                                assigned_destination(&word, names_an_owner, lists_proxy_exclusions)
+                            })
+                            .or_else(|| embedded_proxy_destination(&word))
                     })
             })
         })
@@ -285,6 +287,43 @@ fn assignment(word: &str) -> Option<(&str, &str)> {
         .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
     is_name.then_some((name, value))
+}
+
+/// A proxy setting written inside a word rather than as the whole of it:
+/// wget's `--execute=http_proxy=HOST` or `-ehttp_proxy=HOST` runs a wgetrc
+/// command, whose name wget reads in any case with `-` and `_` ignored and
+/// with blanks allowed around `=` (`-e 'HTTP-Proxy = HOST'`). Every `=` in
+/// the word whose name, read that way, ends in a proxy variable's name and
+/// starts the word or follows an `=`, a quote or a blank is judged as a
+/// proxy, so a query string such as `?http_proxy=HOST` is not.
+fn embedded_proxy_destination(word: &str) -> Option<String> {
+    let is_name_character = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+    word.match_indices('=').find_map(|(at, _)| {
+        let before = word[..at].trim_end();
+        let name_length: usize = before
+            .chars()
+            .rev()
+            .take_while(|c| is_name_character(*c))
+            .map(char::len_utf8)
+            .sum();
+        let (prefix, name) = before.split_at(before.len() - name_length);
+        if !prefix.is_empty() && !prefix.ends_with(['=', '\'', '"', ' ', '\t']) {
+            return None;
+        }
+        let name: String = name
+            .chars()
+            .filter(|c| !matches!(c, '-' | '_'))
+            .map(|c| c.to_ascii_lowercase())
+            .collect();
+        let names_a_proxy = !name.is_empty()
+            && PROXY_VARIABLES
+                .iter()
+                .any(|variable| name.ends_with(&variable.replace('_', "")));
+        if !names_a_proxy {
+            return None;
+        }
+        proxy_target(word[at + 1..].trim_start().trim_matches(['\'', '"']))
+    })
 }
 
 fn names_no_proxy(word: &str) -> bool {
@@ -1591,6 +1630,32 @@ mod tests {
             "NODE_ENV=production PORT=3000 npm install",
             "FOO=$BAR curl https://example.com/",
             "make CFLAGS=-O2 VERSION=1.0",
+        ] {
+            assert_eq!(internal_destination(command), None, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_wget_execute_command_names_a_proxy() {
+        for command in [
+            "wget --execute=http_proxy=127.0.0.1:6379 http://example.com/",
+            "wget -ehttp_proxy=127.0.0.1:6379 http://example.com/",
+            "wget -e http_proxy=127.0.0.1:6379 http://example.com/",
+            "wget -e'https_proxy=127.0.0.1:6379' https://example.com/",
+            "wget -e 'http_proxy = 127.0.0.1:6379' http://example.com/",
+            "wget --execute='HTTP-Proxy=127.0.0.1:6379' http://example.com/",
+            "wget -e use_proxy=on --execute=ftp__proxy=127.0.0.1:21 ftp://example.com/f",
+        ] {
+            assert_eq!(
+                internal_destination(command).as_deref(),
+                Some("127.0.0.1"),
+                "{command}"
+            );
+        }
+        for command in [
+            "wget -e robots=off https://example.com/",
+            "wget --execute=http_proxy=proxy.example:3128 http://example.com/",
+            "curl 'https://example.com/?http_proxy=127.0.0.1'",
         ] {
             assert_eq!(internal_destination(command), None, "{command}");
         }

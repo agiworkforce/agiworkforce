@@ -64,9 +64,11 @@ import {
   freeVoiceAllowanceSeconds,
   freeVoiceAllowanceUsedError,
   grantFreeVoiceSeconds,
+  settleFreeDictationSeconds,
   settleFreeVoiceSeconds,
 } from '@/lib/voice/free-voice-allowance';
 import { assertFreeVoiceAdmitted } from '@/lib/voice/free-voice-program';
+import { measureAudioSeconds } from '@/lib/voice/audio-duration';
 import {
   buildManagedComputeAccessGateResponse,
   evaluateManagedComputeSubscriptionAccess,
@@ -114,6 +116,11 @@ const OUTPUT_TOKENS_PER_AUDIO_SECOND = 4;
 // Lowest plausible byte rates, so bytes / rate is an upper bound on duration rather than a guess.
 const UNCOMPRESSED_AUDIO_BYTES_PER_SECOND = 8_000;
 const COMPRESSED_AUDIO_BYTES_PER_SECOND = 2_000;
+// The free allowance is a grant of minutes, so a recording is charged its decoded length
+// (`measureAudioSeconds`). A format that is not read there, or a file that does not parse,
+// is counted at 6 kb/s, the lowest Opus rate (RFC 6716, section 2.1.1), so no encoding
+// of the accepted formats holds more audio than the bytes are charged for.
+const FREE_ALLOWANCE_COMPRESSED_BYTES_PER_SECOND = 750;
 const UNCOMPRESSED_AUDIO_TYPES = new Set(['audio/wav', 'audio/wave', 'audio/x-wav', 'audio/flac']);
 
 const MIME_PARAMETER_SEPARATOR = ';';
@@ -151,12 +158,13 @@ export function estimateAudioSeconds(
   byteSize: number,
   mimeType: string,
   head?: Uint8Array,
+  compressedBytesPerSecond: number = COMPRESSED_AUDIO_BYTES_PER_SECOND,
 ): number {
   const uncompressed =
     UNCOMPRESSED_AUDIO_TYPES.has(mimeType) && (head === undefined || isUncompressedAudioHead(head));
   const bytesPerSecond = uncompressed
     ? UNCOMPRESSED_AUDIO_BYTES_PER_SECOND
-    : COMPRESSED_AUDIO_BYTES_PER_SECOND;
+    : compressedBytesPerSecond;
   return Math.max(1, Math.ceil(byteSize / bytesPerSecond));
 }
 
@@ -233,6 +241,41 @@ export function settleTranscriptionTokens(
     outputTokens: estimatedSeconds * OUTPUT_TOKENS_PER_AUDIO_SECOND,
     source: 'estimated_duration',
   };
+}
+
+/**
+ * Seconds a free dictation is charged: its byte-floor length, or the provider-reported
+ * duration when longer. Token-billed models report no duration and their audio-token
+ * rate is undocumented, so they settle on the byte floor.
+ */
+function freeDictationAudioSeconds(
+  audioBytes: Uint8Array,
+  mimeEssence: string,
+  headBytes: Uint8Array,
+): number {
+  const measured = measureAudioSeconds(audioBytes);
+  return measured === null
+    ? estimateAudioSeconds(
+        audioBytes.length,
+        mimeEssence,
+        headBytes,
+        FREE_ALLOWANCE_COMPRESSED_BYTES_PER_SECOND,
+      )
+    : Math.max(1, Math.ceil(measured));
+}
+
+function freeDictationBilledSeconds(
+  payload: unknown,
+  settled: SettledTokens,
+  floorSeconds: number,
+): number {
+  if (settled.source !== 'provider_duration') return floorSeconds;
+  const usage =
+    payload && typeof payload === 'object'
+      ? ((payload as { usage?: unknown }).usage as Record<string, unknown> | undefined)
+      : undefined;
+  const reported = usage?.['seconds'];
+  return isPositiveNumber(reported) ? Math.max(floorSeconds, Math.ceil(reported)) : floorSeconds;
 }
 
 function managedUsageErrorResponse(
@@ -567,6 +610,7 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
 
   let reservation: ManagedUsageRequestReservation | null = null;
   let freeAllowanceSessionId: string | null = null;
+  let freeAllowanceAudioSeconds = 0;
   try {
     const idempotencyHeader = request.headers.get('Idempotency-Key');
     const idempotencyKey =
@@ -625,6 +669,7 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
       });
     } else {
       const allowancePlan = entitlement.plan;
+      freeAllowanceAudioSeconds = freeDictationAudioSeconds(audioBytes, mimeEssence, headBytes);
       await settleAbandonedVoiceSessions({
         db: scoped.db,
         userId,
@@ -645,7 +690,7 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
         sessionId: idempotencyKey,
         use: 'dictation',
         grantKey: FREE_ALLOWANCE_GRANT_KEY,
-        seconds: estimatedSeconds,
+        seconds: freeAllowanceAudioSeconds,
         limitSeconds: freeAllowanceSeconds,
       });
       if (!grant.granted) {
@@ -790,11 +835,15 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
       usage: transcriptionUsage,
     });
   } else if (freeAllowanceSessionId !== null) {
-    await settleFreeVoiceSeconds({
+    await settleFreeDictationSeconds({
       db: scoped.db,
       userId,
       sessionId: freeAllowanceSessionId,
-      usedSeconds: estimatedSeconds,
+      usedSeconds: freeDictationBilledSeconds(
+        parsedJson ? json : undefined,
+        settled,
+        freeAllowanceAudioSeconds,
+      ),
     });
     await recordSettledProviderCost({
       db: scoped.db,

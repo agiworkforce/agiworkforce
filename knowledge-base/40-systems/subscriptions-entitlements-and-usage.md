@@ -30,7 +30,7 @@ Public names differ from stored ids: `pro` is shown as Premium and `max_15x` as 
 ## How it works today
 
 ### 1. Who is the account, and what plan does it hold
-`resolveEntitlementBundle` is the one entry point. Order: (1) the user's own paid, entitled `subscriptions` row; (2) a team seat in an organization whose owner subscription is entitled, whose plan is seat-bearing and whose seat rank is within `licensed_seats`; (3) the user's own lapsed or free row; (4) none. [code] (apps/web/lib/services/entitlement-resolution.ts:376-413)
+`resolveEntitlementBundle` is the one entry point. Order: (1) the user's own paid, entitled `subscriptions` row; (2) a team seat in an organization whose owner subscription is entitled, whose plan is seat-bearing, whose funding subscription is a seat plan of the organization's family and whose seat rank is within `licensed_seats`; (3) the user's own lapsed or free row; (4) none. [code] (apps/web/lib/services/entitlement-resolution.ts:376-413)
 
 A status counts as entitled only if it is `active` or `trialing`. Any other status collapses the effective plan to `free`. [code] (packages/contracts/types/src/subscription-entitlement.ts:3-17). Enterprise also tolerates `past_due` and `unpaid` unless the contract is in read-only collection. [code] (subscription-entitlement.ts:19-43)
 
@@ -183,7 +183,7 @@ A Local-to-cloud move is a separate trust-boundary decision. [requirement] (AGEN
 
 ### Plan resolution rules
 1. Own entitled paid row wins over a seat. [code] (entitlement-resolution.ts:395-398)
-2. A seat applies only if the org plan is seat-bearing (per-seat or contract), the member's join-order rank is within `licensed_seats`, and the owner subscription is entitled. [code] (entitlement-resolution.ts:104-120, 139-143)
+2. A seat applies only if the org plan is seat-bearing (per-seat or contract), the member's join-order rank is within `licensed_seats`, and the owner subscription is entitled. The funding subscription is the organization's own Stripe anchor, else the owner's subscription when no other organization claimed it (`organizationFundingSubscriptionSql`, the one rule for seats and organization entitlements), and it must itself be a seat plan of the organization's plan family: the stored seat tier records what was bought, so a cancelled or changed funding plan ends the seats. [code] (entitlement-resolution.ts:53-90, 139-147, 162-176; org-entitlements.ts:72-83)
 3. Premium seat type depends on `premium_paid_through` and `licensed_premium_seats`. [code] (team-seat-entitlement.ts:18-75)
 4. Plans below rank 2 resolve to Free. [code] (subscription-entitlement.ts:12-17)
 5. If the seat lookup fails for a workspace member and the caller asked for strictness (`/api/me`), the call throws instead of reporting Free. [code] (entitlement-resolution.ts:258-264, 401-409) [requirement] (CLI comment tier_cache.rs:696-700)
@@ -226,6 +226,8 @@ The next upgrade ladder is Basic, Premium, Max, Ultra; Team and Enterprise have 
 
 ### Plan changes
 Upgrade goes through `/api/upgrade` with immediate proration; a tier upgrade starts a new billing period and carries usage and purchased balance. Downgrade is the Stripe portal only; the smaller allowance applies at the next renewal while tier gates drop at once. [requirement] (commercial.md:144-170). Disputes set `past_due`, revoke the period's remaining credits and restore them on a win; refunds revoke the refunded share. [requirement] (commercial.md:187-206)
+
+Refunds of a plan charge whose subscription also funds other users' current-period credit rows (seated Team members) are never instant, on the unused-seven-day path or the statutory-withdrawal path, whatever the consent record: the request goes to `needs_review` for a person. Listing and filing agree. Member credit rows exist even at zero usage, so nearly every seated Team refund is reviewed. Published refund wording that promises an instant refund on those charges is out of date and is on the open-questions list. [code] (apps/web/lib/services/billing-refund-service.ts:257-270, 350-415, 450-467)
 
 ### Trials
 No plan in the catalog sets `trialDays`, so catalog trials do not exist today; a trial can still arrive through a referral. [code] (billing-catalog.ts:166-231 has no `trialDays`; checkout/route.ts:431-438, 454)
@@ -393,7 +395,7 @@ Nothing here was run by this author; the project folder was read only. All "work
 | The Stripe webhook rate-limits and verifies the signature, dedupes by event id (200 if done, 503 with Retry-After 10 if still processing), runs the handler and idempotency mark in one transaction, and returns 500 on failure so Stripe retries. | read in the code | `apps/web/app/api/stripe-webhook/route.ts:34-93` |
 | Mobile v1 sells nothing: storePurchases.json has nativePurchases false, compiled per build; mobile only refreshes the tier in cloud mode. | read in the code | `apps/mobile/src/features/billing/storePurchases.json:2`; `apps/mobile/src/features/billing/store.ts (refreshTier)` |
 | CLI and VS Code cache the account tier for 300 seconds; the CLI keeps a higher cached tier over a lower fetched one and times out the fetch at 3 seconds. | read in the code | `apps/cli/src/tier_cache.rs:31-35`; `apps/cli/src/tier_cache.rs:696-710`; `apps/extension-vscode/src/integrations/tierResolver.ts (TIER_CACHE_TTL_MS)` |
-| Team seat entitlement comes from the organization owner's subscription, limited by join-order rank within licensed_seats; /api/me reports subscription_source manual for seat holders. | read in the code | `apps/web/lib/services/entitlement-resolution.ts:62-120`; `apps/web/app/api/me/route.ts:304-307` |
+| Team seat entitlement comes from the organization's funding subscription (its Stripe anchor, else the owner's), which must be a seat plan of the organization's family, limited by join-order rank within licensed_seats; /api/me reports subscription_source manual for seat holders. | read in the code | `apps/web/lib/services/entitlement-resolution.ts:62-120`; `apps/web/app/api/me/route.ts:304-307` |
 | The offline licensing verifier (TypeScript package and Rust crate) is not wired into any app runtime. | read in the code | `packages/contracts/licensing/src/index.ts:1-15`; `crates/agiworkforce-licensing/src/lib.rs:1-25` |
 | Catalog versions 1 to 4 all map to the same allowance table; a subscription records the version it was sold under. | read in the code | `packages/contracts/types/src/managed-usage-limits.ts:89-96`; `packages/contracts/types/src/billing-plan-catalog.ts:19` |
 | No plan in the catalog sets trialDays, so trials come only from referrals. | read in the code | `packages/contracts/types/src/billing-catalog.ts:166-231`; `apps/web/app/api/checkout/route.ts:431-454` |

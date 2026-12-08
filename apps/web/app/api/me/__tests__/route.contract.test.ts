@@ -98,7 +98,8 @@ import { GET } from '../route';
 
 type TypesModule = typeof import('@agiworkforce/types');
 
-const SEAT_PERIOD_END = '2026-10-05T00:00:00.000Z';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const SEAT_PERIOD_END = new Date((Math.floor(Date.now() / DAY_MS) + 30) * DAY_MS).toISOString();
 
 function seatCandidate(over: Record<string, unknown> = {}) {
   return {
@@ -108,6 +109,7 @@ function seatCandidate(over: Record<string, unknown> = {}) {
     licensed_seats: 5,
     seat_rank: 2,
     subscription_id: 'subscription_org_owner',
+    funding_plan_tier: over['billing_plan_tier'] ?? 'team',
     status: 'active',
     current_period_start: '2026-09-05T00:00:00.000Z',
     current_period_end: SEAT_PERIOD_END,

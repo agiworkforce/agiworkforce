@@ -5,6 +5,7 @@ use crate::integrations::native_messaging::manifest::{
 use crate::integrations::native_messaging::{
     stage_selected_context_handoff, ConnectionState, NativeMessage,
 };
+use crate::sys::loopback_http::{self, LoopbackReadError};
 use crate::ui::events::tool_stream::{emit_tool_completed, emit_tool_error, emit_tool_started};
 use futures::{
     stream::{SplitSink, SplitStream},
@@ -12,7 +13,7 @@ use futures::{
 };
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::net::{IpAddr, SocketAddr};
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use subtle::ConstantTimeEq;
@@ -34,34 +35,25 @@ use tokio_tungstenite::{
 // Limits ─────────────────────────────────────────────────────────
 //
 // The realtime server binds 127.0.0.1 and accepts ws+http upgrades from
-// the Chrome extension, VS Code extension, and Tauri webview. Without these
-// caps, any local process running as the same user (malware, bug-installer)
-// could open thousands of unauthenticated connections to exhaust file
-// descriptors / heap, or brute-force the IPC token.
+// the Chrome extension and VS Code extension. Without these caps, any local
+// process running as the same user could open thousands of unauthenticated
+// connections to exhaust file descriptors or heap.
 //
 // MAX_CONNECTIONS, total simultaneous accepted connections. Beyond this, the
 //   accept loop drops new connections at the TCP level (no upgrade).
-// MAX_AUTH_FAILURES / AUTH_FAILURE_WINDOW, within any 60s rolling window,
-//   five auth failures from the same IP triggers a lockout.
-// LOCKOUT_DURATION, duration the offending IP is rejected at handshake.
+// PRE_AUTH_DEADLINE, how long a connection has, from accept, to show what it
+//   is and authenticate: the first bytes, the WebSocket upgrade and its auth
+//   message, or the whole /pair request. A failed sign-in closes only its own
+//   connection. Every client reaches this listener from 127.0.0.1, so a
+//   lockout keyed on the source address would shut the real clients out
+//   along with whoever failed.
 // MAX_WS_MESSAGE_SIZE, caps a single WS frame so a malicious / buggy peer
 //   cannot force the server to buffer 64 MiB before validating.
 const MAX_CONNECTIONS: usize = 32;
-const MAX_AUTH_FAILURES: u32 = 5;
-const AUTH_FAILURE_WINDOW: Duration = Duration::from_secs(60);
-const LOCKOUT_DURATION: Duration = Duration::from_secs(300);
+const PRE_AUTH_DEADLINE: Duration = Duration::from_secs(5);
 const MAX_WS_MESSAGE_SIZE: usize = 4 * 1024 * 1024;
-
-#[derive(Default)]
-struct AuthFailureRecord {
-    /// First failure in the current window. Reset whenever the window expires.
-    first_failure_at: Option<Instant>,
-    /// Failures observed within the current window.
-    count: u32,
-    /// Lockout end-time. While `Some(t)` and `t > now`, all upgrades from
-    /// this IP are rejected at the handshake.
-    lockout_until: Option<Instant>,
-}
+const MAX_PAIR_HEAD_BYTES: usize = 8 * 1024;
+const MAX_PAIR_BODY_BYTES: usize = 4 * 1024;
 
 #[derive(serde::Deserialize)]
 struct PairRequestBody {
@@ -292,12 +284,14 @@ fn is_pair_manifest_install_authorized(raw_request: &str, local_bridge_secret: &
 //   • chrome-extension://..., Chrome/Chromium extension (any ID)
 //   • vscode-webview://..., VS Code webview panel
 //   • vscode-file://..., VS Code file-based webview
-//   • null, Tauri webview (no Origin header)
+//   • no Origin header, a native client (not a browser page)
 //   • http(s)://localhost[:port], localhost (dev tools, Electron)
 //   • http(s)://127.0.0.1[:port], loopback IPv4
 //   • http(s)://[::1][:port], loopback IPv6
 //
-// HTTP/HTTPS pages from arbitrary domains are always rejected.
+// HTTP/HTTPS pages from arbitrary domains are always rejected, and so is the
+// literal `null`: a browser sends it for an opaque origin such as a sandboxed
+// iframe or a `file:` page, which is a web page, not one of the clients above.
 //
 // B3 fix: the previous implementation used `origin.starts_with("http://localhost")`
 // which silently accepted `http://localhost.attacker.com`. We now require the
@@ -305,13 +299,9 @@ fn is_pair_manifest_install_authorized(raw_request: &str, local_bridge_secret: &
 // values (modulo an optional `:port` suffix) so prefix attacks are closed.
 fn is_origin_allowed(origin: Option<&str>) -> bool {
     let Some(origin) = origin else {
-        // No Origin header, Tauri native webview; allow.
+        // No Origin header: a native client, not a browser page.
         return true;
     };
-    if origin == "null" {
-        // Tauri sends the literal string "null".
-        return true;
-    }
     if origin.starts_with("chrome-extension://")
         || origin.starts_with("vscode-webview://")
         || origin.starts_with("vscode-file://")
@@ -345,8 +335,6 @@ fn is_origin_allowed(origin: Option<&str>) -> bool {
     matches!(host, "localhost" | "127.0.0.1" | "[::1]")
 }
 
-/// Duration the server waits for the first auth message before closing.
-const AUTH_TIMEOUT: Duration = Duration::from_secs(2);
 // ─────────────────────────────────────────────────────────────────────────────
 
 pub struct WebSocketClient {
@@ -369,9 +357,6 @@ pub struct RealtimeServer {
     app_handle: Option<tauri::AppHandle>,
     /// Caps simultaneous accepted connections at MAX_CONNECTIONS.
     connection_semaphore: Arc<Semaphore>,
-    /// Per-source-IP auth-failure record; entries decay after
-    /// AUTH_FAILURE_WINDOW elapses without further failures.
-    auth_failures: Arc<TokioMutex<HashMap<IpAddr, AuthFailureRecord>>>,
     /// E2 fix: token issued by POST /pair and stored for subsequent
     /// X-Bridge-Token validation. Empty string means no pairing has occurred.
     pair_token: Arc<TokioRwLock<String>>,
@@ -391,7 +376,6 @@ impl RealtimeServer {
             token,
             app_handle,
             connection_semaphore: Arc::new(Semaphore::new(MAX_CONNECTIONS)),
-            auth_failures: Arc::new(TokioMutex::new(HashMap::new())),
             pair_token: Arc::new(TokioRwLock::new(String::new())),
             pending_pair_requests: Arc::new(TokioMutex::new(HashMap::new())),
         }
@@ -446,79 +430,6 @@ impl RealtimeServer {
             .any(|client| client.user_id.as_deref() == Some(user_id))
     }
 
-    /// Returns true if `ip` is currently in the lockout window.
-    /// Also opportunistically clears expired lockouts so the map does not
-    /// grow without bound for transient offenders.
-    async fn is_locked_out(
-        map: &Arc<TokioMutex<HashMap<IpAddr, AuthFailureRecord>>>,
-        ip: IpAddr,
-    ) -> bool {
-        let mut failures = map.lock().await;
-        let Some(rec) = failures.get_mut(&ip) else {
-            return false;
-        };
-        if let Some(until) = rec.lockout_until {
-            if Instant::now() < until {
-                return true;
-            }
-            tracing::info!(
-                "SEV-DESK-01: auth lockout expired for IP {} (was locked for {}s)",
-                ip,
-                LOCKOUT_DURATION.as_secs()
-            );
-            rec.lockout_until = None;
-            rec.count = 0;
-            rec.first_failure_at = None;
-        }
-        false
-    }
-
-    /// Records an auth failure for `ip` and applies the lockout
-    /// rule. Returns true iff the failure caused a new lockout.
-    async fn record_auth_failure(
-        map: &Arc<TokioMutex<HashMap<IpAddr, AuthFailureRecord>>>,
-        ip: IpAddr,
-    ) -> bool {
-        let mut failures = map.lock().await;
-        let now = Instant::now();
-        let rec = failures.entry(ip).or_default();
-
-        // Reset the rolling window if the prior burst expired without
-        // crossing the threshold.
-        if let Some(start) = rec.first_failure_at {
-            if now.duration_since(start) > AUTH_FAILURE_WINDOW {
-                rec.count = 0;
-                rec.first_failure_at = None;
-            }
-        }
-
-        if rec.first_failure_at.is_none() {
-            rec.first_failure_at = Some(now);
-        }
-        rec.count = rec.count.saturating_add(1);
-
-        if rec.count >= MAX_AUTH_FAILURES {
-            rec.lockout_until = Some(now + LOCKOUT_DURATION);
-            tracing::warn!(
-                "SEV-DESK-01: locking out {} for {}s after {} auth failures",
-                ip,
-                LOCKOUT_DURATION.as_secs(),
-                rec.count
-            );
-            return true;
-        }
-        false
-    }
-
-    /// Clears any failure record for `ip` after a successful auth.
-    async fn clear_auth_failures(
-        map: &Arc<TokioMutex<HashMap<IpAddr, AuthFailureRecord>>>,
-        ip: IpAddr,
-    ) {
-        let mut failures = map.lock().await;
-        failures.remove(&ip);
-    }
-
     pub async fn start(&self, port: u16) -> Result<(), Box<dyn std::error::Error>> {
         let addr = format!("127.0.0.1:{}", port);
         let listener = TcpListener::bind(&addr).await?;
@@ -529,6 +440,14 @@ impl RealtimeServer {
             MAX_CONNECTIONS
         );
 
+        self.serve(listener).await;
+        Ok(())
+    }
+
+    /// Accepts connections forever. Nothing here waits on a peer: each
+    /// connection is read in its own task, so a client that connects and
+    /// sends nothing holds one permit until its deadline, never the loop.
+    async fn serve(&self, listener: TcpListener) {
         loop {
             match listener.accept().await {
                 Ok((stream, peer)) => {
@@ -551,34 +470,6 @@ impl RealtimeServer {
                         }
                     };
 
-                    // Skip handshake entirely for IPs in lockout.
-                    if Self::is_locked_out(&self.auth_failures, peer.ip()).await {
-                        tracing::warn!(
-                            "SEV-DESK-01: rejecting connection from locked-out IP {}",
-                            peer
-                        );
-                        drop(stream);
-                        drop(permit);
-                        continue;
-                    }
-
-                    // E2 fix: dual-protocol dispatch. Peek the first 8 bytes to
-                    // distinguish a plain HTTP request (POST /pair) from a WebSocket
-                    // upgrade (begins with "GET "). The peek does NOT consume bytes,
-                    // so the WS upgrade path sees a pristine stream.
-                    let mut peek_buf = [0u8; 8];
-                    let peek_len = match stream.peek(&mut peek_buf).await {
-                        Ok(n) => n,
-                        Err(e) => {
-                            tracing::debug!("Peek failed on new connection from {}: {}", peer, e);
-                            drop(stream);
-                            drop(permit);
-                            continue;
-                        }
-                    };
-
-                    let is_plain_http = peek_len >= 5 && &peek_buf[..5] == b"POST "; // utf8-safe: [u8] not &str
-
                     let clients = self.clients.clone();
                     let senders = self.senders.clone();
                     let presence = self.presence.clone();
@@ -588,7 +479,6 @@ impl RealtimeServer {
                     // keep their snapshot for the duration of the handshake.
                     let token = self.token.read().await.clone();
                     let app_handle = self.app_handle.clone();
-                    let auth_failures = self.auth_failures.clone();
                     let pair_endpoint = PairEndpointState {
                         pair_token: self.pair_token.clone(),
                         bridge_token: self.token.clone(),
@@ -600,19 +490,42 @@ impl RealtimeServer {
                         // The permit is held for the entire connection lifetime;
                         // drop on task exit releases it for the next connection.
                         let _permit = permit;
+                        let deadline = tokio::time::Instant::now() + PRE_AUTH_DEADLINE;
+
+                        // E2 fix: dual-protocol dispatch. Peek the first bytes to
+                        // distinguish a plain HTTP request (POST /pair) from a
+                        // WebSocket upgrade (begins with "GET "). The peek does NOT
+                        // consume bytes, so the WS upgrade path sees a pristine stream.
+                        let mut peek_buf = [0u8; 8];
+                        let peek_len =
+                            match tokio::time::timeout_at(deadline, stream.peek(&mut peek_buf))
+                                .await
+                            {
+                                Ok(Ok(n)) => n,
+                                Ok(Err(e)) => {
+                                    tracing::debug!(
+                                        "Peek failed on new connection from {}: {}",
+                                        peer,
+                                        e
+                                    );
+                                    return;
+                                }
+                                Err(_) => {
+                                    tracing::debug!(
+                                        "Connection from {} sent nothing before its deadline",
+                                        peer
+                                    );
+                                    return;
+                                }
+                            };
+
+                        let is_plain_http = peek_len >= 5 && &peek_buf[..5] == b"POST "; // utf8-safe: [u8] not &str
 
                         if is_plain_http {
                             // Route plain HTTP POST /pair* to the pairing handler.
-                            Self::handle_http_pair(stream, peer, pair_endpoint).await;
+                            Self::handle_http_pair(stream, peer, pair_endpoint, deadline).await;
                         } else if let Err(e) = Self::handle_connection_wrapper(
-                            stream,
-                            peer,
-                            clients,
-                            senders,
-                            presence,
-                            token,
-                            app_handle,
-                            auth_failures,
+                            stream, peer, clients, senders, presence, token, app_handle, deadline,
                         )
                         .await
                         {
@@ -646,8 +559,13 @@ impl RealtimeServer {
     // Calling /pair a second time ROTATES the token (idempotent success, new value).
     // Non-loopback source IPs and wrong paths both receive 403 / 404 respectively.
 
-    async fn handle_http_pair(stream: TcpStream, peer: SocketAddr, state: PairEndpointState) {
-        Self::handle_http_pair_with(stream, peer, state, |extension_id| {
+    async fn handle_http_pair(
+        stream: TcpStream,
+        peer: SocketAddr,
+        state: PairEndpointState,
+        deadline: tokio::time::Instant,
+    ) {
+        Self::handle_http_pair_with(stream, peer, state, deadline, |extension_id| {
             install_manifests(extension_id)
                 .map(|paths| paths.len())
                 .map_err(|error| error.to_string())
@@ -682,12 +600,11 @@ impl RealtimeServer {
         mut stream: TcpStream,
         peer: SocketAddr,
         state: PairEndpointState,
+        deadline: tokio::time::Instant,
         install: F,
     ) where
         F: Fn(Option<&str>) -> Result<usize, String>,
     {
-        use tokio::io::AsyncReadExt;
-
         // Loopback-only: reject any non-127.0.0.1 source immediately.
         if !peer.ip().is_loopback() {
             tracing::warn!("E2: /pair rejected from non-loopback source {}", peer);
@@ -695,24 +612,39 @@ impl RealtimeServer {
             return;
         }
 
-        // Read up to 4 KiB, enough for any real HTTP /pair request.
-        let mut buf = vec![0u8; 4096];
-        let n = match stream.read(&mut buf).await {
-            Ok(0) | Err(_) => return,
-            Ok(n) => n,
-        };
-        let raw = &buf[..n];
-
-        // Parse the request line (first line) to validate method + path.
-        let header_section = match std::str::from_utf8(raw) {
-            Ok(s) => s,
+        // The head first: the route, the Origin and, for the legacy route, the
+        // bridge secret are all judged before any of the body is read.
+        let (head, early_body) = match tokio::time::timeout_at(
+            deadline,
+            loopback_http::read_head(&mut stream, MAX_PAIR_HEAD_BYTES),
+        )
+        .await
+        {
+            Ok(Ok(read)) => read,
+            Ok(Err(LoopbackReadError::HeadTooLarge)) => {
+                Self::write_http(
+                    &mut stream,
+                    "431 Request Header Fields Too Large",
+                    "text/plain",
+                    "Request headers too large",
+                )
+                .await;
+                return;
+            }
+            Ok(Err(_)) => return,
             Err(_) => {
-                Self::write_http(&mut stream, "400 Bad Request", "text/plain", "Bad Request").await;
+                Self::write_http(
+                    &mut stream,
+                    "408 Request Timeout",
+                    "text/plain",
+                    "Timed out",
+                )
+                .await;
                 return;
             }
         };
 
-        let first_line = header_section.lines().next().unwrap_or("");
+        let first_line = head.lines().next().unwrap_or("");
         let parts: Vec<&str> = first_line.splitn(3, ' ').collect();
         let method = parts.first().copied().unwrap_or("");
         let path = parts.get(1).copied().unwrap_or("");
@@ -728,21 +660,90 @@ impl RealtimeServer {
         // CSRF guard: reject cross-site Origins. Loopback-only is NOT enough, the
         // browser is on loopback, so any web page can fetch() this port. A legit
         // pairing request comes from an extension (chrome-extension://,
-        // vscode-webview://) or a native client (no Origin / "null"); a normal web
-        // origin (https://evil.com) must not be able to rotate or read the pair token.
-        let origin = header_section.lines().find_map(|line| {
-            let (name, value) = line.split_once(':')?;
-            if name.trim().eq_ignore_ascii_case("origin") {
-                Some(value.trim())
-            } else {
-                None
-            }
-        });
+        // vscode-webview://) or a native client (no Origin); a web origin
+        // (https://evil.com, or `null` from a sandboxed frame) must not be able
+        // to rotate or read the pair token.
+        let origin = loopback_http::header(&head, "origin");
         if !is_origin_allowed(origin) {
             tracing::warn!("E2: /pair rejected, disallowed Origin {:?}", origin);
             Self::write_http(&mut stream, "403 Forbidden", "text/plain", "Forbidden").await;
             return;
         }
+
+        // The legacy route answers only a caller holding the desktop bridge
+        // secret. The code handshake (/pair/request, /pair/confirm) is the way
+        // to pair without it; nothing in Desktop reads the token this route mints.
+        if path_no_query == "/pair" {
+            let local_bridge_secret = state.bridge_token.read().await.clone();
+            if !is_pair_manifest_install_authorized(&head, &local_bridge_secret) {
+                tracing::warn!(
+                    "/pair rejected, X-Bridge-Token did not match the desktop bridge secret"
+                );
+                Self::write_http(
+                    &mut stream,
+                    "401 Unauthorized",
+                    "text/plain",
+                    "Unauthorized manifest install",
+                )
+                .await;
+                return;
+            }
+        }
+
+        let Some(content_length) = loopback_http::content_length(&head) else {
+            Self::write_http(
+                &mut stream,
+                "400 Bad Request",
+                "text/plain",
+                "Send one Content-Length; chunked bodies are not accepted",
+            )
+            .await;
+            return;
+        };
+        let body = match tokio::time::timeout_at(
+            deadline,
+            loopback_http::read_body(&mut stream, early_body, content_length, MAX_PAIR_BODY_BYTES),
+        )
+        .await
+        {
+            Ok(Ok(body)) => body,
+            Ok(Err(LoopbackReadError::BodyTooLarge)) => {
+                Self::write_http(
+                    &mut stream,
+                    "413 Payload Too Large",
+                    "text/plain",
+                    "Pairing request body too large",
+                )
+                .await;
+                return;
+            }
+            Ok(Err(_)) => {
+                Self::write_http(
+                    &mut stream,
+                    "400 Bad Request",
+                    "text/plain",
+                    "Pairing request body was truncated",
+                )
+                .await;
+                return;
+            }
+            Err(_) => {
+                Self::write_http(
+                    &mut stream,
+                    "408 Request Timeout",
+                    "text/plain",
+                    "Timed out",
+                )
+                .await;
+                return;
+            }
+        };
+        let Ok(body) = std::str::from_utf8(&body) else {
+            Self::write_http(&mut stream, "400 Bad Request", "text/plain", "Bad Request").await;
+            return;
+        };
+        let request = format!("{head}\r\n\r\n{body}");
+        let header_section = request.as_str();
 
         match path_no_query {
             "/pair/request" => {
@@ -903,6 +904,8 @@ impl RealtimeServer {
     ) where
         F: Fn(Option<&str>) -> Result<usize, String>,
     {
+        // The caller's bridge secret was checked from the head, before the body
+        // was read (`handle_http_pair_with`).
         let extension_id = match parse_pair_extension_id(header_section) {
             Ok(extension_id) => extension_id,
             Err(error) => {
@@ -910,23 +913,6 @@ impl RealtimeServer {
                 return;
             }
         };
-
-        if extension_id.is_some() {
-            let local_bridge_secret = state.bridge_token.read().await.clone();
-            if !is_pair_manifest_install_authorized(header_section, &local_bridge_secret) {
-                tracing::warn!(
-                    "/pair manifest install rejected, X-Bridge-Token did not match the desktop bridge secret"
-                );
-                Self::write_http(
-                    stream,
-                    "401 Unauthorized",
-                    "text/plain",
-                    "Unauthorized manifest install",
-                )
-                .await;
-                return;
-            }
-        }
 
         let native_host_manifest_installed = if let Some(extension_id) = extension_id.as_deref() {
             match install(Some(extension_id)) {
@@ -979,7 +965,7 @@ impl RealtimeServer {
         presence: Arc<PresenceManager>,
         token: String,
         app_handle: Option<tauri::AppHandle>,
-        auth_failures: Arc<TokioMutex<HashMap<IpAddr, AuthFailureRecord>>>,
+        deadline: tokio::time::Instant,
     ) -> Result<(), Box<dyn std::error::Error>> {
         // `accept_hdr_async_with_config` lets us inspect the HTTP upgrade request
         // before the connection is established AND cap per-frame size.
@@ -1018,33 +1004,32 @@ impl RealtimeServer {
             ..Default::default()
         };
 
-        let ws_stream = match accept_hdr_async_with_config(stream, callback, Some(ws_config)).await
+        let ws_stream = match tokio::time::timeout_at(
+            deadline,
+            accept_hdr_async_with_config(stream, callback, Some(ws_config)),
+        )
+        .await
         {
-            Ok(ws) => ws,
-            Err(e) => {
+            Ok(Ok(ws)) => ws,
+            Ok(Err(e)) => {
                 tracing::warn!(
                     "WebSocket handshake failed (origin check or protocol error): {}",
                     e
                 );
                 return Ok(()); // connection is already closed; not an error we need to propagate
             }
+            Err(_) => {
+                tracing::debug!("WebSocket upgrade from {} did not finish in time", peer);
+                return Ok(());
+            }
         };
 
-        // Wrap the whole connection handler so that a client that never sends
-        // auth is cleaned up after AUTH_TIMEOUT.
-        let handle_fut = Self::handle_connection(
-            ws_stream,
-            peer,
-            clients,
-            senders,
-            presence,
-            token,
-            app_handle,
-            auth_failures,
-        );
-        // The auth itself is handled inside `handle_connection`; the timeout
-        // there is enforced by the `tokio::time::timeout` around `ws_stream.next()`.
-        handle_fut.await;
+        // The same deadline bounds the auth message inside `handle_connection`,
+        // so a client that upgrades and never authenticates is closed then.
+        Self::handle_connection(
+            ws_stream, peer, clients, senders, presence, token, app_handle, deadline,
+        )
+        .await;
         Ok(())
     }
 
@@ -1056,14 +1041,14 @@ impl RealtimeServer {
         presence: Arc<PresenceManager>,
         token: String,
         app_handle: Option<tauri::AppHandle>,
-        auth_failures: Arc<TokioMutex<HashMap<IpAddr, AuthFailureRecord>>>,
+        deadline: tokio::time::Instant,
     ) {
         // Enforce Authentication
         tracing::debug!("Waiting for authentication...");
         let mut user_id_from_auth: Option<String> = None;
         let mut team_id_from_auth: Option<String> = None;
 
-        let first_msg = tokio::time::timeout(AUTH_TIMEOUT, ws_stream.next()).await;
+        let first_msg = tokio::time::timeout_at(deadline, ws_stream.next()).await;
         let auth_failure_reason = if let Ok(Some(Ok(Message::Text(text)))) = first_msg {
             if let Ok(RealtimeEvent::Authenticate {
                 user_id,
@@ -1095,17 +1080,14 @@ impl RealtimeServer {
                 Some("Invalid authentication event format".to_string())
             }
         } else {
-            // Connection closed, non-text message received, or 2-second auth timeout expired.
+            // Connection closed, non-text message received, or the pre-auth deadline passed.
             Some("Realtime websocket closed or timed out before authentication".to_string())
         };
 
         if let Some(reason) = auth_failure_reason {
-            // Record the failure against the source IP. If this
-            // crosses MAX_AUTH_FAILURES inside the rolling window, future
-            // connections from this IP are rejected at the listener for
-            // LOCKOUT_DURATION.
-            Self::record_auth_failure(&auth_failures, peer.ip()).await;
-
+            // Only this connection is closed. Every client shares 127.0.0.1,
+            // so counting failures against the address would let any local
+            // process shut the real clients out.
             if let Ok(auth_error_message) =
                 serde_json::to_string(&RealtimeEvent::AuthenticationFailed {
                     reason: reason.clone(),
@@ -1121,11 +1103,6 @@ impl RealtimeServer {
             );
             return;
         }
-
-        // Success, clear any prior failure budget for this IP
-        // so a transient typo or token-rotation race does not poison future
-        // connections.
-        Self::clear_auth_failures(&auth_failures, peer.ip()).await;
 
         if let Some(user_id) = &user_id_from_auth {
             if let Ok(auth_ok_message) = serde_json::to_string(&RealtimeEvent::Authenticated {
@@ -1709,10 +1686,14 @@ mod tests {
     /// Spawn handle_http_pair on a fresh loopback listener; return (addr, pair_token_arc).
     async fn spawn_pair_handler() -> (SocketAddr, Arc<TokioRwLock<String>>) {
         let pair_token: Arc<TokioRwLock<String>> = Arc::new(TokioRwLock::new(String::new()));
-        let bridge_token: Arc<TokioRwLock<String>> = Arc::new(TokioRwLock::new(String::new()));
+        let bridge_token: Arc<TokioRwLock<String>> =
+            Arc::new(TokioRwLock::new("desktop-bridge-secret".to_string()));
         let (addr, _installs) = spawn_pair_handler_with(pair_token.clone(), bridge_token).await;
         (addr, pair_token)
     }
+
+    /// An empty legacy /pair request from a caller holding the bridge secret.
+    const EMPTY_PAIR_HTTP: &str = "POST /pair HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Bridge-Token: desktop-bridge-secret\r\nContent-Length: 0\r\n\r\n";
 
     fn new_pending_pair_requests() -> PendingPairRequests {
         Arc::new(TokioMutex::new(HashMap::new()))
@@ -1752,13 +1733,20 @@ mod tests {
         let recorder = installs.clone();
         tokio::spawn(async move {
             let (stream, peer) = listener.accept().await.unwrap();
-            RealtimeServer::handle_http_pair_with(stream, peer, state, move |extension_id| {
-                recorder
-                    .lock()
-                    .unwrap()
-                    .push(extension_id.unwrap_or_default().to_string());
-                Ok(1)
-            })
+            let deadline = tokio::time::Instant::now() + PRE_AUTH_DEADLINE;
+            RealtimeServer::handle_http_pair_with(
+                stream,
+                peer,
+                state,
+                deadline,
+                move |extension_id| {
+                    recorder
+                        .lock()
+                        .unwrap()
+                        .push(extension_id.unwrap_or_default().to_string());
+                    Ok(1)
+                },
+            )
             .await;
         });
         (addr, installs)
@@ -1819,11 +1807,7 @@ mod tests {
     #[tokio::test]
     async fn pair_returns_200_with_token_and_fingerprint() {
         let (addr, pair_token) = spawn_pair_handler().await;
-        let resp_bytes = send_http(
-            addr,
-            "POST /pair HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n",
-        )
-        .await;
+        let resp_bytes = send_http(addr, EMPTY_PAIR_HTTP).await;
         let resp = String::from_utf8_lossy(&resp_bytes);
         assert!(
             resp.starts_with("HTTP/1.1 200"),
@@ -1845,11 +1829,7 @@ mod tests {
     #[tokio::test]
     async fn pair_token_has_correct_length() {
         let (addr, pair_token) = spawn_pair_handler().await;
-        send_http(
-            addr,
-            "POST /pair HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n",
-        )
-        .await;
+        send_http(addr, EMPTY_PAIR_HTTP).await;
         let stored = pair_token.read().await.clone();
         // 32 bytes = 64 hex chars
         assert_eq!(stored.len(), 64);
@@ -1858,11 +1838,7 @@ mod tests {
     #[tokio::test]
     async fn pair_fingerprint_is_first_8_chars_of_token() {
         let (addr, _pair_token) = spawn_pair_handler().await;
-        let resp_bytes = send_http(
-            addr,
-            "POST /pair HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n",
-        )
-        .await;
+        let resp_bytes = send_http(addr, EMPTY_PAIR_HTTP).await;
         let resp = String::from_utf8_lossy(&resp_bytes);
         let body_start = resp.find("\r\n\r\n").unwrap() + 4;
         let body: serde_json::Value = serde_json::from_str(&resp[body_start..]).unwrap();
@@ -1876,11 +1852,7 @@ mod tests {
     async fn pair_idempotent_second_call_rotates_token() {
         // First call
         let (addr1, pair_token1) = spawn_pair_handler().await;
-        let resp1 = send_http(
-            addr1,
-            "POST /pair HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n",
-        )
-        .await;
+        let resp1 = send_http(addr1, EMPTY_PAIR_HTTP).await;
         let r1 = String::from_utf8_lossy(&resp1);
         let b1: serde_json::Value =
             serde_json::from_str(&r1[r1.find("\r\n\r\n").unwrap() + 4..]).unwrap();
@@ -1889,14 +1861,10 @@ mod tests {
         // Second call on a new handler sharing the same pair_token arc
         let (addr2, _installs) = spawn_pair_handler_with(
             pair_token1.clone(),
-            Arc::new(TokioRwLock::new(String::new())),
+            Arc::new(TokioRwLock::new("desktop-bridge-secret".to_string())),
         )
         .await;
-        let resp2 = send_http(
-            addr2,
-            "POST /pair HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n",
-        )
-        .await;
+        let resp2 = send_http(addr2, EMPTY_PAIR_HTTP).await;
         let r2 = String::from_utf8_lossy(&resp2);
         let b2: serde_json::Value =
             serde_json::from_str(&r2[r2.find("\r\n\r\n").unwrap() + 4..]).unwrap();
@@ -1921,6 +1889,25 @@ mod tests {
         assert!(
             resp.starts_with("HTTP/1.1 404"),
             "expected 404, got: {resp}"
+        );
+    }
+
+    #[tokio::test]
+    async fn pair_without_bridge_token_mints_nothing() {
+        let (addr, pair_token) = spawn_pair_handler().await;
+        let resp_bytes = send_http(
+            addr,
+            "POST /pair HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n",
+        )
+        .await;
+        let resp = String::from_utf8_lossy(&resp_bytes);
+        assert!(
+            resp.starts_with("HTTP/1.1 401"),
+            "expected 401, got: {resp}"
+        );
+        assert!(
+            pair_token.read().await.is_empty(),
+            "a /pair call without the bridge secret must not mint a token"
         );
     }
 
@@ -1967,7 +1954,9 @@ mod tests {
         .await;
         let resp = send_http(
             addr,
-            "POST /pair HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n",
+            &format!(
+                "POST /pair HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Bridge-Token: {bridge_token}\r\nContent-Length: 0\r\n\r\n"
+            ),
         )
         .await;
         let resp = String::from_utf8_lossy(&resp);
@@ -2410,6 +2399,7 @@ mod tests {
                     Arc::new(TokioRwLock::new(String::new())),
                     new_pending_pair_requests(),
                 ),
+                tokio::time::Instant::now() + PRE_AUTH_DEADLINE,
             )
             .await;
         });
@@ -2434,11 +2424,7 @@ mod tests {
     #[tokio::test]
     async fn pair_token_all_hex_chars() {
         let (addr, pair_token) = spawn_pair_handler().await;
-        send_http(
-            addr,
-            "POST /pair HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n",
-        )
-        .await;
+        send_http(addr, EMPTY_PAIR_HTTP).await;
         let stored = pair_token.read().await.clone();
         assert!(!stored.is_empty());
         assert!(
@@ -2573,9 +2559,29 @@ mod tests {
         assert!(is_origin_allowed(None));
     }
 
-    #[test]
-    fn origin_null_allowed_for_tauri_string() {
-        assert!(is_origin_allowed(Some("null")));
+    #[tokio::test]
+    async fn a_null_origin_is_refused() {
+        assert!(!is_origin_allowed(Some("null")));
+
+        let pending = new_pending_pair_requests();
+        let (addr, _installs) =
+            spawn_handshake_handler(Arc::new(TokioRwLock::new(String::new())), pending.clone())
+                .await;
+        let request = pair_request_http(TEST_EXTENSION_ID).replacen(
+            "Host: 127.0.0.1\r\n",
+            "Host: 127.0.0.1\r\nOrigin: null\r\n",
+            1,
+        );
+        let resp = String::from_utf8_lossy(&send_http(addr, &request).await).into_owned();
+
+        assert!(
+            resp.starts_with("HTTP/1.1 403"),
+            "expected 403, got: {resp}"
+        );
+        assert!(
+            pending.lock().await.is_empty(),
+            "a page with an opaque origin must not park a pairing prompt"
+        );
     }
 
     #[test]
@@ -2658,5 +2664,108 @@ mod tests {
         assert!(is_origin_allowed(Some("http://localhost")));
         assert!(is_origin_allowed(Some("http://127.0.0.1")));
         assert!(is_origin_allowed(Some("http://[::1]")));
+    }
+
+    // ── The accept loop and sign-in, through the real listener ───────────────
+
+    const SERVE_TOKEN: &str = "realtime-test-token";
+
+    /// Run the real accept loop on a fresh loopback port.
+    async fn serve_on_free_port() -> SocketAddr {
+        let database = Arc::new(TokioMutex::new(
+            rusqlite::Connection::open_in_memory().expect("in-memory presence database"),
+        ));
+        let server = Arc::new(RealtimeServer::new(
+            Arc::new(PresenceManager::new(database)),
+            Arc::new(TokioRwLock::new(SERVE_TOKEN.to_string())),
+            None,
+        ));
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { server.serve(listener).await });
+        addr
+    }
+
+    /// Open a WebSocket, send one sign-in, and return the server's answer.
+    async fn sign_in(addr: SocketAddr, token: &str) -> RealtimeEvent {
+        let tcp = TcpStream::connect(addr).await.unwrap();
+        let (mut socket, _) = tokio_tungstenite::client_async(format!("ws://{addr}/"), tcp)
+            .await
+            .expect("upgrade");
+        let authenticate = serde_json::to_string(&RealtimeEvent::Authenticate {
+            user_id: "vscode-extension".to_string(),
+            team_id: None,
+            token: Some(token.to_string()),
+        })
+        .unwrap();
+        socket.send(Message::Text(authenticate)).await.unwrap();
+        let answer = tokio::time::timeout(Duration::from_secs(5), socket.next())
+            .await
+            .expect("an answer to the sign-in")
+            .expect("an open socket")
+            .expect("a frame");
+        let Message::Text(text) = answer else {
+            panic!("expected a text frame, got {answer:?}");
+        };
+        serde_json::from_str(&text).expect("a realtime event")
+    }
+
+    #[tokio::test]
+    async fn failed_sign_ins_do_not_lock_out_a_later_valid_client() {
+        let addr = serve_on_free_port().await;
+
+        for _ in 0..8 {
+            let answer = sign_in(addr, "wrong-token").await;
+            assert!(
+                matches!(answer, RealtimeEvent::AuthenticationFailed { .. }),
+                "{answer:?}"
+            );
+        }
+
+        let answer = sign_in(addr, SERVE_TOKEN).await;
+        assert!(
+            matches!(answer, RealtimeEvent::Authenticated { .. }),
+            "a client holding the token must still get in: {answer:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_silent_connection_does_not_stall_the_next_accept() {
+        let addr = serve_on_free_port().await;
+        let _silent = TcpStream::connect(addr).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+
+        let started = Instant::now();
+        let resp = tokio::time::timeout(
+            Duration::from_secs(2),
+            send_http(addr, &pair_request_http(TEST_EXTENSION_ID)),
+        )
+        .await
+        .expect("the next caller is answered while the silent one waits");
+        let resp = String::from_utf8_lossy(&resp);
+
+        assert!(resp.starts_with("HTTP/1.1 200"), "{resp}");
+        assert!(started.elapsed() < PRE_AUTH_DEADLINE);
+    }
+
+    #[tokio::test]
+    async fn a_legacy_pair_call_without_the_secret_is_refused_before_its_body_arrives() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (addr, pair_token) = spawn_pair_handler().await;
+        let mut client = TcpStream::connect(addr).await.unwrap();
+        client
+            .write_all(b"POST /pair HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 2000\r\n\r\n")
+            .await
+            .unwrap();
+
+        let mut response = Vec::new();
+        tokio::time::timeout(Duration::from_secs(2), client.read_to_end(&mut response))
+            .await
+            .expect("answered without waiting for the body")
+            .unwrap();
+        let resp = String::from_utf8_lossy(&response);
+
+        assert!(resp.starts_with("HTTP/1.1 401"), "{resp}");
+        assert!(pair_token.read().await.is_empty());
     }
 }
