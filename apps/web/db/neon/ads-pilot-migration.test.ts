@@ -156,6 +156,24 @@ describe('0469 checks mirror the ads contract', () => {
     expect(executable).toContain("check (outcome in ('ad', 'none'))");
   });
 
+  it('snapshots the advertiser and title of an ad when it is decided, and only then', () => {
+    const body = tableBody('ad_decisions');
+    expect(body).toContain('ad_advertiser text,');
+    expect(body).toContain('ad_title text,');
+    const check =
+      /constraint ad_decisions_ad_snapshot_check\s+check \(([\s\S]*?)\n {4}\)\n\);/.exec(
+        executable,
+      )?.[1];
+    expect(check).toBeDefined();
+    const squeezed = (check as string).replace(/\s+/g, ' ');
+    expect(squeezed).toContain(
+      "outcome = 'ad' and ad_advertiser is not null and ad_title is not null",
+    );
+    expect(squeezed).toContain('char_length(btrim(ad_advertiser)) between 1 and 80');
+    expect(squeezed).toContain('char_length(btrim(ad_title)) between 1 and 90');
+    expect(squeezed).toContain("outcome <> 'ad' and ad_advertiser is null and ad_title is null");
+  });
+
   it('serves an approved creative only with a recorded review', () => {
     expect(executable).toMatch(
       /constraint ad_house_creatives_approval_is_reviewed\s+check \(\s+status <> 'approved'\s+or \(reviewed_at is not null and reviewed_by is not null and btrim\(reviewed_by\) <> ''\)\s+\)/,

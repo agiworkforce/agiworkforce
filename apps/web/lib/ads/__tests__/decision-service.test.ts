@@ -1,0 +1,535 @@
+import type { AdClassifierOutput, AdUnit } from '@agiworkforce/cloud-contracts';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/logger', () => ({
+  logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
+}));
+
+vi.mock('../classifier', () => ({ ADS_CLASSIFIER_HARD_INPUT_CHARS: 8_000 }));
+
+import { ADS_CONFIG_DEFAULTS, type AdsConfig } from '../config';
+import { decideAd, type AdDecisionDeps, type AdDecisionInput } from '../decision-service';
+import type { AdsHoldoutArm } from '../holdout';
+import type { AdProvider } from '../provider';
+import {
+  ANSWER_ID,
+  CONVERSATION_ID,
+  CREATIVE_ID,
+  DECISION_ID,
+  QUESTION_ID,
+  USER_ID,
+  fakeDb,
+  pathRows,
+  type FakeDb,
+} from './fakes';
+
+const AD: AdUnit = {
+  id: CREATIVE_ID,
+  advertiser: 'AGI Workforce',
+  title: 'Plan your next trip',
+  body: 'A house card used by the tests.',
+  ctaLabel: 'Learn more',
+  href: '/pricing',
+};
+
+const CLASSIFIED: AdClassifierOutput = {
+  sensitive: 'no',
+  categories: [],
+  topic: 'travel',
+  language: 'en',
+};
+
+const USER_TEXT = 'Help me plan a trip to Lisbon and find a hotel near the river.';
+const ANSWER_TEXT = 'Here is a three day itinerary with a flight suggestion and a hotel.';
+
+interface Setup {
+  db?: FakeDb;
+  existing?: unknown[];
+  path?: unknown[];
+  conversation?: unknown[];
+  caps?: Record<string, unknown>;
+  preferences?: unknown[];
+  texts?: unknown[];
+  insert?: unknown[];
+  arm?: AdsHoldoutArm;
+  classifier?: AdClassifierOutput | null;
+  adult?: string;
+  topics?: AdProvider['availableTopics'];
+  select?: AdProvider['select'];
+  config?: Partial<AdsConfig>;
+}
+
+function build(setup: Setup = {}) {
+  const db =
+    setup.db ??
+    fakeDb([
+      [/from public\.ad_decisions\s+where message_id/, setup.existing ?? []],
+      [/from public\.web_conversations/, setup.conversation ?? [{ active_leaf_message_id: null }]],
+      [/with recursive chain/, setup.path ?? pathRows()],
+      [
+        /with last_ad as/,
+        [
+          {
+            ads_today: 0,
+            ads_in_conversation: 0,
+            last_ad_at: null,
+            answers_since: 0,
+            ...setup.caps,
+          },
+        ],
+      ],
+      [/from public\.ad_preferences\s+where user_id/, setup.preferences ?? []],
+      [
+        /left\(content/,
+        setup.texts ?? [
+          { id: ANSWER_ID, text: ANSWER_TEXT },
+          { id: QUESTION_ID, text: USER_TEXT },
+        ],
+      ],
+      [/insert into public\.ad_decisions/, setup.insert ?? [{ id: DECISION_ID }]],
+    ]);
+  const classifier = vi.fn(async () =>
+    setup.classifier === undefined ? CLASSIFIED : setup.classifier,
+  );
+  const provider: AdProvider = {
+    id: 'house',
+    availableTopics: setup.topics ?? vi.fn(async () => ['travel', 'software'] as const),
+    select: setup.select ?? vi.fn(async (request) => ({ ad: AD, topic: request.topic })),
+    find: vi.fn(async () => AD),
+  };
+  const resolveArm = vi.fn(async () => setup.arm ?? 'ads');
+  const deps: AdDecisionDeps = {
+    db,
+    provider,
+    classifier: classifier as unknown as AdDecisionDeps['classifier'],
+    resolveArm,
+    readAdultEligibility: vi.fn(async () => setup.adult ?? 'confirmed'),
+    config: { ...ADS_CONFIG_DEFAULTS, ...setup.config },
+  };
+  return { db, deps, classifier, provider, resolveArm };
+}
+
+const INPUT: AdDecisionInput = {
+  userId: USER_ID,
+  conversationId: CONVERSATION_ID,
+  messageId: ANSWER_ID,
+  surface: 'web',
+  planTier: 'free',
+  organizationId: null,
+  optedOut: false,
+  providerHouseOn: true,
+  subject: {
+    userId: USER_ID,
+    workspaceId: null,
+    role: null,
+    plan: 'free',
+    region: 'us',
+    country: 'US',
+    surface: 'web',
+    clientVersion: null,
+  },
+  countryGroup: 'us',
+};
+
+function insertedDecision(db: FakeDb) {
+  const call = db.calls.find((entry) => /insert into public\.ad_decisions/.test(entry.sql));
+  if (!call) return null;
+  const [, , , arm, outcome, reason, topic, provider, adId, adAdvertiser, adTitle] =
+    call.params as string[];
+  return { arm, outcome, reason, topic, provider, adId, adAdvertiser, adTitle };
+}
+
+beforeEach(() => vi.clearAllMocks());
+
+describe('decideAd: the model call is last', () => {
+  it('serves a house ad when every check passes, and records the row once', async () => {
+    const { db, deps, classifier, resolveArm } = build();
+
+    const result = await decideAd(deps, INPUT);
+
+    expect(result).toEqual({
+      outcome: 'ad',
+      decisionId: DECISION_ID,
+      ad: AD,
+      why: { topic: 'travel', signals: ['current_turn', 'language'] },
+    });
+    expect(classifier).toHaveBeenCalledTimes(1);
+    expect(resolveArm).toHaveBeenCalledTimes(1);
+    expect(insertedDecision(db)).toEqual({
+      arm: 'ads',
+      outcome: 'ad',
+      reason: 'ad_shown',
+      topic: 'travel',
+      provider: 'house',
+      adId: CREATIVE_ID,
+      adAdvertiser: 'AGI Workforce',
+      adTitle: 'Plan your next trip',
+    });
+  });
+
+  it('copies no advertiser or title into a decision that served no ad', async () => {
+    const { db, deps } = build({ arm: 'control' });
+
+    await decideAd(deps, INPUT);
+
+    expect(insertedDecision(db)).toMatchObject({ adAdvertiser: null, adTitle: null });
+  });
+
+  it('hands the classifier only the two texts and the provider limits', async () => {
+    const { deps, classifier } = build();
+
+    await decideAd(deps, INPUT);
+
+    expect(classifier).toHaveBeenCalledWith(
+      {
+        userId: USER_ID,
+        userText: USER_TEXT,
+        answerText: ANSWER_TEXT,
+        providerLimits: { zeroDataRetentionOnly: false, noTrainingOnly: false },
+      },
+      expect.any(AbortSignal),
+    );
+  });
+
+  it.each([
+    ['a surface the code does not allow', { surface: 'chrome' }],
+    ['a surface the credential did not prove', { surface: null }],
+    ['a plan above the ceiling', { planTier: 'pro' }],
+    ['an unknown plan', { planTier: null }],
+    ['an active workspace', { organizationId: '66666666-6666-4666-8666-666666666666' }],
+    ['a Global Privacy Control signal', { optedOut: true }],
+  ])('makes no model call and writes no row for %s', async (_label, change) => {
+    const { db, deps, classifier, resolveArm } = build();
+
+    expect(await decideAd(deps, { ...INPUT, ...change })).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(resolveArm).not.toHaveBeenCalled();
+    expect(insertedDecision(db)).toBeNull();
+  });
+
+  it.each(['unconfirmed', 'ineligible', 'unavailable'])(
+    'makes no model call when the age decision is %s',
+    async (adult) => {
+      const { deps, classifier } = build({ adult });
+
+      expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+      expect(classifier).not.toHaveBeenCalled();
+    },
+  );
+
+  it('makes no model call for an answer that is not the newest on the path', async () => {
+    const stale = pathRows().reverse();
+    const { deps, classifier, resolveArm } = build({ path: stale });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(resolveArm).not.toHaveBeenCalled();
+  });
+
+  it('makes no model call when the answer was saved before the freshness window', async () => {
+    const { deps, classifier } = build({ path: pathRows({ ageMs: 600_000 }) });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a recorded tool run', { tool_used: true }],
+    ['an unrecorded memory fact', { memory_in_context: null }],
+    ['a workspace turn', { workspace_turn: true }],
+    ['a Chrome surface', { surface: 'chrome' }],
+    ['a plan above the ceiling', { plan_tier: 'pro' }],
+  ])('makes no model call when the recorded facts show %s', async (_label, answer) => {
+    const { deps, classifier } = build({ path: pathRows({ answer }) });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+  });
+
+  it('makes no model call when an earlier answer on the path has no facts row', async () => {
+    const earlier = {
+      id: '77777777-7777-4777-8777-777777777777',
+      role: 'assistant',
+      age_ms: 99_000,
+      fact_message_id: null,
+    };
+    const { deps, classifier } = build({ path: [...pathRows(), earlier] });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+  });
+
+  it('makes no model call when the conversation itself does not pass', async () => {
+    const { deps, classifier } = build({ conversation: [] });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+  });
+
+  it('writes no row and makes no call when no running experiment puts the person in an arm', async () => {
+    const { db, deps, classifier } = build({ arm: 'none' });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(insertedDecision(db)).toBeNull();
+  });
+
+  it('stops a control-arm person at the holdout with a row and no model call', async () => {
+    const { db, deps, classifier, provider } = build({ arm: 'control' });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(provider.availableTopics).not.toHaveBeenCalled();
+    expect(insertedDecision(db)).toMatchObject({
+      arm: 'control',
+      outcome: 'none',
+      reason: 'holdout',
+    });
+  });
+
+  it('records the provider switch as the reason when the house provider is off', async () => {
+    const { db, deps, classifier } = build();
+
+    expect(await decideAd(deps, { ...INPUT, providerHouseOn: false })).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(insertedDecision(db)).toMatchObject({ arm: 'ads', reason: 'provider_off' });
+  });
+
+  it.each([
+    ['the day cap', { ads_today: 3 }, 'cap_per_day'],
+    ['the conversation cap', { ads_in_conversation: 2 }, 'cap_per_conversation'],
+    [
+      'the spacing between ads',
+      { last_ad_at: '2026-12-08T00:00:00Z', answers_since: 2 },
+      'cap_spacing',
+    ],
+  ])('records %s and makes no model call', async (_label, caps, reason) => {
+    const { db, deps, classifier } = build({ caps });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(insertedDecision(db)).toMatchObject({ reason });
+  });
+
+  it('serves again once the answers between ads reach the minimum', async () => {
+    const { deps } = build({ caps: { last_ad_at: '2026-12-08T00:00:00Z', answers_since: 5 } });
+
+    expect((await decideAd(deps, INPUT)).outcome).toBe('ad');
+  });
+
+  it('records the hidden topics as the reason when every offered topic is hidden', async () => {
+    const { db, deps, classifier } = build({
+      preferences: [{ hidden_ad_ids: [], hidden_topics: ['travel', 'software'] }],
+    });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(insertedDecision(db)).toMatchObject({ reason: 'topic_hidden' });
+  });
+
+  it('records no creative when the catalogue offers nothing', async () => {
+    const { db, deps, classifier } = build({ topics: vi.fn(async () => []) });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(insertedDecision(db)).toMatchObject({ reason: 'no_creative' });
+  });
+
+  it('makes no model call when no cue word belongs to a topic a creative covers', async () => {
+    const { db, deps, classifier } = build({
+      texts: [
+        { id: ANSWER_ID, text: 'Photosynthesis turns light into sugar.' },
+        { id: QUESTION_ID, text: 'How does a leaf work?' },
+      ],
+    });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(insertedDecision(db)).toMatchObject({ reason: 'no_intent' });
+  });
+
+  it('makes no model call for a turn kind that is not general, simple chat or creative writing', async () => {
+    const { db, deps, classifier } = build({ path: pathRows({ answer: { task_type: 'coding' } }) });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(insertedDecision(db)).toMatchObject({ reason: 'no_intent' });
+  });
+
+  it('stops at the word list for a sensitive term, with no model call', async () => {
+    const { db, deps, classifier } = build({
+      texts: [
+        { id: ANSWER_ID, text: 'A hotel near the clinic can ease the trip.' },
+        { id: QUESTION_ID, text: 'I need a hotel and a flight for my cancer treatment.' },
+      ],
+    });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(insertedDecision(db)).toMatchObject({ reason: 'sensitive_terms' });
+  });
+});
+
+describe('decideAd: what the classifier may decide', () => {
+  it.each([
+    ['null (a failure or no admissible route)', null, 'classifier_failed'],
+    [
+      'a sensitive verdict',
+      { ...CLASSIFIED, sensitive: 'yes', categories: ['health'] },
+      'classifier_sensitive',
+    ],
+    [
+      'a category with sensitive "no"',
+      { ...CLASSIFIED, categories: ['politics'] },
+      'classifier_sensitive',
+    ],
+    ['an unsure sensitivity', { ...CLASSIFIED, sensitive: 'unsure' }, 'classifier_unsure'],
+    ['an unsure topic', { ...CLASSIFIED, topic: 'unsure' }, 'classifier_unsure'],
+    ['an unsure language', { ...CLASSIFIED, language: 'unsure' }, 'classifier_unsure'],
+    ['no topic', { ...CLASSIFIED, topic: 'none' }, 'classifier_no_topic'],
+    ['a topic no creative covers', { ...CLASSIFIED, topic: 'home' }, 'no_match'],
+    ['output that does not parse', { sensitive: 'maybe' }, 'classifier_failed'],
+  ])('is no ad for %s', async (_label, verdict, reason) => {
+    const { db, deps } = build({ classifier: verdict as AdClassifierOutput | null });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(insertedDecision(db)).toMatchObject({ outcome: 'none', reason });
+  });
+
+  it('is no ad when the provider has no creative for the topic and language', async () => {
+    const { db, deps } = build({ select: vi.fn(async () => null) });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(insertedDecision(db)).toMatchObject({ reason: 'no_match' });
+  });
+
+  it('never lets a hidden ad or topic reach the provider as a candidate', async () => {
+    const hiddenId = '88888888-8888-4888-8888-888888888888';
+    const { deps, provider } = build({
+      preferences: [{ hidden_ad_ids: [hiddenId], hidden_topics: ['software'] }],
+    });
+
+    await decideAd(deps, INPUT);
+
+    expect(provider.select).toHaveBeenCalledWith(
+      expect.objectContaining({
+        topic: 'travel',
+        locale: 'en',
+        excludedAdIds: [hiddenId],
+        hiddenTopics: ['software'],
+      }),
+      expect.any(AbortSignal),
+    );
+  });
+
+  it('gives the provider no field that could carry text, a user or a device', async () => {
+    const { deps, provider } = build();
+
+    await decideAd(deps, INPUT);
+
+    const request = vi.mocked(provider.select).mock.calls[0]?.[0] as unknown as Record<
+      string,
+      unknown
+    >;
+    expect(Object.keys(request).sort()).toEqual([
+      'countryGroup',
+      'excludedAdIds',
+      'hiddenTopics',
+      'locale',
+      'topic',
+    ]);
+  });
+});
+
+describe('decideAd: one decision per answer', () => {
+  it('replays an ad already chosen for the answer without any model call', async () => {
+    const { deps, classifier, resolveArm } = build({
+      existing: [{ id: DECISION_ID, outcome: 'ad', topic: 'travel', ad_id: CREATIVE_ID }],
+    });
+
+    const result = await decideAd(deps, INPUT);
+
+    expect(result).toMatchObject({ outcome: 'ad', decisionId: DECISION_ID, ad: AD });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(resolveArm).not.toHaveBeenCalled();
+  });
+
+  it('answers none for an answer already decided with no ad', async () => {
+    const { deps, classifier } = build({
+      existing: [{ id: DECISION_ID, outcome: 'none', topic: null, ad_id: null }],
+    });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+  });
+
+  it('answers none when a parallel request recorded the decision first', async () => {
+    const { deps } = build({ insert: [] });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+  });
+
+  it('never opens a transaction on the person handle', async () => {
+    const { db, deps } = build();
+
+    await decideAd(deps, INPUT);
+
+    expect(db.transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe('decideAd: the deadline', () => {
+  it('answers none inside the deadline when the classifier never returns, and records why', async () => {
+    const { db, deps } = build({ config: { decisionDeadlineMs: 250 } });
+    deps.classifier = vi.fn(
+      () => new Promise<never>(() => undefined),
+    ) as unknown as AdDecisionDeps['classifier'];
+
+    const started = Date.now();
+    const result = await decideAd(deps, INPUT);
+
+    expect(result).toEqual({ outcome: 'none' });
+    expect(Date.now() - started).toBeLessThan(1_500);
+    expect(insertedDecision(db)).toMatchObject({
+      arm: 'ads',
+      outcome: 'none',
+      reason: 'classifier_timeout',
+    });
+  });
+
+  it('drops a classifier reply that arrives after the budget', async () => {
+    const { db, deps } = build({ config: { decisionDeadlineMs: 250 } });
+    deps.classifier = vi.fn(
+      () => new Promise((resolve) => setTimeout(() => resolve(CLASSIFIED), 400)),
+    ) as unknown as AdDecisionDeps['classifier'];
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(
+      db.calls.filter((call) => /insert into public\.ad_decisions/.test(call.sql)),
+    ).toHaveLength(1);
+    expect(insertedDecision(db)).toMatchObject({ reason: 'classifier_timeout' });
+  });
+
+  it('records an error and answers none when a read throws after the holdout gate', async () => {
+    const { db, deps, classifier } = build();
+    deps.provider.availableTopics = vi.fn(async () => {
+      throw new Error('catalogue unreadable');
+    });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(insertedDecision(db)).toMatchObject({ reason: 'error' });
+  });
+
+  it('answers none, with no row, when a read throws before the holdout gate', async () => {
+    const { db, deps } = build();
+    deps.readAdultEligibility = vi.fn(async () => {
+      throw new Error('unreadable');
+    });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(insertedDecision(db)).toBeNull();
+  });
+});

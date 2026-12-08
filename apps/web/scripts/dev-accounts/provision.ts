@@ -74,6 +74,11 @@ function serviceDb(): DatabaseAdapter {
   return getNeonDb();
 }
 
+/** The local database the seed runs against, for seed data that is not an account. */
+export function localDatabase(): DatabaseAdapter {
+  return serviceDb();
+}
+
 function userDb(userId: string): DatabaseAdapter {
   return createClaimedUserScopedDb(serviceDb(), { userId, organizationId: null });
 }

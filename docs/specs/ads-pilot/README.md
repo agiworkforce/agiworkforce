@@ -338,8 +338,10 @@ The check runs in order and stops at the first "no".
    - the eligibility rule;
    - an opt-out signal: a request with `Sec-GPC: 1`, as `apps/web/lib/consent-signals.ts` reads
      it, gets no ad;
+   - the holdout arm (a control-arm user stops here, so the holdout costs no model call). It
+     sits directly after the checks both arms share and before the caps: the control arm never
+     has ad rows, so counting it after the caps would measure a different exposure in each arm;
    - the frequency caps;
-   - the holdout arm (a control-arm user stops here, so the holdout costs no model call);
    - the person's hidden topics;
    - at least one approved creative in the catalogue.
 
@@ -453,7 +455,10 @@ signal)`, which returns an ad or `null`. It has no field for text, a user ID or 
 ## 11. Frequency caps, events and measurement
 
 **Caps.** One typed record, `apps/web/lib/ads/config.ts`, in the style of
-`apps/web/lib/rate-limit.ts:405`. Each value can be overridden by an environment key registered in
+`apps/web/lib/rate-limit.ts:405`. The platform levers store holds on and off values only, so the caps are typed configuration
+for now and move to the governed runtime configuration store when it lands (it is being built
+with the staff console, on another branch), at which point the admin Ads panel can change them.
+Until then each value can be overridden by an environment key registered in
 `apps/web/lib/validate-env.ts` (`scripts/check-config-keys.mjs`). The caps:
 
 - ads per person per day;
