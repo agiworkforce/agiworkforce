@@ -47,6 +47,7 @@ const STORED = {
   finance_refund_max_microusd: String(100 * USD),
   finance_money_total_microusd_per_day: String(1000 * USD),
   finance_plan_changes_per_day: 20,
+  test_account_override_days: 30,
 };
 
 interface FakeOptions {

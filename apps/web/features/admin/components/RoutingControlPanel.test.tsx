@@ -29,6 +29,10 @@ vi.mock('@/features/settings/hooks/useStepUp', () => ({
   useStepUp: () => ({ withStepUp: vi.fn(), dialog: null }),
 }));
 
+import {
+  routeOverrideStepUpScope,
+  routeRollbackStepUpScope,
+} from '@agiworkforce/cloud-contracts/staff-console';
 import RoutingControlPanel from './RoutingControlPanel';
 
 const MODEL = 'model-under-test';
@@ -102,7 +106,7 @@ describe('RoutingControlPanel', () => {
     expect(apply.disabled).toBe(false);
   });
 
-  it('confirms the consequence, then sends the stage with the step-up bound to the model', async () => {
+  it('confirms the consequence, then sends the stage with the step-up bound to model, provider and stage', async () => {
     respond({ canApply: true, canPropose: true });
     render(<RoutingControlPanel />);
     const card = await screen.findByRole('group', { name: MODEL });
@@ -119,7 +123,7 @@ describe('RoutingControlPanel', () => {
       '/api/admin/routing',
       'POST',
       { modelKey: MODEL, provider: 'gateway', stage: 'all', confirm: `${MODEL} via gateway` },
-      MODEL,
+      routeOverrideStepUpScope(MODEL, 'gateway', 'all'),
       expect.any(String),
     ]);
   });
@@ -135,6 +139,9 @@ describe('RoutingControlPanel', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Stop override' }));
     await vi.waitFor(() => expect(stepUp.sendWithStepUp).toHaveBeenCalledTimes(1));
     expect(stepUp.sendWithStepUp.mock.calls[0]?.[3]).toMatchObject({ stage: 'off' });
+    expect(stepUp.sendWithStepUp.mock.calls[0]?.[4]).toBe(
+      routeOverrideStepUpScope(MODEL, 'gateway', 'off'),
+    );
 
     const rollback = within(card).getByRole('button', {
       name: /Roll back to compiled route for everyone/,
@@ -147,6 +154,7 @@ describe('RoutingControlPanel', () => {
       'DELETE',
       { modelKey: MODEL, confirm: `${MODEL} via gateway` },
     ]);
+    expect(stepUp.sendWithStepUp.mock.calls[1]?.[4]).toBe(routeRollbackStepUpScope(MODEL));
   });
 
   it('gives Engineering a proposal and no way to apply', async () => {

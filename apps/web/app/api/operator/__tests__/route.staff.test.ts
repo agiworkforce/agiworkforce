@@ -74,6 +74,7 @@ const database = vi.hoisted(() => {
       finance_refund_max_microusd: 100_000_000,
       finance_money_total_microusd_per_day: 1_000_000_000,
       finance_plan_changes_per_day: 20,
+      test_account_override_days: 30,
     } as Record<string, number>,
     used: new Map<string, number>(),
     log: [] as Array<{ handle: string; kind: 'read-limits' | 'reserve' | 'other' }>,
@@ -244,6 +245,7 @@ beforeEach(() => {
     finance_refund_max_microusd: 100_000_000,
     finance_money_total_microusd_per_day: 1_000_000_000,
     finance_plan_changes_per_day: 20,
+    test_account_override_days: 30,
   };
   stepUp.requireStepUp.mockResolvedValue({});
   metrics.resetUserUsage.mockResolvedValue({ reset: true, clearedCredits: 1_000 });

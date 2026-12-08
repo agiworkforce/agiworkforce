@@ -105,7 +105,7 @@ export const CAPABILITY_DEFINITIONS = {
   ),
   'test_account.manage': capability(
     ['engineering'],
-    'Register test accounts and set their plan or model.',
+    "Register, remove and read test accounts. A plan override is the CEO's alone.",
   ),
   'feedback.read': capability(['support'], 'Read user feedback.'),
   'feedback.triage': capability(['support'], 'Mark feedback read or resolved.'),
@@ -259,7 +259,7 @@ export const ROUTE_CAPABILITIES: Readonly<Record<string, RouteRequirement>> = {
   'POST /api/admin/takedown': PLATFORM_ADMIN_ONLY,
   'GET /api/admin/test-accounts': 'test_account.manage',
   'POST /api/admin/test-accounts': 'test_account.manage',
-  'PATCH /api/admin/test-accounts': 'test_account.manage',
+  'PATCH /api/admin/test-accounts': PLATFORM_ADMIN_ONLY,
   'DELETE /api/admin/test-accounts': 'test_account.manage',
   'GET /api/admin/upgrade-access': 'plans.read',
   'POST /api/admin/upgrade-access': 'plans.manage',

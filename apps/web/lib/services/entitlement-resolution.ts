@@ -585,13 +585,16 @@ export function isTestAccountPlanOverrideTier(
 export const TEST_ACCOUNT_SUBSCRIPTION_ID_PREFIX = 'test-account:';
 
 // The registry entry, read with the purchase markers in one statement so the
-// override and the check that no purchase exists come from one snapshot.
+// override and the check that no purchase exists come from one snapshot. An
+// override with no expiry, or one that has passed, is no override: the clock is
+// the database's, so no instance can disagree about it.
 const TEST_ACCOUNT_PLAN_OVERRIDE_SQL = `
   select entry.id, entry.plan_override
     from public.test_accounts entry
    where entry.user_id = $1
      and entry.removed_at is null
      and entry.plan_override is not null
+     and entry.override_expires_at > now()
      and not exists (select 1 from public.credit_transactions t
                       where t.user_id = $1 and t.transaction_type = 'purchase')
      and not exists (select 1 from public.expiring_credit_purchases e where e.user_id = $1)

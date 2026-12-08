@@ -444,6 +444,7 @@ describe('the migration and the code agree', () => {
       finance_refund_max_microusd: 100 * MICROUSD_PER_USD,
       finance_money_total_microusd_per_day: 1000 * MICROUSD_PER_USD,
       finance_plan_changes_per_day: 20,
+      test_account_override_days: 30,
     };
     for (const { key } of STAFF_LIMIT_DEFINITIONS) {
       const match = new RegExp(`${key}\\s+\\w+ not null default (\\d+)`).exec(migration);
@@ -458,6 +459,7 @@ describe('the migration and the code agree', () => {
       usage_reset: 'usage.reset_one',
       refund: 'billing.refund',
       plan_change: 'upgrade_codes.manage',
+      test_account_override: 'test_account.manage',
     } as const;
     for (const definition of STAFF_LIMIT_DEFINITIONS) {
       // A daily money total bounds the role's money actions, so it follows them.

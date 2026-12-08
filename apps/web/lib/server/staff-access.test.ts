@@ -31,7 +31,11 @@ vi.mock('@/lib/server/identity', async (importOriginal) => ({
 
 import { PLATFORM_ADMIN_ENV_VAR } from '@/features/admin/lib/platform-admin-access';
 import { STAFF_EMAIL_DOMAINS_ENV_VAR } from '@/features/admin/lib/staff-email-domains';
-import { resolveStaffContext } from './staff-access';
+import {
+  STAFF_IDENTITY_CACHE_TTL_MS,
+  clearStaffIdentityCache,
+  resolveStaffContext,
+} from './staff-access';
 
 const COMPANY = 'company.example';
 
@@ -56,6 +60,7 @@ function restore(name: string, value: string | undefined): void {
 }
 
 beforeEach(() => {
+  clearStaffIdentityCache();
   query.mockReset();
   readAccountStatus.mockReset();
   getIdentityUser.mockReset();
@@ -67,6 +72,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   restore(PLATFORM_ADMIN_ENV_VAR, saved.admin);
   restore(STAFF_EMAIL_DOMAINS_ENV_VAR, saved.domains);
 });
@@ -223,5 +229,95 @@ describe('resolveStaffContext', () => {
     } finally {
       delete process.env['ACCOUNT_STATUS_FAIL_OPEN'];
     }
+  });
+});
+
+describe('resolveStaffContext identity cache', () => {
+  const staff = () => resolveStaffContext('user_staff', 'user_staff');
+
+  it('reads the identity provider once for a burst of requests', async () => {
+    await expect(Promise.all([staff(), staff()])).resolves.toHaveLength(2);
+    for (let i = 0; i < 10; i += 1) {
+      await expect(staff()).resolves.toMatchObject({ kind: 'staff' });
+    }
+    // The two concurrent first calls may each read; every later call reuses the read.
+    expect(getIdentityUser.mock.calls.length).toBeLessThanOrEqual(2);
+    getIdentityUser.mockClear();
+    await staff();
+    expect(getIdentityUser).not.toHaveBeenCalled();
+  });
+
+  it('reads again once the entry has expired', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-08T10:00:00Z'));
+    await staff();
+    expect(getIdentityUser).toHaveBeenCalledTimes(1);
+
+    vi.setSystemTime(Date.now() + STAFF_IDENTITY_CACHE_TTL_MS - 1);
+    await staff();
+    expect(getIdentityUser).toHaveBeenCalledTimes(1);
+
+    vi.setSystemTime(Date.now() + 2);
+    getIdentityUser.mockResolvedValue(identity({ twoFactorEnabled: false }));
+    await expect(staff()).resolves.toBeNull();
+    expect(getIdentityUser).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the lag for an identity change within one minute', () => {
+    expect(STAFF_IDENTITY_CACHE_TTL_MS).toBeLessThanOrEqual(60_000);
+  });
+
+  it('denies a revoked role at once, while the identity read is still cached', async () => {
+    await expect(staff()).resolves.toMatchObject({ kind: 'staff' });
+    expect(getIdentityUser).toHaveBeenCalledTimes(1);
+
+    query.mockResolvedValue([]);
+    await expect(staff()).resolves.toBeNull();
+    expect(getIdentityUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('denies a suspended account at once, while the identity read is still cached', async () => {
+    await expect(staff()).resolves.toMatchObject({ kind: 'staff' });
+    readAccountStatus.mockResolvedValue('suspended');
+    await expect(staff()).resolves.toBeNull();
+    expect(getIdentityUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('applies a changed domain list at once, while the identity read is still cached', async () => {
+    await expect(staff()).resolves.toMatchObject({ kind: 'staff' });
+    process.env[STAFF_EMAIL_DOMAINS_ENV_VAR] = 'other.example';
+    await expect(staff()).resolves.toBeNull();
+    expect(getIdentityUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('never lets the cache reach the platform-admin check', async () => {
+    await expect(staff()).resolves.toMatchObject({ kind: 'staff' });
+    process.env[PLATFORM_ADMIN_ENV_VAR] = 'user_staff';
+    await expect(staff()).resolves.toEqual({ kind: 'platform_admin' });
+    process.env[PLATFORM_ADMIN_ENV_VAR] = 'user_ceo';
+    query.mockResolvedValue([]);
+    await expect(staff()).resolves.toBeNull();
+  });
+
+  it('does not cache a failed lookup, a timeout or a missing record', async () => {
+    getIdentityUser.mockRejectedValueOnce(new Error('rate limited'));
+    await expect(staff()).resolves.toBeNull();
+    getIdentityUser.mockResolvedValueOnce(null);
+    await expect(staff()).resolves.toBeNull();
+    getIdentityUser.mockResolvedValueOnce(identity({ id: 'someone_else' }));
+    await expect(staff()).resolves.toBeNull();
+    expect(getIdentityUser).toHaveBeenCalledTimes(3);
+
+    await expect(staff()).resolves.toMatchObject({ kind: 'staff' });
+    expect(getIdentityUser).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps each subject apart', async () => {
+    await staff();
+    getIdentityUser.mockResolvedValue(identity({ id: 'user_other', twoFactorEnabled: false }));
+    await expect(resolveStaffContext('user_other', 'user_other')).resolves.toBeNull();
+    expect(getIdentityUser).toHaveBeenCalledTimes(2);
+    await expect(staff()).resolves.toMatchObject({ kind: 'staff' });
+    expect(getIdentityUser).toHaveBeenCalledTimes(2);
   });
 });

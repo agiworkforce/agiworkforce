@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
+import {
+  routeOverrideStepUpScope,
+  routeRollbackStepUpScope,
+} from '@agiworkforce/cloud-contracts/staff-console';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import {
@@ -347,7 +351,7 @@ export default function RoutingControlPanel() {
                 ROUTING_PATH,
                 'POST',
                 { modelKey: override.modelKey, provider, stage, confirm: typed.trim() },
-                override.modelKey,
+                routeOverrideStepUpScope(override.modelKey, provider, stage),
                 'The route did not change.',
               ),
           ),
@@ -371,7 +375,7 @@ export default function RoutingControlPanel() {
               ROUTING_PATH,
               'DELETE',
               { modelKey: override.modelKey, confirm: typed.trim() },
-              override.modelKey,
+              routeRollbackStepUpScope(override.modelKey),
               'The route did not change.',
             ),
           ),

@@ -18,13 +18,14 @@ import {
   type EntitlementBundle,
 } from '@/lib/services/entitlement-resolution';
 import type { StaffContext } from '@/lib/server/staff-access';
-import { assertTargetIsNotStaff } from '@/lib/server/staff-limits';
+import { assertTargetIsNotStaff, readStaffLimits } from '@/lib/server/staff-limits';
 import { auditActorRole } from '@/lib/server/staff-roles-admin';
 
 const TEST_ACCOUNT_RESOURCE = 'test_account';
 const TEST_ACCOUNT_EVENT = 'admin_policy_changed';
 const LIST_LIMIT = 200;
 const PLAN_OVERRIDE_NONE = 'none';
+const MS_PER_DAY = 86_400_000;
 export { TEST_ACCOUNT_REASON_MAX_LENGTH };
 
 export interface TestAccountActor {
@@ -46,6 +47,8 @@ export interface TestAccountEntry {
   planOverride: string | null;
   overrideUpdatedAt: string | null;
   overrideUpdatedBy: string | null;
+  /** When the override stops being served; null when there is none. Past means it already has. */
+  overrideExpiresAt: string | null;
 }
 
 /** A plan a test account may be served as, named as the billing catalog names it. */
@@ -57,6 +60,8 @@ export interface TestAccountPlanOption {
 export interface TestAccountsView {
   testAccounts: TestAccountEntry[];
   planOptions: TestAccountPlanOption[];
+  /** Whether the viewer may set a plan override: the CEO alone. */
+  canSetPlan: boolean;
 }
 
 interface TestAccountRow {
@@ -70,6 +75,7 @@ interface TestAccountRow {
   plan_override: string | null;
   override_updated_at: string | Date | null;
   override_updated_by: string | null;
+  override_expires_at: string | Date | null;
   email: string | null;
 }
 
@@ -88,7 +94,8 @@ export async function listTestAccounts(
 ): Promise<TestAccountEntry[]> {
   const rows = await db.query<TestAccountRow>(
     `select t.id, t.user_id, t.reason, t.created_by, t.created_at, t.removed_at, t.removed_by,
-            t.plan_override, t.override_updated_at, t.override_updated_by, p.email
+            t.plan_override, t.override_updated_at, t.override_updated_by, t.override_expires_at,
+            p.email
        from public.test_accounts t
        left join public.profiles p on p.id = t.user_id
       order by (t.removed_at is null) desc, coalesce(t.removed_at, t.created_at) desc
@@ -107,6 +114,10 @@ export async function listTestAccounts(
     planOverride: row.removed_at ? null : row.plan_override,
     overrideUpdatedAt: row.override_updated_at ? iso(row.override_updated_at) : null,
     overrideUpdatedBy: row.override_updated_by,
+    overrideExpiresAt:
+      !row.removed_at && row.plan_override && row.override_expires_at
+        ? iso(row.override_expires_at)
+        : null,
   }));
 }
 
@@ -279,10 +290,16 @@ export async function removeTestAccount(
 }
 
 /**
- * Set or clear the plan a registered test account is served as. The registry
+ * Set or clear the plan a registered test account is served as. Only the CEO
+ * may: an override grants a paid plan without a payment, so Engineering, who
+ * may register and remove test accounts, cannot give one to an account on its
+ * own (D-2026-12-08-13). Every override ends: it lasts the stored staff limit
+ * `test_account_override_days`, read in the same transaction as the write and
+ * recorded with the expiry. Setting the same plan again renews it. The registry
  * and the account's own billing are checked again on every write, and the
- * entitlement owner checks both again on every read, so an account that
- * becomes a real customer stops carrying the override at once.
+ * entitlement owner checks both and the expiry again on every read, so an
+ * account that becomes a real customer, or whose override has run out, stops
+ * carrying it at once.
  */
 export async function setTestAccountPlanOverride(
   actor: TestAccountActor,
@@ -290,6 +307,9 @@ export async function setTestAccountPlanOverride(
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<TestAccountEntry[]> {
   requireTestAccountManager(actor);
+  if (actor.staff.kind !== 'platform_admin') {
+    throw createError.forbidden("Only the CEO can set a test account's plan.").asUserSafe();
+  }
   const planOverride = input.planOverride;
   if (planOverride !== null && !isTestAccountPlanOverrideTier(planOverride)) {
     throw createError.validation('A test account can be served only as a self-serve plan.');
@@ -298,8 +318,12 @@ export async function setTestAccountPlanOverride(
 
   // The change and its audit record commit together: no record, no override.
   await db.transaction(async (tx) => {
-    const [entry] = await tx.query<{ id: string; plan_override: string | null }>(
-      `select id, plan_override
+    const [entry] = await tx.query<{
+      id: string;
+      plan_override: string | null;
+      override_expires_at: string | Date | null;
+    }>(
+      `select id, plan_override, override_expires_at
          from public.test_accounts
         where user_id = $1 and removed_at is null
         for update`,
@@ -307,15 +331,22 @@ export async function setTestAccountPlanOverride(
     );
     if (!entry) throw createError.validation('That account is not a test account.');
     const before = entry.plan_override;
-    if (before === planOverride) return;
+    if (before === null && planOverride === null) return;
+
+    const days =
+      planOverride === null ? null : (await readStaffLimits(tx)).test_account_override_days;
+    const expiresAt = days === null ? null : new Date(Date.now() + days * MS_PER_DAY);
 
     await tx.query(
       `update public.test_accounts
-          set plan_override = $2, override_updated_at = now(), override_updated_by = $3
+          set plan_override = $2, override_expires_at = $5,
+              override_updated_at = now(), override_updated_by = $3
         where id = $1 and user_id = $4 and removed_at is null`,
-      [entry.id, planOverride, actor.userId, input.targetUserId],
+      [entry.id, planOverride, actor.userId, input.targetUserId, expiresAt],
     );
 
+    const beforeExpiry =
+      before && entry.override_expires_at ? iso(entry.override_expires_at) : null;
     await recordAuditEvent({
       userId: actor.userId,
       eventType: TEST_ACCOUNT_EVENT,
@@ -330,9 +361,15 @@ export async function setTestAccountPlanOverride(
         targetUserId: input.targetUserId,
         actorRole: auditActorRole(actor.staff),
         status: planOverride === null ? 'plan_override_cleared' : 'plan_override_set',
-        changedKeys: ['plan_override'],
-        changesBefore: [`plan_override=${before ?? PLAN_OVERRIDE_NONE}`],
-        changesAfter: [`plan_override=${planOverride ?? PLAN_OVERRIDE_NONE}`],
+        changedKeys: ['plan_override', 'plan_override_expires_at'],
+        changesBefore: [
+          `plan_override=${before ?? PLAN_OVERRIDE_NONE}`,
+          `plan_override_expires_at=${beforeExpiry ?? PLAN_OVERRIDE_NONE}`,
+        ],
+        changesAfter: [
+          `plan_override=${planOverride ?? PLAN_OVERRIDE_NONE}`,
+          `plan_override_expires_at=${expiresAt?.toISOString() ?? PLAN_OVERRIDE_NONE}`,
+        ],
       },
     });
   });

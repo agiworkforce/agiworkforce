@@ -508,6 +508,7 @@ const LIMITS = {
   finance_refund_max_microusd: String(100 * MICROUSD_PER_USD),
   finance_money_total_microusd_per_day: String(1000 * MICROUSD_PER_USD),
   finance_plan_changes_per_day: 20,
+  test_account_override_days: 30,
 };
 const CUSTOMER = 'user_customer';
 

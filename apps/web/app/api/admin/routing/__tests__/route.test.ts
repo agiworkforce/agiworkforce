@@ -25,7 +25,7 @@ interface StoredDefinition {
   killSwitch: boolean;
   variants: string[];
   defaultVariant: string;
-  rules: Array<{ id: string; variant?: string }>;
+  rules: Array<{ id: string; variant?: string; conditions?: { userIds?: string[] } }>;
   archivedAt: string | null;
   version: number;
   [field: string]: unknown;
@@ -163,6 +163,8 @@ vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
 }));
 
 import { routeChangePhrase, routeOverrideFlagKey } from '@/lib/feature-flags/route-override-key';
+import type { FlagDefinition } from '@/lib/feature-flags/flag-definition';
+import { readRouteOverrideState } from '@/lib/server/managed-cloud-routing/route-overrides';
 import type { RouteOverrideView } from '@/lib/server/managed-cloud-routing/route-override-admin';
 import {
   actAs,
@@ -172,6 +174,10 @@ import {
   userIdOf,
   type ActorName,
 } from '../../__tests__/staff-actors';
+import {
+  routeOverrideStepUpScope,
+  routeRollbackStepUpScope,
+} from '@agiworkforce/cloud-contracts/staff-console';
 import { DELETE, GET, POST } from '../route';
 import { POST as PROPOSE } from '../proposals/route';
 
@@ -204,16 +210,23 @@ function healthy(samples: number, successRate = 1): Reading {
 function send(
   method: 'POST' | 'DELETE',
   body: Record<string, unknown>,
-  options: { actor?: ActorName; proof?: boolean; path?: string } = {},
+  options: { actor?: ActorName; proof?: boolean; path?: string; scope?: string } = {},
 ): NextRequest {
   const { actor = 'ceo', proof = true, path = '' } = options;
+  const modelKey = String(body['modelKey'] ?? 'none');
+  // The proof the page would mint: a change names model, provider and stage; a rollback, the model.
+  const scope =
+    options.scope ??
+    (method === 'DELETE'
+      ? routeRollbackStepUpScope(modelKey)
+      : path === ''
+        ? routeOverrideStepUpScope(modelKey, String(body['provider']), String(body['stage']))
+        : modelKey);
   return new NextRequest(`${URL_BASE}${path}`, {
     method,
     headers: {
       'content-type': 'application/json',
-      ...(proof
-        ? stepUpHeaders(actor, 'admin.routing_change', String(body['modelKey'] ?? 'none'))
-        : {}),
+      ...(proof ? stepUpHeaders(actor, 'admin.routing_change', scope) : {}),
     },
     body: JSON.stringify(body),
   });
@@ -342,6 +355,37 @@ describe('setting a route override', () => {
     expect(state.security).toHaveLength(0);
   });
 
+  it.each([
+    [
+      'another provider',
+      () => routeOverrideStepUpScope(model.modelKey, 'another_provider', 'cohort'),
+    ],
+    ['another stage', () => routeOverrideStepUpScope(model.modelKey, model.target.provider, 'all')],
+    [
+      'another model',
+      () => routeOverrideStepUpScope('another-model', model.target.provider, 'cohort'),
+    ],
+    ['a rollback of the same model', () => routeRollbackStepUpScope(model.modelKey)],
+    ['the bare model key an older page minted', () => model.modelKey],
+  ])('refuses a proof minted for %s, and changes nothing', async (_label, scopeOf) => {
+    const res = await POST(send('POST', change('cohort'), { scope: scopeOf() }));
+    expect(res.status).toBe(403);
+    expect(stored()).toBeUndefined();
+    expect(state.audits).toHaveLength(0);
+  });
+
+  it('refuses a rollback on a proof minted for a change of the same model', async () => {
+    const proof = routeOverrideStepUpScope(model.modelKey, model.target.provider, 'cohort');
+    const res = await DELETE(
+      send(
+        'DELETE',
+        { modelKey: model.modelKey, confirm: routeChangePhrase(model.modelKey, 'x') },
+        { scope: proof },
+      ),
+    );
+    expect(res.status).toBe(403);
+  });
+
   it('refuses a phrase that does not name the model and the provider', async () => {
     const res = await POST(send('POST', change('cohort', { confirm: model.modelKey })));
     expect(res.status).toBeGreaterThanOrEqual(400);
@@ -452,6 +496,84 @@ describe('kill switch, rollback and the decision trace', () => {
     expect(state.security.at(-1)?.details).toMatchObject({ action: 'routing_route_rolled_back' });
     const { overrides } = await list();
     expect(overrides.find((entry) => entry.modelKey === model.modelKey)?.stage).toBe('cohort');
+  });
+
+  describe('a change to the cohort account list alone', () => {
+    const cohortOf = () =>
+      readRouteOverrideState((stored() ?? null) as unknown as FlagDefinition | null)
+        .cohortAccountIds;
+    const rollBack = () =>
+      DELETE(
+        send('DELETE', {
+          modelKey: model.modelKey,
+          confirm: routeChangePhrase(model.modelKey, model.target.provider),
+        }),
+      );
+
+    it('records the list before and after, and a rollback restores the earlier list', async () => {
+      await POST(send('POST', change('cohort', { cohortAccountIds: ['user_a', 'user_b'] })));
+      await POST(send('POST', change('cohort', { cohortAccountIds: ['user_c'] })));
+      expect(cohortOf()).toEqual(['user_c']);
+
+      expect(state.audits.at(-1)?.detail).toMatchObject({
+        status: 'set',
+        changedKeys: expect.arrayContaining(['cohort_accounts']),
+        changesBefore: [`${model.target.provider}:cohort`, 'cohort_accounts=user_a,user_b'],
+        changesAfter: [`${model.target.provider}:cohort`, 'cohort_accounts=user_c'],
+      });
+      const listed = (await list()).overrides.find((entry) => entry.modelKey === model.modelKey);
+      expect(listed?.rollbackTo).toBe(`${model.target.provider}:cohort`);
+
+      expect((await rollBack()).status).toBe(200);
+      expect(cohortOf()).toEqual(['user_a', 'user_b']);
+      expect(state.audits.at(-1)?.detail).toMatchObject({
+        status: 'rolled_back',
+        changesBefore: [`${model.target.provider}:cohort`, 'cohort_accounts=user_c'],
+        changesAfter: [`${model.target.provider}:cohort`, 'cohort_accounts=user_a,user_b'],
+      });
+    });
+
+    it('records an emptied list as empty, so a rollback restores the accounts it removed', async () => {
+      await POST(send('POST', change('cohort', { cohortAccountIds: ['user_a'] })));
+      await POST(send('POST', change('cohort', { cohortAccountIds: [] })));
+      expect(cohortOf()).toEqual([]);
+      expect((await rollBack()).status).toBe(200);
+      expect(cohortOf()).toEqual(['user_a']);
+    });
+
+    it('leaves the list alone when a rollback undoes only a stage change', async () => {
+      await POST(send('POST', change('cohort', { cohortAccountIds: ['user_a'] })));
+      await POST(send('POST', change('off')));
+      expect(state.audits.at(-1)?.detail['changesBefore']).toEqual([
+        `${model.target.provider}:cohort`,
+      ]);
+      expect((await rollBack()).status).toBe(200);
+      expect(cohortOf()).toEqual(['user_a']);
+    });
+
+    it('refuses a rollback once the list is not the one the change wrote', async () => {
+      await POST(send('POST', change('cohort', { cohortAccountIds: ['user_a'] })));
+      await POST(send('POST', change('cohort', { cohortAccountIds: ['user_b'] })));
+      const definition = stored()!;
+      state.definitions.set(definition.key, {
+        ...definition,
+        rules: definition.rules.map((rule) =>
+          rule.conditions?.userIds ? { ...rule, conditions: { userIds: ['user_z'] } } : rule,
+        ),
+      });
+      const res = await rollBack();
+      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(res.status).toBeLessThan(500);
+      expect(cohortOf()).toEqual(['user_z']);
+    });
+
+    it('refuses a list too large to record for a rollback, and writes nothing', async () => {
+      const accounts = Array.from({ length: 300 }, (_, i) => `user_${String(i).padStart(26, '0')}`);
+      const res = await POST(send('POST', change('cohort', { cohortAccountIds: accounts })));
+      expect(res.status).toBe(400);
+      expect(stored()).toBeUndefined();
+      expect(state.audits).toHaveLength(0);
+    });
   });
 
   it('refuses a rollback when the override no longer holds what its last change wrote', async () => {

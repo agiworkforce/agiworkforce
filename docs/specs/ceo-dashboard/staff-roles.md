@@ -1,6 +1,6 @@
 # Staff roles and dashboards
 
-Status: Plan approved 2026-12-08; built and tested, not yet seen working (see Status)
+Status: Built and tested; seen working locally on a compiled build with the limits listed under Status; not deployed
 Owner: Web platform (admin) with security review
 Last updated: 2026-12-08
 
@@ -13,7 +13,15 @@ Extends `README.md` (the founder console). Decisions: `docs/decisions/2026-12-08
   capability. Anyone else needs an identity record read for the session's own subject (never for a
   stored account id) with two-factor sign-in on and `primaryEmailVerification === 'verified'`, an
   ASCII domain in `AGI_STAFF_EMAIL_DOMAINS`, an active `staff_roles` row, and an active account.
-  Every failure is a 404. Roles are read on each request, and a failure fails closed.
+  Every failure is a 404. Roles are read on each request, and a failure fails closed. Only the
+  identity read (two-factor sign-in, email verification and the address) is reused, for up to 60
+  seconds per account in one server process (`STAFF_IDENTITY_CACHE_TTL_MS`), so a dashboard that
+  fetches a dozen routes at once makes one identity-provider call instead of one each and does
+  not meet the provider's rate limit, which fails closed for a legitimate staff member. The role
+  row, the account status, the platform-admin check and the domain list are read on every call,
+  so a revoked role, a suspended account or a changed domain list is refused on the next request.
+  A failed, timed-out or missing identity read is never kept. The price: turning two-factor off,
+  or changing or unverifying the email, can take up to 60 seconds to be noticed.
 - **One capability registry** (`apps/web/features/admin/lib/staff-capabilities.ts`): capability to
   roles, and for every `app/api/admin/**` route and every `/api/operator` view and action, the
   capability it needs. Unmapped means platform-admin only. A test fails on an unmapped route, and
@@ -21,6 +29,21 @@ Extends `README.md` (the founder console). Decisions: `docs/decisions/2026-12-08
 - **Pages.** `/admin` stays the CEO console. Each role gets `/admin/staff/<role>`; a role sees only
   its own page, everything else is `notFound()`. The org-admin directory-sync path that shares the
   layout is unchanged.
+- **Status of a denied page.** `/admin` and `/admin/staff*` answer HTTP 200, carrying the real
+  not-found page, to someone who may not see them, while an unknown page and every
+  `/api/admin/*` route answer 404. Cause, read from the code and Next's streaming documentation:
+  `/admin` is a product path, so the root layout's `BrowserIdentityBoundary` wraps the whole tree
+  in a client `Suspense` around a lazily loaded identity provider, and the shell, with its 200,
+  is sent before the admin layout's `notFound()` runs; a page-level gate also sits under
+  `admin/loading.tsx`. The body is the same not-found page an unknown address gets (seen: the
+  not-found text, no console content), so a denied person learns only that the route family
+  exists, which the public repository already shows. Not fixed, on purpose: a gate in the root
+  layout cannot render the not-found page (a `notFound()` thrown there renders Next's default
+  page, a different body); a gate in `proxy.ts` would run the staff lookup (database and
+  identity read) on every admin request ahead of the CSP and session handling, and needs a
+  running-app check and a security review before it ships; taking the identity provider out of
+  the `Suspense` would load it for every route or need a second root layout. Open until the proxy
+  gate is built.
 - **Field filtering.** `/api/operator` is one multiplexed route; the server returns each view only
   to roles holding its capability and strips fields the role may not read (Finance receives no
   feedback or screenshots).
@@ -42,12 +65,15 @@ Extends `README.md` (the founder console). Decisions: `docs/decisions/2026-12-08
 | Kill switches, platform levers                 | yes | no            | no             | yes        | yes             | no      |
 | Flags, experiments, overrides                  | yes | no            | no             | no         | yes             | read    |
 | Family slot promote or rollback                | yes | no            | no             | no         | propose         | no      |
-| Test accounts and their plan or model          | yes | no            | no             | no         | yes (test only) | no      |
+| Test accounts: register, remove, read          | yes | no            | no             | no         | yes (test only) | no      |
+| Test account plan override (ends, 30 days)     | yes | no            | no             | no         | no              | no      |
 | Feedback, tickets, privacy requests            | yes | feedback, tix | no             | no         | no              | no      |
 | Grant roles, read the full audit log           | yes | no            | no             | no         | no              | no      |
 
 Amounts above a role's limit need the CEO. The limits are one row in `staff_limits`, changed only
-by the CEO, each change audited in the same transaction with the old and new value. Beside the
+by the CEO, each change audited in the same transaction with the old and new value. The one limit
+that is not an amount or a daily count is `test_account_override_days` (default 30, 1 to 365): how
+long a plan override on a test account lasts. Beside the
 per-action amounts, each money role has a daily total across everything it pays out (Support $100,
 Finance $1,000 by default; every number is a column default the CEO can change), and Finance has a
 daily count of upgrade-code changes (20). The account-wide controls (the Free programme, the
@@ -85,10 +111,37 @@ system, app version, plan, cohort, percentage; only those the flag conditions la
 
 ## Status
 
-Evidence level: tested (unit and route tests with the real capability registry and guard, a fake
-database), statically checked (typecheck, lint, the repository guards). Nothing has been run
-against a running app or a real database, and migration 0470 is not applied to any database, so
-none of it has been seen working.
+Evidence level: seen working locally, partly (a compiled build driven against a local database);
+tested (unit and route tests with the real capability registry and guard, a fake database);
+statically checked (typecheck, lint, the repository guards). Not deployed, and no migration of
+this work is applied to any shared or production database.
+
+Seen on 2026-12-08 on a compiled web build (`next start`, localhost) at commit `eaa3df2b48`
+(record `test:apps/web/lib/server/staff-access.test.ts`, outcome `partial`, evidence kept in the
+private archive): the CEO, the five roles, a plain account and an account with no role against 12
+pages and 45 API routes, with no route reachable that should not be; the role pages and the
+overview per role; role grants, grants of credits, refunds against the limits (including at the
+cap), flags and their overrides, the kill switch, routing set and rollback, the test-account plan
+override (Free to Max and back); step-up refusals for the wrong action and the wrong target with
+no side effect; field filtering of feedback and screenshots; a role without two-factor denied;
+audit rows written. Latest result per check: 130 pass, 21 informational, 2 failing, both faults
+of the harness (it expected the CEO not to reach the directory-sync and workspace-deletion
+pages, which a platform operator may open; and it compared two `/api/me` bodies where the plan
+check that follows it passed).
+
+Limits of that run: the database was a clone of the staging-test database with migrations 0468,
+0470 and 0471 applied directly, not through the migrator; the identity provider and two-factor
+were simulated through a local identity proxy, so no real TOTP step-up was driven; a metered
+request under a plan override was not run. `/admin` answered HTTP 200 with the not-found page to
+people who may not see it (see the status of a denied page above). The service connection can
+still update and delete audit rows (`STAFF-AUDIT-OWNER-MUTABLE-01`; migration 0123 admits the
+table owner so the retention and erasure purges run, and the staff audit relies on that table).
+
+Changed after that run, tested but not driven again: the 60-second identity read reuse, the CEO-only
+and expiring plan override with its new column in `0471` and limit column in `0470` (both edited
+in place, unapplied, so a database that took the earlier text needs the two columns added), the
+routing step-up proof bound to model, provider and stage, and the audit of a cohort account list
+with a rollback that restores it.
 
 Built:
 
@@ -145,20 +198,25 @@ Built:
 
 Not built or not verified:
 
-- Nothing has been driven in a browser with a seeded Staff account, and no real two-factor identity
-  record has been read: the identity port's `twoFactorEnabled` is read as the multi-factor gate
-  reads it.
+- No real two-factor identity record has been read and no real TOTP step-up driven: the identity
+  port's `twoFactorEnabled` is read as the multi-factor gate reads it, and the run simulated it.
 - Routing proposals and the CEO's decision, a per-account model allowlist on test accounts (models
   follow the override plan; no single server owner can narrow models per account yet), the ads
   panel (`ads.view`, `ads.manage` are reserved), and the runtime routing, targeting and
   configuration registry.
-- The test-account plan override (migration `0471`, unapplied): `PATCH /api/admin/test-accounts`
-  sets or clears one of the catalog's self-serve individual plans, and `resolveEntitlementBundle`
-  serves a registered account with no billing of its own as that plan, read on the service
-  connection on every resolution, never over a paid row, a provider record, a seat or a purchase.
+- The test-account plan override (migration `0471`, unapplied): `PATCH /api/admin/test-accounts`,
+  the CEO's alone (D-2026-12-08-13; Engineering registers, removes and reads test accounts but
+  gets a 404 on this route), sets or clears one of the catalog's self-serve individual plans for
+  the stored `test_account_override_days`, recording the expiry in the audit entry with the old
+  one; setting the same plan again renews it. The panel shows when each override ends, and
+  offers the plan control to the CEO only. `resolveEntitlementBundle` serves a registered
+  account with no billing of its own as that plan while the override has an expiry that has not
+  passed (the database clock), read on the service connection on every resolution, never over a
+  paid row, a provider record, a seat or a purchase.
   No subscriptions row or credit ledger is written, so the monthly ledger cap and meter do not
   apply to it (the five-hour and weekly windows do), and billing pages that read the own row show
-  Free. Tested with a fake database only.
+  Free. The plan switch itself was seen working locally (Free to Max and back); the expiry and the
+  CEO-only rule are tested with a fake database only.
 - Reserving a refund or a plan change commits before the write, so a crash between the two leaves
   the amount counted until the day rolls over; that errs toward refusing.
 - The security page wording on admin roles is not written (legal-policy writer, after review).

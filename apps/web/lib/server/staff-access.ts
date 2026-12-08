@@ -1,5 +1,6 @@
 import 'server-only';
 
+import type { IdentityUser } from '@agiworkforce/identity';
 import { withTimeout } from '@agiworkforce/utils';
 
 import {
@@ -21,6 +22,62 @@ import { getNeonDb } from '@/lib/server/neon-db';
 export type StaffContext =
   { kind: 'platform_admin' } | { kind: 'staff'; role: StaffRole; email: string };
 
+/**
+ * How long one identity read is reused. A burst of requests (a dashboard fetches
+ * a dozen routes at once) otherwise reads the identity provider once per request
+ * and meets its rate limit, which fails closed for a legitimate staff member.
+ * The bound is the longest an email or two-factor change can lag; nothing else
+ * is held back by it (see `resolveStaffContext`).
+ */
+export const STAFF_IDENTITY_CACHE_TTL_MS = 60_000;
+const STAFF_IDENTITY_CACHE_MAX_ENTRIES = 500;
+
+type IdentitySnapshot = Pick<
+  IdentityUser,
+  'twoFactorEnabled' | 'primaryEmailVerification' | 'primaryEmail'
+>;
+
+// Per process, per subject. Holds a successful read of a record that names the
+// subject and nothing else: no error, no timeout and no missing record is kept,
+// so a provider outage is retried on the next request instead of replayed.
+const identityCache = new Map<string, { snapshot: IdentitySnapshot; expiresAt: number }>();
+
+/** Drops every cached identity read. Tests use it so cases do not share state. */
+export function clearStaffIdentityCache(): void {
+  identityCache.clear();
+}
+
+function rememberIdentity(subject: string, snapshot: IdentitySnapshot, now: number): void {
+  if (identityCache.size >= STAFF_IDENTITY_CACHE_MAX_ENTRIES) {
+    for (const [key, entry] of identityCache) {
+      if (entry.expiresAt <= now) identityCache.delete(key);
+    }
+    // Still full of live entries: drop the oldest, which a Map keeps first.
+    if (identityCache.size >= STAFF_IDENTITY_CACHE_MAX_ENTRIES) {
+      const oldest = identityCache.keys().next();
+      if (!oldest.done) identityCache.delete(oldest.value);
+    }
+  }
+  identityCache.delete(subject);
+  identityCache.set(subject, { snapshot, expiresAt: now + STAFF_IDENTITY_CACHE_TTL_MS });
+}
+
+async function readIdentitySnapshot(subject: string): Promise<IdentitySnapshot | null> {
+  const now = Date.now();
+  const cached = identityCache.get(subject);
+  if (cached && cached.expiresAt > now) return cached.snapshot;
+
+  const identity = await withTimeout(() => getIdentityUser(subject), IDENTITY_LOOKUP_TIMEOUT_MS);
+  if (!identity || identity.id !== subject) return null;
+  const snapshot: IdentitySnapshot = {
+    twoFactorEnabled: identity.twoFactorEnabled,
+    primaryEmailVerification: identity.primaryEmailVerification,
+    primaryEmail: identity.primaryEmail,
+  };
+  rememberIdentity(subject, snapshot, now);
+  return snapshot;
+}
+
 const ACTIVE_ROLE = `
   select role
     from public.staff_roles
@@ -28,9 +85,12 @@ const ACTIVE_ROLE = `
    limit 1`;
 
 /**
- * Who this account is in the staff console, or null for nobody. Every check runs
- * on every call and nothing is cached, so revoking a role, changing a domain or
- * suspending an account takes effect on the next request.
+ * Who this account is in the staff console, or null for nobody. The role row,
+ * the account status, the platform-admin check and the domain list run on every
+ * call, so revoking a role, changing a domain or suspending an account takes
+ * effect on the next request. Only the identity read (two-factor sign-in, email
+ * verification and the address) is reused for up to `STAFF_IDENTITY_CACHE_TTL_MS`
+ * per subject, so a change there can lag by that long.
  *
  * A platform admin passes with no domain, role or second factor: the founder
  * signs in with a personal address. Anyone else needs, in the order the cheap
@@ -64,11 +124,8 @@ export async function resolveStaffContext(
     if ((await readAccountStatus(userId)) !== 'active') return null;
 
     if (!identitySubject) return null;
-    const identity = await withTimeout(
-      () => getIdentityUser(identitySubject),
-      IDENTITY_LOOKUP_TIMEOUT_MS,
-    );
-    if (!identity || identity.id !== identitySubject) return null;
+    const identity = await readIdentitySnapshot(identitySubject);
+    if (!identity) return null;
     if (identity.twoFactorEnabled !== true) return null;
     if (identity.primaryEmailVerification !== 'verified') return null;
     if (!identity.primaryEmail || !emailDomainIsAllowed(identity.primaryEmail, domains)) {

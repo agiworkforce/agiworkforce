@@ -10,6 +10,7 @@ import { staffActorRole } from '@/features/admin/lib/staff-capabilities';
 import {
   STAFF_LIMIT_DEFINITIONS,
   STAFF_MONEY_ACTIONS,
+  TEST_ACCOUNT_OVERRIDE_DAYS_RANGE,
   isStaffLimitKey,
   staffLimitFor,
   staffLimitMeasure,
@@ -341,8 +342,18 @@ export function validateStaffLimitPatch(input: Record<string, unknown>): Partial
       throw createError.validation(`${key} is not a staff limit.`);
     }
     // A count is stored in a 32-bit column; an amount of money in a 64-bit one.
-    const ceiling =
-      staffLimitMeasure(key) === 'count_per_day' ? 2_147_483_647 : Number.MAX_SAFE_INTEGER;
+    const measure = staffLimitMeasure(key);
+    if (measure === 'days_per_override') {
+      const { min, max } = TEST_ACCOUNT_OVERRIDE_DAYS_RANGE;
+      if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max) {
+        throw createError.validation(
+          `${key} must be a whole number of days from ${min} to ${max}.`,
+        );
+      }
+      patch[key] = value;
+      continue;
+    }
+    const ceiling = measure === 'count_per_day' ? 2_147_483_647 : Number.MAX_SAFE_INTEGER;
     if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value > ceiling) {
       throw createError.validation(`${key} must be a whole number of at least zero.`);
     }

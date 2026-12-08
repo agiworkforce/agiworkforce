@@ -33,7 +33,10 @@ accounts, experiments and feature access, and to see statistics. The design is i
   usage, routing, flags, test-account and access changes need a fresh step-up proof
   (`requireStepUp`), a `useConfirmAction` that names the consequence, and an audit record with
   actor, role, action, target, before, after and time in `security_audit_logs`, which database
-  triggers already make append-only for the app role.
+  triggers already make append-only for the app role. The table's owner, which is the service
+  connection, is exempt from that trigger (migration 0123 admits it so the retention and erasure
+  purges run), so the audit is tamper-resistant against the customer-session role only; the
+  residue is `STAFF-AUDIT-OWNER-MUTABLE-01` in `audit/registers/known-flaws.md`.
 - **D-2026-12-08-06 Only the CEO promotes or rolls back a model family slot.** Engineering may
   propose. The slot's active model lives in the compiled catalog (`model-families.json`), which a
   running server cannot edit, so the console records a proposal and the CEO's approval, and the
@@ -71,6 +74,18 @@ accounts, experiments and feature access, and to see statistics. The design is i
   behind it as they are met.
 - **D-2026-12-08-12 Ads are built on the ads branch.** This branch reserves `ads.view` (CEO,
   Analyst) and `ads.manage` (CEO) so that panel maps onto roles when both land.
+- **D-2026-12-08-13 A plan override is the CEO's alone, and it ends.** An override serves a paid
+  plan with no payment behind it, so a role that may register a test account (Engineering) could
+  otherwise hand a paid plan to an account it chose, with a second person only in the audit log. A
+  security review of the test-account work found that path. Engineering still registers, removes
+  and reads test accounts; only the CEO sets or clears the plan (`PATCH /api/admin/test-accounts`
+  is platform-admin only, and an Engineering caller gets the same 404 as anyone else). Every
+  override also carries an expiry, so a forgotten one stops being served without anyone acting:
+  the length is the staff limit `test_account_override_days` (default 30, 1 to 365, changed only
+  by the CEO and audited like every other limit), applied when the override is set or renewed and
+  recorded in the audit entry with the old expiry. The entitlement owner ignores an override that
+  has no expiry or whose expiry has passed, on the database clock, and the console shows when each
+  one ends. The change of the limit never rewrites an override already granted.
 
 The founder's instruction for the security and access choices not listed here: apply established
 best practice (least privilege, step-up, tamper-resistant audit, two-person approval for the
