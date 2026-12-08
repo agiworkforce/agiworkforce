@@ -14,15 +14,11 @@ import {
   type AdEventRequest,
 } from '@agiworkforce/cloud-contracts';
 
+import { AD_CLIENT_BUDGET_DEFAULT_MS } from '@/lib/ads/constants';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 
-/**
- * How long the client waits for a decision. It is the default of the server's
- * `clientBudgetMs` (`lib/ads/config.ts`, behind `server-only`), kept above the
- * server's own deadline so the server answers first. `ads-client.test.ts`
- * fails if the two drift apart.
- */
-export const AD_CLIENT_BUDGET_MS = 4_500;
+/** How long the client waits for a decision, kept above the server's own deadline. */
+export const AD_CLIENT_BUDGET_MS = AD_CLIENT_BUDGET_DEFAULT_MS;
 
 async function postJson(
   path: string,
