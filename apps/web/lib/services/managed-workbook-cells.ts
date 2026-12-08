@@ -1,5 +1,14 @@
 import 'server-only';
 
+import { MAX_GENERATED_FILE_BYTES } from '@/lib/server/generated-file-persist';
+
+import {
+  evaluateFormula,
+  type CellOperand,
+  type FormulaValue,
+  type FormulaWorkbook,
+} from './managed-workbook-formulas';
+
 export interface ColumnFormat {
   column: string;
   format: string;
@@ -9,7 +18,12 @@ export type WrittenCell =
   | { kind: 'empty' }
   | { kind: 'text'; text: string }
   | { kind: 'number'; value: number; format: string | null }
-  | { kind: 'formula'; formula: string; value: number | null; format: string | null };
+  | {
+      kind: 'formula';
+      formula: string;
+      value: FormulaValue | null;
+      format: string | null;
+    };
 
 const CANONICAL_DECIMAL = /^-?(0|[1-9]\d*)(\.\d+)?$/;
 const PERCENT = /^(-?(?:0|[1-9]\d*)(?:\.(\d+))?)%$/;
@@ -129,184 +143,46 @@ export function validFormatCode(code: string): boolean {
   return trimmed.length > 0 && trimmed.length <= MAX_FORMAT_CODE_LENGTH;
 }
 
+/** Cell positions all formulas of one workbook may visit together. */
+export const MAX_FORMULA_CELL_VISITS = 1_000_000;
+const MAX_REFERENCED_CELLS = 10_000;
+
 const REFERENCE =
-  /(^|[^A-Za-z0-9_!$."])\$?([A-Za-z]{1,3})\$?(\d+)(?::\$?([A-Za-z]{1,3})\$?(\d+))?(?![A-Za-z0-9_(])/g;
+  /(^|[^A-Za-z0-9_!$."'])\$?([A-Za-z]{1,3})\$?(\d+)(?::\$?([A-Za-z]{1,3})\$?(\d+))?(?![A-Za-z0-9_(!])/g;
 
 function withoutStrings(formula: string): string {
   return formula.replace(/"[^"]*"/g, (literal) => ' '.repeat(literal.length));
 }
 
-function referencedCells(formula: string): { row: number; column: number }[] {
-  const cells: { row: number; column: number }[] = [];
+/**
+ * Written cells of this sheet a formula reads; references to other sheets are
+ * left out. Ranges are clamped to the written rows and columns, and at most
+ * `MAX_REFERENCED_CELLS` positions are visited, so `A1:XFD1048576` costs nothing.
+ */
+function referencedCells(formula: string, written: WrittenCell[][]): WrittenCell[] {
+  const out: WrittenCell[] = [];
+  let visited = 0;
   for (const match of withoutStrings(formula).matchAll(REFERENCE)) {
     const startColumn = columnIndex(match[2]!);
     const startRow = Number(match[3]) - 1;
     const endColumn = match[4] ? columnIndex(match[4]) : startColumn;
     const endRow = match[5] ? Number(match[5]) - 1 : startRow;
-    for (let row = Math.min(startRow, endRow); row <= Math.max(startRow, endRow); row += 1) {
-      for (
-        let column = Math.min(startColumn, endColumn);
-        column <= Math.max(startColumn, endColumn);
-        column += 1
-      ) {
-        cells.push({ row, column });
+    const lastRow = Math.min(Math.max(startRow, endRow), written.length - 1);
+    for (let row = Math.min(startRow, endRow); row <= lastRow; row += 1) {
+      const cells = written[row] ?? [];
+      const lastColumn = Math.min(Math.max(startColumn, endColumn), cells.length - 1);
+      for (let column = Math.min(startColumn, endColumn); column <= lastColumn; column += 1) {
+        visited += 1;
+        if (visited > MAX_REFERENCED_CELLS) return out;
+        const cell = cells[column];
+        if (cell && cell.kind !== 'empty') out.push(cell);
       }
     }
   }
-  return cells;
+  return out;
 }
 
-type Token =
-  | { type: 'number'; value: number }
-  | { type: 'range'; cells: { row: number; column: number }[] }
-  | { type: 'name'; value: string }
-  | { type: 'op'; value: string };
-
-const TOKEN =
-  /\s*(?:(\d+(?:\.\d+)?)|\$?([A-Za-z]{1,3})\$?(\d+)(?::\$?([A-Za-z]{1,3})\$?(\d+))?(?![A-Za-z0-9_(])|([A-Za-z]+)(?=\s*\()|([-+*/(),]))/y;
-
-function tokenize(formula: string): Token[] | null {
-  const tokens: Token[] = [];
-  TOKEN.lastIndex = 0;
-  const source = formula.trim();
-  while (TOKEN.lastIndex < source.length) {
-    const match = TOKEN.exec(source);
-    if (!match) return null;
-    if (match[1] !== undefined) tokens.push({ type: 'number', value: Number(match[1]) });
-    else if (match[2] !== undefined) {
-      tokens.push({ type: 'range', cells: referencedCells(match[0].trim()) });
-    } else if (match[6] !== undefined) tokens.push({ type: 'name', value: match[6].toUpperCase() });
-    else if (match[7] !== undefined) tokens.push({ type: 'op', value: match[7] });
-    if (match[0].length === 0) return null;
-  }
-  return tokens;
-}
-
-const AGGREGATES: Record<string, (values: number[]) => number | null> = {
-  SUM: (values) => values.reduce((total, value) => total + value, 0),
-  AVERAGE: (values) =>
-    values.length > 0 ? values.reduce((total, value) => total + value, 0) / values.length : null,
-  MIN: (values) => (values.length > 0 ? Math.min(...values) : 0),
-  MAX: (values) => (values.length > 0 ? Math.max(...values) : 0),
-  COUNT: (values) => values.length,
-};
-
-type CellRead = number | null | undefined | typeof TEXT_CELL;
-
-const TEXT_CELL = Symbol('text');
-
-class FormulaEvaluator {
-  private position = 0;
-
-  constructor(
-    private readonly tokens: Token[],
-    private readonly read: (cell: { row: number; column: number }) => CellRead,
-  ) {}
-
-  evaluate(): number | null {
-    const value = this.expression();
-    return this.position === this.tokens.length ? value : null;
-  }
-
-  private peekOp(...ops: string[]): string | null {
-    const token = this.tokens[this.position];
-    return token?.type === 'op' && ops.includes(token.value) ? token.value : null;
-  }
-
-  private expression(): number | null {
-    let value = this.term();
-    for (let op = this.peekOp('+', '-'); op; op = this.peekOp('+', '-')) {
-      this.position += 1;
-      const right = this.term();
-      if (value === null || right === null) return null;
-      value = op === '+' ? value + right : value - right;
-    }
-    return value;
-  }
-
-  private term(): number | null {
-    let value = this.unary();
-    for (let op = this.peekOp('*', '/'); op; op = this.peekOp('*', '/')) {
-      this.position += 1;
-      const right = this.unary();
-      if (value === null || right === null || (op === '/' && right === 0)) return null;
-      value = op === '*' ? value * right : value / right;
-    }
-    return value;
-  }
-
-  private unary(): number | null {
-    const sign = this.peekOp('-', '+');
-    if (sign) {
-      this.position += 1;
-      const value = this.unary();
-      return value === null ? null : sign === '-' ? -value : value;
-    }
-    return this.primary();
-  }
-
-  private primary(): number | null {
-    const token = this.tokens[this.position];
-    if (!token) return null;
-    this.position += 1;
-    if (token.type === 'number') return token.value;
-    if (token.type === 'range') {
-      if (token.cells.length !== 1) return null;
-      const value = this.read(token.cells[0]!);
-      if (value === TEXT_CELL) return null;
-      return value === undefined ? 0 : value;
-    }
-    if (token.type === 'op' && token.value === '(') {
-      const value = this.expression();
-      if (this.peekOp(')') === null) return null;
-      this.position += 1;
-      return value;
-    }
-    if (token.type === 'name') return this.call(token.value);
-    return null;
-  }
-
-  private call(name: string): number | null {
-    const aggregate = AGGREGATES[name];
-    if (!aggregate || this.peekOp('(') === null) return null;
-    this.position += 1;
-    const values: number[] = [];
-    for (;;) {
-      const token = this.tokens[this.position];
-      if (token?.type === 'range') {
-        this.position += 1;
-        for (const cell of token.cells) {
-          const value = this.read(cell);
-          if (value === null) return null;
-          if (typeof value === 'number') values.push(value);
-        }
-      } else {
-        const value = this.expression();
-        if (value === null) return null;
-        values.push(value);
-      }
-      if (this.peekOp(',')) {
-        this.position += 1;
-        continue;
-      }
-      if (this.peekOp(')') === null) return null;
-      this.position += 1;
-      return aggregate(values);
-    }
-  }
-}
-
-function roundCached(value: number): number {
-  return Number(value.toPrecision(MAX_EXACT_SIGNIFICANT_DIGITS));
-}
-
-/**
- * Types every cell of a sheet: a header row stays text, written values keep the
- * format they were typed in or the column's stated format, and a formula carries
- * the value it gives when it only adds, averages or does arithmetic on cells of
- * this sheet, plus the shared format of the cells it reads.
- */
-export function writtenCells(
+function typedCells(
   rows: (string | number)[][],
   columnFormats: readonly ColumnFormat[] = [],
 ): WrittenCell[][] {
@@ -316,7 +192,7 @@ export function writtenCells(
       .map((entry) => [columnIndex(entry.column.trim()), entry.format.trim()]),
   );
   const header = isHeaderRow(rows);
-  const cells: WrittenCell[][] = rows.map((row, rowIndex) =>
+  return rows.map((row, rowIndex) =>
     row.map((raw, column): WrittenCell => {
       const columnFormat = rowIndex === 0 && header ? null : (stated.get(column) ?? null);
       if (typeof raw === 'number') {
@@ -333,36 +209,94 @@ export function writtenCells(
       return { kind: 'number', value: parsed.value, format: columnFormat ?? parsed.format };
     }),
   );
+}
 
+export interface WrittenSheetSource {
+  name: string;
+  rows: (string | number)[][];
+  columnFormats?: readonly ColumnFormat[];
+}
+
+/**
+ * Types every cell of every sheet: a header row stays text, written values keep
+ * the format they were typed in or the column's stated format, and a formula
+ * carries the value Excel would show for it (`managed-workbook-formulas.ts`),
+ * reading cells of any sheet, plus the shared format of the cells it reads.
+ * A formula that value cannot be given for keeps `value: null`.
+ */
+export function writtenWorkbook(sheets: readonly WrittenSheetSource[]): WrittenCell[][][] {
+  const cells = sheets.map((sheet) => typedCells(sheet.rows, sheet.columnFormats));
+  const names = sheets.map((sheet) => sheet.name.trim().toLowerCase());
   const state = new Map<string, 'pending' | 'done'>();
-  const settle = (row: number, column: number): CellRead => {
-    const cell = cells[row]?.[column];
+  let cachedText = 0;
+  const settle = (sheet: number, row: number, column: number): CellOperand | null => {
+    const cell = cells[sheet]?.[row]?.[column];
     if (!cell || cell.kind === 'empty') return undefined;
     if (cell.kind === 'number') return cell.value;
-    if (cell.kind === 'text') return TEXT_CELL;
-    const key = `${row}:${column}`;
+    if (cell.kind === 'text') return cell.text;
+    const key = `${sheet}:${row}:${column}`;
     if (state.get(key) === 'pending') return null;
     if (state.get(key) !== 'done') {
       state.set(key, 'pending');
-      const tokens = tokenize(cell.formula);
-      const value = tokens
-        ? new FormulaEvaluator(tokens, (at) => settle(at.row, at.column)).evaluate()
-        : null;
-      cell.value = value === null || !Number.isFinite(value) ? null : roundCached(value);
-      if (!cell.format) cell.format = inheritedFormat(cells, cell.formula);
+      let value = evaluateFormula(cell.formula, sheet, workbook);
+      // Cached text is bounded per workbook by the size a generated file may have, so
+      // many cells copying one long text cannot build an unbounded sheet; formulas past
+      // the bound go the way of any formula left uncalculated.
+      if (typeof value === 'string') {
+        if (cachedText + value.length > MAX_GENERATED_FILE_BYTES) value = null;
+        else cachedText += value.length;
+      }
+      // An empty text result cannot be stored as a cached value the package check accepts.
+      cell.value = value === '' ? null : value;
+      if (!cell.format && typeof cell.value !== 'string' && typeof cell.value !== 'boolean') {
+        cell.format = inheritedFormat(cells[sheet]!, cell.formula);
+      }
       state.set(key, 'done');
     }
     return cell.value;
   };
-  cells.forEach((row, rowIndex) => row.forEach((_, column) => settle(rowIndex, column)));
+  // One budget for the whole workbook: every cell position a range visits counts,
+  // so no formula set can make the calculator walk more than this many.
+  let budget = MAX_FORMULA_CELL_VISITS;
+  const workbook: FormulaWorkbook = {
+    sheetIndex: (name) => names.indexOf(name.trim().toLowerCase()),
+    cells: (sheet, area) => {
+      const rows = cells[sheet] ?? [];
+      const values: CellOperand[] = [];
+      const lastRow = Math.min(area.endRow, rows.length - 1);
+      for (let row = area.startRow; row <= lastRow; row += 1) {
+        budget -= 1;
+        if (budget < 0) return null;
+        const lastColumn = Math.min(area.endColumn, (rows[row]?.length ?? 0) - 1);
+        for (let column = area.startColumn; column <= lastColumn; column += 1) {
+          budget -= 1;
+          if (budget < 0) return null;
+          const value = settle(sheet, row, column);
+          if (value === null) return null;
+          if (value !== undefined) values.push(value);
+        }
+      }
+      return values;
+    },
+  };
+  cells.forEach((rows, sheet) =>
+    rows.forEach((row, rowIndex) => row.forEach((_, column) => settle(sheet, rowIndex, column))),
+  );
   return cells;
+}
+
+/** One sheet on its own; a reference to another sheet gives no value. */
+export function writtenCells(
+  rows: (string | number)[][],
+  columnFormats: readonly ColumnFormat[] = [],
+): WrittenCell[][] {
+  return writtenWorkbook([{ name: '', rows, columnFormats }])[0]!;
 }
 
 function inheritedFormat(cells: WrittenCell[][], formula: string): string | null {
   const formats = new Set<string>();
-  for (const { row, column } of referencedCells(formula)) {
-    const cell = cells[row]?.[column];
-    if ((cell?.kind === 'number' || cell?.kind === 'formula') && cell.format) {
+  for (const cell of referencedCells(formula, cells)) {
+    if ((cell.kind === 'number' || cell.kind === 'formula') && cell.format) {
       formats.add(cell.format);
     }
   }
