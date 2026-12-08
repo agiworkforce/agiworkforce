@@ -159,6 +159,12 @@ jest.mock('@/src/features/chat/actions/runVideoGenerationTurn', () => ({
   runVideoGenerationTurn: (...args: unknown[]) => mockRunVideoGenerationTurn(...args),
 }));
 
+const mockFreeImageOfferFor = jest.fn();
+jest.mock('@/src/features/chat/actions/freeImageOffer', () => ({
+  ...jest.requireActual('@/src/features/chat/actions/freeImageOffer'),
+  freeImageOfferFor: (...args: unknown[]) => mockFreeImageOfferFor(...args),
+}));
+
 const mockEnsureCloudSendConsent = jest.fn();
 jest.mock('@/services/llmGate', () => ({
   ...jest.requireActual('@/services/llmGate'),
@@ -341,6 +347,94 @@ describe('the send error banner of a conversation', () => {
     act(() => mockComposerProps.onRefusedSendChange(true));
 
     expect(screen.queryByLabelText('Retry sending message')).toBeNull();
+  });
+});
+
+describe('a typed picture request on Free inside a Cloud chat', () => {
+  const PICTURE = 'Generate an image of a red bicycle';
+  let alertSpy: jest.SpyInstance;
+  let restore: () => void;
+
+  beforeEach(() => {
+    alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { selectedModel, selectedProvider } = useModelStore.getState();
+    const { appMode } = useChatAppModeStore.getState();
+    const { cloudUnlocked } = useWaitlistStore.getState();
+    const { isClerkLoaded, isClerkSignedIn, clerkUserId } = useAuthStore.getState();
+    __resetCloudAccountSessionForTests();
+    activateCloudAccount('send-owner');
+    useAuthStore.setState({
+      isClerkLoaded: true,
+      isClerkSignedIn: true,
+      clerkUserId: 'send-owner',
+    });
+    useWaitlistStore.setState({ cloudUnlocked: true });
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    useTierStore.setState({ tier: 'free' });
+    useModelStore.getState().setModel(requireMobileCloudModel().id);
+    seedThread([QUESTION], 'cloud');
+    mockImageRequest = {
+      status: 'blocked',
+      code: 'plan_required',
+      prompt: PICTURE,
+      sendAsChat: true,
+      alert: { title: 'Image generation is not included', message: 'Not in your plan.' },
+    };
+    restore = () => {
+      mockImageRequest = null;
+      useAuthStore.setState({ isClerkLoaded, isClerkSignedIn, clerkUserId });
+      useWaitlistStore.setState({ cloudUnlocked });
+      useChatAppModeStore.setState({ appMode });
+      useModelStore.setState({ selectedModel, selectedProvider });
+      __resetCloudAccountSessionForTests();
+    };
+  });
+
+  afterEach(() => {
+    restore();
+    alertSpy.mockRestore();
+  });
+
+  it('is sent as a chat turn with the chosen model when no free image model is offered', async () => {
+    mockFreeImageOfferFor.mockResolvedValue({ status: 'chat' });
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    useChatExecutionStore.setState({ sendMessage });
+    render(<ChatScreen />);
+
+    let accepted: unknown;
+    await act(async () => {
+      accepted = await mockComposerProps.onSend(PICTURE);
+    });
+
+    expect(accepted).toBe(true);
+    expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith(
+      'thread-1',
+      PICTURE,
+      useModelStore.getState().selectedModel,
+      undefined,
+      expect.anything(),
+    );
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('keeps the alert and sends nothing when the request was not a typed one', async () => {
+    const { sendAsChat: _sendAsChat, ...explicit } = mockImageRequest as Record<string, unknown>;
+    mockImageRequest = explicit;
+    mockFreeImageOfferFor.mockResolvedValue({ status: 'not_offered' });
+    const sendMessage = jest.fn().mockResolvedValue(true);
+    useChatExecutionStore.setState({ sendMessage });
+    render(<ChatScreen />);
+
+    let accepted: unknown;
+    await act(async () => {
+      accepted = await mockComposerProps.onSend('a red bicycle');
+    });
+
+    expect(accepted).toBe(false);
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(alertSpy).toHaveBeenCalledWith('Image generation is not included', 'Not in your plan.');
   });
 });
 
