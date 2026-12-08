@@ -95,7 +95,6 @@ const COMMANDS_GROUP_LABEL = 'Commands';
 const OWN_SKILLS_GROUP_LABEL = 'Your skills';
 const PLUGIN_SOURCE_SUFFIX = 'plugin';
 const ALL_SKILLS_ROW_ID = 'all-skills';
-const NO_TOOLS: readonly string[] = [];
 
 function skillRequirementNote(tools: readonly string[] | undefined): string {
   return tools?.length ? `Needs ${tools.join(', ')}` : '';
@@ -144,8 +143,6 @@ interface SlashCommandMenuProps {
   codeCommandAvailable: boolean;
   /** Conversation commands whose actions the host supplied; none by default. */
   chatCommands?: readonly AvailableChatSlashCommand[];
-  /** Tools the account's turns cannot run; a skill that needs one is left out of Suggested. */
-  unavailableSkillTools?: readonly string[];
 }
 
 const NO_CHAT_COMMANDS: readonly AvailableChatSlashCommand[] = [];
@@ -162,7 +159,6 @@ export const SlashCommandMenu = forwardRef<SlashCommandMenuHandle, SlashCommandM
       imageCommandAvailable,
       codeCommandAvailable,
       chatCommands = NO_CHAT_COMMANDS,
-      unavailableSkillTools = NO_TOOLS,
     },
     ref,
   ) {
@@ -271,11 +267,8 @@ export const SlashCommandMenu = forwardRef<SlashCommandMenuHandle, SlashCommandM
 
       const bundledByName = new Map(bundled.map((suggestion) => [suggestion.id, suggestion]));
       const suggested = SUGGESTED_SLASH_SKILL_NAMES.flatMap((name) => {
-        const skill = byName.get(name);
         const suggestion = bundledByName.get(`skill:${name}`);
-        if (!skill || !suggestion) return [];
-        const blocked = skill.requiredTools?.some((tool) => unavailableSkillTools.includes(tool));
-        return blocked ? [] : [suggestion];
+        return suggestion ? [suggestion] : [];
       }).slice(0, SUGGESTED_SLASH_SKILL_LIMIT);
 
       const suggestedLabel = t('composer.suggestedSkills', { defaultValue: 'Suggested skills' });
@@ -321,7 +314,6 @@ export const SlashCommandMenu = forwardRef<SlashCommandMenuHandle, SlashCommandM
       query,
       skills,
       t,
-      unavailableSkillTools,
     ]);
 
     useEffect(() => {

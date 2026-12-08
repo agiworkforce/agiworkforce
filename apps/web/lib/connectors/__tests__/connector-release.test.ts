@@ -109,21 +109,21 @@ describe('the connector release switch at the shared gates', () => {
     expect(mocks.readKillSwitchGate).toHaveBeenCalledTimes(2);
   });
 
-  it('withholds released connectors from a Free account and grants every paid plan', async () => {
+  it('grants released connectors to Free and every paid plan, and refuses an unread or own-key plan', async () => {
     connectorRelease.released = true;
 
     await expect(
-      connectorsAllowedForTurn(request(), USER, { subscriptionTier: 'free', chatSurface: 'web' }),
-    ).resolves.toBe(false);
-    await expect(
-      connectorsAllowedWithoutRequest({ userId: USER, organizationId: null, planTier: 'free' }),
-    ).resolves.toBe(false);
-    await expect(
       connectorsAllowedWithoutRequest({ userId: USER, organizationId: null, planTier: null }),
+    ).resolves.toBe(false);
+    await expect(
+      connectorsAllowedWithoutRequest({ userId: USER, organizationId: null, planTier: 'byok' }),
     ).resolves.toBe(false);
     expect(mocks.readKillSwitchGate).not.toHaveBeenCalled();
 
-    for (const plan of ['basic', 'pro', 'max', 'team', 'enterprise']) {
+    await expect(
+      connectorsAllowedForTurn(request(), USER, { subscriptionTier: 'free', chatSurface: 'web' }),
+    ).resolves.toBe(true);
+    for (const plan of ['free', 'basic', 'pro', 'max', 'team', 'enterprise']) {
       await expect(
         connectorsAllowedWithoutRequest({ userId: USER, organizationId: null, planTier: plan }),
         plan,

@@ -161,8 +161,8 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | Web HomeStarters | `apps/web/features/chat/components/HomeStarters/HomeStarters.tsx` | Three starters from the shared registry (`packages/ui/unified-chat/src/lib/homeStarterDefinitions.ts`), including the Connect your apps row; rows above the composer on a phone, pills under it on wide screens. |
-| hook | useHomeStarterEligibility (web) | `apps/web/features/chat/hooks/use-home-starter-eligibility.ts` | Which starters the account is offered: image generation, connectable apps and the old dismissal key. |
+| component | Web HomeStarters | `apps/web/features/chat/components/HomeStarters/HomeStarters.tsx` | Three starters from the shared registry (packages/ui/unified-chat/src/lib/homeStarterDefinitions.ts), including the Connect your apps row; rows above the composer on a phone, pills under it on wide screens. |
+| hook | useHomeStarterEligibility (web) | `apps/web/features/chat/hooks/use-home-starter-eligibility.ts` | Which starters the account is offered: image generation, connectable apps and the earlier dismissal key. |
 | hook | useConnectors (web) | `apps/web/features/connectors/hooks/use-connectors.ts` | Connected and available connector ids (imported by the link). |
 | service | Web connector catalog | `apps/web/features/connectors/data/connectors.ts` | CONNECTORS list with category and risk class used to pick connectable apps. |
 | screen | WebChatPage starter prompt consumer | `apps/web/features/chat/pages/WebChatPage.tsx` | Reads starterPrompt, prefills the composer, strips the parameter. |

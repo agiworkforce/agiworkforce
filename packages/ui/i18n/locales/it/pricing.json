@@ -258,5 +258,14 @@
   "scheduledTasksAndSandboxes_many": "{{count}} attività pianificate e sandbox gestite da {{minutes}} minuti",
   "scheduledTasksAndSandboxesHours_many": "{{count}} attività pianificate e sandbox gestite da {{hours}} ore",
   "scheduledTasksAndSandboxes_other": "{{count}} attività pianificate e sandbox gestite da {{minutes}} minuti",
-  "scheduledTasksAndSandboxesHours_other": "{{count}} attività pianificate e sandbox gestite da {{hours}} ore"
+  "scheduledTasksAndSandboxesHours_other": "{{count}} attività pianificate e sandbox gestite da {{hours}} ore",
+  "cardFreeMemory": "Memoria che resta tra le tue chat",
+  "cardFreeVoice": "Conversazioni vocali, {{minutes}} minuti al mese",
+  "cardFreeSkillsAndFiles": "Skill e file Word, Excel, PowerPoint, PDF e di testo",
+  "cardFreeConnectors": "Connettori per le app già disponibili",
+  "cardFreeSandbox": "Codice eseguito in una sandbox",
+  "compareRowOfficeFiles": "File Word, Excel, PowerPoint, PDF e di testo",
+  "compareRowVoice": "Conversazioni vocali",
+  "compareVoiceMinutes": "{{minutes}} min al mese",
+  "compareConnectorsSomeApps": "Per le app già disponibili"
 }

@@ -1,4 +1,3 @@
-
 import { describe, it, expect } from 'vitest';
 import type { StreamChunk } from '@agiworkforce/types';
 import { drainToLlmResponse } from './adapter-response';

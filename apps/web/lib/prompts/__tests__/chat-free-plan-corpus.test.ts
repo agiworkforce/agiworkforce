@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import { createClarifyToolDefinition } from '@/lib/services/clarify-tool-service';
-import { createTextFileToolDefinition } from '@/lib/services/managed-office-file-service';
+import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
 
 const CORPUS = path.resolve(
   import.meta.dirname,
@@ -34,9 +34,9 @@ function asCorpusTool(definition: {
 }
 
 describe('the Free plan eval corpus', () => {
-  it('offers the clarify card and the Free text-file tool exactly as the chat route does', () => {
+  it('offers the clarify card and the file tool exactly as the chat route does', () => {
     const product = new Map(
-      [createClarifyToolDefinition(), createTextFileToolDefinition()].map((definition) => [
+      [createClarifyToolDefinition(), createManagedOfficeFileToolDefinition()].map((definition) => [
         definition.function.name,
         asCorpusTool(definition),
       ]),

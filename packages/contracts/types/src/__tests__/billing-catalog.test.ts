@@ -35,6 +35,8 @@ import {
   getBillingPlanProductLimits,
   getPlanMaxConcurrentTurns,
   getPlanMaxConnectorTools,
+  billingPlanCapabilityPartOfLine,
+  lowestSelfServePlanWith,
   getPlanMaxSandboxes,
   getPlanMaxScheduledTasks,
   getPlanMaxAttachmentsPerMessage,
@@ -265,19 +267,37 @@ describe('billing catalog', () => {
       );
     });
 
-    it('keeps Remote Control and connectors to paid plans and past-chat memory on every plan', () => {
+    it('keeps Remote Control to paid plans, and connectors and past-chat memory on every plan', () => {
       const paid = ['basic', 'pro', 'max', 'max_15x', 'team', 'team_premium', 'enterprise'];
-      for (const capability of ['remote_control', 'connectors'] as const) {
-        expect(canUseBillingPlanCapability('free', capability)).toBe(false);
-        expect(canUseBillingPlanCapability('byok', capability)).toBe(false);
-        expect(BILLING_PLAN_CAPABILITY_TIERS[capability]).toEqual(paid);
-      }
+      expect(canUseBillingPlanCapability('free', 'remote_control')).toBe(false);
+      expect(canUseBillingPlanCapability('byok', 'remote_control')).toBe(false);
+      expect(BILLING_PLAN_CAPABILITY_TIERS.remote_control).toEqual(paid);
+      // D-2026-12-07-04: connectors on every cloud plan, Free included; Local and own-key stay out.
+      expect(BILLING_PLAN_CAPABILITY_TIERS.connectors).toEqual(['free', ...paid]);
+      expect(canUseBillingPlanCapability('free', 'connectors')).toBe(true);
+      expect(canUseBillingPlanCapability('byok', 'connectors')).toBe(false);
+      expect(canUseBillingPlanCapability('local-only', 'connectors')).toBe(false);
       expect(canUseBillingPlanCapability('free', 'memory_personalization')).toBe(true);
       expect(canUseBillingPlanCapability('free', 'skills')).toBe(true);
       expect(BILLING_PLAN_CAPABILITY_TIERS.enterprise_controls).toEqual(['enterprise']);
       expect(billingPlanCapabilityUpgradeMessage('remote_control')).toBe(
         'Your plan does not include Remote Control. Upgrade to Basic, Premium, Max, Ultra, Team, or Enterprise to use it.',
       );
+    });
+
+    it('names where a capability starts in one line, from the catalog', () => {
+      expect(lowestSelfServePlanWith('image_generation')).toBe('basic');
+      expect(billingPlanCapabilityPartOfLine('image_generation')).toBe(
+        'Image generation is part of Basic and higher plans.',
+      );
+      expect(billingPlanCapabilityPartOfLine('deep_research')).toBe(
+        'Deep Research is part of Basic and higher plans.',
+      );
+      expect(lowestSelfServePlanWith('video_generation')).toBe('max_15x');
+      expect(billingPlanCapabilityPartOfLine('video_generation')).toBe(
+        'Video generation is part of Ultra and Enterprise.',
+      );
+      expect(lowestSelfServePlanWith('team_admin')).toBeNull();
     });
 
     it('fails closed for removed or unknown tier names', () => {
@@ -291,9 +311,14 @@ describe('billing catalog', () => {
     it('uses the founder-set project and custom MCP limits', () => {
       expect(getBillingPlanProductLimits('free')).toMatchObject({
         projects: 5,
-        customMcpServers: 0,
-        maxConnectorTools: 0,
+        customMcpServers: 1,
+        maxConnectorTools: 25,
       });
+      const free = getBillingPlanProductLimits('free')!;
+      const basic = getBillingPlanProductLimits('basic')!;
+      expect(free.customMcpServers).toBeLessThan(basic.customMcpServers as number);
+      expect(free.maxConnectorTools).toBeLessThan(basic.maxConnectorTools as number);
+      expect(getPlanMaxConnectorTools('free')).toBe(25);
       expect(getBillingPlanProductLimits('basic')).toMatchObject({
         projects: 'unlimited',
         customMcpServers: 5,

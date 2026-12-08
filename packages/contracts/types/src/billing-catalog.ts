@@ -340,7 +340,7 @@ export const BILLING_PLAN_CAPABILITY_TIERS: Readonly<
   projects: CLOUD_CHAT_TIERS,
   memory_personalization: CLOUD_CHAT_TIERS,
   skills: CLOUD_CHAT_TIERS,
-  connectors: PAID_TIERS,
+  connectors: CLOUD_CHAT_TIERS,
   remote_control: PAID_TIERS,
   cloud_sync: CLOUD_CHAT_TIERS,
   agi_work: PRO_TIERS,
@@ -426,6 +426,36 @@ export const BILLING_PLAN_CAPABILITY_LABELS: Readonly<Record<BillingPlanCapabili
     team_admin: 'Team administration',
     enterprise_controls: 'SSO, SCIM and admin controls',
   });
+
+/** The cheapest self-serve plan that includes a capability, or null when none does. */
+export function lowestSelfServePlanWith(
+  capability: BillingPlanCapability,
+): SelfServeIndividualPlanTier | null {
+  return (
+    SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find((tier) =>
+      canUseBillingPlanCapability(tier, capability),
+    ) ?? null
+  );
+}
+
+/**
+ * One line naming where a capability starts, such as "Image generation is part
+ * of Basic and higher plans." Said in the chat and on the Upgrade dialog when a
+ * plan leaves the capability out.
+ */
+export function billingPlanCapabilityPartOfLine(capability: BillingPlanCapability): string {
+  const label = BILLING_PLAN_CAPABILITY_LABELS[capability];
+  const lowest = lowestSelfServePlanWith(capability);
+  if (lowest === null) return `${label} is not available on your plan.`;
+  const ladder = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.slice(
+    SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.indexOf(lowest),
+  );
+  const everyHigherPlan = ladder.every((tier) => canUseBillingPlanCapability(tier, capability));
+  const lowestLabel = BILLING_PLAN_PRICING[lowest].label;
+  return everyHigherPlan && ladder.length > 1
+    ? `${label} is part of ${lowestLabel} and higher plans.`
+    : `${label} is part of ${billingPlanCapabilityPlanLabels(capability)}.`;
+}
 
 export function billingPlanCapabilityUpgradeMessage(capability: BillingPlanCapability): string {
   const labels = billingPlanCapabilityWireTiers(capability).map(
@@ -793,12 +823,13 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     projects: 5,
     knowledgeStorageBytes: 500 * BYTES_PER_MIB,
     monthlyDownloadBytes: FREE_DAILY_CAPS.egressBytes * DAYS_IN_LONGEST_MONTH,
-    customMcpServers: 0,
+    // D-2026-12-07-04: connectors on every plan, with Free's counts below Basic's.
+    customMcpServers: 1,
     maxConcurrentTurns: 1,
     maxArtifactAiCallsPerApp: 50,
     maxSandboxes: 2,
     sandboxTtlMs: 60 * MINUTE_MS,
-    maxConnectorTools: 0,
+    maxConnectorTools: 25,
     maxScheduledTasks: 0,
     codeHarnessDailyCeilingCents: 0,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,

@@ -425,18 +425,15 @@ describe('the slash menu inside the composer', () => {
     return within(screen.getByRole('group', { name: 'Suggested skills' }));
   }
 
-  it('suggests an office file skill on a paid plan', async () => {
-    setTier('pro');
-    const suggested = await openSlashMenu();
-    expect(suggested.getByRole('option', { name: /document-creation/ })).toBeInTheDocument();
-  });
-
-  it('leaves an office file skill out of Suggested on the free plan, the rule the server applies', async () => {
-    setTier('free');
-    const suggested = await openSlashMenu();
-    expect(suggested.queryByRole('option', { name: /document-creation/ })).toBeNull();
-    expect(suggested.getByRole('option', { name: /data-analysis/ })).toBeInTheDocument();
-  });
+  it.each(['pro', 'free'] as const)(
+    'suggests the office file skills on the %s plan, as no plan is limited to text files',
+    async (tier) => {
+      setTier(tier);
+      const suggested = await openSlashMenu();
+      expect(suggested.getByRole('option', { name: /document-creation/ })).toBeInTheDocument();
+      expect(suggested.getByRole('option', { name: /data-analysis/ })).toBeInTheDocument();
+    },
+  );
 });
 
 describe('the row under the composer', () => {

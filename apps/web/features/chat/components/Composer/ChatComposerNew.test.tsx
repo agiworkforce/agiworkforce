@@ -10,7 +10,9 @@ import { __resetComposerDraftStorageForTests } from './composer-draft-storage';
 import { RESEARCH_MIN_CONTEXT_WINDOW } from '@features/chat/lib/research-capability-gate';
 import {
   PRODUCT_NAMES,
+  billingPlanCapabilityPartOfLine,
   billingPlanCapabilityUpgradeMessage,
+  lowestSelfServePlanWith,
   getModelMetadataById,
   getModels,
   getProviderOfferings,
@@ -2493,6 +2495,9 @@ describe('ChatComposerNew', () => {
 
     fireEvent.click(research);
     expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
+    expect(onUpgradeRequest).toHaveBeenCalledWith(lowestSelfServePlanWith('deep_research'), {
+      reason: billingPlanCapabilityPartOfLine('deep_research'),
+    });
     expect(screen.queryByTestId('composer-research-pill')).toBeNull();
   });
 
@@ -3626,6 +3631,9 @@ describe('ChatComposerNew', () => {
 
       fireEvent.click(row);
       expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
+      expect(onUpgradeRequest).toHaveBeenCalledWith(lowestSelfServePlanWith('image_generation'), {
+        reason: billingPlanCapabilityPartOfLine('image_generation'),
+      });
       expect(screen.queryByRole('button', { name: /exit image generation mode/i })).toBeNull();
     });
 

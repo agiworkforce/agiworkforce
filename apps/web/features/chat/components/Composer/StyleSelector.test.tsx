@@ -2,7 +2,8 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { StyleMenu, StyleSelector, useActiveStyleName } from './StyleSelector';
+import { StyleSelector } from './StyleSelector';
+import { StyleMenu, useActiveStyleName } from './StyleMenu';
 import {
   useStyleStore,
   DEFAULT_PRESET_STYLE,

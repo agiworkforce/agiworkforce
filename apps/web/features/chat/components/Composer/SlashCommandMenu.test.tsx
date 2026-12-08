@@ -327,30 +327,6 @@ describe('SlashCommandMenu suggested skills', () => {
     expect(screen.queryByRole('option', { name: /cold-email/ })).toBeNull();
   });
 
-  it('leaves out skills the account cannot run, and fills the row from the next in the list', async () => {
-    renderSuggested({ unavailableSkillTools: [OFFICE_TOOL] });
-    await screen.findByRole('group', { name: 'Suggested skills' });
-
-    expect(rowsOf('Suggested skills')).toEqual([
-      '/data-analysis',
-      '/research-and-citations',
-      '/copy-editing',
-      '/code-review',
-      '/draft-response',
-      'All skills',
-    ]);
-  });
-
-  it('keeps a skill left out of Suggested findable by typing, with its note', async () => {
-    renderSuggested({ query: 'presentation', unavailableSkillTools: [OFFICE_TOOL] });
-
-    expect(
-      await screen.findByRole('option', { name: /presentation-creation/ }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Needs create_office_file/)).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Suggested skills' })).toBeNull();
-  });
-
   it('expands the full alphabetical list in place when All skills is chosen', async () => {
     renderSuggested();
     await screen.findByRole('group', { name: 'Suggested skills' });

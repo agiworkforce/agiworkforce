@@ -56,10 +56,6 @@ const CSV_MIME_TYPE = 'text/csv';
 const TXT_MIME_TYPE = 'text/plain';
 const MD_MIME_TYPE = 'text/markdown';
 
-export const TEXT_FILE_FORMATS = ['txt', 'md', 'csv'] as const;
-export const OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE =
-  'Word, Excel, PowerPoint and PDF files need a paid plan. Upgrade to create one, or I can make a .txt, .md or .csv file.';
-
 const FileNameSchema = z
   .string()
   .trim()
@@ -261,55 +257,12 @@ export type GeneratedManagedOfficeFile = {
 
 export type ManagedOfficeFileGenerationFailure = {
   ok: false;
-  code:
-    | 'invalid_office_file_request'
-    | 'office_file_generation_failed'
-    | 'office_format_needs_paid_plan';
+  code: 'invalid_office_file_request' | 'office_file_generation_failed';
   message: string;
 };
 
 export type ManagedOfficeFileGenerationResult =
   GeneratedManagedOfficeFile | ManagedOfficeFileGenerationFailure;
-
-export function createTextFileToolDefinition() {
-  return {
-    type: 'function' as const,
-    function: {
-      name: MANAGED_OFFICE_FILE_TOOL_NAME,
-      description:
-        'Create and attach a downloadable text file: plain text (.txt), Markdown (.md) or CSV (.csv). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. txt and md take content, the complete text of the file; csv takes rows and never content. Word, Excel, PowerPoint and PDF files are not available on this plan.',
-      parameters: {
-        type: 'object',
-        properties: {
-          format: {
-            type: 'string',
-            enum: [...TEXT_FILE_FORMATS],
-            description: 'The file format to create.',
-          },
-          filename: {
-            type: 'string',
-            maxLength: 120,
-            description: 'Download name only, such as summary.txt, notes.md or data.csv.',
-          },
-          title: { type: 'string', maxLength: 200, description: 'Optional title of the file.' },
-          content: {
-            type: 'string',
-            maxLength: 100_000,
-            description: 'txt and md only. The complete text of the file.',
-          },
-          rows: {
-            type: 'array',
-            maxItems: 20_000,
-            description: 'csv only: rows of cells, the first row usually the headers.',
-            items: { type: 'array', maxItems: 200, items: { type: ['string', 'number'] } },
-          },
-        },
-        required: ['format', 'filename'],
-        additionalProperties: false,
-      },
-    },
-  };
-}
 
 export function createManagedOfficeFileToolDefinition(
   format?: ChatOutputFormat,
@@ -331,19 +284,19 @@ export function createManagedOfficeFileToolDefinition(
     function: {
       name: MANAGED_OFFICE_FILE_TOOL_NAME,
       description:
-        'Create and attach a real document file: Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF (.pdf) or CSV (.csv). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. Send only the fields of the chosen format and leave every other field out, with no empty or placeholder values: docx takes content, or source to edit an attached document; pdf takes content; pptx takes slides; xlsx takes sheets, or source to edit an attached workbook; csv takes rows and never content. DOCX and PDF content is markdown-like, including pipe tables; PPTX slides are an ordered outline; XLSX sheets are named sheets of rows where a cell beginning with = is a real formula, and a sheet may carry a chart.',
+        'Create and attach a real file: Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF (.pdf), CSV (.csv), plain text (.txt) or Markdown (.md). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. Send only the fields of the chosen format and leave every other field out, with no empty or placeholder values: docx takes content, or source to edit an attached document; pdf, txt and md take content; pptx takes slides; xlsx takes sheets, or source to edit an attached workbook; csv takes rows and never content. TXT and MD content is the complete text of the file. DOCX and PDF content is markdown-like, including pipe tables; PPTX slides are an ordered outline; XLSX sheets are named sheets of rows where a cell beginning with = is a real formula, and a sheet may carry a chart.',
       parameters: {
         type: 'object',
         properties: {
           format: {
             type: 'string',
-            enum: format ? [format] : ['docx', 'pptx', 'xlsx', 'pdf', 'csv'],
+            enum: format ? [format] : ['docx', 'pptx', 'xlsx', 'pdf', 'csv', 'txt', 'md'],
             description: 'The file format to create.',
           },
           filename: {
             type: 'string',
             maxLength: 120,
-            description: 'Download name only, such as report.docx or quarterly.xlsx.',
+            description: 'Download name only, such as report.docx, quarterly.xlsx or notes.md.',
           },
           title: {
             type: 'string',
@@ -354,7 +307,7 @@ export function createManagedOfficeFileToolDefinition(
             type: 'string',
             maxLength: 100_000,
             description:
-              'DOCX and PDF only. Leave it out for every other format. Document content with optional # headings, - bullet lines, and | pipe | tables |. In DOCX, a line [TOC] writes a real Word contents field over the headings.',
+              'DOCX, PDF, TXT and MD only. Leave it out for every other format. For DOCX and PDF, document content with optional # headings, - bullet lines, and | pipe | tables |. In DOCX, a line [TOC] writes a real Word contents field over the headings.',
           },
           verify_render: {
             type: 'boolean',
@@ -1151,20 +1104,9 @@ export async function generateManagedOfficeFile(
     attachments?: readonly TurnAttachment[];
     executor?: () => Promise<E2BExecutor | null>;
     signal?: AbortSignal;
-    textFilesOnly?: boolean;
   } = {},
 ): Promise<ManagedOfficeFileGenerationResult> {
   const request = withoutOtherFormatFields(value);
-  if (options.textFilesOnly) {
-    const requested = (request as Record<string, unknown> | null)?.['format'];
-    if (!(TEXT_FILE_FORMATS as readonly unknown[]).includes(requested)) {
-      return {
-        ok: false,
-        code: 'office_format_needs_paid_plan',
-        message: OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
-      };
-    }
-  }
   const parsed = ManagedOfficeFileInputSchema.safeParse(request);
   if (!parsed.success) {
     return invalidOfficeFileRequest(describeInvalidRequest(request, parsed.error));

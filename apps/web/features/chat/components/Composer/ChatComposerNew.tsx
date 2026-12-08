@@ -56,7 +56,7 @@ import { ComposerInput } from './ComposerInput';
 import { composerFocusEvents } from '@agiworkforce/unified-chat/composer-focus';
 import { ImageMaskDialog, type ImageMaskResult } from './ImageMaskDialog';
 import { ComposerFooter } from './ComposerFooter';
-import { StyleMenu, useActiveStyleName } from './StyleSelector';
+import { StyleMenu, useActiveStyleName } from './StyleMenu';
 import { PHONE_TOUCH_HIT_AREA_CLASS } from './touchHitArea';
 import { WorkUsageCard } from '../WorkUsageCard';
 import { freeQuotaSelection } from '../../lib/free-quota-selection';
@@ -144,7 +144,10 @@ import { useMediaModelAvailability } from '@features/chat/hooks/use-media-model-
 import { usePromotionalMediaModels } from '@features/chat/hooks/use-promotional-media-models';
 import { useWorkspacePolicy } from '@shared/hooks/use-workspace-policy';
 import { freeMediaAccess, freeMediaOfferNote } from '@/features/models/lib/free-media';
-import { planCapabilityEntitlementHint } from '@/features/billing/lib/plan-capability-release';
+import {
+  planCapabilityEntitlementHint,
+  planCapabilityUpgradeRequest,
+} from '@/features/billing/lib/plan-capability-release';
 import { useSearchAllowance } from '@features/chat/hooks/use-search-allowance';
 import {
   useChatStore,
@@ -184,11 +187,7 @@ import {
   temporaryChatAllowedIn,
 } from '@/lib/temporary-chat-policy';
 import { Spinner, useConfirmAction, useUiTranslation } from '@agiworkforce/ui';
-import {
-  CHAT_OUTPUT_FORMAT_LABEL,
-  officeFormatsNeedPaidPlan,
-  type ChatOutputFormat,
-} from '@/lib/chat-output-format';
+import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-output-format';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import {
@@ -2089,10 +2088,6 @@ const ChatComposerNewComponent = ({
   const videoModelTriggerRef = useRef<HTMLButtonElement>(null);
   const videoInputTriggerRef = useRef<HTMLButtonElement>(null);
   const slashMenuRef = useRef<SlashCommandMenuHandle>(null);
-  const unavailableSkillTools = useMemo<readonly string[]>(
-    () => (officeFormatsNeedPaidPlan(entitlementTier) ? [MANAGED_OFFICE_FILE_TOOL_NAME] : []),
-    [entitlementTier],
-  );
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wasTypingRef = useRef(false);
   const lastClearSignalRef = useRef(clearSignal);
@@ -2804,7 +2799,8 @@ const ChatComposerNewComponent = ({
       if (reason && reason !== 'requires_upgrade') {
         setLocalNotice(describeCapabilityDenial(reason).message);
       } else {
-        onUpgradeRequest?.();
+        const upgrade = planCapabilityUpgradeRequest('image_generation');
+        onUpgradeRequest?.(upgrade.target, upgrade.context);
       }
       return;
     }
@@ -2879,7 +2875,8 @@ const ChatComposerNewComponent = ({
       if (reason && reason !== 'requires_upgrade') {
         setLocalNotice(describeCapabilityDenial(reason).message);
       } else {
-        onUpgradeRequest?.();
+        const upgrade = planCapabilityUpgradeRequest('video_generation');
+        onUpgradeRequest?.(upgrade.target, upgrade.context);
       }
       return;
     }
@@ -5762,7 +5759,6 @@ const ChatComposerNewComponent = ({
             onSelect={handleSlashSelect}
             onSkillSelect={handleSkillSelect}
             skills={availableSkills}
-            unavailableSkillTools={unavailableSkillTools}
             imageCommandAvailable={
               hostCanGenerateImage && mediaModelsReady && availableImageModels.length > 0
             }
@@ -6362,7 +6358,8 @@ const ChatComposerNewComponent = ({
                     ? {
                         onResearchUpgrade: () => {
                           closeMenu();
-                          onUpgradeRequest();
+                          const upgrade = planCapabilityUpgradeRequest('deep_research');
+                          onUpgradeRequest(upgrade.target, upgrade.context);
                         },
                       }
                     : {})}

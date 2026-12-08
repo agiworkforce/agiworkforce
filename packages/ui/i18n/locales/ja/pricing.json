@@ -254,5 +254,14 @@
   "scheduledTasksAndSandboxes_one": "スケジュールタスク {{count}} 件、マネージドサンドボックス {{minutes}} 分",
   "scheduledTasksAndSandboxesHours_one": "スケジュールタスク {{count}} 件、マネージドサンドボックス {{hours}} 時間",
   "scheduledTasksAndSandboxes_other": "スケジュールタスク {{count}} 件、マネージドサンドボックス {{minutes}} 分",
-  "scheduledTasksAndSandboxesHours_other": "スケジュールタスク {{count}} 件、マネージドサンドボックス {{hours}} 時間"
+  "scheduledTasksAndSandboxesHours_other": "スケジュールタスク {{count}} 件、マネージドサンドボックス {{hours}} 時間",
+  "cardFreeMemory": "チャットをまたいで引き継がれるメモリ",
+  "cardFreeVoice": "音声会話（月{{minutes}}分）",
+  "cardFreeSkillsAndFiles": "スキルと Word、Excel、PowerPoint、PDF、テキストファイル",
+  "cardFreeConnectors": "今すぐ使えるアプリのコネクタ",
+  "cardFreeSandbox": "サンドボックスで実行されるコード",
+  "compareRowOfficeFiles": "Word、Excel、PowerPoint、PDF、テキストファイル",
+  "compareRowVoice": "音声会話",
+  "compareVoiceMinutes": "月{{minutes}}分",
+  "compareConnectorsSomeApps": "今すぐ使えるアプリ向け"
 }
