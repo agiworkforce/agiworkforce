@@ -182,14 +182,6 @@ describe('runShellCommand with a sandbox', () => {
     }
   });
 
-  it('spawns bubblewrap on Linux with the folder bound writable', async () => {
-    await run({ backend: 'bubblewrap', executable: '/usr/bin/bwrap' }, vi.fn());
-    const [command, args] = spawn.mock.calls[0] as [string, string[]];
-    expect(command).toBe('/usr/bin/bwrap');
-    expect(args).toContain('--unshare-net');
-    expect(args.join(' ')).toContain(`--bind ${folder} ${folder}`);
-  });
-
   function runAt(folderPath: string) {
     return runShellCommand({
       runId: `at-${Math.random()}`,

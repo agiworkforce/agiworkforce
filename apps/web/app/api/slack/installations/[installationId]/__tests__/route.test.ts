@@ -71,7 +71,8 @@ vi.mock('@/lib/security-audit', () => ({
   sanitizeAuditDetail: vi.fn(),
   recordAuditEvent: mocks.recordAuditEvent,
 }));
-vi.mock('@/lib/slack/slack-installations', () => ({
+vi.mock('@/lib/slack/slack-installations', async (importOriginal) => ({
+  ...(await importOriginal<SlackInstallationsModule>()),
   deleteSlackInstallationForTeam: vi.fn(),
   findSlackInstallation: vi.fn(),
   findSlackInstallationById: vi.fn(),
@@ -83,6 +84,7 @@ vi.mock('@/lib/slack/slack-installations', () => ({
 import { createError } from '@/lib/errors';
 
 import { DELETE } from '../route';
+type SlackInstallationsModule = typeof import('@/lib/slack/slack-installations');
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const INSTALLATION = '22222222-2222-4222-8222-222222222222';

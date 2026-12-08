@@ -4,7 +4,19 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { logger } from '@/lib/logger';
 import { withPrivateNoStore } from '@/lib/private-cache-policy';
-import { appInstallReturnUrl, recordAppInstallation } from '@/lib/github-install-app-return';
+import {
+  GITHUB_INSTALL_STATE_COOKIE,
+  GITHUB_OAUTH_STATE_COOKIE,
+  GITHUB_PENDING_INSTALLATION_COOKIE,
+  GITHUB_STATE_COOKIE_MAX_AGE_SECONDS,
+  appInstallReturnUrl,
+  recordAppInstallation,
+} from '@/lib/github-install-app-return';
+import {
+  clearHostStateCookie,
+  readHostStateCookie,
+  setHostStateCookie,
+} from '@/lib/security/host-state-cookie';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getClerkAuthUser } from '@/lib/api-auth';
 import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-response';
@@ -50,9 +62,20 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  const cookieStore = await cookies();
+  let userId: string;
+  try {
+    ({ userId } = await getClerkAuthUser(request));
+  } catch (authError) {
+    if (isAuthGateRefusal(authError)) {
+      return unauthorizedResponseFor(authError);
+    }
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('redirectTo', '/connectors');
+    return NextResponse.redirect(loginUrl);
+  }
 
-  const storedState = cookieStore.get('github_install_state')?.value;
+  const cookieStore = await cookies();
+  const storedState = readHostStateCookie(cookieStore, GITHUB_INSTALL_STATE_COOKIE, userId);
   if (
     !state ||
     !storedState ||
@@ -67,23 +90,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(new URL('/connectors?github=invalid_state', request.url));
   }
 
-  try {
-    await getClerkAuthUser(request);
-  } catch (authError) {
-    if (isAuthGateRefusal(authError)) {
-      return unauthorizedResponseFor(authError);
-    }
-    const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('redirectTo', '/connectors');
-    return NextResponse.redirect(loginUrl);
-  }
-
-  cookieStore.set({
-    name: 'github_install_state',
-    value: '',
-    maxAge: 0,
-    path: '/',
-  });
+  clearHostStateCookie(cookieStore, GITHUB_INSTALL_STATE_COOKIE);
 
   if (!isGitHubInstallationLinkingAvailable()) {
     logger.warn(
@@ -105,23 +112,15 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(new URL('/connectors?github=oauth_failed', request.url));
   }
 
-  const pendingCookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax' as const,
-    maxAge: 600,
-    path: '/api/github/oauth/callback',
-  };
-  cookieStore.set({
-    name: 'github_pending_installation_id',
-    value: String(installationId),
-    ...pendingCookieOptions,
-  });
-  cookieStore.set({
-    name: 'github_oauth_state',
-    value: oauthState,
-    ...pendingCookieOptions,
-  });
+  const lifetime = { maxAgeSeconds: GITHUB_STATE_COOKIE_MAX_AGE_SECONDS };
+  setHostStateCookie(
+    cookieStore,
+    GITHUB_PENDING_INSTALLATION_COOKIE,
+    String(installationId),
+    userId,
+    lifetime,
+  );
+  setHostStateCookie(cookieStore, GITHUB_OAUTH_STATE_COOKIE, oauthState, userId, lifetime);
 
   return NextResponse.redirect(authorizationUrl);
 }

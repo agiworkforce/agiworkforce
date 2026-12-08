@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
  */
 export const maxDuration = 120;
 
-import { isFlagshipModel } from '@agiworkforce/types';
+import { isFlagshipModel, type BillingPlanTier } from '@agiworkforce/types';
 import { liveVoiceSessionPriceModel } from '@/lib/voice/live-voice-backend';
 import {
   GOOGLE_USER_DATA_VOICE_MESSAGE,
@@ -299,9 +299,64 @@ async function handleExtendLiveSession(
     });
   }
 
+  return extendOnUsageReservation({
+    request,
+    db: scoped.db,
+    userId,
+    record,
+    block: body.block,
+    planTier,
+    backendModelId,
+    headers,
+  });
+}
+
+/**
+ * Funds the next block of a session the usage budget pays for. Blocks are
+ * taken in order, one reserved block at a time, so the funded time a session
+ * holds never runs past the blocks its reservation was charged for.
+ */
+async function extendOnUsageReservation(input: {
+  request: NextRequest;
+  db: Awaited<ReturnType<typeof getUserScopedDb>>['db'];
+  userId: string;
+  record: VoiceSessionRecord;
+  block: number;
+  planTier: BillingPlanTier;
+  backendModelId: string;
+  headers: Record<string, string>;
+}): Promise<NextResponse> {
+  const { request, db, userId, record, block, planTier, backendModelId, headers } = input;
+  const sessionId = record.providerSessionId;
+  const fundedBlocks = Math.max(
+    VOICE_INITIAL_BLOCK,
+    Math.floor((record.fundedSeconds ?? LIVE_VOICE_BLOCK_SECONDS) / LIVE_VOICE_BLOCK_SECONDS),
+  );
+  if (block <= fundedBlocks) {
+    await touchVoiceSession({ db, userId, providerSessionId: sessionId }).catch(
+      (error: unknown) => {
+        logger.warn({ error, userId, sessionId }, 'Voice session could not be marked as seen');
+      },
+    );
+    await fundThroughBlock({ db, userId, record, block: fundedBlocks });
+    return NextResponse.json(
+      { ceilingSeconds: fundedBlocks * LIVE_VOICE_BLOCK_SECONDS },
+      { headers },
+    );
+  }
+  if (block !== fundedBlocks + 1) {
+    await holdToCurrentFunding({ db, record });
+    return voiceJsonError(
+      request,
+      409,
+      'voice_block_out_of_order',
+      'This voice session has not reached that minute yet.',
+    );
+  }
+
   const identity = voiceReservationIdentity(record.id);
   const reservation: ManagedUsageRequestReservation = {
-    db: scoped.db,
+    db,
     userId,
     ...identity,
     estimatedCostMicrousd: 0,
@@ -311,18 +366,18 @@ async function handleExtendLiveSession(
     model: record.modelId,
   };
   const covered = () =>
-    NextResponse.json({ ceilingSeconds: body.block * LIVE_VOICE_BLOCK_SECONDS }, { headers });
+    NextResponse.json({ ceilingSeconds: block * LIVE_VOICE_BLOCK_SECONDS }, { headers });
 
   try {
-    await touchVoiceSession({ db: scoped.db, userId, providerSessionId: sessionId }).catch(
+    await touchVoiceSession({ db, userId, providerSessionId: sessionId }).catch(
       (error: unknown) => {
         logger.warn({ error, userId, sessionId }, 'Voice session could not be marked as seen');
       },
     );
-    const operationKey = voiceBlockOperationKey(body.block);
-    const state = await readVoiceReservation({ db: scoped.db, userId, ...identity, operationKey });
+    const operationKey = voiceBlockOperationKey(block);
+    const state = await readVoiceReservation({ db, userId, ...identity, operationKey });
     if (!state) {
-      await holdToCurrentFunding({ db: scoped.db, record });
+      await holdToCurrentFunding({ db, record });
       return voiceJsonError(
         request,
         409,
@@ -331,16 +386,16 @@ async function handleExtendLiveSession(
       );
     }
     if (state.extensionStatus === 'extended') {
-      await fundThroughBlock({ db: scoped.db, userId, record, block: body.block });
+      await fundThroughBlock({ db, userId, record, block });
       return covered();
     }
 
     await assertTierUnitAllowance({
-      db: scoped.db,
+      db,
       userId,
       planTier,
       unit: 'voice_minutes',
-      requestedUnits: (body.block - VOICE_INITIAL_BLOCK) * LIVE_VOICE_BLOCK_MINUTES,
+      requestedUnits: (block - VOICE_INITIAL_BLOCK) * LIVE_VOICE_BLOCK_MINUTES,
     });
     await reserveManagedUsageProviderStep({
       reservation,
@@ -359,10 +414,10 @@ async function handleExtendLiveSession(
       planTier,
       isFlagship: isFlagshipModel(record.modelId) || isFlagshipModel(backendModelId),
     });
-    await fundThroughBlock({ db: scoped.db, userId, record, block: body.block });
+    await fundThroughBlock({ db, userId, record, block });
     return covered();
   } catch (error) {
-    await holdToCurrentFunding({ db: scoped.db, record }).catch((scheduleError: unknown) => {
+    await holdToCurrentFunding({ db, record }).catch((scheduleError: unknown) => {
       logger.error(
         { event: 'live_voice_funding_check_failed', error: scheduleError, userId, sessionId },
         'The funded-time check could not be arranged after a refused extension',

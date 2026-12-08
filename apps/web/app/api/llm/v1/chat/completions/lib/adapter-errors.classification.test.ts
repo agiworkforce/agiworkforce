@@ -24,7 +24,10 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/model-tiers', () => ({ canAccessModel: vi.fn(() => true) }));
+vi.mock('@/lib/model-tiers', async (importOriginal) => ({
+  ...(await importOriginal<ModelTiersModule>()),
+  canAccessModel: vi.fn(() => true),
+}));
 vi.mock('@/lib/services/provider-adapter-service', () => ({
   serverProviderHasEndpointOverride: () => false,
   resolveProviderFromModel: vi.fn(() => 'openai'),
@@ -38,6 +41,7 @@ vi.mock('./request-processor', async (importOriginal) => ({
 
 import { toUpstreamError, toOpenAIUpstreamError } from './adapter-errors';
 import { isFailoverEligibleError } from './managed-failover';
+type ModelTiersModule = typeof import('@/lib/model-tiers');
 
 const ROUTE_CAPABILITY = 'this route carries text and images only';
 

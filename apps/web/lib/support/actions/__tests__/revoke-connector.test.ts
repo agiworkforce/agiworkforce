@@ -40,7 +40,20 @@ import { executeRevokeConnector } from '../executors/revoke-connector';
 
 const USER = 'user_a';
 
-function dbWith(installations: Array<{ installation_id: number }> = []) {
+interface InstallationRow {
+  installation_id: string | number;
+  account_login?: string;
+  ownership_verified?: boolean;
+  installation_authority?: string | null;
+}
+
+const OWNED = {
+  account_login: 'me',
+  ownership_verified: true,
+  installation_authority: 'account_owner',
+};
+
+function dbWith(installations: InstallationRow[] = []) {
   const execute = vi.fn(async (_sql: string, _params?: unknown[]) => 1);
   const query = vi.fn(async (_sql: string, _params?: unknown[]) => installations);
   return { db: { execute, query } as unknown as DatabaseAdapter, execute };
@@ -86,13 +99,48 @@ describe('support action revoke_connector', () => {
   });
 
   it('uninstalls the GitHub App at GitHub before it forgets the installation', async () => {
-    const { db, execute } = dbWith([{ installation_id: 41 }]);
+    const { db, execute } = dbWith([{ installation_id: '41', ...OWNED }]);
+
+    const result = await executeRevokeConnector({ db, userId: USER, connectorId: 'github' });
+
+    expect(mocks.deleteInstallation).toHaveBeenCalledWith(41);
+    if (result.kind === 'completed') expect(result.message).not.toContain('stays installed');
+    expect(String(execute.mock.calls[0]?.[0])).toContain('delete from github_installations');
+    expect(mocks.disconnect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['an unproved link', { ownership_verified: false, installation_authority: 'org_admin' }],
+    ['a link without authority', { ownership_verified: true, installation_authority: 'none' }],
+    [
+      'a link from before authority was recorded',
+      { ownership_verified: true, installation_authority: null },
+    ],
+  ] as const)(
+    'never uninstalls the GitHub App for %s, only unlinks it',
+    async (_case, authority) => {
+      const { db, execute } = dbWith([
+        { installation_id: '41', account_login: 'org', ...authority },
+      ]);
+
+      const result = await executeRevokeConnector({ db, userId: USER, connectorId: 'github' });
+
+      expect(mocks.deleteInstallation).not.toHaveBeenCalled();
+      expect(String(execute.mock.calls[0]?.[0])).toContain('delete from github_installations');
+      expect(result.kind).toBe('completed');
+      if (result.kind === 'completed') expect(result.message).toContain('stays installed');
+    },
+  );
+
+  it('reads the authority columns it needs to decide', async () => {
+    const { db } = dbWith();
+    const query = vi.mocked(db.query);
 
     await executeRevokeConnector({ db, userId: USER, connectorId: 'github' });
 
-    expect(mocks.deleteInstallation).toHaveBeenCalledWith(41);
-    expect(String(execute.mock.calls[0]?.[0])).toContain('delete from github_installations');
-    expect(mocks.disconnect).not.toHaveBeenCalled();
+    const sql = String(query.mock.calls[0]?.[0]);
+    expect(sql).toContain('ownership_verified_at is not null as ownership_verified');
+    expect(sql).toContain('installation_authority');
   });
 
   it.each([
@@ -102,7 +150,7 @@ describe('support action revoke_connector', () => {
     'refuses and keeps the installation when GitHub reports %s',
     async (status, httpStatus) => {
       mocks.deleteInstallation.mockResolvedValue({ status, reason: 'nope' });
-      const { db, execute } = dbWith([{ installation_id: 41 }]);
+      const { db, execute } = dbWith([{ installation_id: 41, ...OWNED }]);
 
       const refusal = await executeRevokeConnector({
         db,

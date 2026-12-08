@@ -970,6 +970,46 @@ describe('non-production rate-limit scale', () => {
   });
 });
 
+describe('a production runtime refuses per-process rate limiting (A-F301)', () => {
+  const PRODUCTION_ENV = {
+    VERCEL_ENV: 'production',
+    UPSTASH_REDIS_REST_URL: 'https://redis.invalid',
+    UPSTASH_REDIS_REST_TOKEN: 'token',
+  };
+
+  beforeEach(() => {
+    vi.resetModules();
+    for (const [name, value] of Object.entries(PRODUCTION_ENV)) vi.stubEnv(name, value);
+  });
+
+  it('refuses to load with the memory provider even when Redis credentials are present', async () => {
+    vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'memory');
+
+    await expect(import('../rate-limit')).rejects.toThrow(
+      /SEV-WEB-13[\s\S]*AGI_KV_PROVIDER=memory/,
+    );
+  });
+
+  it('refuses the memory provider in any letter case', async () => {
+    vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'MEMORY');
+
+    await expect(import('../rate-limit')).rejects.toThrow(/SEV-WEB-13/);
+  });
+
+  it('loads with a shared provider', async () => {
+    vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'upstash');
+
+    await expect(import('../rate-limit')).resolves.toHaveProperty('checkRateLimit');
+  });
+
+  it('loads with the memory provider outside production', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'memory');
+
+    await expect(import('../rate-limit')).resolves.toHaveProperty('checkRateLimit');
+  });
+});
+
 describe('managed turn slot age-out', () => {
   // A slot is normally released by the stream pipe's `finally`. Nothing runs a
   // `finally` when the platform kills the function at its maxDuration, so the

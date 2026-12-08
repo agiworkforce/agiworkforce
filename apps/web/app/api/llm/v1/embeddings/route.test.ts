@@ -297,6 +297,37 @@ describe('POST /api/llm/v1/embeddings, success', () => {
   });
 });
 
+describe('POST /api/llm/v1/embeddings, token count (S-F115)', () => {
+  it('reserves and settles dense-script input at no fewer tokens than characters', async () => {
+    googleReturns([[0.1]]);
+    const input = '漢'.repeat(1_000);
+
+    const response = await POST(post({ input }));
+
+    expect(response.status).toBe(200);
+    const reserved = (mocks.reserve.mock.calls[0] as unknown[])[0] as {
+      estimatedCostMicrousd: number;
+    };
+    const settled = (mocks.finalize.mock.calls[0] as unknown[])[0] as {
+      actualCostMicrousd: number;
+      usage: { promptTokens: number };
+    };
+    expect(settled.usage.promptTokens).toBeGreaterThanOrEqual(1_000);
+    const body = (await response.json()) as { usage: { prompt_tokens: number } };
+    expect(body.usage.prompt_tokens).toBe(settled.usage.promptTokens);
+    expect(reserved.estimatedCostMicrousd).toBe(settled.actualCostMicrousd);
+  });
+
+  it('keeps the count of plain ASCII input at a quarter of its characters', async () => {
+    googleReturns([[0.1]]);
+
+    const response = await POST(post({ input: 'a'.repeat(1_000) }));
+
+    const body = (await response.json()) as { usage: { prompt_tokens: number } };
+    expect(body.usage.prompt_tokens).toBe(250);
+  });
+});
+
 describe('embedding pricing contract', () => {
   it('uses strict ordered catalog tiers and returns ledger cents', () => {
     const model: PricedModel = {

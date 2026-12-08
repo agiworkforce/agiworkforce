@@ -46,6 +46,7 @@ function metadataTokens(name: string): string {
   if (metadata.createsEgressPath) tokens.push('createsEgressPath');
   if (metadata.autoInReadOnlyMode === true) tokens.push('autoInReadOnlyMode');
   if (metadata.workspaceOnly === true) tokens.push('workspaceOnly');
+  if (metadata.persistsModelText === true) tokens.push('persistsModelText');
   return tokens.join(', ');
 }
 

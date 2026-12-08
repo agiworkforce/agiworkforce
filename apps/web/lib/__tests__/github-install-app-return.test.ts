@@ -4,7 +4,7 @@ type ScanModule0 = typeof import('@/lib/server/neon-db');
 type ScanModule1 = typeof import('@/lib/custom-connector-crypto');
 type ScanModule2 = typeof import('@/lib/github-app');
 
-const mocks = vi.hoisted(() => ({ query: vi.fn() }));
+const mocks = vi.hoisted(() => ({ query: vi.fn(), exchange: vi.fn(), find: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
@@ -23,6 +23,8 @@ vi.mock('@/lib/custom-connector-crypto', async (importOriginal) => ({
 vi.mock('@/lib/github-app', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
   generateGitHubInstallState: vi.fn(() => 'a'.repeat(64)),
+  exchangeGitHubOAuthCode: (...args: unknown[]) => mocks.exchange(...args),
+  findGitHubInstallationForUser: (...args: unknown[]) => mocks.find(...args),
 }));
 
 import {
@@ -35,7 +37,27 @@ import {
   pendingAppInstallation,
   recordAppInstallation,
   startAppInstall,
+  verifyAppInstall,
 } from '../github-install-app-return';
+
+const VERIFIED = {
+  installationId: 42,
+  accountLogin: 'acme',
+  accountType: 'Organization' as const,
+  verifiedRepositories: ['acme/app', 'acme/docs'],
+  writableRepositories: ['acme/app'],
+  installationAuthority: 'none' as const,
+};
+
+const SNAPSHOT_ROW = {
+  installation_id: '42',
+  verified_account_login: 'acme',
+  verified_account_type: 'Organization',
+  verified_repositories: ['acme/app', 'acme/docs'],
+  verified_writable_repositories: ['acme/app'],
+  verified_installation_authority: null,
+  verified_at: '2026-12-05T00:00:00.000Z',
+};
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
@@ -58,21 +80,16 @@ describe('GitHub app install state', () => {
     expect(params).not.toContain(state);
   });
 
-  it('stores the writable set beside the reachable one and replaces both on a relink', async () => {
+  it('stores the writable set and the installation authority, and replaces them on a relink', async () => {
     mocks.query.mockResolvedValueOnce([{ id: 'row-1' }]);
 
-    const linked = await linkVerifiedGitHubInstallation('user-1', {
-      installationId: 42,
-      accountLogin: 'acme',
-      accountType: 'Organization',
-      verifiedRepositories: ['acme/app', 'acme/docs'],
-      writableRepositories: ['acme/app'],
-    });
+    const linked = await linkVerifiedGitHubInstallation('user-1', VERIFIED);
 
     expect(linked).toBe(true);
     const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
-    expect(sql).toMatch(/writable_repositories,\s+ownership_verified_at/);
+    expect(sql).toMatch(/installation_authority,\s+ownership_verified_at/);
     expect(sql).toMatch(/writable_repositories = excluded\.writable_repositories/);
+    expect(sql).toMatch(/installation_authority = excluded\.installation_authority/);
     expect(params).toEqual([
       'user-1',
       42,
@@ -80,7 +97,26 @@ describe('GitHub app install state', () => {
       'Organization',
       ['acme/app', 'acme/docs'],
       ['acme/app'],
+      'none',
     ]);
+  });
+
+  it('lets a link with installation authority displace one without it, and turns review off', async () => {
+    mocks.query.mockResolvedValueOnce([{ id: 'row-1' }]);
+
+    await linkVerifiedGitHubInstallation('admin-user', {
+      ...VERIFIED,
+      installationAuthority: 'org_admin',
+    });
+
+    const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(
+      /excluded\.installation_authority in \('account_owner', 'org_admin'\)\s+and coalesce\(github_installations\.installation_authority, 'none'\)\s+not in \('account_owner', 'org_admin'\)/,
+    );
+    expect(sql).toMatch(
+      /pr_review_enabled = case\s+when github_installations\.user_id = excluded\.user_id\s+then github_installations\.pr_review_enabled\s+else false/,
+    );
+    expect(params[6]).toBe('org_admin');
   });
 
   it('records an installation only once, on an open row', async () => {
@@ -103,15 +139,10 @@ describe('GitHub app install state', () => {
     });
   });
 
-  it('lets only the starting account consume the install, once', async () => {
-    mocks.query.mockResolvedValueOnce([
-      { installation_id: '42', code_verifier_enc: 'sealed(oauth-code-verifier):row-verifier' },
-    ]);
+  it('lets only the starting account consume the install, once, with the recorded proof', async () => {
+    mocks.query.mockResolvedValueOnce([SNAPSHOT_ROW]).mockResolvedValueOnce([]);
 
-    expect(await consumeAppInstall('user-1', 'b'.repeat(64))).toEqual({
-      installationId: 42,
-      codeVerifier: 'row-verifier',
-    });
+    expect(await consumeAppInstall('user-1', 'b'.repeat(64))).toEqual({ verified: VERIFIED });
 
     const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
     expect(sql).toMatch(/set consumed_at = now\(\)/);
@@ -120,10 +151,93 @@ describe('GitHub app install state', () => {
     expect(await consumeAppInstall('user-2', 'b'.repeat(64))).toBeNull();
   });
 
-  it('refuses a row whose verifier cannot be opened', async () => {
+  it('consumes an install GitHub never proved without returning anything to link', async () => {
+    mocks.query.mockResolvedValueOnce([
+      { ...SNAPSHOT_ROW, verified_at: null, verified_account_login: null },
+    ]);
+
+    expect(await consumeAppInstall('user-1', 'b'.repeat(64))).toEqual({ verified: null });
+  });
+
+  it('proves the install for its starter with the row verifier and records the snapshot', async () => {
+    mocks.query
+      .mockResolvedValueOnce([
+        { installation_id: '42', code_verifier_enc: 'sealed(oauth-code-verifier):row-verifier' },
+      ])
+      .mockResolvedValueOnce([{ id: 'row-1' }]);
+    mocks.exchange.mockResolvedValueOnce('ghu_token');
+    mocks.find.mockResolvedValueOnce({ ...VERIFIED, installationAuthority: 'org_admin' });
+
+    expect(await verifyAppInstall('user-1', 'b'.repeat(64), 'code-1', 'https://x/cb')).toBe(
+      'verified',
+    );
+
+    expect(mocks.exchange).toHaveBeenCalledWith('code-1', 'https://x/cb', 'row-verifier');
+    expect(mocks.find).toHaveBeenCalledWith('ghu_token', 42);
+    const [lookup, lookupParams] = mocks.query.mock.calls[0] as [string, unknown[]];
+    expect(lookup).toMatch(/user_id = \$2/);
+    expect(lookupParams).toEqual([sha256('b'.repeat(64)), 'user-1']);
+    const [sql, params] = mocks.query.mock.calls[1] as [string, unknown[]];
+    expect(sql).toMatch(/set verified_account_login = \$3/);
+    expect(sql).toMatch(/user_id = \$2/);
+    expect(sql).toMatch(/verified_at is null/);
+    expect(params).toEqual([
+      sha256('b'.repeat(64)),
+      'user-1',
+      'acme',
+      'Organization',
+      ['acme/app', 'acme/docs'],
+      ['acme/app'],
+      'org_admin',
+      42,
+    ]);
+  });
+
+  it('answers a repeated proof from the one already recorded, without a second exchange', async () => {
+    mocks.query.mockResolvedValueOnce([
+      {
+        installation_id: '42',
+        code_verifier_enc: 'sealed(oauth-code-verifier):row-verifier',
+        verified_at: '2026-12-05T00:00:00.000Z',
+      },
+    ]);
+
+    expect(await verifyAppInstall('user-1', 'b'.repeat(64), 'code-1', 'https://x/cb')).toBe(
+      'verified',
+    );
+    expect(mocks.exchange).not.toHaveBeenCalled();
+  });
+
+  it("redeems nothing on another account's row, whoever presents the code", async () => {
+    mocks.query.mockResolvedValueOnce([]);
+
+    expect(await verifyAppInstall('victim-admin', 'b'.repeat(64), 'code-1', 'https://x/cb')).toBe(
+      'invalid_state',
+    );
+    expect(mocks.exchange).not.toHaveBeenCalled();
+    expect(mocks.query).toHaveBeenCalledTimes(1);
+  });
+
+  it('records nothing when GitHub does not show the installation to the authorizing user', async () => {
+    mocks.query.mockResolvedValueOnce([
+      { installation_id: '42', code_verifier_enc: 'sealed(oauth-code-verifier):row-verifier' },
+    ]);
+    mocks.exchange.mockResolvedValueOnce('ghu_token');
+    mocks.find.mockResolvedValueOnce(null);
+
+    expect(await verifyAppInstall('user-1', 'b'.repeat(64), 'code-1', 'https://x/cb')).toBe(
+      'ownership_failed',
+    );
+    expect(mocks.query).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a row whose verifier cannot be opened, before any exchange', async () => {
     mocks.query.mockResolvedValueOnce([{ installation_id: '42', code_verifier_enc: 'tampered' }]);
 
-    expect(await consumeAppInstall('user-1', 'b'.repeat(64))).toBeNull();
+    expect(await verifyAppInstall('user-1', 'b'.repeat(64), 'code-1', 'https://x/cb')).toBe(
+      'invalid_state',
+    );
+    expect(mocks.exchange).not.toHaveBeenCalled();
   });
 
   it('always returns over the verified https App Link, with only the values present', () => {
@@ -164,14 +278,18 @@ describe('GitHub app install state', () => {
     expect(maskEmail('not-an-email')).toBe('***');
   });
 
-  it('shows a pending installation only to the account that started it', async () => {
-    mocks.query.mockResolvedValueOnce([{ installation_id: '42' }]).mockResolvedValueOnce([]);
+  it('names a pending installation only to its starter, and only after GitHub proved it', async () => {
+    mocks.query.mockResolvedValueOnce([SNAPSHOT_ROW]).mockResolvedValueOnce([]);
 
-    expect(await pendingAppInstallation('user-1', 'b'.repeat(64))).toBe(42);
+    expect(await pendingAppInstallation('user-1', 'b'.repeat(64))).toEqual({
+      accountLogin: 'acme',
+      accountType: 'Organization',
+    });
     expect(await pendingAppInstallation('user-2', 'b'.repeat(64))).toBeNull();
 
     const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
     expect(sql).toMatch(/user_id = \$2/);
+    expect(sql).toMatch(/verified_at is not null/);
     expect(sql).toMatch(/consumed_at is null/);
     expect(params).toEqual([sha256('b'.repeat(64)), 'user-1']);
   });

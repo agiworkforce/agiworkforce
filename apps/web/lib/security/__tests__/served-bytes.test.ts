@@ -41,3 +41,21 @@ describe('servedByteHeaders', () => {
     expect(served.contentDisposition).not.toMatch(/[\r\n]/);
   });
 });
+
+describe('servedByteHeaders with a malformed content type', () => {
+  it('a comma-list content type is never served inline', () => {
+    for (const contentType of ['text/plain,text/html', 'image/png;a=b,text/html']) {
+      expect(servedByteHeaders({ contentType })).toEqual({
+        contentType: 'application/octet-stream',
+        contentDisposition: 'attachment',
+      });
+    }
+  });
+
+  it('keeps a well-formed inline type with its parameters', () => {
+    expect(servedByteHeaders({ contentType: 'text/plain; charset=utf-8' })).toEqual({
+      contentType: 'text/plain; charset=utf-8',
+      contentDisposition: 'inline',
+    });
+  });
+});

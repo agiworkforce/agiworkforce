@@ -141,6 +141,34 @@ export async function fetchRepositoryTree(
   return { status: 'ok', tree: { sha: body.sha, entries, truncated: body.truncated === true } };
 }
 
+const COMMIT_SHA = /^[0-9a-f]{40}$/;
+
+/**
+ * The commit a branch, tag or commit names right now. Raw file URLs accept a
+ * commit, never a tree, so the tree fetch's SHA cannot stand in for this.
+ */
+export async function fetchCommitSha(
+  location: PluginSourceLocation,
+  fetchImpl: DirectoryFetch = fetch,
+  token?: string,
+): Promise<string | null> {
+  if (location.sha && COMMIT_SHA.test(location.sha)) return location.sha;
+  const repository = parseGithubRepository(location.repositoryUrl);
+  if (!repository) return null;
+  const url = `${GITHUB_API_BASE_URL}/repos/${repository.owner}/${repository.repo}/commits/${encodeURIComponent(treeRef(location))}`;
+  try {
+    const response = await fetchImpl(url, {
+      headers: githubHeaders(token),
+      signal: AbortSignal.timeout(PLUGIN_DIRECTORY_FETCH_TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { sha?: unknown };
+    return typeof body.sha === 'string' && COMMIT_SHA.test(body.sha) ? body.sha : null;
+  } catch {
+    return null;
+  }
+}
+
 function encodePathSegments(path: string): string {
   return path.split('/').map(encodeURIComponent).join('/');
 }

@@ -23,8 +23,14 @@ const mocks = vi.hoisted(() => {
     listSlackLinkWorkspaces: vi.fn(),
     slackPlanAllowed: vi.fn(),
     serviceDb: { query: vi.fn() },
+    slackAppCredentials: vi.fn(),
+    cookieSet: vi.fn(),
   };
 });
+
+vi.mock('next/headers', () => ({
+  cookies: vi.fn(async () => ({ get: vi.fn(), set: mocks.cookieSet })),
+}));
 
 vi.mock('@/lib/rate-limit', () => ({
   REDIS_OUTAGE_POLICY_ENV: 'AGI_RATE_LIMIT_REDIS_OUTAGE_POLICY',
@@ -91,7 +97,8 @@ vi.mock('@/lib/slack/slack-api', () => ({
   postSlackMessage: mocks.postSlackMessage,
   readSlackUser: mocks.readSlackUser,
 }));
-vi.mock('@/lib/slack/slack-config', () => ({
+vi.mock('@/lib/slack/slack-config', async (importOriginal) => ({
+  ...(await importOriginal<SlackConfigModule>()),
   SLACK_APPROVAL_TTL_HOURS: 24,
   SLACK_AUTHORIZE_URL: 'https://slack.com/oauth/v2/authorize',
   SLACK_BOT_SCOPES: vi.fn(),
@@ -102,14 +109,20 @@ vi.mock('@/lib/slack/slack-config', () => ({
   SLACK_LINK_TTL_SECONDS: vi.fn(),
   SLACK_OAUTH_CALLBACK_PATH: '/api/slack/oauth/callback',
   SLACK_WORKING_REACTION: 'eyes',
-  slackAppCredentials: vi.fn(),
+  SLACK_LINK_STATE_COOKIE: 'slack_link_state',
+  SLACK_LINK_STATE_TTL_SECONDS: 600,
+  SLACK_OPENID_AUTHORIZE_URL: 'https://slack.com/openid/connect/authorize',
+  SLACK_OPENID_SCOPES: ['openid'],
+  slackAppCredentials: mocks.slackAppCredentials,
+  slackLinkRedirectUri: (origin: string) => `${origin}/api/slack/oauth/callback/link`,
   slackLinkUrl: vi.fn(),
   slackOAuthRedirectUri: vi.fn(),
   isSlackAppConfigured: mocks.isSlackAppConfigured,
   slackAppOrigin: mocks.slackAppOrigin,
   slackSettingsUrl: (origin: string) => `${origin}/chat?settings=slack`,
 }));
-vi.mock('@/lib/slack/slack-installations', () => ({
+vi.mock('@/lib/slack/slack-installations', async (importOriginal) => ({
+  ...(await importOriginal<SlackInstallationsModule>()),
   deleteSlackInstallationForTeam: vi.fn(),
   findSlackInstallation: vi.fn(),
   listSlackWorkspacesInstalledBy: vi.fn(),
@@ -117,18 +130,23 @@ vi.mock('@/lib/slack/slack-installations', () => ({
   uninstallSlackWorkspace: vi.fn(),
   findSlackInstallationById: mocks.findSlackInstallationById,
 }));
-vi.mock('@/lib/slack/slack-links', () => ({
-  issueSlackLinkRequest: vi.fn(),
-  listSlackAccountLinks: vi.fn(),
-  resolveSlackAccountLink: vi.fn(),
-  unlinkSlackAccount: vi.fn(),
-  SlackLinkConflictError: mocks.SlackLinkConflictError,
-  consumeSlackLinkRequest: mocks.consumeSlackLinkRequest,
-  isSlackLinkToken: (value: unknown) =>
-    typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value),
-  linkSlackAccount: mocks.linkSlackAccount,
-  previewSlackLinkRequest: mocks.previewSlackLinkRequest,
-}));
+vi.mock('@/lib/slack/slack-links', async (importOriginal) => {
+  const actual = await importOriginal<SlackLinksModule>();
+  return {
+    encodeSlackLinkState: actual.encodeSlackLinkState,
+    decodeSlackLinkState: actual.decodeSlackLinkState,
+    issueSlackLinkRequest: vi.fn(),
+    listSlackAccountLinks: vi.fn(),
+    resolveSlackAccountLink: vi.fn(),
+    unlinkSlackAccount: vi.fn(),
+    SlackLinkConflictError: mocks.SlackLinkConflictError,
+    consumeSlackLinkRequest: mocks.consumeSlackLinkRequest,
+    isSlackLinkToken: (value: unknown) =>
+      typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value),
+    linkSlackAccount: mocks.linkSlackAccount,
+    previewSlackLinkRequest: mocks.previewSlackLinkRequest,
+  };
+});
 vi.mock('@/lib/slack/slack-messages', () => ({
   answerMessages: vi.fn(),
   approvalMessage: vi.fn(),
@@ -158,13 +176,16 @@ vi.mock('@/lib/slack/slack-settings', () => ({
 }));
 
 import { createError } from '@/lib/errors';
+import { decodeSlackLinkState } from '@/lib/slack/slack-links';
 
 import { GET, POST } from '../route';
+type SlackConfigModule = typeof import('@/lib/slack/slack-config');
+type SlackInstallationsModule = typeof import('@/lib/slack/slack-installations');
+type SlackLinksModule = typeof import('@/lib/slack/slack-links');
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const OTHER_ORG = '44444444-4444-4444-8444-444444444444';
 const TOKEN = 'a'.repeat(43);
-const ACK = { acknowledgedSlackAccount: true };
 const orgDb = { query: vi.fn() };
 const requestDb = { query: vi.fn(), withOrg: vi.fn(() => orgDb) };
 const installation = {
@@ -200,8 +221,10 @@ describe('/api/slack/link', () => {
     mocks.withRateLimit.mockResolvedValue(null);
     mocks.isSlackAppConfigured.mockReturnValue(true);
     mocks.slackAppOrigin.mockReturnValue('https://app.example.com');
+    mocks.slackAppCredentials.mockReturnValue({ clientId: 'client-1', clientSecret: 'secret' });
     mocks.previewSlackLinkRequest.mockResolvedValue({
       installationId: 'inst-1',
+      teamId: 'T1',
       slackUserId: 'U1',
       teamName: 'Acme',
       expiresAt: '2026-09-28T01:00:00.000Z',
@@ -295,122 +318,118 @@ describe('/api/slack/link', () => {
   });
 
   describe('POST', () => {
+    const body = { token: TOKEN, organizationId: ORG };
+
     it('returns 401 without a session', async () => {
       mocks.getUserScopedDb.mockRejectedValue(createError.unauthorized());
-      const response = await POST(confirmRequest({ ...ACK, token: TOKEN, organizationId: ORG }));
+      const response = await POST(confirmRequest(body));
       expect(response.status).toBe(401);
-      expect(mocks.consumeSlackLinkRequest).not.toHaveBeenCalled();
+      expect(mocks.previewSlackLinkRequest).not.toHaveBeenCalled();
     });
 
-    it('returns the CSRF refusal and consumes nothing', async () => {
+    it('returns the CSRF refusal and starts nothing', async () => {
       mocks.requireCsrfToken.mockResolvedValue(new Response(null, { status: 403 }));
-      const response = await POST(confirmRequest({ ...ACK, token: TOKEN, organizationId: ORG }));
+      const response = await POST(confirmRequest(body));
       expect(response.status).toBe(403);
       expect(mocks.requireCsrfToken).toHaveBeenCalledWith(expect.anything(), 'user-1');
-      expect(mocks.consumeSlackLinkRequest).not.toHaveBeenCalled();
+      expect(mocks.cookieSet).not.toHaveBeenCalled();
     });
 
     it('rejects an invalid body', async () => {
-      const response = await POST(
-        confirmRequest({ ...ACK, token: TOKEN, organizationId: ORG, x: 1 }),
-      );
+      const response = await POST(confirmRequest({ ...body, x: 1 }));
       expect(response.status).toBe(400);
-      expect(mocks.consumeSlackLinkRequest).not.toHaveBeenCalled();
+      expect(mocks.cookieSet).not.toHaveBeenCalled();
     });
 
     it('refuses a workspace the caller is not a member of', async () => {
       mocks.resolveOrganizationMembershipId.mockResolvedValue(null);
-      const response = await POST(
-        confirmRequest({ ...ACK, token: TOKEN, organizationId: OTHER_ORG }),
-      );
+      const response = await POST(confirmRequest({ token: TOKEN, organizationId: OTHER_ORG }));
       expect(response.status).toBe(403);
       expect(mocks.resolveOrganizationMembershipId).toHaveBeenCalledWith(
         requestDb,
         'user-1',
         OTHER_ORG,
       );
-      expect(mocks.consumeSlackLinkRequest).not.toHaveBeenCalled();
+      expect(mocks.cookieSet).not.toHaveBeenCalled();
     });
 
     it('refuses a workspace whose plan does not include Slack', async () => {
       mocks.slackPlanAllowed.mockResolvedValue(false);
-      const response = await POST(confirmRequest({ ...ACK, token: TOKEN, organizationId: ORG }));
+      const response = await POST(confirmRequest(body));
       expect(response.status).toBe(403);
-      expect(mocks.consumeSlackLinkRequest).not.toHaveBeenCalled();
-    });
-
-    it('returns 404 when the link was already used', async () => {
-      mocks.consumeSlackLinkRequest.mockResolvedValue(null);
-      const response = await POST(confirmRequest({ ...ACK, token: TOKEN, organizationId: ORG }));
-      expect(response.status).toBe(404);
-      expect(mocks.linkSlackAccount).not.toHaveBeenCalled();
-    });
-
-    it('returns 409 when the Slack account is linked elsewhere', async () => {
-      mocks.linkSlackAccount.mockRejectedValue(new mocks.SlackLinkConflictError('taken'));
-      const response = await POST(confirmRequest({ ...ACK, token: TOKEN, organizationId: ORG }));
-      expect(response.status).toBe(409);
-      expect(mocks.emitIdentitySecurityEvent).not.toHaveBeenCalled();
-    });
-
-    it('rejects a confirm without the acknowledgement and keeps the link token', async () => {
-      const response = await POST(confirmRequest({ token: TOKEN, organizationId: ORG }));
-      expect(response.status).toBe(400);
-      expect(mocks.consumeSlackLinkRequest).not.toHaveBeenCalled();
-      expect(mocks.emitIdentitySecurityEvent).not.toHaveBeenCalled();
-    });
-
-    it('raises no notice when the token was already used', async () => {
-      mocks.consumeSlackLinkRequest.mockResolvedValue(null);
-      await POST(confirmRequest({ ...ACK, token: TOKEN, organizationId: ORG }));
-      expect(mocks.emitIdentitySecurityEvent).not.toHaveBeenCalled();
-    });
-
-    it('keys the notice on the link id so a re-link of the same account raises one notice', async () => {
-      await POST(confirmRequest({ ...ACK, token: TOKEN, organizationId: ORG }));
-      await POST(confirmRequest({ ...ACK, token: TOKEN, organizationId: ORG }));
-      const refs = mocks.emitIdentitySecurityEvent.mock.calls.map(
-        (call) => (call[1] as { noticeRef: string }).noticeRef,
-      );
-      expect(new Set(refs)).toEqual(new Set(['link-1']));
-    });
-
-    it('links the Slack account to the caller in the chosen workspace', async () => {
-      const response = await POST(confirmRequest({ ...ACK, token: TOKEN, organizationId: ORG }));
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ linked: true, teamName: 'Acme' });
       expect(requestDb.withOrg).toHaveBeenCalledWith(ORG);
-      expect(mocks.consumeSlackLinkRequest).toHaveBeenCalledWith(mocks.serviceDb, TOKEN);
-      expect(mocks.linkSlackAccount).toHaveBeenCalledWith(orgDb, {
-        userId: 'user-1',
-        organizationId: ORG,
-        installationId: 'inst-1',
-        slackUserId: 'U1',
-        slackUserName: 'Ada',
-      });
-      expect(mocks.emitIdentitySecurityEvent).toHaveBeenCalledTimes(1);
-      expect(mocks.emitIdentitySecurityEvent).toHaveBeenCalledWith(
-        mocks.serviceDb,
-        expect.objectContaining({
-          userId: 'user-1',
-          event: 'slack_account_linked',
-          noticeRef: 'link-1',
-          organizationId: ORG,
-          context: expect.stringContaining('Ada in Acme'),
-          detail: expect.objectContaining({ resourceId: 'link-1', subjectRef: 'T1:U1' }),
-        }),
-      );
-      expect(mocks.postSlackMessage).toHaveBeenCalledWith(
-        'xoxb-test',
-        expect.objectContaining({ channel: 'U1' }),
-      );
+      expect(mocks.cookieSet).not.toHaveBeenCalled();
     });
 
-    it('links a personal account without a membership check', async () => {
-      const response = await POST(confirmRequest({ ...ACK, token: TOKEN, organizationId: null }));
+    it('checks the plan of a personal account without a membership check', async () => {
+      const response = await POST(confirmRequest({ token: TOKEN, organizationId: null }));
       expect(response.status).toBe(200);
       expect(mocks.resolveOrganizationMembershipId).not.toHaveBeenCalled();
       expect(mocks.slackPlanAllowed).toHaveBeenCalledWith(orgDb, 'user-1', null);
+    });
+
+    it('returns 503 when Slack is not configured', async () => {
+      mocks.slackAppCredentials.mockReturnValue(null);
+      const response = await POST(confirmRequest(body));
+      expect(response.status).toBe(503);
+    });
+
+    it('returns 404 when the link has expired or was used', async () => {
+      mocks.previewSlackLinkRequest.mockResolvedValue(null);
+      const response = await POST(confirmRequest(body));
+      expect(response.status).toBe(404);
+      expect(mocks.cookieSet).not.toHaveBeenCalled();
+    });
+
+    it('does not link until Slack sign-in returns the requesting user', async () => {
+      const response = await POST(confirmRequest(body));
+      expect(response.status).toBe(200);
+
+      expect(mocks.consumeSlackLinkRequest).not.toHaveBeenCalled();
+      expect(mocks.linkSlackAccount).not.toHaveBeenCalled();
+      expect(mocks.emitIdentitySecurityEvent).not.toHaveBeenCalled();
+      expect(mocks.postSlackMessage).not.toHaveBeenCalled();
+
+      const { authorizeUrl } = (await response.json()) as { authorizeUrl: string };
+      const target = new URL(authorizeUrl);
+      expect(`${target.origin}${target.pathname}`).toBe(
+        'https://slack.com/openid/connect/authorize',
+      );
+      expect(Object.fromEntries(target.searchParams)).toMatchObject({
+        response_type: 'code',
+        client_id: 'client-1',
+        scope: 'openid',
+        redirect_uri: 'https://app.example.com/api/slack/oauth/callback/link',
+        team: 'T1',
+      });
+
+      const cookie = mocks.cookieSet.mock.calls[0]?.[0] as {
+        name: string;
+        value: string;
+        httpOnly: boolean;
+        secure: boolean;
+        path: string;
+      };
+      expect(cookie).toMatchObject({
+        name: '__Host-slack_link_state',
+        httpOnly: true,
+        secure: true,
+        path: '/',
+      });
+      const separator = cookie.value.lastIndexOf('.');
+      expect(cookie.value.slice(separator + 1)).toBe('user-1');
+      const stored = decodeSlackLinkState(cookie.value.slice(0, separator));
+      expect(stored).toMatchObject({ token: TOKEN, organizationId: ORG });
+      expect(target.searchParams.get('state')).toBe(stored?.state);
+      expect(target.searchParams.get('nonce')).toBe(stored?.nonce);
+      expect(stored?.state).not.toBe(TOKEN);
+      expect(stored?.nonce).not.toBe(stored?.state);
+    });
+
+    it('rejects the old acknowledgement-only confirm', async () => {
+      const response = await POST(confirmRequest({ ...body, acknowledgedSlackAccount: true }));
+      expect(response.status).toBe(400);
+      expect(mocks.linkSlackAccount).not.toHaveBeenCalled();
     });
   });
 });

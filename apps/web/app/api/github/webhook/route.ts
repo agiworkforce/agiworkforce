@@ -6,7 +6,6 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import {
   verifyGitHubWebhookSignature,
-  getInstallationAccessToken,
   getPrHeadSha,
   getPrReviewSnapshot,
   listPrReviewCommentBodies,
@@ -14,6 +13,7 @@ import {
   postPrReview,
   GITHUB_WEBHOOK_SECRET,
 } from '@/lib/github-app';
+import { GitHubWriteAccessError, resolveRepositoryToken } from '@/lib/github-write-access';
 import { withRateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
 import { assertWorkspaceCodeAccess } from '@/lib/services/organization-policy-code-gate';
@@ -44,9 +44,11 @@ export const maxDuration = 800;
 const GITHUB_BOT_LOGIN = process.env['GITHUB_BOT_LOGIN']?.trim() || 'agi-workforce[bot]';
 
 /**
- * GitHub's own statement of the commenter's standing on the repository. OWNER,
- * MEMBER and COLLABORATOR are the ones who can already push; everyone else is a
- * passer-by whose mention must not spend the installation's review quota.
+ * GitHub's own statement of someone's standing on the repository. OWNER, MEMBER
+ * and COLLABORATOR belong to it; everyone else is a passer-by whose mention or
+ * pull request must not spend the installation's review quota. It says nothing
+ * about push rights: read-only members and triagers are MEMBER or COLLABORATOR
+ * too, so a coding task asks GitHub for the commenter's permission instead.
  */
 const REVIEW_TRIGGER_ASSOCIATIONS: ReadonlySet<string> = new Set([
   'OWNER',
@@ -262,8 +264,22 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ received: true, review: 'queued' });
   }
 
-  if (!commentId) return NextResponse.json({ received: true });
-  after(scheduleCodeTask({ installationId, owner, repo, number, isPullRequest, task, commentId }));
+  const commenterLogin = (comment?.['user'] as Record<string, unknown> | undefined)?.['login'];
+  if (!commentId || typeof commenterLogin !== 'string' || !commenterLogin) {
+    return NextResponse.json({ received: true });
+  }
+  after(
+    scheduleCodeTask({
+      installationId,
+      owner,
+      repo,
+      number,
+      isPullRequest,
+      task,
+      commentId,
+      commenterLogin,
+    }),
+  );
   return NextResponse.json({ received: true, task: 'queued' });
 }
 
@@ -292,6 +308,9 @@ interface ReviewTarget {
 /**
  * A pull request event that should be reviewed without anyone asking.
  *
+ * Only a pull request from someone who belongs to the repository is reviewed
+ * unasked: anyone can open one from a fork, and each push would otherwise spend
+ * the installer's model budget. A member can still ask for a review by mention.
  * A draft is excluded: it is work in progress by declaration, and reviewing it
  * on every push spends the installation's quota on code its author has not
  * offered for review yet.
@@ -305,6 +324,9 @@ function automatedReviewTarget(
 
   const pullRequest = payload['pull_request'] as Record<string, unknown> | undefined;
   if (!pullRequest || pullRequest['draft'] === true) return null;
+  if (!REVIEW_TRIGGER_ASSOCIATIONS.has(String(pullRequest['author_association'] ?? ''))) {
+    return null;
+  }
 
   const installationId = (payload['installation'] as Record<string, unknown> | undefined)?.['id'];
   const fullName = (payload['repository'] as Record<string, unknown> | undefined)?.['full_name'];
@@ -327,6 +349,8 @@ interface InstallationRow {
   user_id: string;
   pr_review_enabled: boolean;
   review_model: string | null;
+  verified_repositories: string[] | null;
+  writable_repositories: string[] | null;
 }
 
 async function readReviewInstallation(
@@ -335,7 +359,7 @@ async function readReviewInstallation(
 ): Promise<InstallationRow | null> {
   const rows = await db
     .query<InstallationRow>(
-      `select user_id, pr_review_enabled, review_model
+      `select user_id, pr_review_enabled, review_model, verified_repositories, writable_repositories
          from github_installations
         where installation_id = $1
           and ownership_verified_at is not null
@@ -370,12 +394,10 @@ async function reviewBudgetAllows(
 
   try {
     type AttemptRow = { id: string; attempted_at: string; status: string };
-    const recentSamePR = await db
-      .query<AttemptRow>(
-        'select id, attempted_at, status from github_pr_review_attempts where installation_id = $1 and pr_number = $2 and attempted_at >= $3 order by attempted_at desc limit 1',
-        [installationId, prNumber, new Date(Date.now() - DEBOUNCE_WINDOW_MS).toISOString()],
-      )
-      .catch(() => [] as AttemptRow[]);
+    const recentSamePR = await db.query<AttemptRow>(
+      'select id, attempted_at, status from github_pr_review_attempts where installation_id = $1 and pr_number = $2 and attempted_at >= $3 order by attempted_at desc limit 1',
+      [installationId, prNumber, new Date(Date.now() - DEBOUNCE_WINDOW_MS).toISOString()],
+    );
 
     if (recentSamePR[0]?.status === 'pending') {
       logger.info(
@@ -386,16 +408,18 @@ async function reviewBudgetAllows(
       return false;
     }
 
-    const quotaRows = await db
-      .query<{ cnt: string }>(
-        'select count(*) as cnt from github_pr_review_attempts where installation_id = $1 and status = any($2) and attempted_at >= $3',
-        [
-          installationId,
-          ['completed', 'pending'],
-          new Date(Date.now() - QUOTA_WINDOW_MS).toISOString(),
-        ],
-      )
-      .catch(() => [] as { cnt: string }[]);
+    const quotaRows = await db.query<{ cnt: string }>(
+      `select count(*) as cnt
+         from github_pr_review_attempts
+        where installation_id = $1
+          and attempted_at >= $3
+          and (status = any($2) or (status = 'failed' and coalesce(tokens_used, 0) > 0))`,
+      [
+        installationId,
+        ['completed', 'pending'],
+        new Date(Date.now() - QUOTA_WINDOW_MS).toISOString(),
+      ],
+    );
     const quotaCount = quotaRows[0] ? parseInt(quotaRows[0].cnt, 10) : 0;
 
     if (quotaCount >= MAX_REVIEWS_PER_INSTALLATION_PER_30_DAYS) {
@@ -420,8 +444,9 @@ async function reviewBudgetAllows(
   } catch (quotaErr) {
     logger.warn(
       { quotaErr, installationId, prNumber },
-      'Review spend-cap check failed · proceeding (best-effort)',
+      'Review spend-cap check failed · skipping the review',
     );
+    return false;
   }
   return true;
 }
@@ -482,7 +507,29 @@ async function runAutomatedReview(target: ReviewTarget): Promise<void> {
       return;
     }
 
-    const token = await getInstallationAccessToken(installationId);
+    const resolved = await resolveRepositoryToken(
+      [
+        {
+          installationId,
+          verifiedRepositories: installation.verified_repositories,
+          writableRepositories: installation.writable_repositories,
+        },
+      ],
+      owner,
+      repo,
+      'review',
+    ).catch((error: unknown) => {
+      if (error instanceof GitHubWriteAccessError) return null;
+      throw error;
+    });
+    if (!resolved) {
+      logger.info(
+        { installationId, owner, repo, prNumber },
+        'GitHub PR review skipped: the linking account cannot push to this repository',
+      );
+      return;
+    }
+    const { token } = resolved;
     if (!(await reviewBudgetAllows(db, target, token))) return;
 
     try {
@@ -530,13 +577,15 @@ async function runAutomatedReview(target: ReviewTarget): Promise<void> {
         { owner, repo, prNumber },
         'RT-03 / WEB-17: blocking LLM review · prompt-injection threshold met',
       );
-      await postIssueComment(
-        token,
-        owner,
-        repo,
-        prNumber,
-        '## AGI Code Review\n\nAutomated review skipped: PR diff contains patterns indicative of prompt injection. A human reviewer will follow up.',
-      );
+      if (target.trigger === 'mention') {
+        await postIssueComment(
+          token,
+          owner,
+          repo,
+          prNumber,
+          '## AGI Code Review\n\nAutomated review skipped: PR diff contains patterns indicative of prompt injection. A human reviewer will follow up.',
+        );
+      }
       return;
     }
 

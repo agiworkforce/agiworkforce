@@ -19,12 +19,13 @@ async function handlePut(request: NextRequest): Promise<NextResponse> {
   const csrfError = await requireCsrfToken(request);
   if (csrfError) return csrfError as NextResponse;
 
+  const { db, userId } = await getUserScopedDb(request, { resolveOrganization: false });
+
   const parsed = SelectionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     throw createError.validation('Select a valid workspace', parsed.error.issues);
   }
 
-  const { db, userId } = await getUserScopedDb(request, { resolveOrganization: false });
   await db.transaction(async (tx) => {
     await tx.query(
       `select pg_advisory_xact_lock(hashtextextended('agi:active-workspace:' || $1, 0))`,

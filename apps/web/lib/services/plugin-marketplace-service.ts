@@ -244,7 +244,13 @@ export async function scanAndRecordPluginPackage(
   }
   if (result.verdict !== 'pass') {
     logger.warn(
-      { pluginKey, contentHash, verdict: result.verdict, findings: result.findings.length },
+      {
+        pluginKey,
+        contentHash,
+        verdict: result.verdict,
+        findings: result.findings.length,
+        truncated: result.truncated,
+      },
       '[plugin-scan] package did not pass the content scanner',
     );
   }
@@ -316,6 +322,7 @@ export async function assertPluginPackageInstallable(
         rulesVersion: scan.rulesVersion,
         scannedFiles: 0,
         scannedBytes: 0,
+        truncated: false,
       }),
       { findings: scan.findings },
     );
@@ -780,6 +787,7 @@ export async function assertMarketplaceEntryInstallable(
       rulesVersion: scan.rulesVersion,
       scannedFiles: 0,
       scannedBytes: 0,
+      truncated: false,
     }),
     { findings: scan.findings },
   );
@@ -1101,6 +1109,9 @@ export async function getMarketplaceEntryForUser(
 export interface MarketplaceSourceEntry {
   entry: PluginMarketplaceEntry;
   sourceName: string;
+  /** Null for an uploaded or authored source, whose files are stored. */
+  repositoryUrl: string | null;
+  ref: string | null;
   allowlist: string[];
   dependencies: PluginDependencyRef[] | null;
 }
@@ -1108,11 +1119,14 @@ export interface MarketplaceSourceEntry {
 interface MarketplaceSourceEntryRow extends PluginMarketplaceEntryRow {
   dependencies: unknown;
   source_name: string;
+  source_repository_url: string | null;
+  source_ref: string | null;
   allow_cross_marketplace_dependencies_on: unknown;
 }
 
 const SOURCE_ENTRY_SELECT = `
   select entries.*, sources.name as source_name,
+         sources.repository_url as source_repository_url, sources.ref as source_ref,
          sources.allow_cross_marketplace_dependencies_on
     from public.plugin_marketplace_entries entries
     join public.plugin_marketplace_sources sources on sources.id = entries.source_id
@@ -1123,6 +1137,8 @@ function mapSourceEntryRow(row: MarketplaceSourceEntryRow): MarketplaceSourceEnt
   return {
     entry: mapEntryRow(row),
     sourceName: row.source_name,
+    repositoryUrl: row.source_repository_url ?? null,
+    ref: row.source_ref ?? null,
     allowlist: parseMarketplaceAllowlist(row.allow_cross_marketplace_dependencies_on),
     dependencies: parsePluginDependencies(row.dependencies),
   };

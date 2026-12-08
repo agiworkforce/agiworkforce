@@ -24,6 +24,7 @@ import {
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 const Note = z.string().trim().min(1).max(1_000);
+const StatutoryOverride = Note.nullable().default(null);
 
 const OperatorRefundActionSchema = z.discriminatedUnion('action', [
   z
@@ -38,6 +39,7 @@ const OperatorRefundActionSchema = z.discriminatedUnion('action', [
       stripeReason: z.enum(OPERATOR_REFUND_STRIPE_REASONS),
       requestId: z.string().uuid().nullable(),
       endPlan: z.boolean(),
+      statutoryOverride: StatutoryOverride,
     })
     .strict(),
   z
@@ -53,6 +55,7 @@ const OperatorRefundActionSchema = z.discriminatedUnion('action', [
       action: z.literal('decline'),
       requestId: z.string().uuid(),
       note: Note,
+      statutoryOverride: StatutoryOverride,
     })
     .strict(),
 ]);
@@ -124,11 +127,26 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
   };
 
   if (action.action === 'decline') {
+    if (action.statutoryOverride) {
+      await logSecurityEvent(
+        {
+          ...auditContext,
+          details: {
+            action: 'refund_request_decline_requested',
+            requestId: action.requestId,
+            reason: action.note,
+            statutoryOverride: action.statutoryOverride,
+          },
+        },
+        { required: true },
+      );
+    }
     try {
       const { request: declined, customerNotified } = await declineRefundRequest(db, {
         operatorUserId,
         requestId: action.requestId,
         note: action.note,
+        statutoryOverrideReason: action.statutoryOverride,
       });
       await logSecurityEvent({
         ...auditContext,
@@ -138,6 +156,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
           targetUserId: declined.userId,
           chargeId: declined.chargeId,
           reason: action.note,
+          statutoryOverride: action.statutoryOverride,
           customerNotified,
         },
       });
@@ -189,6 +208,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
         planEnded: action.endPlan,
         stripeReason: action.stripeReason,
         reason: action.note,
+        statutoryOverride: action.statutoryOverride,
       },
     },
     { required: true },
@@ -203,6 +223,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
       requestId: action.requestId,
       endPlan: action.endPlan,
       idempotencyKey: request.headers.get(IDEMPOTENCY_KEY_HEADER)?.trim() ?? '',
+      statutoryOverrideReason: action.statutoryOverride,
     });
     await logSecurityEvent({
       ...auditContext,
@@ -217,6 +238,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
         planEnded: result.planEnded,
         stripeReason: action.stripeReason,
         reason: action.note,
+        statutoryOverride: action.statutoryOverride,
       },
     });
     return NextResponse.json(result, { headers: NO_STORE });

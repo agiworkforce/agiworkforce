@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   readManaged: vi.fn(),
   listEnabled: vi.fn(),
   allowsPlugins: vi.fn(),
+  resolvePluginUse: vi.fn(),
   readFile: vi.fn(),
 }));
 
@@ -90,13 +91,16 @@ vi.mock('@/lib/services/plugin-installation-service', () => ({
   updatePluginInstallationSettings: vi.fn(),
   listEnabledPluginIds: mocks.listEnabled,
 }));
-vi.mock('@/lib/services/workspace-plugin-access', () => ({
-  listPermittedPluginIds: vi.fn(),
-  workspaceAllowsPlugins: mocks.allowsPlugins,
+vi.mock('@/lib/services/workspace-plugin-access', async (importOriginal) => ({
+  ...(await importOriginal<WorkspacePluginAccessModule>()),
+  resolvePluginUse: mocks.resolvePluginUse,
+  listPermittedPluginIds: async (_db: unknown, use: { pluginsAllowed: boolean }) =>
+    use.pluginsAllowed ? mocks.listEnabled() : new Set<string>(),
 }));
 
 import { createError } from '@/lib/errors';
 import { GET } from '../route';
+type WorkspacePluginAccessModule = typeof import('@/lib/services/workspace-plugin-access');
 
 const DB = { query: vi.fn() };
 const SKILL = { name: 'pdf' };
@@ -111,8 +115,13 @@ function call(path: string[], query = '', name = 'pdf') {
 describe('GET /api/skills/[name]/files/[...path]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getUserScopedDb.mockResolvedValue({ db: DB, userId: 'user-1' });
+    mocks.getUserScopedDb.mockResolvedValue({ db: DB, userId: 'user-1', organizationId: 'org-1' });
     mocks.allowsPlugins.mockResolvedValue(true);
+    mocks.resolvePluginUse.mockImplementation(async () => ({
+      userId: 'user-1',
+      organizationId: 'org-1',
+      pluginsAllowed: await mocks.allowsPlugins(),
+    }));
     mocks.listEnabled.mockResolvedValue(new Set(['plugin-a']));
     mocks.find.mockResolvedValue({
       skill: SKILL,
@@ -149,8 +158,18 @@ describe('GET /api/skills/[name]/files/[...path]', () => {
       },
     );
     await call(['README.md']);
+    expect(mocks.resolvePluginUse).toHaveBeenCalledWith(DB, {
+      userId: 'user-1',
+      organizationId: 'org-1',
+    });
     expect(mocks.find).toHaveBeenCalledWith(
-      expect.objectContaining({ db: DB, userId: 'user-1', name: 'pdf', pluginsAllowed: false }),
+      expect.objectContaining({
+        db: DB,
+        userId: 'user-1',
+        organizationId: 'org-1',
+        name: 'pdf',
+        pluginsAllowed: false,
+      }),
     );
     expect(mocks.listEnabled).not.toHaveBeenCalled();
   });

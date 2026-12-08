@@ -77,7 +77,10 @@ import { isVideoStorageConfigured } from '@/lib/server/media-storage';
 import { providerApiUrl } from '@/lib/server/provider-endpoints';
 import { isVideoProviderReleaseEnabled } from '@/lib/server/video-provider-release-policy';
 import { resolveUserMediaModelPreferences } from '@/lib/services/user-routing-preferences';
-import { screenImageRequest } from '@/lib/moderation/image-request-classifier';
+import {
+  CLASSIFIER_MAX_IMAGE_BYTES,
+  screenImageRequest,
+} from '@/lib/moderation/image-request-classifier';
 import {
   hasServerProviderKey,
   resolveServerProviderCredentials,
@@ -790,8 +793,18 @@ const VIDEO_INPUT_IMAGE_FORMATS: ReadonlySet<string> = new Set([
   'image/webp',
 ]);
 
+interface ScreenableInputImage {
+  bytes: Uint8Array;
+  mimeType: string;
+}
+
 type VideoInputImagesOutcome =
-  | { kind: 'images'; images: OpenRouterVideoInputImages | undefined }
+  | {
+      kind: 'images';
+      images: OpenRouterVideoInputImages | undefined;
+      /** The same bytes, for the request classifier: identity rides in the photo. */
+      screenable: ScreenableInputImage[];
+    }
   | { kind: 'response'; response: NextResponse };
 
 function inputImageRefusal(
@@ -820,7 +833,7 @@ async function resolveVideoInputImages(input: {
   referenceImages: ManagedMediaImageRef[] | undefined;
 }): Promise<VideoInputImagesOutcome> {
   const refs = input.firstFrameImage ? [input.firstFrameImage] : (input.referenceImages ?? []);
-  if (refs.length === 0) return { kind: 'images', images: undefined };
+  if (refs.length === 0) return { kind: 'images', images: undefined, screenable: [] };
   const param = input.firstFrameImage ? 'first_frame_image' : 'reference_images';
 
   const limit = managedMediaVideoInputImageLimit(input.provider, input.model);
@@ -852,6 +865,7 @@ async function resolveVideoInputImages(input: {
   }
 
   const dataUrls: string[] = [];
+  const screenable: ScreenableInputImage[] = [];
   for (const [index, bytes] of images.entries()) {
     const imageParam = input.firstFrameImage ? param : `${param}.${index}`;
     const hashMatch = matchDenylistedUpload(bytes);
@@ -892,7 +906,17 @@ async function resolveVideoInputImages(input: {
         imageParam,
       );
     }
+    if (bytes.length > CLASSIFIER_MAX_IMAGE_BYTES) {
+      recordMediaSafety({ media: 'video', decision: 'blocked', reason: 'upload_too_large' });
+      return inputImageRefusal(
+        input.request,
+        `Input images must be ${Math.floor(CLASSIFIER_MAX_IMAGE_BYTES / (1024 * 1024))} MB or smaller. Attach a smaller image and retry.`,
+        'input_image_too_large',
+        imageParam,
+      );
+    }
     dataUrls.push(`data:${structure.format};base64,${Buffer.from(bytes).toString('base64')}`);
+    screenable.push({ bytes, mimeType: structure.format });
   }
 
   return {
@@ -900,6 +924,7 @@ async function resolveVideoInputImages(input: {
     images: input.firstFrameImage
       ? { kind: 'first_frame', dataUrl: dataUrls[0]! }
       : { kind: 'reference', dataUrls },
+    screenable,
   };
 }
 
@@ -1173,39 +1198,6 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
     );
   }
 
-  // The semantic half of the floor, as for images: a bare name of a real
-  // person is not something the rules above can recognise. Fails closed.
-  const screened = await screenImageRequest({
-    userId,
-    organizationId,
-    db: scopedDb,
-    prompt,
-    operation: 'video',
-    media: 'video',
-    conversationId,
-  });
-  if (!screened.allowed) {
-    recordMediaSafety({
-      media: 'video',
-      decision: 'blocked',
-      reason: screened.reason === 'policy' ? 'prompt_moderation' : 'moderation_unavailable',
-    });
-    return NextResponse.json(
-      {
-        error: {
-          message: screened.refusal,
-          type: screened.reason === 'policy' ? 'invalid_request_error' : 'server_error',
-          code:
-            screened.reason === 'policy' ? 'content_policy_violation' : 'content_check_unavailable',
-        },
-      },
-      {
-        status: screened.reason === 'policy' ? 422 : 503,
-        headers: { ...getCorsHeaders(request), ...getSecurityHeaders() },
-      },
-    );
-  }
-
   // Explicit pick, then the account's saved video model, then Automatic (the slot).
   let modelNotice: string | undefined;
   let saved: { provider: VideoProvider; model: ModelMetadata } | null = null;
@@ -1297,6 +1289,43 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
     }
     throw error;
   }
+
+  // The semantic half of the floor, after the input images are read and before
+  // any reservation: a bare name of a real person, or a real person in a
+  // first-frame or reference photo, is not something the rules above can
+  // recognise. Fails closed.
+  const screened = await screenImageRequest({
+    userId,
+    organizationId,
+    db: scopedDb,
+    prompt,
+    ...(inputImagesOutcome.screenable.length > 0 ? { images: inputImagesOutcome.screenable } : {}),
+    operation: 'video',
+    media: 'video',
+    conversationId,
+  });
+  if (!screened.allowed) {
+    recordMediaSafety({
+      media: 'video',
+      decision: 'blocked',
+      reason: screened.reason === 'policy' ? 'prompt_moderation' : 'moderation_unavailable',
+    });
+    return NextResponse.json(
+      {
+        error: {
+          message: screened.refusal,
+          type: screened.reason === 'policy' ? 'invalid_request_error' : 'server_error',
+          code:
+            screened.reason === 'policy' ? 'content_policy_violation' : 'content_check_unavailable',
+        },
+      },
+      {
+        status: screened.reason === 'policy' ? 422 : 503,
+        headers: { ...getCorsHeaders(request), ...getSecurityHeaders() },
+      },
+    );
+  }
+
   try {
     await assertTierUnitAllowance({
       db: scopedDb,

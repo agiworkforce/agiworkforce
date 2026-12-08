@@ -49,6 +49,11 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
     ...(mocks.surface ? { surface: mocks.surface } : {}),
   })),
 }));
+// Both halves come from registered devices: a claim from an unregistered phone never reaches the relay.
+vi.mock('@/lib/device-steps/requesting-device', async (importOriginal) => ({
+  ...(await importOriginal<RequestingDeviceModule>()),
+  readRequestingDeviceId: async () => '0190a000-0000-7000-8000-0000000000bb',
+}));
 vi.mock('@/lib/workspace-audit', async (importOriginal) => ({
   ...(await importOriginal<WorkspaceAuditModule>()),
   recordWorkspaceAuditEvent: vi.fn(async () => undefined),
@@ -88,6 +93,7 @@ import { SERVICE_UNAVAILABLE_RETRY_AFTER_SECONDS } from '@/lib/service-unavailab
 
 import { POST as initiate } from '../initiate/route';
 import { POST as claim } from '../claim/route';
+type RequestingDeviceModule = typeof import('@/lib/device-steps/requesting-device');
 
 type AgiTypesModule = typeof import('@agiworkforce/types');
 

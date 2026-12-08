@@ -36,6 +36,7 @@ import {
 } from '@/lib/services/managed-usage-accounting-service';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const CONNECTOR_TOOL = 'mcp__github__get_pull_request_diff';
 
@@ -67,6 +68,7 @@ function chunk(delta: Record<string, unknown>, finishReason: string | null = nul
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-1',
     chatRequest: { model: 'gpt-test', messages: [], stream: true } as never,

@@ -80,7 +80,7 @@ export const POLICY_LAST_UPDATED = {
   security: '2026-12-04',
   trust: '2026-11-21',
   sla: '2026-10-08',
-  refunds: '2026-12-04',
+  refunds: '2026-12-05',
   referralTerms: '2026-11-21',
   accessibility: '2026-10-08',
   euRepresentative: '2026-10-08',
