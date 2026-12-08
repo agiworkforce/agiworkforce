@@ -83,7 +83,9 @@ vi.mock('@/lib/server/neon-db', async () => ({
       query: (...args: unknown[]) =>
         String(args[0]).includes('from public.organization_members membership')
           ? mockSeatCandidates(...args)
-          : mockNeonQuery(...args),
+          : String(args[0]).includes('from public.test_accounts')
+            ? []
+            : mockNeonQuery(...args),
       execute: (...args: unknown[]) => mockNeonExecute(...args),
       transaction: vi.fn(),
       withUser: vi.fn(() => ({})),

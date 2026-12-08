@@ -12,6 +12,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import {
   canCarryTestAccountPlanOverride,
   isRealCustomerEntitlement,
+  invalidateTestAccountOverrideIndex,
   isTestAccountPlanOverrideTier,
   REAL_CUSTOMER_PURCHASE_MARKERS_SQL,
   resolveEntitlementBundle,
@@ -286,6 +287,7 @@ export async function removeTestAccount(
       },
     });
   });
+  invalidateTestAccountOverrideIndex();
   return listTestAccounts(db);
 }
 
@@ -373,5 +375,6 @@ export async function setTestAccountPlanOverride(
       },
     });
   });
+  invalidateTestAccountOverrideIndex();
   return listTestAccounts(db);
 }
