@@ -17,8 +17,19 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...(await importOriginal<Mod2>()),
   recordAuditEvent: vi.fn(),
 }));
-vi.mock('@/lib/auth/account-lifecycle', () => ({ readAccountStatus: vi.fn() }));
-vi.mock('@/lib/server/identity', () => ({ getIdentityUser: vi.fn() }));
+vi.mock('@/lib/auth/account-lifecycle', () => ({
+  UNATTENDED_RUN_DENIED_STATUSES: vi.fn(),
+  accountAccessForSignIn: vi.fn(),
+  ownerMayRunUnattendedSql: vi.fn(),
+  readAccountStatus: vi.fn(),
+}));
+vi.mock('@/lib/server/identity', () => ({
+  getIdentityAuthorizedParties: vi.fn(),
+  getIdentityProvider: vi.fn(),
+  getRequestIdentity: vi.fn(),
+  verifyIdentitySessionToken: vi.fn(),
+  getIdentityUser: vi.fn(),
+}));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 

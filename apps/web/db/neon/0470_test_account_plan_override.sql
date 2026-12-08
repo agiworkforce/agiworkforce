@@ -1,13 +1,12 @@
 -- =============================================================================
--- Migration 0471: the plan override a registered test account may carry
+-- Migration 0470: the plan override a registered test account may carry
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running.
---                   Another branch may take 0471; renumber at merge.
 --
 -- Why    : D-2026-12-08-07 (docs/decisions/2026-12-08-staff-console-roles.md).
 --          The CEO and Engineering need to try a test account on any paid plan
 --          without a payment, a Stripe record or a hand-written subscriptions
---          row. The registry from 0470 is the only place such an override may
+--          row. The registry from 0469 is the only place such an override may
 --          land.
 --
 -- Shape  : expand only. plan_override is the plan the account is served as,
@@ -26,9 +25,9 @@
 --          because the read requires removed_at is null; nothing is copied
 --          into subscriptions or the credit ledger.
 --
--- Access : unchanged from 0470: service connection only, app_rls holds nothing.
+-- Access : unchanged from 0469: service connection only, app_rls holds nothing.
 --
--- Depends: 0470 (test_accounts)
+-- Depends: 0469 (test_accounts)
 -- =============================================================================
 
 begin;
@@ -42,7 +41,7 @@ alter table public.test_accounts
   add column if not exists override_expires_at timestamptz;
 
 -- An override always ends: one with no expiry is not served. The length is the
--- staff limit test_account_override_days (0470), applied by the web app when it
+-- staff limit test_account_override_days (0469), applied by the web app when it
 -- is set, so a change of the limit never rewrites an override already granted.
 alter table public.test_accounts
   drop constraint if exists test_accounts_override_has_expiry;

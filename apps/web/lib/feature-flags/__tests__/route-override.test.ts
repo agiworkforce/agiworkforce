@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/security-audit');
 import { modelRegistry } from '@agiworkforce/model-registry';
 type FlagStoreModule = typeof import('../flag-store');
 
@@ -16,7 +17,10 @@ vi.mock('../flag-store', async (importOriginal) => ({
   ...(await importOriginal<FlagStoreModule>()),
   ...store,
 }));
-vi.mock('@/lib/security-audit', () => ({ recordAuditEvent: vi.fn() }));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
+  recordAuditEvent: vi.fn(),
+}));
 
 import {
   archiveFlag,

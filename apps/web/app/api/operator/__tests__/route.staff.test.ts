@@ -20,6 +20,11 @@ vi.mock('@/lib/csrf', async (importOriginal) => ({
 const who = vi.hoisted(() => ({ id: 'operator_1' }));
 vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn(async () => ({ userId: who.id })) }));
 vi.mock('@/lib/api-auth', () => ({
+  getClerkAuthorizedParties: vi.fn(),
+  getCookieSessionAuthUser: vi.fn(),
+  getOptionalAuthUser: vi.fn(),
+  getSuspendedAccountUser: vi.fn(),
+  isAccountUnavailableError: vi.fn(),
   getClerkAuthUser: vi.fn(async () => ({ userId: who.id })),
   assertAccountActive: vi.fn(async () => {}),
 }));
@@ -35,6 +40,8 @@ vi.mock('@/lib/server/account-security/gate', async (importOriginal) => ({
 // registry and the real guard run on top of this.
 const staff = vi.hoisted(() => ({ roles: new Map<string, string>() }));
 vi.mock('@/lib/server/staff-access', () => ({
+  STAFF_IDENTITY_CACHE_TTL_MS: vi.fn(),
+  clearStaffIdentityCache: vi.fn(),
   resolveStaffContext: vi.fn(async (userId: string) => {
     if (userId === 'operator_1') return { kind: 'platform_admin' };
     const role = staff.roles.get(userId);

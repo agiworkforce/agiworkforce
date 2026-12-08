@@ -1,4 +1,4 @@
--- Reversal of 0470: staff roles, the test-account registry and the staff limits are removed.
+-- Reversal of 0469: staff roles, the test-account registry and the staff limits are removed.
 --
 -- WHAT THIS COSTS: every staff role grant and revocation, every test-account
 -- registration, the stored staff limits and every per-day usage count are lost;
@@ -19,6 +19,6 @@ drop index if exists public.staff_roles_account_history;
 drop index if exists public.staff_roles_one_active_role_per_account;
 drop table if exists public.staff_roles;
 
-delete from public.schema_migrations where filename = '0470_staff_roles.sql';
+delete from public.schema_migrations where filename = '0469_staff_roles.sql';
 
 commit;

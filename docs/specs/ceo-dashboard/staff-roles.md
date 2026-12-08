@@ -145,7 +145,7 @@ with a rollback that restores it.
 
 Built:
 
-- Migration `0470_staff_roles.sql` (0469 is held by another branch; unapplied, edited in place):
+- Migration `0469_staff_roles.sql` (unapplied, edited in place):
   `staff_roles`, `test_accounts`, `staff_limits` (one row, the declared defaults as column
   defaults) and `staff_limit_usage` (a bigint count of actions or micro-dollars per actor, limit and
   UTC day). Service connection only; `app_rls` holds nothing.

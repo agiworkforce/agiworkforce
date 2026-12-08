@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType2 = typeof import('@/lib/logger');
 type ImportedModuleType0 = typeof import('./usage-breakdown');
+type ImportedModuleType1 = typeof import('./economics-summary');
 
 const mocks = vi.hoisted(() => ({
   readFreePaidSplit: vi.fn(),
@@ -10,18 +12,28 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType2>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: vi.fn() }));
+vi.mock('@/lib/server/neon-db', () => ({
+  getStripeWebhookDb: vi.fn(),
+  getNeonDb: vi.fn(),
+}));
 vi.mock('./usage-breakdown', async (importOriginal) => ({
   ...(await importOriginal<ImportedModuleType0>()),
   readFreePaidSplit: mocks.readFreePaidSplit,
   readRetentionByPlan: mocks.readRetentionByPlan,
   readUsageBreakdown: mocks.readUsageBreakdown,
 }));
-vi.mock('./economics-summary', () => ({ readEconomicsSummary: mocks.readEconomicsSummary }));
-vi.mock('./broken-rollup', () => ({ readBrokenRollup: mocks.readBrokenRollup }));
+vi.mock('./economics-summary', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType1>()),
+  readEconomicsSummary: mocks.readEconomicsSummary,
+}));
+vi.mock('./broken-rollup', () => ({
+  BROKEN_PARTS: vi.fn(),
+  readBrokenRollup: mocks.readBrokenRollup,
+}));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { MICROUSD_PER_USD } from '@agiworkforce/types';

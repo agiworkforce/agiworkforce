@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType2 = typeof import('@/lib/logger');
 type ImportedModuleType0 = typeof import('@/lib/api-auth');
 type ImportedModuleType1 = typeof import('@/lib/server/staff-access');
 
@@ -17,14 +18,28 @@ vi.mock('@/lib/server/staff-access', async (importOriginal) => ({
   ...(await importOriginal<ImportedModuleType1>()),
   resolveStaffContext: vi.fn(),
 }));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.withRateLimit }));
+vi.mock('@/lib/rate-limit', () => ({
+  REDIS_OUTAGE_POLICY_ENV: vi.fn(),
+  acquireManagedTurnSlot: vi.fn(),
+  checkRateLimit: vi.fn(),
+  clientIpRateLimitIdentifier: vi.fn(),
+  getClientIpForRateLimit: vi.fn(),
+  isSharedStoreQuotaExhausted: vi.fn(),
+  rateLimitConfigs: vi.fn(),
+  readManagedTurnSlots: vi.fn(),
+  resolveRedisOutagePolicy: vi.fn(),
+  resolveTierRateLimit: vi.fn(),
+  withRateLimitHandler: vi.fn(),
+  withRateLimit: mocks.withRateLimit,
+}));
 vi.mock('@/features/admin/services/economics-summary', async () => {
   const actual = await vi.importActual<ImportedModule0>(
     '@/features/admin/services/economics-summary',
   );
   return { ...actual, readEconomicsSummary: mocks.readEconomicsSummary };
 });
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType2>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 

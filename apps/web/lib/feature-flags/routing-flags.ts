@@ -1,10 +1,14 @@
 import { DECISION_FLAG_PREFIX } from './decision-flags';
 import type { FlagEvaluation } from './evaluate-flags';
-import { PROVIDER_FLAG_PREFIX, TENANT_LOCKDOWN_FLAG_KEY } from './kill-switches';
+import {
+  PROVIDER_FLAG_PREFIX,
+  ROUTING_FLAG_PREFIX,
+  TENANT_LOCKDOWN_FLAG_KEY,
+} from './kill-switches';
 import { PLATFORM_LEVER_PREFIX } from './platform-lever-key';
 import { ROLLOUT_FLAG_PREFIX } from './rollout-rings';
 
-export const ROUTING_FLAG_PREFIX = 'routing.';
+export { ROUTING_FLAG_PREFIX };
 
 export const ROUTING_FLAG_KEYS = {
   observedHealth: 'routing.observed_health',

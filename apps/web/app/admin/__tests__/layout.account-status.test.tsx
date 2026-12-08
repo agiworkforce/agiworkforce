@@ -38,13 +38,23 @@ vi.mock('next/navigation', () => ({
     throw new NotFoundSignal('NEXT_NOT_FOUND');
   },
 }));
-vi.mock('@/lib/server/staff-access', () => ({ resolveStaffContext: vi.fn(async () => null) }));
+vi.mock('@/lib/server/staff-access', () => ({
+  STAFF_IDENTITY_CACHE_TTL_MS: vi.fn(),
+  clearStaffIdentityCache: vi.fn(),
+  resolveStaffContext: vi.fn(async () => null),
+}));
 
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/api-auth', () => ({
+  getClerkAuthUser: vi.fn(),
+  getClerkAuthorizedParties: vi.fn(),
+  getCookieSessionAuthUser: vi.fn(),
+  getOptionalAuthUser: vi.fn(),
+  getSuspendedAccountUser: vi.fn(),
+  isAccountUnavailableError: vi.fn(),
   assertAccountActive: (...args: unknown[]) => mockAssertAccountActive(...args),
 }));
 vi.mock('@/lib/server/require-current-terms', () => ({

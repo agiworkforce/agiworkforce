@@ -300,7 +300,9 @@ export default function RoutingControlPanel() {
 
   const load = useCallback(async () => {
     try {
-      setBody(await requestJson<RoutingBody>(ROUTING_PATH));
+      const next = await requestJson<RoutingBody>(ROUTING_PATH);
+      if (!Array.isArray(next?.overrides)) throw new Error('Unexpected routing response.');
+      setBody(next);
       setError(null);
     } catch (e) {
       setError(toUserMessage(e, 'Could not load the routing control.'));

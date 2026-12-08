@@ -55,6 +55,9 @@ vi.mock('@/lib/auth-guards', async () => {
 vi.mock('@/lib/server/step-up-auth', async () => {
   const { createError } = await import('@/lib/errors');
   return {
+    STEP_UP_TOKEN_HEADER: vi.fn(),
+    StepUpRequiredError: vi.fn(),
+    isStepUpRequiredError: vi.fn(),
     requireStepUp: vi.fn(async (requirement: unknown) => {
       state.order.push('step-up');
       state.stepUpCalls.push(requirement);

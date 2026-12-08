@@ -427,7 +427,7 @@ describe('role capabilities', () => {
 });
 
 describe('the migration and the code agree', () => {
-  const migration = readFileSync(join(APP_ROOT, 'db/neon/0470_staff_roles.sql'), 'utf8');
+  const migration = readFileSync(join(APP_ROOT, 'db/neon/0469_staff_roles.sql'), 'utf8');
 
   it('allows exactly the staff roles the code knows', () => {
     const match = /role text not null\s+check \(role in \(([^)]+)\)\)/.exec(migration);

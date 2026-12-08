@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType1 = typeof import('@/lib/client/csrf');
 type ImportedModuleType0 = typeof import('@/features/auth/step-up-fetch');
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -13,7 +14,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@agiworkf
 
 const grant = vi.hoisted(() => ({ requestStepUpGrant: vi.fn() }));
 
-vi.mock('@/lib/client/csrf', () => ({
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType1>()),
   getCsrfToken: vi.fn(async () => 'csrf-token'),
   addCsrfHeaders: vi.fn(async (headers: Record<string, string>) => headers),
 }));

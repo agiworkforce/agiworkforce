@@ -12,6 +12,9 @@ import {
 export const CAPABILITY_FLAG_PREFIX = 'capability.';
 export const MODEL_FLAG_PREFIX = 'model.';
 export const PROVIDER_FLAG_PREFIX = 'provider.';
+// Defined here, not in routing-flags, so the client routing panel can build keys without
+// reaching the server-only hashing in rollout-rings.
+export const ROUTING_FLAG_PREFIX = 'routing.';
 export const ROUTE_FLAG_PREFIX = 'model_route.';
 export const TENANT_LOCKDOWN_FLAG_KEY = 'tenant.lockdown';
 

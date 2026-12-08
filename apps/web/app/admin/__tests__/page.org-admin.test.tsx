@@ -12,6 +12,9 @@ vi.mock('next/navigation', () => ({
   },
 }));
 vi.mock('@/lib/server/identity', () => ({
+  getIdentityAuthorizedParties: vi.fn(),
+  getIdentityProvider: vi.fn(),
+  verifyIdentitySessionToken: vi.fn(),
   getRequestIdentity: async () => ({ subject: mocks.subject() }),
   getIdentityUser: async (id: string) => mocks.user(id),
 }));

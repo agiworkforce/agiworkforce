@@ -5,6 +5,7 @@ vi.mock('server-only', () => ({}));
 const query = vi.hoisted(() => vi.fn());
 const execute = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/server/neon-db', () => ({
+  getStripeWebhookDb: vi.fn(),
   getNeonDb: () => ({ query, execute }),
 }));
 

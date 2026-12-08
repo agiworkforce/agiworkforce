@@ -12,9 +12,15 @@ vi.mock('next/navigation', () => ({
   },
 }));
 vi.mock('@/lib/server/identity', () => ({
+  getIdentityAuthorizedParties: vi.fn(),
+  getIdentityProvider: vi.fn(),
+  verifyIdentitySessionToken: vi.fn(),
   getRequestIdentity: async () => ({ subject: mocks.subject() }),
+  getIdentityUser: vi.fn(),
 }));
 vi.mock('@/lib/server/staff-access', () => ({
+  STAFF_IDENTITY_CACHE_TTL_MS: vi.fn(),
+  clearStaffIdentityCache: vi.fn(),
   resolveStaffContext: (...args: unknown[]) => mocks.staff(...args),
 }));
 vi.mock('@/features/admin/pages/RefundOperationsPage', () => ({
