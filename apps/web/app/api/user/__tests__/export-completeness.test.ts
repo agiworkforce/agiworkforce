@@ -215,6 +215,79 @@ describe('the code environments in an export', () => {
   });
 });
 
+describe('the ads data in an export', () => {
+  const AD_SECTIONS = ['ad_turn_facts', 'ad_decisions', 'ad_events', 'ad_preferences'];
+
+  async function exportedAds(): Promise<{
+    sql: Record<string, string>;
+    data: Record<string, unknown>;
+  }> {
+    vi.clearAllMocks();
+    mockGetClerkAuthUser.mockResolvedValue({ userId: 'user_export', email: 'user@example.com' });
+    const sql: Record<string, string> = {};
+    mockQuery.mockImplementation(async (statement: string) => {
+      const table = AD_SECTIONS.find((candidate) => statement.includes(`from ${candidate}`));
+      if (table === undefined) return [];
+      sql[table] = statement;
+      if (table === 'ad_decisions') {
+        return [
+          {
+            id: '0190a000-0000-7000-8000-0000000000d1',
+            conversation_id: '0190a000-0000-7000-8000-0000000000c1',
+            message_id: '0190a000-0000-7000-8000-0000000000a1',
+            arm: 'ads',
+            outcome: 'ad',
+            reason: 'matched',
+            topic: 'software',
+            provider: 'house',
+            ad_id: 'creative-1',
+            latency_ms: 240,
+            created_at: '2026-12-01T10:00:00.000Z',
+          },
+        ];
+      }
+      if (table === 'ad_preferences') {
+        return [
+          {
+            hidden_ad_ids: ['creative-1'],
+            hidden_topics: ['travel'],
+            updated_at: '2026-12-01T10:05:00.000Z',
+          },
+        ];
+      }
+      return [];
+    });
+    const response = await GET(new NextRequest('https://agiworkforce.com/api/user/export'));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { data: Record<string, unknown> };
+    return { sql, data: body.data };
+  }
+
+  it('lists ads data as its own sections, scoped to the person asking', async () => {
+    const { sql, data } = await exportedAds();
+
+    expect(data['ad_decisions']).toEqual([
+      expect.objectContaining({ outcome: 'ad', topic: 'software', ad_id: 'creative-1' }),
+    ]);
+    expect(data['ad_preferences']).toEqual([
+      expect.objectContaining({ hidden_ad_ids: ['creative-1'], hidden_topics: ['travel'] }),
+    ]);
+    for (const section of AD_SECTIONS) {
+      expect(sql[section], `${section} is read`).toContain('where user_id = $1');
+    }
+  });
+
+  it('never reads ads data inside a conversation query or carries the account id out', async () => {
+    const { sql } = await exportedAds();
+
+    for (const section of AD_SECTIONS) {
+      expect(sql[section]).not.toMatch(
+        /web_conversations|web_messages|\bselect\s+user_id\b|,\s*user_id\b/,
+      );
+    }
+  });
+});
+
 describe('the links inside an export', () => {
   async function exportBody(): Promise<{
     data: {

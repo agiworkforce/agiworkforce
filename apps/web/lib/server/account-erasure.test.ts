@@ -442,6 +442,21 @@ describe('account erasure inventory', () => {
     expect(retained.has('plugin_registry_lifecycle_events')).toBe(true);
   });
 
+  it('deletes every per-user ads table with its account and keeps none of it', () => {
+    const deleted = new Set(USER_SCOPED_TABLES.map((entry) => entry.table));
+    const retained = new Set(Object.keys(UNDELETED_USER_TABLES));
+    const anonymized = new Set(ANONYMIZED_USER_COLUMNS.map((entry) => entry.table));
+
+    for (const table of ['ad_events', 'ad_decisions', 'ad_turn_facts', 'ad_preferences']) {
+      expect(deleted.has(table), `${table} must be erased with its account`).toBe(true);
+      expect(retained.has(table), `${table} must not survive account erasure`).toBe(false);
+      expect(anonymized.has(table), `${table} holds no one else's data`).toBe(false);
+    }
+    // The catalogue and the daily totals hold no user data, so erasure never names them.
+    expect(deleted.has('ad_house_creatives')).toBe(false);
+    expect(deleted.has('ad_metrics_daily')).toBe(false);
+  });
+
   it('classifies every financial table the retention schedule names', () => {
     const scoped = userScopedSchemaTables();
     const classified = new Set([

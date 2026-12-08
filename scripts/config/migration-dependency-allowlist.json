@@ -1,4 +1,20 @@
 {
   "schemaVersion": 1,
-  "entries": []
+  "entries": [
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 469,
+      "reason": "Apply 0469 before this code reaches production. The ad_turn_facts, ad_decisions, ad_events and ad_preferences sections read the ads pilot tables; until 0469 exists each section fails, is recorded as unavailable and leaves the export marked partial, and the rest of the export is unchanged."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 469,
+      "reason": "Apply 0469 before this code reaches production. Erasure deletes from ad_events, ad_decisions, ad_turn_facts and ad_preferences; until 0469 exists each delete fails, is recorded for that table, the other tables are still erased, and the account stays open for retry with its profile row kept."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 469,
+      "reason": "Apply 0469 before this code reaches production. The file only names the four ads tables as strings in its store lists and sends no statement over them."
+    }
+  ]
 }
