@@ -62,7 +62,7 @@ import { USER_ID, openAdsDefinitions } from '@/lib/ads/__tests__/fakes';
 
 import { CONTROLS } from '@/features/ads/__tests__/AdsTestKit';
 
-import AdsControlsPage from './page';
+import AdsControlsPage, { generateMetadata } from './page';
 
 const scoped = { db: { query: vi.fn() }, userId: USER_ID, organizationId: null, surface: 'web' };
 
@@ -84,6 +84,18 @@ describe('the Ads controls page', () => {
   it('is not found with every switch absent and no ads rows', async () => {
     await expect(AdsControlsPage()).rejects.toMatchObject(notFound);
     expect(mocks.readAdControls).not.toHaveBeenCalled();
+  });
+
+  it('keeps the site title when the page is not found', async () => {
+    await expect(generateMetadata()).resolves.toEqual({
+      robots: { index: false, follow: false },
+    });
+  });
+
+  it('names the page in the title while ads are on', async () => {
+    mocks.definitions = openAdsDefinitions();
+
+    await expect(generateMetadata()).resolves.toMatchObject({ title: 'Ads controls' });
   });
 
   it('is not found when the switch is killed and the person holds no rows', async () => {

@@ -1,6 +1,6 @@
 # Ads pilot: build plan
 
-Status: Waves 1 to 7, the admin panel and the security fix wave built on `feat/sponsored-cards-off` (head `654fa37c0c`); wave 8 (records and verification) open; every switch off
+Status: All waves built and verified locally on `feat/sponsored-cards-off`; every switch off; not pushed
 Owner: Web platform (ads module)
 Last updated: 2026-12-08
 
@@ -30,29 +30,37 @@ a production migration or a deploy. The only live model run was the classifier m
 | 9c. Guard registrations         | Settings scope registry, identifier contract, support-access coverage, plan-tier predicates, content blocks, the migration-dependency allowlist and `.env.example`                                                                                                                              | `590eee0859`                                     |
 | 10. Security fix wave           | Closes the review below: deploy order, continuation and provider facts, less recording, a wider sensitivity screen, a claim row and daily limits on topic checks, anonymous cost rows, a batched purge with a backlog total, the API-path rule, and `/api/me` carrying the ads key only when on | `654fa37c0c`                                     |
 
-### Wave 8: verification and records (open)
+### Wave 8: verification and records (done 2026-12-08)
 
-- **cross-platform-integration-engineer** writes the `ads` entry in
-  `audit/ledger/feature-surface-map.json`:
-  - **web:** `reach` through `apps/web/app/api/ads/decision/route.ts`, mounted in
-    `MessageBubble.tsx`;
-  - **desktop:** the hosted web app;
-  - **mobile, cli, vscode, chrome and api:** `absent`, each with "never shows ads".
-- **security-auditor** and **privacy-engineer** review, read-only:
-  - the eligibility rule and the four recording paths;
-  - the `ownedRows` exception, which runs a read while the switch is absent;
-  - the admin routes;
-  - the data path.
-- **frontend-test-engineer** drives the local app:
-  - with the switches absent, nothing is requested, and the ads routes and the page are not
-    found;
-  - with `ads.serving` opened for a seeded account but no holdout entry, the decision answers
-    `none` and no classifier call is made;
-  - the Ads panel shows the closed state.
-- **The register writer** records the evidence (`pnpm evidence:record`) and applies the rows
-  below.
-- **Done:** "seen working" locally with the switches off and with the master open but no holdout
-  entry; "tested" for the card, its actions and the on-state.
+- **Records.** The `ads` entry is in `audit/ledger/feature-surface-map.json` (web and desktop reach
+  the slot, every other surface absent) and the rows below are in their registers.
+- **Security and privacy review.** Read-only, on `f3c4d821d3`; its table is below.
+- **Switched on, locally.** A compiled build with a temporary, uncommitted holdout entry, ads open
+  for one seeded Free account, answers from Anthropic's small model. Seen: the labelled card under
+  a finished answer at desktop and phone width, light and dark; why, hide, undo, report, the
+  button and the controls link; both seeded topics; no card for a sensitive question and for the
+  rest of that conversation, for a second answer inside the spacing cap, for a tool turn, in a
+  temporary chat and for a paid account; the controls page; the Ads panel and its kill switch
+  (routes not found 36 seconds later).
+- **What that run changed.** Tool use is recorded from complete evidence on every chat path (plain
+  answers recorded "unknown" and could never be eligible); a new chat opened from inside a
+  conversation keeps its draft; the sensitive word list no longer matches ordinary words, and the
+  22 matches an independent read found lost are back; the Ads panel counts override accounts; a
+  hidden topic is recorded as `topic_hidden`; the slot asks only for a cleanly finished answer; the
+  controls page clears the status notice and takes its title only when it can be opened. All were
+  re-driven in the app except the last title change and the panel's no-holdout sentence, which
+  are tested only.
+- **Switched off, on the clean build** (`a87d52160d`, empty experiment registry). Seen with the
+  switches absent: no card, no request to any ads route, no `ads.serving` in `/api/me`, no ads
+  rows, every ads route 404 signed in and signed out, the controls page not found, the Ads panel
+  saying ads are off. Seen with the master switch open for one account and no holdout: one
+  decision request answered `none` in 18 ms, no card, no topic-check call, no decision row.
+- **Left as found.** The ads routes answer 404 as JSON while a nonexistent path answers 404 as
+  HTML, so they can be told apart; the repository is public, so their existence is not a secret.
+  A person who still holds ads rows keeps the controls page after a switch-off, by design
+  (`ownedRows`).
+- **Evidence.** `audit/ledger/verification-records.jsonl`, item `S107.18` on web, two records
+  (switched on, switched off).
 
 ## Register rows
 
@@ -134,6 +142,10 @@ no ads suite and no live app.
       22 such misses and they were added back, but the list was only checked by reading; the
       held-out set above needs multi-turn cases in every listed language, and the German and
       Russian prescription phrases need a fluent reader.
+- [ ] **The cue lists measured for recall.** A turn reaches the topic check only when a cue word
+      for an offered topic appears, and the walk-through saw a plain trip question ("a half-day walk
+      in Lisbon") end as `no_intent`. Measure what the cue step drops on the held-out set before
+      judging fill.
 - [ ] **Real traffic data on the two cases this build leaves ineligible:**
   - a drafted tool call that never ran;
   - a durable run with a failed step.

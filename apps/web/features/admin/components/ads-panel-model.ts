@@ -145,6 +145,15 @@ export function adsStatus(overview: AdsOverview): AdsStatus {
         'Standing per-account and per-workspace overrides open the switches for them. Each one also needs a place in the holdout and an approved house ad inside its dates. Overrides are listed in the flag editor.',
     };
   }
+  if (overridden !== null) {
+    return {
+      tone: 'off',
+      headline: 'Ads are off. Nothing is served.',
+      detail: overview.holdout.registered
+        ? `Overrides open the switches for ${overridden}, but the holdout experiment is not running now, and with no running experiment nobody is shown an ad.`
+        : `Overrides open the switches for ${overridden}, but no holdout experiment is registered, and with no running experiment nobody is shown an ad.`,
+    };
+  }
   if (closed.length > 0) {
     return {
       tone: 'off',
