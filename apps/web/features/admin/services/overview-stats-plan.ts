@@ -6,7 +6,7 @@ import {
 import type { Capability } from '@/features/admin/lib/staff-capabilities';
 
 import type { BrokenPart } from './broken-rollup';
-import type { UsageDimension } from './usage-breakdown';
+import { CLIENT_DIMENSIONS, type ClientDimension, type UsageDimension } from './usage-breakdown';
 
 /**
  * Which statistics a viewer may read, decided before any of them is queried so a
@@ -23,6 +23,8 @@ export interface OverviewPlan {
     readonly retention: boolean;
   };
   readonly usage: readonly UsageDimension[];
+  /** Advisory device class and operating system (D-2026-12-08-14); consented analytics events only. */
+  readonly clientUsage: readonly ClientDimension[];
   readonly money: { readonly revenue: boolean; readonly providerCost: boolean };
   readonly broken: ReadonlySet<BrokenPart>;
 }
@@ -36,6 +38,7 @@ export function planOverview(holds: Holds, isCeo: boolean): OverviewPlan {
   if (everything) usage.push('plan');
   if (holdsAny(holds, ['overview.all', 'overview.routing'])) usage.push('model', 'provider');
   if (everything) usage.push('surface');
+  const clientUsage: ClientDimension[] = everything ? [...CLIENT_DIMENSIONS] : [];
 
   const broken = new Set<BrokenPart>();
   if (holdsAny(holds, ['overview.all', 'overview.health', 'overview.routing'])) {
@@ -57,6 +60,7 @@ export function planOverview(holds: Holds, isCeo: boolean): OverviewPlan {
       retention: everything,
     },
     usage,
+    clientUsage,
     money: {
       revenue: holds('economics.read'),
       providerCost: holds('economics.provider_cost'),
@@ -75,7 +79,7 @@ export function isOverviewSection(value: string): value is OverviewSection {
 export function sectionsOf(plan: OverviewPlan): OverviewSection[] {
   const sections: OverviewSection[] = [];
   if (plan.people.accounts || plan.people.active || plan.people.retention) sections.push('people');
-  if (plan.usage.length > 0) sections.push('usage');
+  if (plan.usage.length > 0 || plan.clientUsage.length > 0) sections.push('usage');
   if (plan.money.revenue || plan.money.providerCost) sections.push('money');
   if (plan.broken.size > 0) sections.push('broken');
   return sections;

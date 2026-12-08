@@ -16,6 +16,7 @@ import RoutingControlPanel from '@/features/admin/components/RoutingControlPanel
 import RouteEconomicsPanel from '@/features/admin/components/RouteEconomicsPanel';
 import RoutingHealthPanel from '@/features/admin/components/RoutingHealthPanel';
 import ServiceDashboardsPanel from '@/features/admin/components/ServiceDashboardsPanel';
+import SettingsRegistryPanel from '@/features/admin/components/SettingsRegistryPanel';
 import ServiceHealthPanel from '@/features/admin/components/ServiceHealthPanel';
 import SupportTicketQueuePanel, {
   type TicketScope,
@@ -106,6 +107,8 @@ function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
       return <RoutingControlPanel />;
     case 'testAccounts':
       return <TestAccountsPanel />;
+    case 'settingsRegistry':
+      return <SettingsRegistryPanel />;
   }
 }
 

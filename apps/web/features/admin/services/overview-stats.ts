@@ -11,10 +11,13 @@ import { readEconomicsSummary } from './economics-summary';
 import type { Kpi } from './founder-kpis';
 import type { OverviewPlan, OverviewSection } from './overview-stats-plan';
 import {
+  readClientBreakdown,
   readFreePaidSplit,
   readRetentionByPlan,
   readUsageBreakdown,
   statisticsWindow,
+  type ClientBreakdown,
+  type ClientDimension,
   type FreePaidCounts,
   type PlanRetention,
   type UsageBreakdown,
@@ -48,6 +51,8 @@ export interface OverviewStats {
   readonly sections: readonly OverviewSection[];
   readonly people?: PeopleStats;
   readonly usage?: Partial<Record<UsageDimension, Kpi<UsageBreakdown>>>;
+  /** Advisory device class and operating system, from consented analytics events only. */
+  readonly clientUsage?: Partial<Record<ClientDimension, Kpi<ClientBreakdown>>>;
   readonly money?: Kpi<MoneyStats>;
   /** Which money figures the viewer may read, so a page draws a card only for those. */
   readonly moneyView?: { readonly revenue: boolean; readonly providerCost: boolean };
@@ -102,7 +107,7 @@ export async function readOverviewStats(
   const wants = (section: OverviewSection) => sections.includes(section);
 
   const needsSplit = wants('people') && (plan.people.accounts || plan.people.active);
-  const [split, retention, usage, money, broken] = await Promise.all([
+  const [split, retention, usage, clientUsage, money, broken] = await Promise.all([
     needsSplit
       ? readFreePaidSplit(window, db).catch((error: unknown) => {
           logger.error({ error }, '[overview-stats] the free and paid split could not be read');
@@ -120,6 +125,19 @@ export async function readOverviewStats(
                 dimension,
                 await measured(`usage-${dimension}`, () =>
                   readUsageBreakdown(dimension, window, db),
+                ),
+              ] as const,
+          ),
+        )
+      : undefined,
+    wants('usage')
+      ? Promise.all(
+          plan.clientUsage.map(
+            async (dimension) =>
+              [
+                dimension,
+                await measured(`usage-${dimension}`, () =>
+                  readClientBreakdown(dimension, window, db),
                 ),
               ] as const,
           ),
@@ -146,6 +164,9 @@ export async function readOverviewStats(
     sections: sections.filter((section) => wants(section)),
     ...(people ? { people } : {}),
     ...(usage ? { usage: Object.fromEntries(usage) as OverviewStats['usage'] } : {}),
+    ...(clientUsage && clientUsage.length > 0
+      ? { clientUsage: Object.fromEntries(clientUsage) as OverviewStats['clientUsage'] }
+      : {}),
     ...(money ? { money, moneyView: { ...plan.money } } : {}),
     ...(broken ? { broken } : {}),
   };

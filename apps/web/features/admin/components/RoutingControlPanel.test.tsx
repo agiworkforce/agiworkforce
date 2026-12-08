@@ -82,6 +82,12 @@ beforeEach(() => {
 });
 
 describe('RoutingControlPanel', () => {
+  it('reports an answer that is not the routing view instead of failing to render it', async () => {
+    http.requestJson.mockResolvedValue({});
+    render(<RoutingControlPanel />);
+    expect(await screen.findByText(/cannot read|Could not load/i)).toBeTruthy();
+  });
+
   it('shows the stage, each admitted route with its health, and the last change', async () => {
     respond({ canApply: true, canPropose: true });
     render(<RoutingControlPanel />);

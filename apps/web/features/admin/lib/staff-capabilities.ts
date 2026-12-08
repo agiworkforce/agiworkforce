@@ -110,6 +110,14 @@ export const CAPABILITY_DEFINITIONS = {
   'feedback.read': capability(['support'], 'Read user feedback.'),
   'feedback.triage': capability(['support'], 'Mark feedback read or resolved.'),
   'tickets.manage': capability(['support'], 'Read, answer and open support tickets.'),
+  'settings.view': capability(
+    ['finance', 'operations', 'engineering'],
+    'Open the settings registry; each setting names the capability that changes it and who may read it.',
+  ),
+  'settings.manage_platform': capability(
+    [],
+    'Change the platform settings that no narrower capability governs.',
+  ),
   'ads.view': capability(['analyst'], 'Read the ads panel.'),
   'ads.manage': capability([], 'Change ads settings.'),
   'staff.grant_roles': capability([], 'Grant and revoke staff roles.'),
@@ -248,6 +256,8 @@ export const ROUTE_CAPABILITIES: Readonly<Record<string, RouteRequirement>> = {
   'PATCH /api/admin/sso/[id]': ORG_ADMIN,
   'POST /api/admin/sso/verify-domain': ORG_ADMIN,
   'PUT /api/admin/sso/verify-domain': ORG_ADMIN,
+  'GET /api/admin/settings': 'settings.view',
+  'POST /api/admin/settings': 'settings.view',
   'GET /api/admin/staff-roles': 'staff.grant_roles',
   'POST /api/admin/staff-roles': 'staff.grant_roles',
   'DELETE /api/admin/staff-roles': 'staff.grant_roles',

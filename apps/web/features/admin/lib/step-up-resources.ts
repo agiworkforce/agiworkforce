@@ -51,3 +51,16 @@ export function upgradeCodeIssueResource(input: {
       : new Date(parsed).toISOString();
   return `upgrade-code-issue|${code}|${input.maxRedemptions}|${expires}`;
 }
+
+/**
+ * A registry setting change is bound to the setting and the value it will hold, so a
+ * proof given for one value is refused for another. A rollback names the value it
+ * restores, or `default` when it clears the stored value.
+ */
+export function settingChangeResource(
+  key: string,
+  action: 'set' | 'rollback',
+  valueJson: string,
+): string {
+  return `setting|${key}|${action}|${valueJson}`;
+}

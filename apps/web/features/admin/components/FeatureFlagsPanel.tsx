@@ -4,6 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
+import {
+  ADVISORY_TARGETING_NOTE,
+  TARGETABLE_DEVICE_CLASSES,
+  TARGETABLE_OPERATING_SYSTEMS,
+} from '@/lib/advisory-dimensions';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import type { FlagDefinition, FlagOverride } from '@/lib/feature-flags/flag-definition';
@@ -702,9 +707,15 @@ export default function FeatureFlagsPanel() {
           <textarea
             className={`${FIELD_CLASS} min-h-40 font-mono text-sm`}
             value={form.rules}
+            aria-describedby="flag-rules-advisory"
             onChange={(event) => setForm((current) => ({ ...current, rules: event.target.value }))}
           />
         </label>
+        <p id="flag-rules-advisory" className="mt-1 text-sm text-muted-foreground">
+          A rule&apos;s conditions may also name <code>deviceClasses</code> (
+          {TARGETABLE_DEVICE_CLASSES.join(', ')}) and <code>operatingSystems</code> (
+          {TARGETABLE_OPERATING_SYSTEMS.join(', ')}). {ADVISORY_TARGETING_NOTE}
+        </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button className={ACTION_CLASS} disabled={busy} onClick={submitDefinition}>
             {editingVersion === null ? 'Create flag' : 'Save flag'}

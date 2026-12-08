@@ -49,6 +49,39 @@ export const StaffLimitsChangeRequestSchema = z.discriminatedUnion('action', [
 ]);
 export type StaffLimitsChangeRequest = z.infer<typeof StaffLimitsChangeRequestSchema>;
 
+const SettingValueSchema = z.union([
+  z.number(),
+  z.boolean(),
+  z.string().max(240),
+  z.array(z.string().max(240)).max(100),
+]);
+
+/**
+ * A change to one registry setting, or the rollback of its last change. The key and
+ * the value are checked by the server against the setting's definition (type, bounds,
+ * owner); a rollback names the value the person was shown it would restore, `null`
+ * for clearing the stored value, so a proof given for one restore is not spent on another.
+ */
+export const SettingChangeRequestSchema = z.discriminatedUnion('action', [
+  z
+    .object({
+      action: z.literal('set'),
+      key: z.string().min(2).max(64),
+      value: SettingValueSchema,
+      confirm: z.string().max(120).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal('rollback'),
+      key: z.string().min(2).max(64),
+      expected: SettingValueSchema.nullable(),
+      confirm: z.string().max(120).optional(),
+    })
+    .strict(),
+]);
+export type SettingChangeRequest = z.infer<typeof SettingChangeRequestSchema>;
+
 export const TEST_ACCOUNT_REASON_MAX_LENGTH = 280;
 
 export const TestAccountRegisterRequestSchema = z.object({

@@ -18,6 +18,13 @@ export interface FlagSubject {
   country: string | null;
   surface: string | null;
   clientVersion: string | null;
+  /**
+   * Advisory request dimensions (D-2026-12-08-14), read from headers the caller sets. Optional so
+   * a subject built without a request carries none, which matches no rule that names one. Never
+   * an input to an entitlement, billing or security decision.
+   */
+  deviceClass?: string | null;
+  os?: string | null;
   /** Staff of this deployment. Absent means unestablished, which is not staff. */
   internalStaff?: boolean;
   /**
@@ -103,6 +110,8 @@ function conditionsMatchUnless(
     includesValue(conditions.roles, subject.role) &&
     (unknown.has('plan') || includesValue(conditions.plans, subject.plan)) &&
     includesValue(conditions.regions, subject.region) &&
+    includesValue(conditions.deviceClasses, subject.deviceClass ?? null) &&
+    includesValue(conditions.operatingSystems, subject.os ?? null) &&
     (unknown.has('country') || includesValue(conditions.countries, subject.country)) &&
     (unknown.has('surface') || includesValue(conditions.surfaces, subject.surface)) &&
     (unknown.has('clientVersion') ||

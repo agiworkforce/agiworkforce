@@ -10,7 +10,12 @@ import { requestJson } from '@/shared/utils/request-json';
 import type { Kpi } from '../services/founder-kpis';
 import type { OverviewStats } from '../services/overview-stats';
 import type { OverviewSection } from '../services/overview-stats-plan';
-import type { UsageBreakdown, UsageDimension } from '../services/usage-breakdown';
+import type {
+  ClientBreakdown,
+  ClientDimension,
+  UsageBreakdown,
+  UsageDimension,
+} from '../services/usage-breakdown';
 import {
   formatCount,
   formatCreditAmount,
@@ -38,6 +43,29 @@ const USAGE_TITLE: Record<UsageDimension, string> = {
   model: 'By model',
   provider: 'By provider',
   surface: 'By surface',
+};
+
+const CLIENT_TITLE: Record<ClientDimension, string> = {
+  deviceClass: 'By device class',
+  os: 'By operating system',
+};
+
+const CLIENT_COLUMN: Record<ClientDimension, string> = {
+  deviceClass: 'Device class',
+  os: 'Operating system',
+};
+
+const CLIENT_KEY_LABEL: Readonly<Record<string, string>> = {
+  desktop: 'Desktop',
+  mobile: 'Mobile',
+  tablet: 'Tablet',
+  windows: 'Windows',
+  macos: 'macOS',
+  linux: 'Linux',
+  ios: 'iOS',
+  android: 'Android',
+  chromeos: 'ChromeOS',
+  unknown: 'Unknown',
 };
 
 function planLabel(plan: string): string {
@@ -153,6 +181,61 @@ function UsageTable({
   );
 }
 
+function ClientUsageTable({
+  dimension,
+  kpi,
+}: {
+  dimension: ClientDimension;
+  kpi: Kpi<ClientBreakdown> | undefined;
+}) {
+  if (kpi === undefined) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-medium">{CLIENT_TITLE[dimension]}</h3>
+      {kpi.state !== 'value' ? (
+        <p
+          className={`text-sm ${kpi.state === 'unavailable' ? 'text-danger' : 'text-muted-foreground'}`}
+        >
+          {kpi.state === 'empty' ? NOTHING_TO_MEASURE : KPI_UNAVAILABLE}
+        </p>
+      ) : (
+        <div className={TABLE_WRAP_CLASS}>
+          <table className="w-full text-sm">
+            <caption className="sr-only">Events and people {CLIENT_TITLE[dimension]}</caption>
+            <thead className="bg-card text-start">
+              <tr>
+                <th scope="col" className="p-3 font-medium">
+                  {CLIENT_COLUMN[dimension]}
+                </th>
+                <th scope="col" className="p-3 text-end font-medium">
+                  People
+                </th>
+                <th scope="col" className="p-3 text-end font-medium">
+                  Events
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {kpi.value.rows.map((row) => (
+                <tr key={row.key} className="border-t border-border">
+                  <td className="p-3">{CLIENT_KEY_LABEL[row.key] ?? row.key}</td>
+                  <td className="p-3 text-end tabular-nums">{formatCount(row.users)}</td>
+                  <td className="p-3 text-end tabular-nums">{formatCount(row.events)}</td>
+                </tr>
+              ))}
+              <tr className="border-t border-border bg-card font-medium">
+                <td className="p-3">All</td>
+                <td className="p-3 text-end tabular-nums">{formatCount(kpi.value.totalUsers)}</td>
+                <td className="p-3 text-end tabular-nums">{formatCount(kpi.value.totalEvents)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function retentionCell(cell: { cohort: number; returned: number; rate: number | null }): string {
   return cell.rate === null
     ? NOTHING_TO_MEASURE
@@ -233,9 +316,18 @@ function PeopleSection({ stats }: { stats: NonNullable<OverviewStats['people']> 
   );
 }
 
-function UsageSection({ usage }: { usage: NonNullable<OverviewStats['usage']> }) {
+function UsageSection({
+  usage,
+  clientUsage,
+}: {
+  usage: NonNullable<OverviewStats['usage']>;
+  clientUsage: OverviewStats['clientUsage'];
+}) {
   const dimensions = (Object.keys(USAGE_TITLE) as UsageDimension[]).filter(
     (dimension) => usage[dimension] !== undefined,
+  );
+  const clientDimensions = (Object.keys(CLIENT_TITLE) as ClientDimension[]).filter(
+    (dimension) => clientUsage?.[dimension] !== undefined,
   );
   return (
     <section aria-labelledby="overview-usage-title" className="flex flex-col gap-4">
@@ -249,6 +341,24 @@ function UsageSection({ usage }: { usage: NonNullable<OverviewStats['usage']> })
           <UsageTable key={dimension} dimension={dimension} kpi={usage[dimension]} />
         ))}
       </div>
+      {clientDimensions.length > 0 ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">
+            Device and operating system come from the request and can be set by the caller. They
+            count events from accounts that allowed product analytics, and events recorded before
+            they were stored or without a request read as Unknown.
+          </p>
+          <div className="grid gap-6 lg:grid-cols-2">
+            {clientDimensions.map((dimension) => (
+              <ClientUsageTable
+                key={dimension}
+                dimension={dimension}
+                kpi={clientUsage?.[dimension]}
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -419,7 +529,9 @@ export default function OverviewStatsPanel({ hide = [] }: { hide?: readonly Over
   return (
     <div className="flex flex-col gap-8" aria-label="Overview statistics" role="region">
       {stats.people && shown('people') ? <PeopleSection stats={stats.people} /> : null}
-      {stats.usage && shown('usage') ? <UsageSection usage={stats.usage} /> : null}
+      {stats.usage && shown('usage') ? (
+        <UsageSection usage={stats.usage} clientUsage={stats.clientUsage} />
+      ) : null}
       {stats.money && stats.moneyView && shown('money') ? (
         <MoneySection money={stats.money} view={stats.moneyView} />
       ) : null}

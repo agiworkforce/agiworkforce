@@ -784,6 +784,15 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     validate: isPositiveNumber,
     description: 'what a second of sandbox compute costs, which the cost ledger meters with',
   }),
+  published('AGI_PRODUCT_ANALYTICS_RETENTION_DAYS', {
+    type: 'integer',
+    owner: 'apps/web/lib/server/settings-registry',
+    defaultValue: '180',
+    requiredIn: [],
+    validate: isPositiveNumber,
+    description:
+      'the days of raw product analytics events kept until a value stored in the settings registry replaces it; a value that is not a whole number of 1 to 3650 is ignored',
+  }),
   published('LOG_LEVEL', {
     type: 'enum',
     owner: 'apps/web/lib',

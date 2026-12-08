@@ -103,7 +103,7 @@ describe('the route capability registry covers every admin route', () => {
     .sort();
 
   it('finds the whole admin route tree rather than an empty directory', () => {
-    expect(files).toBe(52);
+    expect(files).toBe(53);
     expect(keys.length).toBeGreaterThanOrEqual(files);
   });
 
@@ -289,6 +289,7 @@ describe('role capabilities', () => {
         'audit.read_full',
         'ads.view',
         'ads.manage',
+        'settings.manage_platform',
       ],
     },
     finance: {
@@ -303,6 +304,7 @@ describe('role capabilities', () => {
         'economics.provider_cost',
         'plans.read',
         'upgrade_codes.manage',
+        'settings.view',
       ],
       lacks: [
         'plans.manage',
@@ -317,10 +319,11 @@ describe('role capabilities', () => {
         'staff.grant_roles',
         'ads.view',
         'ads.manage',
+        'settings.manage_platform',
       ],
     },
     operations: {
-      has: ['overview.view', 'overview.health', 'health.read', 'levers.manage'],
+      has: ['overview.view', 'overview.health', 'health.read', 'levers.manage', 'settings.view'],
       lacks: [
         'account.lookup_billing',
         'account.lookup_full',
@@ -336,6 +339,7 @@ describe('role capabilities', () => {
         'test_account.manage',
         'ads.view',
         'ads.manage',
+        'settings.manage_platform',
       ],
     },
     engineering: {
@@ -351,6 +355,7 @@ describe('role capabilities', () => {
         'flags.read',
         'flags.manage',
         'test_account.manage',
+        'settings.view',
       ],
       lacks: [
         'economics.read',
@@ -365,6 +370,7 @@ describe('role capabilities', () => {
         'staff.grant_roles',
         'ads.view',
         'ads.manage',
+        'settings.manage_platform',
       ],
     },
     analyst: {
@@ -389,6 +395,7 @@ describe('role capabilities', () => {
         'feedback.read',
         'staff.grant_roles',
         'ads.manage',
+        'settings.manage_platform',
       ],
     },
   };

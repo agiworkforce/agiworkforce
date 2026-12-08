@@ -62,6 +62,19 @@ beforeEach(() => {
   );
 });
 
+describe('FeatureFlagsPanel names the advisory targeting conditions', () => {
+  it('lists the device classes and systems a rule may name and says they are advisory', async () => {
+    render(<FeatureFlagsPanel />);
+    await screen.findByText('composer.voice_mode');
+    const note = document.getElementById('flag-rules-advisory');
+    expect(note?.textContent).toContain('deviceClasses');
+    expect(note?.textContent).toContain('desktop, mobile, tablet');
+    expect(note?.textContent).toContain('windows, macos, linux, ios, android, chromeos');
+    expect(note?.textContent).toContain('can be set by the caller');
+    expect(note?.textContent).not.toContain('unknown,');
+  });
+});
+
 describe('FeatureFlagsPanel confirms every change and binds each proof to its flag', () => {
   it('asks before a new flag is created and sends nothing until confirmed', async () => {
     render(<FeatureFlagsPanel />);

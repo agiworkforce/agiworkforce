@@ -5,6 +5,7 @@ import { isRouteOverrideFlagKey } from './route-override-key';
 import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
 
+import { advisoryTargetingRefusal } from './advisory-flag-scope';
 import { BILLING_UPGRADES_OPEN_FLAG_KEY, billingUpgradesOpenDefinition } from './billing-upgrades';
 import { CLOUD_COMPUTER_FLAG_KEY, cloudComputerFlagDefinition } from './cloud-computer';
 import {
@@ -104,11 +105,17 @@ function refusePlatformLever(key: string): void {
   }
 }
 
+function refuseAdvisoryTargeting(input: FlagDefinitionInput): void {
+  const refusal = advisoryTargetingRefusal(input);
+  if (refusal) throw createError.conflict(refusal);
+}
+
 export async function createFlag(
   actor: AdminActor,
   input: FlagDefinitionInput,
 ): Promise<FlagDefinition> {
   refusePlatformLever(input.key);
+  refuseAdvisoryTargeting(input);
   const created = await insertFlagDefinition(input);
   if (!created) throw createError.conflict(`A flag named ${input.key} already exists`);
   await auditFlagChange(actor, created, 'created', COMPARED_FIELDS);
@@ -121,6 +128,7 @@ export async function updateFlag(
   expectedVersion: number,
 ): Promise<FlagDefinition> {
   refusePlatformLever(input.key);
+  refuseAdvisoryTargeting(input);
   const before = await getFlagDefinition(input.key);
   if (!before || before.archivedAt !== null)
     throw createError.notFound('No active flag by that name');
