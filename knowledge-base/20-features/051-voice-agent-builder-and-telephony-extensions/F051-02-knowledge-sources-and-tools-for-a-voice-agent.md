@@ -187,7 +187,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Feature absent | No controls exist on any app. | audit/ledger/ecosystem-capability-ledger.jsonl: S51.05, S51.06 |
 | File limit reached (neighbour) | Text agents refuse the 21st file with 'An agent holds up to 20 files.' | apps/web/lib/services/custom-agent-service.ts:779-780 |
-| Unsafe upload (neighbour) | refuseUnsafeUpload blocks it on the files route. | apps/web/app/api/custom-agents/[id]/files/route.ts |
+| Unsafe upload (neighbour) | refuseUnsafeWholeUpload blocks it on the files route. | apps/web/app/api/custom-agents/[id]/files/route.ts |
 | Tool failure, timeout, offline during a call | not handled in the code for voice agents; neighbour live voice defines per-tool timeouts (apps/web/lib/voice/live-voice-tools.ts:76). | apps/web/lib/voice/live-voice-tools.ts:76 |
 
 ## 9. Verification

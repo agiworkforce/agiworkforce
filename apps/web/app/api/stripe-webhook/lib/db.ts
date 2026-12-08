@@ -14,10 +14,7 @@ import {
   isPriceIdRegistered,
 } from '@/lib/price-tier-mapping';
 import { getSubscriptionPeriod, getSubscriptionCouponId } from '@/lib/stripe-types';
-import {
-  getPlanUsageBudgetCents,
-  MICROUSD_PER_LEDGER_CENT,
-} from '@/lib/server/managed-usage-policy';
+import { MICROUSD_PER_LEDGER_CENT } from '@/lib/server/managed-usage-policy';
 import { toIsoTimestamp } from '@/lib/server/capability-limit-resets';
 import { isStripeResourceMissing, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -52,7 +49,7 @@ import { toStoredSubscriptionStatus } from './subscription-status';
 import { hasOpenDisputeHold } from './dispute-events';
 import { stripeIdOf } from './stripe-ref';
 import { subscriptionAccessRank } from '@/lib/services/subscription-access-policy';
-import { carriesUsageIntoPlanChange } from '@/lib/billing/plan-upgrade';
+import { carriesUsageIntoPlanChange, usageCarryFitsAllowance } from '@/lib/billing/plan-upgrade';
 import {
   cancelDuplicateSubscription,
   duplicateCollectionSnapshot,
@@ -736,14 +733,16 @@ export async function upsertSubscriptionFromSession(
       [resolvedUserId],
     );
     const existing = existingRows[0];
-    const previousBudget = getPlanUsageBudgetCents(previousPlanTier ?? '', 'monthly');
-    const nextBudget = getPlanUsageBudgetCents(planTier, 'monthly');
     if (
       existing &&
       previousPlanTier &&
       existing.plan_tier === previousPlanTier &&
-      previousBudget > 0 &&
-      nextBudget >= previousBudget
+      // The same inputs the carry below receives: the previous plan at the
+      // current catalog, the new one at the catalog version this checkout sold.
+      usageCarryFitsAllowance(
+        { tier: previousPlanTier },
+        { tier: planTier, catalogVersion: catalogVersionSold(session.metadata) },
+      )
     ) {
       replacedEntitlement = { id: existing.id, planTier: previousPlanTier };
     } else {
@@ -1303,15 +1302,17 @@ export async function updateSubscriptionFromStripeSubscription(
             [resolvedUserId],
           );
           const existing = existingRows[0];
-          const previousBudget = getPlanUsageBudgetCents(previousPlanTier ?? '', 'monthly');
-          const nextBudget = getPlanUsageBudgetCents(planTier, 'monthly');
           if (
             existing &&
             previousPlanTier &&
             existing.plan_tier === previousPlanTier &&
             !isStripeSubscriptionId(existing.stripe_subscription_id) &&
-            previousBudget > 0 &&
-            nextBudget >= previousBudget
+            // The same inputs the carry below receives (plan_catalog_version
+            // of the row this event creates).
+            usageCarryFitsAllowance(
+              { tier: previousPlanTier },
+              { tier: planTier, catalogVersion: catalogVersionSold(subscription.metadata) },
+            )
           ) {
             replacedUnlinkedEntitlement = {
               id: existing.id,

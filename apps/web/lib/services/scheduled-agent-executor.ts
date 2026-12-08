@@ -12,8 +12,10 @@ import {
   classifyTaskLocally,
   detectIndicScript,
   MODEL_POLICY_UNAVAILABLE,
+  type SwitchedOffSubjects,
 } from '@agiworkforce/routing';
 import { sideCallTrainingOptOut } from '@/lib/server/side-call-training-policy';
+import type { InferenceSwitchedOff } from '@/lib/feature-flags/inference-kill-switches';
 import {
   admitManagedCloudRoute,
   type ManagedCloudAccount,
@@ -663,8 +665,8 @@ function buildScheduledProcessedRequest(input: {
 /**
  * What the managed failover plan reads to move a failed step to the next route
  * admission ranked, inside the run's reservation and deadline. Every hop is
- * admitted again against the policy the run was admitted under, so a route the
- * account's rules or the operator switches have closed since is skipped.
+ * judged again against the policy and the switches the run was admitted under,
+ * plus any switch closed for everyone since, as an attended turn's hops are.
  */
 function scheduledFailoverFields(
   route: Pick<ScheduledRunRoute, 'routeId' | 'failover'>,
@@ -679,10 +681,29 @@ function scheduledFailoverFields(
     noTrainingOnly: failover.policy.noTrainingOnly,
     admittedRouteId: route.routeId,
     servingHarnessId: failover.harnessId,
+    ...(failover.switchedOff ? { switchedOff: failover.switchedOff } : {}),
   };
 }
 
-/** A route as a checkpoint stores it: the failover inputs belong to one run and are read again on resume. */
+/** The switches admission routed under, in the form a processed turn carries them. */
+function admittedSwitchedOff(
+  subjects: SwitchedOffSubjects | undefined,
+): InferenceSwitchedOff | undefined {
+  if (!subjects) return undefined;
+  return {
+    modelKeys: [...subjects.modelKeys],
+    providers: [...subjects.providers],
+    routeIds: [...subjects.routeIds],
+    ...(subjects.developers ? { developers: [...subjects.developers] } : {}),
+    ...(subjects.operators ? { operators: [...subjects.operators] } : {}),
+    ...(subjects.gateways ? { gateways: [...subjects.gateways] } : {}),
+  };
+}
+
+/**
+ * A route as a checkpoint stores it. The failover inputs belong to the run that
+ * was admitted; a resume continues on this route alone, without failover.
+ */
 function storedRouteOf(route: ScheduledRunRoute): ScheduledRunRoute {
   return {
     provider: route.provider,
@@ -1045,12 +1066,18 @@ export async function selectUnattendedRoute(
   if (route.harnessId.endsWith('/media')) {
     throw new Error('Scheduled media generation is unavailable');
   }
+  const switchedOff = admittedSwitchedOff(admission.request.switchedOff);
   return {
     provider: route.provider,
     providerModelId: route.providerModelId,
     modelKey: route.modelKey,
     routeId: route.routeId,
-    failover: { routes: route.fallbacks, policy: admission.policy, harnessId: route.harnessId },
+    failover: {
+      routes: route.fallbacks,
+      policy: admission.policy,
+      harnessId: route.harnessId,
+      ...(switchedOff ? { switchedOff } : {}),
+    },
   };
 }
 

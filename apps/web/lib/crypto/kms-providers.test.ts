@@ -12,6 +12,8 @@ import {
   createAzureKeyVaultProvider,
   createGcpKmsProvider,
   createKmsProviderRegistry,
+  guardedKmsFetch,
+  isAllowedKmsEndpointUrl,
 } from './kms-providers';
 
 const AWS_ENV = {
@@ -272,5 +274,47 @@ describe('the registry', () => {
 
   it('is empty rather than half-built when nothing is configured', () => {
     expect(createKmsProviderRegistry({ env: {} })).toEqual({});
+  });
+});
+
+describe('the hosts a KMS request may reach', () => {
+  it.each([
+    'https://kms.us-east-1.amazonaws.com/',
+    'https://kms.us-gov-west-1.amazonaws.com/',
+    'https://cloudkms.googleapis.com/v1/projects/p/locations/l/keyRings/r/cryptoKeys/k:encrypt',
+    'https://login.microsoftonline.com/tenant-1/oauth2/v2.0/token',
+    'https://acme.vault.azure.net/keys/tenant/1/wrapkey?api-version=7.4',
+  ])('allows %s', (url) => {
+    expect(isAllowedKmsEndpointUrl(url)).toBe(true);
+  });
+
+  it.each([
+    'http://kms.us-east-1.amazonaws.com/',
+    'https://kms.us-east-1.amazonaws.com.evil.example/',
+    'https://kms.not_a_region.amazonaws.com/',
+    'https://kms.us-east-1.amazonaws.com:8443/',
+    'https://user:pass@acme.vault.azure.net/keys/k',
+    'https://vault.azure.net/keys/k',
+    'https://acme.vault.azure.net.evil.example/keys/k',
+    'https://cloudkms.googleapis.com.evil.example/v1/x',
+    'https://169.254.169.254/latest/meta-data/',
+    'https://internal.service.local/',
+    'not a url',
+  ])('refuses %s', (url) => {
+    expect(isAllowedKmsEndpointUrl(url)).toBe(false);
+  });
+
+  it('sends nothing to a host no adapter builds, and bounds the ones it does send', async () => {
+    const { calls, fetchImpl } = responder([{ ok: true }]);
+    const dial = guardedKmsFetch({ fetchImpl });
+
+    await expect(dial('https://169.254.169.254/latest/meta-data/', {})).rejects.toThrow(
+      /not a key management host/,
+    );
+    expect(calls).toHaveLength(0);
+
+    await dial('https://kms.us-east-1.amazonaws.com/', { method: 'POST' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.init.signal).toBeInstanceOf(AbortSignal);
   });
 });

@@ -207,6 +207,18 @@ describe('a tool blocked mid-run stops running for the rest of the durable run',
     expect(result.isError).toBe(false);
   });
 
+  it('names the tool to the durable operation so its stored result can be reduced', async () => {
+    storedPermissionLevel('always-allow');
+    await executeCloudAgentWorkflowInvocation(makeInput());
+
+    await runDispatch('search_places');
+
+    expect(mocks.executeOperation).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ toolName: 'search_places', operationKind: 'tool' }),
+    );
+  });
+
   it('re-reads the decision on every dispatch, not once per run', async () => {
     storedPermissionLevel('always-allow');
     await executeCloudAgentWorkflowInvocation(makeInput());

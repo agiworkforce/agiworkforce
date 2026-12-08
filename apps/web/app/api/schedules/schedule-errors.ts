@@ -18,7 +18,7 @@ import {
  * The one answer every schedules route gives when the plan's allowance refuses
  * a schedule, whether it is being added or turned back on.
  */
-export function scheduleLimitRefusal(error: ScheduleLimitError): AppError {
+function scheduleLimitRefusal(error: ScheduleLimitError): AppError {
   return new AppError(ErrorCode.SUBSCRIPTION_REQUIRED, error.message, 403, {
     code: error.limit === 0 ? SCHEDULES_NOT_IN_PLAN_CODE : SCHEDULE_LIMIT_REACHED_CODE,
     limit: error.limit,

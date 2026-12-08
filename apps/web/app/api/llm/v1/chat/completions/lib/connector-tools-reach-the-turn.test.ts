@@ -9,6 +9,7 @@ vi.mock('@agiworkforce/types', async (importOriginal) => ({
 }));
 
 type ScanModule0 = typeof import('@/lib/server/terms');
+type StartCloudAgentWorkflowModule = typeof import('@/lib/workflows/start-cloud-agent-workflow');
 type ScanModule1 = typeof import('@/lib/github-app');
 type ScanModule2 = typeof import('@/lib/connectors/oauth-store');
 type ScanModule3 = typeof import('@/lib/services/cloud-agent-run-service');
@@ -176,7 +177,8 @@ vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: rlsMocks.getUserScopedDb,
   getVerifiedBearerUserScopedDb: rlsMocks.getUserScopedDb,
 }));
-vi.mock('@/lib/workflows/start-cloud-agent-workflow', () => ({
+vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => ({
+  ...(await importOriginal<StartCloudAgentWorkflowModule>()),
   startCloudAgentWorkflowExecution: workflowMocks.start,
   handOverStalledCloudAgentWorkflow: vi.fn(async () => true),
 }));

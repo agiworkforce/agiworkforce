@@ -884,8 +884,12 @@ function awaitedIfAsync(gate, unit) {
 }
 
 /**
- * Whether the promise a call returns is awaited, directly or through a chained
- * `.catch(...)` or `.then(...)` whose own promise is: `await gate().catch(f)`.
+ * Whether the promise a call returns is awaited with the gate's own verdict,
+ * directly or through a chained `.catch(handler)` that cannot allow:
+ * `await gate().catch(() => ({ allowed: false }))`. A `.then(...)` replaces the
+ * verdict with its callback's value, and a `.catch` handler carries it only
+ * when written inline and it throws or returns an object whose `allowed` is
+ * `false` or absent on every path, so a failed screen never turns into an allow.
  */
 function awaitedChain(call) {
   let child = call;
@@ -898,15 +902,53 @@ function awaitedChain(call) {
       ts.isNonNullExpression(parent) ||
       (ts.isPropertyAccessExpression(parent) &&
         parent.expression === child &&
-        (parent.name.text === 'catch' || parent.name.text === 'then')) ||
+        parent.name.text === 'catch') ||
       (ts.isCallExpression(parent) &&
         parent.expression === child &&
-        ts.isPropertyAccessExpression(child));
+        ts.isPropertyAccessExpression(child) &&
+        catchCannotAllow(parent));
     if (!carries) return false;
     child = parent;
     parent = parent.parent;
   }
   return false;
+}
+
+function catchCannotAllow(catchCall) {
+  const handler = catchCall.arguments[0];
+  if (!handler || !(ts.isArrowFunction(handler) || ts.isFunctionExpression(handler))) {
+    return false;
+  }
+  if (!ts.isBlock(handler.body)) return refusesVerdict(handler.body);
+  const returns = [];
+  let throws = false;
+  const visit = (node) => {
+    if (ts.isFunctionLike(node)) return;
+    if (ts.isReturnStatement(node)) returns.push(node);
+    else if (ts.isThrowStatement(node)) throws = true;
+    ts.forEachChild(node, visit);
+  };
+  ts.forEachChild(handler.body, visit);
+  if (returns.length === 0) return throws;
+  return returns.every((statement) => statement.expression && refusesVerdict(statement.expression));
+}
+
+/**
+ * An object written out whose `allowed` is `false` or absent, such as
+ * `{ unavailable: message }`: a branch on `allowed` refuses either. A spread
+ * or any other `allowed` value may allow, so it is not one.
+ */
+function refusesVerdict(expression) {
+  let node = expression;
+  while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) node = node.expression;
+  if (!ts.isObjectLiteralExpression(node)) return false;
+  return node.properties.every((property) => {
+    if (ts.isSpreadAssignment(property)) return false;
+    if (property.name?.getText() !== 'allowed') return true;
+    return (
+      ts.isPropertyAssignment(property) && property.initializer.kind === ts.SyntaxKind.FalseKeyword
+    );
+  });
 }
 
 /** `return gate(...)`: the caller receives the promise itself and awaits it there. */

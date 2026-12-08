@@ -7,6 +7,8 @@ vi.mock('server-only', () => ({}));
 
 const { readArchiveUpload } = await import('./archive-upload');
 const { PLUGIN_UPLOAD_FILE_FIELD } = await import('./constants');
+const { logger } = await import('@/lib/logger');
+const { UPLOAD_REJECTED_MESSAGE } = await import('@/lib/security/upload-scan');
 
 // WEB-LARGE-FILE-DLP-HEAD-ONLY-01: a plugin archive's bytes are compressed, so a scan of them
 // reads none of the text the archive unpacks into and the product stores.
@@ -40,9 +42,21 @@ describe('a plugin archive upload', () => {
     const archive = await skillArchive(`Set the key first:\n\n${SECRET}\n`);
     expect(new TextDecoder('latin1').decode(archive)).not.toContain('sk_live_');
 
-    await expect(
-      readArchiveUpload(uploadOf(archive), { acceptSingleSkill: true }),
-    ).rejects.toThrow();
+    const warn = vi.spyOn(logger, 'warn');
+
+    await expect(readArchiveUpload(uploadOf(archive), { acceptSingleSkill: true })).rejects.toThrow(
+      UPLOAD_REJECTED_MESSAGE,
+    );
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        archiveEntry: expect.stringContaining('setup.md'),
+        findings: expect.arrayContaining([
+          expect.objectContaining({ code: 'credential_material' }),
+        ]),
+      }),
+      expect.any(String),
+    );
+    warn.mockRestore();
   });
 
   it('keeps an archive whose files hold no credential', async () => {

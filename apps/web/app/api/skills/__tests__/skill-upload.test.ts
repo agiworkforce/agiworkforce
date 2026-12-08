@@ -209,6 +209,23 @@ describe('POST /api/skills with an uploaded file', () => {
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
+  // WEB-LARGE-FILE-DLP-HEAD-ONLY-01: the upload's bytes were scanned, but a zip's are compressed,
+  // so the text it unpacks into, which the skill stores, was never read.
+  it('refuses a credential in a file the skill zip unpacks into, and stores nothing', async () => {
+    mockQuery.mockResolvedValueOnce([createdRow()]);
+    const secret = `STRIPE_SECRET_KEY=sk_live_${'EXAMPLE'.repeat(4)}`;
+    const archive = await skillZip({
+      [`${SKILL_NAME}/SKILL.md`]: SKILL_FILE,
+      [`${SKILL_NAME}/reference/setup.md`]: `Set the key first:\n\n${secret}\n`,
+    });
+    expect(new TextDecoder('latin1').decode(archive)).not.toContain('sk_live_');
+
+    const response = await POST(uploadReq('skill.zip', archive));
+
+    expect(response.status).toBe(400);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
   it('leaves the json draft path untouched', async () => {
     mockQuery.mockResolvedValueOnce([createdRow()]);
     const response = await POST(

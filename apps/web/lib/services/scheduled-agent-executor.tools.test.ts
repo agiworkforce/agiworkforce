@@ -1,5 +1,9 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { listCanonicalModels, type ModelMetadata } from '@agiworkforce/types';
+import {
+  listCanonicalModels,
+  listManagedRoutesForModel,
+  type ModelMetadata,
+} from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop');
 type ScanModule1 =
   typeof import('@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions');
@@ -14,14 +18,6 @@ type OriginalModule2 = typeof import('@/lib/services/spend-limit-service');
 type OriginalModule1 = typeof import('@/lib/services/provider-adapter-service');
 
 vi.mock('server-only', () => ({}));
-type RoutingRequestModule = typeof import('@/lib/server/managed-cloud-routing/routing-request');
-// Each failover hop is judged against the run's policy snapshot by the routing
-// owner's own rules, which have their own suite; here every hop is admitted so
-// the question is only whether a failed step moves at all.
-vi.mock('@/lib/server/managed-cloud-routing/routing-request', async (importOriginal) => ({
-  ...(await importOriginal<RoutingRequestModule>()),
-  explainManagedHopAdmission: () => [],
-}));
 type OrganizationPolicyGateModule = typeof import('@/lib/services/organization-policy-gate');
 // Admission reads a workspace member's inference restrictions on the owner
 // connection, which this file does not wire; route access has its own suite
@@ -162,6 +158,7 @@ import { executeScheduledAgent } from './scheduled-agent-executor';
 import type { ScheduleTask } from './schedule-service';
 import { createWorkspaceMemberDatabaseFake } from '@/test/database-adapter-fake';
 import { canAccessModel } from '@/lib/model-tiers';
+import { readInferenceKillSwitches } from '@/lib/feature-flags/inference-kill-switches';
 
 type ConnectorCapabilityModule = typeof import('@/lib/connectors/connector-capability');
 
@@ -180,8 +177,12 @@ const FALLBACK_TOOL_MODEL = requireCatalogModel(
     model.id !== TOOL_CAPABLE_MODEL.id &&
     model.provider === TOOL_CAPABLE_MODEL.provider &&
     model.capabilities.tools === true &&
-    canAccessModel(model.id, 'pro'),
+    canAccessModel(model.id, 'pro') &&
+    listManagedRoutesForModel(model.id).length > 0,
 );
+// A real managed route, so each failover hop is judged by the routing owner's
+// own admission rules rather than waved through.
+const FALLBACK_ROUTE = listManagedRoutesForModel(FALLBACK_TOOL_MODEL.id)[0]!;
 
 function sseStreamFrom(lines: string[]): ReadableStream {
   const encoder = new TextEncoder();
@@ -274,6 +275,44 @@ function routeTo(model: ModelMetadata) {
     fallbacks: [],
     reason: 'preferred_slot',
   } as never);
+}
+
+/** Admission picks the tool-capable model and ranks a real managed route behind it. */
+function routeWithFallback(): void {
+  vi.mocked(resolveAutoRoute).mockReturnValue({
+    status: 'selected',
+    requestedSelection: 'auto-balanced',
+    requestedProfile: 'balanced',
+    effectiveProfile: 'balanced',
+    taskType: 'general',
+    modelKey: TOOL_CAPABLE_MODEL.id,
+    provider: TOOL_CAPABLE_MODEL.provider,
+    providerModelId: TOOL_CAPABLE_MODEL.id,
+    routeId: 'route-1',
+    harnessId: 'managed/chat',
+    fallbacks: [
+      {
+        modelKey: FALLBACK_TOOL_MODEL.id,
+        provider: FALLBACK_ROUTE.provider,
+        providerModelId: FALLBACK_ROUTE.providerModelId,
+        routeId: FALLBACK_ROUTE.routeId,
+        harnessId: 'managed/chat',
+      },
+    ],
+    reason: 'preferred_slot',
+  } as never);
+}
+
+/** The admitted route fails before it answers; any other route answers. */
+function failFirstRoute(): void {
+  mockBuildToolLoopStream.mockImplementation(
+    async (_provider: string, _processed: unknown, request: { model: string }) => {
+      if (request.model === TOOL_CAPABLE_MODEL.id) {
+        throw Object.assign(new Error('Service unavailable'), { status: 503 });
+      }
+      return sseStreamFrom([chunk({ content: 'Answered elsewhere.' }), chunk({}, 'stop')]);
+    },
+  );
 }
 
 describe('scheduled agent tool access', () => {
@@ -370,36 +409,8 @@ describe('scheduled agent tool access', () => {
   // WEB-SCHEDULE-RUN-DEADLINE-01: a step whose route fails before it answers
   // moves to the next route admission ranked, instead of ending the run.
   it('answers from the next admitted route when the first one is unavailable', async () => {
-    vi.mocked(resolveAutoRoute).mockReturnValue({
-      status: 'selected',
-      requestedSelection: 'auto-balanced',
-      requestedProfile: 'balanced',
-      effectiveProfile: 'balanced',
-      taskType: 'general',
-      modelKey: TOOL_CAPABLE_MODEL.id,
-      provider: TOOL_CAPABLE_MODEL.provider,
-      providerModelId: TOOL_CAPABLE_MODEL.id,
-      routeId: 'route-1',
-      harnessId: 'managed/chat',
-      fallbacks: [
-        {
-          modelKey: FALLBACK_TOOL_MODEL.id,
-          provider: FALLBACK_TOOL_MODEL.provider,
-          providerModelId: FALLBACK_TOOL_MODEL.id,
-          routeId: 'route-2',
-          harnessId: 'managed/chat',
-        },
-      ],
-      reason: 'preferred_slot',
-    } as never);
-    mockBuildToolLoopStream.mockImplementation(
-      async (_provider: string, _processed: unknown, request: { model: string }) => {
-        if (request.model === TOOL_CAPABLE_MODEL.id) {
-          throw Object.assign(new Error('Service unavailable'), { status: 503 });
-        }
-        return sseStreamFrom([chunk({ content: 'Answered elsewhere.' }), chunk({}, 'stop')]);
-      },
-    );
+    routeWithFallback();
+    failFirstRoute();
 
     const result = await executeScheduledAgent(
       task,
@@ -421,7 +432,27 @@ describe('scheduled agent tool access', () => {
     });
   });
 
-  it('stores a paused run on its route alone, so a resume reads the account rules again', async () => {
+  it('never moves to a route that was switched off for the account when the run was admitted', async () => {
+    // The routing owner already leaves a switched-off route out of the ranking;
+    // this is the hop's own check, which must hold if a ranking ever carries one.
+    vi.mocked(readInferenceKillSwitches).mockResolvedValueOnce({
+      status: 'read',
+      switchedOff: { modelKeys: [], providers: [], routeIds: [FALLBACK_ROUTE.routeId] },
+    });
+    routeWithFallback();
+    failFirstRoute();
+
+    await expect(
+      executeScheduledAgent(task, new AbortController().signal, 'run-switched-off', executionScope),
+    ).rejects.toThrow();
+
+    const models = mockBuildToolLoopStream.mock.calls.map(
+      (call) => (call[2] as { model: string }).model,
+    );
+    expect(models).not.toContain(FALLBACK_TOOL_MODEL.id);
+  });
+
+  it('stores a paused run on its route alone, without the failover inputs of the run that paused', async () => {
     mockLoadUserConnectorToolCatalog.mockResolvedValue({
       tools: [CONNECTOR_TOOL],
       dropped: [],

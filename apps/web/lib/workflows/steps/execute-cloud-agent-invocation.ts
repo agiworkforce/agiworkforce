@@ -830,6 +830,7 @@ async function runCloudAgentWorkflowInvocation(
           operationKind: 'tool',
           retrySafety,
           payload: toolCall,
+          toolName: toolCall.qualifiedName,
           resultSchema: ToolResultSchema,
           execute,
           usage: (result) =>

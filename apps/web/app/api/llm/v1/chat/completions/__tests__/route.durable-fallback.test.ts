@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  */
 import { NextRequest } from 'next/server';
 import { requireProviderDefaultModel } from '@agiworkforce/types';
+import { CloudAgentWorkflowUncertainStartError } from '@/lib/workflows/start-cloud-agent-workflow';
 type ScanModule0 = typeof import('@/lib/server/terms');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
 type ScanModule2 = typeof import('@/lib/services/cloud-agent-run-service');
@@ -19,6 +20,8 @@ type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service')
 type ScanModule6 = typeof import('@/lib/services/provider-adapter-service');
 type ScanModule7 = typeof import('@/lib/server/adult-eligibility');
 type ResearchLoopModule = typeof import('@/app/api/llm/v1/chat/completions/lib/research-loop');
+type LivenessModule = typeof import('@/lib/workflows/durable-stream-liveness');
+type WorkflowApiModule = typeof import('workflow/api');
 
 const ZHIPU_MODEL_ID = requireProviderDefaultModel('zhipu');
 const USER_ID = 'user-1';
@@ -154,16 +157,30 @@ const managedUsageMocks = vi.hoisted(() => ({
 }));
 const rlsMocks = vi.hoisted(() => ({ getUserScopedDb: vi.fn() }));
 const runServiceMocks = vi.hoisted(() => ({ createRun: vi.fn(), findActive: vi.fn() }));
+/**
+ * The claims are the real ones with a short timeout, so a second claim on the
+ * stream the first one timed out on fails the way it does in production (the
+ * cancelled reader keeps the lock). `reopened` is what the run's stream gives
+ * when it is opened again by its workflow run id.
+ */
+const CLAIM_TIMEOUT_MS = 20;
 const durable = vi.hoisted(() => {
   const order: string[] = [];
+  const real: { liveness: LivenessModule | null } = { liveness: null };
   return {
     order,
+    real,
+    reopened: vi.fn((): ReadableStream<Uint8Array> => new ReadableStream<Uint8Array>()),
     handOver: vi.fn(async () => {
       order.push('handover');
       return true;
     }),
-    claimLive: vi.fn(async (): Promise<ReadableStream<Uint8Array> | null> => null),
-    claimWithinBudget: vi.fn(async (): Promise<ReadableStream<Uint8Array> | null> => null),
+    claimLive: vi.fn((stream: ReadableStream<Uint8Array>) =>
+      real.liveness!.claimLiveDurableStream(stream, CLAIM_TIMEOUT_MS),
+    ),
+    claimWithinBudget: vi.fn((stream: ReadableStream<Uint8Array>) =>
+      real.liveness!.claimDurableStreamWithinBudget(stream, CLAIM_TIMEOUT_MS),
+    ),
     runToolLoop: vi.fn(async function* () {
       order.push('inline');
       yield new TextEncoder().encode('data: [DONE]\n\n');
@@ -195,12 +212,25 @@ vi.mock('@/lib/workflows/durable-initial-turns', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   areDurableInitialTurnsEnabled: () => true,
 }));
-vi.mock('@/lib/workflows/durable-stream-liveness', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  isDurableTransportCoolingDown: async () => false,
-  isDurableFirstEventBudgetCoolingDown: async () => false,
-  claimLiveDurableStream: durable.claimLive,
-  claimDurableStreamWithinBudget: durable.claimWithinBudget,
+vi.mock('@/lib/workflows/durable-stream-liveness', async (importOriginal) => {
+  const actual = await importOriginal<LivenessModule>();
+  durable.real.liveness = actual;
+  return {
+    ...actual,
+    isDurableTransportCoolingDown: async () => false,
+    isDurableFirstEventBudgetCoolingDown: async () => false,
+    claimLiveDurableStream: durable.claimLive,
+    claimDurableStreamWithinBudget: durable.claimWithinBudget,
+  };
+});
+vi.mock('workflow/api', async (importOriginal) => ({
+  ...(await importOriginal<WorkflowApiModule>()),
+  getRun: vi.fn((workflowRunId: string) => ({
+    getReadable: () => {
+      durable.order.push(`reopen:${workflowRunId}`);
+      return durable.reopened();
+    },
+  })),
 }));
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
@@ -463,7 +493,7 @@ describe('falling back from a silent durable turn', () => {
     expect(durable.handOver).toHaveBeenCalledOnce();
     expect(durable.claimLive).toHaveBeenCalledTimes(2);
     expect(durable.runToolLoop).not.toHaveBeenCalled();
-    expect(durable.order).toEqual(['handover']);
+    expect(durable.order).toEqual(['handover', 'reopen:wrun_silent_1']);
     await expectDetachedFromRun(response);
     // The durable run still holds the turn and settles its own reservation.
     expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
@@ -483,7 +513,7 @@ describe('falling back from a silent durable turn', () => {
     const response = await POST(agiWorkRequest('durable-still-owned-cli', 'cli'));
 
     expect(durable.runToolLoop).not.toHaveBeenCalled();
-    expect(durable.order).toEqual(['handover']);
+    expect(durable.order).toEqual(['handover', 'reopen:wrun_silent_1']);
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({
       error: { code: 'agent_turn_unreachable', run_id: 'run-durable-1' },
@@ -504,6 +534,7 @@ describe('falling back from a silent durable turn', () => {
     expect(durable.claimWithinBudget).toHaveBeenCalledOnce();
     expect(durable.claimLive).toHaveBeenCalledOnce();
     expect(durable.runToolLoop).not.toHaveBeenCalled();
+    expect(durable.order).toEqual(['handover', 'reopen:wrun_silent_1']);
     await expectDetachedFromRun(response);
   });
 
@@ -519,7 +550,7 @@ describe('falling back from a silent durable turn', () => {
       durable.order.push('handover');
       return false;
     });
-    durable.claimLive.mockResolvedValueOnce(null).mockResolvedValueOnce(
+    durable.reopened.mockReturnValueOnce(
       new ReadableStream<Uint8Array>({
         start(controller) {
           controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
@@ -533,6 +564,22 @@ describe('falling back from a silent durable turn', () => {
     expect(durable.runToolLoop).not.toHaveBeenCalled();
     expect(response.status).toBe(200);
     expect(response.headers.get('X-AGI-Tool-Loop')).toBe('durable');
+    const body = await response.text();
+    expect(body).toContain('data: [DONE]');
+    expect(body).not.toContain('x_run_detached');
+  });
+
+  it('does not run the turn here when a started durable turn could not be stopped', async () => {
+    workflowMocks.start.mockRejectedValueOnce(
+      new CloudAgentWorkflowUncertainStartError('wrun_silent_1', new Error('attach failed')),
+    );
+
+    const response = await POST(agiWorkRequest('durable-uncertain-start'));
+
+    expect(durable.claimLive).not.toHaveBeenCalled();
+    expect(durable.runToolLoop).not.toHaveBeenCalled();
+    await expectDetachedFromRun(response);
+    expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
   });
 });
 
@@ -560,7 +607,7 @@ describe('falling back from a silent durable research run', () => {
 
     expect(durable.claimLive).toHaveBeenCalledTimes(2);
     expect(durable.runResearchLoop).not.toHaveBeenCalled();
-    expect(durable.order).toEqual(['handover']);
+    expect(durable.order).toEqual(['handover', 'reopen:wrun_silent_1']);
     await expectDetachedFromRun(response);
     expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
   });
@@ -570,7 +617,7 @@ describe('falling back from a silent durable research run', () => {
       durable.order.push('handover');
       return false;
     });
-    durable.claimLive.mockResolvedValueOnce(null).mockResolvedValueOnce(
+    durable.reopened.mockReturnValueOnce(
       new ReadableStream<Uint8Array>({
         start(controller) {
           controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
@@ -585,6 +632,21 @@ describe('falling back from a silent durable research run', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('X-AGI-Research-Loop')).toBe('active');
     expect(response.headers.get('X-AGI-Tool-Loop')).toBe('durable');
+    const body = await response.text();
+    expect(body).toContain('data: [DONE]');
+    expect(body).not.toContain('x_run_detached');
+  });
+
+  it('does not run the research here when a started durable run could not be stopped', async () => {
+    workflowMocks.start.mockRejectedValueOnce(
+      new CloudAgentWorkflowUncertainStartError('wrun_silent_1', new Error('attach failed')),
+    );
+
+    const response = await POST(approvedResearchRequest('research-uncertain-start'));
+
+    expect(durable.runResearchLoop).not.toHaveBeenCalled();
+    await expectDetachedFromRun(response);
+    expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
   });
 });
 
