@@ -289,7 +289,7 @@ this document.
 
 ### Sponsored cards
 
-- **web**: present. `apps/web/features/ads/SponsoredSlot.tsx`, reached by `apps/web/features/chat/components/messages/MessageBubble.tsx` (import). Ledger: 2 mapped (2 n/a). Verified: no record.
+- **web**: present. `apps/web/features/ads/SponsoredSlot.tsx`, reached by `apps/web/features/chat/components/messages/MessageBubble.tsx` (import). Ledger: 2 mapped (2 n/a). Verified: pass on 2026-12-08 at 0144b613c7.
 - **desktop**: present. `apps/web/features/ads/SponsoredSlot.tsx`, reached by `apps/web/features/chat/components/messages/MessageBubble.tsx` (import). Ledger: 2 mapped (2 n/a). Verified: no record.
 - **mobile**: absent. Nothing under apps/mobile requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the phone app never shows ads in this pilot. Ledger: 2 mapped (2 n/a). Verified: no record.
 - **cli**: absent. Nothing under apps/cli/src requests or prints a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the CLI never shows ads in this pilot. Ledger: 2 mapped (2 n/a). Verified: no record.

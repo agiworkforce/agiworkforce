@@ -2279,7 +2279,14 @@
             "n/a": 2,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 2,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-08",
+              "buildTested": "0144b613c76dfecd08bdda7652f70e881cc497cf"
+            }
+          }
         },
         "desktop": {
           "state": "present",
