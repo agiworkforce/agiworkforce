@@ -226,9 +226,10 @@ reaching only the Free plan through `/api/me`, and a content report decided. A t
 rights notice filed anonymously and unpublished from the queue (link 200, then 404), the Free provider
 switch (chat on a paused provider answered 429, then 200), and the early-access cohort switch (an
 enrolled member's turns funded `public_free` while paused and `early_access` while on; paused members
-fall back to the provisional Free allowance rather than being refused). Not driven, blocked on the
-owner: delivery of an announcement (it goes only to phones opted into product updates, through Expo's
-push service) and a real TOTP step-up (the Clerk development instance has multi-factor off).
+fall back to the provisional Free allowance rather than being refused). An announcement reached the
+in-app notifications of an account opted into product updates and not of one without the opt-in (a
+placeholder device token kept the push itself local). Not driven, blocked on the owner: the phone push on
+a real device, and a real TOTP step-up (the Clerk development instance has multi-factor off).
 
 Built:
 
