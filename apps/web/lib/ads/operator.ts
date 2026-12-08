@@ -13,9 +13,16 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { EXPERIMENT_DEFINITIONS, experimentBlockers } from '@agiworkforce/types';
 import { z } from 'zod';
 
-import { getFlagDefinition } from '@/lib/feature-flags/flag-store';
+import type { FlagDefinition, FlagRule } from '@/lib/feature-flags/flag-definition';
+import { ensureFlagDefinition, getFlagDefinition } from '@/lib/feature-flags/flag-store';
 
-import { ADS_FLAG_KEYS, ADS_HOLDOUT_EXPERIMENT_ID, type AdsFlagKey } from './flags';
+import {
+  ADS_FLAG_KEYS,
+  ADS_HOLDOUT_EXPERIMENT_ID,
+  adsFlagDefinition,
+  type AdsFlagKey,
+} from './flags';
+import { AD_ARMS, type AdArm } from './constants';
 
 /**
  * What an operator can do with the ads pilot, as plain server functions. Each
@@ -24,6 +31,28 @@ import { ADS_FLAG_KEYS, ADS_HOLDOUT_EXPERIMENT_ID, type AdsFlagKey } from './fla
  * panel's route calls them behind its admin guard, and nothing else may.
  */
 
+/** How a rule's rollout reads: a fixed share, or a share that ramps between two instants. */
+export type AdsRuleRollout =
+  | { kind: 'percentage'; percentage: number }
+  | { kind: 'ramp'; fromPercentage: number; toPercentage: number; startAt: string; endAt: string };
+
+/**
+ * One targeting rule as the console shows it. Named accounts and workspaces are
+ * only counted: the console never lists who a rule names.
+ */
+export interface AdsRuleSummary {
+  id: string;
+  serves: string;
+  plans: string[];
+  surfaces: string[];
+  countries: string[];
+  regions: string[];
+  roles: string[];
+  internalStaffOnly: boolean;
+  namedAccounts: number;
+  rollout: AdsRuleRollout | null;
+}
+
 export interface AdsSwitchState {
   key: AdsFlagKey;
   /** A definition exists and is not archived. An absent one reads closed. */
@@ -31,11 +60,38 @@ export interface AdsSwitchState {
   killSwitch: boolean;
   defaultVariant: string | null;
   ruleCount: number;
+  rules: AdsRuleSummary[];
+  updatedAt: string | null;
 }
 
 export interface AdsSwitchesReport {
   switches: AdsSwitchState[];
   holdout: { registered: boolean; runningNow: boolean };
+}
+
+function summariseRule(rule: FlagRule): AdsRuleSummary {
+  const { conditions, rollout } = rule;
+  return {
+    id: rule.id,
+    serves:
+      rule.variant ?? (rule.split ?? []).map((arm) => `${arm.variant} ${arm.weight}`).join(' / '),
+    plans: conditions.plans ?? [],
+    surfaces: conditions.surfaces ?? [],
+    countries: conditions.countries ?? [],
+    regions: conditions.regions ?? [],
+    roles: conditions.roles ?? [],
+    internalStaffOnly: conditions.internalStaffOnly === true,
+    namedAccounts: (conditions.userIds?.length ?? 0) + (conditions.workspaceIds?.length ?? 0),
+    rollout: !rollout
+      ? null
+      : 'percentage' in rollout
+        ? { kind: 'percentage', percentage: rollout.percentage }
+        : { kind: 'ramp', ...rollout.ramp },
+  };
+}
+
+function activeDefinition(definition: FlagDefinition | null): FlagDefinition | null {
+  return definition !== null && definition.archivedAt === null ? definition : null;
 }
 
 export async function readAdsSwitchState(
@@ -44,14 +100,15 @@ export async function readAdsSwitchState(
 ): Promise<AdsSwitchesReport> {
   const switches = await Promise.all(
     (Object.values(ADS_FLAG_KEYS) as AdsFlagKey[]).map(async (key): Promise<AdsSwitchState> => {
-      const definition = await getFlagDefinition(key, db);
-      const present = definition !== null && definition.archivedAt === null;
+      const definition = activeDefinition(await getFlagDefinition(key, db));
       return {
         key,
-        present,
-        killSwitch: present ? definition.killSwitch : false,
-        defaultVariant: present ? definition.defaultVariant : null,
-        ruleCount: present ? definition.rules.length : 0,
+        present: definition !== null,
+        killSwitch: definition?.killSwitch ?? false,
+        defaultVariant: definition?.defaultVariant ?? null,
+        ruleCount: definition?.rules.length ?? 0,
+        rules: (definition?.rules ?? []).map(summariseRule),
+        updatedAt: definition?.updatedAt ?? null,
       };
     }),
   );
@@ -68,6 +125,29 @@ export async function readAdsSwitchState(
   };
 }
 
+export type AdsKillSwitchPlan = { apply: true } | { apply: false; killSwitch: boolean };
+
+/**
+ * Readies the master switch for the kill switch to be engaged or released, and
+ * says whether there is anything to flip. The caller flips it through the flag
+ * service, which writes the audit event with the state before and after.
+ *
+ * A switch nobody defined yet is created closed and with no rule, never through
+ * the generic kill-switch helper, whose definition defaults to on: releasing it
+ * afterwards would open ads for everyone. Releasing a switch that was never
+ * defined changes nothing.
+ */
+export async function prepareAdsKillSwitch(engaged: boolean): Promise<AdsKillSwitchPlan> {
+  const key = ADS_FLAG_KEYS.serving;
+  const existing = activeDefinition(await getFlagDefinition(key));
+  if (!existing && !engaged) return { apply: false, killSwitch: false };
+  const definition = existing ?? (await ensureFlagDefinition(adsFlagDefinition(key)));
+  if (!definition) throw new Error('The ads switch could not be prepared. Nothing was changed.');
+  return definition.killSwitch === engaged
+    ? { apply: false, killSwitch: engaged }
+    : { apply: true };
+}
+
 export const HouseCreativeInputSchema = z
   .object({
     locale: z.enum(AD_LANGUAGES),
@@ -81,9 +161,11 @@ export const HouseCreativeInputSchema = z
     endsAt: z.string().datetime({ offset: true }).optional(),
   })
   .strict()
-  .refine((input) => !input.startsAt || !input.endsAt || input.endsAt > input.startsAt, {
-    message: 'A creative must end after it starts',
-  });
+  .refine(
+    (input) =>
+      !input.startsAt || !input.endsAt || Date.parse(input.endsAt) > Date.parse(input.startsAt),
+    { message: 'A creative must end after it starts' },
+  );
 export type HouseCreativeInput = z.infer<typeof HouseCreativeInputSchema>;
 
 export const HOUSE_CREATIVE_STATUSES = ['draft', 'approved', 'paused'] as const;
@@ -189,15 +271,87 @@ export async function createHouseCreative(
   return toCreative(row as CreativeRow);
 }
 
+export type CreativeRefusal = 'not_found' | 'not_reviewed' | 'wrong_status';
+
 export type CreativeTransition =
-  | { ok: true; creative: HouseCreative }
-  | { ok: false; reason: 'not_found' | 'not_reviewed' | 'wrong_status' };
+  { ok: true; creative: HouseCreative } | { ok: false; reason: CreativeRefusal };
 
 const REVIEWER = z.string().trim().min(1).max(120);
 
+/** The reviewer the console records. Free text naming a role: who acted lives in the audit trail. */
+export const PLATFORM_ADMIN_REVIEWER = 'Platform admin';
+
+export async function getHouseCreative(
+  db: DatabaseAdapter,
+  id: string,
+): Promise<HouseCreative | null> {
+  const [row] = await db.query<CreativeRow>(
+    `select ${COLUMNS} from public.ad_house_creatives where id = $1::uuid`,
+    [id],
+  );
+  return row ? toCreative(row) : null;
+}
+
 /**
- * Records who reviewed a creative and when. The reviewer is free text naming
- * the person or role, never an account, so the catalogue ties to no user data.
+ * Changes a creative's content. Any edit voids the review and returns the
+ * creative to draft, so an approved or paused ad is never served on content
+ * nobody reviewed.
+ */
+export async function updateHouseCreative(
+  db: DatabaseAdapter,
+  id: string,
+  input: HouseCreativeInput,
+): Promise<CreativeTransition> {
+  const parsed = HouseCreativeInputSchema.parse(input);
+  const [row] = await db.query<CreativeRow>(
+    `update public.ad_house_creatives
+        set status = 'draft', reviewed_by = null, reviewed_at = null,
+            locale = $2, topics = $3::text[], title = $4, body = $5, cta_label = $6,
+            href = $7, image_path = $8, starts_at = $9::timestamptz, ends_at = $10::timestamptz
+      where id = $1::uuid
+      returning ${COLUMNS}`,
+    [
+      id,
+      parsed.locale,
+      parsed.topics,
+      parsed.title,
+      parsed.body,
+      parsed.ctaLabel,
+      parsed.href,
+      parsed.imagePath ?? null,
+      parsed.startsAt ?? null,
+      parsed.endsAt ?? null,
+    ],
+  );
+  return row ? { ok: true, creative: toCreative(row) } : { ok: false, reason: 'not_found' };
+}
+
+type CreativeAction = 'review' | 'approve' | 'pause';
+
+async function refusalFor(
+  db: DatabaseAdapter,
+  id: string,
+  action: CreativeAction,
+): Promise<CreativeTransition> {
+  const [row] = await db.query<CreativeRow>(
+    `select ${COLUMNS} from public.ad_house_creatives where id = $1::uuid`,
+    [id],
+  );
+  if (!row) return { ok: false, reason: 'not_found' };
+  if (action === 'approve' && row.status !== 'approved' && !isReviewed(row)) {
+    return { ok: false, reason: 'not_reviewed' };
+  }
+  return { ok: false, reason: 'wrong_status' };
+}
+
+const isReviewed = (row: Pick<CreativeRow, 'reviewed_at' | 'reviewed_by'>): boolean =>
+  row.reviewed_at !== null && row.reviewed_by !== null;
+
+/**
+ * Records who reviewed a draft or a paused creative, and when. The reviewer is
+ * free text naming the role, never an account, so the catalogue ties to no user
+ * data. An approved creative is not reviewed again: editing it returns it to
+ * draft first.
  */
 export async function reviewHouseCreative(
   db: DatabaseAdapter,
@@ -209,29 +363,14 @@ export async function reviewHouseCreative(
     `update public.ad_house_creatives
         set reviewed_by = $2, reviewed_at = now()
       where id = $1::uuid
+        and status in ('draft', 'paused')
       returning ${COLUMNS}`,
     [id, reviewedBy],
   );
-  return row ? { ok: true, creative: toCreative(row) } : { ok: false, reason: 'not_found' };
+  return row ? { ok: true, creative: toCreative(row) } : refusalFor(db, id, 'review');
 }
 
-async function refusalFor(
-  db: DatabaseAdapter,
-  id: string,
-  action: 'approve' | 'pause',
-): Promise<CreativeTransition> {
-  const [row] = await db.query<CreativeRow>(
-    `select ${COLUMNS} from public.ad_house_creatives where id = $1::uuid`,
-    [id],
-  );
-  if (!row) return { ok: false, reason: 'not_found' };
-  if (action === 'approve' && (row.reviewed_at === null || row.reviewed_by === null)) {
-    return { ok: false, reason: 'not_reviewed' };
-  }
-  return { ok: false, reason: 'wrong_status' };
-}
-
-/** Approves a reviewed draft or a paused creative. An unreviewed one is refused. */
+/** Approves a reviewed draft or a reviewed paused creative. An unreviewed one is refused. */
 export async function approveHouseCreative(
   db: DatabaseAdapter,
   id: string,
@@ -249,14 +388,17 @@ export async function approveHouseCreative(
   return row ? { ok: true, creative: toCreative(row) } : refusalFor(db, id, 'approve');
 }
 
-/** The per-ad kill switch: a paused creative is served to nobody. */
+/**
+ * The per-ad kill switch: a paused creative is served to nobody. Pausing voids
+ * the review, so resuming the ad takes a fresh one.
+ */
 export async function pauseHouseCreative(
   db: DatabaseAdapter,
   id: string,
 ): Promise<CreativeTransition> {
   const [row] = await db.query<CreativeRow>(
     `update public.ad_house_creatives
-        set status = 'paused'
+        set status = 'paused', reviewed_by = null, reviewed_at = null
       where id = $1::uuid
         and status = 'approved'
       returning ${COLUMNS}`,
@@ -289,4 +431,214 @@ export async function readAdMetricsDaily(
     metric: row.metric,
     value: Number(row.value),
   }));
+}
+
+/** The counts a day carries per arm, by the metric name the rollup stores them under. */
+const COUNT_METRICS = {
+  exposedTurns: 'exposed_turns',
+  classifierCalls: 'classifier_calls',
+  adsShown: 'ads_shown',
+  impressions: 'impressions',
+  clicks: 'clicks',
+  hides: 'hides',
+  reports: 'reports',
+  timeouts: 'timeouts',
+  errors: 'errors',
+} as const;
+type CountField = keyof typeof COUNT_METRICS;
+
+export const AD_COHORT_WINDOWS_DAYS = [7, 28] as const;
+
+export interface AdArmDay {
+  exposedTurns: number | null;
+  classifierCalls: number | null;
+  adsShown: number | null;
+  fillRate: number | null;
+  impressions: number | null;
+  clicks: number | null;
+  hides: number | null;
+  reports: number | null;
+  timeouts: number | null;
+  errors: number | null;
+  latencyP50Ms: number | null;
+  latencyP95Ms: number | null;
+}
+
+export interface AdArmCohort {
+  windowDays: (typeof AD_COHORT_WINDOWS_DAYS)[number];
+  cohortSize: number;
+  retained: number;
+  upgraded: number;
+  retentionRate: number | null;
+  upgradeRate: number | null;
+}
+
+export interface AdArmTotals {
+  exposedTurns: number;
+  classifierCalls: number;
+  adsShown: number;
+  fillRate: number | null;
+  classifierCallsPerAd: number | null;
+  impressions: number;
+  clicks: number;
+  hides: number;
+  reports: number;
+  timeouts: number;
+  errors: number;
+  cohorts: AdArmCohort[];
+}
+
+export interface AdMetricsReport {
+  from: string;
+  to: string;
+  days: Array<{ day: string; arms: Record<AdArm, AdArmDay> }>;
+  totals: Record<AdArm, AdArmTotals>;
+}
+
+const ratio = (numerator: number, denominator: number): number | null =>
+  denominator > 0 ? numerator / denominator : null;
+
+function emptyDay(): AdArmDay {
+  return {
+    exposedTurns: null,
+    classifierCalls: null,
+    adsShown: null,
+    fillRate: null,
+    impressions: null,
+    clicks: null,
+    hides: null,
+    reports: null,
+    timeouts: null,
+    errors: null,
+    latencyP50Ms: null,
+    latencyP95Ms: null,
+  };
+}
+
+/**
+ * Arranges the stored rows into days and per-arm totals. Totals are summed from
+ * counts and every rate is recomputed from those sums: a stored rate, and the
+ * latency percentiles, cannot be added or averaged across days, so the totals
+ * carry neither. Nothing here has a user in it, because the table has none.
+ */
+export function summariseAdMetrics(
+  rows: readonly AdMetricsDay[],
+  range: { from: string; to: string },
+): AdMetricsReport {
+  const byDay = new Map<string, Record<AdArm, AdArmDay>>();
+  const sums = new Map<string, number>();
+  const add = (arm: AdArm, metric: string, value: number) =>
+    sums.set(`${arm}:${metric}`, (sums.get(`${arm}:${metric}`) ?? 0) + value);
+
+  for (const row of rows) {
+    if (!(AD_ARMS as readonly string[]).includes(row.arm)) continue;
+    const arm = row.arm as AdArm;
+    const day = byDay.get(row.day) ?? { control: emptyDay(), ads: emptyDay() };
+    byDay.set(row.day, day);
+    const cell = day[arm];
+    const field = (Object.keys(COUNT_METRICS) as CountField[]).find(
+      (name) => COUNT_METRICS[name] === row.metric,
+    );
+    if (field) cell[field] = row.value;
+    else if (row.metric === 'fill_rate') cell.fillRate = row.value;
+    else if (row.metric === 'latency_p50_ms') cell.latencyP50Ms = row.value;
+    else if (row.metric === 'latency_p95_ms') cell.latencyP95Ms = row.value;
+    add(arm, row.metric, row.value);
+  }
+
+  const total = (arm: AdArm, metric: string): number => sums.get(`${arm}:${metric}`) ?? 0;
+  const totals = Object.fromEntries(
+    AD_ARMS.map((arm): [AdArm, AdArmTotals] => {
+      const count = (field: CountField) => total(arm, COUNT_METRICS[field]);
+      const cohorts = AD_COHORT_WINDOWS_DAYS.flatMap((windowDays): AdArmCohort[] => {
+        const cohortSize = total(arm, `cohort_size_d${windowDays}`);
+        if (cohortSize === 0) return [];
+        const retained = total(arm, `retained_d${windowDays}`);
+        const upgraded = total(arm, `upgraded_d${windowDays}`);
+        return [
+          {
+            windowDays,
+            cohortSize,
+            retained,
+            upgraded,
+            retentionRate: ratio(retained, cohortSize),
+            upgradeRate: ratio(upgraded, cohortSize),
+          },
+        ];
+      });
+      return [
+        arm,
+        {
+          exposedTurns: count('exposedTurns'),
+          classifierCalls: count('classifierCalls'),
+          adsShown: count('adsShown'),
+          fillRate: ratio(count('adsShown'), count('exposedTurns')),
+          classifierCallsPerAd: ratio(count('classifierCalls'), count('adsShown')),
+          impressions: count('impressions'),
+          clicks: count('clicks'),
+          hides: count('hides'),
+          reports: count('reports'),
+          timeouts: count('timeouts'),
+          errors: count('errors'),
+          cohorts,
+        },
+      ];
+    }),
+  ) as Record<AdArm, AdArmTotals>;
+
+  return {
+    from: range.from,
+    to: range.to,
+    days: [...byDay.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([day, arms]) => ({ day, arms })),
+    totals,
+  };
+}
+
+const CHANGE_FIELDS = [
+  'status',
+  'locale',
+  'topics',
+  'title',
+  'body',
+  'ctaLabel',
+  'href',
+  'imagePath',
+  'startsAt',
+  'endsAt',
+  'reviewedBy',
+  'reviewedAt',
+] as const satisfies readonly (keyof HouseCreative)[];
+
+export interface CreativeChangeRecord {
+  changedKeys: string[];
+  before: string[];
+  after: string[];
+}
+
+const describeValue = (value: unknown): string =>
+  value === null || value === undefined
+    ? 'none'
+    : Array.isArray(value)
+      ? value.join(',')
+      : String(value);
+
+/**
+ * What an audit row says changed on a creative: the fields whose value differs,
+ * each as `field: value` before and after. A creative has no user data, so
+ * the text is safe to keep; the actor is recorded beside it by the caller.
+ */
+export function describeCreativeChange(
+  before: HouseCreative | null,
+  after: HouseCreative,
+): CreativeChangeRecord {
+  const changed = CHANGE_FIELDS.filter(
+    (field) => before === null || describeValue(before[field]) !== describeValue(after[field]),
+  );
+  return {
+    changedKeys: [...changed],
+    before: before ? changed.map((field) => `${field}: ${describeValue(before[field])}`) : [],
+    after: changed.map((field) => `${field}: ${describeValue(after[field])}`),
+  };
 }

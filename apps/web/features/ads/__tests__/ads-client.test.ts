@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { AD_CLIENT_BUDGET_DEFAULT_MS } from '@/lib/ads/constants';
 
 import { AD_CLIENT_BUDGET_MS, requestAdDecision, sendAdEvent } from '../ads-client';
 
@@ -13,11 +13,8 @@ afterEach(() => {
 });
 
 describe('the client budget', () => {
-  it('equals the server default it mirrors', () => {
-    const config = readFileSync(resolve(import.meta.dirname, '../../../lib/ads/config.ts'), 'utf8');
-    const declared = /clientBudgetMs: ([\d_]+),/.exec(config)?.[1];
-
-    expect(Number(declared?.replaceAll('_', ''))).toBe(AD_CLIENT_BUDGET_MS);
+  it('is the one constant the server default also reads', () => {
+    expect(AD_CLIENT_BUDGET_MS).toBe(AD_CLIENT_BUDGET_DEFAULT_MS);
   });
 });
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { ADS_CLASSIFIER_HARD_INPUT_CHARS } from './classifier';
+import { AD_CLIENT_BUDGET_DEFAULT_MS } from './constants';
 
 /**
  * The frequency caps, the deadlines and the classifier input size, as one
@@ -23,7 +24,7 @@ export const ADS_CONFIG_DEFAULTS = {
   /** The server's own budget for one decision, classifier call included. */
   decisionDeadlineMs: 3_000,
   /** The client's budget: above the server's, so the server answers first. */
-  clientBudgetMs: 4_500,
+  clientBudgetMs: AD_CLIENT_BUDGET_DEFAULT_MS,
   /**
    * Characters of the last user message, and of the answer, the classifier reads.
    * Its default and its upper bound stay under the classifier's own hard ceiling.
@@ -77,6 +78,17 @@ export type AdsConfig = z.infer<typeof AdsConfigSchema>;
 
 type AdsConfigSource = { readonly [K in keyof AdsConfig]: string | undefined };
 
+/** The environment key that overrides each value, for the console to name. */
+export const ADS_CONFIG_ENV_KEYS = {
+  maxAdsPerDay: 'ADS_MAX_PER_DAY',
+  maxAdsPerConversation: 'ADS_MAX_PER_CONVERSATION',
+  minAnswersBetweenAds: 'ADS_MIN_ANSWERS_BETWEEN',
+  decisionFreshnessMs: 'ADS_DECISION_FRESHNESS_MS',
+  decisionDeadlineMs: 'ADS_DECISION_DEADLINE_MS',
+  clientBudgetMs: 'ADS_CLIENT_BUDGET_MS',
+  classifierInputChars: 'ADS_CLASSIFIER_INPUT_CHARS',
+} as const satisfies Readonly<Record<keyof AdsConfig, string>>;
+
 /** The one place the environment is read. The literal reads are what the config-key guard sees. */
 function adsConfigFromProcessEnv(): AdsConfigSource {
   return {
@@ -104,4 +116,47 @@ export function readAdsConfig(source: AdsConfigSource = adsConfigFromProcessEnv(
   }
   const retried = AdsConfigSchema.safeParse(present);
   return retried.success ? retried.data : AdsConfigSchema.parse({});
+}
+
+export type AdsConfigValueSource = 'default' | 'environment' | 'environment_rejected' | 'build';
+
+export interface AdsConfigEntry {
+  key: keyof AdsConfig;
+  envKey: string;
+  value: number;
+  default: number;
+  /**
+   * `environment_rejected`: the key is set but its value failed the bounds, so the default
+   * stands. `build`: the browser reads the built-in default and no environment key.
+   */
+  source: AdsConfigValueSource;
+}
+
+/** Each cap with its effective value and where the value comes from. */
+export function describeAdsConfig(
+  source: AdsConfigSource = adsConfigFromProcessEnv(),
+): AdsConfigEntry[] {
+  const effective = readAdsConfig(source);
+  return (Object.keys(ADS_CONFIG_ENV_KEYS) as Array<keyof AdsConfig>).map((key) => {
+    const raw = source[key];
+    const set = typeof raw === 'string' && raw.trim() !== '';
+    const accepted = set && AdsConfigSchema.shape[key].safeParse(raw.trim()).success;
+    const entry = {
+      key,
+      envKey: ADS_CONFIG_ENV_KEYS[key],
+      default: ADS_CONFIG_DEFAULTS[key] as number,
+    };
+    if (key === 'clientBudgetMs') {
+      return { ...entry, value: ADS_CONFIG_DEFAULTS.clientBudgetMs, source: 'build' as const };
+    }
+    return {
+      ...entry,
+      value: effective[key],
+      source: accepted
+        ? ('environment' as const)
+        : set
+          ? ('environment_rejected' as const)
+          : ('default' as const),
+    };
+  });
 }
