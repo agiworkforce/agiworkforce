@@ -1567,6 +1567,64 @@ const userAgentThreadExportSchema = z.object({
   updated_at: timestampSchema,
 });
 
+const adTurnFactExportSchema = z.object({
+  message_id: z.string(),
+  conversation_id: z.string(),
+  surface: z.string(),
+  plan_tier: z.string().nullable(),
+  task_type: z.string().nullable(),
+  workspace_turn: z.boolean().nullable(),
+  temporary_chat: z.boolean().nullable(),
+  work_mode: z.boolean().nullable(),
+  agent_turn: z.boolean().nullable(),
+  cloud_host: z.boolean().nullable(),
+  research_mode: z.boolean().nullable(),
+  cloud_run: z.boolean().nullable(),
+  tool_used: z.boolean().nullable(),
+  sources_cited: z.boolean().nullable(),
+  google_user_data: z.boolean().nullable(),
+  untrusted_context: z.boolean().nullable(),
+  attachments_present: z.boolean().nullable(),
+  large_file_turn: z.boolean().nullable(),
+  project_sources_present: z.boolean().nullable(),
+  health_space: z.boolean().nullable(),
+  memory_in_context: z.boolean().nullable(),
+  memory_cited: z.boolean().nullable(),
+  past_chats_cited: z.boolean().nullable(),
+  sensitive_context: z.boolean().nullable(),
+  zero_data_retention_only: z.boolean().nullable(),
+  no_training_only: z.boolean().nullable(),
+  created_at: timestampSchema,
+});
+
+const adDecisionExportSchema = z.object({
+  id: z.string(),
+  conversation_id: z.string(),
+  message_id: z.string(),
+  arm: z.string(),
+  outcome: z.string(),
+  reason: z.string(),
+  topic: z.string().nullable(),
+  provider: z.string().nullable(),
+  ad_id: z.string().nullable(),
+  latency_ms: z.number().int().nullable(),
+  created_at: timestampSchema,
+});
+
+const adEventExportSchema = z.object({
+  id: z.string(),
+  decision_id: z.string(),
+  type: z.string(),
+  report_reason: z.string().nullable(),
+  created_at: timestampSchema,
+});
+
+const adPreferenceExportSchema = z.object({
+  hidden_ad_ids: z.array(z.string()),
+  hidden_topics: z.array(z.string()),
+  updated_at: timestampSchema,
+});
+
 const userAgentFileExportSchema = z.object({
   id: z.string(),
   agent_id: z.string(),
@@ -2371,6 +2429,55 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
           where user_id = $1
           order by created_at asc`,
     schema: agentSharedWithYouExportSchema,
+  },
+  // Ads data is exported as its own sections and never inside a conversation: it is not part of
+  // one. The rows are the last 30 days at most, plus the ads and topics the person hid.
+  {
+    section: 'ad_turn_facts',
+    table: 'ad_turn_facts',
+    sql: `select message_id, conversation_id, surface, plan_tier, task_type, workspace_turn,
+                 temporary_chat, work_mode, agent_turn, cloud_host, research_mode, cloud_run,
+                 tool_used, sources_cited, google_user_data, untrusted_context,
+                 attachments_present, large_file_turn, project_sources_present, health_space,
+                 memory_in_context, memory_cited, past_chats_cited, sensitive_context,
+                 zero_data_retention_only, no_training_only, created_at
+          from ad_turn_facts
+          where user_id = $1
+          order by created_at desc
+          limit 1000`,
+    schema: adTurnFactExportSchema,
+    rowLimit: EXPORT_ROW_LIMIT,
+  },
+  {
+    section: 'ad_decisions',
+    table: 'ad_decisions',
+    sql: `select id, conversation_id, message_id, arm, outcome, reason, topic, provider, ad_id,
+                 latency_ms, created_at
+          from ad_decisions
+          where user_id = $1
+          order by created_at desc
+          limit 1000`,
+    schema: adDecisionExportSchema,
+    rowLimit: EXPORT_ROW_LIMIT,
+  },
+  {
+    section: 'ad_events',
+    table: 'ad_events',
+    sql: `select id, decision_id, type, report_reason, created_at
+          from ad_events
+          where user_id = $1
+          order by created_at desc
+          limit 1000`,
+    schema: adEventExportSchema,
+    rowLimit: EXPORT_ROW_LIMIT,
+  },
+  {
+    section: 'ad_preferences',
+    table: 'ad_preferences',
+    sql: `select hidden_ad_ids, hidden_topics, updated_at
+          from ad_preferences
+          where user_id = $1`,
+    schema: adPreferenceExportSchema,
   },
   {
     section: 'developer_prompts',
