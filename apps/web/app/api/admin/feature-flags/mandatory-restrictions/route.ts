@@ -17,7 +17,7 @@ import {
   readMandatoryRestrictions,
 } from '@/lib/feature-flags/mandatory-restrictions';
 import { withRateLimit } from '@/lib/rate-limit';
-import { readLastAuditedChanges } from '@/lib/server/audit-last-change';
+import { CEO_VIEWER, readLastAuditedChanges } from '@/lib/server/audit-last-change';
 
 export const runtime = 'nodejs';
 
@@ -48,6 +48,8 @@ async function handleList(request: NextRequest): Promise<NextResponse> {
   const lastChanges = await readLastAuditedChanges(
     RESTRICTION_EVENT,
     read.set.subjects.map((subject) => `${subject.kind}:${subject.id}`),
+    undefined,
+    CEO_VIEWER,
   );
   return NextResponse.json(
     {

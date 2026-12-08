@@ -36,6 +36,7 @@ import {
   clearStaffIdentityCache,
   resolveStaffContext,
 } from './staff-access';
+import { clearSettingsCache } from './settings-registry';
 
 const COMPANY = 'company.example';
 
@@ -61,6 +62,7 @@ function restore(name: string, value: string | undefined): void {
 
 beforeEach(() => {
   clearStaffIdentityCache();
+  clearSettingsCache();
   query.mockReset();
   readAccountStatus.mockReset();
   getIdentityUser.mockReset();
@@ -218,7 +220,8 @@ describe('resolveStaffContext', () => {
     });
     query.mockResolvedValue([]);
     await expect(resolveStaffContext('user_staff', 'user_staff')).resolves.toBeNull();
-    expect(query).toHaveBeenCalledTimes(2);
+    const roleReads = query.mock.calls.filter(([sql]) => String(sql).includes('staff_roles'));
+    expect(roleReads).toHaveLength(2);
   });
 
   it('does not honour ACCOUNT_STATUS_FAIL_OPEN', async () => {
@@ -260,6 +263,43 @@ describe('resolveStaffContext identity cache', () => {
     vi.setSystemTime(Date.now() + 2);
     getIdentityUser.mockResolvedValue(identity({ twoFactorEnabled: false }));
     await expect(staff()).resolves.toBeNull();
+    expect(getIdentityUser).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops an entry older than a window that was shortened after it was stored', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-08T10:00:00Z'));
+    const window = (seconds: number | null) => {
+      query.mockImplementation(async (sql: string) =>
+        sql.includes('platform_settings')
+          ? seconds === null
+            ? []
+            : [{ key: 'staff_identity_cache_seconds', value: seconds }]
+          : [{ role: 'support' }],
+      );
+      clearSettingsCache();
+    };
+    window(null);
+    await staff();
+    expect(getIdentityUser).toHaveBeenCalledTimes(1);
+
+    // Twenty seconds later the CEO shortens the window to ten: the entry is older than that.
+    vi.setSystemTime(Date.now() + 20_000);
+    window(10);
+    getIdentityUser.mockResolvedValue(identity({ twoFactorEnabled: false }));
+    await expect(staff()).resolves.toBeNull();
+    expect(getIdentityUser).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps nothing when the window is zero', async () => {
+    query.mockImplementation(async (sql: string) =>
+      sql.includes('platform_settings')
+        ? [{ key: 'staff_identity_cache_seconds', value: 0 }]
+        : [{ role: 'support' }],
+    );
+    clearSettingsCache();
+    await staff();
+    await staff();
     expect(getIdentityUser).toHaveBeenCalledTimes(2);
   });
 

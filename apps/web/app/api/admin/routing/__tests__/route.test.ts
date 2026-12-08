@@ -521,10 +521,25 @@ describe('kill switch, rollback and the decision trace', () => {
         changesBefore: [`${model.target.provider}:cohort`, 'cohort_accounts=user_a,user_b'],
         changesAfter: [`${model.target.provider}:cohort`, 'cohort_accounts=user_c'],
       });
+      // The staff row, the one a reviewer reads, carries the lists too, not only the flag row.
+      expect(state.security.at(-1)).toMatchObject({
+        details: {
+          action: 'routing_route_set',
+          before: [`${model.target.provider}:cohort`, 'cohort_accounts=user_a,user_b'],
+          after: [`${model.target.provider}:cohort`, 'cohort_accounts=user_c'],
+        },
+      });
       const listed = (await list()).overrides.find((entry) => entry.modelKey === model.modelKey);
       expect(listed?.rollbackTo).toBe(`${model.target.provider}:cohort`);
 
       expect((await rollBack()).status).toBe(200);
+      expect(state.security.at(-1)).toMatchObject({
+        details: {
+          action: 'routing_route_rolled_back',
+          before: [`${model.target.provider}:cohort`, 'cohort_accounts=user_c'],
+          after: [`${model.target.provider}:cohort`, 'cohort_accounts=user_a,user_b'],
+        },
+      });
       expect(cohortOf()).toEqual(['user_a', 'user_b']);
       expect(state.audits.at(-1)?.detail).toMatchObject({
         status: 'rolled_back',

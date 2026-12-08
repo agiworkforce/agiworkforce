@@ -17,6 +17,7 @@ import privacy_2026_11_11 from './privacy/2026-11-11.json';
 import privacy_2026_11_13 from './privacy/2026-11-13.json';
 import privacy_2026_11_16 from './privacy/2026-11-16.json';
 import privacy_2026_11_21 from './privacy/2026-11-21.json';
+import privacy_2026_12_04 from './privacy/2026-12-04.json';
 import acceptableUse_2026_08_05 from './acceptableUse/2026-08-05.json';
 import acceptableUse_2026_09_22 from './acceptableUse/2026-09-22.json';
 import acceptableUse_2026_09_27 from './acceptableUse/2026-09-27.json';
@@ -116,6 +117,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-13': privacy_2026_11_13,
     '2026-11-16': privacy_2026_11_16,
     '2026-11-21': privacy_2026_11_21,
+    '2026-12-04': privacy_2026_12_04,
   },
   acceptableUse: {
     '2026-08-05': acceptableUse_2026_08_05,

@@ -77,13 +77,19 @@
     "privacy": {
       "route": "/privacy",
       "slug": "privacy",
-      "current": "2026-12-04",
+      "current": "2026-12-08",
       "versions": [
+        {
+          "date": "2026-12-08",
+          "summary": "Product analytics events now also carry two coarse labels our server works out from each request: the kind of device (desktop, mobile or tablet) and the operating system family. No version number is kept and the raw user-agent is not stored with the event. They are used only to count how the product is used, and never decide what your plan includes, what you pay, your limits or any security check. A new purpose says the server may read the same two labels from a request, without storing them, to offer a new feature to some devices before others, on the basis of legitimate interests and whatever your analytics choice. The policy now states how long analytics events are kept: until they are older than a retention period we set, 180 days unless we set another and never more than about ten years.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-04",
           "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI; a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served. We remove the description of Experiential Labs promotional routes, which no longer exist. Remote Control is not offered yet: pairing is refused and no pairing or relay data is collected; the pairing record and its retention are described as what would apply if it is offered.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-21",

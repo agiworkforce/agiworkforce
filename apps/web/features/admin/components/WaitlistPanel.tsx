@@ -18,7 +18,7 @@ import { apiErrorMessage } from '@/shared/utils/api-error';
 import { formatCount, formatDateTime, NOT_RECORDED } from '../lib/operator-format';
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'overflow-x-auto rounded-2xl border border-border';
+const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
 const QUIET_BUTTON_CLASS =
   'rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50';
 const LOAD_FAILED_MESSAGE = 'Could not load the waitlist.';

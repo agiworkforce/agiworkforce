@@ -16,7 +16,11 @@ import {
   disableFeatureForVersions,
   engageKillSwitch,
 } from '@/lib/feature-flags/flag-admin-service';
-import { readLastAuditedChanges, readRecentAuditedChanges } from '@/lib/server/audit-last-change';
+import {
+  auditViewerOf,
+  readLastAuditedChanges,
+  readRecentAuditedChanges,
+} from '@/lib/server/audit-last-change';
 import { listFlagDefinitions } from '@/lib/feature-flags/flag-store';
 import {
   ALL_KILL_SWITCH_CAPABILITIES,
@@ -157,8 +161,16 @@ async function handleList(request: NextRequest): Promise<NextResponse> {
     readLastAuditedChanges(
       FLAG_CHANGED_EVENT,
       active.map((entry) => entry.key),
+      undefined,
+      auditViewerOf(auth.staff),
     ),
-    readRecentAuditedChanges(FLAG_CHANGED_EVENT, KILL_SWITCH_STATUSES, RECENT_CHANGES_LIMIT),
+    readRecentAuditedChanges(
+      FLAG_CHANGED_EVENT,
+      KILL_SWITCH_STATUSES,
+      RECENT_CHANGES_LIMIT,
+      undefined,
+      auditViewerOf(auth.staff),
+    ),
   ]);
   return NextResponse.json(
     {

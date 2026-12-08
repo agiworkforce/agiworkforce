@@ -11,6 +11,7 @@ import { createError } from '@/lib/errors';
 import { setBillingUpgradesOpen } from '@/lib/feature-flags/flag-admin-service';
 import { withPrivateNoStore } from '@/lib/private-cache-policy';
 import { withRateLimit } from '@/lib/rate-limit';
+import { auditViewerOf } from '@/lib/server/audit-last-change';
 
 import { auditStaffChange, field, requireAdminStepUp } from '../staff-actor';
 
@@ -23,9 +24,9 @@ export const dynamic = 'force-dynamic';
 async function handleGet(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  await requireStaffCapability(request, 'plans.read');
+  const auth = await requireStaffCapability(request, 'plans.read');
 
-  return NextResponse.json(await readUpgradeAccessState());
+  return NextResponse.json(await readUpgradeAccessState(undefined, auditViewerOf(auth.staff)));
 }
 
 async function handlePost(request: NextRequest): Promise<NextResponse> {
@@ -43,9 +44,10 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
     throw createError.badRequest('Say whether paid upgrades are open', parsed.error.flatten());
   }
   await requireAdminStepUp(auth, request, 'admin.plan_or_pricing_access', UPGRADE_ACCESS_TARGET);
-  const stored = await readUpgradeAccessState();
+  const viewer = auditViewerOf(auth.staff);
+  const stored = await readUpgradeAccessState(undefined, viewer);
   await setBillingUpgradesOpen({ userId, request }, parsed.data.open);
-  const next = await readUpgradeAccessState();
+  const next = await readUpgradeAccessState(undefined, viewer);
   if (stored.open !== next.open) {
     await auditStaffChange(auth, request, {
       action: parsed.data.open ? 'upgrades_opened' : 'upgrades_closed',

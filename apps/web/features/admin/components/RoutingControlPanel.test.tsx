@@ -88,6 +88,16 @@ describe('RoutingControlPanel', () => {
     expect(await screen.findByText(/cannot read|Could not load/i)).toBeTruthy();
   });
 
+  it.each([
+    [1, '1 named account in the cohort'],
+    [3, '3 named accounts in the cohort'],
+  ])('counts %i named account(s) in the singular or the plural', async (count, words) => {
+    respond({ canApply: true, canPropose: true }, { ...OVERRIDE, cohortAccountCount: count });
+    render(<RoutingControlPanel />);
+    const card = await screen.findByRole('group', { name: MODEL });
+    expect(within(card).getByText(new RegExp(words))).toBeTruthy();
+  });
+
   it('shows the stage, each admitted route with its health, and the last change', async () => {
     respond({ canApply: true, canPropose: true });
     render(<RoutingControlPanel />);

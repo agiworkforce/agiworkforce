@@ -1,7 +1,11 @@
 import 'server-only';
 
 import { createError } from '@/lib/errors';
-import { readLastAuditedChanges, type LastAuditedChange } from '@/lib/server/audit-last-change';
+import {
+  readLastAuditedChanges,
+  type AuditViewer,
+  type LastAuditedChange,
+} from '@/lib/server/audit-last-change';
 import { recordAuditEvent } from '@/lib/security-audit';
 
 import { FLAG_OFF_VARIANT, FLAG_ON_VARIANT } from './flag-definition';
@@ -23,6 +27,8 @@ const FLAG_CHANGED_EVENT = 'feature_flag_changed';
 export interface LeverActor {
   userId: string;
   request: Request;
+  /** Who reads the view this change returns; absent means a staff reader, who is not shown emails. */
+  viewer?: AuditViewer;
 }
 
 export interface PlatformLeverView extends LeverResolution {
@@ -64,11 +70,11 @@ function present(
   };
 }
 
-export async function listPlatformLevers(): Promise<PlatformLeverView[]> {
+export async function listPlatformLevers(viewer?: AuditViewer): Promise<PlatformLeverView[]> {
   const keys = PLATFORM_LEVERS.map((lever) => lever.key);
   const [stored, lastChanges] = await Promise.all([
     Promise.all(keys.map((key) => readStoredLever(key))),
-    readLastAuditedChanges(FLAG_CHANGED_EVENT, keys),
+    readLastAuditedChanges(FLAG_CHANGED_EVENT, keys, undefined, viewer),
   ]);
   return PLATFORM_LEVERS.map((lever, index) =>
     present(lever, stored[index] ?? 'unavailable', lastChanges.get(lever.key) ?? null),
@@ -139,7 +145,12 @@ export async function setPlatformLever(
     },
   });
 
-  const lastChanges = await readLastAuditedChanges(FLAG_CHANGED_EVENT, [lever.key]);
+  const lastChanges = await readLastAuditedChanges(
+    FLAG_CHANGED_EVENT,
+    [lever.key],
+    undefined,
+    actor.viewer,
+  );
   return present(lever, setting, lastChanges.get(lever.key) ?? null);
 }
 

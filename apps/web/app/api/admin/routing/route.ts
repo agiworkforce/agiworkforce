@@ -7,6 +7,7 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readValidatedJsonBody } from '@/lib/read-json-body';
+import { auditViewerOf } from '@/lib/server/audit-last-change';
 import { routeOverrideFlagKey } from '@/lib/feature-flags/route-override-key';
 import {
   listRouteOverrides,
@@ -49,7 +50,7 @@ async function handleList(request: NextRequest): Promise<NextResponse> {
   if (rateLimited) return rateLimited;
   const previewModel = request.nextUrl.searchParams.get(PREVIEW_PARAM);
   const [overrides, preview] = await Promise.all([
-    listRouteOverrides(),
+    listRouteOverrides(undefined, auditViewerOf(auth.staff)),
     previewModel ? previewRouteDecision(request, auth.userId, previewModel) : null,
   ]);
   const viewer = {
@@ -87,12 +88,15 @@ async function handleSet(request: NextRequest): Promise<NextResponse> {
       action: 'routing_route_set',
       resourceType: 'route_override',
       resourceId: routeOverrideFlagKey(body.modelKey),
-      before: [result.before],
-      after: [result.after],
+      before: [result.before, ...(result.cohort?.before ?? [])],
+      after: [result.after, ...(result.cohort?.after ?? [])],
       severity: 'critical',
     });
   }
-  return NextResponse.json({ overrides: await listRouteOverrides() }, { headers: NO_STORE });
+  return NextResponse.json(
+    { overrides: await listRouteOverrides(undefined, auditViewerOf(auth.staff)) },
+    { headers: NO_STORE },
+  );
 }
 
 async function handleRollback(request: NextRequest): Promise<NextResponse> {
@@ -125,12 +129,15 @@ async function handleRollback(request: NextRequest): Promise<NextResponse> {
       action: 'routing_route_rolled_back',
       resourceType: 'route_override',
       resourceId: routeOverrideFlagKey(body.modelKey),
-      before: [result.before],
-      after: [result.after],
+      before: [result.before, ...(result.cohort?.before ?? [])],
+      after: [result.after, ...(result.cohort?.after ?? [])],
       severity: 'critical',
     });
   }
-  return NextResponse.json({ overrides: await listRouteOverrides() }, { headers: NO_STORE });
+  return NextResponse.json(
+    { overrides: await listRouteOverrides(undefined, auditViewerOf(auth.staff)) },
+    { headers: NO_STORE },
+  );
 }
 
 export const GET = withErrorHandler(handleList);

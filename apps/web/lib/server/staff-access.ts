@@ -46,22 +46,18 @@ type IdentitySnapshot = Pick<
 // Per process, per subject. Holds a successful read of a record that names the
 // subject and nothing else: no error, no timeout and no missing record is kept,
 // so a provider outage is retried on the next request instead of replayed.
-const identityCache = new Map<string, { snapshot: IdentitySnapshot; expiresAt: number }>();
+const identityCache = new Map<string, { snapshot: IdentitySnapshot; cachedAt: number }>();
 
 /** Drops every cached identity read. Tests use it so cases do not share state. */
 export function clearStaffIdentityCache(): void {
   identityCache.clear();
 }
 
-function rememberIdentity(
-  subject: string,
-  snapshot: IdentitySnapshot,
-  now: number,
-  ttlMs: number,
-): void {
+function rememberIdentity(subject: string, snapshot: IdentitySnapshot, now: number): void {
   if (identityCache.size >= STAFF_IDENTITY_CACHE_MAX_ENTRIES) {
+    // No entry is kept past the longest window there has ever been.
     for (const [key, entry] of identityCache) {
-      if (entry.expiresAt <= now) identityCache.delete(key);
+      if (now - entry.cachedAt >= STAFF_IDENTITY_CACHE_TTL_MS) identityCache.delete(key);
     }
     // Still full of live entries: drop the oldest, which a Map keeps first.
     if (identityCache.size >= STAFF_IDENTITY_CACHE_MAX_ENTRIES) {
@@ -70,13 +66,24 @@ function rememberIdentity(
     }
   }
   identityCache.delete(subject);
-  identityCache.set(subject, { snapshot, expiresAt: now + ttlMs });
+  identityCache.set(subject, { snapshot, cachedAt: now });
 }
 
+/**
+ * The window is read at the moment of the lookup, not when the entry was stored, so shortening
+ * it takes effect for entries already held: one older than the new window is dropped here and
+ * the provider is asked again. The registry's reading never exceeds the default, and a window
+ * of zero keeps nothing.
+ */
 async function readIdentitySnapshot(subject: string): Promise<IdentitySnapshot | null> {
   const now = Date.now();
+  const ttlMs = (await readSetting(STAFF_IDENTITY_CACHE_KEY)) * 1000;
   const cached = identityCache.get(subject);
-  if (cached && cached.expiresAt > now) return cached.snapshot;
+  if (cached) {
+    if (ttlMs > 0 && now - cached.cachedAt < ttlMs) return cached.snapshot;
+    identityCache.delete(subject);
+  }
+  if (ttlMs <= 0) identityCache.clear();
 
   const identity = await withTimeout(() => getIdentityUser(subject), IDENTITY_LOOKUP_TIMEOUT_MS);
   if (!identity || identity.id !== subject) return null;
@@ -85,10 +92,7 @@ async function readIdentitySnapshot(subject: string): Promise<IdentitySnapshot |
     primaryEmailVerification: identity.primaryEmailVerification,
     primaryEmail: identity.primaryEmail,
   };
-  // The registry's own reading of the window; it never exceeds the default, so a lagging
-  // read of the setting can only keep the window as long as it already was.
-  const ttlMs = (await readSetting(STAFF_IDENTITY_CACHE_KEY)) * 1000;
-  if (ttlMs > 0) rememberIdentity(subject, snapshot, now, ttlMs);
+  if (ttlMs > 0) rememberIdentity(subject, snapshot, now);
   return snapshot;
 }
 

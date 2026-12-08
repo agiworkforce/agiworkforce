@@ -127,7 +127,7 @@ export default function StaffRoleShell({ role }: { role: StaffRole }) {
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{ROLE_SUMMARY[role]}</p>
       </div>
       {panels.map((panel) => (
-        <div key={panel.id} data-panel={panel.id} className="flex flex-col gap-4">
+        <div key={panel.id} data-panel={panel.id} className="flex min-w-0 flex-col gap-4">
           {panelFor(panel.id, role)}
         </div>
       ))}

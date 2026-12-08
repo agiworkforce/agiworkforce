@@ -50,6 +50,7 @@ vi.mock('@/lib/feature-flags/mandatory-restrictions', async (importOriginal) => 
 }));
 
 import { createError } from '@/lib/errors';
+import { CEO_VIEWER } from '@/lib/server/audit-last-change';
 import { restrictionLiftConfirmation } from '@/features/admin/lib/operator-actions';
 import { DELETE, GET, POST } from './route';
 
@@ -106,7 +107,12 @@ describe('the mandatory inference restrictions admin route', () => {
 
     const body = await (await GET(request('GET'))).json();
 
-    expect(lastChanges.read).toHaveBeenCalledWith('admin_policy_changed', ['model:m']);
+    expect(lastChanges.read).toHaveBeenCalledWith(
+      'admin_policy_changed',
+      ['model:m'],
+      undefined,
+      CEO_VIEWER,
+    );
     expect(body.subjects[0].lastChange).toEqual(change);
   });
 

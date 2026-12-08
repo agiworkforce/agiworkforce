@@ -31,10 +31,10 @@ const FIELD_CLASS =
   'w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
 
 const SOURCE_LABEL: Record<SettingView['source'], string> = {
-  override: 'set in this console',
-  env: 'from the deployment variable, until set here',
-  default: 'the built-in default',
-  unavailable: 'the store could not be read, so the default shows',
+  override: 'Set in this console',
+  env: 'From the deployment variable, until set here',
+  default: 'The built-in default',
+  unavailable: 'The store could not be read, so the default shows',
 };
 
 export function ownerLabel(capability: SettingView['manageCapability']): string {

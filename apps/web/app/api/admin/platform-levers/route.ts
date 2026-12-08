@@ -13,6 +13,7 @@ import {
   setPlatformLever,
 } from '@/lib/feature-flags/platform-lever-admin';
 import { withRateLimit } from '@/lib/rate-limit';
+import { auditViewerOf } from '@/lib/server/audit-last-change';
 
 import { auditStaffChange, field, requireAdminStepUp } from '../staff-actor';
 
@@ -23,8 +24,11 @@ const NO_STORE = { 'Cache-Control': 'private, no-store' };
 async function handleList(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  await requireStaffCapability(request, 'levers.manage');
-  return NextResponse.json({ levers: await listPlatformLevers() }, { headers: NO_STORE });
+  const auth = await requireStaffCapability(request, 'levers.manage');
+  return NextResponse.json(
+    { levers: await listPlatformLevers(auditViewerOf(auth.staff)) },
+    { headers: NO_STORE },
+  );
 }
 
 async function handleChange(request: NextRequest): Promise<NextResponse> {
@@ -40,8 +44,10 @@ async function handleChange(request: NextRequest): Promise<NextResponse> {
     throw createError.badRequest('Invalid lever change', parsed.error.flatten());
   }
   await requireAdminStepUp(auth, request, 'admin.platform_lever', parsed.data.key);
-  const actor = { userId, request };
-  const stored = (await listPlatformLevers()).find((entry) => entry.key === parsed.data.key);
+  const actor = { userId, request, viewer: auditViewerOf(auth.staff) };
+  const stored = (await listPlatformLevers(actor.viewer)).find(
+    (entry) => entry.key === parsed.data.key,
+  );
   const lever =
     parsed.data.action === 'set'
       ? await setPlatformLever(actor, parsed.data.key, parsed.data.setting, parsed.data.confirm)

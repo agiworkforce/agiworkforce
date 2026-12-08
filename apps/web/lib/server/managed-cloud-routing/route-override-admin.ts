@@ -40,6 +40,7 @@ import { routingFlagInputs } from '@/lib/feature-flags/routing-flags';
 import {
   readLastAuditedChanges,
   resolveActorLabels,
+  type AuditViewer,
   type LastAuditedChange,
 } from '@/lib/server/audit-last-change';
 import { managedCloudDataRegion } from '@/lib/server/data-region';
@@ -334,7 +335,10 @@ function rollbackTarget(
     : null;
 }
 
-export async function listRouteOverrides(nowMs: number = Date.now()): Promise<RouteOverrideView[]> {
+export async function listRouteOverrides(
+  nowMs: number = Date.now(),
+  viewer?: AuditViewer,
+): Promise<RouteOverrideView[]> {
   const definitions = await listFlagDefinitions();
   const byKey = new Map(
     definitions
@@ -352,10 +356,14 @@ export async function listRouteOverrides(nowMs: number = Date.now()): Promise<Ro
   const routeIds = models.flatMap((model) => model.routes.map((route) => route.routeId));
   const [health, lastChanges, proposals] = await Promise.all([
     readHealth(routeIds, nowMs),
-    readLastAuditedChanges(FLAG_CHANGED_EVENT, flagKeys),
+    readLastAuditedChanges(FLAG_CHANGED_EVENT, flagKeys, undefined, viewer),
     readLatestProposals(flagKeys),
   ]);
-  const labels = await resolveActorLabels([...proposals.values()].map((entry) => entry.actorId));
+  const labels = await resolveActorLabels(
+    [...proposals.values()].map((entry) => entry.actorId),
+    undefined,
+    viewer,
+  );
 
   return models.map(({ modelKey, flagKey, routes }) => {
     const state = readRouteOverrideState(byKey.get(flagKey) ?? null);
@@ -392,6 +400,18 @@ export async function listRouteOverrides(nowMs: number = Date.now()): Promise<Ro
         : null,
     };
   });
+}
+
+/**
+ * What a route change did. `cohort` carries the named accounts before and after when the change
+ * edited the list, so the staff audit row (read in review, and by a rollback) holds the list too,
+ * not only the flag row.
+ */
+export interface RouteOverrideResult {
+  before: string;
+  after: string;
+  changed: boolean;
+  cohort?: { before: string[]; after: string[] };
 }
 
 export interface RouteOverrideChange {
@@ -455,7 +475,7 @@ export async function setRouteOverride(
   change: RouteOverrideChange,
   status: 'set' | 'rolled_back' = 'set',
   nowMs: number = Date.now(),
-): Promise<{ before: string; after: string; changed: boolean }> {
+): Promise<RouteOverrideResult> {
   const { modelKey, provider, stage } = change;
   validateRouteOverrideTarget(modelKey, provider);
   const target = requireAdmittedRoute(modelKey, provider);
@@ -542,7 +562,7 @@ export async function setRouteOverride(
       provider,
     },
   });
-  return { before, after, changed: true };
+  return { before, after, changed: true, ...(cohortRecord ? { cohort: cohortRecord } : {}) };
 }
 
 /** Restore the stage the last audited change replaced, if the override still holds what it wrote. */
@@ -550,7 +570,7 @@ export async function rollBackRouteOverride(
   actor: RouteOverrideActor,
   modelKey: string,
   confirm: string,
-): Promise<{ before: string; after: string; changed: boolean }> {
+): Promise<RouteOverrideResult> {
   const flagKey = routeOverrideFlagKey(modelKey);
   const [existing, lastChanges] = await Promise.all([
     getFlagDefinition(flagKey),

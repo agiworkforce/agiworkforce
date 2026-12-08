@@ -14,6 +14,7 @@ import {
   validatePatch,
 } from '@/lib/early-access/free-program-admin';
 import { withRateLimit } from '@/lib/rate-limit';
+import { auditViewerOf } from '@/lib/server/audit-last-change';
 
 import { auditStaffChange, field, requireAdminStepUp } from '../staff-actor';
 
@@ -26,8 +27,12 @@ const NO_STORE = { 'Cache-Control': 'private, no-store' };
 async function handleRead(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  await requireStaffCapability(request, 'plans.read');
-  return NextResponse.json({ program: await readFreeProgram() }, { headers: NO_STORE });
+  const auth = await requireStaffCapability(request, 'plans.read');
+  const viewer = auditViewerOf(auth.staff);
+  return NextResponse.json(
+    { program: await readFreeProgram(undefined, viewer) },
+    { headers: NO_STORE },
+  );
 }
 
 async function handleChange(request: NextRequest): Promise<NextResponse> {
@@ -44,8 +49,11 @@ async function handleChange(request: NextRequest): Promise<NextResponse> {
   }
   const patch = parsed.data.action === 'set' ? validatePatch(parsed.data.settings) : null;
   await requireAdminStepUp(auth, request, 'admin.plan_or_pricing_access', FREE_PROGRAM_TARGET);
-  const actor = { userId, request };
-  const stored = (await readFreeProgram()).settings as unknown as Record<string, unknown>;
+  const actor = { userId, request, viewer: auditViewerOf(auth.staff) };
+  const stored = (await readFreeProgram(undefined, actor.viewer)).settings as unknown as Record<
+    string,
+    unknown
+  >;
   const program = patch
     ? await updateFreeProgram(actor, patch, parsed.data.confirm)
     : await rollBackFreeProgram(actor, parsed.data.confirm);

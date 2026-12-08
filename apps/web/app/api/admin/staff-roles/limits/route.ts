@@ -8,6 +8,7 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readValidatedJsonBody } from '@/lib/read-json-body';
+import { CEO_VIEWER } from '@/lib/server/audit-last-change';
 import { requireStepUp } from '@/lib/server/step-up-auth';
 
 import { guardFirst } from '../../staff-actor';
@@ -29,7 +30,7 @@ async function handleRead(request: NextRequest): Promise<NextResponse> {
   await guardFirst(request, () => requireStaffCapability(request, 'staff.grant_roles'));
   const rateLimited = await withRateLimit(request, 'admin-operator');
   if (rateLimited) return rateLimited;
-  return NextResponse.json(await readStaffLimitsView(), { headers: NO_STORE });
+  return NextResponse.json(await readStaffLimitsView(undefined, CEO_VIEWER), { headers: NO_STORE });
 }
 
 async function handleChange(request: NextRequest): Promise<NextResponse> {
