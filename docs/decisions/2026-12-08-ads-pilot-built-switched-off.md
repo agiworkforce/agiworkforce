@@ -1,12 +1,13 @@
 # Ads pilot: built, switched off
 
-Status: Current
+Status: Current; built on the unpushed branch `feat/sponsored-cards-off`, every switch off
 Owner: Founder
 Last updated: 2026-12-08
 
-The founder's direction on advertising, given on the evening of 2026-12-07 and recorded on
-2026-12-08: build the whole ads mechanism now and keep every switch off. The behaviour, the eligibility rules and the build order are owned by
-`docs/specs/ads-pilot/README.md` and `docs/specs/ads-pilot/build-plan.md`, not by this record.
+The founder's direction on advertising was given on the evening of 2026-12-07 and recorded on
+2026-12-08: build the whole ads mechanism now and keep every switch off. The behaviour, the
+eligibility rules and the record of what was built are owned by `docs/specs/ads-pilot/README.md`
+and `docs/specs/ads-pilot/build-plan.md`, not by this record.
 Nothing here changes what the product does for anyone today. Production shows no ad, and every
 public statement that we run no advertising stays true while the switches are off.
 
@@ -37,17 +38,38 @@ public statement that we run no advertising stays true while the switches are of
   server module, `apps/web/lib/ads/`. The rest of the product reaches ads only through those two.
   A new `advertising` domain in `packages/contracts/types/src/domain-registry.json` owns the
   tables.
-- Ads never touch answers. The chat route has exactly one link to ads: after an answer is saved,
-  it records the facts about that turn for the ads eligibility check, deferred, behind the switch
-  and unable to fail the turn. Ad selection runs in its own request with its own model call. Ad
-  state never enters message metadata, sync, export of a conversation, a shared page or the next
-  turn's context.
-- Eligibility is a positive proof written by the server. A turn may carry an ad only when the chat
-  route recorded facts for every answer in that conversation and every record passes. A path that
-  records nothing (scheduled runs, voice, agents, the Chrome extension, Local, a continued chat)
-  is therefore ineligible without needing its own exclusion.
-- The no-ads holdout is an experiment in `packages/contracts/types/src/experiment-registry.json`.
-  Its control arm is "no ads", so an absent, expired or killed experiment shows no ad.
+- **Ads never touch answers.** The answer save is the only link from chat to ads. After an answer
+  is saved, the facts about that turn are handed to the ads recorder, deferred, behind the switch
+  and unable to fail the turn. Four save paths hand them over: the JSON answer, the streamed
+  answer, the managed agent stream when it serves a plain chat turn, and the durable workflow's
+  settle step (the default web turn on a tool-capable model is a durable run). Ad selection runs
+  in its own request with its own model call. Ad state never enters message metadata, sync, the
+  export of a conversation, a shared page or the next turn's context.
+- **Eligibility is a positive proof written by the server.** A turn may carry an ad only when
+  facts were recorded for every answer in that conversation and every record passes. A path that
+  records nothing is ineligible without needing its own exclusion: scheduled runs, voice, the
+  Chrome extension, Local, a continued chat, failed turns and the provider-funded free-quota
+  models.
+- **The no-ads holdout** is an experiment in `packages/contracts/types/src/experiment-registry.json`.
+  Its control arm is "no ads", so an absent, expired or killed experiment shows no ad. The entry is
+  written at switch-on, so no running app can show a card before then.
+- **The house catalogue** is managed by platform admins in the operator console's Ads panel,
+  through draft, review and approval. Caps are environment keys, shown read-only in that panel.
+
+## Consequences of the build
+
+These were settled while building. The spec has the detail.
+
+- **The controls stay reachable for a person's own data.** The Ads controls page, reading the
+  controls and "Delete ads data" stay reachable while ads are off for a person who still holds
+  ads rows. A right to see and delete one's data outranks the switch. With no rows, everything is
+  not found, as before.
+- **`sensitive_context` blocks only when true.** The chat route never sets it. Every source it
+  stands for blocks through its own fact, and the turn's text is screened separately.
+- **The classifier is admitted under the person's own routing rules.** A route those rules refuse
+  means no ad.
+- **Migration 0469 must be applied before the code ships.** Without it, account erasure stays open
+  for retry and exports are partial.
 
 Rejected: the ad provider deciding eligibility (it would need chat facts); a header on the chat
 response telling the client to ask (it changes chat responses); keeping the ad in message metadata

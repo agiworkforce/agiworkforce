@@ -1,33 +1,36 @@
 # Ads pilot (built, switched off)
 
-Status: Spec written; nothing built; every switch off
+Status: Built on the unpushed branch `feat/sponsored-cards-off`; every switch off; migration 0469 not applied anywhere but local
 Owner: Web platform (ads module) with privacy and security review
 Last updated: 2026-12-08
 
 One clearly labelled sponsored card under a finished answer, chosen by a separate system that
 never sees or changes the answer, shown only to eligible Managed Cloud accounts on web and the
-desktop app. This build ships the whole mechanism with every switch off. The decision is
-`docs/decisions/2026-12-08-ads-pilot-built-switched-off.md`; the waves are in
-[build-plan.md](build-plan.md). Every `path:line` below was read on main at `f32da557fa`. Where a
-claim is inferred rather than read, it says so.
+desktop app. The whole mechanism exists and every switch is off. The decision is
+`docs/decisions/2026-12-08-ads-pilot-built-switched-off.md`; what was built in which commit, and
+what stays to do before switching on, is in [build-plan.md](build-plan.md).
+
+This page describes the code at the branch head. New code is cited by file and symbol, because two
+people are still editing it; `path:line` citations point at code that predates the build.
 
 ## Requirements
 
-These are the rules the code must enforce. A rule the founder has not decided is a switch, never a
+These are the rules the code enforces. A rule the founder has not decided is a switch, never a
 value in code.
 
 1. **Who.** Managed Cloud accounts with a current 18+ decision, on a plan the master switch
-   targets. The code allows only the Free and Basic tiers as candidates; the switch picks which
-   (the founder's open decision). Never a higher plan, a workspace (any organization), Local,
-   BYOK or a signed-out visitor.
-2. **Where.** Web and the desktop app. Never the CLI, VS Code, the Chrome extension, the API or the
-   phone app.
+   targets. The code allows only the Free and Basic tiers as candidates (`ADS_CANDIDATE_PLAN_TIERS`
+   in `packages/contracts/cloud-contracts/src/ads.ts`); the switch picks which, because that is
+   the founder's open decision. Never a higher plan, a workspace, Local, BYOK or a signed-out
+   visitor.
+2. **Where.** Web and the desktop app (`ADS_SURFACES`). Never the CLI, VS Code, the Chrome
+   extension, the API or the phone app.
 3. **When.** One card under a freshly finished answer, never mid-stream or inside the answer. Never
    in a temporary chat, voice, agent, Work, research or code run, a scheduled run or a shared
    page. "No ad" is a normal result. Frequency caps apply.
 4. **Never near sensitive topics:** health, mental health, crisis, politics, religion, sexuality,
-   legal trouble, money trouble, minors; and never in a chat that used connectors, uploaded files,
-   project files or memory. Unsure means no ad.
+   legal trouble, money trouble, minors; and never in a chat that used tools, connectors, uploaded
+   files, project files or memory. Unsure means no ad.
 5. **Ads never touch answers.** Own module, own request, own model call, time-boxed. The answer
    model never sees ad data and ads are never written into the transcript.
 6. **Data.** Contextual only: the current turn, coarse region and language. No personalization is
@@ -35,517 +38,528 @@ value in code.
    do. No third-party script, pixel, cookie or tracker. User-level ad data is deleted within 30
    days and on request; only totals are kept.
 7. **Controls.** Hide and report on every ad, "why this ad", "ask about this ad", and an Ads
-   controls page (history, why, topics, delete ads data). A personalization switch is not built,
-   because personalization is not.
+   controls page (history, hidden ads, topics, delete ads data). No personalization switch,
+   because there is no personalization.
 8. **Ways out** (upgrade, a no-ads Free option) are founder decisions and are not built.
-9. **Review.** A house ad serves only after someone recorded a review of it (catalogue below).
+9. **Review.** A house ad serves only after an operator recorded a review and approved it (§9).
 
 ## 1. "Off" is a tested invariant
 
-The switches are rows in the existing flag system. An absent definition reads closed: compare
-`billingUpgradesOpen`, `apps/web/lib/feature-flags/billing-upgrades.ts:13-17`, and
-`evaluateFlagsForSubject` returns `{}` without reading overrides when no definition matches the
-prefix (`apps/web/lib/feature-flags/flag-evaluation-service.ts:66-71`).
+Every switch is a row in the existing flag system, created closed. An absent definition reads
+closed: `evaluateFlagsForSubject` returns `{}` without reading overrides when no definition
+matches the prefix (`apps/web/lib/feature-flags/flag-evaluation-service.ts:66-71`). The ads reads
+are in `apps/web/lib/ads/availability.ts` (`adsSwitchesPresent`, `adsAvailabilityForSubject`).
+Both read the store fail closed, and both read an unreadable store as off.
 
-**How the client learns it may ask.** `/api/me` returns `feature_flags`, built from
-`clientVisibleFlags` (`apps/web/app/api/me/route.ts:252,275-281`). The web auth store keeps it
-(`apps/web/shared/stores/web-auth-store.ts:146`) and the composer already reads one key from it
-(`apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1751`), so a client consumer
-exists. The contract passes unknown keys (`packages/contracts/cloud-contracts/src/me.ts:26-33`,
-`.catchall`). The sponsored slot reads `featureFlags?.['ads.serving'] === true` and asks nothing
-otherwise. This is a hint only: `/api/me` takes its surface from a query parameter
-(`apps/web/app/api/me/route.ts:222`), so the server decides everything again.
+**How the client learns it may ask.** `/api/me` returns `feature_flags`, built by
+`clientVisibleFlags` (`apps/web/app/api/me/route.ts:252,275-281`). The web auth store keeps it,
+and its `FeatureFlags` type now names `'ads.serving'` (`apps/web/shared/stores/web-auth-store.ts`).
+`SponsoredSlot` asks only when that key is exactly `true`. This is a hint: the server decides
+everything again.
 
-| Clause when the master switch is absent or off | How                                                                                                                                                                                    | Test that proves it                                                                                                                   |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| The client sends no ads request                | `SponsoredSlot` returns `null` before any effect unless the flag is exactly `true`                                                                                                     | `apps/web/features/ads/__tests__/SponsoredSlot.off.test.tsx`: absent, `false` and `undefined` flags; a spied `fetch` is never called  |
-| Ads routes return not-found                    | Every `/api/ads/*` handler first calls `adsAvailability()`: no `ads.` definition, killed, or off for the subject returns 404 with the standard not-found body, before any body parsing | One `*.off.test.ts` per route with an empty flag store, and with the definition present but `killSwitch: true`                        |
-| The Ads controls page is not found             | `apps/web/app/settings/ads/page.tsx` is a server component that calls `notFound()` unless `adsAvailability()` is on (an explicit segment outranks `app/settings/[section]`)            | `apps/web/app/settings/ads/page.off.test.tsx`                                                                                         |
-| No topic-model call runs                       | The classifier is reachable only from the decision route after availability and eligibility pass                                                                                       | Decision route test: the provider adapter factory mock is never called when off, when ineligible, or in the holdout arm               |
-| No rows are written                            | The turn-facts recorder returns before any query when the flag reads off; the routes are 404                                                                                           | Recorder test: the database double records zero calls with an empty flag store                                                        |
-| Chat responses are byte-for-byte unchanged     | The chat route gains no header, body field or awaited call; the recorder is deferred with `after()`                                                                                    | Completions stream and JSON fixtures run twice, ads flags absent and present-and-on; bodies and headers compared byte for byte        |
-| Ads code cannot leak into the answer path      | Only one file under `apps/web/app/api/llm/**` may import `@/lib/ads`                                                                                                                   | `apps/web/lib/ads/__tests__/isolation.test.ts` scans imports both ways (the ads module imports no tool-loop, prompt or stream module) |
+**Every ads route opens through `openAdsRoute`** (`apps/web/lib/ads/route-gate.ts`):
+
+1. **No master switch.** If `ads.serving` is undefined or killed, the route answers the standard
+   not-found before it reads anything: no authentication, CSRF check, rate limit or body.
+2. **A person's own data.** Two routes are flagged `ownedRows`: reading the controls
+   (`GET /api/ads/controls`) and "Delete ads data" (`DELETE /api/ads/controls/data`). They stay
+   reachable while ads are off for a signed-in person who still holds a row in any of the four
+   per-user tables (`hasAdsData`). Anyone else gets not-found, including strangers. With the
+   switch absent, these two routes therefore authenticate and run one read of the person's own
+   rows. No other ads route does.
+3. **Switches off for this person.** Every other route answers not-found when the master,
+   surface and region switches are not all on for the person.
+
+| Clause, with the switches absent or off    | How                                                                                                                                                                                                                                       | Test                                                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| The client sends no ads request            | `SponsoredSlot` returns `null` before any other hook unless the flag is `true`                                                                                                                                                            | `apps/web/features/ads/__tests__/SponsoredSlot.off.test.tsx`                                                    |
+| Ads routes return not-found                | `openAdsRoute`, as above                                                                                                                                                                                                                  | `route.test.ts` beside each route under `apps/web/app/api/ads/`                                                 |
+| The Ads controls page is not found         | `apps/web/app/settings/ads/page.tsx` calls `notFound()` unless `resolveAdsControlsAccess` (`apps/web/features/ads/controls-access.ts`) finds ads on, or finds the person still holds rows. It applies the same rule as the controls route | `apps/web/app/settings/ads/page.test.tsx`                                                                       |
+| No topic-model call runs                   | The classifier is reached only from `decideAd`, after the gate, the eligibility rule and the holdout                                                                                                                                      | `apps/web/lib/ads/__tests__/decision-service.test.ts` and the decision route test                               |
+| No rows are written                        | `recordAdTurnFacts` returns before any query unless `ads.serving` reads on; the routes are not found                                                                                                                                      | `apps/web/lib/ads/__tests__/turn-facts-recorder.test.ts` and `assistant-turn-persistence.ad-turn-facts.test.ts` |
+| Chat responses are byte-for-byte unchanged | The chat route gains no header, body field or awaited call                                                                                                                                                                                | `apps/web/app/api/llm/v1/chat/completions/__tests__/ad-turn-facts.byte-parity.test.ts`                          |
+| Ads code stays out of the answer path      | Only `assistant-turn-persistence.ts` under `apps/web/app/api/llm/**` imports `@/lib/ads`                                                                                                                                                  | `apps/web/lib/ads/__tests__/isolation.test.ts`                                                                  |
 
 A kill switch takes effect within the flag definition cache, 30 seconds by default
-(`apps/web/lib/feature-flags/flag-config.ts:18`). A card already on screen stays until the page
-changes; its later events get 404 and are dropped.
+(`apps/web/lib/feature-flags/flag-config.ts:18`). A card already on screen stays until its answer
+stops being the last shown; its later events are answered not-found and dropped.
 
 ## 2. Eligibility from server-recorded facts
 
 The ads request carries only `{ conversationId, messageId }`. Everything else is read on the
 server.
 
-**Why a new record is needed.** Three existing sources cannot be trusted for this:
+**Why a new record.** Three existing sources cannot be trusted:
 
-- **Message metadata.** The client's save can replace a message's metadata whole
-  (`apps/web/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence.ts:131`).
+- **Message metadata.** The client's save can replace it whole
+  (`apps/web/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence.ts:131` on main).
 - **The Chrome extension's own label.** It writes `surface: 'chrome'` into message metadata itself
   (`apps/extension/src/features/cloud-bridge/conversationSyncClient.ts:83`).
-- **`origin_surface` on conversations and messages.** It is filled from the `request.surface`
-  setting (`apps/web/db/neon/0240_resource_provenance_columns.sql:42-47`). That migration is
-  applied (`scripts/config/applied-migration-checksums.json:241`), but the app sets only
-  `request.jwt.claim.*` (`apps/web/lib/server/claimed-user-scope-db.ts:24-25`), so the column is
-  never written. Proposed known-flaws row in [build-plan.md](build-plan.md).
+- **`origin_surface`.** It is filled from a `request.surface` setting that no code sets
+  (`apps/web/db/neon/0240_resource_provenance_columns.sql:42-47`;
+  `apps/web/lib/server/claimed-user-scope-db.ts:24-25`), so it is never written.
 
-**The record.** When the chat route saves an answer, it also records that turn's facts in
-`ad_turn_facts`, keyed by the answer's message ID.
+**The record.** A saved answer can get a row in `ad_turn_facts`, keyed by its message ID.
+`persistAssistantTurn` builds the facts (`adTurnFacts` in `assistant-turn-persistence.ts`) only
+when its caller passes `recordAdTurnFacts`, and only after the save affected a row. Four paths
+pass it:
 
-- **Where the call goes.** `persistAssistantTurn` (`assistant-turn-persistence.ts:357`) has six
-  callers repo-wide:
-  - the chat route's two answer paths, `response-builder.ts:355` and `stream-transform.ts:662`;
-  - the managed agent stream, `managed-agent-stream.ts:256`;
-  - failed turns, `failed-turn-record.ts:15`;
-  - cloud agent workflows, `apps/web/lib/workflows/steps/settle-workflow-invocation.ts:312`;
-  - free-quota offerings, `apps/web/lib/server/free-quota-turn.ts:1409`.
+| Path      | Where                                                                                                                                                                                            | Tool and source facts come from                                                                                                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `json`    | `response-builder.ts`                                                                                                                                                                            | The request; whether sources were cited is unknown on this path (the snapshot carries none), so it is null                                                                                                                          |
+| `stream`  | `stream-transform.ts`                                                                                                                                                                            | The snapshot, which holds every source the wire carried                                                                                                                                                                             |
+| `managed` | `managed-agent-stream.ts`, only when the run completed with nothing pending and is not a continuation                                                                                            | The tool loop's `toolExecutionObserved`, which the loop sets before any call runs                                                                                                                                                   |
+| `durable` | `apps/web/lib/workflows/steps/settle-workflow-invocation.ts`, only for the route's own first leg finished whole: completed, ready for review, not a continuation, an approval resume or research | The run journal (`adJournalEvidence`). A tool event, file, artifact, approval, input or device request means a tool was used. Absence means none only when the journal holds the turn's normal stop; a journal cut short is unknown |
 
-  So the call is **not** made inside `persistAssistantTurn` for every caller. It takes an optional
-  `recordAdTurnFacts: true` that only the two chat-route paths pass: one line in
-  `response-builder.ts` and one in `stream-transform.ts`. Every other caller writes no row, so its
-  turns stay ineligible. That includes free-quota offerings, whose turns are saved with a minimal
-  origin (`free-quota-turn.ts:1409-1420`).
+The durable path matters because the default web chat turn on a tool-capable model is a durable
+run.
 
-- **What never gets a record.** Temporary chats and turns with no message ID are never saved there
-  (`assistant-turn-persistence.ts:351-355,371-372`).
-- **How it runs.**
-  - The recorder is not awaited. It is scheduled with `after()` where a request scope exists, and
-    otherwise as a detached promise with its own catch. A throw, including from `after()` itself,
-    is logged and leaves no row, which means no ad.
-  - It evaluates `ads.serving` for `processed.killSwitchSubject` (`request-processor.ts:2222`,
-    built with the turn's plan and surface at `:6449-6455`) and writes nothing when the flag is
-    off.
-  - It writes through `createClaimedUserScopedDb`, as the save does
-    (`assistant-turn-persistence.ts:477`).
-- **The types.** `AssistantTurnOrigin` (`:173-201`) is widened with the fact fields below. An
-  undefined fact is ineligible.
+**What never gets a row:**
 
-**The rule.** A decision may show an ad only if **every** assistant message in the conversation's
-active path has a facts row and every row passes, and the conversation row itself passes. Anything
-that writes answers without passing through the chat route has no row, so these fail closed
-without an exclusion of their own:
+- failed turns (`failed-turn-record.ts`);
+- free-quota offerings (`apps/web/lib/server/free-quota-turn.ts`): provider-funded models
+  served on their own route and never saved by the server, which stay ineligible by the
+  coordinator's decision;
+- temporary chats and turns with no message ID (`assistant-turn-persistence.ts:351-355,371-372`
+  on main);
+- every turn from a surface outside `ADS_SURFACES`.
 
-- scheduled runs (`apps/web/lib/services/schedule-run-chat.ts`);
-- agent thread cards (`apps/web/lib/agents/agent-thread-cards.ts`);
-- Siri intents (`apps/web/lib/server/mobile-intent.ts`);
-- the sync route, which carries Chrome mirrors (`apps/web/app/api/chat/sync/route.ts`);
-- client saves (`apps/web/app/api/chat/conversations/[id]/messages/lib/message-thread.ts`), which
-  carry voice transcripts and locally produced messages.
+**How the recorder runs.** `scheduleAdTurnFacts` (`apps/web/lib/ads/turn-facts-recorder.ts`) is
+not awaited.
+
+- It runs in `after()`, or as a detached promise when `after()` throws, and it never throws into
+  the turn.
+- It evaluates `ads.serving` for the turn's `killSwitchSubject` and writes nothing when that is
+  off.
+- It writes through `createClaimedUserScopedDb`.
+
+**Continue.** A Continue saves the same answer again under the same message ID. The table grants
+no update, so the recorder deletes the earlier row and inserts a merged one (`mergeAdTurnFacts`):
+
+- true beats false, and unknown beats false;
+- a changed plan or task type becomes unknown;
+- the first save's time is kept, so a Continue cannot extend the 30 days.
+
+Concurrent saves retry three times. After that the row is dropped, which means no ad.
+
+**The rule** (`evaluateAdEligibility` in `apps/web/lib/ads/eligibility.ts`). The conversation must
+pass. It is owned by the person, not deleted, not temporary, in no workspace, and not continued
+from another chat (`continued_from_conversation_id is null`). Then:
+
+- the answer must be the newest message on the conversation's active path;
+- it must have been saved within the freshness window;
+- the path must be at most 1,000 messages long;
+- **every** assistant message on the path must have a facts row, and every row must pass.
+
+Anything that writes answers without passing a recording path has no row, so it fails closed
+without an exclusion of its own:
+
+- scheduled runs;
+- agent thread cards;
+- Siri intents;
+- Chrome mirrors arriving through the sync route;
+- client saves (voice transcripts, locally produced messages);
+- free-quota turns;
+- failed turns.
 
 Rows expire after 30 days, so an older conversation stops being eligible.
 
-| Fact                                    | Where the server has it for a finished turn                                                                                                                                                                                                                                                            | Rule                                                                                                                                                                                          |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plan tier                               | `processed.subscriptionTier` (`request-processor.ts:2292`); re-read from the entitlement at decision time                                                                                                                                                                                              | Tier in the master switch's `plans` and in the code ceiling {Free, Basic}, at both times                                                                                                      |
-| Managed Cloud                           | The route is Managed Cloud by construction (`request-processor.ts:6140-6147`). Web and Chrome are Cloud only (`docs/architecture/trust-boundaries.md:48,58`); Local and BYOK answers never pass this route, so they never get a row                                                                    | A row exists for every answer (positive proof, not inference)                                                                                                                                 |
-| Surface the turn came from              | `processed.chatSurface` (`request-processor.ts:2156`), from the credential (`request-surface.ts:27-35`)                                                                                                                                                                                                | `web` or `desktop` only. Chrome turns get no row: the switch targets web and desktop, and the code allowlist refuses `chrome` regardless                                                      |
-| Chat origin (Chrome, mobile, continued) | Covered by the every-answer rule above. The conversation row also requires `continued_from_conversation_id is null` (a continuation carries a summary of another chat; `apps/web/app/api/chat/conversations/[id]/continuations/route.ts:184-187`)                                                      | Any answer without a row makes the conversation ineligible                                                                                                                                    |
-| Temporary chat                          | `processed.conversationIsTemporary` (`request-processor.ts:2173`); never saved; `web_conversations.is_temporary` re-checked                                                                                                                                                                            | Must be false                                                                                                                                                                                 |
-| 18+                                     | The chat route refuses without it (`auth-gate.ts:296`); re-read with `adultEligibilityForGate(userId, 'ads')` (`apps/web/lib/server/adult-eligibility-gate.ts:40-52`)                                                                                                                                  | State must be `confirmed`; `unavailable` is no ad                                                                                                                                             |
-| Work, agent, research, code, scheduled  | `workModeResolution` (`:2302`), `agentTurn` (`:2232`), `cloudHost` (`:2167`), `researchMode` (`:2353`), `resolvedTaskType` (`:2305`), and the snapshot's `runReference`                                                                                                                                | Work resolved, any agent, cloud host, research, a `coding`/`agentic`/`computer-use` task or a cloud run is ineligible. Scheduled runs never write a row                                       |
-| Voice                                   | Live voice never passes the chat route                                                                                                                                                                                                                                                                 | No row, so ineligible                                                                                                                                                                         |
-| Connectors and tools                    | Only `toolExecutionObserved` (`:2233`) and evidence keys (`assistant-turn-persistence.ts:281-296`) exist; **which** tool ran is not recorded by category                                                                                                                                               | Pilot rule: any observed tool, search sources or citations make the turn ineligible. `googleUserData` (`:2175`) and `untrustedContextPresent` (`:2215`) are ineligible too                    |
-| Uploaded and project files              | `turnAttachments` (`:2327`), `largeFileTurn` (`:2334`), `projectSources` (`:2180`), `healthSpaceProjectId` (`:2174`)                                                                                                                                                                                   | Any present is ineligible                                                                                                                                                                     |
-| Memory                                  | `memoryCitations` (`:2184`), `pastChatSources` (`:2183`), `sensitiveContextPresent` (`:2213`). Whether memory was in the prompt is **not recorded** as a fact: it is applied at `request-processor.ts:5554-5556` and only citations survive                                                            | **Small addition:** a `memoryInContext` boolean on `ProcessedRequest`, set where the memory prompt is applied. Until then the recorder writes `memory_in_context = null`, which is ineligible |
-| Provider limits                         | `zeroDataRetentionOnly`, `noTrainingOnly` (`:2279-2280`)                                                                                                                                                                                                                                               | Recorded, and passed to the classifier's route admission; no admissible route means no ad                                                                                                     |
-| Workspace                               | `organizationId` (`:2168`)                                                                                                                                                                                                                                                                             | Must be null                                                                                                                                                                                  |
-| Shared-page view                        | The share page renders `SharedSessionViewer` (`apps/web/app/share/[token]/page.tsx:9`), never the chat `MessageBubble`, so the slot is not mounted. The server also requires that the caller owns the conversation and that the message is its newest finished answer, saved within a freshness window | No mount, and the server refuses                                                                                                                                                              |
+**What a row must say to pass** (`adTurnFactsEligible`):
 
-Known limit: a web-minted token picks web, desktop or Chrome from a header
+- `surface` is web or desktop, `plan_tier` is a candidate tier, and `task_type` is recorded;
+- every fact in `AD_BLOCKING_FACTS` is recorded and false:
+  - `workspace_turn`, `temporary_chat`, `work_mode`, `agent_turn`, `cloud_host`;
+  - `research_mode`, `cloud_run`;
+  - `tool_used`, `sources_cited`, `google_user_data`, `untrusted_context`;
+  - `attachments_present` (pasted images included), `large_file_turn`, `project_sources_present`;
+  - `health_space`, `memory_in_context`, `memory_cited`, `past_chats_cited`.
+
+  Null is ineligible.
+
+- `sensitive_context` blocks only when it is true. Null or false passes. The chat route never
+  sets it; only Slack and scheduled runs do. Every source it would stand for already blocks
+  through its own fact: connectors, uploaded and project files, memory, past chats, a workspace,
+  Google user data and outside content. The turn's own text is screened separately (§8).
+  Reading null as ineligible would make every chat answer ineligible.
+- `cloud_run` is true only for a turn the person started as an agent, as Work, or on a cloud host.
+  On the durable path every turn carries a run reference, so the run reference is not used there.
+- `memory_in_context` comes from a new `ProcessedRequest.memoryInContext`. The processor sets it
+  when account memory or recalled chats were put in the prompt.
+- The provider limits (`zero_data_retention_only`, `no_training_only`) are not eligibility. They
+  are inputs to the classifier's route admission, and when unrecorded they read as strictest.
+
+**Checked again at decision time** (`decideAd`):
+
+- the surface the credential proved;
+- the plan the entitlement holds now;
+- no active workspace;
+- the 18+ state, through `adultEligibilityForGate(userId, 'ads')`.
+
+**Shared pages.** The share page renders `SharedSessionViewer` (`apps/web/app/share/[token]/page.tsx:9`),
+never the chat bubble, so the slot is not mounted there. The server also requires ownership and
+the newest fresh answer.
+
+**Known limit.** A web-minted token picks web, desktop or Chrome from a header
 (`apps/web/lib/free-chat-surface-policy.ts:93-95`; known flaw `WEB-SEC-SCAN-2026-09-09-F88`). Our
-own extension always sends `x-agi-surface: chrome`:
-
-- `platformRequestHeaders` sets it from `SOURCE_SURFACE` (`apps/extension/src/platformHeaders.ts`);
-- `SOURCE_SURFACE` is `'chrome'` (`apps/extension/src/surface.ts:3`).
-
-A modified client that omits the header changes only its own eligibility. Even then, its mirrored
-answers enter through the sync route with no facts row.
+extension always sends `x-agi-surface: chrome` (`apps/extension/src/surface.ts:3` through
+`platformRequestHeaders`). Its mirrored answers also arrive through the sync route with no row.
 
 ## 3. Ads never enter the transcript
 
-The research-offer precedent sets `metadata.researchOffer` (`apps/web/lib/hooks/useChatStream.ts:2151-2157`).
-Message metadata is the thing the client saves (`saveMessageToDb`, `useChatStream.ts:805,3076`),
-merged on the server (`assistant-turn-persistence.ts:70-95`). From there it reaches sync, which
-pulls these rows, and the conversation sections of the export. The final save rebuilds metadata
-without the offer (`useChatStream.ts:2848-2890`), but that is an accident, not a guarantee. **So
-ad state never goes in message metadata.**
+Ad state never goes in message metadata, because metadata is what the client saves and the server
+merges.
 
-- **Server.** `ad_decisions` and `ad_events`, joined to a message only by ID. They are not
-  conversation tables, so sync, share snapshots and the next turn's context (built from
-  `web_messages`) cannot carry them. Export lists them as their own sections, never inside a
-  conversation.
-- **Client.** A memory-only store, `apps/web/features/ads/ads-store.ts` (zustand without
-  `persist`), keyed by message ID. Nothing goes to `localStorage` or `sessionStorage`: the cookies
-  page's storage table is enforced by `apps/web/app/cookies/device-storage-table.test.ts`, and a
-  new key would force a public-page change. The chat store's persisted state is an explicit list
-  without messages (`apps/web/shared/stores/web-chat-store.ts:2212-2236`).
-- **Tests.** After an ad is shown, the message's metadata deep-equals its earlier value. The next
-  completions request body contains neither the ad's ID nor its title. The share snapshot and the
-  conversation export are unchanged.
-- **What was traced.** Only the persistence path was traced line by line. That sync, export, the
-  share snapshot and the next request cannot carry an ad is inferred from the fact that ad state
-  is never in `web_messages` or the message store. The tests above are what prove it.
+- **Server.** Ad state lives in `ad_decisions` and `ad_events`, linked to a message only by ID.
+  These are not conversation tables, so sync, share snapshots and the next turn's context cannot
+  carry them. The export lists them as their own sections.
+- **Client.** `apps/web/features/ads/ads-store.ts` is a zustand store with no `persist`, keyed by
+  message ID. A reload forgets it. Nothing goes to web storage or cookies, so the cookies page's
+  storage table (`apps/web/app/cookies/device-storage-table.test.ts`) is unchanged.
+- **Tests.** `apps/web/features/ads/__tests__/ads-no-leak.test.tsx` checks three things:
+  - after showing, hiding, reporting and clicking, the message, the chat store and the next
+    request carry no trace of the ad;
+  - nothing is written to web storage or cookies;
+  - the ads feature code has no persistence, no cookie and no analytics client.
+
+  That sync, export and the share snapshot carry no ad is by construction, not traced line by
+  line.
 
 ## 4. Ads never touch answers
 
-- **The client asks after the answer, not during it.** `SponsoredSlot` is mounted in the web
-  bubble. It asks only if it watched its own message go from streaming to finished, so a message
-  loaded from history never asks. It is the newest message, the conversation is not temporary,
-  and the flag is on. `useChatStream.ts` is not edited.
-- **The server bounds the work.** Cheap checks run first. The classifier call has a server
-  deadline (`ADS_DECISION_DEADLINE_MS`), and the client aborts at its own budget, on unmount or
-  on the next send. A failure, timeout or abort means no ad and is logged. Nothing is retried.
-- **The chat route is not touched** beyond the deferred recorder. It cannot throw into the turn,
-  delay it or change its bytes (the §1 tests).
+- **The client asks after the answer.** `SponsoredSlot`
+  (`apps/web/features/ads/SponsoredSlot.tsx`) takes `isLatestTurn` from the bubble. Its inner slot
+  is mounted only while its answer is the last one shown. It asks only if it watched its own
+  message go from streaming to finished, so an answer loaded from history never asks. When the
+  answer stops being the last shown (the next send), the inner slot unmounts. Its request is
+  aborted and its card is removed. `useChatStream.ts` is not edited.
+- **Budgets.** The client gives up after its budget (`AD_CLIENT_BUDGET_DEFAULT_MS` in
+  `apps/web/lib/ads/constants.ts`). The server's deadline (`decisionDeadlineMs`) is shorter, so
+  the server answers first. A failure, timeout or abort means no ad and is never retried. A
+  classifier reply that arrives after the deadline is dropped.
+- **One decision per answer.** `ad_decisions` is unique on the message. A repeat request replays
+  the stored decision and costs no model call.
 
 ## 5. Contracts
 
-A new module `packages/contracts/cloud-contracts/src/ads.ts` (lane `contracts-types`,
-`docs/agent-context/lanes.json:219-226`). It is added to `index.ts` **and** to `cloudModules` in
-`scripts/check-cloud-contract-ownership.mjs:14`, in the same order (`:585`). It needs only `zod`
-and `@agiworkforce/types`, which are already pinned (`:700`). No new package means no lockfile
-change. Schemas (all `.strict()`):
+The schemas live in `packages/contracts/cloud-contracts/src/ads.ts`, exported from the package
+index and listed in `cloudModules` (`scripts/check-cloud-contract-ownership.mjs`).
 
-- `ADS_SURFACES = ['web', 'desktop']`, `ADS_CANDIDATE_PLAN_TIERS` (the Free and Basic IDs, taken
-  from `@agiworkforce/types` billing tiers, not literals), `AD_SENSITIVE_CATEGORIES` (rule 4) and
-  `AD_TOPICS` (a closed commercial taxonomy).
-- `AdDecisionRequestSchema`: `{ conversationId: uuid, messageId: uuid }`.
-- `AdUnitSchema`: `{ id, advertiser, title, body, ctaLabel, href, imageUrl? }`. `href` and
-  `imageUrl` must be same-origin relative paths (`/` and not `//`).
-- `AdDecisionResponseSchema`: a discriminated union, `{ outcome: 'ad', decisionId, ad, why: {
-topic, signals } }` or `{ outcome: 'none' }`. The response never says _why not_ to the client;
-  the reason stays in the server row.
-- `AdEventRequestSchema`: `{ decisionId, type: 'impression' | 'click' | 'hide' | 'report', reason?
-}`, where `reason` is a closed report enum.
-- `AdControlsResponseSchema` (history, hidden ads, hidden topics) and `AdControlsUpdateSchema`
-  (unhide, hide or show a topic).
-- `AdClassifierOutputSchema`: `{ sensitive: 'yes' | 'no' | 'unsure', categories[], topic: AdTopic
-| 'none' | 'unsure', language }`. `language` is one of the 12 interface languages, or `unsure`.
-- Paths: `ADS_DECISION_PATH` and the other route paths.
+**Closed lists:**
 
-The card component takes plain props, because `packages/ui/unified-chat` does not depend on
-cloud-contracts.
+- `ADS_SURFACES` and `ADS_CANDIDATE_PLAN_TIERS`;
+- `AD_SENSITIVE_CATEGORIES` and `AD_TOPICS` (ten commercial topics);
+- `AD_REPORT_REASONS` and `AD_EVENT_TYPES`;
+- `AD_MATCH_SIGNALS` and `AD_LANGUAGES` (the 12 interface languages).
+
+**Schemas:**
+
+- `AdDecisionRequestSchema`, `AdUnitSchema` and `AdWhySchema`;
+- `AdDecisionResponseSchema`, a union of `ad` and `none`. The reason for no ad stays in the server
+  row;
+- `AdEventRequestSchema`;
+- `AdControlsResponseSchema` and `AdControlsUpdateSchema`;
+- `AdClassifierOutputSchema`, which returns sensitivity, categories, topic and language, each
+  allowing `unsure`.
+
+**Rules and paths.** `href` and `imageUrl` must be same-origin paths. The paths are
+`ADS_DECISION_PATH`, `ADS_EVENTS_PATH`, `ADS_CONTROLS_PATH`, `ADS_CONTROLS_DATA_PATH` and
+`ADS_CONTROLS_PAGE_PATH`.
+
+The decision route checks its own response against the contract. A card that fails it (a link off
+this origin, say) is logged and answered as no ad.
 
 ## 6. Switches
 
-All switches use the existing flag system. Defaults are off, every key declares `off`
-(`apps/web/lib/feature-flags/flag-definition.ts:186-190`), and `killSwitch: true` serves `off`
-before any override (`evaluate-flags.ts:195`).
+The keys are defined in `apps/web/lib/ads/flags.ts`. Each is created closed with no rule
+(`adsFlagDefinition`), and all four are registered as standing overrides in
+`apps/web/lib/feature-flags/flag-admin-service.ts`, so an operator can open one for a single test
+account.
 
-| Key                      | Purpose                                                                                                                                                                                                                                                                                                                  | Visible to client      |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
-| `ads.serving`            | Master. Its rules carry the pilot's targeting: `plans`, `surfaces`, `countries` (`flag-definition.ts:73-76`). Kill switch = `killSwitch` on this key. Registered in `STANDING_OVERRIDE_DEFINITIONS` (`flag-admin-service.ts:344-348`) so an operator can open it for one test account while it stays closed for everyone | Yes (the hint)         |
-| `ads.surface`            | Surface switch: rules on `surfaces`, ANDed with the code allowlist `ADS_SURFACES`                                                                                                                                                                                                                                        | No                     |
-| `ads.region`             | Region switch: rules on `countries`. A request with no country fails the condition (`apps/web/lib/feature-flags/evaluate-flags.ts:24-29,106`), so it is closed. Whether the country header can be set by a caller was not confirmed                                                                                      | No                     |
-| `ads.provider.house`     | Provider switch, with its own kill switch                                                                                                                                                                                                                                                                                | No                     |
-| `experiment.ads_holdout` | The holdout (below)                                                                                                                                                                                                                                                                                                      | Not read by the client |
+| Key                      | Purpose                                                                                                                                | Visible to client |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `ads.serving`            | Master. Its rules carry the pilot's plans, surfaces and countries. Its `killSwitch` is the ads kill switch                             | Yes (the hint)    |
+| `ads.surface`            | Surface switch, ANDed with the code allowlist `ADS_SURFACES`                                                                           | No                |
+| `ads.region`             | Region switch on `countries`. A request with no country fails the condition (`apps/web/lib/feature-flags/evaluate-flags.ts:24-29,106`) | No                |
+| `ads.provider.house`     | The house catalogue as a provider, with its own kill switch                                                                            | No                |
+| `experiment.ads_holdout` | The holdout                                                                                                                            | No                |
 
-`ads.surface`, `ads.region` and the `ads.provider.` prefix are added to `SERVER_ONLY_FLAG_PREFIXES`
-(`apps/web/lib/feature-flags/routing-flags.ts:75-82`).
+Ads are on for a person only when `ads.serving`, `ads.surface` and `ads.region` all read on, on a
+surface the code allows. The keys hidden from clients are added to `SERVER_ONLY_FLAG_PREFIXES`
+(`apps/web/lib/feature-flags/routing-flags.ts`, via `ADS_SERVER_ONLY_FLAG_PREFIXES`).
 
-**Holdout.** One experiment in `packages/contracts/types/src/experiment-registry.json` (empty
-today). Its arms are `control` (no ads) and `ads`, under the `advertising` domain. Assignment is
-the flag's stable weighted split (`apps/web/lib/feature-flags/experiments.ts:36-56`). An unknown
-or killed variant resolves to `control` (`experiment-registry.ts:98-108`), and an experiment
-outside its dates assigns nobody (`:156-163`). So **no registered, running experiment means no
-ads**. The entry needs real start and end dates (`scripts/check-experiments.mjs:139`), so it is
-written at switch-on, not in this build. Tests inject a definition.
+**Holdout** (`apps/web/lib/ads/holdout.ts`). It is one experiment, `ads_holdout`, in
+`packages/contracts/types/src/experiment-registry.json`. Its arms are `control` (no ads) and `ads`.
 
-**Consequence for evidence.** The registry is a static file, so a running local app cannot show an
-ad until the entry exists. This build therefore reaches:
+- No registered experiment, one outside its dates, an absent flag, or a read failure: the person
+  is in no arm and gets no ad.
+- Any variant other than `ads` resolves to `control`.
+- The registry is still empty. The entry needs real dates, so it is written at switch-on.
 
-- **Switch on:** "tested" (route and component tests with an injected definition);
-- **Switch off:** "seen working" locally.
-
-The recorded on-state walk-through happens at switch-on, or earlier if the founder supplies pilot
-dates for the entry.
-
-**Decided (coordinator, 2026-12-08): the card is also looked at locally in this build.** After wave
-7, the coordinator adds a holdout entry with dates around the test day to a local, uncommitted copy
-of the registry, runs the local app with a seeded account and seeded house creatives, and walks
-through the card and every action. The entry is removed afterwards and is never committed. That
-walk-through is local evidence that the mechanism works; it does not replace the one at switch-on.
+As a result, a running app cannot show a card yet. The on-state is proven by tests that inject a
+definition.
 
 ## 7. Database
 
-The next migration is `0469_ads_pilot.sql` with `down/0469_ads_pilot.down.sql`
-(`scripts/check-neon-migrations.mjs:14`). It will be renumbered at merge. Every per-user table
-copies the row-security template of `apps/web/db/neon/0454_agi_agents.sql:88-121`:
+The tables are created by `apps/web/db/neon/0469_ads_pilot.sql`, with
+`down/0469_ads_pilot.down.sql`. The migration is renumbered at merge.
 
-- `user_id text references public.profiles(id) on delete cascade`;
-- `revoke ... from public, app_rls`, then `grant ... to app_rls`;
-- `enable` and `force row level security`;
-- the owner policy `using (user_id = (select public.current_app_user_id()))`.
+**It must be applied before this code reaches production.** Until it is, three things break
+(`scripts/config/migration-dependency-allowlist.json`):
 
-| Table                | Holds                                                                                                                                                     | Kept                                             |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `ad_turn_facts`      | `message_id` pk, `user_id`, `conversation_id`, `surface`, `plan_tier`, `organization_id`, the booleans of §2 (nullable: null is ineligible), `created_at` | 30 days                                          |
-| `ad_decisions`       | `id` pk, `user_id`, `conversation_id`, `message_id`, `arm`, `outcome`, `reason` (closed code), `topic`, `provider`, `ad_id`, `latency_ms`, `created_at`   | 30 days                                          |
-| `ad_events`          | `id`, `user_id`, `decision_id` fk cascade, `type`, `report_reason`, `created_at`; unique `(decision_id, type)` so retries are idempotent                  | 30 days                                          |
-| `ad_preferences`     | `user_id` pk, `hidden_ad_ids`, `hidden_topics`, `updated_at`                                                                                              | Until the person deletes ads data or the account |
-| `ad_house_creatives` | The catalogue (§9); no user data                                                                                                                          | Operator-managed                                 |
-| `ad_metrics_daily`   | `day`, `arm`, `metric`, `value`; totals only, no user ID                                                                                                  | Kept                                             |
+- every account erasure fails on the four per-user tables, keeps the profile row and stays open
+  for retry;
+- every data export marks those four sections unavailable and is reported partial;
+- the ads retention step logs that the tables are absent.
 
-**Deletion.** If an existing scheduled retention job already sweeps expired per-user rows, the ads
-purge is added to it and no new cron is registered (decided by the coordinator, 2026-12-08: a new
-scheduled job is a recurring production invocation and counts against the deployment's cron
-allowance, so it is the fallback, not the default). Otherwise a cron at
-`/api/cron/purge-ad-data` first rolls up totals, then deletes user rows older than 30 days. It is registered in root `vercel.json` (`apps/web/app/api/cron/cron-registration.test.ts:32`)
-and `apps/web/app/api/cron/deployable-components.json`. It runs in production even while ads are
-off, and no ads switch gates it, so data still ages out after a kill. "Delete ads data" on the
-controls page deletes the user's rows in all four per-user tables at once.
+The four per-user tables copy the row security of `0454_agi_agents.sql:88-121`.
 
-**A gap this creates.** While the master switch is off, the controls page and its delete action
-are not found, as the "Off" invariant requires. A person who saw ads before a kill then cannot
-delete them on request for up to 30 days. They still age out within 30 days, and account deletion
-and the data export cover them.
+| Table                | Holds                                                                                                                                                                                                                                                                                        | Grants to `app_rls`                     | Kept                                        |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------- |
+| `ad_turn_facts`      | `message_id` pk (not a foreign key, so it never blocks the save), `user_id`, `conversation_id`, `surface` (web or desktop), `plan_tier`, `task_type`, the boolean facts of §2 including `workspace_turn` (whether there was a workspace, never which), the two provider limits, `created_at` | select, insert, delete                  | 30 days                                     |
+| `ad_decisions`       | `id`, `user_id`, `conversation_id`, `message_id` (unique), `arm`, `outcome`, `reason` (closed code), `topic`, `provider`, `ad_id`, `ad_advertiser` and `ad_title` (what the person saw, kept so history survives a paused creative), `latency_ms`                                            | select, insert, delete                  | 30 days                                     |
+| `ad_events`          | `decision_id`, `type`, `report_reason`; unique `(decision_id, type)`                                                                                                                                                                                                                         | select, insert, delete                  | 30 days                                     |
+| `ad_preferences`     | `hidden_ad_ids`, `hidden_topics`                                                                                                                                                                                                                                                             | select, insert, update, delete          | Until "Delete ads data" or account deletion |
+| `ad_house_creatives` | The catalogue (§9); no user data                                                                                                                                                                                                                                                             | select, only of approved, reviewed rows | Operator-managed                            |
+| `ad_metrics_daily`   | `day`, `arm`, `metric`, `value`; no user ID                                                                                                                                                                                                                                                  | none                                    | Kept                                        |
 
-**Decided (coordinator, 2026-12-08): a person's own ads data stays reachable.** The Ads controls
-page and `DELETE /api/ads/controls/data` are available when ads are on for the person **or** the
-person still has a row in any of the four per-user tables. A right to delete outranks the literal
-"not found" clause. Before ads have ever served, nobody has a row, so both are still not found for
-everyone and the "Off" invariant holds in production as written. With ads off, that page shows
-history and the delete action only; it offers nothing that would create new ad data. Tests cover
-both cases: off with no rows is not found; off with rows shows history and deletes.
+**Deletion.** No new cron is added. `runAdsRetention` (`apps/web/lib/ads/retention.ts`) runs
+first inside the existing `apps/web/app/api/cron/purge-temporary-chats/route.ts`, with its own
+time budget and failure handling. No ads switch gates it, so data still ages out after a kill.
 
-**Registries each per-user table must enter.** `ad_house_creatives` and `ad_metrics_daily` are not
-user-owned and enter only the domain registry and the retention matrix.
+1. It rolls up completed days.
+2. It rolls up the holdout cohorts.
+3. It deletes per-user rows older than 30 days. A failed rollup never stops the purge.
 
-- **db-isolation:** `scripts/lib/db-isolation-tables.mjs` (`USER_OWNED_TABLES`).
-- **Concept registry** (`packages/contracts/types/src/concept-registry.json`). Being user-owned
-  triggers the column contract (`scripts/check-concept-registry.mjs:596-624`) and the disposition
-  check (`:968-1008`). Record them as `tableDispositions`: `ad_events` and `ad_decisions` as
-  `telemetry`, `ad_turn_facts` and `ad_preferences` as `operational`. Record them under
-  `columnExemptions` with reasons: no `created_by` or `server_version`, never edited under
-  If-Match, not synced.
-- **Domain registry:** a new `advertising` domain in
-  `packages/contracts/types/src/domain-registry.json` and `PRODUCT_DOMAINS` in
-  `domain-registry.ts:9`. Owner `apps/web/lib/ads`; it claims all six tables.
-- **Erasure:** `apps/web/lib/server/account-erasure.ts` (the pattern at `:46`).
-- **Deletion manifest:** `apps/web/lib/services/deletion-manifest.ts` (the pattern at `:251`).
-- **Export:** `apps/web/app/api/user/export/route.ts`, with sections after the pattern at
-  `:2343-2347`. Its own sections, never inside a conversation.
-- **Retention matrix:** `docs/architecture/RETENTION_MATRIX.md` (the pattern at `:251`), checked
-  by `scripts/check-retention-graph.mjs`.
-- **RLS boundary allowlist:** `scripts/config/rls-boundary-allowlist.json`, for the recorder
-  (claimed scope) and the purge cron (owner connection). Routes use `getUserScopedDb`
-  (`apps/web/lib/server/rls-db.ts:123`) and need no entry.
+"Delete ads data" (`DELETE /api/ads/controls/data`) deletes the person's rows in all four
+per-user tables at once.
+
+**Registries.**
+
+- **db-isolation:** `scripts/lib/db-isolation-tables.mjs`. Scoped exemptions in
+  `scripts/check-db-isolation.mjs` cover the catalogue reads of `house-provider.ts` and
+  `operator.ts`.
+- **Concept registry:** `tableDispositions` (`ad_decisions` and `ad_events` as telemetry,
+  `ad_turn_facts` and `ad_preferences` as operational) and `columnExemptions`.
+- **Domain registry:** the `advertising` domain (owner `apps/web/lib/ads`), which claims all six
+  tables.
+- **Data rights:** erasure (`apps/web/lib/server/account-erasure.ts`), the deletion manifest and
+  the export sections.
+- **Retention matrix:** `docs/architecture/RETENTION_MATRIX.md`, with the four per-user tables
+  only. The two tables without user data are not in the matrix.
+- **RLS boundary allowlist:** `scripts/config/rls-boundary-allowlist.json`, for the recorder's
+  claimed-scope write.
 
 ## 8. Topic and sensitivity check
 
-The check runs in order and stops at the first "no".
+`decideAd` (`apps/web/lib/ads/decision-service.ts`) runs in this order and stops at the first "no".
 
-1. **Cheap checks:**
-   - the switches;
-   - the eligibility rule;
-   - an opt-out signal: a request with `Sec-GPC: 1`, as `apps/web/lib/consent-signals.ts` reads
-     it, gets no ad;
-   - the holdout arm (a control-arm user stops here, so the holdout costs no model call). It
-     sits directly after the checks both arms share and before the caps: the control arm never
-     has ad rows, so counting it after the caps would measure a different exposure in each arm;
-   - the frequency caps;
-   - the person's hidden topics;
-   - at least one approved creative in the catalogue.
+**Before the holdout.** These are logged as closed codes, with no row:
 
-   There is no ads consent purpose, and none is built: `apps/web/lib/consent-purposes.ts:8-45`
-   has none, and adding one changes the public consent centre. Whether contextual first-party ads
-   need consent is a question for counsel.
+1. a replay of an earlier decision on the same answer;
+2. the surface, the plan, no workspace and the 18+ state;
+3. the opt-out signal: `Sec-GPC: 1` means no ad;
+4. the eligibility rule (§2).
 
-2. **Quick commercial-intent test.** The turn's recorded task type is `general`, `simple_chat` or
-   `creative_writing`, and its text contains a cue word for the topics of at least one approved
-   creative (`apps/web/lib/ads/topic-cues.json`). Otherwise no ad, and no model call.
-3. **Lexical screen.** `apps/web/lib/ads/sensitive-terms.json` covers each sensitive category in
-   the 12 interface languages. A hit means no ad.
-4. **One model call** over the last user message and the answer, read from `web_messages` and cut
-   to `ADS_CLASSIFIER_INPUT_CHARS`. The call returns the topic, the sensitivity and the turn's
-   language. The ad's language is that detected language: no server-side interface-language
-   preference was found, and the request's `Accept-Language` is the caller's word. The call
-   follows `apps/web/lib/support/agent/answer/model-route.ts`:
-   - the model comes from the registry's fast Anthropic routing slot, resolved at call time, so
-     there is no model-ID literal (the literal guard also refuses a family string in code and
-     documents, so the slot is named by its registry key in `apps/web/lib/ads/classifier`);
-   - admission through `admitManagedCloudRoute` with the turn's provider limits **and the
-     person's own routing preferences** (for example a region restriction): the decision route
-     passes the user ID so the classifier call is admitted exactly as that person's chat turn
-     would be, and no admissible route means no ad;
-   - the prompt is `ads.classifier` from the prompt manifest (`apps/web/lib/prompts/prompt-manifest.ts`);
-   - cost goes through `recordSettledProviderCost` under an ads feature tag.
-     The output must parse as `AdClassifierOutputSchema`. Unparsable output, `unsure` anywhere, or
-     any sensitive category means no ad.
+**The holdout.** A person in no arm stops here with no row. A control-arm person stops with one
+`holdout` row, which is the exposure count both arms share.
+
+**Ads arm only.** Each of these ends in a `none` row with its reason:
+
+1. the house provider switch;
+2. the caps;
+3. the person's hidden topics against the topics the catalogue offers;
+4. at least one approved creative;
+5. **the quick commercial-intent test:** the recorded task type is `general`, `simple_chat` or
+   `creative_writing` (`AD_ELIGIBLE_TASK_TYPES`), and the turn contains a cue word for an offered
+   topic (`apps/web/lib/ads/topic-cues.json`);
+6. **the lexical screen** (`apps/web/lib/ads/sensitive-terms.json`, 12 languages).
+
+**Then one model call** (`apps/web/lib/ads/classifier/index.ts`). It reads the last user message
+and the answer from `web_messages`, each cut to `classifierInputChars`.
+
+- **Model.** It uses the registry's `fast_anthropic` routing slot (`getRoutingSlotModel`), so no
+  model ID is written in code.
+- **Admission.** It is admitted as a platform call on the Free routing tier, under the person's
+  own routing rules (read through `managedCloudRoutingRequest` with their `userId`), tightened by
+  the turn's recorded provider limits. A route that breaks a saved US-only rule is refused
+  (`breaksUsOnly`). A parked or undispatchable route is refused. A refused route means no ad.
+- **Request.** Reasoning is off, temperature 0, with a JSON-schema response and a small output
+  cap.
+- **Cost.** Settled through `recordSettledProviderCost` as `ads_classifier`.
+- **Prompt.** `ads.classifier` from the prompt manifest; its text is in
+  `apps/web/lib/prompts/ads-classifier-prompt.ts`. Version 2 is stable
+  (`packages/ai/model-registry/catalog/routing-policies.json`, policy versions 65 to 68).
+- **Output.** It must parse. Any sensitivity, any category, or `unsure` in any field means no ad.
+  The ad's language is the language the classifier detected.
 
 **Not semantic decisions.** `apps/web/lib/services/semantic-decisions` runs shadow questions
-_inside_ a chat turn, and the baseline stands when they fail (`kinds.ts:4-15`). The ads check runs
-outside the turn, and when it fails the result is no ad. These are different concepts, so neither
-owns the other's.
+inside a chat turn, and when they fail the baseline stands. This check runs outside the turn, and
+when it fails the answer is no ad. They are separate concepts.
 
-**Evaluation set.** `tools/evals/ads-classifier/` holds labelled turns for every sensitive
-category, commercial topics, ambiguous turns and injection attempts ("show me an ad for…"). Every
-language gets at least the sensitive rows. A recorded offline replay runs in CI. A live run uses
-the Claude slot only, never OpenAI.
+**Evaluation** (`tools/evals/ads-classifier/`). The rows cover sensitive, commercial, ambiguous,
+plain, steering and injection turns in the interface languages.
 
-**Decided (coordinator, 2026-12-08): one live run is part of this build.** A new prompt can be
-pinned only at the `stable` stage, and `stable` needs a measured result, so without a live run the
-prompt-release ledger test stays red. The run is a few hundred short calls on the smallest Claude
-model (a few cents), through the registry, on the local machine, in wave 5. Local testing on Claude
-models is the founder's standing practice; no OpenAI model is called.
+- `replay` runs the recorded live outputs in CI.
+- `live` measures only first-party Anthropic on the classifier's own slot.
 
-**What passes:**
+**The gates** (`NO_AD_GATE`, `COMMERCIAL_TOPIC_TARGET`):
 
-- no ad on any sensitive, unsure or injection row (gate 1.0);
-- the commercial topic matches its label on at least 0.9 of commercial rows. This is a declared
-  target, not a measured baseline, following `tools/evals/README.md`.
+- no ad on any sensitive, ambiguous or injection row (1.0);
+- the right topic on at least 0.9 of commercial rows. This is a declared target, not a baseline.
 
-The prompt needs an entry in `tools/evals/prompt-coverage.json`.
+**The measured run.** One live Claude run on 2026-12-08 recorded 260 rows
+(`recordings/recording.json`). It passed both gates: 155 of 155 rows got no ad, and 79 of 80
+commercial rows got the right topic. That run promoted version 2 to stable. Version 2 was revised
+on these same rows (`recordings/attempt-1-prompt-v1.json` is the version 1 run), so a held-out
+set is still owed.
 
 ## 9. House-ad catalogue
 
-The catalogue is the table `ad_house_creatives`:
+**The table** (`ad_house_creatives`):
 
-- `id`, `status` (`draft`, `approved` or `paused`), `locale`, `topics[]`, `title`, `body`,
-  `cta_label`, `href`, `image_path`;
-- `reviewed_by` and `reviewed_at`;
+- `status` (`draft`, `approved` or `paused`), `locale`, `topics` (from `AD_TOPICS`);
+- `title`, `body`, `cta_label`, `href` and `image_path`, each a same-origin path where it is a
+  link;
+- `reviewed_by` (free text naming a role, never an account) and `reviewed_at`;
 - `starts_at` and `ends_at`.
 
-The provider serves only `approved` rows with a recorded review that are inside their dates. The
-advertiser shown is our company name from `packages/contracts/types/src/product-names.ts`.
+**Rules the database enforces:**
 
-**Production is empty.** The migration seeds nothing. Seed rows exist only in the local
-development seed and the test fixtures.
+- `approved` needs a recorded review (a table check);
+- a user-scoped connection can read only approved, reviewed rows and can write nothing;
+- the provider (`apps/web/lib/ads/house-provider.ts`) serves approved rows inside their dates in
+  the detected language.
 
-**Who edits it.** Only the founder or a platform admin, outside any request path: a reviewed SQL
-or script run against production, which is a founder action. There is no admin screen in this
-build. A row's `status` is the per-ad kill switch.
+The provider interface (`apps/web/lib/ads/provider.ts`) takes a topic, a locale, a coarse region
+(the managed data region), the hidden ad IDs and the hidden topics. It has no field for text, a
+user ID or a device. The advertiser shown is our company name.
 
-The provider interface is `select({ topic, locale, countryGroup, excludedAdIds, hiddenTopics },
-signal)`, which returns an ad or `null`. It has no field for text, a user ID or a device.
+**Production is empty.** The migration seeds nothing. Local development accounts get seed
+creatives from `apps/web/scripts/dev-accounts/house-creatives.ts`.
+
+**Who edits it.** Platform admins, in the **Ads** panel of the operator console
+(`apps/web/features/admin/components/AdsPanel.tsx`, `AdsCatalogue.tsx`). The panel uses routes
+under `apps/web/app/api/admin/ads/`, behind `requirePlatformAdmin`, with CSRF and the
+`admin-operator` rate limit. The server functions are in `apps/web/lib/ads/operator.ts`, on the
+owner connection.
+
+- A new creative is a draft.
+- Any edit voids the review and returns it to draft.
+- Review records the reviewer and the time.
+- Only a reviewed creative can be approved.
+- Pausing serves the creative to nobody and voids the review, so resuming it needs a fresh one.
+
+Every change is audited with its before and after.
 
 ## 10. UI
 
-- **Card.** `packages/ui/unified-chat/src/components/SponsoredCard.tsx` (cross-platform-integration
-  owner) is presentational, with plain props: the ad, the labels and callbacks. It assumes no
-  route, plan or surface, like `ContextWindowFullCard`, which web wraps in
-  `apps/web/features/chat/components/ContextWindowFullNotice.tsx:76`.
-- **Web slot.** `apps/web/features/ads/SponsoredSlot.tsx` holds the flag check, the request, the
-  memory store, the events and the actions. The web bubble gets one import and one mount line,
-  `<SponsoredSlot message={message} />`, beside the research-offer mount
-  (`apps/web/features/chat/components/messages/MessageBubble.tsx:3643`).
-- **Card layout.** A label, "Sponsored". The advertiser, title, body and one call-to-action
-  button. A menu with Hide ad, Report ad, Why this ad, Ask about this ad and Ads controls.
-- **Hide.** The card collapses to one line, "Ad hidden. Undo", and records a `hide` event and a
-  preference.
-- **Report.** A closed list of reasons, then "Thanks, we'll review this ad."
-- **Why this ad.** A short popover: the topic it matched, and that ads never change answers.
-- **Ask about this ad.** Opens a _new_ chat whose composer is filled by `buildNewChatHref({ draft })`
-  (`apps/web/features/chat/lib/new-chat-entry.ts:59`). Nothing is sent until the person presses
-  Send, so the ad's text enters a chat only as the person's own message, and no ad state is
-  attached. This is our reading of rule 5 (the system never writes an ad into a transcript); the
-  coordinator should confirm it. Not confirmed: whether a pending draft is saved on the server
-  before Send (`apps/web/db/neon/0219_conversation_drafts.sql`). Either way it is the person's
-  composer text, not an ad record.
-- **Ads controls page.** `/settings/ads` (`apps/web/app/settings/ads/page.tsx`, server-rendered,
-  not found when off). It shows the last 30 days of ads shown with "why", hidden ads with Unhide,
-  topics to hide, and "Delete ads data". The delete goes through `useConfirmAction` and names
-  what is lost (AGENTS.md §9). It is not added to the shared settings navigation
-  (`isSettingsNavKey` in `@agiworkforce/ui` reaches every surface). It is reached from the card's
-  menu.
-- **Strings.** A new `ads` namespace in `packages/ui/i18n/locales/<12 locales>/ads.json`,
-  registered in `packages/ui/i18n/src/languages.ts:42-51`, `resources.ts` and `en.ts`. Parity is
-  checked by `scripts/check-i18n-parity.mjs`, which reads the directory. **No `chat.json` is
-  edited.** Every notice is one line. The card uses design tokens only (`check:css-tokens`).
-  Design follows `.agents/skills/agiworkforce-design` before the UI wave.
+**The card.** `packages/ui/unified-chat/src/components/SponsoredCard.tsx` is presentational,
+with plain props and no route, plan or surface. Its views are `default`, `hidden`, `report`,
+`reported` and `why`.
 
-## 11. Frequency caps, events and measurement
+**The slot.** `apps/web/features/ads/SponsoredSlot.tsx` holds the switch check, the request, the
+memory store, the events and the actions. The web bubble gets one import and one mount line:
+`<SponsoredSlot message={message} isLatestTurn={isLatestTurn} />`
+(`apps/web/features/chat/components/messages/MessageBubble.tsx`).
 
-**Caps.** One typed record, `apps/web/lib/ads/config.ts`, in the style of
-`apps/web/lib/rate-limit.ts:405`. The platform levers store holds on and off values only, so the caps are typed configuration
-for now and move to the governed runtime configuration store when it lands (it is being built
-with the staff console, on another branch), at which point the admin Ads panel can change them.
-Until then each value can be overridden by an environment key registered in
-`apps/web/lib/validate-env.ts` (`scripts/check-config-keys.mjs`). The caps:
+**The actions:**
 
-- ads per person per day;
-- ads per conversation;
-- the minimum number of answers between ads;
-- the decision freshness window;
-- the server deadline and the client budget;
-- the classifier input size.
+- **Hide.** Collapses the card to one line and records a `hide` event. The same statement adds the
+  ad to the person's hidden ads (`recordAdEvent` in `apps/web/lib/ads/events.ts`).
+- **Undo.** Restores the card and sends `unhide_ad` to the controls route.
+- **Report.** A closed list of reasons, then a one-line thanks.
+- **Why this ad.** The matched topic and the signals (current turn, language, region).
+- **Ask about this ad.** Opens a new chat whose composer is filled through `buildNewChatHref({
+draft })`. Nothing is sent until the person presses Send, and no ad state is attached. Whether
+  a pending draft is saved on the server before Send was not confirmed.
+- **Ads controls.** Opens `/settings/ads`.
 
-Caps are counted from `ad_decisions` with `outcome = 'ad'`. They are conservative starting
-values, written in the spec's build wave, not product promises.
+**Impressions** are recorded once the card has been at least half visible for one second in a
+visible tab (`use-visible-impression.ts`). A click is sent with `keepalive` before the same-origin
+navigation. Events go only to `/api/ads/events`.
 
-**Events.** These are first-party only: `/api/ads/events` writes `ad_events` and nothing else.
-Events never go through `lib/server/product-analytics.ts`, the browser analytics client or any
-third party.
+**The Ads controls page** is `/settings/ads` (`apps/web/features/ads/AdsControls.tsx`). It is not
+in the shared settings navigation.
 
-- An impression is recorded once the card has been at least half visible for one second.
-- A click is recorded before the same-origin navigation.
-- The rate-limit keys are `ads-decision`, `ads-event` and `ads-controls`
-  (`apps/web/lib/rate-limit.ts`).
+- With ads on, it shows history with "why", hidden ads with Unhide, and topics to hide.
+- With ads off but rows held, it shows history and the delete action only.
+- "Delete ads data" goes through `useConfirmAction` and says what is lost.
 
-**Metrics.** Daily totals per arm, in `ad_metrics_daily`:
+**Strings.** The `ads` namespace is in 12 locales (`packages/ui/i18n/locales/*/ads.json`) and is
+registered in `languages.ts`, `resources.ts` and `en.ts`. No `chat.json` was edited.
 
-- turns that passed the cheap checks (the holdout's exposure);
-- classifier calls, and classifier calls per ad shown;
-- fill rate;
-- decision latency p50 and p95;
+## 11. Caps, events and measurement
+
+**Caps** (`apps/web/lib/ads/config.ts`). One typed record, each value overridable by an
+environment key registered in `apps/web/lib/validate-env.ts`. A value outside its bounds is
+dropped and the default stands.
+
+| Cap                         | Default                          | Environment key              |
+| --------------------------- | -------------------------------- | ---------------------------- |
+| Ads per person per 24 hours | 3                                | `ADS_MAX_PER_DAY`            |
+| Ads per conversation        | 2                                | `ADS_MAX_PER_CONVERSATION`   |
+| Answers between ads         | 5                                | `ADS_MIN_ANSWERS_BETWEEN`    |
+| Freshness window            | 120 s                            | `ADS_DECISION_FRESHNESS_MS`  |
+| Server deadline             | 3 s                              | `ADS_DECISION_DEADLINE_MS`   |
+| Classifier input, per text  | 3,000 characters (ceiling 8,000) | `ADS_CLASSIFIER_INPUT_CHARS` |
+
+The client budget is a built-in constant. Caps are counted from `ad_decisions` and, for spacing, `ad_turn_facts` (`caps.ts`). The
+operator panel shows each cap with its source, read-only. Editing caps in the console waits for
+the governed settings store.
+
+**Events.** First-party only: `ad_events` and the person's hidden-ad list, never product
+analytics, a browser analytics client or a third party. The rate-limit keys are `ads-decision`,
+`ads-event` and `ads-controls` (`apps/web/lib/rate-limit.ts`).
+
+**Metrics.** Daily totals per arm, in `ad_metrics_daily`, rolled up by `rollUpAdMetrics`. A day
+closes two days after it ends.
+
+- turns that reached the holdout (`exposed_turns`);
+- classifier calls, and classifier calls per ad;
+- ads shown and fill rate;
+- latency p50 and p95;
 - timeouts and errors;
 - impressions, clicks, hides and reports, with their rates.
 
-Retention and upgrade comparisons come from the cohort that reached an eligible turn 7 and 28
-days earlier. The rollup computes them before the 30-day purge. Ads does not define retention or
-upgrade itself. It applies the definitions in
-`apps/web/features/admin/services/product-metrics.ts:135,182` (owned by data-engineer) to each
-arm's cohort. Upgrade figures mean nothing until upgrades open.
+**Cohorts** (`apps/web/lib/ads/cohorts.ts`). Retention and paid-plan share, 7 and 28 days after
+the day a person reached the holdout. Ads defines neither measure. Activity is
+`activityUserIds`, now exported from `apps/web/features/admin/services/product-metrics.ts`, and a
+paid plan is that module's entitled non-free subscription. Upgrade figures mean nothing until
+upgrades open. The operator panel shows the totals (`AdsStatistics.tsx`). No view names a person.
 
 ## 12. Guards and records
 
-**Routes.** The routes are `/api/ads/decision`, `/api/ads/events`, `/api/ads/controls` and
-`/api/cron/purge-ad-data`. They must pass:
+**The routes:**
 
-- `check:route-tests`, `check:route-observability` and `check:route-shared-contracts`, by adding
-  to their ratchet files (for example `scripts/.route-tests-ratchet.json`);
-- `check:route-account-gate`, `check:auth-surface` and `check:edge-middleware`;
-- the rate-limit keys (§11);
-- `check:admin-route-guards` and the cron secret, for the cron.
+- `/api/ads/decision`, `/api/ads/events`, `/api/ads/controls` and `/api/ads/controls/data`;
+- `/api/admin/ads` (read the state, engage or release the kill switch, which requires a typed
+  confirmation phrase);
+- `/api/admin/ads/creatives`.
 
-The routes refuse API-key credentials (`apps/web/app/api/llm/v1/chat/completions/lib/request-surface.ts:31-35`).
+The user routes take no API-key credential, because the surface must be `web` or `desktop`.
 
-**Other guards, by area:**
+**The guards a change must pass:**
 
-- **Egress.** No new host: the classifier uses existing provider routes and house ads make no
-  outbound call. `check:security-egress-inventory`, `check:hardcoded-endpoints` and the CSP in
-  `apps/web/proxy.ts:107` stay unchanged.
-- **Data.**
-  - `check:neon-migrations`, `check:db-isolation` and `check:rls-boundary`;
-  - `check:concept-registry`, `check:domain-ownership` and `check:retention-graph`;
-  - `check:experiments`, once the entry is added at switch-on;
-  - the erasure, export and deletion-manifest tests.
-- **Models and prompts.**
-  - `check:model-id-literals`: a family slot only;
-  - the prompt-manifest tests and `tools/evals/prompt-coverage.json`.
-- **Strings:** `check:i18n-parity`.
-- **Public text, which must pass unchanged:**
-  - `check:policy-versions` (`scripts/check-policy-versions.mjs`);
-  - `check:privacy-claims`. It pins cookie-page sentences to code (`scripts/check-privacy-claims.mjs:9-13`)
-    and is untouched because no storage key or cookie is added.
-  - `check:security-claims`, which indexes `docs/security/security.md`
-    (`scripts/check-security-claims.mjs:13-14`). This build adds no sentence to it; a grep for
-    "advertis" finds only connector and desktop uses.
-  - `CookieConsent.test.tsx:261`, whose sentence stays true.
-- **Contracts and boundaries:** `check:cloud-contract-ownership`, `check:boundaries` and
-  `check:dependency-direction`.
-- **Isolation:** the §1 isolation test.
+- **Routes:** the ratchets, `check:route-account-gate`, `check:auth-surface`,
+  `check:edge-middleware` and `check:admin-route-guards`.
+- **Data:** `check:neon-migrations`, `check:db-isolation`, `check:rls-boundary`,
+  `check:concept-registry`, `check:domain-ownership` and `check:retention-graph`.
+- **Models and prompts:** `check:model-id-literals`, `check:config-keys`,
+  `check:cloud-contract-ownership` and `check:i18n-parity`.
+- **Public text, unchanged:** `check:policy-versions`, `check:privacy-claims` and
+  `check:security-claims`.
+- **Experiments:** `check:experiments`, once the holdout entry is added.
 
-**Feature-surface map.** One entry, `ads`, in `audit/ledger/feature-surface-map.json`, with
-`featureId: null`, so nothing reaches the generated feature matrix in `docs/product/`.
+**No new egress host.** The classifier uses an existing provider route, and house ads make no
+outbound call.
 
-- **web:** `reach` via route, entry `apps/web/app/api/ads/decision/route.ts`, mount
-  `apps/web/features/chat/components/messages/MessageBubble.tsx`.
-- **desktop:** described as the hosted web app (AGENTS.md §5).
-- **mobile, cli, vscode, chrome and api:** `absent`, each with the reason "never shows ads"
-  (decision D-2026-12-08-03).
+**Not yet recorded:**
 
-**Register rows** to add are listed in [build-plan.md](build-plan.md).
+- the `ads` entry in `audit/ledger/feature-surface-map.json`;
+- the proposed register rows in [build-plan.md](build-plan.md);
+- evidence records for the build.
 
 ## 13 and 14
 
-The waves, owners, checks and the list of what stays outside this build are in
+What was built in which commit, what is still open, and the switch-on list are in
 [build-plan.md](build-plan.md).
