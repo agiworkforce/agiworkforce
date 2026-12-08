@@ -1,15 +1,19 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 
 import { AdsControls } from '@/features/ads/AdsControls';
 import { resolveAdsControlsAccess } from '@/features/ads/controls-access';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Ads controls',
-  robots: { index: false, follow: false },
-};
+const adsControlsAccess = cache(resolveAdsControlsAccess);
+
+/** The title names the page only for a person who can open it; a not-found answer keeps the site title. */
+export async function generateMetadata(): Promise<Metadata> {
+  const robots = { index: false, follow: false };
+  return (await adsControlsAccess()) ? { title: 'Ads controls', robots } : { robots };
+}
 
 /**
  * Not found unless ads are on for the person, or they still hold ads rows
@@ -17,7 +21,7 @@ export const metadata: Metadata = {
  * and is deliberately not in the settings navigation.
  */
 export default async function AdsControlsPage() {
-  const access = await resolveAdsControlsAccess();
+  const access = await adsControlsAccess();
   if (!access) notFound();
   return <AdsControls initial={access.controls} adsOn={access.adsOn} />;
 }

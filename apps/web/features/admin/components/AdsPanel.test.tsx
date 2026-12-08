@@ -312,6 +312,27 @@ describe('AdsPanel: when ads are off', () => {
     render(<AdsPanel />);
 
     expect(await screen.findByText('Ads are off. Nothing is served.')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Overrides open the switches for 3 override accounts, but the holdout experiment is not running now, and with no running experiment nobody is shown an ad.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('names the override accounts when no holdout is registered for them', async () => {
+    state.overview = overview({
+      overrideServed: { accounts: 1, workspaces: 0 },
+      holdout: { registered: false, runningNow: false },
+    });
+
+    render(<AdsPanel />);
+
+    expect(await screen.findByText('Ads are off. Nothing is served.')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Overrides open the switches for 1 override account, but no holdout experiment is registered, and with no running experiment nobody is shown an ad.',
+      ),
+    ).toBeVisible();
   });
 
   it('says ads can be served only when every switch admits someone and the holdout runs', async () => {
