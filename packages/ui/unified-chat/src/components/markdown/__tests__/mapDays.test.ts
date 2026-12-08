@@ -50,6 +50,30 @@ describe('days read from the stops notes', () => {
   });
 });
 
+describe('days read from the stops own day field', () => {
+  const day = (label: string | null, note = ''): MapStop => ({
+    name: 'Place',
+    note,
+    lat: 1,
+    lon: 2,
+    day: label,
+  });
+
+  it('groups consecutive stops by their day, whatever their notes say', () => {
+    expect(mapDays([day('Day 1', 'Day 7'), day('Day 1'), day('Saturday')])).toEqual([
+      { label: 'Day 1', indexes: [0, 1] },
+      { label: 'Saturday', indexes: [2] },
+    ]);
+  });
+
+  it('does not fall back to the notes once a source has a day field, and needs two days', () => {
+    expect(mapDays([day(null, 'Day 1, a'), day(null, 'Day 2, b')])).toBeNull();
+    expect(mapDays([day('Day 1'), day('Day 1')])).toBeNull();
+    expect(mapDays([day('Day 1'), day(null)])).toBeNull();
+    expect(mapDays([day('Day 1'), day('Day 2'), day('Day 1')])).toBeNull();
+  });
+});
+
 describe('a route in the maps app', () => {
   const located = (count: number): LocatedStop[] =>
     Array.from({ length: count }, (_, index) => ({

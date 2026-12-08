@@ -249,6 +249,11 @@ export type PlaceIdentity =
       status: 'unresolved';
       query: string;
       reason: PlaceUnresolvedReason;
+      /**
+       * Where the model says the place is, given with the plan when no provider looked it up.
+       * Never a checked position: a card that draws it says it is approximate.
+       */
+      approximate?: { lat: number; lng: number };
     };
 
 /** What a stop's place is called: the provider's name while it is shown, else the plan's own words. */

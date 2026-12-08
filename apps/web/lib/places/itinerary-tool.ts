@@ -94,6 +94,9 @@ const ItineraryInputSchema = z.object({
         note: clipped(ITINERARY_NOTE_MAX_LENGTH).default(''),
         placeQuery: z.string().trim().min(1).max(PLACES_SEARCH_QUERY_MAX_LENGTH),
         localityHint: clipped(PLACES_SEARCH_NEAR_MAX_LENGTH).default(''),
+        // A position that is out of range is dropped rather than refused: the stop keeps its name.
+        latitude: z.number().finite().gte(-90).lte(90).optional().catch(undefined),
+        longitude: z.number().finite().gte(-180).lte(180).optional().catch(undefined),
       }),
     )
     .min(1)
@@ -108,7 +111,7 @@ export function itineraryToolDefinition() {
     function: {
       name: ITINERARY_TOOL_NAME,
       description:
-        'Show a trip plan as an itinerary card: the stops in visiting order, grouped by day, numbered in a list with a route between them the user can open in Google Maps when places can be looked up. Use it when the user asks for an itinerary, a trip of one or more days, a day trip, a walking tour or a plan for visiting a place. Give every stop as a real venue, landmark or address, not an activity, with the town or city to search in, a short start time such as 9:00 or Morning, and one line on why to go. For a plan of several days, give every stop its day label and keep the days in order. Do not use it for a single place or for recommendations that have no order.',
+        'Show a trip plan as an itinerary card: the stops in visiting order, grouped by day, numbered in a list with a route between them the user can open in Google Maps when places can be looked up. Use it when the user asks for an itinerary, a trip of one or more days, a day trip, a walking tour or a plan for visiting a place. Give every stop as a real venue, landmark or address, not an activity, with the town or city to search in, a short start time such as 9:00 or Morning, and one line on why to go. When you are confident where a venue is, also give its latitude and longitude in decimal degrees, so the card can show a map; the map is labelled approximate, so leave them out when unsure. For a plan of several days, give every stop its day label and keep the days in order. Do not use it for a single place or for recommendations that have no order.',
       parameters: {
         type: 'object',
         properties: {
@@ -176,6 +179,20 @@ export function itineraryToolDefinition() {
                   maxLength: PLACES_SEARCH_NEAR_MAX_LENGTH,
                   description: 'The town or city to search in, such as Rome, Italy.',
                 },
+                latitude: {
+                  type: 'number',
+                  minimum: -90,
+                  maximum: 90,
+                  description:
+                    'Approximate latitude of the venue in decimal degrees, only if you are confident. Give it with longitude.',
+                },
+                longitude: {
+                  type: 'number',
+                  minimum: -180,
+                  maximum: 180,
+                  description:
+                    'Approximate longitude of the venue in decimal degrees, only if you are confident. Give it with latitude.',
+                },
               },
               required: ['placeQuery', 'localityHint'],
               additionalProperties: false,
@@ -241,6 +258,50 @@ function lookupKey(stop: ItineraryInput['stops'][number]): string {
 /** The plan's own words for a stop, which a link and a stored card can keep after the provider's name is gone. */
 function lookupText(lookup: Lookup): string {
   return (lookup.near ? `${lookup.query}, ${lookup.near}` : lookup.query).slice(0, 300);
+}
+
+type Position = { lat: number; lng: number };
+
+const POSITION_MAX_DISTANCE_KM = 500;
+const EARTH_RADIUS_KM = 6371;
+
+function distanceKm(a: Position, b: Position): number {
+  const rad = (degrees: number) => (degrees * Math.PI) / 180;
+  const h =
+    Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+}
+
+/**
+ * The positions the model gave, one per stop or null. A position needs both numbers, and 0,0 is
+ * what a model writes for "unknown", so it is dropped. With three or more positions, one far from
+ * the middle of the rest is a slip that would stretch the map across the world, so it is dropped
+ * too. A dropped position leaves the stop on the list, unpinned.
+ */
+function givenPositions(stops: ItineraryInput['stops']): Array<Position | null> {
+  const given = stops.map((stop): Position | null =>
+    stop.latitude !== undefined &&
+    stop.longitude !== undefined &&
+    !(stop.latitude === 0 && stop.longitude === 0)
+      ? { lat: stop.latitude, lng: stop.longitude }
+      : null,
+  );
+  const present = given.filter((position): position is Position => position !== null);
+  if (present.length < 3) return given;
+  const centre = {
+    lat: median(present.map((position) => position.lat)),
+    lng: median(present.map((position) => position.lng)),
+  };
+  return given.map((position) =>
+    position && distanceKm(position, centre) <= POSITION_MAX_DISTANCE_KM ? position : null,
+  );
 }
 
 function toIdentity(
@@ -470,7 +531,11 @@ function modelSummary(body: ItineraryCardBody, lookedUp: boolean): string {
   const attribution = body.places.find(isResolved)?.attribution.providerLabel;
   if (!lookedUp) {
     return [
-      `Rendered an itinerary card titled "${body.title}", listing the stops by day with their times and notes. The user can already see it. Do not say where on the screen it sits, because that depends on the app and on what you have written before it. The stops were not looked up, so the card shows the names you gave, with no address, map or route.`,
+      `Rendered an itinerary card titled "${body.title}", listing the stops by day with their times and notes. The user can already see it. Do not say where on the screen it sits, because that depends on the app and on what you have written before it. The stops were not looked up, so the card shows the names you gave with no address${
+        body.places.some((place) => place.status === 'unresolved' && place.approximate)
+          ? ', and an approximate map with an Open route link from the positions you gave'
+          : ', map or route'
+      }.`,
       ...lines,
       'Follow it with a short note on how the plan fits together, practical tips and the sources for anything you checked. Do not repeat the stop list. Do not present remembered addresses, prices or opening hours as checked.',
       BOOKING_GUIDANCE,
@@ -534,7 +599,7 @@ export async function executeItineraryTool(
   });
 
   // Without a provider, or when the account's usage cannot cover the charged lookups, the plan is
-  // still drawn: the stops keep the names the model gave and the card shows no address or map,
+  // still drawn: the stops keep the names the model gave and the card shows no address and a map only from positions the model gave,
   // so nothing remembered is presented as checked and nothing is charged.
   const admissions = provider.configured()
     ? await reserveLookups(lookups.length, provider.id, context)
@@ -550,11 +615,19 @@ export async function executeItineraryTool(
     identities = lookups.map((lookup, index) => toIdentity(lookup, outcomes[index]!, createdAt));
     if (identities.every(lookupFailed)) return { ok: false, content: LOOKUP_FAILED_MESSAGE };
   } else {
-    identities = lookups.map((lookup) => ({
-      status: 'unresolved',
-      query: lookup.query,
-      reason: 'not_looked_up',
-    }));
+    const positions = givenPositions(input.stops);
+    identities = lookups.map((lookup, index) => {
+      const at = lookupIndexByStop.findIndex(
+        (lookupIndex, stopIndex) => lookupIndex === index && positions[stopIndex] !== null,
+      );
+      const position = at >= 0 ? positions[at] : null;
+      return {
+        status: 'unresolved',
+        query: lookup.query,
+        reason: 'not_looked_up',
+        ...(position ? { approximate: position } : {}),
+      };
+    });
   }
 
   const places: PlaceIdentity[] = [];
