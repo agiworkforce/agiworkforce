@@ -140,6 +140,10 @@
       "serves": "platform_only",
       "reason": "Service level indicators."
     },
+    "apps/web/app/api/admin/settings/route.ts": {
+      "serves": "platform_only",
+      "reason": "The governed platform settings registry: typed operating values, their source and last change; no tenant row is read."
+    },
     "apps/web/app/api/admin/staff-roles/limits/route.ts": {
       "serves": "platform_only",
       "reason": "Staff action limits, which are platform configuration; no tenant row is read."
