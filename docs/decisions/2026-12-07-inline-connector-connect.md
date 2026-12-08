@@ -35,13 +35,15 @@ connected. Which connectors are released is owned by
     re-sending it. This reverses D-2026-09-28-24 (`2026-09-27-founder-decisions.md`), which matched
     the leaders' practice of that month and left the re-send to the person.
   - **It never repeats a change.** The reply carries on by itself only while it is still the last
-    one in its chat and made no write, deletion or outward send before it stopped, as the tool
-    metadata classifies them. Otherwise connecting leaves the reply for the person's own Retry,
+    one in its chat and did nothing but read before it stopped, as the tool metadata classifies each
+    call: no write, deletion, code or command run, or outward send, and no tool use the reply
+    recorded without its calls. Otherwise connecting leaves the reply for the person's own Retry,
     because a "this chat" or "always" grant could otherwise repeat a send nobody asked for again.
   - **Only the person's own press continues a turn.** The press is bound to the signed-in account,
     that reply and that connector, and lasts ten minutes. The server confirms that this account's
-    own sign-in, started from that press, completed. A link, a connection made from Settings,
-    another tab, a sign-out or another account never re-sends anything.
+    own sign-in, started from that press, completed, and answers yes only once per press. A link, a
+    connection made from Settings, another tab, a sign-out or another account never re-sends
+    anything.
   - **Not now** hides the card for that reply on this device for thirty days, and a sign-out
     clears it.
   - Implemented on web, which the public Desktop shows; the Desktop checks again each time its
