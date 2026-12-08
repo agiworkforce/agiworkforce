@@ -56,6 +56,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Show model name under responses | not in the feature registry | Present | Absent | Absent | Absent | Absent | Absent | Absent |
 | Plan status | not in the feature registry | Present | Unverified | Present | Present | Present | Unverified | Present |
 | Help | not in the feature registry | Present | Unverified | Unverified | Present | Unverified | Present | Present |
+| Sponsored cards | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Absent |
 
 ## Advanced AI
 
@@ -125,7 +126,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 ## Features with no declared maturity
 
-22 of 54 rows name no feature in
+23 of 55 rows name no feature in
 `packages/contracts/types/src/feature-registry.json`, so nothing in the tree declares how finished they are, who owns
 them, or what would take them out of an unfinished state. That is a gap in the registry, not in
 this document.
@@ -136,6 +137,7 @@ this document.
 - Show model name under responses
 - Plan status
 - Help
+- Sponsored cards
 - Analyze
 - Camera
 - Screen sharing
@@ -284,6 +286,16 @@ this document.
 - **vscode**: unverified. Settled by: apps/extension-vscode/src/features/onboarding is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both. Ledger: 5 mapped (3 done, 2 n/a). Verified: no record.
 - **chrome**: present. `apps/extension/src/features/side-panel/optionsLinks.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 5 mapped (2 done, 3 unverified). Verified: no record.
 - **api**: present. `apps/web/app/api/support/ask/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 5 mapped (5 n/a). Verified: no record.
+
+### Sponsored cards
+
+- **web**: present. `apps/web/features/ads/SponsoredSlot.tsx`, reached by `apps/web/features/chat/components/messages/MessageBubble.tsx` (import). Ledger: 2 mapped (2 n/a). Verified: no record.
+- **desktop**: present. `apps/web/features/ads/SponsoredSlot.tsx`, reached by `apps/web/features/chat/components/messages/MessageBubble.tsx` (import). Ledger: 2 mapped (2 n/a). Verified: no record.
+- **mobile**: absent. Nothing under apps/mobile requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the phone app never shows ads in this pilot. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **cli**: absent. Nothing under apps/cli/src requests or prints a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the CLI never shows ads in this pilot. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **vscode**: absent. Nothing under apps/extension-vscode/src requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the editor extension never shows ads in this pilot. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **chrome**: absent. Nothing under apps/extension/src requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the browser extension never shows ads in this pilot. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **api**: absent. The routes under apps/web/app/api/ads (decision, events, controls) and apps/web/app/api/admin/ads are the web client's and the operator console's own endpoints, and no chat or developer API response carries a card. ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so API callers never receive ads in this pilot. Ledger: 2 mapped (2 n/a). Verified: no record.
 
 ### Fast mode
 
