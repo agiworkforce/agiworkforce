@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/logger');
 
 const mocks = vi.hoisted(() => ({
   readServiceHealth: vi.fn(),
@@ -9,16 +10,51 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('./service-health-metrics', () => ({ readServiceHealth: mocks.readServiceHealth }));
-vi.mock('./routing-health-metrics', () => ({ readRoutingHealth: mocks.readRoutingHealth }));
-vi.mock('@/lib/jobs/job-service', () => ({ readJobQueueStats: mocks.readJobQueueStats }));
+vi.mock('./service-health-metrics', () => ({
+  REMOTE_DEVICE_ONLINE_WINDOW_MS: vi.fn(),
+  SERVICE_HEALTH_CATEGORY_LIMIT: vi.fn(),
+  SERVICE_HEALTH_WINDOW_MS: vi.fn(),
+  readBrowserHealth: vi.fn(),
+  readFileProcessingHealth: vi.fn(),
+  readQueueDepth: vi.fn(),
+  readRemoteConnectionHealth: vi.fn(),
+  readToolHealth: vi.fn(),
+  readServiceHealth: mocks.readServiceHealth,
+}));
+vi.mock('./routing-health-metrics', () => ({
+  isKnownRoutingProvider: vi.fn(),
+  readProviderRouteHealth: vi.fn(),
+  readRouteScopeHealth: vi.fn(),
+  readRoutingHealth: mocks.readRoutingHealth,
+}));
+vi.mock('@/lib/jobs/job-service', () => ({
+  JOB_RETRY_REASON: vi.fn(),
+  PermanentJobError: vi.fn(),
+  claimJobs: vi.fn(),
+  classifyJobFailure: vi.fn(),
+  completeJob: vi.fn(),
+  currentWorkerId: vi.fn(),
+  deadReasonHeadline: vi.fn(),
+  enqueueJob: vi.fn(),
+  failJob: vi.fn(),
+  listDeadJobs: vi.fn(),
+  pruneFinishedJobs: vi.fn(),
+  reapExpiredJobLeases: vi.fn(),
+  retryDeadJob: vi.fn(),
+  readJobQueueStats: mocks.readJobQueueStats,
+}));
 vi.mock('@/lib/services/security-monitoring-service', () => ({
+  storedSeveritiesFor: vi.fn(),
   SecurityMonitoringService: { getMetrics: mocks.getMetrics, checkAlerts: mocks.checkAlerts },
 }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: vi.fn() }));
+vi.mock('@/lib/server/neon-db', () => ({
+  getStripeWebhookDb: vi.fn(),
+  getNeonDb: vi.fn(),
+}));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 

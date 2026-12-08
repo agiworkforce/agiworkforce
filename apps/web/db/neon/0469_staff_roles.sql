@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0470: staff roles, the test-account registry and the staff limits
+-- Migration 0469: staff roles, the test-account registry and the staff limits
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running.
 --
@@ -64,6 +64,8 @@ create table if not exists public.staff_roles (
     check (role in ('support', 'finance', 'operations', 'engineering', 'analyst')),
   granted_by text not null check (char_length(granted_by) between 1 and 255),
   granted_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
   revoked_at timestamptz,
   revoked_by text check (revoked_by is null or char_length(revoked_by) between 1 and 255),
   constraint staff_roles_revocation_is_complete
@@ -90,6 +92,7 @@ create table if not exists public.test_accounts (
   reason text not null check (char_length(reason) between 1 and 280),
   created_by text not null check (char_length(created_by) between 1 and 255),
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
   removed_at timestamptz,
   removed_by text check (removed_by is null or char_length(removed_by) between 1 and 255),
   constraint test_accounts_removal_is_complete
@@ -123,6 +126,7 @@ create table if not exists public.staff_limits (
     check (finance_plan_changes_per_day >= 0),
   test_account_override_days integer not null default 30
     check (test_account_override_days between 1 and 365),
+  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
@@ -136,11 +140,33 @@ create table if not exists public.staff_limit_usage (
   limit_key text not null check (limit_key ~ '^[a-z][a-z0-9_]{0,63}$'),
   usage_day date not null,
   used bigint not null check (used >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
   primary key (actor_user_id, limit_key, usage_day)
 );
 
 comment on table public.staff_limit_usage is
   'What one staff member has used of a per-day limit on one UTC calendar day: actions, or micro-dollars for a money total. Incremented in the same transaction as the write it limits.';
+
+drop trigger if exists set_staff_roles_updated_at on public.staff_roles;
+create trigger set_staff_roles_updated_at
+  before update on public.staff_roles
+  for each row execute function public.set_row_updated_at();
+
+drop trigger if exists set_test_accounts_updated_at on public.test_accounts;
+create trigger set_test_accounts_updated_at
+  before update on public.test_accounts
+  for each row execute function public.set_row_updated_at();
+
+drop trigger if exists set_staff_limits_updated_at on public.staff_limits;
+create trigger set_staff_limits_updated_at
+  before update on public.staff_limits
+  for each row execute function public.set_row_updated_at();
+
+drop trigger if exists set_staff_limit_usage_updated_at on public.staff_limit_usage;
+create trigger set_staff_limit_usage_updated_at
+  before update on public.staff_limit_usage
+  for each row execute function public.set_row_updated_at();
 
 revoke all on public.staff_roles from public, app_rls;
 revoke all on public.test_accounts from public, app_rls;

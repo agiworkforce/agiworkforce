@@ -61,6 +61,8 @@ vi.mock('next/navigation', () => ({
 
 const { mockResolveStaff } = vi.hoisted(() => ({ mockResolveStaff: vi.fn() }));
 vi.mock('@/lib/server/staff-access', () => ({
+  STAFF_IDENTITY_CACHE_TTL_MS: vi.fn(),
+  clearStaffIdentityCache: vi.fn(),
   resolveStaffContext: (...args: unknown[]) => mockResolveStaff(...args),
 }));
 

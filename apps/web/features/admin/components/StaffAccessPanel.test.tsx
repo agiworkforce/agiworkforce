@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/client/csrf');
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import StaffAccessPanel from './StaffAccessPanel';
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), withStepUp: vi.fn() }));
 
-vi.mock('@/lib/client/csrf', () => ({ getCsrfToken: vi.fn(async () => 'csrf-token') }));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
+  getCsrfToken: vi.fn(async () => 'csrf-token'),
+}));
 vi.mock('@/features/settings/hooks/useStepUp', () => ({
   useStepUp: () => ({
     withStepUp: mocks.withStepUp,

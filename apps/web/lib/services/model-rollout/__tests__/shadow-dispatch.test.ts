@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/logger');
 
 vi.mock('server-only', () => ({}));
 
 vi.mock('next/server', () => ({ after: vi.fn() }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
@@ -29,9 +31,14 @@ const mocks = vi.hoisted(() => ({
   ),
 }));
 
-vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: () => mocks.store }));
+vi.mock('@/lib/server/key-value', () => ({
+  getKeyValueProvider: vi.fn(),
+  getKeyValueRateLimiter: vi.fn(),
+  getKeyValueStore: () => mocks.store,
+}));
 
 vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-providers', () => ({
+  ADAPTER_PROVIDERS: vi.fn(),
   resolveWireMode: () => 'legacy-web',
 }));
 
@@ -40,6 +47,11 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-response', () => ({
 }));
 
 vi.mock('@/lib/services/provider-adapter-service', () => ({
+  getProtocolRouteHarness: vi.fn(),
+  hasServerProviderKey: vi.fn(),
+  listAvailableManagedProviderIds: vi.fn(),
+  resolveProviderFromModel: vi.fn(),
+  resolveServerProviderCredentials: vi.fn(),
   buildProtocolRouteAdapter: vi.fn(),
   buildServerProviderAdapter: () => ({
     stream: (request: unknown, signal: AbortSignal) => mocks.stream(request, signal),
@@ -48,15 +60,83 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
 }));
 
 vi.mock('@/lib/services/cogs-ledger-service', () => ({
+  COGS_ADJUSTMENT_ATTRIBUTION_KINDS: vi.fn(),
+  COGS_ADJUSTMENT_KINDS: vi.fn(),
+  COGS_CAPABILITIES: vi.fn(),
+  COGS_RECONCILIATION_STATUSES: vi.fn(),
+  COGS_TASK_OUTCOMES: vi.fn(),
+  COGS_UNIT_BASES: vi.fn(),
+  MANAGED_USAGE_COST_SOURCE_PREFIX: vi.fn(),
+  MANAGED_USAGE_RECONCILIATION_FINDINGS: vi.fn(),
+  SANDBOX_COMPUTE_OPERATION: vi.fn(),
+  countUserDownloadAllowanceGibSince: vi.fn(),
+  countUserFeatureUnitsSince: vi.fn(),
+  getOrganizationMonthToDateSpendCents: vi.fn(),
+  getServedRouteIdFromCostEventMetadata: vi.fn(),
+  getValueMultiplierFromCostEvent: vi.fn(),
+  importStripeCogsAdjustments: vi.fn(),
+  infrastructureCostMicrousd: vi.fn(),
+  infrastructureRateCardFeature: vi.fn(),
+  managedUsageCostSourceRef: vi.fn(),
+  readDeliveredUsagePositions: vi.fn(),
+  readSettledCostPositions: vi.fn(),
+  reconcileManagedUsage: vi.fn(),
+  reconcileManagedUsageCosts: vi.fn(),
+  recordCacheHitCostEvent: vi.fn(),
+  recordCogsAdjustment: vi.fn(),
+  recordInfrastructureCostEvent: vi.fn(),
+  recordSettledProviderCost: vi.fn(),
+  resolveCogsCapability: vi.fn(),
+  resolveCogsUnits: vi.fn(),
+  resolveCustomerCanonicalMicrousd: vi.fn(),
+  resolveRetailCostCents: vi.fn(),
+  resolveTokenClassDimensions: vi.fn(),
+  summarizeCogs: vi.fn(),
+  summarizeCogsAccountAttribution: vi.fn(),
+  summarizeCogsByFundingClass: vi.fn(),
+  summarizeOrganizationSpend: vi.fn(),
+  summarizeTaskEconomics: vi.fn(),
+  supersedeRecoveryCostEstimates: vi.fn(),
   recordProviderCostEvent: (event: unknown) => mocks.recordProviderCostEvent(event),
 }));
 
 vi.mock('@/lib/services/free-lane/runtime-state-service', () => ({
+  admitRouteRateBudgets: vi.fn(),
+  classifyFreeLaneFailure: vi.fn(),
+  getCredentialCooldownSnapshot: vi.fn(),
+  getCredentialHealthSnapshot: vi.fn(),
+  getFreeLaneRuntimeState: vi.fn(),
+  getRouteHealthSnapshot: vi.fn(),
+  getServedRouteAffinity: vi.fn(),
+  observeFreeLaneAttemptFailure: vi.fn(),
+  observeFreeLaneSettlement: vi.fn(),
+  providerOfRouteId: vi.fn(),
+  recordCredentialCooldownOutcome: vi.fn(),
+  recordCredentialOutcome: vi.fn(),
+  recordFreeLaneRouteFailure: vi.fn(),
+  recordFreeLaneRouteSuccess: vi.fn(),
+  recordFreeLaneUsage: vi.fn(),
+  recordRouteOutcome: vi.fn(),
+  recordServedRouteAffinity: vi.fn(),
+  resetFreeLaneRuntimeStateCache: vi.fn(),
+  resetRouteHealthSnapshotCache: vi.fn(),
+  routeAffinityTtlMs: vi.fn(),
   recordShadowRouteOutcome: (routeId: string, outcome: unknown) =>
     mocks.recordShadowRouteOutcome(routeId, outcome),
 }));
 
 vi.mock('@/lib/services/llm-cost-calculator', () => ({
+  CACHE_WRITE_FALLBACK_MULTIPLIERS: vi.fn(),
+  PROVIDER_ALIASES: vi.fn(),
+  UnpricedModelError: vi.fn(),
+  getUnpricedModelFallbackCount: vi.fn(),
+  isCacheTokensDisjointFromInput: vi.fn(),
+  isReasoningTokensDisjointFromOutput: vi.fn(),
+  normalizeProviderId: vi.fn(),
+  normalizeRouteId: vi.fn(),
+  resetUnpricedModelFallbackCount: vi.fn(),
+  resolveCacheRates: vi.fn(),
+  setRouteRegistryPricingLookup: vi.fn(),
   LLMCostCalculator: {
     calculateCost: (
       provider: string,
@@ -76,6 +156,8 @@ vi.mock('@/lib/services/llm-cost-calculator', () => ({
 }));
 
 vi.mock('../routing-decision-trace-service', () => ({
+  persistRoutingDecision: vi.fn(),
+  persistRoutingDecisionOutcome: vi.fn(),
   recordRoutingDecision: (record: unknown) => mocks.recordRoutingDecision(record),
   completeRoutingDecision: (outcome: unknown) => mocks.completeRoutingDecision(outcome),
 }));

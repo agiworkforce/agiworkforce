@@ -1,7 +1,6 @@
 import type { RouteOverrideStage } from '@agiworkforce/cloud-contracts/staff-console';
 
-import { slugify } from './kill-switches';
-import { ROUTING_FLAG_PREFIX } from './routing-flags';
+import { ROUTING_FLAG_PREFIX, slugify } from './kill-switches';
 
 /**
  * `routing.route.<model slug>`: which managed route serves one model, set from the

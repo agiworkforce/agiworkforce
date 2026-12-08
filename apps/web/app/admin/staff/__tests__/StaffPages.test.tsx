@@ -13,8 +13,18 @@ vi.mock('next/navigation', () => ({
 }));
 
 const mocks = vi.hoisted(() => ({ identity: vi.fn(), staff: vi.fn() }));
-vi.mock('@/lib/server/identity', () => ({ getRequestIdentity: mocks.identity }));
-vi.mock('@/lib/server/staff-access', () => ({ resolveStaffContext: mocks.staff }));
+vi.mock('@/lib/server/identity', () => ({
+  getIdentityAuthorizedParties: vi.fn(),
+  getIdentityProvider: vi.fn(),
+  getIdentityUser: vi.fn(),
+  verifyIdentitySessionToken: vi.fn(),
+  getRequestIdentity: mocks.identity,
+}));
+vi.mock('@/lib/server/staff-access', () => ({
+  STAFF_IDENTITY_CACHE_TTL_MS: vi.fn(),
+  clearStaffIdentityCache: vi.fn(),
+  resolveStaffContext: mocks.staff,
+}));
 vi.mock('@/features/admin/components/TestAccountsPanel', () => ({
   default: () => <div data-testid="test-accounts-panel" />,
 }));

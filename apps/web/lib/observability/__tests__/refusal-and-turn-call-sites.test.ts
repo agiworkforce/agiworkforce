@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+type ImportedModuleType0 = typeof import('@/lib/logger');
 
 import { metrics } from '@opentelemetry/api';
 import {
@@ -12,17 +13,29 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => stubDatabase() }));
+vi.mock('@/lib/server/neon-db', () => ({
+  getStripeWebhookDb: vi.fn(),
+  getNeonDb: () => stubDatabase(),
+}));
 vi.mock('@/lib/feature-flags/flag-evaluation-service', () => ({
+  buildFlagSubject: vi.fn(),
+  normalizeClientVersion: vi.fn(),
   evaluateFlagsForSubject: vi.fn(async () => flagEvaluations),
 }));
 vi.mock('@/lib/services/model-policy-service', () => ({
+  MODEL_POLICY_LIMITS: vi.fn(),
+  diffModelPolicy: vi.fn(),
+  upsertModelPolicy: vi.fn(),
   readModelPolicy: vi.fn(async () => ({})),
 }));
 vi.mock('@/lib/services/model-policy-evaluator', () => ({
+  canonicalProvider: vi.fn(),
+  evaluateRouteAccess: vi.fn(),
+  policyRestrictsAnything: vi.fn(),
   evaluateModelAccess: vi.fn(() => ({
     allowed: false,
     code: 'provider_blocked',

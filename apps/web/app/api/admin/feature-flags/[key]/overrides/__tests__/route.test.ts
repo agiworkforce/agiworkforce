@@ -24,6 +24,7 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/api-auth', () => ({
+  getCookieSessionAuthUser: vi.fn(),
   getClerkAuthorizedParties: vi.fn(),
   getOptionalAuthUser: vi.fn(),
   getSuspendedAccountUser: vi.fn(),
@@ -69,9 +70,27 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
   logSecurityEvent: mocks.logSecurityEvent,
 }));
 vi.mock('@/lib/feature-flags/flag-store', () => ({
+  UnreadableFlagDefinitionsError: vi.fn(),
+  getActiveFlagDefinitions: vi.fn(),
+  getSubjectOverrides: vi.fn(),
+  heldFlagDefinitions: vi.fn(),
+  listFlagDefinitions: vi.fn(),
+  resetFlagDefinitionCache: vi.fn(),
+  restoreFlagDefinition: vi.fn(),
+  archiveFlagDefinition: vi.fn(),
+  archiveStaleFlagDefinition: vi.fn(),
+  deleteFlagOverride: vi.fn(),
+  ensureFlagDefinition: vi.fn(),
+  getFlagDefinition: vi.fn(),
+  insertFlagDefinition: vi.fn(),
   listFlagOverrides: mocks.listFlagOverrides,
+  setFlagKillSwitch: vi.fn(),
+  updateFlagDefinition: vi.fn(),
+  upsertFlagOverride: vi.fn(),
 }));
 vi.mock('@/lib/feature-flags/flag-admin-service', () => ({
+  KILL_SWITCH_ENGAGED: vi.fn(),
+  KILL_SWITCH_RELEASED: vi.fn(),
   BILLING_UPGRADES_CLOSED_STATUS: 'upgrades_closed',
   BILLING_UPGRADES_OPENED_STATUS: 'upgrades_opened',
   archiveFlag: vi.fn(),

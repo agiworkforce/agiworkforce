@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/client/csrf');
 
-vi.mock('@/lib/client/csrf', () => ({ getCsrfToken: vi.fn(async () => 'csrf-token') }));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
+  getCsrfToken: vi.fn(async () => 'csrf-token'),
+}));
 
 import { sendWithStepUp } from './staff-admin-request';
 

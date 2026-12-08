@@ -29,6 +29,10 @@ vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
 }));
 
 vi.mock('@/lib/server/rls-db', () => ({
+  ACTIVE_ORG_HEADER: vi.fn(),
+  getCurrentCookieUserRlsDb: vi.fn(),
+  getCurrentUserRlsDb: vi.fn(),
+  getVerifiedBearerUserScopedDb: vi.fn(),
   getUserScopedDb: vi.fn(async () => ({
     db: { query: mocks.scopedQuery },
     userId: 'user-pro',

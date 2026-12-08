@@ -1,17 +1,39 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType2 = typeof import('@/lib/logger');
+type ImportedModuleType3 = typeof import('@/lib/security-audit');
 type ImportedModuleType0 = typeof import('@/lib/api-auth');
 type ImportedModuleType1 = typeof import('@/lib/server/staff-access');
 import { NextRequest } from 'next/server';
 type PromotionModule = typeof import('@/lib/services/usage-limit-promotion-service');
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType2>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/rate-limit', () => ({
+  REDIS_OUTAGE_POLICY_ENV: vi.fn(),
+  acquireManagedTurnSlot: vi.fn(),
+  checkRateLimit: vi.fn(),
+  clientIpRateLimitIdentifier: vi.fn(),
+  getClientIpForRateLimit: vi.fn(),
+  isSharedStoreQuotaExhausted: vi.fn(),
+  rateLimitConfigs: vi.fn(),
+  readManagedTurnSlots: vi.fn(),
+  resolveRedisOutagePolicy: vi.fn(),
+  resolveTierRateLimit: vi.fn(),
+  withRateLimitHandler: vi.fn(),
   withRateLimit: vi.fn(async () => null),
 }));
 vi.mock('@/lib/csrf', () => ({
+  generateCsrfToken: vi.fn(),
+  getOrCreateAnonSession: vi.fn(),
+  getSessionIdFromRequest: vi.fn(),
+  isBearerTokenValid: vi.fn(),
+  readCookie: vi.fn(),
+  resetCsrfCache: vi.fn(),
+  validateCsrfFromRequest: vi.fn(),
+  verifyCsrfToken: vi.fn(),
   requireCsrfToken: vi.fn(async () => null),
 }));
 
@@ -35,12 +57,17 @@ vi.mock('@/lib/server/staff-access', async (importOriginal) => ({
   ...(await importOriginal<ImportedModuleType1>()),
   resolveStaffContext: vi.fn(),
 }));
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType3>()),
   BLOCK_APPEAL_PATH: '/support',
+  getClientIp: vi.fn(() => '127.0.0.1'),
+  logAuthFailure: vi.fn(async () => undefined),
+  logSecurityEvent: vi.fn(async () => undefined),
   logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: (...args: unknown[]) => mocks.recordAuditEvent(...args),
 }));
 vi.mock('@/lib/server/neon-db', () => ({
+  getStripeWebhookDb: vi.fn(),
   getNeonDb: () => mocks.getNeonDb(),
 }));
 vi.mock('@/lib/services/usage-limit-promotion-service', async (importOriginal) => ({

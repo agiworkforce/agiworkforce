@@ -65,6 +65,7 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/api-auth', () => ({
+  getCookieSessionAuthUser: vi.fn(),
   getClerkAuthorizedParties: vi.fn(),
   getOptionalAuthUser: vi.fn(),
   getSuspendedAccountUser: vi.fn(),
@@ -110,6 +111,10 @@ vi.mock('@/lib/support/tickets/service', async (importOriginal) => ({
   openTicket: vi.fn(),
 }));
 vi.mock('@/lib/server/account-security/store', () => ({
+  claimUndoCleanup: vi.fn(),
+  endUndoCleanup: vi.fn(),
+  lockEnrollment: vi.fn(),
+  recordUndoCleanupStep: vi.fn(),
   armEnrollmentUndo: vi.fn(),
   cancelRecovery: vi.fn(),
   clearEnrollment: vi.fn(),

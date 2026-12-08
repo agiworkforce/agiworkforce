@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/logger');
 
 vi.mock('server-only', () => ({}));
 
@@ -24,7 +25,8 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
   logger: { info: vi.fn(), warn: mocks.warn, debug: vi.fn(), error: mocks.error },
 }));
 
@@ -32,6 +34,7 @@ vi.mock('@/lib/logger', () => ({
 // registry that applies the rule the SQL states (active entry, an override, no
 // purchase); a separate test pins that the SQL states it.
 vi.mock('@/lib/server/neon-db', () => ({
+  getStripeWebhookDb: vi.fn(),
   getNeonDb: () => ({
     query: vi.fn(async (sql: string, params: unknown[]) => {
       if (sql.includes('from public.test_accounts')) {
@@ -60,9 +63,18 @@ vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: mocks.getSubscription },
 }));
 vi.mock('@/lib/services/credit-service', () => ({
+  CreditSettlementUnavailableError: vi.fn(),
+  MICROUSD_PER_LEDGER_CENT: vi.fn(),
+  creditBalanceHasAvailableMicrousd: vi.fn(),
+  ledgerCentsFromMicrousd: vi.fn(),
+  microusdFromLedgerCents: vi.fn(),
+  resolveSettlementMicrousd: vi.fn(),
   CreditService: { getOrCreateAccount: vi.fn(async () => 'account-1') },
 }));
 vi.mock('@/lib/services/enterprise-collection-state', () => ({
+  COLLECTION_STAGES: vi.fn(),
+  CURRENT_COLLECTION_STATE: vi.fn(),
+  deriveCollectionState: vi.fn(),
   readOrganizationCollectionState: vi.fn(async () => ({ readOnly: false })),
 }));
 
