@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   postSlackMessage: vi.fn(),
   postSlackEphemeral: vi.fn(),
   setSlackReaction: vi.fn(),
+  resolveSlackRunOwner: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -56,6 +57,7 @@ vi.mock('./slack-links', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule2>()),
   issueSlackLinkRequest: vi.fn(),
   resolveSlackAccountLink: vi.fn(),
+  resolveSlackRunOwner: mocks.resolveSlackRunOwner,
 }));
 vi.mock('./slack-runs', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule1>()),
@@ -125,6 +127,52 @@ beforeEach(() => {
     model: 'm',
   });
   mocks.claimSlackRunApproval.mockResolvedValue({ run: run(), checkpoint });
+  mocks.resolveSlackRunOwner.mockResolvedValue({
+    status: 'linked',
+    linkId: 'link-1',
+    userId: 'user_b',
+    organizationId: null,
+  });
+});
+
+describe('the owner of a parked Slack run', () => {
+  it.each(['account_unavailable', 'workspace_left', 'unlinked'] as const)(
+    'a suspended or departed account cannot resume a parked run (%s)',
+    async (status) => {
+      mocks.resolveSlackRunOwner.mockResolvedValue({ status });
+      const db = policyDb({ mode: 'on', allowed_tools: null });
+
+      await expect(claim(db)).rejects.toBeInstanceOf(SlackApprovalUnavailableError);
+      expect(mocks.resolveSlackRunOwner).toHaveBeenCalledWith(db, {
+        runId: RUN_ID,
+        userId: 'user_b',
+      });
+      expect(mocks.claimSlackRunApproval).not.toHaveBeenCalled();
+      expect(mocks.settleSlackRun).not.toHaveBeenCalled();
+      expect(mocks.runSlackAssistantTurn).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses a denial from a suspended account alike, leaving the run parked', async () => {
+    mocks.resolveSlackRunOwner.mockResolvedValue({ status: 'account_unavailable' });
+    await expect(
+      claimSlackApproval({
+        serviceDb: policyDb(null),
+        scopedDb: {} as DatabaseAdapter,
+        userId: 'user_b',
+        runId: RUN_ID,
+        approval: { decision: 'rejected', toolCallIds: ['call_1'] },
+      }),
+    ).rejects.toBeInstanceOf(SlackApprovalUnavailableError);
+    expect(mocks.claimSlackRunApproval).not.toHaveBeenCalled();
+  });
+
+  it('lets the claim answer for a run the caller does not own', async () => {
+    mocks.resolveSlackRunOwner.mockResolvedValue(null);
+    mocks.claimSlackRunApproval.mockRejectedValue(new Error('not found'));
+    await expect(claim(policyDb(null))).rejects.toThrow('not found');
+    expect(mocks.claimSlackRunApproval).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('resuming a parked Slack approval', () => {

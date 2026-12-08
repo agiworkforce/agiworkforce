@@ -11,4 +11,12 @@ export {
 
 export { securityHeadersMiddleware, disablePoweredBy } from './securityHeaders.js';
 
-export { adminAuthMiddleware, isAdminEnabled, cleanupAuthFailures } from './adminAuth.js';
+export {
+  adminAuthMiddleware,
+  isServedAdminCaller,
+  refuseLockedOut,
+  isAdminEnabled,
+  cleanupAuthFailures,
+} from './adminAuth.js';
+
+export { createCredentialLockout, type CredentialLockout } from './credentialLockout.js';

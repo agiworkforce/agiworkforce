@@ -57,7 +57,13 @@ pub struct FullReadSpec<'a> {
 /// starts. `~/.zsh_sessions` is where macOS keeps each terminal window's own
 /// shell history, and `~/.cursor/mcp.json` is an editor's list of tool
 /// servers with the tokens they are started with.
-const CREDENTIAL_PATHS: [&str; 111] = [
+///
+/// Some are sockets and the key that opens one: Docker Desktop's engine
+/// socket, under `~/.docker/run` on macOS and at `~/.docker/desktop` on
+/// Linux, through which a container mounting `/` runs as the user outside
+/// the sandbox, and `~/.Xauthority`, the cookie an X server asks of a
+/// client before it may read the screen or type into another window.
+const CREDENTIAL_PATHS: [&str; 114] = [
     ".ssh",
     ".aws",
     ".gnupg",
@@ -65,6 +71,9 @@ const CREDENTIAL_PATHS: [&str; 111] = [
     ".azure",
     ".kube",
     ".docker/config.json",
+    ".docker/run",
+    ".docker/desktop/docker.sock",
+    ".Xauthority",
     ".netrc",
     ".npmrc",
     ".pypirc",
@@ -504,6 +513,33 @@ pub fn full_read_program_guarding(
     })
 }
 
+/// The bubblewrap prefix [`full_read_program_guarding`] starts `program`
+/// with, ending with `--`, with the folders it pins bound through
+/// descriptors the host holds open ([`crate::wrap::bubblewrap_prefix_holding`]).
+/// The caller appends the program and its arguments, keeps the descriptors
+/// open until the launcher has started, and lets the launcher alone inherit
+/// them.
+#[cfg(unix)]
+pub fn full_read_bubblewrap_holding(
+    spec: &FullReadSpec<'_>,
+    protected_paths: &[PathBuf],
+    unreadable: &[PathBuf],
+) -> Result<crate::wrap::HeldBubblewrapPrefix, String> {
+    let policy = write_policy(spec);
+    let narrow = SandboxSpec {
+        policy: &policy,
+        workspace_dir: spec.workspace_dir,
+        network_policy: spec.network_policy,
+        protected_paths,
+    };
+    crate::wrap::bubblewrap_prefix_holding(
+        &narrow,
+        unreadable,
+        crate::wrap::BubblewrapReadScope::Full,
+        None,
+    )
+}
+
 /// The launcher's arguments for [`full_read_program_protecting`], with the
 /// protected paths it could not keep read-only.
 fn protected_args(
@@ -889,9 +925,14 @@ mod tests {
             "[.][vV][sS][cC][oO][dD][eE]",
         )
         .is_some());
+        let in_the_cache: Vec<&str> = profile
+            .lines()
+            .filter(|rule| rule.contains("\"^/Users/someone/[.]npm/"))
+            .collect();
         assert!(
-            !profile.contains("\"^/Users/someone/[.]npm/"),
-            "a cache is not a project: packages there ship these names"
+            in_the_cache.iter().all(|rule| rule
+                .contains("/([.][gG][iI][tT]|[.][gG][iI][tT][mM][oO][dD][uU][lL][eE][sS])(/.*)?$")),
+            "a cache is not a project: packages there ship these names: {in_the_cache:?}"
         );
     }
 
@@ -1036,9 +1077,22 @@ mod tests {
             .map(|entry| workspace.join(entry))
             .collect();
         assert_eq!(unprotected, missing);
-        assert!(joined.contains(&format!(
-            "--bind {ws} {ws} --ro-bind {ws}/.agiworkforce {ws}/.agiworkforce --ro-bind {ws}/.vscode {ws}/.vscode -- node -- server.js"
-        )));
+        let binds = format!(
+            "--bind {ws} {ws} --ro-bind {ws}/.agiworkforce {ws}/.agiworkforce --ro-bind {ws}/.vscode {ws}/.vscode "
+        );
+        assert!(joined.contains(&binds), "{joined}");
+        let boundary = wrapped.iter().position(|arg| arg == "--").unwrap();
+        assert_eq!(wrapped[boundary + 1..], ["node", "--", "server.js"]);
+        let vscode = workspace.join(".vscode").display().to_string();
+        let last_bind = wrapped.iter().rposition(|arg| *arg == vscode).unwrap();
+        let mut at = last_bind + 1;
+        while at < boundary {
+            at += match wrapped[at].as_str() {
+                "--tmpfs" => 2,
+                "--ro-bind" if wrapped[at + 1] == "/dev/null" => 3,
+                other => panic!("{other} follows the protected binds: {joined}"),
+            };
+        }
         assert!(!joined.contains("--ro-bind-try"));
         assert!(!joined.contains(".mcp.json"));
         assert!(!joined.contains("nonexistent-agi-sandbox-test"));

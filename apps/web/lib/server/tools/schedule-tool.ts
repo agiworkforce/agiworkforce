@@ -2,9 +2,12 @@ import 'server-only';
 
 import { z } from 'zod';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { isSourceSurface } from '@agiworkforce/types';
 
 import { SWEEP_INTERVAL_MS } from '@/lib/schedules/schedule-time';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
+import { evaluateWorkspacePolicyFor } from '@/lib/services/organization-policy-gate';
+import type { PolicySurface } from '@/lib/services/organization-policy-evaluator';
 import {
   ScheduleConflictError,
   ScheduleLimitError,
@@ -121,7 +124,16 @@ export interface ScheduleToolContext {
   temporaryChat: boolean;
   /** The agent whose turn this is. A schedule it creates is bound to it. */
   agentId?: string | null | undefined;
+  /** The workspace the turn runs in, whose Schedules switch is read again here. */
+  organizationId: string | null;
+  surface: string | null | undefined;
+  /** Outside content or an event was in the turn when the model wrote the prompt. */
+  outsideContent: boolean;
   signal?: AbortSignal;
+}
+
+function policySurface(surface: string | null | undefined): PolicySurface {
+  return surface === 'api' || isSourceSurface(surface) ? surface : 'unknown';
 }
 
 function refused(message: string): { content: string; isError: boolean } {
@@ -145,6 +157,16 @@ export async function executeScheduleTool(
   if (context.temporaryChat) {
     return refused('A temporary chat cannot create scheduled tasks.');
   }
+  // The offer was withheld when the switch was off, but the call is checked on
+  // its own: a tool the turn should not have reached never writes a task.
+  const workspace = await evaluateWorkspacePolicyFor(
+    context.db,
+    context.userId,
+    context.organizationId,
+    { resource: 'feature', feature: 'schedules', surface: policySurface(context.surface) },
+  );
+  context.signal?.throwIfAborted();
+  if (!workspace.allowed) return refused(workspace.reason);
 
   const input: ScheduleInput = {
     name: parsed.data.name,
@@ -170,7 +192,11 @@ export async function executeScheduleTool(
       context.signal?.throwIfAborted();
       await assertScheduleQuota(tx, context.userId, planTier);
       context.signal?.throwIfAborted();
-      return createSchedule(tx, context.userId, input, { planTier, signal: context.signal });
+      return createSchedule(tx, context.userId, input, {
+        planTier,
+        signal: context.signal,
+        promptOrigin: { author: 'assistant', outsideContent: context.outsideContent },
+      });
     });
     return {
       content: JSON.stringify({

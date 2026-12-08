@@ -226,6 +226,18 @@ describe('/api/projects/[id]/knowledge-files/[fileId]', () => {
       expect(response.headers.get('Content-Type')).toBe('application/octet-stream');
       expect(response.headers.get('Content-Disposition')).toBe('attachment');
     });
+
+    it('serves a stored comma-list type as a download', async () => {
+      mocks.getProjectKnowledgeObject.mockResolvedValue({
+        contentType: 'text/plain,text/html',
+        data: new Uint8Array([60]),
+      });
+
+      const response = await get();
+
+      expect(response.headers.get('Content-Type')).toBe('application/octet-stream');
+      expect(response.headers.get('Content-Disposition')).toBe('attachment');
+    });
   });
 
   describe('DELETE', () => {

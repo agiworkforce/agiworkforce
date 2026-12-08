@@ -5,14 +5,18 @@ export const maxDuration = 60;
 
 import { NextRequest, NextResponse } from 'next/server';
 import { LiveVoiceToolCallRequestSchema } from '@agiworkforce/cloud-contracts';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { getClerkAuthUser } from '@/lib/api-auth';
+import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { handleLiveVoiceToolCall } from '@/lib/voice/live-voice-tool-runner';
+import { liveVoiceTextFilesOnly } from '@/lib/voice/live-voice-tools';
 import { touchVoiceSession } from '../../lib/voice-session-store';
 
 async function handleVoiceToolCall(
@@ -55,6 +59,7 @@ async function handleVoiceToolCall(
     );
   }
 
+  const entitlement = await resolveEntitlementBundle(scoped.db, userId);
   const result = await handleLiveVoiceToolCall({
     db: scoped.db,
     userId,
@@ -62,7 +67,15 @@ async function handleVoiceToolCall(
     conversationId: session.conversationId,
     modelId: session.modelId,
     offeredTools: session.activeTools,
+    textFilesOnly: liveVoiceTextFilesOnly(entitlement.plan),
     call: parsed.data,
+    killSwitchSubject: buildFlagSubject(request, {
+      userId,
+      workspaceId: session.organizationId,
+      role: null,
+      plan: entitlement.plan,
+      surface: authenticatedRequestSurface(request),
+    }),
     signal: request.signal,
   });
   if (parsed.data.decision && result.status !== 'approval_required') {

@@ -1,7 +1,7 @@
 import { NotificationTypeV2, Subtype } from '@apple/app-store-server-library';
 import { MOBILE_IAP_PRODUCT_DEFINITIONS } from '@agiworkforce/types';
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/lib/server/neon-db');
 type ScanModule1 = typeof import('@/lib/server/mobile-iap-store-verification');
 type ScanModule2 = typeof import('@/lib/server/mobile-iap-catalog');
@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   grant: vi.fn(async (_input: unknown) => 'granted'),
   unattributed: vi.fn(async (_input: unknown) => undefined),
   rescind: vi.fn(async (_input: unknown) => 'consent_rescinded'),
+  configured: vi.fn((): boolean => true),
 }));
 
 vi.mock('@/lib/logger', () => ({
@@ -32,6 +33,7 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
 }));
 vi.mock('@/lib/server/mobile-iap-store-verification', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
+  appleStoreNotificationsConfigured: () => mocks.configured(),
   verifyAppleStoreNotification: mocks.verify,
 }));
 vi.mock('@/lib/server/mobile-iap-catalog', async (importOriginal) => ({
@@ -502,5 +504,62 @@ describe('App Store RESCIND_CONSENT notifications', () => {
 
     expect(response.status).toBe(400);
     expect(mocks.rescind).not.toHaveBeenCalled();
+  });
+});
+
+describe('App Store notifications on a deployment without App Store verification', () => {
+  const APPLE_ENV = [
+    'APPLE_APP_STORE_BUNDLE_ID',
+    'APPLE_APP_STORE_APP_ID',
+    'APPLE_APP_STORE_ROOT_CA_CERTS_BASE64_JSON',
+  ] as const;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    const actual = await vi.importActual<ScanModule1>('@/lib/server/mobile-iap-store-verification');
+    mocks.configured.mockImplementation(actual.appleStoreNotificationsConfigured);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    mocks.configured.mockReset().mockReturnValue(true);
+  });
+
+  // The error handler rebinds the body readers on the request, so whether the
+  // body was read is asked of the stream itself.
+  function notificationRequest() {
+    return new NextRequest('http://localhost/api/mobile/iap/apple-notifications', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ signedPayload: 'x'.repeat(40) }),
+    });
+  }
+
+  it.each(APPLE_ENV)('answers 503 without reading the body when %s is unset', async (missing) => {
+    vi.stubEnv('APPLE_APP_STORE_BUNDLE_ID', 'com.example.fixture');
+    vi.stubEnv('APPLE_APP_STORE_APP_ID', '1234567890');
+    vi.stubEnv('APPLE_APP_STORE_ROOT_CA_CERTS_BASE64_JSON', '["Zml4dHVyZQ=="]');
+    vi.stubEnv(missing, '');
+    const request = notificationRequest();
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(503);
+    expect(request.bodyUsed).toBe(false);
+    expect(mocks.verify).not.toHaveBeenCalled();
+    expect(mocks.process).not.toHaveBeenCalled();
+  });
+
+  it('reads and verifies the body once all three are set', async () => {
+    vi.stubEnv('APPLE_APP_STORE_BUNDLE_ID', 'com.example.fixture');
+    vi.stubEnv('APPLE_APP_STORE_APP_ID', '1234567890');
+    vi.stubEnv('APPLE_APP_STORE_ROOT_CA_CERTS_BASE64_JSON', '["Zml4dHVyZQ=="]');
+    mocks.verify.mockRejectedValueOnce(new Error('fixture signature'));
+    const request = notificationRequest();
+
+    await POST(request);
+
+    expect(request.bodyUsed).toBe(true);
+    expect(mocks.verify).toHaveBeenCalledOnce();
   });
 });

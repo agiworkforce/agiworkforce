@@ -1,4 +1,5 @@
 import attachmentPolicy from './attachment-policy.json' with { type: 'json' };
+import { parseMediaType } from './media-type';
 /**
  * Chat Types
  *
@@ -136,8 +137,18 @@ function fileExtension(name: string): string {
   return dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
 }
 
+/**
+ * An empty type defers to the extension; a type that is present must parse as
+ * one media type, or it is refused rather than read by its first member.
+ */
+function declaredAttachmentEssence(mimeType: string): string | null {
+  if (!(mimeType ?? '').trim()) return '';
+  return parseMediaType(mimeType)?.essence ?? null;
+}
+
 export function isTextAttachmentMeta(name: string, mimeType: string): boolean {
-  const mime = (mimeType ?? '').split(';', 1)[0]!.trim().toLowerCase();
+  const mime = declaredAttachmentEssence(mimeType);
+  if (mime === null) return false;
   if (mime.startsWith('text/') || mime === 'application/json' || mime === 'application/xml') {
     return true;
   }
@@ -146,7 +157,8 @@ export function isTextAttachmentMeta(name: string, mimeType: string): boolean {
 }
 
 export function isAcceptedAttachmentType(name: string, mimeType: string): boolean {
-  const mime = (mimeType ?? '').split(';', 1)[0]!.trim().toLowerCase();
+  const mime = declaredAttachmentEssence(mimeType);
+  if (mime === null) return false;
   const ext = fileExtension(name);
   if (DENIED_ATTACHMENT_MIME_TYPES.includes(mime) || DENIED_ATTACHMENT_EXTENSIONS.includes(ext)) {
     return false;
@@ -181,7 +193,7 @@ export function validateAttachmentMeta(
     };
   }
   if (!isAcceptedAttachmentType(name, mimeType)) {
-    const mime = (mimeType ?? '').split(';', 1)[0]!.trim().toLowerCase();
+    const mime = declaredAttachmentEssence(mimeType);
     return {
       ok: false,
       reason: 'unsupported-type',

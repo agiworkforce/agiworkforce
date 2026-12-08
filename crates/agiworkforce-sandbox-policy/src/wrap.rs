@@ -236,6 +236,119 @@ pub fn git_metadata_paths(root: &Path) -> Vec<PathBuf> {
     paths
 }
 
+/// The git directories outside `root` that a sandbox is given to read: for
+/// a linked worktree, its own git directory and the repository's shared one,
+/// and for a submodule, the git directory its `.git` file names. These are
+/// the only paths outside the roots a checkout ever adds to a sandbox, and
+/// the `.git` file that names them is one a sandboxed program can write, so
+/// each has to name `root` back from its own side, which a program confined
+/// to its roots cannot forge:
+///
+/// - `<root>/.git` is a regular file, spelled exactly so on disk, whose
+///   `gitdir:` line names a folder G outside `root`;
+/// - G's `gitdir` names `<root>/.git` and its `commondir` names a folder C
+///   with G in `C/worktrees`, as git writes them for a linked worktree; or,
+///   with no `commondir`, the `core.worktree` in G's `config` names `root`,
+///   as git writes it for a submodule;
+/// - neither G nor C is, holds or lies inside one of `hidden`;
+/// - neither G nor C is, holds or lies inside one of `writable`, every
+///   folder the sandbox may write, its scratch folder included: a program
+///   that writes a second root could otherwise write both halves of the
+///   pair there and have this root's `.git` name it.
+///
+/// What is left out fails closed: git inside the sandbox cannot read its
+/// repository, and nothing outside the roots is granted. That covers a
+/// checkout whose git directory names nothing back, such as one made by
+/// `git init --separate-git-dir`, and a checkout whose `.git` is itself a
+/// link, as Android's `repo` tool makes them: a sandboxed program could
+/// point a link anywhere, and the folder it leads to vouches for nothing.
+/// [`git_metadata_paths`] still names whatever the `.git` file points to,
+/// for the write denials, where an extra name grants nothing.
+pub(crate) fn external_git_dirs(
+    root: &Path,
+    hidden: &[PathBuf],
+    writable: &[PathBuf],
+) -> Vec<PathBuf> {
+    let Ok(root) = root.canonicalize() else {
+        return Vec::new();
+    };
+    let entry = crate::protected_paths::GIT_METADATA_ENTRY;
+    let dot_git = root.join(entry);
+    let a_file_spelled_so = std::fs::read_dir(&root).is_ok_and(|entries| {
+        entries.flatten().any(|found| {
+            found.file_name() == entry && found.file_type().is_ok_and(|kind| kind.is_file())
+        })
+    });
+    if !a_file_spelled_so {
+        return Vec::new();
+    }
+    let Some(git_dir) = read_first_line(&dot_git)
+        .and_then(|line| Some(line.strip_prefix("gitdir:")?.trim().to_string()))
+        .and_then(|target| named_from(&root, &target))
+        .filter(|git_dir| git_dir.is_dir() && !git_dir.starts_with(&root))
+    else {
+        return Vec::new();
+    };
+    let recorded = |file: &str| {
+        read_first_line(&git_dir.join(file)).and_then(|text| named_from(&git_dir, &text))
+    };
+    let vouched = match recorded("commondir") {
+        Some(common) => {
+            let in_its_worktrees = git_dir.parent() == Some(common.join("worktrees").as_path());
+            (in_its_worktrees && recorded("gitdir").as_deref() == Some(dot_git.as_path()))
+                .then(|| vec![git_dir.clone(), common])
+        }
+        None => (configured_worktree(&git_dir).as_deref() == Some(root.as_path()))
+            .then(|| vec![git_dir.clone()]),
+    };
+    let Some(dirs) = vouched else {
+        return Vec::new();
+    };
+    let off_limits: Vec<PathBuf> = hidden
+        .iter()
+        .chain(writable)
+        .map(|path| resolve_existing_prefix(path))
+        .collect();
+    let overlaps = dirs.iter().any(|dir| {
+        off_limits
+            .iter()
+            .any(|path| path.starts_with(dir) || dir.starts_with(path))
+    });
+    if overlaps {
+        Vec::new()
+    } else {
+        dirs
+    }
+}
+
+/// The path `text`, a line git wrote in a file in `folder`, names, as it
+/// resolves: an absolute path as it is, a relative one from `folder`.
+fn named_from(folder: &Path, text: &str) -> Option<PathBuf> {
+    if text.is_empty() {
+        return None;
+    }
+    let named = Path::new(text);
+    let named = if named.is_absolute() {
+        named.to_path_buf()
+    } else {
+        folder.join(named)
+    };
+    named.canonicalize().ok()
+}
+
+/// The work tree `core.worktree` in the `config` of `git_dir` names, as git
+/// resolves it from `git_dir`. The file is read only when regular.
+fn configured_worktree(git_dir: &Path) -> Option<PathBuf> {
+    let config = read_regular_file(&git_dir.join("config"), GIT_CONFIG_READ_LIMIT)?;
+    let named = git_config_values(
+        &String::from_utf8_lossy(&config),
+        |section| section == "core",
+        "worktree",
+    )
+    .pop()?;
+    named_from(git_dir, &named)
+}
+
 /// The `.git` files of the linked worktrees of the repository at `common_dir`
 /// that are checked out below `root`, read from the repository's side.
 fn linked_worktree_git_files(common_dir: &Path, root: &Path) -> Vec<PathBuf> {
@@ -784,7 +897,12 @@ const SEATBELT_STRING_ROOM: usize = 900;
 /// still gets a pattern of its own; a profile holding it is refused whole,
 /// which stops the program and lets nothing through.
 fn alternations(names: &[String], before: &str) -> Vec<String> {
-    let around = seatbelt_string(before).len() + "()$".len();
+    alternations_between(names, before, "$")
+}
+
+/// [`alternations`] for a pattern that ends in `after` rather than `$`.
+fn alternations_between(names: &[String], before: &str, after: &str) -> Vec<String> {
+    let around = seatbelt_string(before).len() + "()".len() + seatbelt_string(after).len();
     let room = SEATBELT_STRING_ROOM.saturating_sub(around);
     let mut groups = Vec::new();
     let mut group = String::new();
@@ -847,42 +965,96 @@ fn is_a_shared_parent(folder: &Path) -> bool {
 }
 
 /// What keeping one protected path read-only takes under bubblewrap.
+#[derive(Debug, PartialEq, Eq)]
 enum Protection {
-    /// Bind this existing path read-only: the path itself, or for a missing
-    /// one its nearest existing ancestor below the writable root.
+    /// Bind this path read-only over itself: the protected path, or for a
+    /// missing one its nearest existing folder below the writable root,
+    /// spelled as it resolves, with no link on it.
     Bind(PathBuf),
-    /// Missing and outside every writable root: the program cannot create it.
+    /// Outside every writable root: nothing there can be written.
     NotNeeded,
-    /// Missing and directly in a writable root: nothing exists to bind over.
+    /// Missing, with nothing below the writable root to bind over it.
     Unprotected,
+    /// A link lies on the way. A bind follows it wherever it points, and a
+    /// sandboxed program could replace it, so it is reported; the path it
+    /// leads to is bound when that exists and lies inside a writable root.
+    BehindALink(Option<PathBuf>),
 }
 
-/// A missing path and the roots are compared with their symlinks resolved,
-/// so one spelled through a link to the project, and one spelled without,
-/// still land in the same root.
-fn bubblewrap_protection(path: &Path, roots: &[PathBuf]) -> Protection {
-    if std::fs::symlink_metadata(path).is_ok() {
-        return Protection::Bind(path.to_path_buf());
-    }
-    let path = resolve_existing_prefix(path);
-    let Some(root) = roots
+/// Whether `path` lies inside one of `roots` and is not one of them.
+fn strictly_inside(path: &Path, roots: &[PathBuf]) -> bool {
+    roots
         .iter()
-        .map(|root| resolve_existing_prefix(root.as_path()))
-        .find(|root| path.starts_with(root))
-    else {
+        .any(|root| path != root.as_path() && path.starts_with(root))
+}
+
+/// How bubblewrap keeps `path` read-only over the writable `roots`. The path
+/// is placed below a root as spelled through the root's name or its resolved
+/// path, or else, as when it holds a `..`, where it lands, and then walked down from the resolved root
+/// a name at a time without following a link, so a bind names what the path
+/// names and lies inside the root: bubblewrap resolves a bind's source on
+/// the host, and a link a sandboxed program planted would otherwise bring
+/// any folder it points to back in. A missing path is kept by its nearest
+/// existing folder below the root; a shared parent
+/// ([`crate::protected_paths::SHARED_PARENT_FOLDERS`]) is not bound whole
+/// for it unless `bind_shared_parents`, since that would take the folder
+/// away from every other tool that writes there.
+fn bubblewrap_protection(
+    path: &Path,
+    roots: &[VerifiedRoot],
+    bind_shared_parents: bool,
+) -> Protection {
+    let below = |spelled: &Path| {
+        roots.iter().find_map(|root| {
+            [&root.named, &root.resolved].into_iter().find_map(|base| {
+                let rest = spelled.strip_prefix(base).ok()?;
+                let names_only = rest
+                    .components()
+                    .all(|component| matches!(component, std::path::Component::Normal(_)));
+                (names_only && !rest.as_os_str().is_empty())
+                    .then(|| (root.resolved.clone(), rest.to_path_buf()))
+            })
+        })
+    };
+    let Some((mut at, rest)) = below(path).or_else(|| below(&resolve_existing_prefix(path))) else {
         return Protection::NotNeeded;
     };
-    // A shared parent is never bound whole for a missing entry inside it:
-    // that would take the folder away from every other tool that writes
-    // there.
-    path.ancestors()
-        .skip(1)
-        .take_while(|ancestor| *ancestor != root.as_path())
-        .find(|ancestor| std::fs::symlink_metadata(ancestor).is_ok())
-        .filter(|ancestor| !is_a_shared_parent(ancestor))
-        .map_or(Protection::Unprotected, |ancestor| {
-            Protection::Bind(ancestor.to_path_buf())
-        })
+    let mut nearest: Option<PathBuf> = None;
+    for component in rest.components() {
+        let next = at.join(component);
+        match std::fs::symlink_metadata(&next) {
+            Err(_) => {
+                return nearest
+                    .filter(|folder| bind_shared_parents || !is_a_shared_parent(folder))
+                    .map_or(Protection::Unprotected, Protection::Bind);
+            }
+            Ok(found) if found.file_type().is_symlink() => {
+                let writable: Vec<PathBuf> =
+                    roots.iter().map(|root| root.resolved.clone()).collect();
+                return Protection::BehindALink(
+                    path.canonicalize()
+                        .ok()
+                        .filter(|target| strictly_inside(target, &writable)),
+                );
+            }
+            Ok(_) => {
+                nearest = Some(next.clone());
+                at = next;
+            }
+        }
+    }
+    Protection::Bind(at)
+}
+
+/// `path` bound over itself with `flag`, `--bind` or `--ro-bind`; `what`
+/// names it in the error a path that is not UTF-8 gets.
+fn push_bind(args: &mut Vec<String>, flag: &str, path: &Path, what: &str) -> Result<(), String> {
+    let spelled = path
+        .to_str()
+        .ok_or_else(|| format!("{what} is not valid UTF-8: {path:?}"))?
+        .to_string();
+    args.extend([flag.to_string(), spelled.clone(), spelled]);
+    Ok(())
 }
 
 /// The read-only binds that keep `protected` read-only over `roots`, and the
@@ -892,30 +1064,30 @@ fn bubblewrap_protection(path: &Path, roots: &[PathBuf]) -> Protection {
 /// writable bind, and an empty file where a loader expects JSON breaks it.
 fn bubblewrap_protection_binds(
     protected: &[PathBuf],
-    roots: &[PathBuf],
+    roots: &[VerifiedRoot],
 ) -> Result<(Vec<String>, Vec<PathBuf>), String> {
     let mut binds: Vec<String> = Vec::with_capacity(protected.len() * 3);
+    let mut bound = HashSet::new();
     let mut unprotected = Vec::new();
     for path in protected {
         if !path.is_absolute() {
             return Err(format!("protected path must be absolute: {path:?}"));
         }
-        let target = match bubblewrap_protection(path, roots) {
-            Protection::Bind(target) => target,
-            Protection::NotNeeded => continue,
+        let target = match bubblewrap_protection(path, roots, false) {
+            Protection::Bind(target) => Some(target),
+            Protection::NotNeeded => None,
             Protection::Unprotected => {
                 unprotected.push(path.clone());
-                continue;
+                None
+            }
+            Protection::BehindALink(target) => {
+                unprotected.push(path.clone());
+                target
             }
         };
-        let target = target
-            .to_str()
-            .ok_or_else(|| format!("protected path is not valid UTF-8: {target:?}"))?
-            .to_string();
-        if binds.contains(&target) {
-            continue;
+        if let Some(target) = target.filter(|target| bound.insert(target.clone())) {
+            push_bind(&mut binds, "--ro-bind", &target, "protected path")?;
         }
-        binds.extend(["--ro-bind".to_string(), target.clone(), target]);
     }
     Ok((binds, unprotected))
 }
@@ -1036,7 +1208,7 @@ fn bubblewrap_shared_parents(workspace: &Path) -> Vec<PathBuf> {
 
 /// The protected paths of `spec` and, when it writes its workspace, that
 /// workspace's protected entries ([`bubblewrap_project_entries`]).
-fn bubblewrap_protected_paths(spec: &SandboxSpec<'_>, roots: &[PathBuf]) -> Vec<PathBuf> {
+fn bubblewrap_protected_paths(spec: &SandboxSpec<'_>, roots: &[VerifiedRoot]) -> Vec<PathBuf> {
     let mut protected = spec.protected_paths.to_vec();
     if roots.is_empty() {
         return protected;
@@ -1049,13 +1221,110 @@ fn bubblewrap_protected_paths(spec: &SandboxSpec<'_>, roots: &[PathBuf]) -> Vec<
     protected
 }
 
+/// The folders bubblewrap would bind over themselves, writable, so that
+/// none can be renamed away and rebuilt: each of [`nested_checkout_folders`]
+/// and the shared parents at the top of the workspace
+/// ([`bubblewrap_shared_parents`]). Each is spelled as it resolves and kept
+/// only when it is a folder strictly inside a writable root, so a link
+/// planted in a folder's place pins nothing outside. Parents come before
+/// their children, which a later bind of the parent would cover.
+fn bubblewrap_pin_folders(spec: &SandboxSpec<'_>, roots: &[VerifiedRoot]) -> Vec<PathBuf> {
+    bubblewrap_pins(spec, roots)
+        .into_iter()
+        .map(|(folder, _)| folder)
+        .collect()
+}
+
+/// What a pin folder ([`bubblewrap_pin_folders`]) keeps in place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum PinKind {
+    /// A folder that holds a submodule or a linked worktree, or lies between
+    /// one and its root.
+    Checkout,
+    /// A shared parent at the workspace's top ([`bubblewrap_shared_parents`]).
+    SharedParent,
+}
+
+/// [`bubblewrap_pin_folders`] with what each keeps in place. A folder that
+/// is both is a checkout folder.
+fn bubblewrap_pins(spec: &SandboxSpec<'_>, roots: &[VerifiedRoot]) -> Vec<(PathBuf, PinKind)> {
+    if roots.is_empty() {
+        return Vec::new();
+    }
+    let writable: Vec<PathBuf> = roots.iter().map(|root| root.resolved.clone()).collect();
+    let admitted = |folder: PathBuf| {
+        folder
+            .canonicalize()
+            .ok()
+            .filter(|folder| folder.is_dir() && strictly_inside(folder, &writable))
+    };
+    let mut pins: Vec<(PathBuf, PinKind)> = nested_checkout_folders(&named_roots(roots))
+        .into_iter()
+        .filter_map(admitted)
+        .map(|folder| (folder, PinKind::Checkout))
+        .chain(
+            bubblewrap_shared_parents(spec.workspace_dir)
+                .into_iter()
+                .filter_map(admitted)
+                .map(|folder| (folder, PinKind::SharedParent)),
+        )
+        .collect();
+    pins.sort();
+    pins.dedup_by(|later, earlier| later.0 == earlier.0);
+    pins
+}
+
+/// Pins a bubblewrap prefix leaves out, by what each keeps in place.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct UnheldPins {
+    /// Folders that hold a submodule or a linked worktree, or lie between
+    /// one and its root.
+    pub checkouts: Vec<PathBuf>,
+    /// Shared parents at the workspace's top, such as `.claude` and
+    /// `.config`.
+    pub shared_parents: Vec<PathBuf>,
+}
+
+impl UnheldPins {
+    fn sorted<'a>(pins: impl IntoIterator<Item = &'a (PathBuf, PinKind)>) -> Self {
+        let mut unheld = Self::default();
+        for (folder, kind) in pins {
+            match kind {
+                PinKind::Checkout => unheld.checkouts.push(folder.clone()),
+                PinKind::SharedParent => unheld.shared_parents.push(folder.clone()),
+            }
+        }
+        unheld
+    }
+
+    /// Whether no pin was left out.
+    pub fn is_empty(&self) -> bool {
+        self.checkouts.is_empty() && self.shared_parents.is_empty()
+    }
+}
+
+/// Every pin of `spec`, by kind: what [`bubblewrap_prefix`],
+/// [`bubblewrap_prefix_hiding`] and the programs built on them leave out.
+pub fn bubblewrap_unheld_pins(spec: &SandboxSpec<'_>) -> Result<UnheldPins, String> {
+    let roots = writable_roots(spec)?;
+    Ok(UnheldPins::sorted(&bubblewrap_pins(spec, &roots)))
+}
+
 /// Protected paths of `spec`, and protected entries of its workspace, that
 /// bubblewrap cannot keep read-only: missing ones directly in a writable
-/// root. Seatbelt names a path whether it exists or not, so this is empty
-/// there.
+/// root, and ones reached through a link. Also the folders a pin would keep
+/// in place ([`bubblewrap_pin_folders`]): [`bubblewrap_prefix`] and
+/// [`bubblewrap_prefix_hiding`] leave every pin out, since bubblewrap
+/// resolves a bind's source path again when it starts, and a program that
+/// swapped a pinned folder for a link in between would be given wherever the
+/// link points, writable. Seatbelt names a path whether it exists or not, so
+/// this is empty there.
 pub fn bubblewrap_unprotected_paths(spec: &SandboxSpec<'_>) -> Result<Vec<PathBuf>, String> {
-    let roots = named_roots(&writable_roots(spec)?);
-    Ok(bubblewrap_protection_binds(&bubblewrap_protected_paths(spec, &roots), &roots)?.1)
+    let roots = writable_roots(spec)?;
+    let mut unprotected =
+        bubblewrap_protection_binds(&bubblewrap_protected_paths(spec, &roots), &roots)?.1;
+    unprotected.extend(bubblewrap_pin_folders(spec, &roots));
+    Ok(unprotected)
 }
 
 /// The project files AGI surfaces read hooks, policy, commands, the worktree
@@ -1068,15 +1337,21 @@ pub fn project_config_paths(project: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Seatbelt reads of the git metadata of `roots`. A managed worktree's
-/// checkout keeps its private and shared git directories outside itself, and
-/// git run inside the sandbox cannot even read its own repository without
-/// them. Reads only: the write denials still follow every write allow.
-pub(crate) fn seatbelt_git_reads(roots: &[PathBuf]) -> Result<String, String> {
+/// Seatbelt reads of the git directories outside `roots` that
+/// [`external_git_dirs`] vouches for. A managed worktree's checkout keeps its
+/// private and shared git directories outside itself, and git run inside the
+/// sandbox cannot even read its own repository without them. Whatever a
+/// checkout's `.git` names inside a root is readable with the root. Reads
+/// only: the write denials still follow every write allow.
+pub(crate) fn seatbelt_git_reads(
+    roots: &[PathBuf],
+    hidden: &[PathBuf],
+    writable: &[PathBuf],
+) -> Result<String, String> {
     let mut rules = String::new();
     let mut seen = HashSet::new();
     for root in roots {
-        for path in git_metadata_paths(root) {
+        for path in external_git_dirs(root, hidden, writable) {
             let path = validate_and_escape_seatbelt_path(&path)?;
             if seen.insert(path.clone()) {
                 rules.push_str(&format!("(allow file-read* (subpath \"{path}\"))\n"));
@@ -1377,11 +1652,24 @@ const SUBMODULE_MAP_FILE: &str = ".gitmodules";
 /// map read-only, each named as [`write_denial_spellings`] spells it, so a
 /// `.git` that is a link cannot be swapped for a folder of the program's
 /// own.
+///
+/// A path rule matches one spelling, and a volume that ignores case finds
+/// `.git` under `.GIT`: host git, and every reader here, would then take a
+/// `.GIT` a program made for the repository's own. So `.git` and the
+/// submodule map at the top of each root, and `.git` in each folder that
+/// holds a nested checkout, are denied in any case as well. Only there: a
+/// repository a test suite makes further down stays creatable, as
+/// [`crate::protected_paths::named_project_entries`] leaves git out for.
 pub(crate) fn seatbelt_git_denials(roots: &[PathBuf]) -> Result<String, String> {
+    let git = seatbelt_regex_literal(crate::protected_paths::GIT_METADATA_ENTRY, true);
+    let map = seatbelt_regex_literal(SUBMODULE_MAP_FILE, true);
     let mut rules = String::new();
+    let mut checkouts: Vec<String> = Vec::new();
     for root in roots {
-        let paths = git_metadata_paths(root)
-            .into_iter()
+        let metadata = git_metadata_paths(root);
+        let paths = metadata
+            .iter()
+            .cloned()
             .chain(std::iter::once(submodule_map(root)));
         for path in paths {
             for spelling in write_denial_spellings(&path) {
@@ -1389,6 +1677,41 @@ pub(crate) fn seatbelt_git_denials(roots: &[PathBuf]) -> Result<String, String> 
                 rules.push_str(&format!("(deny file-write* (subpath \"{spelling}\"))\n"));
             }
         }
+        let top = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+        escape_resolved_seatbelt_path(&top, &top)?;
+        let at_the_top = format!(
+            "^{}/({git}|{map})(/.*)?$",
+            seatbelt_regex_literal(&top.to_string_lossy(), false)
+        );
+        rules.push_str(&format!(
+            "(deny file-write* {})\n",
+            seatbelt_regex(&at_the_top)
+        ));
+        let folders = metadata
+            .iter()
+            .filter(|entry| {
+                entry
+                    .file_name()
+                    .is_some_and(|name| name == crate::protected_paths::GIT_METADATA_ENTRY)
+            })
+            .filter_map(|entry| entry.parent())
+            .filter(|folder| *folder != top && folder.starts_with(&top));
+        for folder in folders {
+            for spelling in write_denial_spellings(folder) {
+                if escape_resolved_seatbelt_path(&spelling, &spelling).is_err() {
+                    continue;
+                }
+                let literal = seatbelt_regex_literal(&spelling.to_string_lossy(), false);
+                if !checkouts.contains(&literal) {
+                    checkouts.push(literal);
+                }
+            }
+        }
+    }
+    let after = format!("/{git}(/.*)?$");
+    for alternatives in alternations_between(&checkouts, "^", &after) {
+        let filter = seatbelt_regex(&format!("^{alternatives}{after}"));
+        rules.push_str(&format!("(deny file-write* {filter})\n"));
     }
     Ok(rules)
 }
@@ -1533,7 +1856,15 @@ pub fn seatbelt_profile(
     let read_roots: Vec<PathBuf> = std::iter::once(spec.workspace_dir.to_path_buf())
         .chain(named_roots(&writable_roots(spec)?))
         .collect();
-    let git_read_rules = seatbelt_git_reads(&read_roots)?;
+    let hidden = crate::full_read::home_credential_paths();
+    let mut writable: Vec<PathBuf> = writable_roots(spec)?
+        .into_iter()
+        .map(|root| root.resolved)
+        .collect();
+    if let Some(scratch_dir) = scratch_dir {
+        writable.push(verify_scratch_root(scratch_dir)?);
+    }
+    let git_read_rules = seatbelt_git_reads(&read_roots, &hidden, &writable)?;
     let git_config = host_user_git_config_paths();
     let git_config_read_rules = seatbelt_git_config_reads(&git_config);
     let metadata_rule = seatbelt_metadata_rule(
@@ -1542,7 +1873,7 @@ pub fn seatbelt_profile(
             .flat_map(|root| {
                 std::iter::once(root.clone())
                     .chain(std::iter::once(resolve_existing_prefix(root)))
-                    .chain(git_metadata_paths(root))
+                    .chain(external_git_dirs(root, &hidden, &writable))
             })
             .chain(
                 git_config
@@ -1605,10 +1936,7 @@ pub fn seatbelt_profile(
     if let Some(scratch_dir) = scratch_dir {
         readable.push(verify_scratch_root(scratch_dir)?);
     }
-    let credential_denials = crate::full_read::seatbelt_read_denials(
-        &crate::full_read::home_credential_paths(),
-        &readable,
-    )?;
+    let credential_denials = crate::full_read::seatbelt_read_denials(&hidden, &readable)?;
 
     Ok(format!(
         r#"(version 1)
@@ -1645,19 +1973,51 @@ pub fn seatbelt_profile(
 }
 
 pub fn bubblewrap_prefix(spec: &SandboxSpec<'_>) -> Result<Vec<String>, String> {
-    bubblewrap_prefix_with_scope(spec, &[], BubblewrapReadScope::Workspace)
+    bubblewrap_args(
+        spec,
+        &[],
+        BubblewrapReadScope::Workspace,
+        None,
+        PinBinds::Omitted,
+    )
+    .map(|(args, _)| args)
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum BubblewrapReadScope {
+/// What a bubblewrap sandbox mounts of the host besides its roots.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BubblewrapReadScope {
+    /// The system folders a program runs from, and nothing of the home
+    /// folder.
     Workspace,
+    /// All of `/`, read-only, but the host's runtime folder and the
+    /// credentials it hides.
     Full,
+}
+
+/// How bubblewrap is told to make the writable pins
+/// ([`bubblewrap_pin_folders`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PinBinds {
+    /// Not at all: they are reported by [`bubblewrap_unprotected_paths`].
+    Omitted,
+    /// Through descriptors of the folders that the host opened and checked
+    /// ([`held_folder`]), so nothing is resolved again when bubblewrap
+    /// starts.
+    #[cfg(target_os = "linux")]
+    Held,
+    /// For a bubblewrap without `--bind-fd`: the shared parents bound
+    /// read-only by path, the checkout folders left out. Bubblewrap resolves
+    /// the path again when it starts, so a program running meanwhile on the
+    /// same root in whose sandbox the folder is no mount point (one started
+    /// before the folder existed, or by a launch that bound no pin) can swap
+    /// it for a link, and the link's target is then shown, read-only. Bound
+    /// writable, that swap would hand out any folder for writing.
+    SharedParentsByPath,
 }
 
 /// Bubblewrap mounts that hide each of `unreadable` that exists: an empty
 /// tmpfs over a folder, `/dev/null` over a file. One that does not exist has
-/// nothing to hide. They go before the writable binds, so a writable root
-/// inside a hidden folder is bound back over it.
+/// nothing to hide.
 pub(crate) fn bubblewrap_read_masks(unreadable: &[PathBuf]) -> Result<Vec<String>, String> {
     let mut masks = Vec::new();
     let mut hidden = HashSet::new();
@@ -1682,6 +2042,67 @@ pub(crate) fn bubblewrap_read_masks(unreadable: &[PathBuf]) -> Result<Vec<String
     Ok(masks)
 }
 
+/// What the host's runtime folder holds that a program reading anywhere is
+/// still given.
+#[derive(Debug, Default)]
+struct RuntimeFolders {
+    /// `/var/run` is a folder of its own rather than a link to `/run`.
+    var_run_is_a_folder: bool,
+    /// Bound back read-only over the tmpfs: the name server configuration
+    /// `/etc/resolv.conf` resolves to when it is under `/run`, and the
+    /// NixOS folders programs run from. None of them is a socket.
+    kept: Vec<PathBuf>,
+}
+
+/// Where NixOS keeps the programs on `PATH`, its setuid wrappers and its
+/// graphics drivers.
+const NIXOS_RUNTIME_FOLDERS: [&str; 5] = [
+    "/run/current-system",
+    "/run/booted-system",
+    "/run/wrappers",
+    "/run/opengl-driver",
+    "/run/opengl-driver-32",
+];
+
+impl RuntimeFolders {
+    fn on_this_host() -> Self {
+        let in_run = |path: &Path| path.starts_with("/run") || path.starts_with("/var/run");
+        let resolver = Path::new("/etc/resolv.conf")
+            .canonicalize()
+            .ok()
+            .filter(|path| in_run(path) && path.is_file());
+        let nixos = NIXOS_RUNTIME_FOLDERS
+            .iter()
+            .map(PathBuf::from)
+            .filter(|folder| folder.is_dir());
+        Self {
+            var_run_is_a_folder: std::fs::symlink_metadata("/var/run")
+                .is_ok_and(|found| found.is_dir()),
+            kept: resolver.into_iter().chain(nixos).collect(),
+        }
+    }
+}
+
+/// Mounts that take the host's runtime folder away from a program that
+/// reads anywhere. `/run` holds the sockets of the services a user session
+/// runs, such as `/run/user/<uid>/bus`, through which `systemd-run --user`
+/// starts a program outside the sandbox, the keyring and agent sockets, and
+/// on many systems the container engine's: a read-only mount does not stop
+/// a `connect`, so the folder is replaced by an empty tmpfs, and only what
+/// [`RuntimeFolders::kept`] names is bound back. What this cannot cover: an
+/// abstract socket, which the shared network namespace still reaches, and a
+/// socket kept outside `/run`.
+fn bubblewrap_runtime_masks(runtime: &RuntimeFolders) -> Result<Vec<String>, String> {
+    let mut masks = vec!["--tmpfs".to_string(), "/run".to_string()];
+    if runtime.var_run_is_a_folder {
+        masks.extend(["--tmpfs".to_string(), "/var/run".to_string()]);
+    }
+    for path in &runtime.kept {
+        push_bind(&mut masks, "--ro-bind", path, "runtime path")?;
+    }
+    Ok(masks)
+}
+
 /// [`bubblewrap_prefix`] for a program that must not read `unreadable`
 /// either, such as a host's own folder of tokens.
 ///
@@ -1697,14 +2118,228 @@ pub fn bubblewrap_prefix_hiding(
     spec: &SandboxSpec<'_>,
     unreadable: &[PathBuf],
 ) -> Result<Vec<String>, String> {
-    bubblewrap_prefix_with_scope(spec, unreadable, BubblewrapReadScope::Full)
+    bubblewrap_args(
+        spec,
+        unreadable,
+        BubblewrapReadScope::Full,
+        None,
+        PinBinds::Omitted,
+    )
+    .map(|(args, _)| args)
 }
 
-fn bubblewrap_prefix_with_scope(
+/// A bubblewrap prefix whose writable pins name folders the host holds open.
+#[cfg(unix)]
+#[derive(Debug)]
+pub struct HeldBubblewrapPrefix {
+    /// The launcher's arguments, ending with `--`.
+    pub args: Vec<String>,
+    /// The descriptors `args` names after each `--bind-fd` and
+    /// `--ro-bind-fd`. Every file std opens is closed on exec, so the host
+    /// keeps these open until the launcher has started and makes them
+    /// inheritable in the child alone, clearing `FD_CLOEXEC` on each in a
+    /// `pre_exec` hook.
+    pub descriptors: Vec<std::os::fd::OwnedFd>,
+    /// [`bubblewrap_unprotected_paths`] less the folders pinned here, held or
+    /// bound by path.
+    pub unprotected: Vec<PathBuf>,
+    /// The pins left out, by kind; each is in `unprotected` as well.
+    pub unheld: UnheldPins,
+    /// The shared parents bound by path on a bubblewrap without `--bind-fd`
+    /// ([`PinBinds::SharedParentsByPath`]).
+    pub bound_by_path: Vec<PathBuf>,
+}
+
+/// [`bubblewrap_prefix`], or with [`BubblewrapReadScope::Full`]
+/// [`bubblewrap_prefix_hiding`], with the writable pins made through
+/// descriptors when the bubblewrap found takes `--bind-fd`
+/// ([`crate::host_path::bubblewrap_binds_descriptors`]). When it does not,
+/// the shared parents are bound by path and the checkout folders left out
+/// ([`PinBinds::SharedParentsByPath`]), as off Linux, where no bubblewrap
+/// runs. A `scratch_dir` is bound writable as well
+/// ([`crate::host_path::verify_scratch_root`]), and recorded nowhere.
+#[cfg(unix)]
+pub fn bubblewrap_prefix_holding(
     spec: &SandboxSpec<'_>,
     unreadable: &[PathBuf],
     read_scope: BubblewrapReadScope,
-) -> Result<Vec<String>, String> {
+    scratch_dir: Option<&Path>,
+) -> Result<HeldBubblewrapPrefix, String> {
+    #[cfg(target_os = "linux")]
+    let pins = if crate::host_path::bubblewrap_binds_descriptors() {
+        PinBinds::Held
+    } else {
+        PinBinds::SharedParentsByPath
+    };
+    #[cfg(not(target_os = "linux"))]
+    let pins = PinBinds::SharedParentsByPath;
+    held_prefix(spec, unreadable, read_scope, scratch_dir, pins)
+}
+
+#[cfg(unix)]
+fn held_prefix(
+    spec: &SandboxSpec<'_>,
+    unreadable: &[PathBuf],
+    read_scope: BubblewrapReadScope,
+    scratch_dir: Option<&Path>,
+    pins: PinBinds,
+) -> Result<HeldBubblewrapPrefix, String> {
+    let (args, held) = bubblewrap_args(spec, unreadable, read_scope, scratch_dir, pins)?;
+    let names = |path: &Path| path.to_str().map(str::to_string);
+    let bound = |path: &Path| {
+        let Some(path) = names(path) else {
+            return (false, false);
+        };
+        args.windows(3).fold((false, false), |(held, by_path), op| {
+            (
+                held || (op[0] == "--bind-fd" && op[2] == path),
+                by_path || (op[0] == "--ro-bind" && op[1] == path && op[2] == path),
+            )
+        })
+    };
+    let roots = writable_roots(spec)?;
+    // A pin inside a folder bound read-only whole within a root, such as a
+    // session worktree under `.agiworkforce`, needs no bind of its own: that
+    // folder is a mount point and everything in it is read-only, so neither
+    // can be renamed.
+    let writable: Vec<PathBuf> = roots.iter().map(|root| root.resolved.clone()).collect();
+    let read_only_folders: Vec<PathBuf> = args
+        .windows(3)
+        .filter(|op| op[0] == "--ro-bind" || op[0] == "--ro-bind-fd")
+        .map(|op| PathBuf::from(&op[2]))
+        .filter(|folder| strictly_inside(folder, &writable) && folder.is_dir())
+        .collect();
+    let mut pinned = Vec::new();
+    let mut left_out = Vec::new();
+    let mut bound_by_path = Vec::new();
+    for (folder, kind) in bubblewrap_pins(spec, &roots) {
+        match bound(&folder) {
+            (true, _) => pinned.push(folder),
+            (false, true) => {
+                pinned.push(folder.clone());
+                bound_by_path.push(folder);
+            }
+            (false, false) if read_only_folders.iter().any(|ro| folder.starts_with(ro)) => {
+                pinned.push(folder)
+            }
+            (false, false) => left_out.push((folder, kind)),
+        }
+    }
+    let unprotected = bubblewrap_unprotected_paths(spec)?
+        .into_iter()
+        .filter(|path| !pinned.contains(path))
+        .collect();
+    Ok(HeldBubblewrapPrefix {
+        args,
+        descriptors: held.into_iter().map(std::os::fd::OwnedFd::from).collect(),
+        unprotected,
+        unheld: UnheldPins::sorted(&left_out),
+        bound_by_path,
+    })
+}
+
+/// `folder`, a folder strictly inside one of `roots` spelled as it resolves,
+/// opened without following a last link, and kept only when the kernel says
+/// the folder opened is at exactly that path. Bubblewrap binds a descriptor
+/// as the folder it was opened on, so a program that swaps the name for a
+/// link afterwards changes nothing that is bound.
+#[cfg(target_os = "linux")]
+fn held_folder(folder: &Path, roots: &[PathBuf]) -> Option<std::fs::File> {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::fs::OpenOptionsExt;
+
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+        .open(folder)
+        .ok()?;
+    let opened = std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd())).ok()?;
+    (opened == folder && strictly_inside(&opened, roots)).then_some(file)
+}
+
+/// `path`, opened as a path only (`O_PATH`) without following a last link,
+/// and kept only when it is not a link and the kernel says what was opened
+/// is at exactly that path.
+#[cfg(target_os = "linux")]
+fn held_entry(path: &Path) -> Option<std::fs::File> {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::fs::OpenOptionsExt;
+
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_PATH | libc::O_NOFOLLOW)
+        .open(path)
+        .ok()?;
+    let opened = std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd())).ok()?;
+    let is_a_link = file.metadata().ok()?.file_type().is_symlink();
+    (opened == path && !is_a_link).then_some(file)
+}
+
+/// `binds`, a run of `--ro-bind <path> <path>`, with each source held as a
+/// descriptor (`--ro-bind-fd`), so bubblewrap binds what was checked rather
+/// than resolving the path again when it starts. One that cannot be held,
+/// because it changed since it was found, stays a path bind: the credential
+/// masks that follow every bind keep a swapped one from showing a secret.
+#[cfg(target_os = "linux")]
+fn held_read_only(binds: Vec<String>, held: &mut Vec<std::fs::File>) -> Vec<String> {
+    use std::os::fd::AsRawFd;
+
+    let mut out = Vec::with_capacity(binds.len());
+    for op in binds.chunks(3) {
+        match op {
+            [flag, source, destination] if flag == "--ro-bind" && source == destination => {
+                match held_entry(Path::new(source)) {
+                    Some(file) => {
+                        out.extend([
+                            "--ro-bind-fd".to_string(),
+                            file.as_raw_fd().to_string(),
+                            destination.clone(),
+                        ]);
+                        held.push(file);
+                    }
+                    None => out.extend(op.iter().cloned()),
+                }
+            }
+            _ => out.extend(op.iter().cloned()),
+        }
+    }
+    out
+}
+
+/// The launcher's arguments for a bubblewrap sandbox, ending with `--`, and
+/// the files held for its pins. In order:
+///
+/// 1. the namespaces, then what of the host is read: `/` or the system
+///    folders ([`BubblewrapReadScope`]);
+/// 2. a private `/tmp`, `/dev` and `/proc`, and for a full read the runtime
+///    masks ([`bubblewrap_runtime_masks`]);
+/// 3. the credential masks, so a writable root inside a hidden folder is
+///    bound back over them;
+/// 4. a read-only workspace, the writable roots and the scratch folder;
+/// 5. the git directories outside the roots ([`external_git_dirs`]),
+///    read-only, after the private `/tmp` that would hide one kept there;
+/// 6. the writable pins ([`PinBinds`]); with descriptors held, steps 5 and
+///    7 are bound through them too;
+/// 7. read-only binds over what a root holds that must stay so: its git
+///    metadata, the user's git configuration and the protected paths, each
+///    only inside a writable root ([`bubblewrap_protection`]);
+/// 8. the credential masks again, all of them, so no bind, not even one a
+///    sandboxed program raced, can show one again. A hidden folder that
+///    holds a root, the workspace or the scratch folder is left as the first
+///    mask left it.
+///
+/// Bubblewrap applies later mounts over earlier ones, resolves a bind's
+/// source on the host when it starts and its destination inside the new
+/// root. So no path a root's contents name is bound unless it lies inside a
+/// writable root, where binding it read-only can only take rights away, or
+/// is a git directory the checkout's repository vouches for.
+fn bubblewrap_args(
+    spec: &SandboxSpec<'_>,
+    unreadable: &[PathBuf],
+    read_scope: BubblewrapReadScope,
+    scratch_dir: Option<&Path>,
+    pins: PinBinds,
+) -> Result<(Vec<String>, Vec<std::fs::File>), String> {
     if !spec.workspace_dir.is_absolute() {
         return Err(format!(
             "sandbox workspace must be absolute: {:?}",
@@ -1726,6 +2361,9 @@ fn bubblewrap_prefix_with_scope(
     if spec.network_policy == NetworkPolicy::Deny {
         args.push("--unshare-net".to_string());
     }
+    // The mounts no mask may cover: the workspace, the roots and the
+    // scratch folder, which a hidden folder may hold.
+    let mut kept_whole: Vec<PathBuf> = Vec::new();
     if read_scope == BubblewrapReadScope::Full {
         args.extend(["--ro-bind".to_string(), "/".to_string(), "/".to_string()]);
     } else {
@@ -1764,6 +2402,9 @@ fn bubblewrap_prefix_with_scope(
         "--proc".to_string(),
         "/proc".to_string(),
     ]);
+    if read_scope == BubblewrapReadScope::Full {
+        args.extend(bubblewrap_runtime_masks(&RuntimeFolders::on_this_host())?);
+    }
     let hidden: Vec<PathBuf> = crate::full_read::home_credential_paths()
         .into_iter()
         .chain(unreadable.iter().cloned())
@@ -1773,111 +2414,155 @@ fn bubblewrap_prefix_with_scope(
     let workspace_hidden = hidden
         .iter()
         .any(|path| workspace.starts_with(resolve_existing_prefix(path)));
+    // A read-only workspace is mounted when nothing else shows it: the
+    // workspace scope mounts no project, and the full one replaces `/tmp`
+    // and the runtime folders and hides the credential locations.
+    let workspace_covered = ["/tmp", "/run", "/var/run"]
+        .iter()
+        .any(|folder| spec.workspace_dir.starts_with(folder) || workspace.starts_with(folder));
     if *spec.policy == SandboxPolicy::ReadOnly
-        && (read_scope == BubblewrapReadScope::Workspace
-            || spec.workspace_dir.starts_with(Path::new("/tmp"))
-            || workspace_hidden)
+        && (read_scope == BubblewrapReadScope::Workspace || workspace_covered || workspace_hidden)
     {
-        let workspace = spec
-            .workspace_dir
-            .to_str()
-            .ok_or_else(|| {
-                format!(
-                    "sandbox workspace is not valid UTF-8: {:?}",
-                    spec.workspace_dir
-                )
-            })?
-            .to_string();
-        args.extend(["--ro-bind".to_string(), workspace.clone(), workspace]);
+        push_bind(
+            &mut args,
+            "--ro-bind",
+            spec.workspace_dir,
+            "sandbox workspace",
+        )?;
+        kept_whole.push(workspace.clone());
     }
     // Writable binds must follow the /tmp tmpfs mount. Otherwise a workspace
     // below /tmp is shadowed by the later scratch mount.
     let verified = writable_roots(spec)?;
-    for root in &verified {
-        let root = root
-            .resolved
-            .to_str()
-            .ok_or_else(|| format!("sandbox writable root is not valid UTF-8: {:?}", root.named))?
-            .to_string();
-        args.extend(["--bind".to_string(), root.clone(), root]);
+    let writable: Vec<PathBuf> = verified.iter().map(|root| root.resolved.clone()).collect();
+    for root in &writable {
+        push_bind(&mut args, "--bind", root, "sandbox writable root")?;
     }
-    let roots = named_roots(&verified);
-    // A folder that holds a nested checkout is bound over itself, writable:
-    // that makes it a mount point, which cannot be renamed or removed, while
-    // its contents stay writable. Parents come before children, and all of
-    // them before the read-only binds below, which a later bind of the folder
-    // around them would cover.
-    for folder in nested_checkout_folders(&roots) {
-        if !folder.is_dir() {
-            continue;
+    let mut sandbox_writes = writable.clone();
+    if let Some(scratch_dir) = scratch_dir {
+        let scratch = verify_scratch_root(scratch_dir)?;
+        push_bind(&mut args, "--bind", &scratch, "sandbox scratch directory")?;
+        kept_whole.push(scratch.clone());
+        sandbox_writes.push(scratch);
+    }
+    kept_whole.extend(writable.iter().cloned());
+
+    let mut git_roots = writable.clone();
+    if !git_roots.contains(&workspace) {
+        git_roots.push(workspace.clone());
+    }
+    let mut git_dirs: Vec<String> = Vec::new();
+    let mut granted: Vec<PathBuf> = Vec::new();
+    for root in &git_roots {
+        for git_dir in external_git_dirs(root, &hidden, &sandbox_writes) {
+            if !granted.contains(&git_dir) {
+                push_bind(&mut git_dirs, "--ro-bind", &git_dir, "git directory")?;
+                granted.push(git_dir);
+            }
         }
-        let folder = folder
-            .to_str()
-            .ok_or_else(|| format!("checkout folder is not valid UTF-8: {:?}", folder))?
-            .to_string();
-        args.extend(["--bind".to_string(), folder.clone(), folder]);
     }
-    if !roots.is_empty() {
-        for parent in bubblewrap_shared_parents(spec.workspace_dir) {
-            let parent = parent
+    let held: Vec<std::fs::File> = Vec::new();
+    #[cfg(target_os = "linux")]
+    let mut held = held;
+    #[cfg(target_os = "linux")]
+    if pins == PinBinds::Held {
+        git_dirs = held_read_only(git_dirs, &mut held);
+    }
+    args.extend(git_dirs);
+
+    // A folder that holds a nested checkout, and a shared parent, is bound
+    // over itself, writable: that makes it a mount point, which cannot be
+    // renamed or removed, while its contents stay writable. Bound only
+    // through a descriptor; a path would be resolved again when bubblewrap
+    // starts.
+    #[cfg(target_os = "linux")]
+    if pins == PinBinds::Held {
+        use std::os::fd::AsRawFd;
+        for folder in bubblewrap_pin_folders(spec, &verified) {
+            let Some(file) = held_folder(&folder, &writable) else {
+                continue;
+            };
+            let spelled = folder
                 .to_str()
-                .ok_or_else(|| format!("project folder is not valid UTF-8: {:?}", parent))?
+                .ok_or_else(|| format!("checkout folder is not valid UTF-8: {folder:?}"))?
                 .to_string();
-            args.extend(["--bind".to_string(), parent.clone(), parent]);
+            args.extend([
+                "--bind-fd".to_string(),
+                file.as_raw_fd().to_string(),
+                spelled,
+            ]);
+            held.push(file);
         }
     }
-    // A credential inside a writable root, such as a home folder's `.config`
-    // given to a command, shows again under that root's later bind, so it is
-    // masked once more after the binds.
-    let bound: Vec<PathBuf> = verified.iter().map(|root| root.resolved.clone()).collect();
-    let inside_a_root: Vec<PathBuf> = hidden
-        .iter()
-        .map(|path| resolve_existing_prefix(path))
-        .filter(|path| {
-            bound
-                .iter()
-                .any(|root| path.starts_with(root) && path != root)
-                && !bound.iter().any(|root| root.starts_with(path))
-        })
-        .collect();
-    args.extend(bubblewrap_read_masks(&inside_a_root)?);
-    // Later mounts win, so the git metadata goes back to read-only over the
-    // writable binds. A bind needs its target to exist, so a `.git` that does
-    // not exist yet stays creatable here. Host git must therefore never
+    if pins == PinBinds::SharedParentsByPath {
+        for (folder, kind) in bubblewrap_pins(spec, &verified) {
+            if kind == PinKind::SharedParent {
+                push_bind(&mut args, "--ro-bind", &folder, "shared folder")?;
+            }
+        }
+    }
+
+    // Later mounts win, so a root's git metadata goes back to read-only over
+    // the writable binds. A bind needs its target to exist, so a `.git` that
+    // does not exist yet stays creatable here. Host git must therefore never
     // discover a repository below a writable root after a sandboxed program
     // ran: it names the git directory it resolved first, as the worktree
     // crate's pinned `Workspace` does.
-    for root in &roots {
+    let mut protective: Vec<String> = Vec::new();
+    let mut metadata = HashSet::new();
+    for root in &named_roots(&verified) {
         let paths = git_metadata_paths(root)
             .into_iter()
             .chain(std::iter::once(submodule_map(root)));
         for path in paths {
-            if std::fs::symlink_metadata(&path).is_err() {
+            let Ok(target) = path.canonicalize() else {
                 continue;
+            };
+            if strictly_inside(&target, &writable) && metadata.insert(target.clone()) {
+                push_bind(&mut protective, "--ro-bind", &target, "git metadata path")?;
             }
-            let path = path
-                .to_str()
-                .ok_or_else(|| format!("git metadata path is not valid UTF-8: {:?}", path))?
-                .to_string();
-            args.extend(["--ro-bind".to_string(), path.clone(), path]);
         }
     }
-    args.extend(bubblewrap_git_config_binds(
+    protective.extend(bubblewrap_git_config_binds(
         &host_user_git_config_paths(),
-        &roots,
+        &verified,
     )?);
-    args.extend(bubblewrap_protection_binds(&bubblewrap_protected_paths(spec, &roots), &roots)?.0);
+    protective.extend(
+        bubblewrap_protection_binds(&bubblewrap_protected_paths(spec, &verified), &verified)?.0,
+    );
+    #[cfg(target_os = "linux")]
+    if pins == PinBinds::Held {
+        protective = held_read_only(protective, &mut held);
+    }
+    args.extend(protective);
+
+    // Every hidden path is masked once more, after every bind: a bind whose
+    // source a sandboxed program swapped for a link between this build and
+    // bubblewrap's start could otherwise land over a mask. A hidden folder
+    // that holds a root, the workspace or the scratch folder is left as the
+    // first mask left it.
+    let masked_again: Vec<PathBuf> = hidden
+        .iter()
+        .map(|path| resolve_existing_prefix(path))
+        .filter(|path| !kept_whole.iter().any(|kept| kept.starts_with(path)))
+        .collect();
+    args.extend(bubblewrap_read_masks(&masked_again)?);
     args.push("--".to_string());
-    Ok(args)
+    Ok((args, held))
 }
 
 /// Read-only binds for the user's git configuration that lies under a
-/// writable root, such as a home directory made writable. `/` is bound
-/// read-only already, so everywhere else it is readable and unwritable; a
-/// bind needs an existing target, so a missing file is left out.
+/// writable root, such as a configuration folder given to a command to
+/// write. Everywhere else it is read-only already or not mounted at all. A
+/// path is bound where it resolves, with no link on it inside the root
+/// ([`bubblewrap_protection`]), and a missing one by its nearest existing
+/// folder below the root. One that cannot be kept, because it is missing
+/// directly in the root or reached through a link there, refuses the whole
+/// command: host git reads it as the user's own configuration, so a
+/// sandboxed command that made it would choose what host git runs.
 pub(crate) fn bubblewrap_git_config_binds(
     config: &[PathBuf],
-    roots: &[PathBuf],
+    roots: &[VerifiedRoot],
 ) -> Result<Vec<String>, String> {
     let mut args = Vec::new();
     let mut seen = HashSet::new();
@@ -1885,17 +2570,30 @@ pub(crate) fn bubblewrap_git_config_binds(
         .iter()
         .flat_map(|path| [path.clone(), resolve_existing_prefix(path)])
     {
-        if !roots.iter().any(|root| path.starts_with(root))
-            || std::fs::symlink_metadata(&path).is_err()
-            || !seen.insert(path.clone())
-        {
-            continue;
+        let target = match bubblewrap_protection(&path, roots, true) {
+            Protection::NotNeeded => continue,
+            Protection::Bind(target) => target,
+            Protection::Unprotected => {
+                return Err(format!(
+                    "{} is not there yet and lies in a folder the sandbox may write, so a \
+                     sandboxed command could create it and choose what git runs outside the \
+                     sandbox; create it first (an empty file, or an empty folder for git's own \
+                     configuration folder, is enough)",
+                    path.display()
+                ))
+            }
+            Protection::BehindALink(_) => {
+                return Err(format!(
+                    "{} is reached through a link in a folder the sandbox may write, so a \
+                     sandboxed command could replace it and choose what git runs outside the \
+                     sandbox; put the file itself there, or leave that folder read-only",
+                    path.display()
+                ))
+            }
+        };
+        if seen.insert(target.clone()) {
+            push_bind(&mut args, "--ro-bind", &target, "git config path")?;
         }
-        let path = path
-            .to_str()
-            .ok_or_else(|| format!("git config path is not valid UTF-8: {:?}", path))?
-            .to_string();
-        args.extend(["--ro-bind".to_string(), path.clone(), path]);
     }
     Ok(args)
 }
@@ -1966,7 +2664,13 @@ fn sandboxed_args(
             Ok(wrapped)
         }
         SandboxBackend::LinuxBubblewrap => {
-            let mut wrapped = bubblewrap_prefix(spec)?;
+            let (mut wrapped, _) = bubblewrap_args(
+                spec,
+                &[],
+                BubblewrapReadScope::Workspace,
+                scratch_dir,
+                PinBinds::Omitted,
+            )?;
             wrapped.push(program.to_string());
             wrapped.extend(args.iter().cloned());
             Ok(wrapped)
@@ -2374,10 +3078,13 @@ mod tests {
             .expect(".git denied");
         assert!(deny > allow, "the denial must come after the allow");
 
-        let joined = bubblewrap_prefix(&spec).unwrap().join(" ");
-        assert!(joined.contains(&format!(
-            "--bind {ws} {ws} --ro-bind {ws}/.git {ws}/.git --"
-        )));
+        let args = bubblewrap_prefix(&spec).unwrap();
+        let joined = args.join(" ");
+        assert!(
+            joined.contains(&format!("--bind {ws} {ws} --ro-bind {ws}/.git {ws}/.git ")),
+            "{joined}"
+        );
+        masks_after_the_last_bind(&args);
         let _ = std::fs::remove_dir_all(&workspace);
     }
 
@@ -2393,6 +3100,11 @@ mod tests {
         std::fs::write(
             checkout.join(".git"),
             format!("gitdir: {}\n", private.display()),
+        )
+        .unwrap();
+        std::fs::write(
+            private.join("gitdir"),
+            format!("{}\n", checkout.join(".git").display()),
         )
         .unwrap();
         for policy in [SandboxPolicy::ReadOnly, workspace_write()] {
@@ -2464,7 +3176,10 @@ mod tests {
             );
         }
 
-        let canonical_roots = [real.clone()];
+        let canonical_roots = [VerifiedRoot {
+            named: real.clone(),
+            resolved: real.clone(),
+        }];
         assert_eq!(
             bubblewrap_protection_binds(&protected, &canonical_roots)
                 .unwrap()
@@ -2891,10 +3606,15 @@ mod tests {
             assert!(deny > allow);
         }
 
-        let joined = bubblewrap_prefix(&spec).unwrap().join(" ");
-        assert!(joined.contains(&format!(
-            "--bind {ws} {ws} --ro-bind {ws}/.agiworkforce {ws}/.agiworkforce --"
-        )));
+        let args = bubblewrap_prefix(&spec).unwrap();
+        let joined = args.join(" ");
+        assert!(
+            joined.contains(&format!(
+                "--bind {ws} {ws} --ro-bind {ws}/.agiworkforce {ws}/.agiworkforce "
+            )),
+            "{joined}"
+        );
+        masks_after_the_last_bind(&args);
         let missing: Vec<PathBuf> = crate::protected_paths::named_project_entries()
             .chain(crate::protected_paths::instruction_folders_outside_protected_entries())
             .filter(|entry| *entry != ".agiworkforce")
@@ -3197,6 +3917,7 @@ mod tests {
         };
         let ws = workspace.to_str().unwrap();
         let joined = format!(" {} ", bubblewrap_prefix(&spec).unwrap().join(" "));
+        let unprotected = bubblewrap_unprotected_paths(&spec).unwrap();
 
         for parent in [".config", ".claude"] {
             assert!(
@@ -3204,8 +3925,12 @@ mod tests {
                 "{parent} is read-only whole:\n{joined}"
             );
             assert!(
-                joined.contains(&format!(" --bind {ws}/{parent} {ws}/{parent} ")),
-                "{parent} can be renamed away:\n{joined}"
+                !joined.contains(&format!(" --bind {ws}/{parent} {ws}/{parent} ")),
+                "a pin bound by its path is resolved again when bubblewrap starts:\n{joined}"
+            );
+            assert!(
+                unprotected.contains(&workspace.join(parent)),
+                "{parent} can be renamed away unreported: {unprotected:?}"
             );
         }
         assert!(
@@ -3223,15 +3948,11 @@ mod tests {
                 .find(&format!(" --ro-bind {ws}/{entry} {ws}/{entry} "))
                 .unwrap_or_else(|| panic!("{entry} is writable:\n{joined}"));
             assert!(
-                joined
-                    .find(&format!(" --bind {ws}/.config {ws}/.config "))
-                    .unwrap()
-                    < read_only,
+                joined.find(&format!(" --bind {ws} {ws} ")).unwrap() < read_only,
                 "a writable bind after the read-only ones would cover them"
             );
         }
         assert!(!joined.contains("nextest.toml"));
-        let unprotected = bubblewrap_unprotected_paths(&spec).unwrap();
         assert!(unprotected.contains(&workspace.join(".config/lefthook.yml")));
         assert!(!unprotected.contains(&workspace.join(".config/lefthook.toml")));
         let _ = std::fs::remove_dir_all(&workspace);
@@ -3403,25 +4124,29 @@ mod tests {
 
         let args = bubblewrap_prefix(&spec).unwrap();
         let joined = args.join(" ");
-        let pinned = joined
-            .find(&format!("--bind {ws}/libs/sm {ws}/libs/sm"))
-            .expect("the folder is a mount point of its own");
         assert!(
-            joined
-                .find(&format!("--bind {ws}/libs {ws}/libs "))
-                .expect("its parent too")
-                < pinned
+            !args.windows(3).any(|op| op[0] == "--bind" && op[1] != ws),
+            "a pin bound by its path is resolved again when bubblewrap starts: {joined}"
         );
         assert!(
-            pinned
+            joined.find(&format!("--bind {ws} {ws}")).unwrap()
                 < joined
                     .find(&format!("--ro-bind {ws}/.git {ws}/.git"))
                     .unwrap(),
             "a writable bind after the read-only ones would cover them"
         );
+        let unprotected = bubblewrap_unprotected_paths(&spec).unwrap();
+        for folder in ["libs", "libs/sm"] {
+            assert!(
+                unprotected.contains(&workspace.join(folder)),
+                "{folder} can be renamed away unreported: {unprotected:?}"
+            );
+        }
         assert!(
-            !joined.contains(&format!("--bind {ws}/vendor")),
-            "a folder that is not there has nothing to bind"
+            !unprotected
+                .iter()
+                .any(|path| path.starts_with(workspace.join("vendor"))),
+            "a folder that is not there has nothing to pin: {unprotected:?}"
         );
         let _ = std::fs::remove_dir_all(&workspace);
     }
@@ -3812,7 +4537,11 @@ mod tests {
             )),
             "{denials}"
         );
-        let binds = bubblewrap_git_config_binds(&config, std::slice::from_ref(&work))
+        let work_root = VerifiedRoot {
+            named: work.clone(),
+            resolved: work.clone(),
+        };
+        let binds = bubblewrap_git_config_binds(&config, std::slice::from_ref(&work_root))
             .unwrap()
             .join(" ");
         assert!(binds.contains(&format!(
@@ -3881,23 +4610,27 @@ mod tests {
         }
         assert!(!reads.contains("allow file-write"));
 
-        let joined = bubblewrap_git_config_binds(&config, std::slice::from_ref(&home))
-            .unwrap()
-            .join(" ");
-        assert!(joined.contains(&format!(
-            "--ro-bind {0} {0}",
-            home.join(".gitconfig").display()
-        )));
-        assert!(joined.contains(&format!(
-            "--ro-bind {0} {0}",
-            dotfiles.join("gitconfig").display()
-        )));
+        let root = |folder: &Path| VerifiedRoot {
+            named: folder.to_path_buf(),
+            resolved: folder.to_path_buf(),
+        };
+        let refused = bubblewrap_git_config_binds(&config, &[root(&home)])
+            .expect_err("a link in a writable folder could be replaced");
         assert!(
-            !joined.contains(".config/git"),
-            "a bind needs an existing target"
+            refused.contains(&home.join(".gitconfig").display().to_string()),
+            "{refused}"
+        );
+        assert_eq!(
+            bubblewrap_git_config_binds(&config, &[root(&dotfiles)]).unwrap(),
+            [
+                "--ro-bind".to_string(),
+                dotfiles.join("gitconfig").display().to_string(),
+                dotfiles.join("gitconfig").display().to_string(),
+            ],
+            "the file a link leads into the root is bound where it is"
         );
         assert!(
-            bubblewrap_git_config_binds(&config, &[PathBuf::from("/elsewhere")])
+            bubblewrap_git_config_binds(&config, &[root(Path::new("/elsewhere"))])
                 .unwrap()
                 .is_empty()
         );
@@ -3947,6 +4680,11 @@ mod tests {
         std::fs::write(
             checkout.join(".git"),
             format!("gitdir: {}\n", private.display()),
+        )
+        .unwrap();
+        std::fs::write(
+            private.join("gitdir"),
+            format!("{}\n", checkout.join(".git").display()),
         )
         .unwrap();
         let policy = workspace_write();
@@ -4121,5 +4859,1241 @@ mod tests {
             .position(|arg| arg.starts_with("DEVELOPER_DIR="));
         let program = args.iter().position(|arg| arg == "/usr/bin/git").unwrap();
         assert!(developer_dir.is_none_or(|at| at < program));
+    }
+
+    /// Every argv element that names `path` or a path inside it.
+    fn naming<'a>(args: &'a [String], path: &Path) -> Vec<&'a String> {
+        args.iter()
+            .filter(|arg| Path::new(arg.as_str()).starts_with(path))
+            .collect()
+    }
+
+    /// The read-only binds of `args` that are not a mask over `/dev/null`.
+    fn read_only_binds(args: &[String]) -> Vec<&str> {
+        args.windows(3)
+            .filter(|op| op[0] == "--ro-bind" && op[1] != "/dev/null")
+            .map(|op| op[1].as_str())
+            .collect()
+    }
+
+    /// What a sandboxed program plants, and how.
+    type Plant<'a> = (&'a str, Box<dyn Fn() + 'a>);
+
+    #[cfg(unix)]
+    #[test]
+    fn a_planted_gitdir_outside_the_root_is_never_bound_or_read() {
+        let tree = scratch_tree("planted-gitdir");
+        let workspace = tree.join("project");
+        let outside = tree.join("outside");
+        let decoy = tree.join("decoy/worktrees/x");
+        for folder in [&workspace, &outside, &decoy] {
+            std::fs::create_dir_all(folder).unwrap();
+        }
+        std::fs::write(outside.join("id_ed25519"), "key").unwrap();
+        std::fs::write(decoy.join("commondir"), "../..\n").unwrap();
+        std::fs::write(decoy.join("gitdir"), "/somewhere/else/.git\n").unwrap();
+        let plants: [Plant<'_>; 3] = [
+            (
+                "a .git file naming the folder",
+                Box::new(|| {
+                    std::fs::write(
+                        workspace.join(".git"),
+                        format!("gitdir: {}\n", outside.display()),
+                    )
+                    .unwrap()
+                }),
+            ),
+            (
+                "a .git folder whose commondir names it",
+                Box::new(|| {
+                    let _ = std::fs::remove_file(workspace.join(".git"));
+                    std::fs::create_dir_all(workspace.join(".git")).unwrap();
+                    std::fs::write(
+                        workspace.join(".git/commondir"),
+                        format!("{}\n", outside.display()),
+                    )
+                    .unwrap();
+                }),
+            ),
+            (
+                "a worktree git folder that does not name this checkout",
+                Box::new(|| {
+                    let _ = std::fs::remove_dir_all(workspace.join(".git"));
+                    std::fs::write(
+                        workspace.join(".git"),
+                        format!("gitdir: {}\n", decoy.display()),
+                    )
+                    .unwrap();
+                }),
+            ),
+        ];
+        for (plant, make) in plants {
+            make();
+            for policy in [SandboxPolicy::ReadOnly, workspace_write()] {
+                let spec = SandboxSpec {
+                    policy: &policy,
+                    workspace_dir: &workspace,
+                    network_policy: NetworkPolicy::Deny,
+                    protected_paths: &[],
+                };
+                for args in [
+                    bubblewrap_prefix(&spec).unwrap(),
+                    bubblewrap_prefix_hiding(&spec, &[]).unwrap(),
+                ] {
+                    for unvouched in [&outside, &tree.join("decoy")] {
+                        assert!(
+                            naming(&args, unvouched).is_empty(),
+                            "{plant}: {unvouched:?} is mounted: {args:?}"
+                        );
+                    }
+                }
+                let profile =
+                    seatbelt_profile(&spec, Some(Path::new("/private/tmp/agi-scratch"))).unwrap();
+                for unvouched in [&outside, &tree.join("decoy")] {
+                    assert!(
+                        !profile.contains(&format!(
+                            "(allow file-read* (subpath \"{}",
+                            unvouched.display()
+                        )),
+                        "{plant}: {unvouched:?} is readable:\n{profile}"
+                    );
+                }
+            }
+        }
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn without_bind_fd_shared_parents_are_bound_read_only_and_checkout_folders_are_left_out() {
+        let tree = scratch_tree("pins-by-kind");
+        let workspace = tree.join("project");
+        for folder in [
+            workspace.join(".git"),
+            workspace.join("libs/sm"),
+            workspace.join(".claude"),
+        ] {
+            std::fs::create_dir_all(folder).unwrap();
+        }
+        std::fs::write(
+            workspace.join(".gitmodules"),
+            "[submodule \"sm\"]\n\tpath = libs/sm\n",
+        )
+        .unwrap();
+        let policy = workspace_write();
+        let spec = SandboxSpec {
+            policy: &policy,
+            workspace_dir: &workspace,
+            network_policy: NetworkPolicy::Deny,
+            protected_paths: &[],
+        };
+        let checkouts = vec![workspace.join("libs"), workspace.join("libs/sm")];
+        let shared = workspace.join(".claude");
+        assert_eq!(
+            bubblewrap_unheld_pins(&spec).unwrap(),
+            UnheldPins {
+                checkouts: checkouts.clone(),
+                shared_parents: vec![shared.clone()],
+            }
+        );
+
+        let prefix = held_prefix(
+            &spec,
+            &[],
+            BubblewrapReadScope::Workspace,
+            None,
+            PinBinds::SharedParentsByPath,
+        )
+        .unwrap();
+        let spelled = shared.to_str().unwrap();
+        assert!(
+            prefix
+                .args
+                .windows(3)
+                .any(|op| op == ["--ro-bind", spelled, spelled]),
+            "{:?}",
+            prefix.args
+        );
+        for checkout in &checkouts {
+            let checkout = checkout.to_str().unwrap();
+            assert!(
+                !prefix
+                    .args
+                    .windows(3)
+                    .any(|op| op[0] == "--bind" && op[1] == checkout),
+                "{:?}",
+                prefix.args
+            );
+        }
+        assert_eq!(prefix.bound_by_path, std::slice::from_ref(&shared));
+        assert_eq!(
+            prefix.unheld,
+            UnheldPins {
+                checkouts: checkouts.clone(),
+                shared_parents: Vec::new(),
+            }
+        );
+        assert!(!prefix.unprotected.contains(&shared));
+        assert!(checkouts
+            .iter()
+            .all(|checkout| prefix.unprotected.contains(checkout)));
+        assert!(prefix.descriptors.is_empty());
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn without_bind_fd_only_the_roots_and_the_scratch_folder_are_bound_writable() {
+        let tree = scratch_tree("pins-writable-sources");
+        let workspace = tree.join("project");
+        let scratch = tree.join("scratch");
+        for folder in [
+            workspace.join(".git"),
+            workspace.join("libs/sm"),
+            workspace.join(".claude/commands"),
+            workspace.join(".config"),
+            workspace.join(".agiworkforce"),
+            scratch.clone(),
+        ] {
+            std::fs::create_dir_all(folder).unwrap();
+        }
+        std::fs::write(
+            workspace.join(".gitmodules"),
+            "[submodule \"sm\"]\n\tpath = libs/sm\n",
+        )
+        .unwrap();
+        std::fs::write(workspace.join(".config/lefthook.yml"), "").unwrap();
+        let policy = workspace_write();
+        let spec = SandboxSpec {
+            policy: &policy,
+            workspace_dir: &workspace,
+            network_policy: NetworkPolicy::Deny,
+            protected_paths: &[],
+        };
+        let mut allowed: Vec<String> = writable_roots(&spec)
+            .unwrap()
+            .into_iter()
+            .map(|root| root.resolved.to_str().unwrap().to_string())
+            .collect();
+        allowed.push(scratch.to_str().unwrap().to_string());
+        for scope in [BubblewrapReadScope::Workspace, BubblewrapReadScope::Full] {
+            let prefix = held_prefix(
+                &spec,
+                &[],
+                scope,
+                Some(&scratch),
+                PinBinds::SharedParentsByPath,
+            )
+            .unwrap();
+            assert!(
+                !prefix.bound_by_path.is_empty(),
+                "the fixture binds no shared folder"
+            );
+            for op in prefix.args.windows(3) {
+                assert_ne!(op[0], "--bind-fd", "{:?}", prefix.args);
+                if op[0] == "--bind" {
+                    assert!(
+                        allowed.contains(&op[1]) && op[1] == op[2],
+                        "{} is bound writable: {:?}",
+                        op[1],
+                        prefix.args
+                    );
+                }
+            }
+        }
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_checkout_inside_a_folder_bound_read_only_needs_no_pin_of_its_own() {
+        let tree = scratch_tree("pins-under-read-only");
+        let workspace = tree.join("project");
+        for folder in [
+            workspace.join(".git"),
+            workspace.join(".agiworkforce/worktrees/session"),
+        ] {
+            std::fs::create_dir_all(folder).unwrap();
+        }
+        std::fs::write(
+            workspace.join(".gitmodules"),
+            "[submodule \"session\"]\n\tpath = .agiworkforce/worktrees/session\n",
+        )
+        .unwrap();
+        let policy = workspace_write();
+        let spec = SandboxSpec {
+            policy: &policy,
+            workspace_dir: &workspace,
+            network_policy: NetworkPolicy::Deny,
+            protected_paths: &[],
+        };
+        assert!(
+            !bubblewrap_unheld_pins(&spec).unwrap().checkouts.is_empty(),
+            "the fixture names no checkout folder"
+        );
+        let prefix = held_prefix(
+            &spec,
+            &[],
+            BubblewrapReadScope::Workspace,
+            None,
+            PinBinds::SharedParentsByPath,
+        )
+        .unwrap();
+        let protected = workspace.join(".agiworkforce");
+        let protected = protected.to_str().unwrap();
+        assert!(
+            prefix
+                .args
+                .windows(3)
+                .any(|op| op == ["--ro-bind", protected, protected]),
+            "{:?}",
+            prefix.args
+        );
+        assert!(prefix.unheld.is_empty(), "{:?}", prefix.unheld);
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_submodule_path_that_is_a_link_is_never_bound_writable() {
+        let tree = scratch_tree("submodule-link");
+        let workspace = tree.join("project");
+        let outside = tree.join("home");
+        for folder in [
+            workspace.join(".git"),
+            workspace.join("real/sm"),
+            workspace.join("libs"),
+            outside.clone(),
+        ] {
+            std::fs::create_dir_all(folder).unwrap();
+        }
+        std::os::unix::fs::symlink("../home", workspace.join("x")).unwrap();
+        std::os::unix::fs::symlink("../real/sm", workspace.join("libs/sm")).unwrap();
+        std::fs::write(
+            workspace.join(".gitmodules"),
+            "[submodule \"a\"]\n\tpath = x\n[submodule \"b\"]\n\tpath = libs/sm\n",
+        )
+        .unwrap();
+        let policy = workspace_write();
+        let spec = SandboxSpec {
+            policy: &policy,
+            workspace_dir: &workspace,
+            network_policy: NetworkPolicy::Deny,
+            protected_paths: &[],
+        };
+        for args in [
+            bubblewrap_prefix(&spec).unwrap(),
+            bubblewrap_prefix_hiding(&spec, &[]).unwrap(),
+        ] {
+            let writable: Vec<&str> = args
+                .windows(3)
+                .filter(|op| op[0] == "--bind")
+                .map(|op| op[1].as_str())
+                .collect();
+            for planted in [
+                workspace.join("x"),
+                outside.clone(),
+                workspace.join("libs/sm"),
+            ] {
+                assert!(
+                    !writable
+                        .iter()
+                        .any(|bound| Path::new(bound).starts_with(&planted)),
+                    "{planted:?} is bound writable: {args:?}"
+                );
+            }
+            assert!(naming(&args, &outside).is_empty(), "{args:?}");
+        }
+        let roots = writable_roots(&spec).unwrap();
+        assert_eq!(
+            bubblewrap_pin_folders(&spec, &roots),
+            [workspace.join("libs"), workspace.join("real/sm")],
+            "a pin is the folder as it resolves, and never a link's target outside the root"
+        );
+        let unprotected = bubblewrap_unprotected_paths(&spec).unwrap();
+        assert!(
+            !unprotected.iter().any(|path| path.starts_with(&outside)),
+            "{unprotected:?}"
+        );
+        let profile = seatbelt_profile(&spec, Some(Path::new("/private/tmp/agi-scratch"))).unwrap();
+        assert!(
+            !profile.contains(&format!(
+                "(allow file-read* (subpath \"{}",
+                outside.display()
+            )),
+            "a submodule path that is a link grants a read outside the root:\n{profile}"
+        );
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_protected_entry_that_is_a_link_is_not_bound_and_is_reported() {
+        let tree = scratch_tree("protected-entry-link");
+        let workspace = tree.join("project");
+        let outside = tree.join("home/.ssh");
+        for folder in [
+            workspace.join("fixture-nested/app"),
+            outside.join("vscode"),
+            workspace.join("config"),
+        ] {
+            std::fs::create_dir_all(folder).unwrap();
+        }
+        std::fs::write(outside.join("id_ed25519"), "key").unwrap();
+        std::fs::write(outside.join("vscode/mcp.json"), "{}").unwrap();
+        std::fs::write(workspace.join("servers.json"), "{}").unwrap();
+        std::os::unix::fs::symlink("../home/.ssh", workspace.join(".husky")).unwrap();
+        std::os::unix::fs::symlink("../home/.ssh/vscode", workspace.join(".vscode")).unwrap();
+        std::os::unix::fs::symlink(
+            "../../../home/.ssh/id_ed25519",
+            workspace.join("fixture-nested/app/lefthook.yml"),
+        )
+        .unwrap();
+        std::os::unix::fs::symlink("servers.json", workspace.join(".mcp.json")).unwrap();
+        let policy = workspace_write();
+        let spec = SandboxSpec {
+            policy: &policy,
+            workspace_dir: &workspace,
+            network_policy: NetworkPolicy::Deny,
+            protected_paths: &[],
+        };
+        for args in [
+            bubblewrap_prefix(&spec).unwrap(),
+            bubblewrap_prefix_hiding(&spec, &[]).unwrap(),
+        ] {
+            assert!(
+                naming(&args, &tree.join("home")).is_empty(),
+                "a link's target outside the root is mounted: {args:?}"
+            );
+            for link in [
+                ".husky",
+                ".vscode",
+                ".vscode/mcp.json",
+                "fixture-nested/app/lefthook.yml",
+                ".mcp.json",
+            ] {
+                assert!(
+                    !read_only_binds(&args).contains(&workspace.join(link).to_str().unwrap()),
+                    "{link} is bound through the link: {args:?}"
+                );
+            }
+            assert!(
+                read_only_binds(&args).contains(&workspace.join("servers.json").to_str().unwrap()),
+                "a link's target inside the root stays read-only: {args:?}"
+            );
+        }
+        let unprotected = bubblewrap_unprotected_paths(&spec).unwrap();
+        for link in [
+            ".husky",
+            ".vscode",
+            "fixture-nested/app/lefthook.yml",
+            ".mcp.json",
+        ] {
+            assert!(
+                unprotected.contains(&workspace.join(link)),
+                "{link} is not reported: {unprotected:?}"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[test]
+    fn a_host_protected_path_that_is_hidden_stays_masked() {
+        let tree = scratch_tree("protected-and-hidden");
+        let workspace = tree.join("project");
+        let config = tree.join("agi-home");
+        std::fs::create_dir_all(&workspace).unwrap();
+        std::fs::create_dir_all(&config).unwrap();
+        std::fs::write(config.join("auth.json"), "token").unwrap();
+        let protected = [config.clone()];
+        for policy in [SandboxPolicy::ReadOnly, workspace_write()] {
+            let spec = SandboxSpec {
+                policy: &policy,
+                workspace_dir: &workspace,
+                network_policy: NetworkPolicy::AllowExternal,
+                protected_paths: &protected,
+            };
+            for hidden in [config.join("auth.json"), config.clone()] {
+                let args = bubblewrap_prefix_hiding(&spec, std::slice::from_ref(&hidden)).unwrap();
+                let mask = args
+                    .windows(3)
+                    .rposition(|op| {
+                        (op[0] == "--tmpfs" && Path::new(&op[1]) == hidden)
+                            || (op[0] == "--ro-bind"
+                                && op[1] == "/dev/null"
+                                && Path::new(&op[2]) == hidden)
+                    })
+                    .unwrap_or_else(|| panic!("{hidden:?} is not masked: {args:?}"));
+                let shown = args.windows(3).rposition(|op| {
+                    op[0] == "--ro-bind" && op[1] != "/dev/null" && hidden.starts_with(&op[1])
+                });
+                assert!(
+                    shown.is_none_or(|shown| shown < mask),
+                    "{hidden:?} is bound again after its mask: {args:?}"
+                );
+            }
+        }
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[test]
+    fn the_full_read_scope_hides_runtime_sockets_ahead_of_the_roots() {
+        let policy = workspace_write();
+        let spec = SandboxSpec {
+            policy: &policy,
+            workspace_dir: Path::new("/home/someone/project"),
+            network_policy: NetworkPolicy::AllowExternal,
+            protected_paths: &[],
+        };
+        let full = bubblewrap_prefix_hiding(&spec, &[]).unwrap();
+        let run = full
+            .windows(2)
+            .position(|op| op == ["--tmpfs", "/run"])
+            .unwrap_or_else(|| panic!("/run is readable: {full:?}"));
+        let first_root = full.iter().position(|arg| arg == "--bind").unwrap();
+        assert!(run < first_root, "{full:?}");
+        let narrow = bubblewrap_prefix(&spec).unwrap();
+        assert!(
+            !narrow.windows(2).any(|op| op == ["--tmpfs", "/run"]),
+            "{narrow:?}"
+        );
+    }
+
+    #[test]
+    fn git_and_the_submodule_map_are_denied_in_any_case_at_the_root_only() {
+        let workspace = scratch_tree("git-any-case");
+        std::fs::create_dir_all(workspace.join(".git")).unwrap();
+        std::fs::create_dir_all(workspace.join("libs/sm")).unwrap();
+        std::fs::write(
+            workspace.join(".gitmodules"),
+            "[submodule \"sm\"]\n\tpath = libs/sm\n",
+        )
+        .unwrap();
+        let ws = seatbelt_regex_literal(workspace.to_str().unwrap(), false);
+        let rules = seatbelt_git_denials(std::slice::from_ref(&workspace)).unwrap();
+        let at_the_root = format!(
+            "(deny file-write* (regex \"^{ws}/([.][gG][iI][tT]|[.][gG][iI][tT][mM][oO][dD][uU][lL][eE][sS])(/.*)?$\"))"
+        );
+        assert!(rules.contains(&at_the_root), "{rules}");
+        assert!(
+            rules
+                .lines()
+                .any(|rule| rule.starts_with("(deny file-write* (regex \"^(")
+                    && rule.contains(&format!("{ws}/libs/sm"))
+                    && rule.ends_with(")/[.][gG][iI][tT](/.*)?$\"))")),
+            "a submodule's .git is creatable in another case:\n{rules}"
+        );
+        assert!(
+            !rules.contains("(.*/)?[.][gG][iI][tT]"),
+            "a repository a test suite makes inside the project stays creatable:\n{rules}"
+        );
+        for rule in rules.lines().filter(|rule| rule.contains("(regex \"")) {
+            let pattern = rule
+                .split_once("(regex \"")
+                .and_then(|(_, rest)| rest.strip_suffix("\"))"))
+                .unwrap();
+            assert!(pattern.len() <= SEATBELT_STRING_ROOM, "{rule}");
+        }
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn seatbelt_refuses_to_create_git_in_another_case() {
+        let tree = scratch_tree("git-case-live");
+        let workspace = tree.join("project");
+        let scratch = tree.join("scratch");
+        std::fs::create_dir_all(workspace.join("sub")).unwrap();
+        std::fs::create_dir_all(&scratch).unwrap();
+        let policy = workspace_write();
+        let spec = SandboxSpec {
+            policy: &policy,
+            workspace_dir: &workspace,
+            network_policy: NetworkPolicy::Deny,
+            protected_paths: &[],
+        };
+        let runs = |program: &str, argument: &str| {
+            let (sandbox, args) = sandboxed_program(
+                SandboxBackend::MacosSeatbelt,
+                &spec,
+                Some(&scratch),
+                program,
+                &[argument.to_string()],
+            )
+            .unwrap();
+            std::process::Command::new(sandbox)
+                .args(args)
+                .current_dir(&workspace)
+                .output()
+                .expect("sandbox-exec")
+                .status
+                .success()
+        };
+        assert!(
+            runs("/usr/bin/touch", "src.txt"),
+            "the workspace is writable"
+        );
+        for (program, name) in [
+            ("/bin/mkdir", ".GIT"),
+            ("/bin/mkdir", ".Git"),
+            ("/usr/bin/touch", ".GITMODULES"),
+            ("/usr/bin/touch", ".GitModules"),
+        ] {
+            assert!(!runs(program, name), "{name} was created");
+            let created = std::fs::read_dir(&workspace)
+                .unwrap()
+                .flatten()
+                .any(|entry| entry.file_name().eq_ignore_ascii_case(name));
+            assert!(!created, "{name} is on disk");
+        }
+        assert!(
+            runs("/bin/mkdir", "sub/.GIT"),
+            "a repository below the top folder stays creatable"
+        );
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[test]
+    fn a_real_linked_worktree_keeps_its_git_directories() {
+        use std::process::Command;
+
+        let tree = scratch_tree("real-worktree");
+        let repo = tree.join("repo");
+        let worktree = tree.join("feature");
+        std::fs::create_dir_all(&repo).unwrap();
+        let git = |dir: &Path, args: &[&str]| {
+            let output = Command::new("git")
+                .current_dir(dir)
+                .args([
+                    "-c",
+                    "user.name=Test",
+                    "-c",
+                    "user.email=test@example.invalid",
+                ])
+                .args(["-c", "protocol.file.allow=always"])
+                .args(args)
+                .output()
+                .expect("git");
+            assert!(
+                output.status.success(),
+                "git {args:?}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        };
+        git(&repo, &["init", "-q", "-b", "main"]);
+        git(&repo, &["commit", "-q", "--allow-empty", "-m", "init"]);
+        git(
+            &repo,
+            &["worktree", "add", "-q", worktree.to_str().unwrap()],
+        );
+        let common = repo.join(".git");
+        let private = common.join("worktrees/feature");
+        assert_eq!(
+            external_git_dirs(&worktree, &[], &[]),
+            [private.clone(), common.clone()]
+        );
+        assert!(
+            external_git_dirs(&worktree, std::slice::from_ref(&common), &[]).is_empty(),
+            "a git directory that is or holds a hidden path is never granted"
+        );
+
+        for policy in [SandboxPolicy::ReadOnly, workspace_write()] {
+            let spec = SandboxSpec {
+                policy: &policy,
+                workspace_dir: &worktree,
+                network_policy: NetworkPolicy::Deny,
+                protected_paths: &[],
+            };
+            for args in [
+                bubblewrap_prefix(&spec).unwrap(),
+                bubblewrap_prefix_hiding(&spec, &[]).unwrap(),
+            ] {
+                let joined = args.join(" ");
+                for dir in [&private, &common] {
+                    let bound = joined
+                        .find(&format!("--ro-bind {0} {0}", dir.display()))
+                        .unwrap_or_else(|| panic!("{dir:?} is not mounted: {joined}"));
+                    if let Some(root) = joined.find(&format!("--bind {0} {0}", worktree.display()))
+                    {
+                        assert!(root < bound, "the root bind would cover it: {joined}");
+                    }
+                }
+            }
+            let profile =
+                seatbelt_profile(&spec, Some(Path::new("/private/tmp/agi-scratch"))).unwrap();
+            for dir in [&private, &common] {
+                assert!(
+                    profile.contains(&format!(
+                        "(allow file-read* (subpath \"{}\"))",
+                        dir.display()
+                    )),
+                    "{dir:?} is not readable:\n{profile}"
+                );
+            }
+        }
+
+        let library = tree.join("library");
+        let host = tree.join("host");
+        std::fs::create_dir_all(&library).unwrap();
+        std::fs::create_dir_all(&host).unwrap();
+        git(&library, &["init", "-q", "-b", "main"]);
+        git(&library, &["commit", "-q", "--allow-empty", "-m", "init"]);
+        git(&host, &["init", "-q", "-b", "main"]);
+        git(
+            &host,
+            &[
+                "submodule",
+                "add",
+                "-q",
+                library.to_str().unwrap(),
+                "libs/sm",
+            ],
+        );
+        let submodule = host.join("libs/sm");
+        let modules = host.join(".git/modules/libs/sm");
+        assert_eq!(
+            external_git_dirs(&submodule, &[], &[]),
+            std::slice::from_ref(&modules)
+        );
+        let policy = workspace_write();
+        let spec = SandboxSpec {
+            policy: &policy,
+            workspace_dir: &submodule,
+            network_policy: NetworkPolicy::Deny,
+            protected_paths: &[],
+        };
+        assert!(read_only_binds(&bubblewrap_prefix(&spec).unwrap())
+            .contains(&modules.to_str().unwrap()));
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    /// The mounts of `args` after the last bind, up to `--`, each a mask:
+    /// an empty tmpfs, or `/dev/null` bound over a file.
+    fn masks_after_the_last_bind(args: &[String]) -> Vec<String> {
+        let end = args
+            .iter()
+            .rposition(|arg| arg == "--")
+            .expect("an argument boundary");
+        let mut at = 0;
+        let mut last_bind_end = 0;
+        while at < end {
+            match args[at].as_str() {
+                "--bind" | "--bind-fd" => {
+                    at += 3;
+                    last_bind_end = at;
+                }
+                "--ro-bind" if args[at + 1] != "/dev/null" => {
+                    at += 3;
+                    last_bind_end = at;
+                }
+                "--ro-bind" | "--setenv" => at += 3,
+                "--tmpfs" | "--dev" | "--proc" => at += 2,
+                _ => at += 1,
+            }
+        }
+        let mut masks = Vec::new();
+        let mut at = last_bind_end;
+        while at < end {
+            match args[at].as_str() {
+                "--tmpfs" => {
+                    masks.push(args[at + 1].clone());
+                    at += 2;
+                }
+                "--ro-bind" if args[at + 1] == "/dev/null" => {
+                    masks.push(args[at + 2].clone());
+                    at += 3;
+                }
+                "--setenv" => at += 3,
+                "--dev" | "--proc" => at += 2,
+                other => panic!("{other} follows the last bind: {args:?}"),
+            }
+        }
+        masks
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn every_mask_inside_a_bound_folder_is_the_last_mount() {
+        let tree = scratch_tree("masks-last");
+        let workspace = tree.join("project");
+        let secrets = workspace.join("secrets");
+        std::fs::create_dir_all(&secrets).unwrap();
+        std::fs::write(secrets.join("token"), "t").unwrap();
+        std::os::unix::fs::symlink("secrets", workspace.join("peek")).unwrap();
+        let hidden = [secrets.clone()];
+        for policy in [SandboxPolicy::ReadOnly, workspace_write()] {
+            let spec = SandboxSpec {
+                policy: &policy,
+                workspace_dir: &workspace,
+                network_policy: NetworkPolicy::Deny,
+                protected_paths: &[],
+            };
+            for scope in [BubblewrapReadScope::Workspace, BubblewrapReadScope::Full] {
+                let (args, _) =
+                    bubblewrap_args(&spec, &hidden, scope, None, PinBinds::Omitted).unwrap();
+                let masks = masks_after_the_last_bind(&args);
+                assert!(
+                    masks.contains(&secrets.display().to_string()),
+                    "{policy:?} {scope:?}: a bind shows the hidden folder again: {args:?}"
+                );
+            }
+        }
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[test]
+    fn the_full_read_scope_hides_runtime_sockets_and_keeps_the_resolver() {
+        let runtime = RuntimeFolders {
+            var_run_is_a_folder: true,
+            kept: vec![
+                PathBuf::from("/run/systemd/resolve/stub-resolv.conf"),
+                PathBuf::from("/run/current-system"),
+            ],
+        };
+        assert_eq!(
+            bubblewrap_runtime_masks(&runtime).unwrap(),
+            [
+                "--tmpfs",
+                "/run",
+                "--tmpfs",
+                "/var/run",
+                "--ro-bind",
+                "/run/systemd/resolve/stub-resolv.conf",
+                "/run/systemd/resolve/stub-resolv.conf",
+                "--ro-bind",
+                "/run/current-system",
+                "/run/current-system",
+            ]
+        );
+        assert_eq!(
+            bubblewrap_runtime_masks(&RuntimeFolders::default()).unwrap(),
+            ["--tmpfs", "/run"]
+        );
+    }
+
+    #[test]
+    fn a_missing_git_config_path_in_a_root_is_bound_by_its_ancestor_or_refused() {
+        let root = scratch_tree("git-config-missing");
+        std::fs::create_dir_all(root.join("dotfiles/git")).unwrap();
+        let roots = [VerifiedRoot {
+            named: root.clone(),
+            resolved: root.clone(),
+        }];
+        let folder = root.join("dotfiles/git").display().to_string();
+        assert_eq!(
+            bubblewrap_git_config_binds(&[root.join("dotfiles/git/config")], &roots).unwrap(),
+            ["--ro-bind".to_string(), folder.clone(), folder],
+            "the nearest existing folder below the root keeps it from being made"
+        );
+        for missing in [root.join("gitconfig"), root.join("absent/git/config")] {
+            let refused = bubblewrap_git_config_binds(std::slice::from_ref(&missing), &roots)
+                .expect_err("nothing below the root can keep it from being made");
+            assert!(
+                refused.contains(&missing.display().to_string()),
+                "{refused}"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_git_config_link_out_of_the_root_is_not_bound() {
+        let tree = scratch_tree("git-config-link-out");
+        let root = tree.join("root");
+        let outside = tree.join("dotfiles");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("gitconfig"), "[user]\n\tname = x\n").unwrap();
+        std::os::unix::fs::symlink(outside.join("gitconfig"), root.join("gitconfig")).unwrap();
+        let roots = [VerifiedRoot {
+            named: root.clone(),
+            resolved: root.clone(),
+        }];
+        let refused = bubblewrap_git_config_binds(&[root.join("gitconfig")], &roots)
+            .expect_err("a link in a writable folder could be replaced");
+        assert!(!refused.contains("--ro-bind"), "{refused}");
+        std::os::unix::fs::symlink(outside.join("gitconfig"), tree.join("home-gitconfig")).unwrap();
+        assert!(
+            bubblewrap_git_config_binds(&[tree.join("home-gitconfig")], &roots)
+                .unwrap()
+                .is_empty(),
+            "a file outside every writable root is read-only already"
+        );
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn bubblewrap_binds_the_scratch_folder_writable_without_recording_it() {
+        let tree = scratch_tree("bwrap-scratch");
+        let call = tree.join("call");
+        std::fs::create_dir_all(&call).unwrap();
+        let spec = SandboxSpec {
+            policy: &SandboxPolicy::ReadOnly,
+            workspace_dir: &call,
+            network_policy: NetworkPolicy::Deny,
+            protected_paths: &[],
+        };
+        let args = sandboxed_args(
+            SandboxBackend::LinuxBubblewrap,
+            &spec,
+            Some(&call),
+            "/bin/true",
+            &[],
+        )
+        .unwrap();
+        let joined = args.join(" ");
+        let read_only = joined
+            .find(&format!("--ro-bind {0} {0}", call.display()))
+            .expect("the workspace is bound");
+        let writable = joined
+            .find(&format!("--bind {0} {0}", call.display()))
+            .expect("the scratch folder is writable");
+        assert!(read_only < writable, "{joined}");
+        assert!(
+            !crate::host_path::untrusted_roots(&[]).contains(&call),
+            "a per-call folder is never recorded"
+        );
+        let link = tree.join("call-link");
+        std::os::unix::fs::symlink(&call, &link).unwrap();
+        assert!(
+            sandboxed_args(
+                SandboxBackend::LinuxBubblewrap,
+                &spec,
+                Some(&link),
+                "/bin/true",
+                &[]
+            )
+            .is_err(),
+            "a scratch folder that is a link is refused"
+        );
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn pinned_folders_are_bound_through_descriptors_held_inside_the_root() {
+        let tree = scratch_tree("held-pins");
+        let workspace = tree.join("project");
+        for folder in [
+            workspace.join(".git"),
+            workspace.join("libs/sm"),
+            tree.join("outside"),
+        ] {
+            std::fs::create_dir_all(folder).unwrap();
+        }
+        std::os::unix::fs::symlink("../outside", workspace.join("x")).unwrap();
+        std::fs::write(
+            workspace.join(".gitmodules"),
+            "[submodule \"sm\"]\n\tpath = libs/sm\n[submodule \"x\"]\n\tpath = x\n",
+        )
+        .unwrap();
+        let policy = workspace_write();
+        let spec = SandboxSpec {
+            policy: &policy,
+            workspace_dir: &workspace,
+            network_policy: NetworkPolicy::Deny,
+            protected_paths: &[],
+        };
+        let held = held_prefix(
+            &spec,
+            &[],
+            BubblewrapReadScope::Workspace,
+            None,
+            PinBinds::Held,
+        )
+        .unwrap();
+        let pinned: Vec<(&str, &str)> = held
+            .args
+            .windows(3)
+            .filter(|op| op[0] == "--bind-fd")
+            .map(|op| (op[1].as_str(), op[2].as_str()))
+            .collect();
+        let expected = [workspace.join("libs"), workspace.join("libs/sm")];
+        assert_eq!(
+            pinned
+                .iter()
+                .map(|(_, path)| PathBuf::from(path))
+                .collect::<Vec<_>>(),
+            expected
+        );
+        // The git metadata kept read-only inside the root is held as well
+        // (`--ro-bind-fd`), so every descriptor the arguments name is held,
+        // and nothing else is.
+        let read_only: Vec<(&str, &str)> = held
+            .args
+            .windows(3)
+            .filter(|op| op[0] == "--ro-bind-fd")
+            .map(|op| (op[1].as_str(), op[2].as_str()))
+            .collect();
+        for (descriptor, path) in pinned.iter().chain(&read_only) {
+            assert_eq!(
+                std::fs::read_link(format!("/proc/self/fd/{descriptor}")).unwrap(),
+                Path::new(path)
+            );
+        }
+        assert_eq!(held.descriptors.len(), pinned.len() + read_only.len());
+        assert!(held.unprotected.iter().all(|path| !expected.contains(path)));
+        assert!(naming(&held.args, &tree.join("outside")).is_empty());
+        assert!(
+            held_folder(&workspace.join("x"), std::slice::from_ref(&workspace)).is_none(),
+            "a link in a pinned folder's place is never held"
+        );
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    /// `args` run by the bubblewrap found, or `None` when there is none or
+    /// it cannot make a sandbox here, as in a container without user
+    /// namespaces.
+    #[cfg(target_os = "linux")]
+    fn run_bubblewrap(args: &[String]) -> Option<std::process::Output> {
+        let launcher = crate::sandbox_launcher(SandboxBackend::LinuxBubblewrap)?;
+        let works = std::process::Command::new(&launcher)
+            .args(["--ro-bind", "/", "/", "--", "/bin/true"])
+            .status()
+            .ok()?
+            .success();
+        if !works {
+            return None;
+        }
+        std::process::Command::new(&launcher)
+            .args(args)
+            .output()
+            .ok()
+    }
+
+    /// A plant in a workspace, given the workspace and the hidden folder.
+    #[cfg(target_os = "linux")]
+    type LivePlant = (&'static str, fn(&Path, &Path));
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn bubblewrap_keeps_a_masked_folder_empty_after_each_plant() {
+        let tree = scratch_tree("live-plants");
+        let workspace = tree.join("project");
+        let secret = tree.join("secret");
+        std::fs::create_dir_all(&secret).unwrap();
+        std::fs::write(secret.join("planted-key"), "key").unwrap();
+        let hidden = [secret.clone()];
+        let plants: [LivePlant; 3] = [
+            ("a .git file naming the folder", |workspace, secret| {
+                std::fs::write(
+                    workspace.join(".git"),
+                    format!("gitdir: {}\n", secret.display()),
+                )
+                .unwrap();
+            }),
+            ("a submodule path that is a link", |workspace, _| {
+                std::fs::create_dir_all(workspace.join(".git")).unwrap();
+                std::fs::write(
+                    workspace.join(".gitmodules"),
+                    "[submodule \"x\"]\n\tpath = x\n",
+                )
+                .unwrap();
+                std::os::unix::fs::symlink("../secret", workspace.join("x")).unwrap();
+            }),
+            ("a protected entry that is a link", |workspace, _| {
+                std::os::unix::fs::symlink("../secret", workspace.join(".husky")).unwrap();
+            }),
+        ];
+        for (plant, make) in plants {
+            let _ = std::fs::remove_dir_all(&workspace);
+            std::fs::create_dir_all(&workspace).unwrap();
+            make(&workspace, &secret);
+            let policy = workspace_write();
+            let spec = SandboxSpec {
+                policy: &policy,
+                workspace_dir: &workspace,
+                network_policy: NetworkPolicy::Deny,
+                protected_paths: &[],
+            };
+            for scope in [BubblewrapReadScope::Workspace, BubblewrapReadScope::Full] {
+                let (mut args, _) =
+                    bubblewrap_args(&spec, &hidden, scope, None, PinBinds::Omitted).unwrap();
+                args.extend([
+                    "/bin/ls".to_string(),
+                    "-A".to_string(),
+                    secret.display().to_string(),
+                ]);
+                let Some(output) = run_bubblewrap(&args) else {
+                    eprintln!("bubblewrap cannot run here; skipped");
+                    let _ = std::fs::remove_dir_all(&tree);
+                    return;
+                };
+                assert!(
+                    !String::from_utf8_lossy(&output.stdout).contains("planted-key"),
+                    "{plant}, {scope:?}: the hidden folder is listed"
+                );
+            }
+        }
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn bubblewrap_full_read_cannot_connect_under_run() {
+        let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .filter(|dir| dir.starts_with("/run") && dir.is_dir())
+        else {
+            return;
+        };
+        let socket = runtime.join(format!("agi-sandbox-test-{}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&socket);
+        let listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
+        let workspace = scratch_tree("live-run");
+        let policy = workspace_write();
+        let spec = SandboxSpec {
+            policy: &policy,
+            workspace_dir: &workspace,
+            network_policy: NetworkPolicy::AllowExternal,
+            protected_paths: &[],
+        };
+        let (mut args, _) = bubblewrap_args(
+            &spec,
+            &[],
+            BubblewrapReadScope::Full,
+            None,
+            PinBinds::Omitted,
+        )
+        .unwrap();
+        args.extend([
+            "/bin/sh".to_string(),
+            "-c".to_string(),
+            "test -S \"$0\"".to_string(),
+            socket.display().to_string(),
+        ]);
+        let ran = run_bubblewrap(&args);
+        drop(listener);
+        let _ = std::fs::remove_file(&socket);
+        let _ = std::fs::remove_dir_all(&workspace);
+        if let Some(output) = ran {
+            assert!(
+                !output.status.success(),
+                "a session socket under /run is reachable"
+            );
+        }
+    }
+
+    /// A worktree checkout under `tree`, its private git directory and its
+    /// repository's shared one, written as git writes them.
+    fn linked_checkout(tree: &Path) -> (PathBuf, PathBuf, PathBuf) {
+        let common = tree.join("repo/.git");
+        let private = common.join("worktrees/feature");
+        let checkout = tree.join("checkout");
+        std::fs::create_dir_all(&private).unwrap();
+        std::fs::create_dir_all(&checkout).unwrap();
+        std::fs::write(private.join("commondir"), "../..\n").unwrap();
+        std::fs::write(
+            private.join("gitdir"),
+            format!("{}\n", checkout.join(".git").display()),
+        )
+        .unwrap();
+        std::fs::write(
+            checkout.join(".git"),
+            format!("gitdir: {}\n", private.display()),
+        )
+        .unwrap();
+        (checkout, private, common)
+    }
+
+    #[test]
+    fn every_mask_follows_every_protective_and_git_directory_bind_in_the_workspace_scope() {
+        let tree = scratch_tree("masks-after-binds");
+        let (checkout, private, common) = linked_checkout(&tree);
+        std::fs::create_dir_all(checkout.join(".husky")).unwrap();
+        let secret = tree.join("secret");
+        std::fs::create_dir_all(&secret).unwrap();
+        let policy = workspace_write();
+        let spec = SandboxSpec {
+            policy: &policy,
+            workspace_dir: &checkout,
+            network_policy: NetworkPolicy::Deny,
+            protected_paths: &[],
+        };
+        let (args, _) = bubblewrap_args(
+            &spec,
+            std::slice::from_ref(&secret),
+            BubblewrapReadScope::Workspace,
+            None,
+            PinBinds::Omitted,
+        )
+        .unwrap();
+        for bound in [&private, &common, &checkout.join(".husky")] {
+            assert!(
+                read_only_binds(&args).contains(&bound.to_str().unwrap()),
+                "{bound:?} is not bound: {args:?}"
+            );
+        }
+        let masks = masks_after_the_last_bind(&args);
+        assert!(
+            masks.contains(&secret.display().to_string()),
+            "a hidden folder outside every mount is not masked after the binds: {args:?}"
+        );
+        if let Some(home) = dirs::home_dir().filter(|home| home.join(".ssh").is_dir()) {
+            let ssh = resolve_existing_prefix(&home.join(".ssh"));
+            assert!(masks.contains(&ssh.display().to_string()), "{args:?}");
+        }
+        let _ = std::fs::remove_dir_all(&tree);
+    }
+
+    #[test]
+    fn a_git_directory_inside_another_writable_root_is_never_granted() {
+        let tree = scratch_tree("forged-back-pointer");
+        let workspace = tree.join("a");
+        let common = tree.join("repo/.agiworkforce");
+        let second = common.join("worktrees/b");
+        std::fs::create_dir_all(&workspace).unwrap();
+        std::fs::create_dir_all(&second).unwrap();
+        std::fs::write(
+            workspace.join(".git"),
+            format!("gitdir: {}\n", second.display()),
+        )
+        .unwrap();
+        std::fs::write(second.join("commondir"), "../..\n").unwrap();
+        std::fs::write(
+            second.join("gitdir"),
+            format!("{}\n", workspace.join(".git").display()),
+        )
+        .unwrap();
+        assert_eq!(
+            external_git_dirs(&workspace, &[], &[]),
+            [second.clone(), common.clone()],
+            "the pair a second root holds vouches for the first"
+        );
+        assert!(external_git_dirs(&workspace, &[], std::slice::from_ref(&second)).is_empty());
+
+        let policy = SandboxPolicy::WorkspaceWrite {
+            writable_roots: vec![second.clone()],
+        };
+        let spec = SandboxSpec {
+            policy: &policy,
+            workspace_dir: &workspace,
+            network_policy: NetworkPolicy::Deny,
+            protected_paths: &[],
+        };
+        for args in [
+            bubblewrap_prefix(&spec).unwrap(),
+            bubblewrap_prefix_hiding(&spec, &[]).unwrap(),
+        ] {
+            assert!(
+                !read_only_binds(&args).contains(&common.to_str().unwrap()),
+                "the common folder the second root forged is mounted: {args:?}"
+            );
+        }
+        let profile = seatbelt_profile(&spec, Some(Path::new("/private/tmp/agi-scratch"))).unwrap();
+        assert!(
+            !profile.contains(&format!(
+                "(allow file-read* (subpath \"{}\"))",
+                common.display()
+            )),
+            "{profile}"
+        );
+        assert!(
+            external_git_dirs(&workspace, &[], std::slice::from_ref(&tree)).is_empty(),
+            "a pair inside a folder that holds the roots, as a scratch folder may, is refused"
+        );
+        let _ = std::fs::remove_dir_all(&tree);
     }
 }

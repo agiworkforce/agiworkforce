@@ -31,7 +31,10 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { MODEL_MAY_TRAIN_MESSAGE } from '@/lib/server/provider-training-opt-out';
 import { sideCallProviderAllowed } from '@/lib/server/side-call-training-policy';
 import { embedTextsWithGoogle, GoogleEmbeddingError } from '@/lib/server/google-embeddings';
-import { estimateEmbeddingCostMicrousd } from '@/lib/services/retrieval-embedding-service';
+import {
+  estimateEmbeddingCostMicrousd,
+  estimateEmbeddingTokens,
+} from '@/lib/services/retrieval-embedding-service';
 import { requireCurrentUserId } from '@/lib/server/neon-chat';
 import { resolveServerProviderCredentials } from '@/lib/services/provider-adapter-service';
 import {
@@ -65,11 +68,6 @@ function managedUsageErrorResponse(
       headers: { ...getCorsHeaders(request), ...getSecurityHeaders() },
     },
   );
-}
-
-function estimateTokens(inputs: readonly string[]): number {
-  const characters = inputs.reduce((total, input) => total + input.length, 0);
-  return Math.max(1, Math.ceil(characters / 4));
 }
 
 function resolveEmbeddingModel(requested: string | undefined): ModelMetadata {
@@ -196,7 +194,7 @@ async function handleEmbeddings(request: NextRequest): Promise<Response> {
     );
   }
 
-  const estimatedTokens = estimateTokens(inputs);
+  const estimatedTokens = estimateEmbeddingTokens(inputs, model.contextWindow);
 
   let reservation: ManagedUsageRequestReservation;
   try {

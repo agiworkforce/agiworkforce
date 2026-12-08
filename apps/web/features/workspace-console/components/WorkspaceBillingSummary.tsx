@@ -12,6 +12,7 @@ import {
 import { useOrganizationOverview } from '@/features/settings/hooks/use-settings-queries';
 import { EnterpriseCollectionBanner } from '@/features/settings/components/EnterpriseCollectionBanner';
 import { WorkspaceEnterpriseContract } from './WorkspaceEnterpriseContract';
+import { overCapacitySeatNotice } from '@/lib/billing/team-seat-capacity';
 import { toUserMessage } from '@/lib/user-error-message';
 
 const cardStyle = {
@@ -93,11 +94,12 @@ export function WorkspaceBillingSummary() {
   }
 
   const seatsNote =
-    access.seatSource === 'billing'
-      ? 'The seat allowance follows your billing agreement and cannot be lowered below occupied seats.'
+    overCapacitySeatNotice(access.seatsConsumed, access.maxMembers) ??
+    (access.seatSource === 'billing'
+      ? 'The seat allowance follows your billing agreement.'
       : typeof access.maxMembers === 'number'
         ? 'A seat allowance is recorded for this workspace; billing is managed separately.'
-        : 'No licensed seat allowance has been recorded for this workspace yet.';
+        : 'No licensed seat allowance has been recorded for this workspace yet.');
 
   return (
     <div className="flex flex-col gap-6">

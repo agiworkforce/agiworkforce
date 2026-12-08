@@ -12,8 +12,7 @@ import {
   findSelectableSkillWithFiles,
   readManagedSkillFileBytes,
 } from '@/lib/services/skill-catalog-service';
-import { listEnabledPluginIds } from '@/lib/services/plugin-installation-service';
-import { workspaceAllowsPlugins } from '@/lib/services/workspace-plugin-access';
+import { listPermittedPluginIds, resolvePluginUse } from '@/lib/services/workspace-plugin-access';
 import { hashSkillContent } from '@agiworkforce/skills';
 import type { ManagedSkillFilePreviewResponse } from '@agiworkforce/cloud-contracts';
 import { requireSkillName } from '../../../skill-name-param';
@@ -52,22 +51,22 @@ async function handleReadFile(
 ) {
   const rateLimit = await withRateLimit(request, 'skills-catalog-read');
   if (rateLimit) return rateLimit;
-  const { db, userId } = await getUserScopedDb(request, { resolveOrganization: false });
+  const { db, userId, organizationId } = await getUserScopedDb(request);
   const { name: rawName, path: segments } = await context.params;
   const name = requireSkillName(rawName);
   if (!Array.isArray(segments) || segments.length === 0) {
     throw createError.validation('A file path is required');
   }
 
-  const pluginsAllowed = await workspaceAllowsPlugins(db, userId);
+  const pluginUse = await resolvePluginUse(db, { userId, organizationId });
 
   const found = await findSelectableSkillWithFiles({
     db,
     userId,
+    organizationId,
     name,
-    loadEnabledPluginIds: () =>
-      pluginsAllowed ? listEnabledPluginIds(db, userId) : Promise.resolve(new Set<string>()),
-    pluginsAllowed,
+    loadEnabledPluginIds: () => listPermittedPluginIds(db, pluginUse),
+    pluginsAllowed: pluginUse.pluginsAllowed,
   });
   if (!found) {
     throw createError.notFound(`Skill "${name}" not found`);

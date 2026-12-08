@@ -91,6 +91,16 @@
     },
     {
       "rule": "javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag",
+      "paths": [
+        "apps/mobile/__tests__/safe-artifact-preview.test.ts",
+        "packages/ui/unified-chat/src/lib/artifact-sandbox.test.ts"
+      ],
+      "owner": "@siddhartha",
+      "expires": "2027-02-28",
+      "reason": "Ordering assertions for the WebRTC guard (S-F50) only. Each test builds a sandboxed artifact or Mermaid document from a literal script fixture and asserts, with indexOf on the returned string or a DOMParser read of it, that the guard script comes before any artifact script; the fixture is never executed or inserted into a parent DOM. The same rule in any production path must fail."
+    },
+    {
+      "rule": "javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag",
       "paths": ["apps/web/lib/server/chat-file-preparation/__tests__/text-stream.test.ts"],
       "owner": "@siddhartha",
       "expires": "2027-02-28",

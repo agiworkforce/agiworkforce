@@ -46,7 +46,7 @@ test.describe('pages opened from a shared link', () => {
     await expect(
       page.getByRole('alert').filter({ hasText: 'This link is missing its code.' }),
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Connect Slack account' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Continue with Slack' })).toBeDisabled();
     expect(linkRequests).toEqual([]);
     expect(pageErrors).toEqual([]);
   });

@@ -50,6 +50,7 @@ import { seatChangeQuestion, seatPriceLabel } from '../lib/team-seat-change';
 import { formatBillingDate } from '@/features/billing/lib/billing-format';
 import { WORKSPACE_DELETION_PATH } from '@/features/admin/pages/workspace-deletion-route';
 import { SSOPanel } from './team/SSOPanel';
+import { overCapacitySeatNotice } from '@/lib/billing/team-seat-capacity';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useWorkspaceSwitchInterruptions } from '@/features/workspaces/lib/workspace-switch-interruptions';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
@@ -440,6 +441,7 @@ export function TeamSection({
   const licensedSeats = invitationsQuery.data?.seats?.licensedSeats ?? access.maxMembers;
   const seatsConsumed = invitationsQuery.data?.seats?.seatsConsumed ?? access.seatsConsumed;
   const seatsAvailable = invitationsQuery.data?.seats?.seatsAvailable ?? access.seatsAvailable;
+  const seatCapacityNotice = overCapacitySeatNotice(seatsConsumed, licensedSeats);
   const seatSource = invitationsQuery.data?.seats?.seatSource ?? access.seatSource;
   const contractPriced = isContractPricedPlan(access.plan);
   const seatBilling = seatTypesQuery.data?.billing ?? null;
@@ -911,6 +913,15 @@ export function TeamSection({
               {seatsAvailable ?? 'Unknown'}
             </div>
           </div>
+          {seatCapacityNotice ? (
+            <p
+              role="status"
+              data-testid="team-seats-over-capacity"
+              style={{ gridColumn: '1 / -1', color: 'var(--text-2)', fontSize: 12, margin: 0 }}
+            >
+              {seatCapacityNotice}
+            </p>
+          ) : null}
           {seatBilling ? (
             <div data-testid="team-premium-seats">
               <div style={{ color: 'var(--text-3)', fontSize: 12 }}>Premium seats</div>

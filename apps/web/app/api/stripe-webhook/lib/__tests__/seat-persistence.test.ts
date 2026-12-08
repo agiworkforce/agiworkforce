@@ -78,26 +78,26 @@ describe('persistPurchasedSeatsOnOrganization', () => {
     expect(calls[0]!.params.at(-1)).toBe('user_123');
   });
 
-  it('guards the seat ceiling in the WHERE clause rather than tripping the CHECK', async () => {
+  it('writes the purchased count with no seats-in-use guard, so a smaller purchase is not dropped', async () => {
     const { db, calls } = makeDb({ update: () => [{ id: 'org_1', licensed_seats: 25 }] });
 
     await persistPurchasedSeatsOnOrganization(db, INPUT);
 
-    expect(calls[0]!.sql).toContain('$1::integer >= seats_consumed');
+    expect(calls[0]!.sql).not.toMatch(/>=\s*seats_consumed/);
   });
 
-  it('reports an over-subscribed downgrade instead of silently succeeding', async () => {
-    const { db } = makeDb({
-      update: () => [],
-      select: () => [{ id: 'org_1', seats_consumed: 40, stripe_subscription_id: 'sub_123' }],
+  it('stores a purchase below the seats in use and warns that later members lose their seat', async () => {
+    const { db, calls } = makeDb({
+      update: () => [{ id: 'org_1', licensed_seats: 2, seats_consumed: 30 }],
     });
 
-    await expect(persistPurchasedSeatsOnOrganization(db, { ...INPUT, seats: 10 })).resolves.toBe(
-      'below_consumed_seats',
+    await expect(persistPurchasedSeatsOnOrganization(db, { ...INPUT, seats: 2 })).resolves.toBe(
+      'persisted',
     );
-    expect(loggerMocks.error).toHaveBeenCalledWith(
-      expect.objectContaining({ purchasedSeats: 10, seatsConsumed: 40 }),
-      expect.stringContaining('below the seats already occupied'),
+    expect(calls[0]!.params[0]).toBe(2);
+    expect(loggerMocks.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ licensedSeats: 2, seatsConsumed: 30 }),
+      expect.stringContaining('below the seats in use'),
     );
   });
 
@@ -120,6 +120,39 @@ describe('persistPurchasedSeatsOnOrganization', () => {
     expect(loggerMocks.error).toHaveBeenCalledWith(
       expect.objectContaining({ boundSubscriptionId: 'sub_other' }),
       expect.stringContaining('different Stripe subscription'),
+    );
+  });
+});
+
+describe('one organization per seat event', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('writes the organization anchored to the subscription, else the single unbound one, by id', async () => {
+    const { db, calls } = makeDb({ update: () => [{ id: 'org_1', licensed_seats: 25 }] });
+
+    await persistPurchasedSeatsOnOrganization(db, INPUT);
+
+    const sql = calls[0]!.sql;
+    expect(sql).toMatch(/where id = \(\s*select target\.id\s+from public\.organizations target/);
+    expect(sql).toContain('target.stripe_subscription_id = $3::text');
+    expect(sql).toMatch(/sibling\.owner_user_id = \$5::text\s+and sibling\.id <> target\.id/);
+  });
+
+  it('refuses to guess between two unbound organizations of one owner without failing the event', async () => {
+    const { db } = makeDb({
+      update: () => [],
+      select: () => [
+        { id: 'org_1', seats_consumed: 1, stripe_subscription_id: null },
+        { id: 'org_2', seats_consumed: 1, stripe_subscription_id: null },
+      ],
+    });
+
+    await expect(persistPurchasedSeatsOnOrganization(db, INPUT)).resolves.toBe(
+      'ambiguous_organization',
+    );
+    expect(loggerMocks.error).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationIds: ['org_1', 'org_2'] }),
+      expect.stringContaining('more than one unbound organization'),
     );
   });
 });

@@ -23,6 +23,7 @@ vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
 
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 function anthropicModel(predicate: (model: ModelMetadata) => boolean, what: string): string {
   const model = listCanonicalModels().find(
@@ -52,6 +53,7 @@ const FORCED = { type: 'function', function: { name: 'write_note' } };
 
 function processedFor(model: string, thinking?: { type: string }): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-tool-choice-1',
     chatRequest: { model, messages: [], stream: true, tools: [CALLER_TOOL] } as never,

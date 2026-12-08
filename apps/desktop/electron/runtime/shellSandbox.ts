@@ -1,4 +1,4 @@
-import { constants as fsConstants, promises as fs, lstatSync } from 'node:fs';
+import { constants as fsConstants, promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -12,10 +12,7 @@ import {
 import { cliConfigRoot } from '../browser/localClient';
 import { readRegularFile } from './regularFile';
 
-export type ShellSandbox =
-  | { backend: 'seatbelt'; executable: string }
-  | { backend: 'bubblewrap'; executable: string }
-  | { backend: 'none' };
+export type ShellSandbox = { backend: 'seatbelt'; executable: string } | { backend: 'none' };
 
 export type SandboxNetwork = 'deny' | 'allow';
 
@@ -138,7 +135,6 @@ export interface SandboxedSpawnInput {
   sandbox: Exclude<ShellSandbox, { backend: 'none' }>;
   program: string;
   args: readonly string[];
-  cwd: string;
   writableRoots: readonly string[];
   readableRoots: readonly string[];
   /** Resolved paths kept read-only even inside a writable root. */
@@ -149,6 +145,8 @@ export interface SandboxedSpawnInput {
   unreadablePaths: readonly string[];
   /** Paths whose metadata alone may be read, so a realpath walk can pass them. */
   metadataPaths: readonly string[];
+  /** Seatbelt rules denying a checkout's git entries in any case (`seatbeltGitCaseDenials`). */
+  gitCaseDenials: readonly string[];
   network: SandboxNetwork;
   terminal?: boolean;
   /** Whether the run's environment names a developer directory for Apple's tool shims. */
@@ -186,18 +184,17 @@ export async function findExecutable(
   return null;
 }
 
+/**
+ * Seatbelt on macOS, the only platform this app ships on, and none elsewhere:
+ * Linux reports no sandbox until a bubblewrap launch is built on the crate.
+ */
 export async function detectShellSandbox(
   platform: NodeJS.Platform = process.platform,
-  pathValue: string | undefined = process.env['PATH'],
 ): Promise<ShellSandbox> {
   if (platform === 'darwin') {
     return (await isExecutableFile(SEATBELT_EXECUTABLE))
       ? { backend: 'seatbelt', executable: SEATBELT_EXECUTABLE }
       : { backend: 'none' };
-  }
-  if (platform === 'linux') {
-    const executable = await findExecutable('bwrap', pathValue, '/');
-    return executable ? { backend: 'bubblewrap', executable } : { backend: 'none' };
   }
   return { backend: 'none' };
 }
@@ -473,6 +470,7 @@ export function seatbeltProfile(input: {
   pinnedFolders: readonly string[];
   unreadablePaths: readonly string[];
   metadataPaths: readonly string[];
+  gitCaseDenials: readonly string[];
   network: SandboxNetwork;
   terminal?: boolean;
   developerDirNamed: boolean;
@@ -516,39 +514,10 @@ export function seatbeltProfile(input: {
       (value) => `(deny file-write-create file-write-unlink (literal ${seatbeltPath(value)}))`,
     ),
     ...input.protectedPaths.map((value) => `(deny file-write* (subpath ${seatbeltPath(value)}))`),
+    ...input.gitCaseDenials,
     ...seatbeltReadDenials(input.unreadablePaths, input.writableRoots),
   ];
   return `${lines.join('\n')}\n`;
-}
-
-export function bubblewrapArgs(input: Omit<SandboxedSpawnInput, 'sandbox'>): string[] {
-  const args = ['--die-with-parent', '--unshare-pid', '--unshare-uts'];
-  if (input.network === 'deny') args.push('--unshare-net');
-  args.push('--ro-bind', '/', '/', '--tmpfs', '/tmp', '--dev', '/dev', '--proc', '/proc');
-  for (const root of input.writableRoots) {
-    if (!path.isAbsolute(root) || root === '/') {
-      throw new ShellCommandRefused(
-        'sandbox-unavailable',
-        `The sandbox cannot be limited to ${root}.`,
-      );
-    }
-    args.push('--bind', root, root);
-  }
-  // Later mounts win, so the read-only binds follow the writable ones.
-  const binds = new Set<string>();
-  for (const protectedPath of input.protectedPaths) {
-    const target = bubblewrapProtection(protectedPath, input.writableRoots);
-    if (target === 'not-needed') continue;
-    if (target === 'unprotected') {
-      warnUnprotectedOnce(protectedPath);
-      continue;
-    }
-    if (binds.has(target)) continue;
-    binds.add(target);
-    args.push('--ro-bind', target, target);
-  }
-  args.push('--chdir', input.cwd, '--', input.program, ...input.args);
-  return args;
 }
 
 function isWithin(child: string, parent: string): boolean {
@@ -557,60 +526,14 @@ function isWithin(child: string, parent: string): boolean {
   );
 }
 
-function exists(value: string): boolean {
-  try {
-    lstatSync(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * The existing path to bind read-only over a protected one: the path itself,
- * or for a missing one its nearest existing ancestor below the writable root.
- * A missing path directly in a writable root has nothing to bind over, and no
- * placeholder is made: bubblewrap would create it on the host through the
- * writable bind, and an empty file where a loader expects JSON breaks it.
- */
-function bubblewrapProtection(
-  protectedPath: string,
-  writableRoots: readonly string[],
-): string | 'not-needed' | 'unprotected' {
-  if (exists(protectedPath)) return protectedPath;
-  const root = writableRoots.find((candidate) => isWithin(protectedPath, candidate));
-  if (!root) return 'not-needed';
-  for (
-    let ancestor = path.dirname(protectedPath);
-    ancestor !== root && isWithin(ancestor, root);
-    ancestor = path.dirname(ancestor)
-  ) {
-    if (exists(ancestor)) return ancestor;
-  }
-  return 'unprotected';
-}
-
-const reportedUnprotected = new Set<string>();
-
-function warnUnprotectedOnce(protectedPath: string): void {
-  if (reportedUnprotected.has(protectedPath)) return;
-  reportedUnprotected.add(protectedPath);
-  console.warn(
-    `[shell] bubblewrap cannot keep ${protectedPath} read-only until it exists; a sandboxed command can create it.`,
-  );
-}
-
 export function planSandboxedSpawn(input: SandboxedSpawnInput): SandboxedSpawn {
   if (input.writableRoots.length === 0) {
     throw new ShellCommandRefused('sandbox-unavailable', 'A sandboxed command needs a folder.');
   }
-  if (input.sandbox.backend === 'seatbelt') {
-    return {
-      command: input.sandbox.executable,
-      args: ['-p', seatbeltProfile(input), input.program, ...input.args],
-    };
-  }
-  return { command: input.sandbox.executable, args: bubblewrapArgs(input) };
+  return {
+    command: input.sandbox.executable,
+    args: ['-p', seatbeltProfile(input), input.program, ...input.args],
+  };
 }
 
 async function realpathOr(value: string): Promise<string> {
@@ -738,8 +661,9 @@ const CONFIG_READ_LIMIT = 1024 * 1024;
 
 /**
  * At most `limit` bytes of a regular file, or null. Links are followed only
- * where git itself follows them: a linked `.git` file, `commondir` or global
- * config is a real setup, while git refuses a linked `.gitmodules`.
+ * where git itself follows them and nothing is granted from what they say: a
+ * linked `commondir` or global config is a real setup, while git refuses a
+ * linked `.gitmodules`.
  */
 async function readText(file: string, limit: number, followLinks: boolean): Promise<string | null> {
   return (await readRegularFile(file, limit, { followLinks }))?.toString('utf8') ?? null;
@@ -764,7 +688,7 @@ export async function gitMetadataPaths(root: string): Promise<string[]> {
   let gitDir: string | null = null;
   const stat = await fs.stat(dotGit).catch(() => null);
   if (stat?.isFile()) {
-    const line = (await readText(dotGit, GIT_FILE_READ_LIMIT, true))?.split('\n')[0] ?? '';
+    const line = (await readText(dotGit, GIT_FILE_READ_LIMIT, false))?.split('\n')[0] ?? '';
     const target = line.startsWith(GITDIR_PREFIX) ? line.slice(GITDIR_PREFIX.length).trim() : '';
     if (target) gitDir = path.isAbsolute(target) ? target : path.join(resolvedRoot, target);
   } else if (stat?.isDirectory()) {
@@ -1154,22 +1078,145 @@ export async function hostUserGitConfigPaths(
 }
 
 /**
+ * The path `text`, a line git wrote in a file in `folder`, names, resolved:
+ * an absolute path as it is, a relative one from `folder`. Null when it does
+ * not exist. Mirrors `named_from` in the sandbox-policy crate.
+ */
+async function namedFrom(folder: string, text: string | undefined): Promise<string | null> {
+  if (!text) return null;
+  return fs.realpath(path.resolve(folder, text)).catch(() => null);
+}
+
+async function recordedIn(gitDir: string, file: string): Promise<string | null> {
+  const text = await readText(path.join(gitDir, file), GIT_FILE_READ_LIMIT, false);
+  return namedFrom(gitDir, text?.split('\n')[0]?.trim());
+}
+
+/**
+ * The git directories outside `root` a sandboxed git may read, which are the
+ * only paths outside the roots any root's contents can earn: for a linked
+ * worktree at `root`, its own git directory G and the shared one C, and for
+ * a submodule, G alone. The `.git` file naming G is one a sandboxed command
+ * can write, so G must name `root` back from its own side, which a command
+ * confined to its roots cannot forge:
+ *
+ * - `<root>/.git` is a regular file, spelled exactly so on disk and read
+ *   without following links, whose `gitdir:` line names a folder G outside
+ *   every writable root;
+ * - G's `gitdir` names `<root>/.git` and its `commondir` names a folder C with
+ *   G in `C/worktrees`, as git writes them for a linked worktree; or, with no
+ *   `commondir`, the `core.worktree` in G's `config` names `root`, as git
+ *   writes it for a submodule;
+ * - neither G nor C is, holds or lies inside an unreadable path.
+ *
+ * A checkout made by `git init --separate-git-dir` names nothing back and
+ * gets none. Mirrors `external_git_dirs` in the sandbox-policy crate, which
+ * asks G to be outside `root` alone.
+ */
+export async function externalGitDirectories(
+  root: string,
+  writableRoots: readonly string[],
+  unreadablePaths: readonly string[] = [],
+): Promise<string[]> {
+  const resolvedRoot = await fs.realpath(root).catch(() => null);
+  if (resolvedRoot === null) return [];
+  const dotGit = path.join(resolvedRoot, GIT_METADATA_ENTRY);
+  const entries = await fs.readdir(resolvedRoot, { withFileTypes: true }).catch(() => []);
+  if (!entries.some((entry) => entry.name === GIT_METADATA_ENTRY && entry.isFile())) return [];
+  const line = (await readText(dotGit, GIT_FILE_READ_LIMIT, false))?.split('\n')[0] ?? '';
+  if (!line.startsWith(GITDIR_PREFIX)) return [];
+  const gitDir = await namedFrom(resolvedRoot, line.slice(GITDIR_PREFIX.length).trim());
+  const writable = await Promise.all(writableRoots.map(realpathOr));
+  if (
+    gitDir === null ||
+    !(await fs.stat(gitDir).catch(() => null))?.isDirectory() ||
+    writable.some((zone) => isWithin(gitDir, zone))
+  ) {
+    return [];
+  }
+  let vouched: string[] = [];
+  const commonDir = await recordedIn(gitDir, 'commondir');
+  if (commonDir !== null) {
+    if (
+      path.dirname(gitDir) === path.join(commonDir, 'worktrees') &&
+      (await recordedIn(gitDir, 'gitdir')) === dotGit
+    ) {
+      vouched = [gitDir, commonDir];
+    }
+  } else {
+    const config = await readText(path.join(gitDir, 'config'), CONFIG_READ_LIMIT, false);
+    const worktree =
+      config === null
+        ? undefined
+        : gitConfigValues(config, (section) => section === 'core', 'worktree').at(-1);
+    if ((await namedFrom(gitDir, worktree)) === resolvedRoot) vouched = [gitDir];
+  }
+  const hidden = await Promise.all(unreadablePaths.map(resolveExistingPrefix));
+  const overlapsHidden = vouched.some((directory) =>
+    hidden.some((hiddenPath) => isWithin(hiddenPath, directory) || isWithin(directory, hiddenPath)),
+  );
+  return overlapsHidden ? [] : vouched;
+}
+
+/**
  * What a sandboxed git must read outside the writable roots: the git
- * metadata of each root, which a linked worktree keeps outside its checkout,
- * and the user's git configuration. Each is named both as spelled and
- * resolved, since a dotfile is often a link, and a path the profile cannot
- * quote safely is left out rather than refusing the command.
+ * directories a linked worktree or submodule root keeps elsewhere, as
+ * `externalGitDirectories` vouches for them, and the user's git
+ * configuration. Nothing inside a root needs a grant. Each config file is
+ * named both as spelled and resolved, since a dotfile is often a link, and a
+ * path the profile cannot quote safely is left out rather than refusing the
+ * command.
  */
 export async function seatbeltGitReadPaths(
   writableRoots: readonly string[],
   gitConfigPaths: readonly string[],
+  unreadablePaths: readonly string[] = [],
 ): Promise<string[]> {
   const candidates: string[] = [];
-  for (const root of writableRoots) candidates.push(...(await gitMetadataPaths(root)));
+  for (const root of writableRoots) {
+    candidates.push(...(await externalGitDirectories(root, writableRoots, unreadablePaths)));
+  }
   for (const configPath of gitConfigPaths) {
     candidates.push(configPath, await resolveExistingPrefix(configPath));
   }
   return [...new Set(candidates)].filter(isSeatbeltSafePath);
+}
+
+const ANY_CASE_GIT = seatbeltRegexLiteral(GIT_METADATA_ENTRY, true);
+const ANY_CASE_SUBMODULE_MAP = seatbeltRegexLiteral(SUBMODULE_MAP_FILE, true);
+
+/**
+ * Seatbelt denials of `.git` and `.gitmodules` at the top of each writable
+ * root, and of `.git` in each nested checkout folder below one, in any case.
+ * The by-path denials name them as spelled, and a case-insensitive volume
+ * opens `.GIT` as `.git`: a command that made `.GIT` would give host git a
+ * repository of its own to find. A repository a test suite makes deeper in a
+ * project stays creatable. Mirrors the regex half of `seatbelt_git_denials`
+ * in the sandbox-policy crate.
+ */
+export async function seatbeltGitCaseDenials(writableRoots: readonly string[]): Promise<string[]> {
+  const rules: string[] = [];
+  const checkouts: string[] = [];
+  for (const root of writableRoots) {
+    const top = await realpathOr(root);
+    const pattern = `^${seatbeltRegexLiteral(top, false)}/(${ANY_CASE_GIT}|${ANY_CASE_SUBMODULE_MAP})(/.*)?$`;
+    rules.push(`(deny file-write* ${seatbeltRegex(pattern)})`);
+    for (const entry of await gitMetadataPaths(root)) {
+      const folder = path.dirname(entry);
+      if (path.basename(entry) !== GIT_METADATA_ENTRY || folder === top || !isWithin(folder, top)) {
+        continue;
+      }
+      for (const spelling of await writeDenialSpellings(folder)) {
+        const literal = seatbeltRegexLiteral(spelling, false);
+        if (isSeatbeltSafePath(spelling) && !checkouts.includes(literal)) checkouts.push(literal);
+      }
+    }
+  }
+  const after = `/${ANY_CASE_GIT}(/.*)?`;
+  for (const folders of seatbeltAlternations(checkouts, `^${after}`)) {
+    rules.push(`(deny file-write* ${seatbeltRegex(`^${folders}${after}$`)})`);
+  }
+  return rules;
 }
 
 /**

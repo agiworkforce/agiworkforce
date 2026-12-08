@@ -69,6 +69,7 @@ import {
   cloudCodeRestoreRefusedGoal,
   cloudCodeWorkspaceLabel,
 } from './presentation';
+import { takeCloudCodeGoal } from './goalHandoff';
 import { useCloudCodeAccess } from './useCloudCodeAccess';
 import { useCloudCodeChanges } from './useCloudCodeChanges';
 import { useCloudCodeSession, type CloudCodeTurnOptions } from './useCloudCodeSession';
@@ -228,12 +229,10 @@ function CenteredState({ children }: { children: ReactNode }) {
 function SessionView({
   sessionId,
   accountKey,
-  initialGoal,
   onBack,
 }: {
   sessionId: string;
   accountKey: string;
-  initialGoal?: string;
   onBack: () => void;
 }) {
   const colors = useThemeColors();
@@ -301,8 +300,7 @@ function SessionView({
   );
   const scrollRef = useRef<ScrollView>(null);
   const nearBottom = useRef(true);
-  const initialGoalSent = useRef(false);
-  const router = useRouter();
+  const stagedGoal = useRef<string | null>(null);
 
   useEffect(() => {
     if (!hasRefusedSend) return;
@@ -311,15 +309,19 @@ function SessionView({
   }, [hasRefusedSend, recoverRefusedSend, setDraft]);
 
   useEffect(() => {
-    const goal = initialGoal?.trim();
-    if (!goal || initialGoalSent.current) return;
+    const goal = takeCloudCodeGoal({ accountKey, sessionId });
+    if (goal) stagedGoal.current = goal;
+  }, [accountKey, sessionId]);
+
+  useEffect(() => {
+    const goal = stagedGoal.current;
+    if (!goal) return;
     if (view.status !== 'ready' || view.session?.state !== 'ready') return;
-    initialGoalSent.current = true;
-    router.setParams({ goal: undefined });
+    stagedGoal.current = null;
     void send(goal, turnOptions).then((sent) => {
       if (!sent) setDraft((current) => cloudCodeRestoreRefusedGoal(current, goal));
     });
-  }, [initialGoal, router, send, setDraft, turnOptions, view.session?.state, view.status]);
+  }, [send, setDraft, turnOptions, view.session?.state, view.status]);
 
   useEffect(() => {
     if (
@@ -587,13 +589,7 @@ function SessionView({
   );
 }
 
-export function CloudCodeSessionScreen({
-  sessionId,
-  initialGoal,
-}: {
-  sessionId: string;
-  initialGoal?: string;
-}) {
+export function CloudCodeSessionScreen({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const access = useCloudCodeAccess();
 
@@ -617,7 +613,6 @@ export function CloudCodeSessionScreen({
       key={`${access.accountKey}:${sessionId}`}
       sessionId={sessionId}
       accountKey={access.accountKey}
-      initialGoal={initialGoal}
       onBack={handleBack}
     />
   );

@@ -121,7 +121,7 @@ describe('waking the agent home', () => {
         network: { denyOut: expect.arrayContaining(['10.0.0.0/8', '169.254.0.0/16']) },
       }),
     );
-    expect(lockdown).toHaveBeenCalledWith(fakeSandbox);
+    expect(lockdown).toHaveBeenCalledWith(fakeSandbox, undefined);
     expect(metering.reserve).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'user-1', planTier: 'max', ttlMs: 30 * 60_000 }),
     );
@@ -132,6 +132,12 @@ describe('waking the agent home', () => {
       lastActivityMs: 1_000,
       conversationId: 'conv-1',
     });
+  });
+
+  it("hands the turn's site rules to the lockdown", async () => {
+    const siteRules = { allow: ['allowed.example'], deny: [] };
+    await wakeAgentHome({ ...OWNER, siteRules }, () => 1_000);
+    expect(lockdown).toHaveBeenLastCalledWith(fakeSandbox, siteRules);
   });
 
   it('starts nothing when the machine time cannot be reserved', async () => {

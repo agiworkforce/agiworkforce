@@ -29,7 +29,8 @@ vi.mock('@/lib/server/rls-db', () => ({
 vi.mock('@/lib/services/organization-policy-code-gate', () => ({
   buildWorkspaceCodeGateResponse: mocks.codeGate,
 }));
-vi.mock('@/lib/github-app', () => ({
+vi.mock('@/lib/github-app', async (importOriginal) => ({
+  ...(await importOriginal<GithubAppModule>()),
   generateGitHubInstallState: vi.fn(() => 'c'.repeat(64)),
   getGitHubAppInstallUrl: vi.fn(() => 'https://github.com/apps/agi/installations/new'),
   getGitHubUserAuthorizationUrl: vi.fn(
@@ -39,6 +40,7 @@ vi.mock('@/lib/github-app', () => ({
 }));
 
 import { GET } from './route';
+type GithubAppModule = typeof import('@/lib/github-app');
 
 describe('GitHub installation start ownership proof', () => {
   beforeEach(() => {
@@ -67,9 +69,11 @@ describe('GitHub installation start ownership proof', () => {
     );
     expect(mocks.cookieSet).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: 'github_install_state',
-        value: 'c'.repeat(64),
+        name: '__Host-github_install_state',
+        value: `${'c'.repeat(64)}.user-1`,
         httpOnly: true,
+        secure: true,
+        path: '/',
         sameSite: 'lax',
         maxAge: 600,
       }),
@@ -112,9 +116,10 @@ describe('GitHub installation start ownership proof', () => {
     );
     expect(mocks.cookieSet).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: 'github_pending_installation_id',
-        value: '11',
-        path: '/api/github/oauth/callback',
+        name: '__Host-github_pending_installation_id',
+        value: '11.user-1',
+        secure: true,
+        path: '/',
       }),
     );
     expect(mocks.cookieSet).toHaveBeenCalledWith(

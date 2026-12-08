@@ -14,6 +14,12 @@ vi.mock('@/lib/server/rls-db', () => {
 });
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => undefined) }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => undefined) }));
+// A push with baseVersion 0 creates a project, so the route asks the workspace's
+// Projects switch first; that gate fails closed without a policy store, and its
+// own cases live in app/api/projects/sync/__tests__/route.live.test.ts.
+vi.mock('@/app/api/projects/project-creation-gate', () => ({
+  refuseProjectCreation: vi.fn(async () => null),
+}));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: getSubscriptionMock },
 }));

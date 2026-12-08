@@ -21,6 +21,10 @@ import {
   type E2BSessionScope,
 } from '@/lib/e2b/session-store';
 import { logger } from '@/lib/logger';
+import { isAppError } from '@/lib/errors';
+import { assertCapabilityAvailable } from '@/lib/feature-flags/capability-gate';
+import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
+import { managedCloudDataRegion } from '@/lib/server/data-region';
 import type { RoutingTaskType } from '@agiworkforce/routing';
 import { getModelMetadataById } from '@agiworkforce/types';
 import { buildServerProviderAdapter } from './provider-adapter-service';
@@ -71,6 +75,8 @@ import {
   type CloudCodeAgentEvent,
   type CloudCodeAgentResult,
   type CloudCodePreApproved,
+  type CloudCodeToolOutcome,
+  type CloudCodeToolRunner,
   type CloudCodeTurnUsage,
   type RunCloudCodeAgentTurnInput,
 } from './cloud-code-agent-loop';
@@ -273,6 +279,58 @@ function persistedFailureMessage(error: unknown, turnId: string, sessionId: stri
  * something else, and a failure here must not mask the original error or skip
  * the settlement that follows it.
  */
+const CLOUD_EXECUTION_LABEL = 'Running code';
+
+/**
+ * Who the operator switches are read for on a Code turn. The turn may run long
+ * after the request that started it, or with none at all, so its surface,
+ * country and client build are read as unknown.
+ */
+function codeTurnKillSwitchSubject(owner: CloudCodeOwner, planTier: string): FlagSubject {
+  return {
+    userId: owner.userId,
+    workspaceId: owner.organizationId,
+    role: null,
+    plan: planTier,
+    region: managedCloudDataRegion(),
+    country: null,
+    surface: null,
+    clientVersion: null,
+    internalStaff: false,
+    unknownFacts: ['surface', 'country', 'clientVersion'],
+  };
+}
+
+/** Why cloud execution may not run now, or null while it may. A switch that cannot be read refuses. */
+async function cloudExecutionRefusal(subject: FlagSubject): Promise<string | null> {
+  try {
+    await assertCapabilityAvailable(subject, 'canUseCloudExecution', CLOUD_EXECUTION_LABEL);
+    return null;
+  } catch (error) {
+    return isAppError(error) ? error.message : `${CLOUD_EXECUTION_LABEL} is unavailable right now.`;
+  }
+}
+
+/** Reads the switch again before every call that reaches the workspace. */
+function switchGatedRunner(runner: CloudCodeToolRunner, subject: FlagSubject): CloudCodeToolRunner {
+  const gated =
+    <A extends unknown[]>(run: (...args: A) => Promise<CloudCodeToolOutcome>) =>
+    async (...args: A): Promise<CloudCodeToolOutcome> => {
+      const refusal = await cloudExecutionRefusal(subject);
+      return refusal ? { output: refusal, isError: true } : run(...args);
+    };
+  return {
+    readFile: gated((path: string) => runner.readFile(path)),
+    listFiles: gated((path: string | undefined) => runner.listFiles(path)),
+    runCommand: gated((command: string, timeoutMs: number) =>
+      runner.runCommand(command, timeoutMs),
+    ),
+    runSharedExecutionTool: gated((name: string, args: Record<string, unknown>) =>
+      runner.runSharedExecutionTool(name, args),
+    ),
+  };
+}
+
 async function markTurnFailed(
   db: DatabaseAdapter,
   owner: CloudCodeOwner,
@@ -711,6 +769,12 @@ async function runClaimedAgentTurn(
         );
   const approvalPolicy = await loadToolApprovalPolicy(db, owner.userId);
   const { stepBound, mode } = await readTurnControls(db, owner, turnId);
+  const killSwitchSubject = codeTurnKillSwitchSubject(owner, planTier);
+  const switchedOff = await cloudExecutionRefusal(killSwitchSubject);
+  if (switchedOff) {
+    await markTurnFailed(db, owner, turnId, switchedOff, 'error');
+    throw new CloudCodeUnavailableError(switchedOff);
+  }
 
   let reservation: ManagedUsageRequestReservation;
   try {
@@ -869,7 +933,12 @@ async function runClaimedAgentTurn(
   try {
     if (harness) {
       const projectStep = createHarnessStepProjector(session.workspacePath);
-      result = await runCloudCodeHarnessTurn({
+      // The harness runs its own tools inside the sandbox, with no hook before
+      // each one, so the switch is read again as each tool starts and a closed
+      // switch ends the run there.
+      const switchStop = new AbortController();
+      const midTurn: { refusal: string | null } = { refusal: null };
+      const harnessResult = await runCloudCodeHarnessTurn({
         runner: harness,
         executor,
         goal: task,
@@ -877,13 +946,21 @@ async function runClaimedAgentTurn(
         provider,
         model,
         harnessModel: resolveHarnessModel(harness.runtimeId, model, planTier),
-        signal: deadline.signal,
+        signal: AbortSignal.any([deadline.signal, switchStop.signal]),
         maxDurationMs: CLOUD_CODE_AGENT_TURN_BUDGET_MS,
         ...(stepBound !== null ? { maxTurns: stepBound } : {}),
         onEvent: async (event) => {
+          if (event.type === 'tool-execution-start' && midTurn.refusal === null) {
+            midTurn.refusal = await cloudExecutionRefusal(killSwitchSubject);
+            if (midTurn.refusal !== null) switchStop.abort();
+          }
           for (const step of projectStep(event)) await recordStep(step);
         },
       });
+      result =
+        midTurn.refusal === null
+          ? harnessResult
+          : { ...harnessResult, stopReason: 'error', errorMessage: midTurn.refusal };
     } else {
       const projectInstructions = await readCloudCodeProjectInstructions(
         executor,
@@ -893,7 +970,10 @@ async function runClaimedAgentTurn(
         adapter: buildServerProviderAdapter(provider),
         model,
         goal: task,
-        runner: createCloudCodeToolRunner(executor, session.workspacePath),
+        runner: switchGatedRunner(
+          createCloudCodeToolRunner(executor, session.workspacePath),
+          killSwitchSubject,
+        ),
         // The composed signal, not the raw request signal: the turn must abort on
         // its own budget as well as on a client disconnect, so the unwind below
         // runs inside the platform's window instead of being killed mid-turn.

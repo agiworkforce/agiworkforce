@@ -139,6 +139,7 @@ import { stopHealthChecks, stopReconnectRecovery } from '@/services/companion';
 import { useAgentStore } from '../stores/agentStore';
 import { useConnectionStore } from '../stores/connectionStore';
 import { useTierStore } from '../src/features/billing/store';
+import { stageRouteHandoff, takeRouteHandoff } from '../src/navigation/routeHandoff';
 
 describe('CompanionScreen', () => {
   beforeEach(() => {
@@ -245,6 +246,10 @@ describe('CompanionScreen, plan without remote control', () => {
     useTierStore.setState({ tier: 'free', lastRefreshedAt: null });
   });
 
+  afterEach(() => {
+    takeRouteHandoff('companion-pairing-code');
+  });
+
   afterAll(() => {
     mockSearchParams = {};
     useTierStore.setState({ tier: 'free', lastRefreshedAt: null });
@@ -262,8 +267,30 @@ describe('CompanionScreen, plan without remote control', () => {
     expect(screen.queryByText(/upgrade|price|\$/i)).toBeNull();
   });
 
-  it('does not pair from a deep link while the plan lacks the capability', () => {
+  it('does not pair from a pairing link while the plan lacks the capability, and keeps no code', () => {
     useTierStore.setState({ tier: 'free', lastRefreshedAt: '2026-11-14T00:00:00.000Z' });
+    stageRouteHandoff('companion-pairing-code', 'ABCD1234');
+
+    render(<CompanionScreen />);
+
+    expect(connect).not.toHaveBeenCalled();
+    expect(takeRouteHandoff('companion-pairing-code')).toBeNull();
+  });
+
+  it('keeps the pairing flow for a paid plan', () => {
+    useTierStore.setState({ tier: 'pro', lastRefreshedAt: '2026-11-14T00:00:00.000Z' });
+    stageRouteHandoff('companion-pairing-code', 'ABCD1234');
+
+    const screen = render(<CompanionScreen />);
+
+    expect(screen.queryByLabelText('unavailable-entitlement')).toBeNull();
+    expect(screen.getByTestId('disconnected-view')).toBeTruthy();
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(connect).toHaveBeenCalledWith('ABCD1234');
+  });
+
+  it('never pairs from a pairing code that arrives as a route param', () => {
+    useTierStore.setState({ tier: 'pro', lastRefreshedAt: '2026-11-14T00:00:00.000Z' });
     mockSearchParams = { pairingCode: 'ABCD1234' };
 
     render(<CompanionScreen />);
@@ -271,15 +298,15 @@ describe('CompanionScreen, plan without remote control', () => {
     expect(connect).not.toHaveBeenCalled();
   });
 
-  it('keeps the pairing flow for a paid plan', () => {
+  it('pairs from a link that arrives while the screen is already open', () => {
     useTierStore.setState({ tier: 'pro', lastRefreshedAt: '2026-11-14T00:00:00.000Z' });
-    mockSearchParams = { pairingCode: 'ABCD1234' };
+    render(<CompanionScreen />);
+    expect(connect).not.toHaveBeenCalled();
 
-    const screen = render(<CompanionScreen />);
+    act(() => stageRouteHandoff('companion-pairing-code', 'WXYZ9876'));
 
-    expect(screen.queryByLabelText('unavailable-entitlement')).toBeNull();
-    expect(screen.getByTestId('disconnected-view')).toBeTruthy();
-    expect(connect).toHaveBeenCalledWith('ABCD1234');
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(connect).toHaveBeenCalledWith('WXYZ9876');
   });
 
   it('keeps an already paired computer reachable on a Free plan', () => {

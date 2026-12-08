@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   openTotpSecret: vi.fn(),
   rememberEnrollment: vi.fn(),
   readSessionFactorAge: vi.fn(),
+  readSessionStarts: vi.fn(),
   recordAuditEvent: vi.fn(),
   requireCsrfToken: vi.fn(),
   withRateLimit: vi.fn(),
@@ -86,6 +87,10 @@ vi.mock('@/lib/mfa-policy-gate', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule4>()),
   rememberMfaEnrollment: mocks.rememberEnrollment,
 }));
+vi.mock('@/lib/auth/session-age', async (importOriginal) => ({
+  ...(await importOriginal<SessionAgeModule>()),
+  readSessionStarts: mocks.readSessionStarts,
+}));
 vi.mock('@/lib/server/step-up/session-proof', async (importOriginal) => ({
   ...(await importOriginal<SessionProofModule>()),
   readSessionFactorAge: mocks.readSessionFactorAge,
@@ -96,6 +101,7 @@ process.env['CSRF_SECRET'] = 'step-up-route-secret-that-is-long-enough';
 import { createError } from '@/lib/errors';
 import { GET, POST } from '../route';
 import { verifyStepUpGrant, resetStepUpSigningKeyCache } from '@/lib/server/step-up/grant-token';
+type SessionAgeModule = typeof import('@/lib/auth/session-age');
 
 const ACCOUNT = 'product-account-7';
 const SUBJECT = 'native-subject-9';
@@ -103,6 +109,8 @@ const SESSION = 'sess_native_9';
 const ORG = '11111111-1111-4111-8111-111111111111';
 const DB = { query: mocks.query };
 const SERVICE_DB = { query: vi.fn(), withUser: vi.fn() };
+const MINUTE_MS = 60_000;
+const DAY_MS = 86_400_000;
 
 function providerUser(
   secondFactor = true,
@@ -144,6 +152,10 @@ beforeEach(() => {
   mocks.requireCsrfToken.mockResolvedValue(null);
   mocks.withRateLimit.mockResolvedValue(null);
   mocks.readSessionFactorAge.mockResolvedValue({ firstFactorMinutes: 30, secondFactorMinutes: 0 });
+  mocks.readSessionStarts.mockResolvedValue({
+    startedAt: Date.now() - DAY_MS,
+    effectiveStartedAt: Date.now() - DAY_MS,
+  });
 });
 
 describe('POST /api/auth/step-up', () => {
@@ -233,6 +245,56 @@ describe('POST /api/auth/step-up', () => {
     expect(response.status).toBe(200);
     expect((await response.json()).method).toBe('first_factor');
     expect(mocks.getUser).toHaveBeenCalledExactlyOnceWith(SUBJECT);
+  });
+
+  it('refuses a first factor that came from the desktop ticket sign-in that began the session', async () => {
+    mocks.getUser.mockResolvedValue(providerUser(false));
+    mocks.readSessionStarts.mockResolvedValue({
+      startedAt: Date.now() - MINUTE_MS,
+      effectiveStartedAt: Date.now() - 20 * DAY_MS,
+    });
+    // The ticket sign-in that began the session a minute ago is its first
+    // factor, so the factor reads as old as the session.
+    mocks.readSessionFactorAge.mockResolvedValue({
+      firstFactorMinutes: 1,
+      secondFactorMinutes: null,
+    });
+
+    const response = await POST(request('POST', { action: 'password.change' }));
+
+    expect(response.status).toBe(403);
+    const body = await response.json();
+    expect(body.token).toBeUndefined();
+    expect(body.error.code).toBe('STEP_UP_VERIFICATION_REQUIRED');
+    expect(mocks.readSessionStarts).toHaveBeenCalledWith(expect.anything(), SESSION, SUBJECT);
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('accepts a reverification made after a desktop-granted session began', async () => {
+    mocks.getUser.mockResolvedValue(providerUser(false));
+    mocks.readSessionStarts.mockResolvedValue({
+      startedAt: Date.now() - 30 * MINUTE_MS,
+      effectiveStartedAt: Date.now() - 20 * DAY_MS,
+    });
+    mocks.readSessionFactorAge.mockResolvedValue({
+      firstFactorMinutes: 1,
+      secondFactorMinutes: null,
+    });
+
+    const response = await POST(request('POST', { action: 'password.change' }));
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).method).toBe('first_factor');
+  });
+
+  it('mints nothing when the session start cannot be read for a fresh factor', async () => {
+    mocks.readSessionStarts.mockResolvedValue(null);
+    mocks.readSessionFactorAge.mockResolvedValue({ firstFactorMinutes: 0, secondFactorMinutes: 0 });
+
+    const response = await POST(request('POST', { action: 'email.change' }));
+
+    expect(response.status).toBe(503);
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 
   it('returns a CSRF refusal before resolving an account or reading factors', async () => {

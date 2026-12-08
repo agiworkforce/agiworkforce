@@ -150,7 +150,13 @@ describe('RT-05: GitHub webhook uses Neon DB in background task', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockNeonQuery.mockResolvedValue([
-      { user_id: 'user-1', pr_review_enabled: true, review_model: null },
+      {
+        user_id: 'user-1',
+        pr_review_enabled: true,
+        review_model: null,
+        verified_repositories: ['owner/repo'],
+        writable_repositories: ['owner/repo'],
+      },
     ]);
 
     mockFetch.mockResolvedValue({

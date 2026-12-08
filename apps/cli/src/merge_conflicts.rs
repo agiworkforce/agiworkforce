@@ -485,7 +485,9 @@ pub fn resolution_patch(
 
 fn git_stdout(root: &Path, args: &[&str]) -> Option<String> {
     let mut command = agiworkforce_worktree::host_git();
-    command.arg("-C").arg(root).args(args);
+    command.arg("-C").arg(root);
+    agiworkforce_worktree::name_bare_git_dir(&mut command, root);
+    command.args(args);
     let output = crate::platform::runtime::git::host_git_output(command).ok()?;
     output
         .status
