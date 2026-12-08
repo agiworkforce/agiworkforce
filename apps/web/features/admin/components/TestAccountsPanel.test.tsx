@@ -22,7 +22,13 @@ const ENTRY = {
   createdAt: '2026-12-08T10:00:00.000Z',
   removedAt: null,
   removedBy: null,
+  planOverride: null as string | null,
 };
+
+const PLAN_OPTIONS = [
+  { tier: 'basic', label: 'Basic' },
+  { tier: 'pro', label: 'Premium' },
+];
 
 function jsonResponse(body: unknown, status = 200): Response {
   return {
@@ -48,8 +54,8 @@ function writes() {
 function serve(write?: Response) {
   mocks.fetch.mockImplementation(async (_path: string, init: RequestInit = {}) =>
     init.method
-      ? (write ?? jsonResponse({ testAccounts: [ENTRY] }))
-      : jsonResponse({ testAccounts: [ENTRY] }),
+      ? (write ?? jsonResponse({ testAccounts: [ENTRY], planOptions: PLAN_OPTIONS }))
+      : jsonResponse({ testAccounts: [ENTRY], planOptions: PLAN_OPTIONS }),
   );
 }
 
@@ -152,5 +158,56 @@ describe('TestAccountsPanel', () => {
       body: { userId: 'user_qa_1', confirm: true },
     });
     expect(mocks.withStepUp).toHaveBeenCalledWith(expect.any(Function), 'user_qa_1');
+  });
+
+  it('sets a plan only after a confirmation that names the consequence, with a step-up for that plan', async () => {
+    serve(
+      jsonResponse({
+        testAccounts: [{ ...ENTRY, planOverride: 'pro' }],
+        planOptions: PLAN_OPTIONS,
+      }),
+    );
+    render(<TestAccountsPanel />);
+    const select = await screen.findByLabelText('Plan for qa@example.test');
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Own plan (Free)', 'Basic', 'Premium']);
+
+    fireEvent.change(select, { target: { value: 'pro' } });
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Serve qa@example.test as Premium?');
+    expect(dialog).toHaveTextContent('with no payment and no Stripe record');
+    expect(writes()).toEqual([]);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Serve as Premium' }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]).toMatchObject({
+      path: '/api/admin/test-accounts',
+      method: 'PATCH',
+      body: { userId: 'user_qa_1', planOverride: 'pro', confirm: true },
+    });
+    expect(mocks.withStepUp).toHaveBeenCalledWith(expect.any(Function), 'user_qa_1:plan:pro');
+    expect(await screen.findByText('Test account plan set.')).toBeInTheDocument();
+  });
+
+  it('clears a plan after a confirmation that says the account goes back to Free', async () => {
+    mocks.fetch.mockImplementation(async (_path: string, init: RequestInit = {}) =>
+      jsonResponse({
+        testAccounts: [{ ...ENTRY, planOverride: init.method ? null : 'pro' }],
+        planOptions: PLAN_OPTIONS,
+      }),
+    );
+    render(<TestAccountsPanel />);
+    const select = await screen.findByLabelText('Plan for qa@example.test');
+    await waitFor(() => expect(select).toHaveValue('pro'));
+    fireEvent.change(select, { target: { value: '' } });
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('goes back to its own plan, Free');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Clear plan' }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]).toMatchObject({ method: 'PATCH', body: { planOverride: null } });
+    expect(mocks.withStepUp).toHaveBeenCalledWith(expect.any(Function), 'user_qa_1:plan:none');
   });
 });

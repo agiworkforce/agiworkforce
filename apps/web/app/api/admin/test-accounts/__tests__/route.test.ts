@@ -65,13 +65,15 @@ const service = vi.hoisted(() => ({
   listTestAccounts: vi.fn(),
   registerTestAccount: vi.fn(),
   removeTestAccount: vi.fn(),
+  setTestAccountPlanOverride: vi.fn(),
+  testAccountPlanOptions: vi.fn(() => [{ tier: 'pro', label: 'Premium' }]),
   TEST_ACCOUNT_REASON_MAX_LENGTH: 280,
 }));
 vi.mock('@/lib/server/test-accounts-admin', () => service);
 
 import { requireCsrfToken } from '@/lib/csrf';
 import { withRateLimit } from '@/lib/rate-limit';
-import { DELETE, GET, POST } from '../route';
+import { DELETE, GET, PATCH, POST } from '../route';
 
 function req(method: string, body?: unknown): NextRequest {
   return new NextRequest('http://localhost:3000/api/admin/test-accounts', {
@@ -95,6 +97,10 @@ beforeEach(() => {
     state.order.push('write');
     return [];
   });
+  service.setTestAccountPlanOverride.mockReset().mockImplementation(async () => {
+    state.order.push('write');
+    return [];
+  });
 });
 
 const allowed: Who[] = [{ kind: 'platform_admin' }, { kind: 'staff', role: 'engineering' }];
@@ -107,6 +113,10 @@ describe('GET /api/admin/test-accounts', () => {
     const res = await GET(req('GET'));
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(await res.json()).toEqual({
+      testAccounts: [],
+      planOptions: [{ tier: 'pro', label: 'Premium' }],
+    });
   });
 
   it.each(denied)('answers 404 to the %s role', async (role) => {
@@ -198,10 +208,66 @@ describe('DELETE /api/admin/test-accounts', () => {
   });
 });
 
+describe('PATCH /api/admin/test-accounts', () => {
+  const setPlan = { userId: 'user_t', planOverride: 'pro', confirm: true };
+
+  it.each(allowed)(
+    'sets the plan for %j after a step-up bound to the account and plan',
+    async (who) => {
+      state.who = who;
+      const res = await PATCH(req('PATCH', setPlan));
+      expect(res.status).toBe(200);
+      expect(state.order).toEqual(['capability', 'step-up', 'write']);
+      expect(state.stepUpCalls[0]).toMatchObject({
+        action: 'admin.test_account_change',
+        resourceId: 'user_t:plan:pro',
+      });
+      expect(service.setTestAccountPlanOverride).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'actor_1' }),
+        { targetUserId: 'user_t', planOverride: 'pro' },
+      );
+    },
+  );
+
+  it('binds a clearing proof to clearing, not to any plan', async () => {
+    await PATCH(req('PATCH', { userId: 'user_t', planOverride: null, confirm: true }));
+    expect(state.stepUpCalls[0]).toMatchObject({ resourceId: 'user_t:plan:none' });
+    expect(service.setTestAccountPlanOverride).toHaveBeenCalledWith(expect.anything(), {
+      targetUserId: 'user_t',
+      planOverride: null,
+    });
+  });
+
+  it('refuses without a step-up proof and changes nothing', async () => {
+    state.stepUp = false;
+    expect((await PATCH(req('PATCH', setPlan))).status).toBe(403);
+    expect(service.setTestAccountPlanOverride).not.toHaveBeenCalled();
+  });
+
+  it.each(denied)('answers 404 to the %s role before any step-up', async (role) => {
+    state.who = { kind: 'staff', role };
+    expect((await PATCH(req('PATCH', setPlan))).status).toBe(404);
+    expect(state.stepUpCalls).toHaveLength(0);
+    expect(service.setTestAccountPlanOverride).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a plan outside the self-serve individual plans', { ...setPlan, planOverride: 'enterprise' }],
+    ['the Free plan', { ...setPlan, planOverride: 'free' }],
+    ['no plan field', { userId: 'user_t', confirm: true }],
+    ['no confirmation', { userId: 'user_t', planOverride: 'pro' }],
+  ])('rejects %s before asking for a step-up', async (_label, body) => {
+    expect((await PATCH(req('PATCH', body))).status).toBe(400);
+    expect(state.stepUpCalls).toHaveLength(0);
+    expect(service.setTestAccountPlanOverride).not.toHaveBeenCalled();
+  });
+});
+
 describe('a caller who is not staff learns nothing from the refusals that come before the guard', () => {
   const handlers = [
     ['GET', GET],
     ['POST', POST],
+    ['PATCH', PATCH],
     ['DELETE', DELETE],
   ] as const;
 

@@ -1,9 +1,30 @@
-import {
-  CAPABILITY_DEFINITIONS,
-  ROLE_CAPABILITIES,
-  type StaffRole,
-} from '@/features/admin/lib/staff-capabilities';
+import type { ReactNode } from 'react';
+
+import AccountLookupPanel from '@/features/admin/components/AccountLookupPanel';
+import CostOperationsPanel from '@/features/admin/components/CostOperationsPanel';
+import EconomicsSummaryPanel from '@/features/admin/components/EconomicsSummaryPanel';
+import FeatureFlagsPanel from '@/features/admin/components/FeatureFlagsPanel';
+import FeedbackInboxPanel from '@/features/admin/components/FeedbackInboxPanel';
+import FlagMaintenancePanel from '@/features/admin/components/FlagMaintenancePanel';
+import FreeProgramPanel from '@/features/admin/components/FreeProgramPanel';
+import KillSwitchesPanel from '@/features/admin/components/KillSwitchesPanel';
+import ModelRolloutPanel from '@/features/admin/components/ModelRolloutPanel';
+import OverviewStatsPanel from '@/features/admin/components/OverviewStatsPanel';
+import PlatformLeversPanel from '@/features/admin/components/PlatformLeversPanel';
+import ProductMetricsPanel from '@/features/admin/components/ProductMetricsPanel';
+import RoutingControlPanel from '@/features/admin/components/RoutingControlPanel';
+import RouteEconomicsPanel from '@/features/admin/components/RouteEconomicsPanel';
+import RoutingHealthPanel from '@/features/admin/components/RoutingHealthPanel';
+import ServiceDashboardsPanel from '@/features/admin/components/ServiceDashboardsPanel';
+import ServiceHealthPanel from '@/features/admin/components/ServiceHealthPanel';
+import SupportTicketQueuePanel, {
+  type TicketScope,
+} from '@/features/admin/components/SupportTicketQueuePanel';
 import TestAccountsPanel from '@/features/admin/components/TestAccountsPanel';
+import UpgradeAccessPanel from '@/features/admin/components/UpgradeAccessPanel';
+import UsagePromotionsPanel from '@/features/admin/components/UsagePromotionsPanel';
+import { panelsForRole, type StaffPanelId } from '@/features/admin/lib/staff-role-panels';
+import { roleHasCapability, type StaffRole } from '@/features/admin/lib/staff-capabilities';
 
 const ROLE_TITLE: Record<StaffRole, string> = {
   support: 'Support',
@@ -13,38 +34,100 @@ const ROLE_TITLE: Record<StaffRole, string> = {
   analyst: 'Analyst',
 };
 
+const ROLE_SUMMARY: Record<StaffRole, string> = {
+  support: 'Look up an account, answer feedback and tickets, and reset usage within your limit.',
+  finance: 'Money in and out: economics, refunds, credit grants, plans and upgrade codes.',
+  operations: 'Service health, routing health, kill switches and the platform levers.',
+  engineering: 'Flags, routing, kill switches, levers, test accounts and provider cost.',
+  analyst: 'Aggregate statistics only: usage, retention, economics and cost.',
+};
+
+const REFUNDS_PATH = '/admin/refunds';
+
+function ticketScopeFor(role: StaffRole): TicketScope {
+  return {
+    canEscalate: false,
+    canRecover: false,
+    accountsPath: `/admin/staff/${role}`,
+    accountsHash: '',
+  };
+}
+
+function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
+  switch (id) {
+    case 'overview':
+      return <OverviewStatsPanel />;
+    case 'accountLookup':
+      return <AccountLookupPanel />;
+    case 'feedbackInbox':
+      return <FeedbackInboxPanel />;
+    case 'ticketQueue':
+      return <SupportTicketQueuePanel scope={ticketScopeFor(role)} />;
+    case 'economics':
+      return <EconomicsSummaryPanel />;
+    case 'routeEconomics':
+      return <RouteEconomicsPanel />;
+    case 'costOperations':
+      return <CostOperationsPanel />;
+    case 'productMetrics':
+      return <ProductMetricsPanel />;
+    case 'refunds':
+      return (
+        <a
+          href={REFUNDS_PATH}
+          className="self-start rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/20"
+        >
+          Refunds and disputes
+        </a>
+      );
+    case 'freeProgram':
+      return <FreeProgramPanel readOnly={!roleHasCapability(role, 'plans.manage')} />;
+    case 'upgradeAccess':
+      return <UpgradeAccessPanel switchReadOnly={!roleHasCapability(role, 'plans.manage')} />;
+    case 'usagePromotions':
+      return <UsagePromotionsPanel readOnly={!roleHasCapability(role, 'plans.manage')} />;
+    case 'serviceHealth':
+      return <ServiceHealthPanel />;
+    case 'serviceDashboards':
+      return <ServiceDashboardsPanel />;
+    case 'routingHealth':
+      return <RoutingHealthPanel />;
+    case 'killSwitches':
+      return <KillSwitchesPanel />;
+    case 'platformLevers':
+      return <PlatformLeversPanel />;
+    case 'featureFlags':
+      return <FeatureFlagsPanel />;
+    case 'flagMaintenance':
+      return <FlagMaintenancePanel />;
+    case 'modelRollout':
+      return <ModelRolloutPanel />;
+    case 'routingControl':
+      return <RoutingControlPanel />;
+    case 'testAccounts':
+      return <TestAccountsPanel />;
+  }
+}
+
 /**
- * The page a role lands on. It lists what the role holds, read from the
- * capability registry so the list cannot drift from what the server enforces,
- * and mounts the panels that already exist for those capabilities. A section is
- * listed here before its panel is built, and nothing on this page is sample data.
+ * The page a role lands on: the panels its role holds the capabilities for, read from
+ * `staff-role-panels` so the page cannot offer what the server would refuse. A panel
+ * whose capability the role lacks is not rendered, and the route behind it answers 404.
  */
 export default function StaffRoleShell({ role }: { role: StaffRole }) {
-  const capabilities = ROLE_CAPABILITIES[role];
-  const sections = capabilities.map((name) => CAPABILITY_DEFINITIONS[name].description);
+  const panels = panelsForRole(role);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10">
       <div>
         <h1 className="text-display">{ROLE_TITLE[role]}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Your part of the staff console. Each section below arrives as it is built; you only ever
-          see what your role covers.
-        </p>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{ROLE_SUMMARY[role]}</p>
       </div>
-
-      <section aria-labelledby="staff-sections-title">
-        <h2 id="staff-sections-title" className="text-h2 text-foreground">
-          Sections for this role
-        </h2>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-          {sections.map((description) => (
-            <li key={description}>{description}</li>
-          ))}
-        </ul>
-      </section>
-
-      {capabilities.includes('test_account.manage') ? <TestAccountsPanel /> : null}
+      {panels.map((panel) => (
+        <div key={panel.id} data-panel={panel.id} className="flex flex-col gap-4">
+          {panelFor(panel.id, role)}
+        </div>
+      ))}
     </main>
   );
 }

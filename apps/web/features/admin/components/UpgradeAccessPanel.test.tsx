@@ -327,4 +327,15 @@ describe('UpgradeAccessPanel', () => {
       .filter((classes) => UNDER_BODY_SIZE.test(classes));
     expect(small).toEqual([]);
   });
+
+  it('shows the switch to a role that only reads it, with the codes still managed', async () => {
+    serve({ state: OPEN, codes: [FOUNDERS] });
+    render(<UpgradeAccessPanel switchReadOnly />);
+
+    expect(await screen.findByTestId('upgrade-access-state')).toHaveTextContent('Open to everyone');
+    expect(screen.getByRole('button', { name: 'Close paid upgrades' })).toBeDisabled();
+    expect(screen.getByText('You can read this. Changing it needs the CEO.')).toBeVisible();
+    expect(await screen.findByText('FOUNDERS2026')).toBeVisible();
+    expect(writes()).toEqual([]);
+  });
 });

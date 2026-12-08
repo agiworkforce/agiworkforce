@@ -22,6 +22,7 @@ import ServiceDashboardsPanel from '../components/ServiceDashboardsPanel';
 import FeatureFlagsPanel from '../components/FeatureFlagsPanel';
 import FreeQuotaAttestationPanel from '../components/FreeQuotaAttestationPanel';
 import ModelRolloutPanel from '../components/ModelRolloutPanel';
+import RoutingControlPanel from '../components/RoutingControlPanel';
 import RoutingHealthPanel from '../components/RoutingHealthPanel';
 import ServiceHealthPanel from '../components/ServiceHealthPanel';
 import SupportTicketQueuePanel from '../components/SupportTicketQueuePanel';
@@ -30,6 +31,7 @@ import UsagePromotionsPanel from '../components/UsagePromotionsPanel';
 import WaitlistPanel from '../components/WaitlistPanel';
 import AccountLookupPanel from '../components/AccountLookupPanel';
 import FounderKpiRow from '../components/FounderKpiRow';
+import OverviewStatsPanel from '../components/OverviewStatsPanel';
 import FlagMaintenancePanel from '../components/FlagMaintenancePanel';
 import FreeProgramPanel from '../components/FreeProgramPanel';
 import KillSwitchesPanel from '../components/KillSwitchesPanel';
@@ -444,6 +446,7 @@ export function OperatorDashboardPage() {
         overview ? (
           <div className="flex flex-col gap-5">
             {kpis ? <FounderKpiRow kpis={kpis} /> : null}
+            <OverviewStatsPanel hide={['money']} />
             <div className="grid gap-4 sm:grid-cols-2">
               <StatCard
                 label="Feedback"
@@ -474,6 +477,7 @@ export function OperatorDashboardPage() {
       {tab === 'models' ? <MandatoryRestrictionsPanel /> : null}
       {tab === 'models' ? <RoutingHealthPanel /> : null}
       {tab === 'models' ? <ModelRolloutPanel /> : null}
+      {tab === 'models' ? <RoutingControlPanel /> : null}
       {tab === 'models' ? <FreeQuotaAttestationPanel /> : null}
 
       {tab === 'plans' ? <FreeProgramPanel /> : null}

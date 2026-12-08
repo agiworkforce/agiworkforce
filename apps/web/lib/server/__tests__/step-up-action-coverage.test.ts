@@ -63,10 +63,7 @@ function callSites(): Map<string, string[]> {
  * to gate. An entry earns its place by naming a fact about the code; a new
  * unenforced action is a failure, never a new entry.
  */
-const UNENFORCED: Readonly<Record<string, string>> = {
-  'admin.routing_change':
-    'the routing proposal and decision routes do not exist yet (docs/specs/ceo-dashboard/staff-roles.md, Status): nothing writes a model family slot from the console, so there is no write to gate',
-};
+const UNENFORCED: Readonly<Record<string, string>> = {};
 
 describe('the step-up registry and the routes that use it', () => {
   const sites = callSites();

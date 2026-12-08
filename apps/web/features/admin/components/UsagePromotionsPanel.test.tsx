@@ -159,4 +159,13 @@ describe('UsagePromotionsPanel', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
     expect(screen.getByText('Editing code-week')).toBeVisible();
   });
+
+  it('lists the promotions but offers no edit and no form to a role that only reads plans', async () => {
+    render(<UsagePromotionsPanel readOnly />);
+
+    await screen.findByText('Code week');
+    expect(screen.getByText('You can read this. Changing it needs the CEO.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled();
+    expect(screen.queryByText('New promotion')).not.toBeInTheDocument();
+  });
 });

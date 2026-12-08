@@ -1128,6 +1128,29 @@ const ALLOWLIST = [
       'scope, so it is declared here rather than left to that accident',
   },
   {
+    match: /features\/admin\/services\/usage-breakdown\.ts$/,
+    tables: ['subscriptions', 'profiles'],
+    reason:
+      'only imported by features/admin/services/overview-stats.ts, which app/api/admin/overview ' +
+      'reaches after requireStaffCapability(overview.view) and narrows to the statistics the ' +
+      "viewer's role holds. Every statement is a deliberately platform-wide aggregate: distinct " +
+      'accounts and request counts by plan, model, provider and surface, the free and paid split ' +
+      'of all accounts, and retention by plan over one signup day. Scoping any of them to one ' +
+      'owner would report the viewer their own usage instead of the product. The subscriptions ' +
+      'and profiles reads only assign each account to a plan or a cohort for counting; the ' +
+      'response carries counts and rates, never a user id',
+  },
+  {
+    match: /features\/admin\/services\/broken-rollup\.ts$/,
+    tables: ['feedback', 'support_tickets'],
+    reason:
+      'only imported by features/admin/services/overview-stats.ts, behind the same ' +
+      'requireStaffCapability(overview.view) gate and capability narrowing. The two statements ' +
+      'count unread feedback and unresolved support tickets across every account, which is the ' +
+      'size of the support queue; the response carries two numbers and no row, no subject and ' +
+      'no message',
+  },
+  {
     match: /features\/admin\/services\/service-health-metrics\.ts$/,
     tables: [
       'security_audit_logs',
@@ -1492,6 +1515,16 @@ const ALLOWLIST = [
       'api/admin/platform-levers and api/admin/free-program. readNewestAuditRecord reads the one ' +
       'staff-limits change a CEO-only rollback restores from, by event type and resource constants, ' +
       'and the caller checks the actor and the record shape before using it',
+  },
+  {
+    match: /lib\/server\/managed-cloud-routing\/route-override-admin\.ts$/,
+    tables: ['security_audit_logs'],
+    functions: ['readLatestProposals'],
+    reason:
+      "the routing control's open proposals: the newest `routing_route_proposed` operator record for each " +
+      'route flag key the caller lists, selected by the event type and action constants and by flag keys ' +
+      'the service derives from the compiled routes, never from a request. `user_id` is the staff member ' +
+      'who proposed. Reached only from api/admin/routing, behind requireStaffCapability(model_routing.read)',
   },
   {
     match: /features\/admin\/services\/operator-upgrade-access\.ts$/,

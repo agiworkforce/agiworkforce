@@ -66,7 +66,7 @@ function absolute(metric: ProductMetricKey, numerator: number): ProductMetricVal
  * `provider_cost_events.occurred_at`, each within [from, to), where `from` and
  * `to` name the query parameters that bound the window.
  */
-function activityUserIds(from: string, to: string): string {
+export function activityUserIds(from: string, to: string): string {
   return `select user_id
       from public.product_analytics_events
      where user_id is not null
@@ -132,16 +132,25 @@ const RETENTION_QUERY = `with cohort as (
     (select count(*) from cohort) as cohort_size,
     (select count(*) from returned) as returned_users`;
 
+/** The cohort day and the day it is measured on for a D`days` retention that ends at `to`. */
+export function retentionBounds(
+  to: Date,
+  days: number,
+): { cohortStart: Date; cohortEnd: Date; windowStart: Date; windowEnd: Date } {
+  const cohortStart = new Date(to.getTime() - (days + 1) * MS_PER_DAY);
+  const cohortEnd = new Date(cohortStart.getTime() + MS_PER_DAY);
+  const windowStart = new Date(cohortStart.getTime() + days * MS_PER_DAY);
+  const windowEnd = new Date(windowStart.getTime() + MS_PER_DAY);
+  return { cohortStart, cohortEnd, windowStart, windowEnd };
+}
+
 async function retention(
   db: DatabaseAdapter,
   metric: ProductMetricKey,
   to: Date,
   days: number,
 ): Promise<ProductMetricValue> {
-  const cohortStart = new Date(to.getTime() - (days + 1) * MS_PER_DAY);
-  const cohortEnd = new Date(cohortStart.getTime() + MS_PER_DAY);
-  const windowStart = new Date(cohortStart.getTime() + days * MS_PER_DAY);
-  const windowEnd = new Date(windowStart.getTime() + MS_PER_DAY);
+  const { cohortStart, cohortEnd, windowStart, windowEnd } = retentionBounds(to, days);
 
   const rows = await db.query<{
     cohort_size: string | number;

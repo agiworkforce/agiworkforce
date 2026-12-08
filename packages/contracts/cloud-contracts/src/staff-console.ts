@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER } from '@agiworkforce/types';
 
 /**
  * The bodies the staff console sends to the CEO-only access routes: staff roles,
@@ -62,3 +63,80 @@ export const TestAccountRemoveRequestSchema = z.object({
   confirm: z.literal(true),
 });
 export type TestAccountRemoveRequest = z.infer<typeof TestAccountRemoveRequestSchema>;
+
+/**
+ * Set or clear the plan a registered test account is served as. The plans are
+ * the catalog's self-serve individual plans; null clears the override. The
+ * server re-checks the registry and the account's own billing on every write.
+ */
+export const TestAccountPlanOverrideRequestSchema = z.object({
+  userId: AccountIdSchema,
+  planOverride: z.enum(SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER).nullable(),
+  confirm: z.literal(true),
+});
+export type TestAccountPlanOverrideRequest = z.infer<typeof TestAccountPlanOverrideRequestSchema>;
+
+/**
+ * The step-up scope of a plan override: the proof names the account and the
+ * plan, so a proof for one change cannot be spent on another.
+ */
+export function testAccountPlanOverrideStepUpScope(
+  userId: string,
+  planOverride: string | null,
+): string {
+  return `${userId}:plan:${planOverride ?? 'none'}`;
+}
+
+/**
+ * The bodies of the routing control (docs/specs/ceo-dashboard/runtime-routing.md): set which
+ * managed route serves a model, roll that back, or propose a change for the CEO. A stage is
+ * `off`, `cohort`, `percent:1` to `percent:99`, or `all`.
+ */
+export const ROUTE_OVERRIDE_STAGE_PATTERN = /^(?:off|cohort|all|percent:[1-9][0-9]?)$/;
+
+export type RouteOverrideStage = 'off' | 'cohort' | 'all' | `percent:${number}`;
+
+const MAX_ROUTE_COHORT_ACCOUNTS = 500;
+const RouteModelKeySchema = z.string().trim().min(1).max(120);
+const RouteProviderSchema = z.string().trim().min(1).max(64);
+export const RouteOverrideStageSchema = z
+  .string()
+  .trim()
+  .regex(ROUTE_OVERRIDE_STAGE_PATTERN, 'Stage is off, cohort, percent:1 to percent:99, or all')
+  .transform((value) => value as RouteOverrideStage);
+
+export const RouteOverrideSetSchema = z
+  .object({
+    modelKey: RouteModelKeySchema,
+    provider: RouteProviderSchema,
+    stage: RouteOverrideStageSchema,
+    confirm: z.string().max(200),
+    cohortAccountIds: z
+      .array(z.string().trim().min(1).max(200))
+      .max(MAX_ROUTE_COHORT_ACCOUNTS)
+      .optional(),
+  })
+  .strict();
+
+export const RouteOverrideRollbackSchema = z
+  .object({ modelKey: RouteModelKeySchema, confirm: z.string().max(200) })
+  .strict();
+
+export const RouteOverrideProposalSchema = z
+  .object({
+    modelKey: RouteModelKeySchema,
+    provider: RouteProviderSchema,
+    stage: RouteOverrideStageSchema,
+  })
+  .strict();
+
+/**
+ * The staff overview statistics: `GET /api/admin/overview`, optionally narrowed to one
+ * section and to a number of days. A role is answered only the sections it holds, so the
+ * names are the contract and the route decides which of them a caller may open.
+ */
+export const OVERVIEW_STATS_PATH = '/api/admin/overview';
+export const OVERVIEW_SECTION_PARAM = 'section';
+export const OVERVIEW_DAYS_PARAM = 'days';
+export const OVERVIEW_SECTIONS = ['people', 'usage', 'money', 'broken'] as const;
+export type OverviewSection = (typeof OVERVIEW_SECTIONS)[number];

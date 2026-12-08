@@ -123,15 +123,42 @@ Built:
   themselves for the platform operator or an organisation admin now that the layout admits staff.
 - Panels: confirmation naming the consequence on every mutation, one step-up sender
   (`staff-admin-request.ts`), the test-account registry, usage promotions and cost operations.
+- Statistics: `GET /api/admin/overview` (`overview.view`, every role) returns aggregate
+  statistics only, as counts, rates and provider names, never an account. What a role is sent is
+  planned from its capabilities before anything is queried (`overview-stats-plan.ts`): who uses it
+  (free and paid accounts, active accounts, retention by the plan an account holds now, on the
+  same cohorts as the headline retention), what they use (distinct accounts and requests by plan,
+  model, provider and surface from `provider_cost_events`, without infrastructure allocation
+  rows), what it earns and costs (revenue and margin need `economics.read`, provider cost needs
+  `economics.provider_cost`), and what is broken (tool failure rate, service and queue health,
+  routing breakers, failed background jobs, unread feedback and unresolved tickets; security
+  counts are the CEO's alone). A population of zero reads "Nothing to measure", a failed read
+  "Could not be read", and naming a section the role holds nothing for answers 404.
+- Role pages: `/admin/staff/<role>` is built from `staff-role-panels.ts`, which lists each
+  panel's required capabilities and the routes it reads; a test checks that every role holds the
+  capability each of its routes needs. The CEO console shows the overview beneath its key numbers.
+  Support's ticket queue now runs on `tickets.manage` (`/api/support/staff/tickets`, audited with
+  the actor's role); escalation and access recovery stay the CEO's. Finance reads the Free
+  programme, the upgrade gate and usage promotions in a read-only form and manages upgrade codes.
+  Operations sees failed and stuck background jobs as counts in the overview, not the dead-job
+  list, which carries tenant content and stays the CEO's.
 
 Not built or not verified:
 
 - Nothing has been driven in a browser with a seeded Staff account, and no real two-factor identity
   record has been read: the identity port's `twoFactorEnabled` is read as the multi-factor gate
   reads it.
-- Routing proposals and the CEO's decision, the test-account plan and model override columns (a
-  later migration adds them), the ads panel (`ads.view`, `ads.manage` are reserved), and the
-  runtime routing, targeting and configuration registry.
+- Routing proposals and the CEO's decision, a per-account model allowlist on test accounts (models
+  follow the override plan; no single server owner can narrow models per account yet), the ads
+  panel (`ads.view`, `ads.manage` are reserved), and the runtime routing, targeting and
+  configuration registry.
+- The test-account plan override (migration `0471`, unapplied): `PATCH /api/admin/test-accounts`
+  sets or clears one of the catalog's self-serve individual plans, and `resolveEntitlementBundle`
+  serves a registered account with no billing of its own as that plan, read on the service
+  connection on every resolution, never over a paid row, a provider record, a seat or a purchase.
+  No subscriptions row or credit ledger is written, so the monthly ledger cap and meter do not
+  apply to it (the five-hour and weekly windows do), and billing pages that read the own row show
+  Free. Tested with a fake database only.
 - Reserving a refund or a plan change commits before the write, so a crash between the two leaves
   the amount counted until the day rolls over; that errs toward refusing.
 - The security page wording on admin roles is not written (legal-policy writer, after review).

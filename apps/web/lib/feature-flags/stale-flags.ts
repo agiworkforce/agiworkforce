@@ -3,6 +3,7 @@ import { isUnreadFlagKey } from './config-schema';
 import { FLAG_OFF_VARIANT, type FlagDefinition } from './flag-definition';
 import { readFeatureFlagConfig, staleAfterMs, type FeatureFlagConfig } from './flag-config';
 import { isPlatformLeverKey } from './platform-lever-key';
+import { isRouteOverrideFlagKey } from './route-override-key';
 
 export type StaleFlagReason =
   | 'expired'
@@ -93,7 +94,8 @@ export function archivableStaleFlags(
       (flag) =>
         !flag.killSwitch &&
         flag.reason !== 'version_disable_left_in_place' &&
-        !isPlatformLeverKey(flag.key),
+        !isPlatformLeverKey(flag.key) &&
+        !isRouteOverrideFlagKey(flag.key),
     )
     .slice(0, config.staleCleanupBatch);
 }

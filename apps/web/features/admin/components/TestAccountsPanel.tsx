@@ -7,9 +7,13 @@ import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { toUserMessage } from '@/lib/user-error-message';
 import { formatDateTime } from '../lib/operator-format';
+import {
+  TEST_ACCOUNTS_PATH as PATH,
+  testAccountPlanOverrideStepUpScope,
+  type TestAccountPlanOverrideRequest,
+} from '@agiworkforce/cloud-contracts/staff-console';
 import { readJson, sendWithStepUp } from './staff-admin-request';
 
-const PATH = '/api/admin/test-accounts';
 const TEST_ACCOUNT_REASON_LIMIT = 280;
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
@@ -29,11 +33,20 @@ interface TestAccount {
   createdAt: string;
   removedAt: string | null;
   removedBy: string | null;
+  planOverride: string | null;
+}
+
+interface PlanOption {
+  tier: string;
+  label: string;
 }
 
 interface TestAccountsView {
   testAccounts: TestAccount[];
+  planOptions: PlanOption[];
 }
+
+const OWN_BILLING = '';
 
 function who(entry: TestAccount): string {
   return entry.email ?? entry.userId;
@@ -45,6 +58,7 @@ export default function TestAccountsPanel() {
   const accountId = useId();
   const reasonId = useId();
   const [accounts, setAccounts] = useState<TestAccount[] | null>(null);
+  const [planOptions, setPlanOptions] = useState<PlanOption[]>([]);
   const [account, setAccount] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -54,9 +68,9 @@ export default function TestAccountsPanel() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      setAccounts(
-        (await readJson<TestAccountsView>(PATH, 'Could not load the test accounts.')).testAccounts,
-      );
+      const view = await readJson<TestAccountsView>(PATH, 'Could not load the test accounts.');
+      setAccounts(view.testAccounts);
+      setPlanOptions(view.planOptions);
     } catch (loadError) {
       setError(toUserMessage(loadError, 'Could not load the test accounts.'));
     }
@@ -109,6 +123,51 @@ export default function TestAccountsPanel() {
       setNotice('Test account removed.');
     }, 'The test account was not removed.');
 
+  const setPlan = (entry: TestAccount, planOverride: string | null) =>
+    run(async () => {
+      const payload: TestAccountPlanOverrideRequest = {
+        userId: entry.userId,
+        planOverride: planOverride as TestAccountPlanOverrideRequest['planOverride'],
+        confirm: true,
+      };
+      const view = await sendWithStepUp<TestAccountsView>(
+        withStepUp,
+        PATH,
+        'PATCH',
+        payload,
+        testAccountPlanOverrideStepUpScope(entry.userId, planOverride),
+        'The plan was not changed.',
+      );
+      setAccounts(view.testAccounts);
+      setPlanOptions(view.planOptions);
+      setNotice(planOverride ? 'Test account plan set.' : 'Test account plan cleared.');
+    }, 'The plan was not changed.');
+
+  const planLabel = (tier: string) =>
+    planOptions.find((option) => option.tier === tier)?.label ?? tier;
+
+  const onPlanChange = (entry: TestAccount, value: string) => {
+    const planOverride = value === OWN_BILLING ? null : value;
+    if (planOverride === entry.planOverride) return;
+    confirm(
+      planOverride
+        ? {
+            title: `Serve ${who(entry)} as ${planLabel(planOverride)}?`,
+            description: `On every app, this account gets the ${planLabel(planOverride)} plan, its models and its usage limits, with no payment and no Stripe record, until you clear the plan or remove the test account. Its usage is real and is not billed.`,
+            confirmLabel: `Serve as ${planLabel(planOverride)}`,
+            destructive: false,
+            onConfirm: () => setPlan(entry, planOverride),
+          }
+        : {
+            title: `Clear the plan on ${who(entry)}?`,
+            description:
+              'The account goes back to its own plan, Free, on every app at once, with Free models and limits.',
+            confirmLabel: 'Clear plan',
+            onConfirm: () => setPlan(entry, null),
+          },
+    );
+  };
+
   const onRegister = (event: FormEvent) => {
     event.preventDefault();
     const target = account.trim();
@@ -156,7 +215,8 @@ export default function TestAccountsPanel() {
           Test accounts
         </h2>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Flag an existing account as a test account. Real customers cannot be added.
+          Flag an existing account as a test account, then choose the plan it is served as. Its
+          models follow that plan. Real customers cannot be added.
         </p>
       </div>
 
@@ -224,15 +284,31 @@ export default function TestAccountsPanel() {
                     {entry.reason}, registered {formatDateTime(entry.createdAt)}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className={QUIET_BUTTON_CLASS}
-                  disabled={busy}
-                  aria-label={`Remove ${who(entry)} from the test accounts`}
-                  onClick={() => onRemove(entry)}
-                >
-                  Remove
-                </button>
+                <div className="flex items-center gap-2">
+                  <select
+                    className={`${FIELD_CLASS} w-auto`}
+                    aria-label={`Plan for ${who(entry)}`}
+                    value={entry.planOverride ?? OWN_BILLING}
+                    disabled={busy}
+                    onChange={(event) => onPlanChange(entry, event.target.value)}
+                  >
+                    <option value={OWN_BILLING}>Own plan (Free)</option>
+                    {planOptions.map((option) => (
+                      <option key={option.tier} value={option.tier}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className={QUIET_BUTTON_CLASS}
+                    disabled={busy}
+                    aria-label={`Remove ${who(entry)} from the test accounts`}
+                    onClick={() => onRemove(entry)}
+                  >
+                    Remove
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

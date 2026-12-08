@@ -95,7 +95,7 @@ const SHADOW: ShadowMirror = {
 };
 
 const SERVED_TRACE = {
-  schemaVersion: 4,
+  schemaVersion: 5,
   policyVersion: 17,
   requestId: 'request-1',
   selection: 'auto',
@@ -123,6 +123,7 @@ const SERVED_TRACE = {
     unfundedRouteCount: 0,
     policyExcludedRouteCount: 0,
     preferredRouteId: null,
+    operatorRouteId: null,
     currentModelKey: null,
     budgetConstrained: false,
     workspaceModelPolicy: false,

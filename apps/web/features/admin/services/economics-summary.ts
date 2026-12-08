@@ -53,7 +53,7 @@ const TOTAL_KEY = 'total';
 const UNKNOWN_KEY = 'unknown';
 const NO_PLAN_KEY = 'none';
 
-const GROUP_EXPRESSION: Record<EconomicsGrouping, string> = {
+export const GROUP_EXPRESSION: Record<EconomicsGrouping, string> = {
   total: `'${TOTAL_KEY}'`,
   plan: `coalesce(s.plan_tier, '${NO_PLAN_KEY}')`,
   model: `coalesce(e.model, '${UNKNOWN_KEY}')`,
@@ -75,7 +75,7 @@ const MEDIA_FEATURES = RATE_CARD_FEATURES.filter(
 const SANDBOX_CAPABILITIES: readonly CogsCapability[] = ['sandbox'];
 const VOICE_CAPABILITIES: readonly CogsCapability[] = ['transcription', 'voice'];
 const MEDIA_CAPABILITIES: readonly CogsCapability[] = ['image', 'video'];
-const INFRASTRUCTURE_CAPABILITIES: readonly CogsCapability[] = [
+export const INFRASTRUCTURE_CAPABILITIES: readonly CogsCapability[] = [
   'hosting',
   'database',
   'storage',

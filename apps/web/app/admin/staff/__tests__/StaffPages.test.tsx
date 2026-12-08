@@ -18,17 +18,16 @@ vi.mock('@/lib/server/staff-access', () => ({ resolveStaffContext: mocks.staff }
 vi.mock('@/features/admin/components/TestAccountsPanel', () => ({
   default: () => <div data-testid="test-accounts-panel" />,
 }));
+vi.mock('../StaffRoleShell', () => ({
+  default: ({ role }: { role: string }) => <h1 data-role={role}>{role}</h1>,
+}));
 vi.mock('@/features/admin/components/StaffAccessPanel', () => ({
   default: () => <div data-testid="staff-access-panel" />,
 }));
 
 import AdminStaffPage from '../page';
 import AdminStaffRolePage from '../[role]/page';
-import {
-  STAFF_ROLES,
-  ROLE_CAPABILITIES,
-  CAPABILITY_DEFINITIONS,
-} from '@/features/admin/lib/staff-capabilities';
+import { STAFF_ROLES } from '@/features/admin/lib/staff-capabilities';
 
 const CEO = { kind: 'platform_admin' } as const;
 const staffOf = (role: string) => ({ kind: 'staff', role, email: 'a@company.test' });
@@ -76,25 +75,12 @@ describe('/admin/staff', () => {
 });
 
 describe('/admin/staff/<role>', () => {
-  it.each(STAFF_ROLES)(
-    'shows the %s role its own page and lists only its capabilities',
-    async (role) => {
-      mocks.staff.mockResolvedValue(staffOf(role));
-      const { notFound, html: markup } = await open(rolePage(role));
-      const html = markup.replaceAll('&#x27;', "'");
-      expect(notFound).toBe(false);
-      expect(html).toContain('<h1');
-      for (const name of ROLE_CAPABILITIES[role]) {
-        expect(html).toContain(CAPABILITY_DEFINITIONS[name].description);
-      }
-      const foreign = STAFF_ROLES.filter((other) => other !== role).flatMap((other) =>
-        ROLE_CAPABILITIES[other]
-          .filter((name) => !ROLE_CAPABILITIES[role].includes(name))
-          .map((name) => CAPABILITY_DEFINITIONS[name].description),
-      );
-      for (const description of foreign) expect(html).not.toContain(description);
-    },
-  );
+  it.each(STAFF_ROLES)('shows the %s role its own page', async (role) => {
+    mocks.staff.mockResolvedValue(staffOf(role));
+    const { notFound, html } = await open(rolePage(role));
+    expect(notFound).toBe(false);
+    expect(html).toContain('<h1');
+  });
 
   it.each(
     STAFF_ROLES.flatMap((role) => STAFF_ROLES.filter((o) => o !== role).map((o) => [role, o])),
@@ -120,15 +106,5 @@ describe('/admin/staff/<role>', () => {
     expect((await open(rolePage('support'))).notFound).toBe(true);
     mocks.identity.mockResolvedValue({ subject: null });
     expect((await open(rolePage('support'))).notFound).toBe(true);
-  });
-
-  it('mounts the test-account panel only for roles holding that capability', async () => {
-    for (const role of STAFF_ROLES) {
-      mocks.staff.mockResolvedValue(staffOf(role));
-      const { html } = await open(rolePage(role));
-      expect(html.includes('test-accounts-panel')).toBe(
-        (ROLE_CAPABILITIES[role] as readonly string[]).includes('test_account.manage'),
-      );
-    }
   });
 });

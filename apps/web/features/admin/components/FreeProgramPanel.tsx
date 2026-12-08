@@ -19,6 +19,7 @@ import { FREE_PROGRAM_PAUSE_PHRASE } from '../lib/operator-actions';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
+import ReadOnlyNote from './ReadOnlyNote';
 import { sendWithStepUp } from './staff-admin-request';
 
 const ENDPOINT = OPERATOR_FREE_PROGRAM_PATH;
@@ -43,7 +44,7 @@ function describeSettings(settings: Partial<FreeProgramSettings>): string {
 }
 
 /** The early-access Free cohort: who gets in, until when, and what Free usage may reach. */
-export default function FreeProgramPanel() {
+export default function FreeProgramPanel({ readOnly = false }: { readOnly?: boolean } = {}) {
   const [program, setProgram] = useState<FreeProgramView | null>(null);
   const [draft, setDraft] = useState<FreeProgramSettings | null>(null);
   const [providers, setProviders] = useState('');
@@ -147,7 +148,8 @@ export default function FreeProgramPanel() {
       ) : null}
       {program === null && !error ? <Spinner /> : null}
       {program && draft && proposed ? (
-        <div className="mt-3 flex flex-col gap-4">
+        <fieldset disabled={readOnly} className="mt-3 flex min-w-0 flex-col gap-4 border-0 p-0">
+          {readOnly ? <ReadOnlyNote /> : null}
           <p className="text-sm text-muted-foreground">
             {describeSettings(program.settings)} · {program.cohortMembers} in the cohort · outside
             the cohort: {program.outsideCohortMode ?? 'waitlist only, pending the owner'}
@@ -274,7 +276,7 @@ export default function FreeProgramPanel() {
               </button>
             ) : null}
           </div>
-        </div>
+        </fieldset>
       ) : null}
     </section>
   );
