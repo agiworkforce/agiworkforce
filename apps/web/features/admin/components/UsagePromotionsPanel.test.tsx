@@ -169,3 +169,39 @@ describe('UsagePromotionsPanel', () => {
     expect(screen.queryByText('New promotion')).not.toBeInTheDocument();
   });
 });
+
+describe('UsagePromotionsPanel master switch', () => {
+  it('shows promotions off and turns them on only after a confirmation that names what it gives', async () => {
+    http.requestJson.mockResolvedValue({
+      promotions: [PROMOTION],
+      plans: ['pro', 'max'],
+      switch: { on: false, targetingRules: 0, lastChange: null },
+    });
+    render(<UsagePromotionsPanel />);
+    const card = await screen.findByTestId('usage-promotions-switch');
+    expect(card).toHaveTextContent('Off');
+    expect(card).toHaveTextContent('no banked reset can be used');
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Turn promotions on' }));
+    expect(stepUp.sendWithStepUp).not.toHaveBeenCalled();
+    expect(lastConfirm().description).toMatch(/banked for them/);
+
+    await lastConfirm().onConfirm();
+    expect(stepUp.sendWithStepUp).toHaveBeenCalledWith(
+      expect.anything(),
+      '/api/admin/usage-promotions',
+      'POST',
+      { on: true },
+      'usage_promotions_on',
+      expect.any(String),
+    );
+  });
+
+  it('offers no switch to a read-only viewer and says when the switch cannot be read', async () => {
+    http.requestJson.mockResolvedValue({ promotions: [PROMOTION], plans: ['pro'] });
+    render(<UsagePromotionsPanel readOnly />);
+    const card = await screen.findByTestId('usage-promotions-switch');
+    expect(card).toHaveTextContent('Unknown');
+    expect(within(card).queryByRole('button')).toBeNull();
+  });
+});

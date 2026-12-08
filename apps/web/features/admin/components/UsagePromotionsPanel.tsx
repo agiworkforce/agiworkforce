@@ -43,9 +43,17 @@ interface PromotionView {
   upliftWorkloads?: string[];
 }
 
+interface MasterSwitch {
+  on: boolean;
+  targetingRules: number;
+  lastChange: { on: boolean; changedAt: string; changedBy: string | null } | null;
+}
+
 interface PromotionList {
   promotions: PromotionView[];
   plans: string[];
+  /** Absent from an older server; the panel then says it cannot tell. */
+  switch: MasterSwitch | null;
 }
 
 interface Form {
@@ -91,8 +99,11 @@ const KIND_LABEL: Record<Kind, string> = {
 
 function readList(body: unknown): PromotionList | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { promotions, plans } = body as Partial<PromotionList>;
-  return Array.isArray(promotions) && Array.isArray(plans) ? { promotions, plans } : null;
+  const { promotions, plans, switch: master } = body as Partial<PromotionList>;
+  if (!Array.isArray(promotions) || !Array.isArray(plans)) return null;
+  const readable =
+    typeof master === 'object' && master !== null && typeof master.on === 'boolean' ? master : null;
+  return { promotions, plans, switch: readable };
 }
 
 function localInput(iso: string): string {
@@ -254,6 +265,40 @@ export default function UsagePromotionsPanel({ readOnly = false }: { readOnly?: 
     });
   };
 
+  const setMaster = (on: boolean) => {
+    confirm({
+      title: on ? 'Turn usage promotions on?' : 'Turn usage promotions off?',
+      description: on
+        ? 'Every enabled promotion starts to act: accounts can use the resets banked for them and uplifts raise their limits, up to each promotion\u2019s credit ceiling. It takes effect on the next request.'
+        : 'No account can use a banked reset and no uplift raises a limit until this is on again. Promotions and the resets already banked are kept.',
+      confirmLabel: on ? 'Turn promotions on' : 'Turn promotions off',
+      destructive: !on,
+      onConfirm: async () => {
+        setBusy(true);
+        setError(null);
+        setNotice(null);
+        try {
+          await sendWithStepUp(
+            withStepUp,
+            ENDPOINT,
+            'POST',
+            { on },
+            'usage_promotions_on',
+            'Usage promotions were not switched.',
+          );
+          setNotice(on ? 'Usage promotions are on.' : 'Usage promotions are off.');
+          await load();
+        } catch (switchError) {
+          if (!isStepUpCancelled(switchError)) {
+            setError(toUserMessage(switchError, 'Usage promotions were not switched.'));
+          }
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
+  };
+
   const nowMs = Date.now();
   const planOptions = list?.plans ?? [];
   const editing = editingVersion !== null;
@@ -282,6 +327,44 @@ export default function UsagePromotionsPanel({ readOnly = false }: { readOnly?: 
         </p>
       ) : null}
       {list === null && !error ? <Spinner /> : null}
+
+      {list ? (
+        <div className={CARD_CLASS} data-testid="usage-promotions-switch">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm text-muted-foreground">Usage promotions are</p>
+              <p className="text-h6">
+                {list.switch === null ? 'Unknown' : list.switch.on ? 'On' : 'Off'}
+              </p>
+            </div>
+            {readOnly || list.switch === null ? null : (
+              <button
+                type="button"
+                className={ACTION_CLASS}
+                disabled={busy}
+                onClick={() => setMaster(!list.switch?.on)}
+              >
+                {list.switch.on ? 'Turn promotions off' : 'Turn promotions on'}
+              </button>
+            )}
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {list.switch === null
+              ? 'Could not read the switch, so whether promotions act is not known.'
+              : list.switch.on
+                ? 'Enabled promotions act: banked resets can be used and uplifts raise limits.'
+                : 'Off: no banked reset can be used and no uplift raises a limit, even for an enabled promotion.'}
+            {list.switch && list.switch.targetingRules > 0
+              ? ` ${list.switch.targetingRules} targeting rule${list.switch.targetingRules === 1 ? '' : 's'} narrow it for some accounts.`
+              : ''}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {list.switch?.lastChange
+              ? `Turned ${list.switch.lastChange.on ? 'on' : 'off'} by ${list.switch.lastChange.changedBy ?? 'an unknown operator'} on ${formatDateTime(list.switch.lastChange.changedAt)}.`
+              : 'Never changed in this console.'}
+          </p>
+        </div>
+      ) : null}
 
       {list ? (
         <div className={TABLE_WRAP_CLASS}>

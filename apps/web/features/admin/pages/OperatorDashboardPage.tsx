@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { OperatorOverview, UserRow } from '@/features/admin/services/operator-metrics';
-import { formatCredits } from '@agiworkforce/types';
+import { formatCredits, getBillingPlanPricing } from '@agiworkforce/types';
 import { useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
@@ -630,7 +630,7 @@ export function OperatorDashboardPage() {
                       </div>
                     </td>
                     <td className="p-3">
-                      {user.planTier ?? 'free'}
+                      {getBillingPlanPricing(user.planTier).label}
                       {user.status ? (
                         <span className="text-sm text-muted-foreground"> · {user.status}</span>
                       ) : null}

@@ -344,7 +344,10 @@ export default function AccountLookupPanel() {
             statusReason.trim(),
           );
           setStatusReason('');
-          return result.message;
+          // The server's line names the account by id; a finished change is reported by the
+          // label the operator looked up, and a partial one keeps the server's explanation.
+          if (!result.complete) return result.message;
+          return suspend ? `${label} is suspended.` : `${label} is restored.`;
         }),
     });
   }

@@ -5,6 +5,7 @@ type ImportedModuleType0 = typeof import('@/lib/api-auth');
 type ImportedModuleType1 = typeof import('@/lib/server/staff-access');
 import { NextRequest } from 'next/server';
 type PromotionModule = typeof import('@/lib/services/usage-limit-promotion-service');
+type FlagAdminModule = typeof import('@/lib/feature-flags/flag-admin-service');
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
@@ -41,6 +42,8 @@ const mocks = vi.hoisted(() => ({
   recordAuditEvent: vi.fn(async (..._args: unknown[]) => undefined),
   listUsageLimitPromotions: vi.fn(),
   upsertUsageLimitPromotion: vi.fn(),
+  readUsagePromotionsSwitch: vi.fn(),
+  setUsagePromotionsOn: vi.fn(async (..._args: unknown[]) => undefined),
   getNeonDb: vi.fn(() => {
     const db: Record<string, unknown> = { query: vi.fn(), execute: vi.fn() };
     db['transaction'] = async (work: (tx: unknown) => Promise<unknown>) => work(db);
@@ -76,6 +79,14 @@ vi.mock('@/lib/services/usage-limit-promotion-service', async (importOriginal) =
   upsertUsageLimitPromotion: (...args: unknown[]) => mocks.upsertUsageLimitPromotion(...args),
 }));
 
+vi.mock('@/features/admin/services/usage-promotions-switch', () => ({
+  readUsagePromotionsSwitch: (...args: unknown[]) => mocks.readUsagePromotionsSwitch(...args),
+}));
+vi.mock('@/lib/feature-flags/flag-admin-service', async (importOriginal) => ({
+  ...(await importOriginal<FlagAdminModule>()),
+  setUsagePromotionsOn: (...args: unknown[]) => mocks.setUsagePromotionsOn(...args),
+}));
+
 import {
   actAs,
   capabilityOf,
@@ -84,7 +95,7 @@ import {
   userIdOf,
   type ActorName,
 } from '../../__tests__/staff-actors';
-import { GET, PUT } from '../route';
+import { GET, POST, PUT } from '../route';
 
 const UPLIFT = {
   id: 'code-week',
@@ -137,6 +148,11 @@ beforeEach(() => {
   actAs('ceo');
   mocks.listUsageLimitPromotions.mockResolvedValue([STORED]);
   mocks.upsertUsageLimitPromotion.mockResolvedValue(STORED);
+  mocks.readUsagePromotionsSwitch.mockResolvedValue({
+    on: false,
+    targetingRules: 0,
+    lastChange: null,
+  });
 });
 
 describe('admin usage promotions', () => {
@@ -306,5 +322,58 @@ describe('admin usage promotions by staff role', () => {
 
     expect((await PUT(request('PUT', save, { proofFor: 'other-promotion' }))).status).toBe(403);
     expect(mocks.upsertUsageLimitPromotion).not.toHaveBeenCalled();
+  });
+});
+
+describe('the usage promotions master switch', () => {
+  const OFF = { on: false, targetingRules: 0, lastChange: null };
+  const ON = { on: true, targetingRules: 0, lastChange: null };
+
+  beforeEach(() => {
+    actAs('ceo');
+    mocks.readUsagePromotionsSwitch.mockReset();
+    mocks.setUsagePromotionsOn.mockClear();
+  });
+
+  it('reports the switch with the promotions it governs', async () => {
+    mocks.readUsagePromotionsSwitch.mockResolvedValue(OFF);
+    const body = await (await GET(request('GET'))).json();
+    expect(body.switch).toEqual(OFF);
+  });
+
+  it('lets the CEO turn promotions on with a proof bound to the switch, and records before and after', async () => {
+    mocks.readUsagePromotionsSwitch.mockResolvedValueOnce(OFF).mockResolvedValueOnce(ON);
+    const response = await POST(request('POST', { on: true }, { proofFor: 'usage_promotions_on' }));
+    expect(response.status).toBe(200);
+    expect((await response.json()).switch).toEqual(ON);
+    expect(mocks.setUsagePromotionsOn).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: userIdOf('ceo') }),
+      true,
+    );
+  });
+
+  it('refuses without a proof, or with one for another target, and changes nothing', async () => {
+    mocks.readUsagePromotionsSwitch.mockResolvedValue(OFF);
+    expect((await POST(request('POST', { on: true }, { proofFor: null }))).status).toBe(403);
+    expect((await POST(request('POST', { on: true }, { proofFor: 'code-week' }))).status).toBe(403);
+    expect(mocks.setUsagePromotionsOn).not.toHaveBeenCalled();
+  });
+
+  it('is the CEO\u2019s: Finance reads the switch but cannot change it', async () => {
+    mocks.readUsagePromotionsSwitch.mockResolvedValue(OFF);
+    actAs('finance');
+    expect((await GET(request('GET'))).status).toBe(200);
+    const response = await POST(
+      request('POST', { on: true }, { actor: 'finance', proofFor: 'usage_promotions_on' }),
+    );
+    expect(response.status).toBe(404);
+    expect(mocks.setUsagePromotionsOn).not.toHaveBeenCalled();
+  });
+
+  it('opens only for the plans.manage capability and 404s for everyone else', async () => {
+    mocks.readUsagePromotionsSwitch.mockResolvedValue(OFF);
+    await expectCapabilityGate(capabilityOf('POST', 'admin/usage-promotions'), () =>
+      POST(request('POST', { bad: true }, { proofFor: null })),
+    );
   });
 });
