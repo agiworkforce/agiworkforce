@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { parseMediaType } from '@agiworkforce/types';
+
 const MARKUP_CONTENT_TYPES: ReadonlySet<string> = new Set([
   'text/html',
   'text/htm',
@@ -14,11 +16,10 @@ const MARKUP_CONTENT_TYPES: ReadonlySet<string> = new Set([
   'multipart/related',
 ]);
 
-function isBrowserExecutableContentType(contentType: string): boolean {
-  const mime = (contentType ?? '').split(';', 1)[0]?.trim().toLowerCase() ?? '';
-  if (!mime) return false;
-  if (MARKUP_CONTENT_TYPES.has(mime)) return true;
-  return mime.endsWith('+xml');
+const OPAQUE_CONTENT_TYPE = 'application/octet-stream';
+
+function isBrowserExecutableEssence(essence: string): boolean {
+  return MARKUP_CONTENT_TYPES.has(essence) || essence.endsWith('+xml');
 }
 
 const UNQUOTABLE_FILENAME_CHARACTERS = /[^\x20-\x7e]|["\\]/g;
@@ -43,11 +44,12 @@ export function servedByteHeaders(params: {
   filename?: string;
   forceAttachment?: boolean;
 }): ServedByteHeaders {
-  const executable = isBrowserExecutableContentType(params.contentType);
-  const disposition = executable || params.forceAttachment ? 'attachment' : 'inline';
+  const parsed = parseMediaType(params.contentType);
+  const opaque = !parsed || isBrowserExecutableEssence(parsed.essence);
+  const disposition = opaque || params.forceAttachment ? 'attachment' : 'inline';
   const filenamePart = params.filename ? filenameParameters(params.filename) : '';
   return {
-    contentType: executable ? 'application/octet-stream' : params.contentType,
+    contentType: opaque ? OPAQUE_CONTENT_TYPE : parsed.value,
     contentDisposition: `${disposition}${filenamePart}`,
   };
 }

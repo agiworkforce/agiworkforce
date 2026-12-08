@@ -340,6 +340,14 @@ describe('evaluatePluginPolicyForUser', () => {
     ).resolves.toMatchObject({ allowed: true, code: 'allowed' });
   });
 
+  it('refuses a plugin when the block names an alias other than the one requested', async () => {
+    readConnectorPolicy.mockResolvedValue(policy({ blockedPlugins: ['new-name'] }));
+
+    await expect(
+      evaluatePluginPolicyForUser({ db, userId: USER, pluginKey: ['old-name', 'new-name'] }),
+    ).resolves.toMatchObject({ allowed: false, code: 'plugin_blocked', organizationId: ORG });
+  });
+
   it('leaves a personal account ungoverned without a policy read', async () => {
     const decision = await evaluatePluginPolicyForUser({
       db,

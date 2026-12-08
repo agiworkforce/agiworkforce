@@ -51,7 +51,8 @@ vi.mock('@/lib/services/skill-catalog-service', async (importOriginal) => ({
 const tierMocks = vi.hoisted(() => ({
   canAccessModel: vi.fn((_model: string, _tier: string) => true),
 }));
-vi.mock('@/lib/model-tiers', () => ({
+vi.mock('@/lib/model-tiers', async (importOriginal) => ({
+  ...(await importOriginal<ModelTiersModule>()),
   canAccessModel: (model: string, tier: string) => tierMocks.canAccessModel(model, tier),
 }));
 // Terms standing is the auth gate's own concern (auth-gate-terms.test.ts); these
@@ -295,7 +296,34 @@ vi.mock('@/lib/services/llm-cost-calculator', () => ({
   resolveCacheRates: vi.fn(() => ({ read: 0, write5m: 0, write1h: 0 })),
 }));
 
+type ResponseBuilderModule =
+  typeof import('@/app/api/llm/v1/chat/completions/lib/response-builder');
+type RequestProcessorModule =
+  typeof import('@/app/api/llm/v1/chat/completions/lib/request-processor');
+const servedPolicy = vi.hoisted(() => ({
+  zeroDataRetentionOnly: false,
+  buildUpstreamErrorResponse: vi.fn(),
+}));
+vi.mock('@/app/api/llm/v1/chat/completions/lib/response-builder', async (importOriginal) => {
+  const actual = await importOriginal<ResponseBuilderModule>();
+  servedPolicy.buildUpstreamErrorResponse.mockImplementation(actual.buildUpstreamErrorResponse);
+  return { ...actual, buildUpstreamErrorResponse: servedPolicy.buildUpstreamErrorResponse };
+});
+// The workspace's zero-retention policy, as processing would have read it for this turn.
+vi.mock('@/app/api/llm/v1/chat/completions/lib/request-processor', async (importOriginal) => {
+  const actual = await importOriginal<RequestProcessorModule>();
+  return {
+    ...actual,
+    processRequest: async (...args: Parameters<RequestProcessorModule['processRequest']>) => {
+      const result = await actual.processRequest(...args);
+      if (result.ok && servedPolicy.zeroDataRetentionOnly) result.zeroDataRetentionOnly = true;
+      return result;
+    },
+  };
+});
+
 import { POST } from '@/app/api/llm/v1/chat/completions/route';
+type ModelTiersModule = typeof import('@/lib/model-tiers');
 
 const PRIMARY = 'fo-primary-model';
 const FALLBACK = 'fo-fallback-model';
@@ -387,6 +415,7 @@ beforeEach(() => {
     estimatedCostMicrousd: input.estimatedCostMicrousd,
     estimatedCostCents: input.estimatedCostCents,
   }));
+  servedPolicy.zeroDataRetentionOnly = false;
   mockGetProviderFromModel.mockImplementation(providerOfTestModel);
   routingMocks.resolveAutoRoute.mockImplementation((input: { selection: string }) =>
     input.selection === 'auto'
@@ -484,6 +513,22 @@ describe('managed failover, non-streaming', () => {
     expect(providerControl.openaiCalls).toBe(0);
   });
 
+  it.each([true, false])(
+    'builds the error response with the workspace zero-retention policy the turn was served under (S-F78, zero retention: %s)',
+    async (zeroDataRetentionOnly) => {
+      servedPolicy.zeroDataRetentionOnly = zeroDataRetentionOnly;
+      anthropicFailsWith('404', 'No endpoints found matching your data policy');
+
+      const response = await POST(makeRequest(PRIMARY, false));
+
+      expect(response.status).toBeGreaterThanOrEqual(400);
+      expect(servedPolicy.buildUpstreamErrorResponse).toHaveBeenCalledTimes(1);
+      expect(servedPolicy.buildUpstreamErrorResponse.mock.calls[0]?.[7]).toMatchObject({
+        zeroDataRetentionOnly,
+      });
+    },
+  );
+
   it('tier-recheck-per-attempt: a candidate the ladder no longer admits is skipped, and with no admissible candidate the original failure surfaces', async () => {
     anthropicFailsWith('503', 'upstream unavailable');
     tierMocks.canAccessModel.mockImplementation((model: string) => model !== FALLBACK);
@@ -552,6 +597,19 @@ describe('managed failover, streaming, on the inline path a turn without loop to
     expect(managedUsageMocks.reserve).toHaveBeenCalledTimes(1);
     expect(managedUsageMocks.finalize).toHaveBeenCalledTimes(1);
     expect(managedUsageMocks.finalize.mock.calls[0]![0]).toMatchObject({ outcome: 'completed' });
+  });
+
+  it('builds the error response with the workspace zero-retention policy the turn was served under (S-F78)', async () => {
+    servedPolicy.zeroDataRetentionOnly = true;
+    anthropicFailsWith('404', 'No endpoints found matching your data policy');
+
+    const response = await POST(makeRequest(PRIMARY, true));
+
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(servedPolicy.buildUpstreamErrorResponse).toHaveBeenCalledTimes(1);
+    expect(servedPolicy.buildUpstreamErrorResponse.mock.calls[0]?.[7]).toMatchObject({
+      zeroDataRetentionOnly: true,
+    });
   });
 
   it('never-mid-stream: once the primary delivered its first byte, a later failure keeps current behavior, no rotation, no second provider call', async () => {

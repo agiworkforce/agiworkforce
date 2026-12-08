@@ -24,6 +24,8 @@ import {
 const TOKEN_REGEX = /^[A-Za-z0-9_-]{24}$/;
 const MESSAGE_BATCH_SIZE = 200;
 const MAX_MESSAGE_LENGTH = 100_000;
+const PERSONAL_WORKSPACE_LABEL = 'your personal workspace';
+const TEAM_WORKSPACE_LABEL = 'your team workspace';
 
 interface SharedSessionResponse {
   title?: unknown;
@@ -76,14 +78,35 @@ function readSavedIds(body: unknown): string[] {
   return parsed.success ? parsed.data.messages.map((message) => message.id) : [];
 }
 
-async function readDestination(): Promise<string> {
+interface Destination {
+  header: string;
+  label: string;
+}
+
+async function readDestination(): Promise<Destination> {
   const response = await fetch(MANAGED_CLOUD_WORKSPACES_PATH, {
     credentials: 'include',
     cache: 'no-store',
   });
   if (!response.ok) throw new Error('Your workspace could not be confirmed.');
   const workspaces = ManagedCloudAccountWorkspacesSchema.parse(await response.json());
-  return workspaces.activeOrganizationId ?? MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE;
+  if (!workspaces.activeOrganizationId) {
+    return {
+      header: MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
+      label: PERSONAL_WORKSPACE_LABEL,
+    };
+  }
+  const active = workspaces.workspaces.find(
+    (workspace) => workspace.organizationId === workspaces.activeOrganizationId,
+  );
+  return { header: workspaces.activeOrganizationId, label: active?.name ?? TEAM_WORKSPACE_LABEL };
+}
+
+interface SharePreview {
+  title: string;
+  modelId: string | undefined;
+  messages: SnapshotMessage[];
+  destination: Destination;
 }
 
 async function createConversation(
@@ -117,8 +140,13 @@ async function discardConversation(destination: string, id: string): Promise<boo
 
 const LINK_CLASS =
   'text-[var(--chat-accent-primary-text)] underline underline-offset-2 hover:no-underline';
+const CONTINUE_LABEL = 'Continue in a new chat';
 
-type Status = 'loading' | 'expired' | 'empty' | 'missing' | 'error';
+function messageCountLabel(count: number): string {
+  return count === 1 ? '1 message' : `${count} messages`;
+}
+
+type Status = 'loading' | 'ready' | 'copying' | 'expired' | 'empty' | 'missing' | 'error';
 
 export function ContinueSharedSession() {
   const router = useRouter();
@@ -126,6 +154,7 @@ export function ContinueSharedSession() {
   const token = params?.token ?? '';
   const [status, setStatus] = useState<Status>('loading');
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<SharePreview | null>(null);
   const [attempt, setAttempt] = useState(0);
   const startedAttempt = useRef(-1);
 
@@ -140,10 +169,8 @@ export function ContinueSharedSession() {
     }
 
     (async () => {
-      let createdId: string | null = null;
-      let destination = MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE;
       try {
-        destination = await readDestination();
+        const destination = await readDestination();
         const shareRes = await fetch(`/api/share/${token}`, { credentials: 'include' });
         if (shareRes.status === 410) {
           setStatus('expired');
@@ -158,58 +185,73 @@ export function ContinueSharedSession() {
           throw new Error('This shared conversation could not be opened.');
         }
         const share = (await shareRes.json()) as SharedSessionResponse;
-        const title =
-          typeof share.title === 'string' && share.title.trim()
-            ? share.title.trim().slice(0, 500)
-            : 'Shared Session';
-        const modelId = typeof share.model_id === 'string' ? share.model_id : undefined;
         const messages = readSnapshotMessages(share.messages, MAX_MESSAGE_LENGTH);
         if (messages.length === 0) {
           setStatus('empty');
           return;
         }
-
-        let conversationRes = await createConversation(destination, title, modelId);
-        if (!conversationRes.ok && modelId) {
-          conversationRes = await createConversation(destination, title);
-        }
-        if (!conversationRes.ok) {
-          throw new Error('Could not start a new conversation from this share.');
-        }
-        const { conversation } = (await conversationRes.json()) as {
-          conversation: { id: string };
-        };
-        createdId = conversation.id;
-
-        for (let i = 0; i < messages.length; i += MESSAGE_BATCH_SIZE) {
-          const batch = messages.slice(i, i + MESSAGE_BATCH_SIZE);
-          const bulkRes = await fetch(`/api/chat/conversations/${conversation.id}/messages/bulk`, {
-            method: 'POST',
-            headers: await addCsrfHeaders({
-              'Content-Type': 'application/json',
-              [MANAGED_CLOUD_ORGANIZATION_HEADER]: destination,
-            }),
-            credentials: 'include',
-            body: JSON.stringify({ messages: batch.map(forkedMessage) }),
-          });
-          if (!bulkRes.ok) throw new Error('The shared messages could not be copied.');
-          keepArtifacts(conversation.id, batch, readSavedIds(await bulkRes.json()));
-        }
-
-        router.replace(`/chat/${conversation.id}`);
+        setPreview({
+          title:
+            typeof share.title === 'string' && share.title.trim()
+              ? share.title.trim().slice(0, 500)
+              : 'Shared Session',
+          modelId: typeof share.model_id === 'string' ? share.model_id : undefined,
+          messages,
+          destination,
+        });
+        setStatus('ready');
       } catch (err) {
-        const discarded = createdId !== null && (await discardConversation(destination, createdId));
         setStatus('error');
-        setError(
-          createdId !== null
-            ? discarded
-              ? 'The shared messages could not be copied, so no new conversation was kept.'
-              : 'The shared messages could not all be copied. A partial copy may be in your chat list.'
-            : toUserMessage(err, 'This shared conversation could not be opened.'),
-        );
+        setError(toUserMessage(err, 'This shared conversation could not be opened.'));
       }
     })();
-  }, [token, router, attempt]);
+  }, [token, attempt]);
+
+  const copyIntoNewConversation = async (shared: SharePreview) => {
+    setStatus('copying');
+    const destination = shared.destination.header;
+    let createdId: string | null = null;
+    try {
+      let conversationRes = await createConversation(destination, shared.title, shared.modelId);
+      if (!conversationRes.ok && shared.modelId) {
+        conversationRes = await createConversation(destination, shared.title);
+      }
+      if (!conversationRes.ok) {
+        throw new Error('Could not start a new conversation from this share.');
+      }
+      const { conversation } = (await conversationRes.json()) as {
+        conversation: { id: string };
+      };
+      createdId = conversation.id;
+
+      for (let i = 0; i < shared.messages.length; i += MESSAGE_BATCH_SIZE) {
+        const batch = shared.messages.slice(i, i + MESSAGE_BATCH_SIZE);
+        const bulkRes = await fetch(`/api/chat/conversations/${conversation.id}/messages/bulk`, {
+          method: 'POST',
+          headers: await addCsrfHeaders({
+            'Content-Type': 'application/json',
+            [MANAGED_CLOUD_ORGANIZATION_HEADER]: destination,
+          }),
+          credentials: 'include',
+          body: JSON.stringify({ messages: batch.map(forkedMessage) }),
+        });
+        if (!bulkRes.ok) throw new Error('The shared messages could not be copied.');
+        keepArtifacts(conversation.id, batch, readSavedIds(await bulkRes.json()));
+      }
+
+      router.replace(`/chat/${conversation.id}`);
+    } catch (err) {
+      const discarded = createdId !== null && (await discardConversation(destination, createdId));
+      setStatus('error');
+      setError(
+        createdId !== null
+          ? discarded
+            ? 'The shared messages could not be copied, so no new conversation was kept.'
+            : 'The shared messages could not all be copied. A partial copy may be in your chat list.'
+          : toUserMessage(err, 'This shared conversation could not be opened.'),
+      );
+    }
+  };
 
   if (status === 'expired' || status === 'empty' || status === 'missing') {
     const notice =
@@ -239,6 +281,7 @@ export function ContinueSharedSession() {
           variant="outline"
           onClick={() => {
             setError(null);
+            setPreview(null);
             setStatus('loading');
             setAttempt((previous) => previous + 1);
           }}
@@ -252,6 +295,29 @@ export function ContinueSharedSession() {
     );
   }
 
+  if (status === 'ready' && preview) {
+    return (
+      <section
+        aria-labelledby="continue-shared-title"
+        className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-3 px-6 text-center"
+      >
+        <h1 id="continue-shared-title" className="text-lg font-medium break-words">
+          {preview.title}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {messageCountLabel(preview.messages.length)} from a shared chat will be copied into a new
+          chat in {preview.destination.label}.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <Button onClick={() => void copyIntoNewConversation(preview)}>{CONTINUE_LABEL}</Button>
+          <Link href="/chat" className={LINK_CLASS}>
+            Cancel
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <div
       role="status"
@@ -259,7 +325,9 @@ export function ContinueSharedSession() {
       className="flex min-h-[60vh] items-center justify-center gap-3 px-6 text-center text-muted-foreground"
     >
       <Spinner size="sm" role="presentation" aria-hidden="true" />
-      <span>Setting up your conversation…</span>
+      <span>
+        {status === 'copying' ? 'Setting up your conversation…' : 'Opening the shared chat…'}
+      </span>
     </div>
   );
 }

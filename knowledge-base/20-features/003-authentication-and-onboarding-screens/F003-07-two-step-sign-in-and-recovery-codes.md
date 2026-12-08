@@ -97,7 +97,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Refusal text if the provider will not take the factor: 'Two-factor sign-in cannot be switched on right now. Nothing changed. Try again later or contact support.' (verify/route.ts:33-35).
 - Wrong code: 401 'Invalid TOTP code'; stale setup (older than 30 minutes): 'Start the authenticator setup again to get a fresh setup key.' (verify/route.ts:65-80).
 - Print failure: 'The codes could not be sent to the printer. Download or copy the codes instead.' (TwoFactorEnrollment.tsx:47).
-- Recovery submit: always the same quiet confirmation 'If that address belongs to an account, your request is recorded and a receipt is on its way...' (AccountRecoveryForm.tsx:44-51); a receipt email and a security notice to the account owner follow when a ticket is opened.
+- Recovery submit: always the same quiet confirmation, whether or not the address belongs to an account (AccountRecoveryForm.tsx:44-51). No receipt email is sent to the address the requester gave, because mail that depended on the account existing would reveal which addresses have accounts; only support staff are mailed, and they reply by hand once they have checked the account (recovery.ts:29-33, `submitAccountRecoveryRequest`). The account owner is told a recovery was requested. The confirmation text in the form still says a receipt is on its way and is out of date.
 
 **Settings**
 
@@ -116,7 +116,7 @@ From reading the code. Not a test result.
 - Backup-code regeneration replaces the old set at the identity provider, needs step-up, audits and notifies the owner (backup-codes/route.ts:39-75).
 - Turning off the factor needs step-up and removes it at the identity provider (apps/web/app/api/settings/2fa/route.ts:50-58).
 - Sign-in challenge on web: the adapter maps provider factors (totp, phone_code, email_code, backup_code) to authenticator, text message, email, backup code and orders them in that priority; the email factor is hidden unless the deployment allows it (IdentityAuthAdapter.tsx:48-65,170-189).
-- Recovery: POST /api/support/recovery (CSRF, rate limit, bot check) always answers 202; a background job looks up the account by email, opens a support ticket, records an identity security event and emails a receipt (apps/web/app/api/support/recovery/route.ts:19-45; apps/web/lib/support/tickets/recovery.ts:32-100).
+- Recovery: POST /api/support/recovery (CSRF, rate limit, bot check) always answers 202; a background job looks up the account by email, opens a support ticket, and records an identity security event; no receipt is sent to the requester (apps/web/app/api/support/recovery/route.ts:19-45; apps/web/lib/support/tickets/recovery.ts:29-90).
 - Staff completion: completeAccountRecovery removes the second factor or sets a new primary email, ends every other session and writes a critical audit event (recovery.ts:108-175).
 - Mobile: can enrol, regenerate codes and turn the factor off through the same web endpoints (apps/mobile/src/features/settings/account-security/service.ts:355-392); sign-in handles an emailed second-factor code natively (MobileSignIn.tsx:223-233).
 
@@ -187,7 +187,7 @@ From reading the code. Not a test result.
 | screen | Recover page | `apps/web/app/recover/page.tsx` | Public /recover page; preselects what was lost from ?lost=. |
 | component | AccountRecoveryForm | `apps/web/features/auth/AccountRecoveryForm.tsx` | Form that posts the recovery request. |
 | endpoint | POST /api/support/recovery | `apps/web/app/api/support/recovery/route.ts` | Accepts a recovery request (202), files it in the background. |
-| service | submitAccountRecoveryRequest / completeAccountRecovery | `apps/web/lib/support/tickets/recovery.ts` | Opens the ticket, emails receipt; staff completion removes factor or changes email and ends sessions. |
+| service | submitAccountRecoveryRequest / completeAccountRecovery | `apps/web/lib/support/tickets/recovery.ts` | Opens the ticket and mails support staff only; staff completion removes factor or changes email and ends sessions. |
 | endpoint | Staff recovery completion route | `apps/web/app/api/support/staff/tickets/[ticketId]/recovery/route.ts` | Staff action that completes a recovery ticket. |
 | table | user_two_factor | `apps/web/db/neon/0025_two_factor.sql` | Holds the pending sealed secret during enrolment (deleted once the provider takes the factor). |
 | screen | Mobile TwoFactorSection | `apps/mobile/src/features/settings/account-security/TwoFactorSection.tsx` | Mobile enrol and manage UI titled 'Two-factor sign-in'. |
@@ -298,7 +298,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Recovery request**
   1. Open /recover?lost=factor.
   2. Submit with a known and then an unknown account email.
-  - Expected: Identical confirmation both times; only the known, unprotected account has a ticket and a receipt email.
+  - Expected: Identical confirmation both times; only the known, unprotected account has a ticket, and neither gets a receipt email.
 - **Mobile second factor (live)**
   1. Enable Authenticator and Backup codes in the identity provider dashboard.
   2. Sign in on a phone with a 2FA account using the authenticator code, then a backup code.
@@ -308,7 +308,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Log '2FA verify: the identity provider refused the authenticator' and 'invalid TOTP code' (verify/route.ts).
 - Error code MFA_REQUIRED with reason mfa_required from the policy gate (lib/mfa-policy-gate.ts:21-26).
-- Log '[support-recovery] a recovery request could not be filed' and '[support-recovery] requester was not emailed a receipt'.
+- Log '[support-recovery] a recovery request could not be filed'.
 - Table user_two_factor for stuck pending enrolments; audit events two_factor_backup_codes_regenerated and account_recovery_completed.
 
 **Hands-on test plans**

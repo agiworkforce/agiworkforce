@@ -48,7 +48,7 @@ Product context: the guards protect the established requirements (model agnostic
 |---|---|---|---|
 | Model catalog `packages/contracts/types/src/models.json` | `packages/ai/model-registry/catalog/models.curation.json` and other catalog files | `pnpm sync:models` (package.json:386) | `pnpm sync:models:check`, `check:model-catalog` |
 | Rust protocol types in `packages/contracts/types/src/generated/protocol` | Rust crate `crates/agiworkforce-protocol` via ts-rs | `pnpm generate:protocol-types` (package.json:420) | `pnpm check:protocol-types` (renders to a staging dir and diffs) |
-| `docs/agent-context/generated/` (contract registry, dependency graph, module summaries, knowledge graph), gitignored since decision E39 | repository scan | `pnpm generate:agent-context-indexes`, or on demand by `evidence:affected`, `evidence:record` and `scripts/query-knowledge-graph.mjs` | `pnpm check:agent-context-indexes` (the render runs, covers every tracked file and is not committed) |
+| docs/agent-context/generated/ (not found) (contract registry, dependency graph, module summaries, knowledge graph), gitignored since decision E39 | repository scan | `pnpm generate:agent-context-indexes`, or on demand by `evidence:affected`, `evidence:record` and `scripts/query-knowledge-graph.mjs` | `pnpm check:agent-context-indexes` (the render runs, covers every tracked file and is not committed) |
 | `apps/web/AGENTS.md` and `apps/web/CLAUDE.md` | written by `next dev` | commit them | none specific |
 | iOS project in apps/mobile/ios (not found) | Expo prebuild and config plugins | prebuild | gitignored |
 

@@ -28,6 +28,7 @@ import {
   browserActivityEnvelope,
 } from '../src/features/computer-use/browserTurnActivity';
 import { buildBrowserApprovalCard } from '../src/features/side-panel/computerUsePanel';
+import { APPROVAL_ARMING_DELAY_MS } from '../src/features/side-panel/approvalArming';
 import { buildBrowserTurnControls } from '../src/features/side-panel/bubbles';
 import { parseBrowserUploadBinding } from '../src/features/computer-use/userFileUpload';
 import { formObservationReference } from '../src/features/side-panel/pageObservation';
@@ -927,6 +928,7 @@ describe('browser tasks from the real composer functions', () => {
     });
     const card = h.api.getRun()!.controls.cards.querySelector('.sp-cu-approval');
     expect(card?.textContent).toContain('Click element [4] on this page.');
+    vi.advanceTimersByTime(APPROVAL_ARMING_DELAY_MS);
     (card?.querySelector('.sp-cu-approval-allow') as HTMLButtonElement).click();
     await settle();
     expect(h.send).toHaveBeenLastCalledWith({

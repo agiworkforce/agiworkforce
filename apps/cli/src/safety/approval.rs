@@ -1,8 +1,9 @@
 use super::command_shape::{shell_words, ShellWord};
 use super::dangerous_commands::{
     skip_git_global_option, BASE64_DANGEROUS_OPTIONS, FIND_DANGEROUS_OPTIONS,
-    GIT_BRANCH_READONLY_FLAGS, GIT_PUSH_FORCE_FLAGS, GIT_PUSH_OPTIONS_WITH_VALUE,
-    GIT_SAFE_SUBCOMMANDS, RG_DANGEROUS_OPTIONS, SYSTEM_PATHS,
+    GIT_BRANCH_READONLY_FLAGS, GIT_GLOBAL_OPTIONS_POINTING_ELSEWHERE,
+    GIT_GLOBAL_OPTIONS_WITHOUT_VALUE, GIT_GLOBAL_OPTIONS_WITH_VALUE, GIT_PUSH_FORCE_FLAGS,
+    GIT_PUSH_OPTIONS_WITH_VALUE, GIT_SAFE_SUBCOMMANDS, RG_DANGEROUS_OPTIONS, SYSTEM_PATHS,
 };
 use super::program::{self, read_simple_command};
 use super::CommandSafety;
@@ -14,40 +15,48 @@ pub(crate) fn strip_path(word: &str) -> &str {
     word.rsplit(['/', '\\']).next().unwrap_or(word)
 }
 
-/// Match an option token against a known option name, including the attached-value
-/// spellings (`--output=x`, `-ox`) and the clustered short spellings (`-do`,
-/// `-iz`) that a bare equality check lets through.
-/// Bare prefix matching is confined to single-character short options, so a longer
-/// predicate that merely starts with a dangerous one (`find -executable` vs
-/// `-exec`) is not swept up.
-fn matches_option(arg: &str, option: &str) -> bool {
-    if arg == option {
+/// Whether one argument, after quote removal, sets `option` in any spelling
+/// the program's option parser accepts:
+/// - a short option (`-o`) alone, with its value attached (`-ofile`), or as a
+///   letter anywhere in a single-dash cluster (`-do`);
+/// - a long option (`--output`) alone, with `=value`, or abbreviated to any
+///   prefix (`--outp`), as `getopt_long` accepts;
+/// - a single-dash long name (`-exec`, `-TT`) alone or with `=value`, never by
+///   prefix, since `find -executable` is not `-exec`.
+///
+/// A cluster letter that is really another option's value still counts: a
+/// false match costs a prompt, a missed one a write or a command.
+pub(crate) fn matches_option(word: &str, option: &str) -> bool {
+    if word == option {
         return true;
     }
-    if let (Some(arg_long), Some(option_long)) = (arg.strip_prefix("--"), option.strip_prefix("--"))
-    {
-        let name = arg_long.split('=').next().unwrap_or(arg_long);
-        if !name.is_empty() && option_long.starts_with(name) {
-            return true;
-        }
+    if let Some(long) = option.strip_prefix("--") {
+        let Some(given) = word.strip_prefix("--") else {
+            return false;
+        };
+        let name = given.split('=').next().unwrap_or(given);
+        return !name.is_empty() && long.starts_with(name);
     }
-    if let Some(flag) = short_option_flag(option) {
-        // A short option can sit anywhere in a cluster, and what follows it is
-        // its value: `base64 -do out` writes `out`, `rg -iz` searches archives.
-        return arg
-            .strip_prefix('-')
-            .is_some_and(|cluster| !cluster.starts_with('-') && cluster.contains(flag));
+    let Some(name) = option.strip_prefix('-') else {
+        return false;
+    };
+    let mut letters = name.chars();
+    if let (Some(letter), None) = (letters.next(), letters.next()) {
+        return word.len() > 1
+            && word.starts_with('-')
+            && !word.starts_with("--")
+            && word[1..].contains(letter);
     }
-    arg.strip_prefix(option)
-        .is_some_and(|rest| rest.starts_with('='))
+    word.strip_prefix(option)
+        .is_some_and(|value| value.starts_with('='))
 }
 
-/// The letter of a single-letter option such as `-o`; `None` for `--output`
-/// and for the multi-letter single-dash predicates `find` uses.
-fn short_option_flag(option: &str) -> Option<char> {
-    let mut letters = option.strip_prefix('-')?.chars();
-    let flag = letters.next().filter(|letter| *letter != '-')?;
-    letters.next().is_none().then_some(flag)
+/// Whether any argument sets any of `options` (see [`matches_option`]).
+/// Words after `--` are checked too: one there that only looks like an
+/// option costs a prompt, and `find` reads its actions after it.
+pub(crate) fn has_option(args: &[String], options: &[&str]) -> bool {
+    args.iter()
+        .any(|arg| options.iter().any(|option| matches_option(arg, option)))
 }
 
 fn any_option_matches(arg: &str, options: &[&str]) -> bool {
@@ -152,6 +161,16 @@ fn classify_dangerous_options(command: &str, options: &[&str]) -> CommandSafety 
     {
         return CommandSafety::Dangerous;
     }
+    // The program reader decodes more spellings than the word splitter above
+    // (`$'--pre=sh'`, an ANSI-C string), so its words are judged as well.
+    if read_simple_command(command.trim()).is_ok_and(|read| {
+        read.command_words()
+            .iter()
+            .skip(1)
+            .any(|word| any_option_matches(&word.text, options))
+    }) {
+        return CommandSafety::Dangerous;
+    }
     if arguments.iter().any(ShellWord::may_become_option) {
         return CommandSafety::Unknown;
     }
@@ -192,11 +211,12 @@ pub(super) fn classify_sed(command: &str) -> CommandSafety {
     CommandSafety::Safe
 }
 
-/// A trailing word that can only name a file to read: no flags, no shell
-/// metacharacters (redirection, chaining, expansion). Judged after the shell
-/// removes quoting, so `'-i'` is the flag it is.
+/// A trailing word that can only name a file to read: not empty, no flags, no
+/// shell metacharacters (redirection, chaining, expansion). Judged after the
+/// shell removes quoting, so `'-i'` is the flag it is.
 fn is_plain_file_operand(arg: &str) -> bool {
-    !arg.starts_with('-')
+    !arg.is_empty()
+        && !arg.starts_with('-')
         && !arg
             .chars()
             .any(|c| matches!(c, '>' | '<' | '|' | ';' | '&' | '$' | '`' | '(' | ')'))
@@ -228,6 +248,43 @@ pub(super) fn is_sed_readonly_print(expr: &str) -> bool {
 /// Classify `base64`, dangerous if output file options are present.
 pub(super) fn classify_base64(command: &str) -> CommandSafety {
     classify_dangerous_options(command, BASE64_DANGEROUS_OPTIONS)
+}
+
+/// Whether `arg` is one of git's global `options` as git reads it: exactly,
+/// with `=value` for a long option, or with the value glued on for a short one
+/// (`-Cdir`).
+fn names_an_option(arg: &str, options: &[&str]) -> bool {
+    options.iter().any(|opt| {
+        arg == *opt
+            || arg
+                .strip_prefix(opt)
+                .is_some_and(|rest| rest.starts_with('='))
+            || (!opt.starts_with("--") && arg.starts_with(*opt) && arg.len() > opt.len())
+    })
+}
+
+/// Where git's subcommand sits in `args` (the words after `git`), skipping
+/// its global options, and whether one of them points git at another
+/// repository. `None` when the words end before a subcommand.
+pub(crate) fn git_subcommand_at(args: &[String]) -> Option<(usize, bool)> {
+    let mut points_elsewhere = false;
+    let mut i = 0;
+    while i < args.len() {
+        let arg = args[i].as_str();
+        if names_an_option(arg, GIT_GLOBAL_OPTIONS_POINTING_ELSEWHERE) {
+            points_elsewhere = true;
+        }
+        if GIT_GLOBAL_OPTIONS_WITH_VALUE.contains(&arg) {
+            i += 2;
+        } else if GIT_GLOBAL_OPTIONS_WITHOUT_VALUE.contains(&arg)
+            || names_an_option(arg, GIT_GLOBAL_OPTIONS_WITH_VALUE)
+        {
+            i += 1;
+        } else {
+            return Some((i, points_elsewhere));
+        }
+    }
+    None
 }
 
 /// A config override: `git -c key=value` before the subcommand, or `--config`.
@@ -361,21 +418,20 @@ fn classify_git_resolved(words: &[program::ShellWord]) -> CommandSafety {
         return CommandSafety::Dangerous;
     }
 
-    // `--exec-path=DIR` makes git run its subcommands from DIR, and
-    // `--git-dir` or `--work-tree` makes it read another repository's
-    // configuration, which can name a program to run (`core.fsmonitor`,
-    // `diff.external`): a read-only subcommand is no longer one.
+    // `--exec-path=DIR` makes git run its subcommands from DIR, and an option
+    // that points it at another repository (`-C`, `--git-dir`, `--work-tree`,
+    // `--namespace`, `--bare`) makes it read that repository's configuration,
+    // which can name a program to run (`core.fsmonitor`, `diff.external`): a
+    // read-only subcommand is no longer one.
     if args[1..=i]
         .iter()
         .any(|arg| arg.starts_with("--exec-path="))
     {
         return CommandSafety::Dangerous;
     }
-    let other_repository = args[1..i].iter().any(|arg| {
-        ["--git-dir", "--work-tree"].iter().any(|option| {
-            *arg == *option || arg.strip_prefix(option).is_some_and(|r| r.starts_with('='))
-        })
-    });
+    let other_repository = args[1..i]
+        .iter()
+        .any(|arg| names_an_option(arg, GIT_GLOBAL_OPTIONS_POINTING_ELSEWHERE));
     let ratings = |verdict: CommandSafety| {
         if other_repository && verdict == CommandSafety::Safe {
             CommandSafety::Unknown
@@ -461,9 +517,14 @@ fn classify_git_subcommand(words: &[program::ShellWord], args: &[&str], i: usize
         return CommandSafety::Safe;
     }
 
-    // `git tag -l` is safe.
+    // `git tag` and `git tag -l [pattern...]` list; any other option may
+    // create, sign, move or delete a tag even beside `-l`.
     if subcommand == "tag"
-        && (sub_args.is_empty() || sub_args.contains(&"-l") || sub_args.contains(&"--list"))
+        && (sub_args.is_empty()
+            || (sub_args.iter().any(|arg| matches!(*arg, "-l" | "--list"))
+                && sub_args
+                    .iter()
+                    .all(|arg| matches!(*arg, "-l" | "--list") || !arg.starts_with('-'))))
     {
         return if hides_an_option {
             CommandSafety::Unknown
@@ -1744,6 +1805,12 @@ mod tests {
             "git --git-dir vendor/evil status",
             "git --work-tree=vendor/evil status",
             "git --work-tree vendor/evil log",
+            // `-C`, `--namespace` and `--bare` point git elsewhere too (S-F43
+            // of the security scan).
+            "git -C src status",
+            "git -Csrc status",
+            "git --namespace ns status",
+            "git --bare log",
         ] {
             assert_eq!(classify_git(command), CommandSafety::Unknown, "{command}");
         }
@@ -1754,7 +1821,6 @@ mod tests {
         ] {
             assert_eq!(classify_git(command), CommandSafety::Dangerous, "{command}");
         }
-        assert_eq!(classify_git("git -C src status"), CommandSafety::Safe);
         assert_eq!(classify_git("git --no-pager log"), CommandSafety::Safe);
     }
 
@@ -1969,5 +2035,285 @@ mod tests {
         ] {
             assert_eq!(classify_mv(command), CommandSafety::Unknown, "{command}");
         }
+    }
+
+    fn argv(line: &str) -> Vec<String> {
+        shlex::split(line).expect("test line tokenises")
+    }
+
+    fn classify(line: &str) -> CommandSafety {
+        super::super::classify_command(line)
+    }
+
+    // The tests below were written against the argv classifiers of the
+    // security-scan branch; they rate the same lines through the whole
+    // classifier, which is the stricter reading, beside the tests of the
+    // string classifiers above.
+
+    #[test]
+    fn classify_sed_accepts_balanced_quoted_print_through_the_whole_classifier() {
+        assert_eq!(classify("sed -n '$p' file.txt"), CommandSafety::Safe);
+        assert_eq!(classify("sed -n \"5p\" file.txt"), CommandSafety::Safe);
+        assert_eq!(classify("sed -n 5p file.txt"), CommandSafety::Safe);
+    }
+
+    #[test]
+    fn classify_sed_rejects_unaccounted_trailing_arguments_through_the_whole_classifier() {
+        // Redirection riding along on the safe print pattern is an arbitrary
+        // file write, not a read.
+        assert_eq!(
+            classify("sed -n 1,999p secrets.yml > .github/workflows/ci.yml"),
+            CommandSafety::Unknown
+        );
+        assert_eq!(
+            classify("sed -n 5p file.txt >> /tmp/exfil"),
+            CommandSafety::Unknown
+        );
+        // Extra flags after the print expression can edit in place or write out.
+        assert_eq!(classify("sed -n 5p -i file.txt"), CommandSafety::Unknown);
+        assert_eq!(
+            classify("sed -n 5p file.txt -e 1w /tmp/out"),
+            CommandSafety::Unknown
+        );
+        // Command substitution in an operand must prompt.
+        assert_eq!(classify("sed -n 5p $(cat target)"), CommandSafety::Unknown);
+        // Plain file operands stay safe.
+        assert_eq!(classify("sed -n 5p a.txt b.txt"), CommandSafety::Safe);
+    }
+
+    #[test]
+    fn dangerous_options_match_attached_value_spellings_through_the_whole_classifier() {
+        assert_eq!(
+            classify_rg("rg --pre=/bin/sh pattern"),
+            CommandSafety::Dangerous
+        );
+        assert_eq!(
+            classify_base64("base64 --output=/tmp/x file"),
+            CommandSafety::Dangerous
+        );
+        assert_eq!(
+            classify_base64("base64 -o/tmp/x file"),
+            CommandSafety::Dangerous
+        );
+        // `--pre-glob` is not `--pre`, and `-executable` is not `-exec`; neither
+        // may be swept up by prefix matching.
+        assert_eq!(
+            classify_rg("rg --pre-glob '*.log' pattern"),
+            CommandSafety::Safe
+        );
+        assert_eq!(classify_find("find . -executable"), CommandSafety::Safe);
+        assert_eq!(
+            classify_find("find . -exec rm {} ;"),
+            CommandSafety::Dangerous
+        );
+        assert_eq!(
+            classify_find("find . -fprintf /tmp/x %p"),
+            CommandSafety::Dangerous
+        );
+    }
+
+    #[test]
+    fn classify_sed_rejects_mixed_quote_expression_through_the_whole_classifier() {
+        // `'5p"` must NOT be normalized into a "safe" print pattern by asymmetric
+        // quote trimming, it falls through to Unknown (which prompts the user).
+        assert_eq!(classify("sed -n '5p\" file.txt"), CommandSafety::Unknown);
+        assert_eq!(classify("sed -n \"5p' file.txt"), CommandSafety::Unknown);
+    }
+
+    /// CLI-FIND-QUOTED-FLAG-SAFE-01: the flag is judged after the shell removes
+    /// its quotes, so quoting, escaping or splitting it does not make it a name.
+    #[test]
+    fn a_quoted_escaped_or_split_find_action_is_dangerous_through_the_whole_classifier() {
+        for command in [
+            "find . '-delete'",
+            "find . \"-delete\"",
+            "find . -\\delete",
+            "find . -de\"lete\"",
+            "find . -d'e'lete",
+            "find . '-exec' rm {} ;",
+            "find . -ex''ec rm {} ;",
+            "find . \"-execdir\" rm {} +",
+            "find . '-ok' rm {} ;",
+            "find . '-fprintf' /tmp/x %p",
+            "find . '-fprint0' /tmp/x",
+        ] {
+            assert_eq!(classify(command), CommandSafety::Dangerous, "{command}");
+        }
+    }
+
+    #[test]
+    fn find_without_an_action_stays_safe_and_an_unreadable_one_is_not_through_the_whole_classifier()
+    {
+        for command in [
+            "find . -name '*.rs'",
+            "find src -type f -name \"*.tmp\"",
+            "find . -executable",
+        ] {
+            assert_eq!(classify(command), CommandSafety::Safe, "{command}");
+        }
+        // An unterminated quote is not words the shell would pass on.
+        assert_ne!(classify("find . -name 'unfinished"), CommandSafety::Safe);
+    }
+
+    /// A flag spelled by the shell at run time is not one this classifier can
+    /// read, so it is not cleared either.
+    #[test]
+    fn a_flag_the_shell_composes_at_run_time_is_never_safe_through_the_whole_classifier() {
+        for command in [
+            "find . $'-delete'",
+            "find . -{delete,print}",
+            "find . \"$FLAG\"",
+            "rg $'--pre' sh pattern",
+            "rg \"$FLAG\" pattern",
+            "base64 $'-o' out in",
+            "base64 -{o,d} out in",
+        ] {
+            assert_ne!(classify(command), CommandSafety::Safe, "{command}");
+        }
+        // A glob or a quoted brace cannot start an option.
+        assert_eq!(classify("find . -name '*.{rs,toml}'"), CommandSafety::Safe);
+        assert_eq!(classify("rg pattern src/*.rs"), CommandSafety::Safe);
+    }
+
+    /// CLI-RG-QUOTED-PRE-SAFE-01
+    #[test]
+    fn a_quoted_escaped_or_clustered_ripgrep_option_that_runs_a_program_is_dangerous_through_the_whole_classifier(
+    ) {
+        for command in [
+            "rg '--pre' sh pattern",
+            "rg \"--pre=sh\" pattern",
+            "rg --pr\\e=sh pattern",
+            "rg '--hostname-bin' ./tool pattern",
+            "rg \"--hostname-bin=./tool\" pattern",
+            "rg '--search-zip' pattern",
+            "rg '-z' pattern",
+            "rg -iz pattern",
+            "rg -zi pattern",
+        ] {
+            assert_eq!(classify(command), CommandSafety::Dangerous, "{command}");
+        }
+        for command in [
+            "rg pattern src",
+            "rg -n -g '*.z' pattern",
+            "rg -A3 -B3 pattern",
+            "rg --pre-glob '*.log' pattern",
+        ] {
+            assert_eq!(classify(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// CLI-BASE64-QUOTED-OUTPUT-SAFE-01
+    #[test]
+    fn a_quoted_or_clustered_base64_output_option_is_dangerous_through_the_whole_classifier() {
+        for command in [
+            "base64 '-o' out in",
+            "base64 \"-o\" out in",
+            "base64 \"--output=out\" in",
+            "base64 '--output' out in",
+            "base64 -do out in",
+            "base64 -Do out in",
+            "base64 -d \"-o\" out in",
+            "base64 -ob out in",
+        ] {
+            assert_eq!(classify(command), CommandSafety::Dangerous, "{command}");
+        }
+        for command in ["base64 in", "base64 -d in", "base64 -w0 in", "base64 -D in"] {
+            assert_eq!(classify(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// CLI-SED-QUOTED-EDIT-SAFE-01: a quoted `-i`, `-e` or `--in-place` is the
+    /// flag, not a file named with a quote in front of it.
+    #[test]
+    fn a_quoted_sed_flag_after_the_print_is_not_a_file_name_through_the_whole_classifier() {
+        for command in [
+            "sed -n 5p '-i' file.txt",
+            "sed -n 5p \"-i\" file.txt",
+            "sed -n 5p '--in-place' file.txt",
+            "sed -n 5p \"-e\" '1w /tmp/out' file.txt",
+            "sed -n 5p '-f' script.sed file.txt",
+            "sed -n 5p '-n' file.txt",
+            "sed -n \"$p\" file.txt",
+            "sed -n 5p 'a;b'",
+            "sed -n 5p \"$(cat target)\"",
+        ] {
+            assert_ne!(classify(command), CommandSafety::Safe, "{command}");
+        }
+        for command in [
+            "sed -n '5p' 'my file.txt'",
+            "sed -n \"1,5p\" a.txt b.txt",
+            "sed -n '$p' file.txt",
+        ] {
+            assert_eq!(classify(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    /// The same whitespace split sat in the neighbours of find, rg, base64 and
+    /// sed that can also answer Safe.
+    #[test]
+    fn a_quoted_option_of_sort_tree_and_ip_is_read_as_the_option_it_is_through_the_whole_classifier(
+    ) {
+        for command in [
+            "sort '--output=out' in",
+            "sort \"-o\" out in",
+            "sort '--compress-program=sh' in",
+            "tree '-o' out",
+            "tree \"-R\"",
+            "ip addr \"add\" 10.0.0.1/24 dev eth0",
+            "ip route 'flush' all",
+            "uniq in 'out'",
+        ] {
+            assert_ne!(classify(command), CommandSafety::Safe, "{command}");
+        }
+        for command in ["sort in", "tree -L 2", "ip addr show", "uniq in"] {
+            assert_eq!(classify(command), CommandSafety::Safe, "{command}");
+        }
+    }
+
+    #[test]
+    fn an_option_matches_in_every_spelling_its_parser_accepts() {
+        for (word, option) in [
+            ("-o", "-o"),
+            ("-ofile", "-o"),
+            ("-do", "-o"),
+            ("--output", "--output"),
+            ("--output=x", "--output"),
+            ("--outp", "--output"),
+            ("--outp=x", "--output"),
+            ("--to-comm=sh", "--to-command"),
+            ("-exec", "-exec"),
+            ("-TT", "-TT"),
+            ("-TT=x", "-TT"),
+        ] {
+            assert!(matches_option(word, option), "`{word}` sets `{option}`");
+        }
+        for (word, option) in [
+            ("-executable", "-exec"),
+            ("-execdir", "-exec"),
+            ("--pre-glob", "--pre"),
+            ("--output", "-o"),
+            ("--", "--output"),
+            ("-", "-o"),
+            ("o", "-o"),
+            ("--no-verify-signatures", "--no-verify"),
+            ("-TTx", "-TT"),
+        ] {
+            assert!(
+                !matches_option(word, option),
+                "`{word}` does not set `{option}`"
+            );
+        }
+        assert!(has_option(&argv("find -- . -delete"), &["-delete"]));
+    }
+
+    #[test]
+    fn git_reports_where_its_subcommand_is_and_whether_it_points_elsewhere() {
+        assert_eq!(git_subcommand_at(&argv("status")), Some((0, false)));
+        assert_eq!(git_subcommand_at(&argv("--no-pager log")), Some((1, false)));
+        assert_eq!(git_subcommand_at(&argv("-C x status")), Some((2, true)));
+        assert_eq!(git_subcommand_at(&argv("-Cx status")), Some((1, true)));
+        assert_eq!(git_subcommand_at(&argv("--git-dir=x log")), Some((1, true)));
+        assert_eq!(git_subcommand_at(&argv("--bare log")), Some((1, true)));
+        assert_eq!(git_subcommand_at(&argv("-C x")), None);
     }
 }

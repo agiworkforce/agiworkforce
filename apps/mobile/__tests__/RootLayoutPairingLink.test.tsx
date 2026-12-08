@@ -239,6 +239,7 @@ jest.mock('../services/backgroundFetch', () => ({
 }));
 
 import RootLayout from '../app/_layout';
+import { takeRouteHandoff } from '../src/navigation/routeHandoff';
 
 const setRemoteFeatures = (enabled: boolean) => {
   const { FEATURES } = jest.requireMock('@/lib/v1FeatureFlags');
@@ -265,20 +266,20 @@ describe('RootLayout pairing link', () => {
     setRemoteFeatures(false);
   });
 
-  it('opens the pairing screen with the code while Remote is enabled', async () => {
+  it('hands the code to the pairing screen in memory, never in the route', async () => {
     setRemoteFeatures(true);
 
     await renderRootLayout();
 
-    expect(mockRouterPush).toHaveBeenCalledWith({
-      pathname: '/(app)/companion',
-      params: { pairingCode: 'ABCD1234' },
-    });
+    expect(mockRouterPush).toHaveBeenCalledWith({ pathname: '/(app)/companion' });
+    expect(JSON.stringify(mockRouterPush.mock.calls)).not.toContain('ABCD1234');
+    expect(takeRouteHandoff('companion-pairing-code')).toBe('ABCD1234');
   });
 
   it('does not navigate on a valid pairing link while version 1 ships with Remote hidden', async () => {
     await renderRootLayout();
 
     expect(mockRouterPush).not.toHaveBeenCalled();
+    expect(takeRouteHandoff('companion-pairing-code')).toBeNull();
   });
 });

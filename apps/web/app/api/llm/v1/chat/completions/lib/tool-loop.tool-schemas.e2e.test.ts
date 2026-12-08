@@ -60,6 +60,7 @@ import type { ProcessedRequest } from './request-processor';
 import { MANAGED_TOOL_INVENTORY_MESSAGE_NAME } from './managed-tool-inventory';
 import { CHAT_SYSTEM_PROMPT_PINNED_VERSION } from '@/lib/prompts/chat-system-prompt';
 import { SYSTEM_PROMPT_CACHE_BOUNDARY } from '@agiworkforce/provider-protocol';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const PULL_REQUEST_TOOL = 'mcp__github__get_pull_request_diff';
 const SLACK_TOOL = 'mcp__slack__post_channel_message';
@@ -132,6 +133,7 @@ function toolCallStream(id: string, name: string, args: unknown): ReadableStream
 function makeProcessed(turnText: string): ProcessedRequest {
   const messages = [{ role: 'user' as const, content: turnText }];
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-schemas-1',
     chatRequest: { model: 'gpt-test', messages, stream: true } as never,

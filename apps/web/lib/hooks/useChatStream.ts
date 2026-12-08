@@ -354,6 +354,8 @@ interface SendMessageOptions {
     /** What that approved run was asked to produce. */
     deliverable?: ResearchDeliverableSpec;
     guidance?: string;
+    /** The id the run's last plan event carried; without it the server counts a new run. */
+    runId?: string;
   };
   workMode?: CloudWorkModeRequest;
   agiWorkGoal?: AgiWorkGoalInput;
@@ -764,6 +766,37 @@ function ownerFetch(getAuthToken: AuthTokenProvider): typeof fetch {
 type SaveRetryOptions = ManagedCloudSaveMessageOptions;
 
 const messageSavesInFlight = new Map<string, Promise<unknown>>();
+
+/**
+ * The Deep Research run id each answer's latest plan event carried, by message.
+ * A continuation that replaces that answer sends it back, so the server
+ * continues the counted run instead of counting a new one.
+ */
+const researchRunIdsByMessage = new Map<string, string>();
+const MAX_REMEMBERED_RESEARCH_RUNS = 200;
+
+function rememberResearchRunId(messageId: string, plan: unknown): void {
+  const runId = (plan as { run_id?: unknown } | null)?.run_id;
+  if (typeof runId !== 'string' || !runId) return;
+  researchRunIdsByMessage.delete(messageId);
+  researchRunIdsByMessage.set(messageId, runId);
+  if (researchRunIdsByMessage.size > MAX_REMEMBERED_RESEARCH_RUNS) {
+    const oldest = researchRunIdsByMessage.keys().next().value;
+    if (oldest !== undefined) researchRunIdsByMessage.delete(oldest);
+  }
+}
+
+export function researchRunIdField(
+  resume: { runId?: string } | undefined,
+  replacesMessageIds: readonly string[] | undefined,
+): { run_id?: string } {
+  if (resume?.runId) return { run_id: resume.runId };
+  for (const messageId of replacesMessageIds ?? []) {
+    const runId = researchRunIdsByMessage.get(messageId);
+    if (runId) return { run_id: runId };
+  }
+  return {};
+}
 
 async function saveMessageToDb(
   conversationId: string,
@@ -3660,6 +3693,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
 
           const researchPlan = parsed.choices?.[0]?.delta?.x_research_plan;
           if (researchPlan) {
+            rememberResearchRunId(assistantMessageId, researchPlan);
             const planSteps = parseResearchPlanEvent(researchPlan);
             const runConfig = parseResearchRunConfig(researchPlan);
             const planQuestions = parseResearchPlanQuestions(researchPlan);
@@ -3684,6 +3718,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 ...(planQuestions.length > 0 ? { questions: planQuestions } : {}),
                 ...(planClarify.length > 0 ? { clarify: planClarify } : {}),
                 ...(planTitle ? { planTitle } : {}),
+                ...(typeof (researchPlan as { run_id?: unknown }).run_id === 'string'
+                  ? { runId: (researchPlan as { run_id: string }).run_id }
+                  : {}),
               };
               setResearchState(assistantMessageId, { ...currentResearch }, conversationId);
             }
@@ -5092,6 +5129,7 @@ export function useChatStream(
                       ...(options.researchResume.guidance
                         ? { guidance: options.researchResume.guidance }
                         : {}),
+                      ...researchRunIdField(options.researchResume, options.replacesMessageIds),
                     }
                   : undefined,
               code_execution: options.codeExecution || undefined,

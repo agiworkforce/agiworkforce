@@ -7,6 +7,13 @@ import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { Button, ButtonRow, Eyebrow, Ledger, Prose } from '@/features/marketing/components/system';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
+import {
+  AUTH_ERROR_COPY,
+  AUTH_ERROR_QUERY_PARAM,
+  UNKNOWN_AUTH_ERROR_CODE,
+  UNKNOWN_AUTH_ERROR_COPY,
+  knownAuthErrorCode,
+} from './auth-error-codes';
 
 const STATEMENT_MAX_WIDTH = '30rem';
 
@@ -27,8 +34,7 @@ const ledgerWrapStyle: CSSProperties = {
 
 function AuthErrorBody() {
   const searchParams = useSearchParams();
-  const error = searchParams.get('error') || 'unknown';
-  const description = searchParams.get('error_description');
+  const code = knownAuthErrorCode(searchParams.get(AUTH_ERROR_QUERY_PARAM));
 
   return (
     <section
@@ -46,7 +52,11 @@ function AuthErrorBody() {
         <div style={ledgerWrapStyle}>
           <Ledger
             caption="Error detail"
-            rows={[{ label: error, value: description || 'No additional details available.' }]}
+            rows={[
+              code
+                ? { label: code, value: AUTH_ERROR_COPY[code] }
+                : { label: UNKNOWN_AUTH_ERROR_CODE, value: UNKNOWN_AUTH_ERROR_COPY },
+            ]}
           />
         </div>
         <ButtonRow>

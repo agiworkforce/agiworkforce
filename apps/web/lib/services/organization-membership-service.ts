@@ -48,6 +48,27 @@ export async function requireEligibleOwnershipSuccessor(
     );
   }
 
+  // One owner, one organization, as creation enforces under the same lock: seat
+  // billing finds the organization to write through its owner.
+  await tx.query(
+    `select pg_advisory_xact_lock(hashtextextended('agi:organization-owner:' || $1, 0))`,
+    [successorUserId],
+  );
+  const [ownedElsewhere] = await tx.query<{ organization_id: string }>(
+    `select organization_id
+       from public.organization_members
+      where user_id = $1 and role = 'owner' and organization_id <> $2
+      limit 1`,
+    [successorUserId, organizationId],
+  );
+  if (ownedElsewhere) {
+    throw createError
+      .conflict(
+        'That person already owns another workspace, and an account can own only one. They can transfer or delete it first.',
+      )
+      .asUserSafe();
+  }
+
   if (access.seatSource !== 'billing') {
     const successorPlan = await resolveUserPersonalPlanTier(tx, successorUserId);
     const orgNeedsEnterpriseControls = canUseBillingPlanCapability(

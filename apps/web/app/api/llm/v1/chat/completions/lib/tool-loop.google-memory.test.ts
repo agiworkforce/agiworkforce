@@ -25,6 +25,7 @@ import {
 } from '@/lib/connectors/google-user-data';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import { executeOfferedToolCall } from './tool-loop';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const CONVERSATION_ID = '52d14f7e-0b3d-40c7-952d-987e841033c5';
 
@@ -39,6 +40,7 @@ function saveMemory(conversationId: string | null) {
     requestId: 'request-1',
     planTier: 'pro',
     surface: 'web',
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   });
 }
 
@@ -117,6 +119,7 @@ describe('Google connector calls', () => {
       requestId: 'request-2',
       planTier: 'pro',
       surface: 'web',
+      killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     });
     return { result, connectorExecutor };
   }

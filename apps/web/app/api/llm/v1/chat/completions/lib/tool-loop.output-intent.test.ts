@@ -39,6 +39,14 @@ vi.mock('@/lib/server/media-assets', async (importOriginal) => ({
 }));
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 
 const model = getRoutingSlotModel('general_balanced');
 
@@ -74,6 +82,7 @@ function processed(prompt: string): ProcessedRequest {
       max_tokens: 512,
       tools: imageChatToolDefinitions({ edit: true, aspectRatios: ['1:1'] }),
     },
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   } as ProcessedRequest;
 }
 
