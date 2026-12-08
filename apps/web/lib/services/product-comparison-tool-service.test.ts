@@ -57,6 +57,7 @@ describe('executeProductComparisonTool fitting', () => {
     }
     expect(outcome.content).not.toContain('no price found');
     expect(outcome.content).toContain('shortened; prices are kept');
+    expect(outcome.content).not.toMatch(/\b(above|below)\b/i);
   });
 
   it('does not mention shortening when the first budget fits', () => {

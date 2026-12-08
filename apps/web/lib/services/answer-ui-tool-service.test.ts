@@ -537,7 +537,7 @@ describe('render_answer_ui fallback text', () => {
     const { outcome } = render({
       blocks: [{ type: 'slider', id: 'rent', label: 'Rent', max: 10 }],
     });
-    expect(outcome.content).toMatch(/^Rendered the UI below your reply: slider\./);
+    expect(outcome.content).toMatch(/^Rendered the UI: slider\./);
     expect(outcome.content).toMatch(
       /do not paste the UI rows again as a table or list, or draw the same chart/,
     );
