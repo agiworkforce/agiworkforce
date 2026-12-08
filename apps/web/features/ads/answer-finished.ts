@@ -23,7 +23,7 @@ export interface FinishedAnswerCandidate {
 }
 
 function hasPaywall(metadata: unknown): boolean {
-  if (typeof metadata !== 'object' || metadata === null) return false;
+  if (metadata === null || typeof metadata !== 'object') return false;
   const paywall = (metadata as { paywall?: unknown }).paywall;
   return typeof paywall === 'object' && paywall !== null;
 }
