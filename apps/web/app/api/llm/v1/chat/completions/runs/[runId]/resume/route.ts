@@ -23,6 +23,7 @@ import { recordAuditEvent } from '@/lib/security-audit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { runAuthGate, type AuthGateSuccess } from '../../../lib/auth-gate';
 import { withManagedTurnSlot } from '../../../lib/turn-slot';
+import { resumedTurnLimitResponse } from '../../../lib/conversation-turn-admission';
 import {
   CloudAgentApprovalCheckpointConflictError,
   CloudAgentApprovalCheckpointNotFoundError,
@@ -148,6 +149,15 @@ async function handlePausedRunResume(
       return jsonError('This task is already resuming.', 409, 'run_already_resuming');
     }
     throw error;
+  }
+  const overTurnLimit = await resumedTurnLimitResponse(db, {
+    userId,
+    runId: claim.checkpoint.runId,
+    planTier: authResult.subscription.plan_tier,
+  });
+  if (overTurnLimit) {
+    await releaseClaim(db, userId, claim);
+    return overTurnLimit;
   }
 
   // The person pressed Resume on their own run, so the turn is attended, and it

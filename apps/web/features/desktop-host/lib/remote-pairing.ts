@@ -4,6 +4,11 @@ import { startRemoteControl, stopRemoteControl } from './runtime-client';
 
 export const PAIR_FAILED = 'Pairing could not start.';
 
+const PAIR_FAILURES: Readonly<Record<string, string>> = {
+  device_not_registered:
+    'This computer has not finished signing in yet. Close and reopen the app, then try pairing again.',
+};
+
 interface PairingResponse {
   code: string;
   expiresAt: number;
@@ -33,13 +38,13 @@ async function requestPairing(): Promise<PairingResponse> {
   });
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok || !isPairingResponse(body)) {
-    const message =
+    const code =
       typeof body === 'object' &&
       body !== null &&
       typeof (body as { error?: unknown }).error === 'string'
         ? (body as { error: string }).error
-        : PAIR_FAILED;
-    throw new Error(message);
+        : null;
+    throw new Error((code !== null ? (PAIR_FAILURES[code] ?? code) : null) ?? PAIR_FAILED);
   }
   return body;
 }

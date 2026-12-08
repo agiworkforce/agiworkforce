@@ -1152,7 +1152,7 @@ export async function generateManagedOfficeFile(
     executor?: () => Promise<E2BExecutor | null>;
     signal?: AbortSignal;
     textFilesOnly?: boolean;
-  } = {},
+  },
 ): Promise<ManagedOfficeFileGenerationResult> {
   const request = withoutOtherFormatFields(value);
   if (options.textFilesOnly) {

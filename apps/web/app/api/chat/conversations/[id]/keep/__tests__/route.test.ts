@@ -145,13 +145,14 @@ describe('POST /api/chat/conversations/[id]/keep', () => {
     expect(mocks.getUserScopedDb).not.toHaveBeenCalled();
   });
 
-  it('rejects a malformed body', async () => {
+  it('rejects a malformed body only after establishing who sent it', async () => {
     const invalidJson = await call('{');
     expect(invalidJson.status).toBe(400);
 
     const wrongRole = await call({ messages: [{ role: 'system', content: 'x' }] });
     expect(wrongRole.status).toBe(400);
-    expect(mocks.getUserScopedDb).not.toHaveBeenCalled();
+    expect(mocks.getUserScopedDb).toHaveBeenCalledTimes(2);
+    expect(mocks.query).not.toHaveBeenCalled();
   });
 
   it('rejects a signed-out caller with 401', async () => {

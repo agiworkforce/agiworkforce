@@ -7,6 +7,8 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { isAutoModeModelId, microusdFromCredits, type Effort } from '@agiworkforce/types';
 
+import { canAccessModel } from '@/lib/model-tiers';
+
 import {
   countAgentTurnsToday,
   readAgentMonthSpendMicrousd,
@@ -195,13 +197,23 @@ export function agentConnectorSelection(
   return selected.filter((id) => config.connectorIds?.includes(id));
 }
 
+/**
+ * The agent's model replaces Auto only when the person's own plan includes it.
+ * The builder's plan, or a shared agent's, grants nothing to whoever runs it,
+ * so a model above the runner's plan leaves the turn on Auto.
+ */
 export function agentModelFor(
   requestedModel: string | null | undefined,
   config: Pick<AgentConfig, 'model'>,
+  planTier: string,
 ): string | null | undefined {
   if (!config.model) return requestedModel;
   const requested = requestedModel?.trim();
-  return !requested || isAutoModeModelId(requested) ? config.model : requestedModel;
+  if (requested && !isAutoModeModelId(requested)) return requestedModel;
+  if (!isAutoModeModelId(config.model) && !canAccessModel(config.model, planTier)) {
+    return requestedModel;
+  }
+  return config.model;
 }
 
 export function agentEffortFor(
@@ -226,9 +238,10 @@ export function applyAgentTurnConfig(
     | 'messages'
   >,
   turn: AgentTurnConfig,
+  planTier: string,
 ): void {
   applyAgentToolPolicy(request, turn.config);
-  const model = agentModelFor(request.model, turn.config);
+  const model = agentModelFor(request.model, turn.config, planTier);
   if (model) request.model = model;
   const effort = agentEffortFor(request, turn.config);
   if (effort) {

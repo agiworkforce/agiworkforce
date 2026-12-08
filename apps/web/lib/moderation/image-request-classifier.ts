@@ -33,7 +33,8 @@ import { recordModerationEvent } from './reporting';
 const CLASSIFIER_SLOTS: readonly RoutingSlot[] = ['general_fast', 'fast_anthropic', 'vision_fast'];
 
 const CLASSIFIER_TIMEOUT_MS = 10_000;
-const CLASSIFIER_MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+/** The largest image the classifier reads; a request with a larger one is not screened, so not made. */
+export const CLASSIFIER_MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 const CLASSIFIER_MAX_TEXT_CHARS = 8_000;
 
 const SYSTEM_PROMPT =

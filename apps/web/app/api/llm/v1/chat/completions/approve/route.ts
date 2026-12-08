@@ -35,6 +35,7 @@ import { recordAuditEvent } from '@/lib/security-audit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { runAuthGate, type AuthGateSuccess } from '../lib/auth-gate';
 import { withManagedTurnSlot, type ManagedTurnSlotHold } from '../lib/turn-slot';
+import { resumedTurnLimitResponse } from '../lib/conversation-turn-admission';
 import { processRequest, type ProcessedRequest } from '../lib/request-processor';
 import { settleRefusedFreeTrial } from '../lib/settle-refused-free-trial';
 import { loadMcpToolDefs } from '../lib/tool-loop';
@@ -258,6 +259,15 @@ async function handleToolApproval(
     const response = checkpointError(error);
     if (response) return response;
     throw error;
+  }
+  const overTurnLimit = await resumedTurnLimitResponse(db, {
+    userId,
+    runId: claim.checkpoint.runId,
+    planTier: subscription?.plan_tier,
+  });
+  if (overTurnLimit) {
+    await releaseClaim(db, userId, claim);
+    return overTurnLimit;
   }
 
   // A hash present on any decision must match the call that is waiting, so a

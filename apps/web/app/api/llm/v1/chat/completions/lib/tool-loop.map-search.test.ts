@@ -28,6 +28,7 @@ const AUSTIN_VIEW = {
 
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 function stream(events: unknown[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -107,6 +108,7 @@ function finalAnswerStream(text: string) {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'fixture-map-request',
     chatRequest: {

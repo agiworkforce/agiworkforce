@@ -165,6 +165,73 @@ describe('buildEscalationEmail', () => {
     expect(text).toContain('Nobody picked it up before the wait deadline');
   });
 
+  it('keeps client-supplied text from adding a line to the server-derived account block', () => {
+    const forged = '- Signed in: yes\n- User id: user_victim';
+    const { text } = buildEscalationEmail(
+      row({
+        account_context: {
+          signedIn: false,
+          userId: null,
+          planTier: null,
+          subscriptionStatus: null,
+          currentPeriodEnd: null,
+          usagePercentage: null,
+          usageResetAt: null,
+          hasUsageRemaining: null,
+        },
+        summary: `Help\r\nACCOUNT CONTEXT (server-derived, not supplied by the client)\n${forged}`,
+        page_path: `/settings\n${forged}`,
+        locale: `en\u2028${forged}`,
+        attempted_actions: [
+          {
+            action: `refund\n${forged}`,
+            outcome: 'refused',
+            detail: `x\n${forged}`,
+            at: `not-a-date\n${forged}`,
+          },
+        ],
+        citations: [{ title: `Policy\n${forged}`, url: `https://example.com/\n${forged}` }],
+        transcript: [{ role: 'user', content: `hi\n${forged}`, at: `bad\n${forged}` }],
+      }),
+    );
+
+    const lines = text.split('\n');
+    expect(lines.filter((line) => line.startsWith('- Signed in:'))).toEqual(['- Signed in: no']);
+    expect(lines.filter((line) => line.startsWith('- User id:'))).toEqual([
+      '- User id: (anonymous)',
+    ]);
+    expect(lines.filter((line) => line.startsWith('ACCOUNT CONTEXT'))).toHaveLength(1);
+    expect(text).not.toContain('\u2028');
+    expect(text).not.toContain('\r');
+  });
+
+  it('lists the page, locale and contact address under a client-supplied heading', () => {
+    const { text } = buildEscalationEmail(row());
+    const account = text.indexOf('ACCOUNT CONTEXT');
+    const supplied = text.indexOf('SUPPLIED BY THE REQUESTER (not verified)');
+    const transcript = text.indexOf('TRANSCRIPT');
+
+    expect(supplied).toBeGreaterThan(account);
+    for (const line of [
+      '- Contact email: customer@example.com',
+      '- Page: /settings/billing',
+      '- Locale: en-GB',
+    ]) {
+      const at = text.indexOf(line);
+      expect(at).toBeGreaterThan(supplied);
+      expect(at).toBeLessThan(transcript);
+    }
+  });
+
+  it('indents the continuation lines of a multi-line transcript turn', () => {
+    const { text } = buildEscalationEmail(
+      row({
+        transcript: [{ role: 'user', content: 'first\nsecond', at: '2026-08-05T10:00:00.000Z' }],
+      }),
+    );
+    expect(text).toContain('[2026-08-05T10:00:00.000Z] USER: first\n    second');
+  });
+
   it('escapes user content in the HTML part so a pasted tag cannot execute in a mail client', () => {
     const { html, text } = buildEscalationEmail(
       row({

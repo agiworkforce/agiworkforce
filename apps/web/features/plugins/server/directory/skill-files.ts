@@ -1,4 +1,5 @@
 import { hashSkillContent, parseFrontmatter } from '@agiworkforce/skills';
+import { describePluginScan, scanPluginPackage } from '@agiworkforce/client-runtime/plugins';
 import { PLUGIN_MARKETPLACE_MAX_MANIFEST_BYTES } from '@agiworkforce/cloud-contracts';
 import {
   GITHUB_API_USER_AGENT,
@@ -57,6 +58,58 @@ export function parseSkillFile(path: string, source: string): InstalledDirectory
   };
 }
 
+export interface RefusedSkillFile {
+  name: string;
+  path: string;
+  reason: string;
+}
+
+export interface AdmittedSkillFiles {
+  skills: InstalledDirectorySkill[];
+  refused: RefusedSkillFile[];
+}
+
+function textValues(value: unknown, into: string[]): string[] {
+  if (typeof value === 'string') into.push(value);
+  else if (Array.isArray(value)) for (const item of value) textValues(item, into);
+  else if (value !== null && typeof value === 'object') {
+    for (const [key, item] of Object.entries(value)) {
+      into.push(key);
+      textValues(item, into);
+    }
+  }
+  return into;
+}
+
+/**
+ * Remote skill text runs the same content scanner as an uploaded package
+ * before it is cached or served: everything the model reads, the frontmatter
+ * as well as the body. A `review` verdict is served, because those rules match
+ * ordinary install and download lines; only `block` is refused.
+ */
+export function admitSkillFiles(skills: readonly InstalledDirectorySkill[]): AdmittedSkillFiles {
+  const admitted: AdmittedSkillFiles = { skills: [], refused: [] };
+  for (const skill of skills) {
+    const scan = scanPluginPackage([
+      { path: skill.path, content: [...textValues(skill.frontmatter, []), skill.body].join('\n') },
+    ]);
+    if (scan.verdict === 'block') {
+      admitted.refused.push({
+        name: skill.name,
+        path: skill.path,
+        reason: describePluginScan(scan),
+      });
+    } else {
+      admitted.skills.push(skill);
+    }
+  }
+  return admitted;
+}
+
+export function admitSkillCompanion(path: string, content: string): boolean {
+  return scanPluginPackage([{ path, content }]).verdict !== 'block';
+}
+
 async function fetchSkillFile(
   location: PluginSourceLocation,
   path: string,
@@ -87,11 +140,12 @@ async function fetchSkillFile(
   }
 }
 
+/** Only admitted skills are returned; `refused` names what the scanner blocked. */
 export async function fetchPluginSkillFiles(
   location: PluginSourceLocation,
   skillPaths: readonly string[],
   fetchImpl: DirectoryFetch = fetch,
-): Promise<InstalledDirectorySkill[]> {
+): Promise<AdmittedSkillFiles> {
   const paths = skillPaths
     .filter((path) => path.length > 0)
     .slice(0, PLUGIN_DIRECTORY_MAX_SKILLS_PER_INSTALL);
@@ -117,5 +171,5 @@ export async function fetchPluginSkillFiles(
     seen.add(skill.name);
     skills.push(skill);
   }
-  return skills;
+  return admitSkillFiles(skills);
 }

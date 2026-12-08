@@ -23,6 +23,7 @@ vi.mock('@/lib/server/generated-file-persist', () => ({
 
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 function stream(events: unknown[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -80,6 +81,7 @@ function finalStream(): ReadableStream<Uint8Array> {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-office',
     chatRequest: {

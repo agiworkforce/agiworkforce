@@ -33,7 +33,10 @@ import {
   PLATFORM_POLICY_REFUSAL,
   UPLOADED_IMAGE_REFUSAL,
 } from '@/lib/moderation';
-import { screenImageRequest } from '@/lib/moderation/image-request-classifier';
+import {
+  CLASSIFIER_MAX_IMAGE_BYTES,
+  screenImageRequest,
+} from '@/lib/moderation/image-request-classifier';
 import { recordMediaSafety } from '@/lib/observability/media-telemetry';
 import { annotateActiveSpan } from '@/lib/observability/span';
 import { isImageStorageConfigured } from '@/lib/server/media-storage';
@@ -673,7 +676,23 @@ export async function generateManagedImage(
       // Generated output is parsed at the provider boundary; a client upload is
       // parsed here so a polyglot cannot ride an edit into a provider call.
       const structure = moderateUploadedImage(bytes);
-      if (structure.allowed) continue;
+      if (structure.allowed) {
+        // The request classifier screens the source and reference images, not
+        // the mask, and cannot read one past its limit; a caller can fix that.
+        if (param === 'mask_image' || bytes.length <= CLASSIFIER_MAX_IMAGE_BYTES) continue;
+        recordMediaSafety({ media: 'image', decision: 'blocked', reason: 'upload_too_large' });
+        return NextResponse.json(
+          {
+            error: {
+              message: `Input images must be ${Math.floor(CLASSIFIER_MAX_IMAGE_BYTES / (1024 * 1024))} MB or smaller. Attach a smaller image and retry.`,
+              type: 'invalid_request_error',
+              code: 'input_image_too_large',
+              param,
+            },
+          },
+          { status: 422, headers },
+        );
+      }
       recordMediaSafety({ media: 'image', decision: 'blocked', reason: 'upload_structure' });
       recordModerationEvent({
         surface: 'upload',

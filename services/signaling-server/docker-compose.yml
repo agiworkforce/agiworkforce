@@ -27,6 +27,8 @@ services:
       SIGNALING_WS_URL: '${SIGNALING_WS_URL:-}'
       SIGNALING_PAIRING_TTL: '${SIGNALING_PAIRING_TTL:-300}'
       ALLOWED_ORIGINS: '${ALLOWED_ORIGINS:-}'
+      # "true" behind a proxy that writes X-Forwarded-For, "false" when clients connect directly.
+      TRUST_PROXY: '${TRUST_PROXY:?TRUST_PROXY must be declared true or false}'
       # Required secrets - must be set in environment or .env file
       NEON_DATABASE_URL: '${NEON_DATABASE_URL:?NEON_DATABASE_URL is required}'
       SIGNALING_INTERNAL_SECRET: '${SIGNALING_INTERNAL_SECRET:?SIGNALING_INTERNAL_SECRET is required}'

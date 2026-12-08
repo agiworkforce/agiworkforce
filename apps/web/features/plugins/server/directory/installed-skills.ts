@@ -8,7 +8,8 @@ import {
   type SkillWithFileAccess,
 } from '@agiworkforce/skills';
 
-import { resolveActiveOrganizationId } from '@/lib/services/active-workspace-service';
+import { logger } from '@/lib/logger';
+import type { MarketplaceEntrySkillPin } from '@/lib/services/plugin-marketplace-installation-service';
 import {
   listMemberOrganizationPlugins,
   listOrganizationPluginSkillFiles,
@@ -21,7 +22,13 @@ import {
   listOwnedEntryFiles,
   type OwnedEntryFile,
 } from '@/lib/services/plugin-owned-source-service';
+import {
+  resolvePluginUse,
+  type PluginUse,
+  type PluginUseInput,
+} from '@/lib/services/workspace-plugin-access';
 import { shaFromInstalledVersion } from './entries';
+import { ownSourceSkillLocation, pinOwnSourceSkills, skillsContentHash } from './own-source-pin';
 import { findPluginDirectoryRecord } from './memory-cache';
 import type { DirectoryFetch } from './official-marketplace';
 import { fetchPluginSkillFiles, parseSkillFile, pluginContentPaths } from './skill-files';
@@ -36,7 +43,6 @@ import {
   readInstalledSkills,
   writeInstalledSkills,
 } from './snapshot-cache';
-import { CLAUDE_PLUGIN_SKILLS_DIRECTORY } from './constants';
 import type { InstalledDirectorySkill, PluginSourceLocation } from './types';
 import { workspacePluginFrontmatter } from './workspace-skill';
 
@@ -45,6 +51,7 @@ const SKILL_FILE_PATH_PREFIX = 'plugins';
 const FRONTMATTER_PLUGIN_KEY = 'plugin';
 
 interface InstalledEntryRow {
+  installation_id: string;
   entry_id: string;
   plugin_key: string;
   installed_version: string;
@@ -53,6 +60,8 @@ interface InstalledEntryRow {
   repository_url: string | null;
   ref: string | null;
   content_hash: string | null;
+  source_commit_sha: string | null;
+  skills_content_hash: string | null;
 }
 
 function toStringArray(value: unknown): string[] {
@@ -85,13 +94,21 @@ export function toSkill(
   };
 }
 
+async function directoryAliases(row: InstalledEntryRow): Promise<string[]> {
+  if (!shaFromInstalledVersion(row.installed_version)) return [row.plugin_key];
+  const record = await findPluginDirectoryRecord(row.plugin_key);
+  return record?.id === row.plugin_key ? [row.plugin_key, record.slug] : [row.plugin_key];
+}
+
 async function listInstalledEntries(
   db: DatabaseAdapter,
-  userId: string,
+  use: PluginUse,
 ): Promise<InstalledEntryRow[]> {
-  return db.query<InstalledEntryRow>(
-    `select entries.id as entry_id, entries.plugin_key, installation.installed_version,
+  const rows = await db.query<InstalledEntryRow>(
+    `select installation.id as installation_id, entries.id as entry_id, entries.plugin_key,
+              installation.installed_version,
               installation.enabled_skills, entries.declared_skills, entries.content_hash,
+              installation.source_commit_sha, installation.skills_content_hash,
               sources.repository_url, sources.ref
          from public.plugin_marketplace_installations installation
          join public.plugin_marketplace_entries entries on entries.id = installation.entry_id
@@ -100,8 +117,12 @@ async function listInstalledEntries(
           and installation.enabled = true
           and sources.user_id = $1
         order by installation.installed_at asc`,
-    [userId],
+    [use.userId],
   );
+  const permitted = await Promise.all(
+    rows.map(async (row) => use.permits(await directoryAliases(row))),
+  );
+  return rows.filter((_, index) => permitted[index]);
 }
 
 interface OrganizationSkill {
@@ -114,9 +135,9 @@ interface OrganizationSkill {
 
 async function listOrganizationSkills(
   db: DatabaseAdapter,
-  userId: string,
+  use: PluginUse,
 ): Promise<OrganizationSkill[]> {
-  const organizationId = await resolveActiveOrganizationId(db, userId);
+  const { organizationId, userId } = use;
   if (!organizationId) return [];
   const plugins = (await listMemberOrganizationPlugins(db, userId, organizationId)).filter(
     (plugin) => plugin.enabled,
@@ -149,8 +170,10 @@ interface CommunitySkill {
   skill: InstalledDirectorySkill;
 }
 
-async function listCommunitySkills(db: DatabaseAdapter, userId: string): Promise<CommunitySkill[]> {
-  const plugins = await listInstalledCommunityPlugins(db, userId);
+async function listCommunitySkills(db: DatabaseAdapter, use: PluginUse): Promise<CommunitySkill[]> {
+  const plugins = (await listInstalledCommunityPlugins(db, use.userId)).filter((plugin) =>
+    use.permits([plugin.pluginKey]),
+  );
   const files = await listCommunitySkillFiles(
     db,
     plugins.map((plugin) => plugin.id),
@@ -164,32 +187,104 @@ async function listCommunitySkills(db: DatabaseAdapter, userId: string): Promise
   });
 }
 
-function sameRepository(left: string | null | undefined, right: string): boolean {
-  return typeof left === 'string' && left.toLowerCase() === right.toLowerCase();
-}
-
-async function ownSourcePlan(
+/**
+ * Pins an install made before pinning existed, the first time its skills are
+ * read: resolve, fetch, scan and hash, then store the pin only if no other
+ * read stored one first, and use whichever pin the row holds afterwards.
+ */
+async function pinLegacyInstall(
+  db: DatabaseAdapter,
+  userId: string,
   row: InstalledEntryRow,
   repositoryUrl: string,
-): Promise<SkillFetchPlan | null> {
-  const revision = row.content_hash;
-  if (!revision) return null;
+  fetchImpl: DirectoryFetch | undefined,
+): Promise<MarketplaceEntrySkillPin | null> {
+  try {
+    const outcome = await pinOwnSourceSkills(
+      {
+        pluginKey: row.plugin_key,
+        repositoryUrl,
+        ref: row.ref,
+        declaredSkills: toStringArray(row.declared_skills),
+      },
+      fetchImpl,
+    );
+    if (outcome.status !== 'pinned') {
+      if (outcome.status === 'refused') {
+        logger.warn(
+          { repository: repositoryUrl, pluginKey: row.plugin_key, reason: outcome.message },
+          '[plugin-skills] an unpinned install could not be pinned; nothing new is served',
+        );
+      }
+      return null;
+    }
+    await db.execute(
+      `update public.plugin_marketplace_installations
+          set source_commit_sha = $3, skills_content_hash = $4, updated_at = now()
+        where id = $1 and user_id = $2 and source_commit_sha is null`,
+      [row.installation_id, userId, outcome.pin.commitSha, outcome.pin.skillsContentHash],
+    );
+    const [stored] = await db.query<{
+      source_commit_sha: string | null;
+      skills_content_hash: string | null;
+    }>(
+      `select source_commit_sha, skills_content_hash
+         from public.plugin_marketplace_installations
+        where id = $1 and user_id = $2`,
+      [row.installation_id, userId],
+    );
+    return stored?.source_commit_sha && stored.skills_content_hash
+      ? { commitSha: stored.source_commit_sha, skillsContentHash: stored.skills_content_hash }
+      : null;
+  } catch (error) {
+    logger.warn(
+      { error, repository: repositoryUrl, pluginKey: row.plugin_key },
+      '[plugin-skills] an unpinned install could not be pinned; nothing new is served',
+    );
+    return null;
+  }
+}
 
-  const record = await findPluginDirectoryRecord(row.plugin_key);
-  if (record?.sourceLocation && sameRepository(record.marketplace?.repositoryUrl, repositoryUrl)) {
+/**
+ * Skills are read only at the commit they were scanned at, and only bytes that
+ * hash to that scan are served. An install that has no pin yet is pinned on
+ * this read; until that succeeds only text already scanned and cached is served.
+ */
+async function ownSourcePlan(
+  db: DatabaseAdapter,
+  userId: string,
+  row: InstalledEntryRow,
+  repositoryUrl: string,
+  fetchImpl: DirectoryFetch | undefined,
+  options: InstalledSkillsReadOptions,
+): Promise<SkillFetchPlan | null> {
+  const target = await ownSourceSkillLocation({
+    pluginKey: row.plugin_key,
+    repositoryUrl,
+    ref: row.ref,
+    declaredSkills: toStringArray(row.declared_skills),
+  });
+  if (!target) return null;
+  const pin =
+    row.source_commit_sha && row.skills_content_hash
+      ? { commitSha: row.source_commit_sha, skillsContentHash: row.skills_content_hash }
+      : options.cachedOnly
+        ? null
+        : await pinLegacyInstall(db, userId, row, repositoryUrl, fetchImpl);
+  if (pin) {
     return {
-      revision,
-      location: record.sourceLocation,
-      skillPaths: pluginContentPaths(record.runtime.components),
+      revision: pin.skillsContentHash,
+      location: { ...target.location, sha: pin.commitSha },
+      skillPaths: target.skillPaths,
+      expectedContentHash: pin.skillsContentHash,
     };
   }
-
-  const declared = toStringArray(row.declared_skills);
-  if (declared.length === 0) return null;
+  if (!row.content_hash) return null;
   return {
-    revision,
-    location: { repositoryUrl, ref: row.ref, sha: null, path: null },
-    skillPaths: declared.map((name) => `${CLAUDE_PLUGIN_SKILLS_DIRECTORY}/${name}/SKILL.md`),
+    revision: row.content_hash,
+    location: target.location,
+    skillPaths: target.skillPaths,
+    cachedOnly: true,
   };
 }
 
@@ -211,6 +306,9 @@ interface SkillFetchPlan {
   revision: string;
   location: PluginSourceLocation;
   skillPaths: readonly string[];
+  expectedContentHash?: string;
+  /** Serve only text already scanned and cached; fetch nothing from a moving branch. */
+  cachedOnly?: boolean;
 }
 
 interface PlannedSkills {
@@ -223,13 +321,17 @@ export interface InstalledSkillsReadOptions {
 }
 
 async function plannedSkillsForRow(
+  db: DatabaseAdapter,
+  userId: string,
   row: InstalledEntryRow,
   repositoryUrl: string,
   fetchImpl: DirectoryFetch | undefined,
   options: InstalledSkillsReadOptions = {},
 ): Promise<PlannedSkills | null> {
   const sha = shaFromInstalledVersion(row.installed_version);
-  const plan = sha ? await directorySourcePlan(row, sha) : await ownSourcePlan(row, repositoryUrl);
+  const plan = sha
+    ? await directorySourcePlan(row, sha)
+    : await ownSourcePlan(db, userId, row, repositoryUrl, fetchImpl, options);
   if (!plan) return null;
   const params = installedSkillsCacheParams(
     repositoryUrl,
@@ -238,23 +340,45 @@ async function plannedSkillsForRow(
     plan.location.sha ?? plan.location.ref,
   );
   let cached = await readInstalledSkills(params);
-  if (!cached && options.cachedOnly) return null;
+  if (!cached && (options.cachedOnly || plan.cachedOnly)) return null;
   if (!cached) {
     const fetched = await fetchPluginSkillFiles(plan.location, plan.skillPaths, fetchImpl);
-    if (fetched.length > 0) await writeInstalledSkills(params, fetched);
-    cached = fetched;
+    if (fetched.refused.length > 0) {
+      logger.warn(
+        {
+          repository: repositoryUrl,
+          pluginKey: row.plugin_key,
+          refused: fetched.refused.map(({ name, path }) => ({ name, path })),
+        },
+        '[plugin-skills] the content scanner refused installed skill text; it is not served',
+      );
+    }
+    if (
+      plan.expectedContentHash !== undefined &&
+      skillsContentHash(fetched.skills) !== plan.expectedContentHash
+    ) {
+      logger.warn(
+        { repository: repositoryUrl, pluginKey: row.plugin_key, commit: plan.location.sha },
+        '[plugin-skills] skill text at the pinned commit differs from what was scanned; not served',
+      );
+      return { plan, skills: [] };
+    }
+    if (fetched.skills.length > 0) await writeInstalledSkills(params, fetched.skills);
+    cached = fetched.skills;
   }
   const enabled = new Set(toStringArray(row.enabled_skills));
   return { plan, skills: cached.filter((skill) => enabled.has(skill.name)) };
 }
 
 async function skillsForRow(
+  db: DatabaseAdapter,
+  userId: string,
   row: InstalledEntryRow,
   repositoryUrl: string,
   fetchImpl: DirectoryFetch | undefined,
   options: InstalledSkillsReadOptions,
 ): Promise<Skill[]> {
-  const planned = await plannedSkillsForRow(row, repositoryUrl, fetchImpl, options);
+  const planned = await plannedSkillsForRow(db, userId, row, repositoryUrl, fetchImpl, options);
   return planned ? planned.skills.map((skill) => toSkill(row.plugin_key, skill)) : [];
 }
 
@@ -276,20 +400,27 @@ function storedSkills(row: InstalledEntryRow, files: readonly OwnedEntryFile[]):
   return storedDirectorySkills(row, files).map((skill) => toSkill(row.plugin_key, skill));
 }
 
+/**
+ * Every plugin skill the selected workspace lets this member use. Plugins the
+ * workspace policy blocks or leaves off its allowlist are left out here, where
+ * they are used, whichever workspace they were installed from.
+ */
 export async function listInstalledDirectorySkills(
   db: DatabaseAdapter,
-  userId: string,
+  access: PluginUseInput,
   fetchImpl?: DirectoryFetch,
   options: InstalledSkillsReadOptions = {},
 ): Promise<Skill[]> {
+  const use = await resolvePluginUse(db, access);
+  if (!use.pluginsAllowed) return [];
   const [organizationSkills, communitySkills, rows] = await Promise.all([
-    listOrganizationSkills(db, userId),
-    listCommunitySkills(db, userId),
-    listInstalledEntries(db, userId),
+    listOrganizationSkills(db, use),
+    listCommunitySkills(db, use),
+    listInstalledEntries(db, use),
   ]);
   const stored = await listOwnedEntryFiles(
     db,
-    userId,
+    use.userId,
     rows.filter((row) => row.repository_url === null).map((row) => row.entry_id),
   );
   const seen = new Set<string>();
@@ -304,7 +435,7 @@ export async function listInstalledDirectorySkills(
     const rowSkills =
       repositoryUrl === null
         ? storedSkills(row, stored.get(row.entry_id) ?? [])
-        : await skillsForRow(row, repositoryUrl, fetchImpl, options);
+        : await skillsForRow(db, use.userId, row, repositoryUrl, fetchImpl, options);
     for (const skill of rowSkills) {
       if (seen.has(skill.name)) continue;
       seen.add(skill.name);
@@ -321,11 +452,14 @@ export async function listInstalledDirectorySkills(
 
 export async function findInstalledDirectorySkillWithFiles(
   db: DatabaseAdapter,
-  userId: string,
+  access: PluginUseInput,
   name: string,
   fetchImpl?: DirectoryFetch,
 ): Promise<SkillWithFileAccess | null> {
-  const organizationSkill = (await listOrganizationSkills(db, userId)).find(
+  const use = await resolvePluginUse(db, access);
+  if (!use.pluginsAllowed) return null;
+  const { userId } = use;
+  const organizationSkill = (await listOrganizationSkills(db, use)).find(
     (candidate) => candidate.skill.name === name,
   );
   if (organizationSkill) {
@@ -343,7 +477,7 @@ export async function findInstalledDirectorySkillWithFiles(
       ),
     };
   }
-  const rows = await listInstalledEntries(db, userId);
+  const rows = await listInstalledEntries(db, use);
   const stored = await listOwnedEntryFiles(
     db,
     userId,
@@ -363,7 +497,7 @@ export async function findInstalledDirectorySkillWithFiles(
       }
       continue;
     }
-    const planned = await plannedSkillsForRow(row, repositoryUrl, fetchImpl);
+    const planned = await plannedSkillsForRow(db, userId, row, repositoryUrl, fetchImpl);
     const found = planned?.skills.find((skill) => skill.name === name);
     if (planned && found) {
       return {
@@ -377,7 +511,7 @@ export async function findInstalledDirectorySkillWithFiles(
       };
     }
   }
-  const communitySkill = (await listCommunitySkills(db, userId)).find(
+  const communitySkill = (await listCommunitySkills(db, use)).find(
     (candidate) => candidate.skill.name === name,
   );
   if (communitySkill) {
@@ -391,11 +525,11 @@ export async function findInstalledDirectorySkillWithFiles(
 
 export async function findInstalledDirectorySkill(
   db: DatabaseAdapter,
-  userId: string,
+  access: PluginUseInput,
   name: string,
   fetchImpl?: DirectoryFetch,
 ): Promise<Skill | null> {
-  const skills = await listInstalledDirectorySkills(db, userId, fetchImpl);
+  const skills = await listInstalledDirectorySkills(db, access, fetchImpl);
   return skills.find((skill) => skill.name === name) ?? null;
 }
 
@@ -407,11 +541,14 @@ function matchesInstalledPlugin(row: InstalledEntryRow, match: InstalledPluginMa
 
 export async function listInstalledPluginSkillsWithFiles(
   db: DatabaseAdapter,
-  userId: string,
+  access: PluginUseInput,
   match: InstalledPluginMatch,
   fetchImpl?: DirectoryFetch,
 ): Promise<SkillWithFileAccess[]> {
-  const row = (await listInstalledEntries(db, userId)).find((candidate) =>
+  const use = await resolvePluginUse(db, access);
+  if (!use.pluginsAllowed) return [];
+  const { userId } = use;
+  const row = (await listInstalledEntries(db, use)).find((candidate) =>
     matchesInstalledPlugin(candidate, match),
   );
   if (!row) return [];
@@ -423,7 +560,7 @@ export async function listInstalledPluginSkillsWithFiles(
       access: ownedSkillFileAccess(db, userId, row.entry_id, skill.path),
     }));
   }
-  const planned = await plannedSkillsForRow(row, repositoryUrl, fetchImpl);
+  const planned = await plannedSkillsForRow(db, userId, row, repositoryUrl, fetchImpl);
   if (!planned) return [];
   return planned.skills.map((skill) => ({
     skill: toSkill(row.plugin_key, skill),

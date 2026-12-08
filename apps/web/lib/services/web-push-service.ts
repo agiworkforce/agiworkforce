@@ -48,6 +48,9 @@ const JWT_LIFETIME_SECONDS = 12 * 60 * 60;
 /** Statuses a push service returns for an endpoint that will never work again. */
 const GONE_STATUSES = new Set([404, 410]);
 
+/** Registrations kept per account; registering past it drops the least recently seen. */
+export const MAX_WEB_PUSH_SUBSCRIPTIONS_PER_USER = 10;
+
 export interface WebPushSubscription {
   endpoint: string;
   p256dh: string;
@@ -241,8 +244,10 @@ async function getWebPushSubscriptionsForUser(userId: string): Promise<WebPushSu
   const rows = await getNeonDb().query<SubscriptionRow>(
     `select endpoint, p256dh, auth
        from public.web_push_subscriptions
-      where user_id = $1`,
-    [userId],
+      where user_id = $1
+      order by last_seen_at desc, created_at desc, id
+      limit $2`,
+    [userId, MAX_WEB_PUSH_SUBSCRIPTIONS_PER_USER],
   );
   return rows
     .map((row) => ({ endpoint: row.endpoint, p256dh: row.p256dh, auth: row.auth }))

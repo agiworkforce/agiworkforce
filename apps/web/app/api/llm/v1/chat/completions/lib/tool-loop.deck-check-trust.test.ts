@@ -45,10 +45,18 @@ vi.mock('@/lib/server/generated-file-persist', async (importOriginal) => ({
 
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
 import type { E2BExecutor, SandboxFileEntry } from '@/lib/e2b/types';
 import { e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
 import { RENDER_PAGES_TOOL } from '@/lib/e2b/page-render';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
 
 const VISION_MODEL = listCanonicalModels().find(
   (model) => model.capabilities.tools === true && model.capabilities.vision === true,
@@ -164,6 +172,7 @@ function deckTurn(): ProcessedRequest {
         },
       ],
     },
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   } as unknown as ProcessedRequest;
 }
 

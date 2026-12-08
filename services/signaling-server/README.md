@@ -65,8 +65,16 @@ row an hour past it has had no instance able to vouch for it for an hour.
 ## Message limits
 
 Before a socket registers, its messages and connections count against its
-client IP (`WS_MESSAGE_LIMIT`, `WS_CONNECTION_LIMIT`), and repeated violations
-blacklist the IP. A registered participant is limited per pairing role by a
+client address (`WS_MESSAGE_LIMIT`, `WS_CONNECTION_LIMIT`), and repeated
+violations blacklist the address. An IPv6 client is keyed on its /56, as the
+HTTP limiters are, so one host cannot mint a fresh identity per connection; a
+manual `/admin/blacklist` entry covers the same /56. A handshake from an Origin
+outside `ALLOWED_ORIGINS` is closed without being charged, so a hostile web page
+cannot get its visitor's address blacklisted; a no-Origin handshake is charged
+before its internal secret is compared. The relay holds at most
+`WS_MAX_CONNECTIONS` sockets and closes a new one retryably (1013) past that,
+and a socket that has not registered within `WS_REGISTER_DEADLINE_MS` is
+closed (1008 `register_timeout`) whatever its pongs. A registered participant is limited per pairing role by a
 token bucket (`WS_PARTICIPANT_MESSAGE_BURST`, refilled at
 `WS_PARTICIPANT_MESSAGES_PER_SECOND`) and is never blacklisted, so a streamed
 reply, one message per output delta, cannot block the address a phone shares.
@@ -76,7 +84,15 @@ more than a whole burst past its budget is closed retryably (1013). A socket
 whose unread output passes 1.5 MB is dropped, whether that output is forwarded
 traffic or the relay's own replies.
 Behind Fly the client IP is the second `X-Forwarded-For` entry from the right; a
-connection without it is refused rather than keyed on the proxy.
+connection without it is refused rather than keyed on the proxy. In production
+the relay refuses to start until `TRUST_PROXY` is declared `true` or `false`:
+behind a hosting proxy the socket peer is the proxy, so a guess keys every
+client on one address. `railway.toml` declares neither value until Railway's
+client header and hop count are measured on the live service. It also refuses to
+start in production with a `SIGNALING_INTERNAL_SECRET` shorter than 32
+characters: the correct secret is served even from an address locked out for
+wrong guesses, so the web app on shared egress is never locked out, which is
+safe only while the secret cannot be guessed.
 
 ## Canonical endpoint
 
