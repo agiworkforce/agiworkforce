@@ -418,8 +418,8 @@ describe('ads turn facts with the switch on', () => {
   ])('leaves tool use and sources unestablished for $model offered no tool', async ({ id }) => {
     await save(
       processed({
-        chatRequest: { model: id, messages: [{ role: 'user', content: 'Hi' }] },
-        llmRequest: { model: id, messages: [], max_tokens: 256 },
+        chatRequest: { ...processed().chatRequest, model: id },
+        llmRequest: { ...processed().llmRequest, model: id },
       }),
       READ_STREAM,
       { ...SNAPSHOT, model: id },
